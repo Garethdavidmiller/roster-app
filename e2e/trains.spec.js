@@ -386,6 +386,9 @@ test.describe('trains', () => {
         await page.goBack();
         await expect(page).toHaveURL(/trains\.html/);
         await expect(page.locator('#trViewChanges')).toBeVisible();
+        // Focus was in the station view, now hidden: it goes to the tab come back to, never to <body>, where the next Tab
+        // left the page.
+        await expect(page.locator('[data-view="changes"]')).toBeFocused();
         // A control redrawn under the keyboard keeps focus, so the next Tab does not restart at the
         // menu — and a chip, which folds away with the picker once pressed (v24.92), hands focus to
         // the station's name: the answer to what was pressed.
@@ -2149,6 +2152,17 @@ test.describe('trains — Find a train', () => {
         await expect(result).not.toContainText('Scheduled');
         await expect(result.locator('a', { hasText: 'the journey planner' })).toHaveAttribute('href', /nationalrail/);
         await expect(page.locator('#trLookupStatus')).toHaveText(/^No Chiltern trains run on Christmas Day\. For Boxing Day’s trains, check the journey planner\./);
+    });
+
+    // A note before a time alone's answer (Boxing Day's, Christmas Day's, after midnight) is said, and then the answer —
+    // a screen reader once heard only the note (the Trains page check, 2 Dec 2026; trains-status.js → `lookupLine`).
+    test('a time alone with a note before it: the note is said, then the answer', async ({ page }) => {
+        await open(page, '2026-12-24T12:00:00');
+        await ask(page, 'Saturday 17:30');
+        await expect(page.locator('#trLookupStatus')).toHaveText(/^Boxing Day’s trains are not on this page — these are an ordinary Saturday’s\. Check the journey planner\. No Saturday train leaves at exactly 17:30/);
+        await open(page, '2026-12-25T10:00:00');
+        await ask(page, '17:30');
+        await expect(page.locator('#trLookupStatus')).toHaveText(/^No Chiltern trains run today, Christmas Day\. These are an ordinary Friday’s trains\. The 17:30 to /);
     });
 
     // The note on words it does not read opens the answer: it ran straight into the date beneath it (29 Nov 2026 polish).

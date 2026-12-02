@@ -293,13 +293,33 @@ export function compareRoutes(nowRows, decRows) {
     // Where either side's stops are not known, the time alone decides, as before.
     const nowBy = new Map(nowRows.map(r => [`${r[0]} ${r[1]} ${r[3] ?? ''}`, r]));
     const decBy = new Map(decRows.map(r => [`${r[0]} ${r[1]}`, r]));
+    /** @returns {[TrainRow|undefined, TrainRow|undefined]} */
+    const rowsOf = (/** @type {PairedTrain} */ gone, /** @type {PairedTrain} */ fresh) =>
+        [nowBy.get(`${gone.now} ${gone.nowTo} ${gone.days ?? ''}`), decBy.get(`${fresh.dec} ${fresh.decTo}`)];
     relinkAcrossRoutes(compared, (gone, fresh) => {
-        const a = stopCodes(nowBy.get(`${gone.now} ${gone.nowTo} ${gone.days ?? ''}`));
-        const b = stopCodes(decBy.get(`${fresh.dec} ${fresh.decTo}`));
+        const [a, b] = rowsOf(gone, fresh).map(stopCodes);
         return !a.length || !b.length || a.some(c => b.includes(c));
-    });
+    }, (gone, fresh, atLondon) => Math.min(atLondon, sharedStopsGap(...rowsOf(gone, fresh))));
     for (const r of compared) for (const t of r.trains) r.tally[t.kind]++;
     return compared.sort((x, y) => Math.max(y.decCount, y.nowCount) - Math.max(x.decCount, x.nowCount) || x.key.localeCompare(y.key));
+}
+
+/**
+ * How far apart two trains are where both stop: the largest difference, in minutes, at any station they share — or
+ * Infinity when either's stops are not known or they share none. COMING BACK, the time at Marylebone is the ARRIVAL,
+ * not where the passenger gets on: the 14:05 from Banbury became December's 14:08 from Birmingham Snow Hill, the same
+ * five stops each 1–4 minutes later, yet 6 minutes apart into Marylebone, so its cards said "Will stop running" and
+ * "New train" of one train (external review, 2 Dec 2026). Going out the stops are arrivals, and Marylebone's gap — the
+ * smaller — still decides.
+ * @param {TrainRow|undefined} a @param {TrainRow|undefined} b
+ * @returns {number}
+ */
+function sharedStopsGap(a, b) {
+    const at = (/** @type {TrainRow|undefined} */ r) => new Map((r?.[4] ?? '').split(' ').filter(Boolean)
+        .map(s => [s.slice(0, 3), serviceMinutes(`${s.slice(3, 5)}:${s.slice(5, 7)}`)]));
+    const x = at(a), y = at(b);
+    const gaps = [...x].filter(([c]) => y.has(c)).map(([c, t]) => Math.abs(t - /** @type {number} */ (y.get(c))));
+    return gaps.length ? Math.max(...gaps) : Infinity;
 }
 
 /**
@@ -312,8 +332,11 @@ export function compareRoutes(nowRows, decRows) {
  * @param {{ station: string, via: string, key: string, trains: PairedTrain[] }[]} routes
  * @param {(gone: PairedTrain, fresh: PairedTrain) => boolean} [samePath]  whether the two can be one
  *   train at all — `compareRoutes` asks that they share a stop; the time alone decides without it
+ * @param {(gone: PairedTrain, fresh: PairedTrain, atLondon: number) => number} [gapOf]  how far apart the two are,
+ *   given the gap at Marylebone — `compareRoutes` takes the smaller of that and the gap where they share stops
+ *   (`sharedStopsGap`); Marylebone's alone without it
  */
-export function relinkAcrossRoutes(routes, samePath = () => true) {
+export function relinkAcrossRoutes(routes, samePath = () => true, gapOf = (gone, fresh, atLondon) => atLondon) {
     const gone = [], fresh = [];
     for (const r of routes) {
         for (const t of r.trains) {
@@ -323,8 +346,9 @@ export function relinkAcrossRoutes(routes, samePath = () => true) {
     }
     const pairs = [];
     for (const g of gone) for (const f of fresh) {
-        const gap = Math.abs(g.at - f.at);
-        if (g.r.key !== f.r.key && gap <= MAX_REROUTE_MIN && samePath(g.t, f.t)) pairs.push({ g, f, gap });
+        if (g.r.key === f.r.key || !samePath(g.t, f.t)) continue;
+        const gap = gapOf(g.t, f.t, Math.abs(g.at - f.at));
+        if (gap <= MAX_REROUTE_MIN) pairs.push({ g, f, gap });
     }
     pairs.sort((x, y) => x.gap - y.gap || x.g.at - y.g.at);
     const used = new Set();

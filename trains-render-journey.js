@@ -108,7 +108,7 @@ export const JOURNEY_HINT = 'Type a station, a time like 17:15, 1715 or 5.15pm, 
  * the day's last, then the ones before.
  * @param {ReturnType<typeof import('./trains-journey.js').journey>} j
  * @param {{ crs: string, stations: Readonly<Record<string, string>>, asked: 'time'|'now'|'day', now: Date, others?: string[], unused?: string,
- *   guessed?: boolean, passed?: boolean, either?: boolean, readAs?: string, dayAsked?: string, dayTyped?: string, askedOn?: Date|null }} o
+ *   guessed?: boolean, passed?: boolean, either?: boolean, readAs?: string, dayAsked?: string, dayTyped?: string, askedOn?: Date|null, gone?: string }} o
  *   asked — a time was typed; no time, today, so from now; or no time on another day, so from its first train ·
  *   now — the clock, whose calendar date "today" means · others — the search's other matches, to choose instead ·
  *   unused — words typed after the station that the box does not read · guessed — no word said what the time
@@ -116,11 +116,12 @@ export const JOURNEY_HINT = 'Type a station, a time like 17:15, 1715 or 5.15pm, 
  *   reading the answer says, as typed · dayAsked — the words of a day the question named, whose date this answer is for ·
  *   dayTyped — the day's words as typed, "today" included, which a chip that asks again keeps (external review, 2 Dec 2026:
  *   "Leave by 17:00" dropped "today", and the day tab chose the date) · askedOn — the calendar date the day named, when the
- *   answer is for the railway day before it (a time after midnight: trains-journey.js → `railwayDateAsked`)
+ *   answer is for the railway day before it (a time after midnight: trains-journey.js → `railwayDateAsked`) · gone — a
+ *   small-hours time to leave at that has passed tonight, so the answer is from now (trains-cards.js), as typed
  * @returns {string}
  */
 export function renderJourney(j, { crs, stations, asked, now, others = [], unused = '', guessed = false, passed = false, either = false, readAs = '', dayAsked = '',
-    dayTyped = dayAsked, askedOn = null }) {
+    dayTyped = dayAsked, askedOn = null, gone = '' }) {
     const name = stations[crs] ?? crs;
     const deadline = j.by || j.leaveBy;
     const lastFirst = deadline || j.last;   // the trains listed last first, then the ones before
@@ -185,7 +186,8 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
     const took = out ? `from ${london} to ${name}, leaving at ${at} or later` : `from ${name} to ${london}, leaving ${name} at ${at} or later`;
     const other = out ? `If the customer means arriving by ${at}, type “${name}, arriving by ${at}”. For a train coming back, type “from ${name}, after ${at}”.`
         : `If the customer means arriving at ${london} by ${at}, type “from ${name}, arriving by ${at}”.`;
-    const [what, how] = passed && at ? [`${at} has passed today, so this answer is for ${dayWord(j.date, now) ?? on(j.date)}.`, `For the next train from now, type “${out ? name : `from ${name}`}”.`]
+    const [what, how] = gone ? [`${gone} has passed tonight, so this answer is from now.`, '']
+        : passed && at ? [`${at} has passed today, so this answer is for ${dayWord(j.date, now) ?? on(j.date)}.`, `For the next train from now, type “${out ? name : `from ${name}`}”.`]
         : guessed && asked === 'time' && at ? [`Answering for trains ${took}.`, other] : ['', ''];
     const reading = what ? `<p class="card-explainer tr-note tr-reading"><span class="tr-reading-what">${esc(what)}</span> ${esc(how)}</p>` : '';
     // A day named, and a time the box chose how to read (the header): said first, with how to ask for the other time.
@@ -233,7 +235,8 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
         : j.by ? (j.leaving ? `No train ${toWhere} still to leave ${dayText} arrives by ${at}.` : `No train ${toWhere} arrives by ${at} ${dayText}.`)
         : j.leaveBy ? (j.leaving ? `No more trains ${toWhere} leave by ${at} ${dayText}.` : `No train ${toWhere} leaves by ${at} ${dayText}.`)
         : `No more trains ${toWhere} ${dayText}${asked === 'time' ? ` after ${at}` : ''}.`;
-    const nextWord = (j.next && dayWord(j.next.date, now)) ?? (deadline ? 'that day' : 'the day after');
+    // "That day" only of the same date: a deadline's next can be the day after, when that day has no trains at all.
+    const nextWord = (j.next && dayWord(j.next.date, now)) ?? (j.next && isoDate(j.next.date) === isoDate(j.date) ? 'that day' : 'the day after');
     // A deadline's next is the same day's first train, which gets there later: the date is already above it.
     const nextMeta = (/** @type {import('./trains-journey.js').JourneyDay} */ day) => isoDate(day.date) === isoDate(j.date) ? '' : meta(day) + (j.timetable.festive ? '' : festive(day));
     const next = j.next?.beyond

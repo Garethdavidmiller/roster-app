@@ -61,7 +61,10 @@ export function lookupLine() {
     const end = at < 0 || kids[at].matches('.tr-jr-first') ? at
         : after?.matches('.tr-jr-ask') ? Math.max(at, kids.findIndex((n, k) => k > at && n.matches('.tr-jr-first')))
         : after?.matches('.tr-lead') ? at + 1 : at;
-    const lines = at < 0 ? [...kids.filter(n => n.matches('.tr-ended')), kids.find(n => n.matches('p:not(.tr-ended)'))]
+    // A note said BEFORE the answer — the timetables ended, Boxing Day's, Christmas Day's, a time after midnight — is said,
+    // and then the answer's own first line, never the note in its place (a Boxing Day time alone said only the note).
+    const note = '.tr-ended, .tr-jr-holiday, .tr-lead-note';
+    const lines = at < 0 ? [...kids.filter(n => n.matches(note)), kids.find(n => n.matches(`p:not(${note})`))]
         : kids.slice(0, end + 1).filter((n, k) => k === at || k === end || n.matches('.tr-lead, .tr-unread, .tr-readas, .tr-reading, .tr-festive, .tr-jr-ask'));
     // A train's own lines, one sentence each — its stops are on tap, not read; of the Christmas line, its first sentence;
     // of what the answer took a time (or a day) to mean, what it took it to mean (`.tr-reading-what`), not how to ask otherwise.

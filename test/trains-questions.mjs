@@ -153,7 +153,8 @@ export const QUESTIONS = Object.freeze([
     { ask: 'Banbury 17.37', place: 'BAN', dir: 'out', cue: 'guess', time: '17:37' },
     { ask: 'Banbury 5:37 pm', place: 'BAN', dir: 'out', cue: 'guess', time: '17:37' },
     { ask: 'hw 17:30', place: 'HWY', dir: 'out', cue: 'guess', time: '17:30' },
-    { ask: 'Aylesbury 17:15 or later', place: 'AYS', dir: 'out', cue: 'guess', time: '17:15', unused: 'or later', note: '"or later" is not read; the guess is the reading meant' },
+    { ask: 'Aylesbury 17:15 or later', place: 'AYS', dir: 'out', cue: 'after', time: '17:15', note: '"or later" is leaving then or later' },
+    { ask: 'Aylesbury 9am or earlier', place: 'AYS', dir: 'out', cue: 'by', time: '09:00', either: true, note: 'was answered "09:00 or later", the opposite: a deadline, both ways offered' },
 
     // ── Must ARRIVE by the time: "by", "arriving", "reach", "get to", "be in", "no later than" ──
     { ask: 'Aylesbury by 17:15', place: 'AYS', dir: 'out', cue: 'by', time: '17:15', first: '16:11', note: 'the reported question: never the 17:30 that arrives 18:21' },
@@ -532,5 +533,29 @@ export const QUESTIONS = Object.freeze([
     { ask: 'Aylesbury today after 17:00', place: 'AYS', dir: 'out', cue: 'after', time: '17:00', day: 'today' },
     { ask: 'Aylesbury 9.15 tonight', place: 'AYS', dir: 'out', cue: 'guess', time: '21:15', day: 'tonight', note: '"tonight" makes a 12-hour time the evening\'s' },
     { ask: 'Aylesbury tomorrow 5.15', place: 'AYS', dir: 'out', cue: 'guess', time: '05:15', day: 'tomorrow', note: 'another day has no "now": read as typed, and the answer says so' },
+
+    // ── The trains page check, 2 December 2026: each read wrongly before ──
+    { ask: 'Aylesbury to London.', place: 'AYS', dir: 'in', cue: '', time: null, note: 'a full stop lost London, and the train went the wrong way' },
+    { ask: 'Aylesbury after 9am tomorrow.', place: 'AYS', dir: 'out', cue: 'after', time: '09:00', day: 'tomorrow' },
+    { ask: 'Banbury last train.', place: 'BAN', dir: 'out', cue: '', time: null, last: true },
+    { ask: 'Aylesbury arr. 9am', place: 'AYS', dir: 'out', cue: 'by', time: '09:00' },
+    { ask: 'Aylesbury Mon. 9am', place: 'AYS', dir: 'out', cue: 'guess', time: '09:00', day: 'monday' },
+    { ask: 'Aylesbury Vale Pky after 9am', place: 'AVP', dir: 'out', cue: 'after', time: '09:00', note: 'was Aylesbury, whose 09:27 ends short of the Parkway' },
+    { ask: 'from Aylesbury Pky after 20:00', place: 'AVP', dir: 'in', cue: 'after', time: '20:00' },
+    { ask: 'from Oxford Pky by 9am', place: 'OXP', dir: 'in', cue: 'by', time: '09:00' },
+    { ask: 'Aylesbury tomorrow evening 7.30', place: 'AYS', dir: 'out', cue: 'guess', time: '19:30', day: 'tomorrow' },
+    { ask: 'Aylesbury Saturday night 9.30', place: 'AYS', dir: 'out', cue: 'guess', time: '21:30', day: 'saturday' },
+    { ask: 'Aylesbury 5:15 in the morning', place: 'AYS', dir: 'out', cue: 'guess', time: '05:15' },
+    { ask: 'Aylesbury after 3.30 this afternoon', place: 'AYS', dir: 'out', cue: 'after', time: '15:30' },
+    { ask: '9.15 tonight', place: '', dir: 'out', cue: 'guess', time: '21:15', day: 'tonight', note: 'a time alone: "tonight" was not read' },
+    { ask: 'half nine tonight', place: '', dir: 'out', cue: 'guess', time: '21:30', day: 'tonight' },
+    { ask: 'Aylesbury by 545', place: 'AYS', dir: 'out', cue: 'by', time: '17:45', asked: '14:00', note: 'was 05:45, and answered for tomorrow morning' },
+    { ask: 'Aylesbury by five fifty', place: 'AYS', dir: 'out', cue: 'by', time: '17:50', asked: '14:00' },
+    { ask: 'Aylesbury after six twenty', place: 'AYS', dir: 'out', cue: 'after', time: '18:20', asked: '14:00' },
+    { ask: 'Aylesbury tommorow after 17:00', place: 'AYS', dir: 'out', cue: 'after', time: '17:00', day: 'tomorrow' },
+    { ask: 'Aylesbury tonite 7.30', place: 'AYS', dir: 'out', cue: 'guess', time: '19:30', day: 'tonight' },
+    { ask: 'Aylesbury London by 9am', place: 'AYS', dir: 'in', cue: 'by', time: '09:00', note: 'London beside the place, with no word between: coming in' },
+    { ask: 'London Aylesbury 9am', place: 'AYS', dir: 'out', cue: 'guess', time: '09:00' },
+    { ask: 'SUD after 17:15', place: 'SUD', dir: 'out', cue: 'after', time: '17:15', note: 'a code is its station, never "which Sudbury?"' },
 
 ]);
