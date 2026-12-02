@@ -192,6 +192,7 @@ function readTime(time, twelve, day, now) {
     const hhmm = (/** @type {number} */ t) => `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
     if (!twelve || h < 1 || h > 12) return { time, clock: false, said: false };
     if (day === 'tonight' && h >= 5) return { time: hhmm(((h + 12) % 24) * 60), clock: false, said: true };
+    if (day === 'tonight') return { time, clock: false, said: true };   // 1:00–4:59 tonight: after midnight, never the afternoon
     if (h > 7 || !['', 'today', 'tonight'].includes(day)) return { time, clock: false, said: twelve === 'words' || h <= 7 };
     if (!now) return { time, clock: true, said: true };
     const from = now.getHours() * 60 + now.getMinutes();
@@ -434,6 +435,35 @@ export function findStation(place, stations, prefer = []) {
 export const dayKindOf = (date) => { const dow = date.getDay(); return dow === 6 ? 'SO' : dow === 0 ? 'SU' : 'SX'; };
 
 /**
+ * The RAILWAY day a named day and time are in (external review, 2 Dec 2026): the day named (`dayDate`) — but a time
+ * from 00:00 to 02:59 is that date's small hours, which the books file under the evening before, so "Saturday after
+ * 00:01" is Friday's railway day and its 00:05. A weekday whose small hours have already gone is next week's. Null
+ * when no day is named, as `dayDate`.
+ * @param {string} day  `Question.day`
+ * @param {string|null} time  `Question.time`
+ * @param {Date} now
+ * @returns {Date|null}
+ */
+export function railwayDateAsked(day, time, now) {
+    const date = dayDate(day, now);
+    if (!date || !time || Number(time.slice(0, 2)) >= 3) return date;
+    const before = addDays(date, -1);
+    return isoDate(before) < isoDate(railwayToday(now)) ? addDays(before, 7) : before;
+}
+
+/**
+ * One date's trains of its kind of day: on a weekday, only those that run on that weekday (`runsOn`) — the Tuesday-to-
+ * Thursday 17:33 is no Friday's train.
+ * @param {TrainRow[]} rows  the date's kind of day
+ * @param {Date} date
+ * @returns {TrainRow[]}
+ */
+export function rowsOn(rows, date) {
+    const weekday = dayKindOf(date) === 'SX' ? WEEKDAYS[date.getDay() - 1] : null;
+    return weekday ? rows.filter(r => runsOn(r[3], weekday)) : rows;
+}
+
+/**
  * The kind of day asked about: the day named (`dayDate`), else the chosen tab. "Today"/"tonight" are the
  * railway day's kind whatever tab is pressed. A time alone is asked of this kind too.
  * @param {string} day  `Question.day`
@@ -550,8 +580,7 @@ const viaOf = (row) => LINES[routeKey(row)]?.via ?? row[2];
  * @returns {Departure[]}
  */
 export function legs(rows, crs, date, dir) {
-    const weekday = dayKindOf(date) === 'SX' ? WEEKDAYS[date.getDay() - 1] : null;
-    return rows.filter(r => (!weekday || runsOn(r[3], weekday)) && callsOf(r).includes(crs)).map((r) => {
+    return rowsOn(rows, date).filter(r => callsOf(r).includes(crs)).map((r) => {
         const stops = parseStops(r);
         const here = stops.find(s => s.crs === crs)?.time ?? null;
         return dir === 'out' ? { dep: r[0], to: r[1], from: 'MYB', via: viaOf(r), arrives: here, stops }

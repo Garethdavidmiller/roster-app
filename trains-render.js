@@ -18,6 +18,7 @@ import { changeLabel, daysLabel, PATTERN_HOURS, compareRoutes, trainsNear, route
     JOURNEY_PLANNER_URL, minsWords, monthWords } from './trains-change.js';
 import { pairColumns, lineOf, orderStations, stopChanges, parseStops } from './trains-stations.js';
 import { aRealDay, weekdayGroups, weekdayWords, WEEKDAYS, runsOn } from './trains-weekdays.js';
+import { rowsOn, isoDate } from './trains-journey.js';
 import { minutesWords, hourNote, hourWords, andList } from './trains-verdict.js';
 import { CHANGE_DATE } from './trains-data.js';
 
@@ -476,13 +477,17 @@ export function renderPicks(offered, { typed, selected, stations, last = null })
  * it (always today's, a train that ran from 13 December read "No train leaves at exactly …"). The answer
  * names a train's days when it has them (a Mondays-and-Fridays train and its partner read as two trains four
  * minutes apart), the day the member chose rather than "today", and the stops a kept train gains or loses on the way.
+ * A DATE NAMED IS THAT DATE'S TRAINS (external review, 2 Dec 2026): "Friday 17:33" is asked of a Friday, so only the
+ * trains that run on its weekday are answered and listed (`rowsOn`), and the day is named rather than "Weekdays" — the
+ * Tuesday-to-Thursday 17:33 was once the first answer.
  * @param {{ at: string, day: 'SX'|'SO'|'SU', nowRows: TrainRow[], decRows: TrainRow[], started: boolean, ended?: boolean,
- *   labels: { old: string, new: string }, change: string, stations: Readonly<Record<string, string>> }} o
+ *   labels: { old: string, new: string }, change: string, stations: Readonly<Record<string, string>>, date?: Date|null }} o
  *   at: the parsed time · change: the change date, 'YYYY-MM-DD' · ended: both timetables have ended, so the
- *   answer opens by saying so (`ENDED_NOTE`)
+ *   answer opens by saying so (`ENDED_NOTE`) · date: the railway day the question names, or null for the day tab's kind
  * @returns {string}
  */
-export function renderLookup({ at, day, nowRows, decRows, started, ended = false, labels, change, stations }) {
+export function renderLookup({ at, day, nowRows: allNow, decRows: allDec, started, ended = false, labels, change, stations, date = null }) {
+    const nowRows = date ? rowsOn(allNow, date) : allNow, decRows = date ? rowsOn(allDec, date) : allDec;
     const near = trainsNear(nowRows, decRows, at);
     const from = dateWords(change), until = dateWords(change, -1);
     const rowOf = (/** @type {TrainRow[]} */ rows, /** @type {string|null} */ time, /** @type {string|undefined} */ end, /** @type {string|undefined} */ days = undefined) =>
@@ -522,7 +527,7 @@ export function renderLookup({ at, day, nowRows, decRows, started, ended = false
     const newOn = (/** @type {import('./trains-change.js').PairedTrain} */ t, /** @type {string} */ subject) => {
         // A December train new on every day is one pair with no days, which runs on all of them.
         const its = pairs.filter(({ t: p }) => p.dec === t.dec && p.decTo === t.decTo);
-        const missing = WEEKDAYS.filter(w => !its.some(({ t: p }) => runsOn(p.days, w)));
+        const missing = WEEKDAYS.filter(w => (!date || w === WEEKDAYS[date.getDay() - 1]) && !its.some(({ t: p }) => runsOn(p.days, w)));
         return missing.length ? ` On ${weekdayWords(missing)} ${subject} a new train.` : '';
     };
     const answer = exact.map(({ r, t }) => {
@@ -558,7 +563,7 @@ export function renderLookup({ at, day, nowRows, decRows, started, ended = false
             : o ? `Until ${until} this was the ${o.time} to ${routeName(stations, o.station, o.via)}` : `New from ${from}`;
         return `<p class="tr-answer"><strong>The ${esc(at)} to ${esc(named(r, t.decTo))}:</strong> ${esc(was)}.${esc(stopsWords(n, d))}${esc(newOn(t, 'it is'))}</p>`;
     }).join('');
-    const adj = /** @type {Record<string, string>} */ ({ SX: 'weekday', SO: 'Saturday', SU: 'Sunday' })[day];
+    const adj = date ? date.toLocaleDateString('en-GB', { weekday: 'long' }) : /** @type {Record<string, string>} */ ({ SX: 'weekday', SO: 'Saturday', SU: 'Sunday' })[day];
     // NO TRAIN AT THAT TIME IN THE RUNNING TIMETABLE — BUT ONE IN THE OTHER. Before the change, 09:31
     // answered "No weekday train leaves at exactly 09:31" under a headline about the new 09:31 to
     // Stratford-upon-Avon. So the other timetable's train at that time is said next: from the change, what it
@@ -615,7 +620,8 @@ export function renderLookup({ at, day, nowRows, decRows, started, ended = false
                 + `${daysLabel(days) ? ` <span class="tr-days">${esc(daysLabel(days))}</span>` : ''}`
                 + `${mark ? '<span class="sr-only"> — only in this timetable</span>' : ''}</li>`; }).join('')}</ul>`
         : '<p class="card-explainer tr-lead">No trains.</p>';
-    const within = `${esc(DAY_NAMES[day])}, leaving within ${NEAR_WINDOW_MIN} minutes of ${esc(at)}`;
+    const dayName = date ? dateWords(isoDate(date), 0, { weekday: true }) : DAY_NAMES[day];
+    const within = `${esc(dayName)}, leaving within ${NEAR_WINDOW_MIN} minutes of ${esc(at)}`;
     const endedNote = ended ? ENDED_NOTE : '';
     if (same) {
         // "In both timetables": the two labels lower-cased read "the same trains until 12 dec and from 13 dec"

@@ -17,13 +17,13 @@
 import { lsGet, lsSet } from './ls.js';
 import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, LEAF_FALL } from './trains-data.js';
 import { daysUntil, timetablePhase, dateWords, railwayToday, londonNow, JOURNEY_PLANNER_URL } from './trains-change.js';
-import { parseQuestion, questionText, findStation, journeyDateAt, journey, isoDate, dayDate, dayKindAsked, timetableOn } from './trains-journey.js';
+import { parseQuestion, questionText, findStation, journeyDateAt, journey, isoDate, dayDate, dayKindAsked, dayKindOf, timetableOn, railwayDateAsked, addDays } from './trains-journey.js';
 import { stationView, busiestStations, matchStations, stoppingGrid, stopsKnown, stationBands, lastTrains, searchOrder } from './trains-stations.js';
 import { headlineChanges } from './trains-headlines.js';
 import { sayLookup } from './trains-status.js';
 import { renderHeadlines, renderStation, renderGrid, renderLookup as lookupHtml, renderTotals, renderPicks, renderLastTrains, DAYTIME, DAY_NAMES,
     leadWords, renderFurtherChanges, partialStopsNote } from './trains-render.js';
-import { renderJourney, renderNoStation, renderWhichStation, timeHint, holidayOf } from './trains-render-journey.js';
+import { renderJourney, renderNoStation, renderWhichStation, timeHint, holidayOf, CHRISTMAS_ANSWER, boxingDayNote } from './trains-render-journey.js';
 /** The overview's first words on Christmas Day, when no Chiltern train runs. */
 const NO_TRAINS_TODAY = 'No Chiltern trains run today, Christmas Day.';
 
@@ -234,10 +234,11 @@ function answerLookup(state, submit) {
     // A 12-hour time is read as the next to come from now (`readTime`), and its date is the one it comes round on.
     const ask = parseQuestion(typed, now);
     const by = ask.cue === 'by' || ask.cue === 'leaveBy';   // a deadline: to arrive by, or to leave by
-    // A day the question names ("tomorrow", "on Saturday") is the date, whatever the tab (`dayDate`); "today" and "tonight"
-    // are today's kind of day, whatever the tab (`dayKindAsked`).
-    const named = dayDate(ask.day, now);
-    const kind = dayKindAsked(ask.day, now, state.day);
+    // A day the question names ("tomorrow", "on Saturday") is the date, whatever the tab — the railway day, so its small
+    // hours are the evening before's (`railwayDateAsked`); "today" and "tonight" are today's kind of day (`dayKindAsked`).
+    const named = railwayDateAsked(ask.day, ask.time, now);
+    const askedOn = named && isoDate(named) !== isoDate(/** @type {Date} */ (dayDate(ask.day, now))) ? addDays(named, 1) : named;
+    const kind = named ? dayKindOf(named) : dayKindAsked(ask.day, now, state.day);
     const date = named ?? journeyDateAt(now, kind, ask.time, by || ask.clock);
     const isToday = isoDate(date) === isoDate(today);
     // A deadline gone today is tomorrow's question (`journeyDateAt`), and the answer says so.
@@ -252,11 +253,14 @@ function answerLookup(state, submit) {
     if (!ask.place) {
         // A time alone, for the day it names ("Sunday 9am", "17:15 on Saturday"), else the day tab's, and on the timetable
         // that day runs: the day named was read and then answered for the tab's.
+        // A date named — "today" too — is that date's trains: its weekday's only, and none on Christmas Day.
         const at = ask.time;
+        const on = named ?? (ask.day === 'today' || ask.day === 'tonight' ? today : null);
         const started = named ? timetableOn(named, DATES).side === 'dec' : p.started;
         setHTML(result, !at ? timeHint(ask.timeText)
-            : lookupHtml({ at, day: kind, nowRows: TIMETABLES.now[kind].dep, decRows: TIMETABLES.dec[kind].dep,
-                started, ended: p.phase === 'ended', labels: { old: p.oldLabel, new: p.newLabel }, change: CHANGE_DATE, stations: STATIONS }));
+            : on && holidayOf(on) === 'Christmas Day' ? CHRISTMAS_ANSWER
+            : (on ? boxingDayNote(on) : '') + lookupHtml({ at, day: kind, nowRows: TIMETABLES.now[kind].dep, decRows: TIMETABLES.dec[kind].dep,
+                started, ended: p.phase === 'ended', labels: { old: p.oldLabel, new: p.newLabel }, change: CHANGE_DATE, stations: STATIONS, date: on }));
         return;
     }
     // Equal matches in the Stations tab's search order, on the timetable running (`searchOrder`); a town with two
@@ -274,7 +278,7 @@ function answerLookup(state, submit) {
         last: ask.last, leaving: isToday ? hhmm(now) : null, leafFall: LEAF_FALL });
     setHTML(result, renderJourney(j, { crs: found.crs, stations: STATIONS, asked: ask.time ? 'time' : isToday ? 'now' : 'day', now,
         others: found.others, unused: found.unused, guessed: ask.cue === 'guess', passed, either: !!ask.either,
-        readAs: ask.readAs, dayAsked: named ? ask.dayText : '' }));
+        readAs: ask.readAs, dayAsked: named ? ask.dayText : '', dayTyped: ask.dayText, askedOn }));
 }
 
 /** Whether the lookup's answer moves on with the minute: "the next train from now" — a station with no time — and a
