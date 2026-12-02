@@ -822,7 +822,7 @@ turn off Pages, and delete `.github/workflows/deploy-mirror.yml` in the same cha
 when it cannot read the Pages setting). **Two things are silent if forgotten:** Pay Calculator figures
 are stored per address, so staff must move them with 💾 Move Your Pay Data first (OPERATIONS_REFERENCE.md
 → "Which address staff are on"); and the New link page's PDFs are served from the mirror ("The new link
-page — two constraints", below).
+page — three constraints", below).
 
 ### ⚠️ The installed PWA masks live-site breakage — verify the URLs, not your phone
 
@@ -1109,7 +1109,7 @@ from the repository:
 
 Running Set up accounts promptly for a new starter is still good practice, but no longer the control.
 
-## The new link page — two constraints
+## The new link page — three constraints
 
 - **Its PDFs are served by the GitHub Pages mirror** (`PACK_BASE`, `newlink-config.js`), because Firebase
   Hosting serves nothing under `docs/`. Retiring the mirror breaks every pack link; move the files into
@@ -1118,3 +1118,7 @@ Running Set up accounts promptly for a new starter is still good practice, but n
   `auth-policy.js` → `newlinkAudience` is the gate, because `newlink-boundary.test.mjs` keeps the page's
   modules out of every roster page. `newlink-config.test.mjs` holds them equal, so setting `AUDIENCE` to
   the 26 means changing the role with it (OPERATIONS_REFERENCE.md → "The new link page").
+- **An iPhone on iOS 16.4–17 cannot draw the pack's PDFs in the app** (owner, 2 Dec 2026, moving the viewer to
+  PDF.js 6.5.438, whose legacy build targets Safari 18). It is told so before anything loads and pointed to
+  "Open the PDF on its own", or, installed from the mirror where that link would trap it, to the phone's
+  browser (`libraryCanRun` / `unsupportedText`, `pdf-viewer-core.js`). The rest of the app still supports 16.4.

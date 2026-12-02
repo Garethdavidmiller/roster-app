@@ -19,7 +19,7 @@
  * Full rationale: OPERATIONS_REFERENCE.md → "Huddle notification tap behaviour".
  */
 
-// DOMPurify is self-hosted at ./purify.es.mjs (v3.4.18) and loaded LAZILY — only a DOCX-converted
+// DOMPurify is self-hosted at ./purify.es.mjs (v3.5.0) and loaded LAZILY — only a DOCX-converted
 // huddle needs it, so a static import would put ~45 KB on every cold calendar load. (Still precached
 // by the service worker.) To upgrade: npm pack dompurify@<new>, extract package/dist/purify.es.mjs,
 // replace the file, RE-ADD the `// @ts-nocheck` first line (tsc follows this dynamic import despite

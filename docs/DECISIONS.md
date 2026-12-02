@@ -213,11 +213,14 @@ answered with this entry. **Reopen:** a colleague who cannot replace such a phon
 On an iPhone installed from the mirror an in-scope PDF opened in the app's window with no way back, so the
 pack's PDFs are drawn in a panel with a ✕ (`pdf-viewer.js`, PDF.js vendored, fetched on first open, never
 precached). Not chosen: serving the pack from Firebase too (Firebase serves nothing under `docs/` and no PDF).
-**The viewer is on PDF.js 5.7.284 while the roster reader is on 6.5.438**: PDF.js 6's legacy build targets
-Safari 18, so the viewer stays on the newest release that still targets 16.4, with `useWasm: false` so the CSP
-did not widen (`pdf-viewer.js` header; `dependency-pin-parity.test.mjs`). **What would rejoin them:** the iOS
-floor reaching 18. **Reopen the viewer:** the pack moving outside every install's scope, or PDF.js proving too
-heavy for the oldest phones.
+**The viewer moved to PDF.js 6.5.438, the roster reader's version (owner, 2 Dec 2026)**, from 5.7.284, the
+newest release whose legacy build still targeted iOS 16.4. PDF.js 6's legacy build targets Safari 18, so an
+iPhone on iOS 16.4–17 cannot draw a file here: before the library loads, `libraryCanRun` (`pdf-viewer-core.js`)
+checks for what the build calls with no stand-in, and such a phone is told its software is too old and pointed to
+"Open the PDF on its own", or to the phone's browser where that link is not offered — never a broken panel. The
+rest of the app keeps the 16.4 floor. `useWasm: false` still keeps the CSP narrow (`pdf-viewer.js` header;
+`dependency-pin-parity.test.mjs`, which holds the version on its own, not tied to the server's). **Reopen the
+viewer:** the pack moving outside every install's scope, or PDF.js proving too heavy for the oldest phones.
 
 ## The Calendar's state: one home per question, in four steps — and what was left on purpose (owner, 10–11 Nov 2026)
 

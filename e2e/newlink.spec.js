@@ -658,6 +658,36 @@ test.describe('new link', () => {
         expect(await page.evaluate(() => /** @type {any} */ (window).__beforeReload), 'the button fetched the missing file again instead').toBeUndefined();
     });
 
+    // A PHONE TOO OLD FOR THE LIBRARY GETS NO BROKEN VIEWER (owner, 2 Dec 2026). PDF.js 6's legacy build calls
+    // `Promise.withResolvers` with no stand-in, and an iPhone on iOS 16.4–17.3 has none. Such a phone is told so before
+    // anything loads, pointed to "Open the PDF on its own", and neither the library nor the file is fetched
+    // (pdf-viewer-core.js → libraryCanRun). Taking the call away before the page starts is that phone, in this engine.
+    test('a phone too old for the viewer is told so, with the way to the file, and nothing is loaded', async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        await page.addInitScript(() => { delete (/** @type {any} */ (Promise)).withResolvers; });
+        /** @type {string[]} */ const asked = [];
+        page.on('request', r => { if (/\/pdfjs\/|\/docs\/links-26\//.test(r.url())) asked.push(r.url()); });
+        await servePack(page);
+        await seedSession(page, 'G. Miller');
+        await page.goto('/newlink.html');
+        const file = PACK[0];
+        await page.locator(`#nlPackList a.nl-file[data-file="${file.path}"]`).click();
+        await expect(page.locator('#pdfViewer')).toHaveClass(/\bopen\b/);
+        await expect(page.locator('#pdfViewerTitle')).toHaveText(file.label);
+        await expect(page.locator('#pdfViewerStatus')).toHaveText(
+            'This phone’s software is too old to show files inside the app. Use ‘Open the PDF on its own’, below, to read it.');
+        await expect(page.locator('#pdfViewerRetry'), 'a Try again would fail the same way').toBeHidden();
+        await expect(page.locator('#pdfViewerFoot')).toBeVisible();
+        await expect(page.locator('#pdfViewerOutside')).toHaveAttribute('href', MIRROR_PACK + file.path);
+        await expect(page.locator('#pdfViewerPages')).toHaveAttribute('aria-busy', 'false');
+        await expect(page.locator('#pdfViewerSheet .pdf-viewer-page')).toHaveCount(0);
+        await expect(page.locator('#pdfViewerZoomIn')).toBeDisabled();
+        expect(asked, 'neither PDF.js nor the file was fetched').toEqual([]);
+        await page.locator('#pdfViewerClose').click();
+        await expect(page.locator('#pdfViewer')).not.toHaveClass(/\bvisible\b/);
+        expect(errors).toEqual([]);
+    });
+
     // A PAGE THAT CANNOT BE DRAWN SAYS SO, AND CAN BE TRIED AGAIN (external review, 10 Nov 2026). The file can open and one
     // page still fail to draw. Such a page used to be skipped in silence — a white box, no word why, no way to try again
     // short of zooming. Both ways a draw fails are made to happen here, in the real viewer with a real pack file: a canvas
