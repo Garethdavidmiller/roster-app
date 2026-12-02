@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * admin-helpers.js — what more than one of the Admin specs (e2e/admin-*.spec.js) needs: the invented
  * member, the page openers, and the read and write probes. Not a spec, and it holds no test.

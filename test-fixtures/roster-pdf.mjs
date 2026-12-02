@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * test-fixtures/roster-pdf.mjs — a real, openable roster PDF, built by hand.
  *

@@ -1,3 +1,4 @@
+// @ts-check
 // Shared helpers for the Playwright specs. Extracted from smoke.spec.js when it was split
 // into per-area files (v17.46) so every spec draws from one source. Imported by
 // the calendar-*, paycalc-* and admin-* specs (each set split by feature on 25 Nov 2026), auth.spec.js,
@@ -15,7 +16,9 @@ export { CALENDAR_NOTICE_FLAGS, NOTICE_FLAGS };
 // Collect uncaught JS exceptions on a page. Firebase network/auth errors are
 // filtered out — they're expected when running against localhost with no valid
 // referrer, and the app handles them gracefully with no visible effect.
+/** @param {import('@playwright/test').Page} page @returns {string[]} */
 export function collectFatalErrors(page) {
+    /** @type {string[]} */
     const errors = [];
     page.on('pageerror', err => {
         const msg = err.message || '';
@@ -58,6 +61,7 @@ export function suppressCalendarNotices(page) {
 // IT ALSO MARKS EVERY ONE-TIME NOTICE DONE (NOTICE_FLAGS, e2e/notice-flags.js — whose header says why), as every
 // seeder here does. A spec that is ABOUT a notice re-enables it with `clearNoticeFlags`, which runs a later
 // addInitScript — later init scripts run after this one, so the remove wins.
+/** @param {import('@playwright/test').Page} page @param {string} [name] */
 export function seedSession(page, name = 'G. Miller') {
     return page.addInitScript(([n, flags]) => {
         localStorage.setItem('myb_admin_session', JSON.stringify({
@@ -66,7 +70,7 @@ export function seedSession(page, name = 'G. Miller') {
             expiry: Date.now() + 90 * 24 * 60 * 60 * 1000,   // arbitrary future — NOT SESSION_MS
         }));
         for (const k of flags) localStorage.setItem(k, '1');
-    }, [name, [...NOTICE_FLAGS]]);
+    }, /** @type {[string, string[]]} */ ([name, [...NOTICE_FLAGS]]));
 }
 
 /**
@@ -112,28 +116,31 @@ export function seedSessionOnce(page, name = 'G. Miller') {
             name: n, ver: 2, expiry: Date.now() + 90 * 24 * 60 * 60 * 1000,
         }));
         for (const k of flags) localStorage.setItem(k, '1');
-    }, [name, [...NOTICE_FLAGS]]);
+    }, /** @type {[string, string[]]} */ ([name, [...NOTICE_FLAGS]]));
 }
 
 // Seed a chosen calendar member so index.html renders the grid instead of the first-run
 // "choose your name" prompt (shown when no visible member is saved and the session, if any, has no visible row).
 //
 // ALSO MARKS EVERY ONE-TIME NOTICE DONE, as seedSession does — a seeded member is exactly the audience for one.
+/** @param {import('@playwright/test').Page} page @param {string} [name] */
 export function seedMember(page, name = 'G. Miller') {
     return page.addInitScript(([n, flags]) => {
         localStorage.setItem('myb_roster_selected_member', n);
         for (const k of flags) localStorage.setItem(k, '1');
-    }, [name, [...NOTICE_FLAGS]]);
+    }, /** @type {[string, string[]]} */ ([name, [...NOTICE_FLAGS]]));
 }
 
 // Select the first real grade, then its first member, and return that member's expected
 // surname password (mirrors normaliseSurname: drop the initial, keep the surname,
 // lowercase, strip non-alpha).
+/** @param {import('@playwright/test').Page} page */
 export async function pickFirstMemberAndPassword(page) {
     await page.locator('#loginGrade option').nth(1).waitFor({ state: 'attached' });
     await page.locator('#loginGrade').selectOption({ index: 1 });
     await page.locator('#loginName option').nth(1).waitFor({ state: 'attached' });
-    const name = await page.locator('#loginName option').nth(1).getAttribute('value');
+    // The option was waited for above, and every member option carries its name as its value.
+    const name = /** @type {string} */ (await page.locator('#loginName option').nth(1).getAttribute('value'));
     await page.locator('#loginName').selectOption(name);
     const pw = name.split(' ').slice(1).join('').toLowerCase().replace(/[^a-z]/g, '');
     return { name, pw };
@@ -144,6 +151,7 @@ export const DESKTOP_WIDTHS = [1024, 1280, 1440];
 
 // Force every sign-in to fail, then seed a valid local session — the B1 named-session requirement
 // (unconditional since the `ENFORCE_NAMED_SESSION` switch was retired v24.34) must then re-prompt.
+/** @param {import('@playwright/test').Page} page @param {string} [name] */
 export async function armEnforcementWithFailingSignIn(page, name = 'G. Miller') {
     await page.addInitScript(() => { window.__E2E = { failSignIn: true }; });
     await seedSession(page, name);
@@ -155,13 +163,14 @@ export async function armEnforcementWithFailingSignIn(page, name = 'G. Miller') 
 // `{ submit: false }` stops short of pressing Sign in — for the tests that need a member SELECTED in
 // the card without an attempt having been made (the reset-request link reads the dropdown at click
 // time, so "who is named here" is a state worth reaching without failing first).
+/** @param {import('@playwright/test').Page} page @param {string} fullName @param {{ submit?: boolean }} [opts] */
 export async function signInThroughOverlay(page, fullName, { submit = true } = {}) {
     await page.locator('#loginOverlay').waitFor({ state: 'visible' });
     const grades = await page.locator('#loginGrade option').evaluateAll(
-        opts => opts.map(o => o.value).filter(Boolean));
+        opts => opts.map(o => /** @type {HTMLOptionElement} */ (o).value).filter(Boolean));
     for (const g of grades) {
         await page.locator('#loginGrade').selectOption(g);
-        const names = await page.locator('#loginName option').evaluateAll(opts => opts.map(o => o.value));
+        const names = await page.locator('#loginName option').evaluateAll(opts => opts.map(o => /** @type {HTMLOptionElement} */ (o).value));
         if (names.includes(fullName)) break;
     }
     await page.locator('#loginName').selectOption(fullName);
@@ -249,7 +258,7 @@ export async function openRosterReview(page, parseOverride = null, opts = {}) {
         if (b && !b.classList.contains('open')) document.getElementById('rosterUploadToggleHeader')?.click();
     });
     await page.locator('#rosterWeekEnding').evaluate(el => {
-        /** @type {any} */ (el).value = '2026-08-08';
+        /** @type {HTMLInputElement} */ (el).value = '2026-08-08';
         el.dispatchEvent(new Event('input',  { bubbles: true }));
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
@@ -309,6 +318,7 @@ export async function openReference(page) {
  *
  * Since the staff PIN was retired (23 Nov 2026) this is how every Calendar spec that is not about the
  * gate gets the roster on screen.
+ * @param {import('@playwright/test').Page} page @param {string} [name]
  */
 export function seedMemberSession(page, name = 'G. Miller') {
     return page.addInitScript(([n, flags]) => {
@@ -320,7 +330,7 @@ export function seedMemberSession(page, name = 'G. Miller') {
         // Same notice suppression as seedSession, same reason — see the note there.
         for (const k of flags) localStorage.setItem(k, '1');
         window.__E2E = Object.assign(window.__E2E || {}, { authUser: true });
-    }, [name, [...NOTICE_FLAGS]]);
+    }, /** @type {[string, string[]]} */ ([name, [...NOTICE_FLAGS]]));
 }
 
 /**
@@ -333,6 +343,7 @@ export function seedMemberSession(page, name = 'G. Miller') {
  * A spec that seeds another session or picks a calendar (`seedSession`, `seedMember`) after this one
  * wins, because later init scripts run last. One that needs the session WITHOUT the identity sets
  * `window.__E2E.authUser = false` in an init script of its own.
+ * @param {import('@playwright/test').Page} page @param {string} [name]
  */
 export function seedCalendarMember(page, name = 'G. Miller') {
     return page.addInitScript(([n, flags]) => {
@@ -351,7 +362,7 @@ export function seedCalendarMember(page, name = 'G. Miller') {
             sessionStorage.setItem('__e2e_member_flags_seeded', '1');
         } catch (_) { /* private mode: seed every load, as seedSession does */ }
         for (const k of flags) localStorage.setItem(k, '1');
-    }, [name, [...NOTICE_FLAGS]]);
+    }, /** @type {[string, string[]]} */ ([name, [...NOTICE_FLAGS]]));
 }
 
 /**
@@ -367,6 +378,7 @@ export function seedCalendarMember(page, name = 'G. Miller') {
  * is not there yet, so it reads `''`; a same-task write is, so it reads the words.
  *
  * An init script, so call it BEFORE the navigation; it records in every document the page loads.
+ * @param {import('@playwright/test').Page} page @param {string} selector
  */
 export function recordFirstFrameText(page, selector) {
     return page.addInitScript((sel) => {
@@ -383,7 +395,8 @@ export function recordFirstFrameText(page, selector) {
     }, selector);
 }
 
-/** What `recordFirstFrameText` saw, one entry per region (an empty list: none appeared). */
+/** What `recordFirstFrameText` saw, one entry per region (an empty list: none appeared).
+ *  @param {import('@playwright/test').Page} page @param {string} selector @returns {Promise<Array<string | null>>} */
 export function firstFrameText(page, selector) {
     return page.evaluate((sel) => /** @type {any} */ (window).__firstFrame?.[sel] ?? [], selector);
 }
@@ -419,6 +432,8 @@ export function firstFrameText(page, selector) {
  * weekday count of a 7-hour turn is 5 x 420 = 2,100 minutes = 35h — so the caller gets a table that
  * still pays the contract exactly, whatever shape they asked for. More spare weeks than the default
  * needs no adjustment: over the contract is allowed (see `link-designer-contract.test.mjs`).
+ * @param {import('@playwright/test').Page} page
+ * @param {{ spareLines?: number, designIds?: string[] }} [opts]
  */
 export function seedContractTargets(page, { spareLines = 5, designIds = ['unsaved', 'd1', 'd2'] } = {}) {
     return page.addInitScript(([spare, ids, lines]) => {
@@ -434,7 +449,7 @@ export function seedContractTargets(page, { spareLines = 5, designIds = ['unsave
         if (extraLines > 0) slots.push({ time: '07:00-14:00', weekday: extraLines, sat: 0, sun: 0 });
         const targets = JSON.stringify({ slots, spareLines: spare });
         for (const id of ids) localStorage.setItem('myb_links_gen_' + id, targets);
-    }, [spareLines, designIds, ROTATING_LINES]);
+    }, /** @type {[number, string[], number]} */ ([spareLines, designIds, ROTATING_LINES]));
 }
 
 /**
@@ -582,13 +597,16 @@ export async function clickDialogConfirm(page, selector = '.dialog-btn-confirm')
 // is seeded is what "A closer look" reads — the stored copy, the wait after a release, and Usable by
 // app version and by how it was opened. Versions sit on BOTH sides of the measurement change, so the
 // card's two-ways-of-timing note and the version split's own note both render.
+/** @returns {Record<string, number>} each sample's count, under the key the app writes it at */
 export function perfSamples() {
+    /** @type {Record<string, number>} */
     const out = {};
     // Versions as the app writes them — dot-swapped, no `v` (perf-stats.perfSampleKey).
+    /** @param {string} page @param {string} metric @param {string} bucket @param {number} n */
     const add = (page, metric, bucket, n, conn = '4g', mode = 'standalone', ver = '24_97') => {
         out[[ver, page, metric, bucket, mode, conn].join('|')] = n;
     };
-    for (const [m, quick, ok, slow] of [['fcp', 900, 180, 40], ['domReady', 700, 300, 120], ['ready', 520, 260, 180]]) {
+    for (const [m, quick, ok, slow] of /** @type {Array<[string, number, number, number]>} */ ([['fcp', 900, 180, 40], ['domReady', 700, 300, 120], ['ready', 520, 260, 180]])) {
         add('calendar', m, 'lt500ms', quick); add('calendar', m, '1-3s', ok); add('calendar', m, '3-8s', slow);
         add('paycalc',  m, 'lt500ms', 120);   add('paycalc',  m, '1-3s', 210); add('paycalc', m, '3-8s', 95);
         add('settings', m, 'lt500ms', 4);     // thin — each of its bars must wear "(few)", not read as a finding
@@ -885,7 +903,8 @@ export async function scaleText(page, k) {
 }
 /** Container items + cards whose right edge is past the viewport. Content INSIDE a card may
  *  overflow — `.card { overflow: hidden }` contains it, which is the design. What must never
- *  overflow is the card itself, or anything else the container lays out. */
+ *  overflow is the card itself, or anything else the container lays out.
+ *  @param {import('@playwright/test').Page} page */
 export function tooWide(page) {
     return page.evaluate(() => {
         const vw = document.documentElement.clientWidth;

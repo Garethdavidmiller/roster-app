@@ -115,7 +115,7 @@ export async function seedDocument(path, fields) {
     }
 }
 
-/** @param {any} v  a Firestore REST value */
+/** @param {any} v  a Firestore REST value @returns {unknown} the plain value it holds */
 function decodeValue(v) {
     if ('stringValue' in v) return v.stringValue;
     if ('integerValue' in v) return Number(v.integerValue);

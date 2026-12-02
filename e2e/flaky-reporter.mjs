@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * flaky-reporter.mjs — names every test that passed only on its retry, where somebody will see it.
  *

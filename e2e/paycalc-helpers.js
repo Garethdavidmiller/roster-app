@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * paycalc-helpers.js — what more than one of the Pay Calculator specs (e2e/paycalc-*.spec.js) needs:
  * the roster rows they sign in as and the page openers. Not a spec, and it holds no test.
@@ -42,16 +43,19 @@ export const poundsOf = (/** @type {string|null} */ s) => parseFloat(String(s ??
 export const AUDIT_DAY = new Date('2026-07-15T09:00:00Z');
 
 /** Calculated, and the calendar read answered, so the roster card and its rows are drawn. Not
- *  `waitForPageSettled`: the pinned clock suppresses `performance.mark`, which it waits on. */
+ *  `waitForPageSettled`: the pinned clock suppresses `performance.mark`, which it waits on.
+ *  @param {import('@playwright/test').Page} page */
 export async function payPageReady(page) {
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     await expect.poll(() => page.evaluate(async () =>
+        // @ts-expect-error -- this runs IN THE PAGE, where './' is the site root; the checker resolves it from e2e/
         (await import('./paycalc-roster-suggestions.js')).getOverridesFetchState()),
         { message: 'the recorded-changes read never answered' }).not.toBe('checking');
 }
 
 /** A returning member: settings saved, so Your Settings starts SHUT, as it does for everyone after
- *  their first visit; the one-time notices out of the way. */
+ *  their first visit; the one-time notices out of the way.
+ *  @param {import('@playwright/test').Page} page @param {{ width: number, height: number }} [size] */
 export async function openReturning(page, size = { width: 1366, height: 768 }) {
     await page.clock.setFixedTime(AUDIT_DAY);
     await page.setViewportSize(size);
