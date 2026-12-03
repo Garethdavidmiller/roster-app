@@ -461,6 +461,16 @@ header). Its rules, in short:
 - Its own count must equal the sheet's cached Used on **every** row.
 - It will not write its output inside the repository.
 
+**When it stops on a defect the owner has already ruled on, build from a WORKING COPY** [3 Dec 2026].
+§8 defects 10 (a typed Used) and 13 (one name in two slots) are refusals, not questions: no answer
+lets the script past them. The clerks had not corrected either a week after the ruling. So copy the
+workbook outside the repository and change only the ruled cells. **Edit the sheet XML inside the zip,
+never re-save through `openpyxl`**: it drops every formula's cached value, and the script then
+refuses every row, because their Used is blank. Change each dependent cached value too, or the
+script's own count disagrees with the sheet's: the Used and Remaining of the row the cell counts
+for. Say in the answer which cells changed and why. The upload itself stays untouched, and is still
+the record of what the clerks wrote.
+
 On the 6 Nov copy it reproduced the hand reading of 14 Nov exactly. **The output names colleagues
 against their leave, so it stays outside the repository** (§12), like the workbook itself.
 
@@ -1064,3 +1074,4 @@ belongs above instead, where every reader gets it, and it goes in without a name
 |---|---|
 | 29 Nov 2026 | A Dispatcher's allowance on the sheet includes the days in lieu the clerks credit; the app now reads that figure (`lieuDays`) instead of counting bank holidays worked (§9, §10 question 4; owner). |
 | 30 Nov 2026 | A Sunday tag can put the state last (`<I> <Surname> N/A`) as well as first (§7). |
+| 3 Dec 2026 | A defect the owner has ruled on but the clerks have not corrected is built around with a working copy, edited in its XML, never re-saved through `openpyxl` (§6). A typed Used is counted from the grid (owner). A first-name tag's answer lives only in the leave file's `nameMap`, so a lost leave file means asking again: keep the leave file with the workbook. |
