@@ -747,8 +747,9 @@ test('a slow decision shows a SKELETON, not a blank page — and no roster data 
 });
 
 // THE SKELETON IS THE PAGE ABOUT TO ARRIVE (December 2026). It had no controls card and 70px rows, so the grid
-// dropped ~145px when it landed. Measured as a RETURNING member sees it — the one-off notification prompt and the
-// swipe hint answered — in one load: the skeleton while the decision is held open, then the real page.
+// dropped ~145px when it landed. Measured as a RETURNING member sees it — the one-off notification prompt, the
+// install strip (an iPhone's Safari) and the swipe hint answered — in one load: the skeleton while the decision is
+// held open, then the real page.
 for (const size of [{ width: 375, height: 812, touch: true }, { width: 768, height: 1024, touch: true },
     { width: 1280, height: 800, touch: false }, { width: 1366, height: 900, touch: false }]) {
     test(`the grid lands where the skeleton drew it, at ${size.width}px`, async ({ page }, info) => {
@@ -758,6 +759,7 @@ for (const size of [{ width: 375, height: 812, touch: true }, { width: 768, heig
         await page.addInitScript(() => {
             localStorage.setItem('myb_notif_prompt_done', '1');
             localStorage.setItem('myb_swipe_hint_seen', '1');
+            localStorage.setItem('myb_install_prompt_done', '1');
             window.__E2E = Object.assign(window.__E2E || {}, { authRestoreDelayMs: 3000 });
         });
         const box = (/** @type {string} */ sel) => page.locator(sel).first().evaluate(el => {
