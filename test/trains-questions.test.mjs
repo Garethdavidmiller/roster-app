@@ -94,7 +94,7 @@ test('every expected reading gets an answer on Monday 30 November, and the first
         const now = askedAt(row.asked);
         const date = dayDate(row.day ?? '', now) ?? (reading(row).clock ? journeyDateAt(now, 'SX', row.time, true) : MONDAY);
         const j = journey({ crs: row.place, at: row.time, date, timetables: TIMETABLES, dates, dir: row.dir,
-            by: row.cue === 'by', leaveBy: row.cue === 'leaveBy', last: row.last });
+            by: row.cue === 'by', leaveBy: row.cue === 'leaveBy', arriveAfter: row.cue === 'arriveAfter', last: row.last });
         const first = j.trains[0]?.dep ?? 'none';
         const got = j.missing ? `cannot answer (${j.missing})` : first === 'none' && !j.next?.trains.length ? 'no train that day or the next' : first;
         const want = row.first ?? (first === 'none' ? 'a train that day' : first);
@@ -111,7 +111,7 @@ test('the list itself: no question twice, every code a station, every field a va
     for (const row of QUESTIONS) {
         for (const code of [row.place, row.offers, ...(row.which ?? '').split(' ')].filter(c => c && CODE.test(c))) assert.ok(STATIONS[/** @type {string} */ (code)], `“${row.ask}”: ${code} is no station`);
         assert.ok(['out', 'in'].includes(row.dir), `“${row.ask}”: dir`);
-        assert.ok(['after', 'by', 'leaveBy', 'guess', ''].includes(row.cue), `“${row.ask}”: cue`);
+        assert.ok(['after', 'arriveAfter', 'by', 'leaveBy', 'guess', ''].includes(row.cue), `“${row.ask}”: cue`);
         assert.ok(row.time === null || /^([01]\d|2[0-3]):[0-5]\d$/.test(row.time), `“${row.ask}”: time is 'HH:MM' or null`);
         assert.ok(row.asked === undefined || /^([01]\d|2[0-3]):[0-5]\d$/.test(row.asked), `“${row.ask}”: asked is 'HH:MM'`);
         assert.ok(row.day === undefined || /^(today|tonight|tomorrow|(mon|tues|wednes|thurs|fri|satur|sun)day)$/.test(row.day), `“${row.ask}”: day`);

@@ -2453,6 +2453,43 @@ test.describe('trains — Find a train', () => {
             expect(over.card, 'something runs past the card').toBeLessThanOrEqual(1);
         });
     }
+
+    // External review, 3 December 2026: three questions answered with another question's train.
+    test('"quarter to twelve pm" stays 11:45 through a station chip: typed, or chosen from "Bicester"', async ({ page }) => {
+        await open(page, '2026-11-27T07:00:00');   // Friday 27 November, 07:00
+        const box = page.locator('#trLookupInput'), result = page.locator('#trLookupResult');
+        await ask(page, 'Bicester North after quarter to twelve pm');
+        await expect(result.locator('.tr-jr-first .tr-jr-time')).toHaveText('12:02');
+        await ask(page, 'Bicester after quarter to twelve pm');
+        await result.locator('[data-journey="BCS"]').click();
+        await expect(box).toHaveValue('Bicester North, after quarter to twelve pm');
+        await expect(result.locator('.tr-jr-first .tr-jr-time')).toHaveText('12:02');
+    });
+
+    test('"arriving after 17:15" is by when the train GETS THERE: the 16:41, arriving 17:40, while it is still to leave', async ({ page }) => {
+        await open(page, '2026-11-27T12:00:00');
+        const result = page.locator('#trLookupResult');
+        await ask(page, 'Aylesbury arriving after 17:15');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Aylesbury arriving after 17:15');
+        await expect(result.locator('.tr-jr-first .tr-jr-time')).toHaveText('16:41');
+        await expect(result.locator('.tr-jr-first .tr-jr-arr')).toHaveText('Arrives at Aylesbury at 17:40');
+        await page.clock.setFixedTime(new Date('2026-11-27T17:00:00'));
+        await ask(page, 'Aylesbury arriving after 17:15 ');
+        await expect(result.locator('.tr-jr-first .tr-jr-time')).toHaveText('17:11');   // the 16:41 has left
+    });
+
+    test('"first train to Aylesbury today" is the day\'s first: once it has left, said so, with the next from now', async ({ page }) => {
+        await open(page, '2026-11-27T05:00:00');
+        const result = page.locator('#trLookupResult');
+        await ask(page, 'first train to Aylesbury today');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Aylesbury');
+        await expect(result.locator('.tr-jr-first .tr-jr-time')).toHaveText('06:35');
+        await page.clock.setFixedTime(new Date('2026-11-27T12:00:00'));
+        await ask(page, 'first train to Aylesbury today ');
+        await expect(result.locator('.tr-reading-what')).toHaveText('The first train to Aylesbury today, the 06:35, has left.');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('Next train to Aylesbury');
+        await expect(result.locator('.tr-jr-first .tr-jr-time')).toHaveText('12:57');
+    });
 });
 
 // External review, v27.61: at one instant a browser set to London answered "Aylesbury" with the 17:30 and one set to Paris
