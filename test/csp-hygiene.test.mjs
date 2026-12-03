@@ -72,7 +72,7 @@ function cspValue() {
 // folder-narrowed one it was not even fetched, while the Firebase SDK's module chain and the
 // SRI-pinned Mammoth still loaded. A source with a path ending in `/` allows that folder alone (a
 // browser matches the host only after a redirect, which neither library's address makes).
-// dependency-pin-parity.test.mjs holds the Mammoth folder's version to huddle.js's.
+// npm run generate:copies writes the Mammoth folder's version from huddle.js's (generate-copies.mjs → mammoth-version).
 test('script-src allows remote scripts from named folders only, never a whole host', () => {
     const scriptSrc = (/(?:^|;)\s*script-src\s([^;]*)/.exec(cspValue()) ?? [])[1] ?? '';
     const remote = scriptSrc.trim().split(/\s+/).filter(s => /^(?:https?:|\*|\w+:\/\/)/.test(s) || s.includes('.'));
