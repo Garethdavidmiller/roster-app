@@ -979,6 +979,59 @@ test('admin: the Other submenu\'s chips and tick clear the 24px tap floor on tou
     for (const [label, h] of heights) expect(h, `"${label}" is ${h}px tall`).toBeGreaterThanOrEqual(24);
 });
 
+// OTHER'S CHOICES OPEN WHERE THEY CAN BE SEEN (device audit, Dec 2026). They open below a row's time boxes, so on a
+// phone, on a lower row, the flavour chips — the decision the Other pill has just asked for — opened under the
+// Unsaved bar, which that same pick had raised, and nothing brought them up. The premise is read in the same task
+// as the press, before any frame: where the chips land if nothing scrolls.
+test('admin: picking Other on a low row on a phone brings its choices into view, above the Unsaved bar', async ({ page }, info) => {
+    test.skip(!isTouchProject(info), 'a phone');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSession(page);
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    const row = page.locator('.week-panel .day-row:not([data-spare-only="1"])').filter({ has: page.locator('.pill-other:not([disabled])') }).last();
+    await row.locator('.day-cb').check();
+    // The row low on the screen, its pills in sight, as a thumb working down the week leaves it.
+    await row.evaluate(r => window.scrollBy(0, r.getBoundingClientRect().top - (innerHeight - 240)));
+    const atPress = await row.evaluate(r => {
+        /** @type {HTMLElement} */ (r.querySelector('.pill-other')).click();
+        const chips = /** @type {HTMLElement} */ (r.querySelector('.other-flavour-group')).getBoundingClientRect();
+        return { chipsBottom: chips.bottom, barTop: /** @type {HTMLElement} */ (document.getElementById('stagedBar')).getBoundingClientRect().top };
+    });
+    expect(atPress.chipsBottom, 'premise: left where they open, the chips are under the Unsaved bar').toBeGreaterThan(atPress.barTop);
+    const where = () => row.evaluate(r => {
+        const chips = /** @type {HTMLElement} */ (r.querySelector('.other-flavour-group')).getBoundingClientRect();
+        const bar = /** @type {HTMLElement} */ (document.getElementById('stagedBar')).getBoundingClientRect();
+        return { onScreen: chips.top >= 0, clearOfBar: chips.bottom <= bar.top };
+    });
+    await expect.poll(where, { message: 'the chips are brought on screen, clear of the Unsaved bar' }).toEqual({ onScreen: true, clearOfBar: true });
+});
+
+// THE BULK BAR NEVER LEAVES ONE TYPE PILL ALONE ON A LINE (device audit, Dec 2026). At 375 and 390px they wrapped four
+// and one, "Rest Day" alone. Now all five share a line down to 360px, and at 320px they wrap three and two on purpose;
+// a thumb's 44px is kept throughout.
+test('admin: on a phone the bulk bar\'s five type pills share one line, or wrap three and two — never four and one', async ({ page }, info) => {
+    test.skip(!isTouchProject(info), 'the touch pills are the large ones');
+    await seedSession(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    const lines = () => page.locator('#bulkTypePills .type-pill-btn').evaluateAll(els => {
+        /** @type {Map<number, string[]>} */ const by = new Map();
+        for (const e of els) { const t = Math.round(e.getBoundingClientRect().top); by.set(t, [...(by.get(t) ?? []), e.textContent?.trim() ?? '']); }
+        return { lines: [...by.entries()].sort((a, b) => a[0] - b[0]).map(([, names]) => names),
+                 tall: els.every(e => e.getBoundingClientRect().height >= 44) };
+    });
+    for (const width of [390, 375, 360]) {
+        await page.setViewportSize({ width, height: 844 });
+        await expect.poll(lines, { message: `at ${width}px the five pills share one line, each 44px tall` })
+            .toEqual({ lines: [['AL', 'Shift', 'RDW', 'Absent', 'Rest Day']], tall: true });
+    }
+    await page.setViewportSize({ width: 320, height: 844 });
+    await expect.poll(lines, { message: 'at 320px they wrap three and two, in order' })
+        .toEqual({ lines: [['AL', 'Shift', 'RDW'], ['Absent', 'Rest Day']], tall: true });
+});
+
 
 // ── ADMIN WEEK SWIPE ────────────────────────────────────────────────────────────────────────────
 //
