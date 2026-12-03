@@ -29,7 +29,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseQuestion, findStation, journey, journeyDateAt, dayDate } from '../trains-journey.js';
+import { parseQuestion, questionText, findStation, journey, journeyDateAt, dayDate } from '../trains-journey.js';
 import { searchOrder } from '../trains-stations.js';
 import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from '../trains-data.js';
 import { QUESTIONS } from './trains-questions.mjs';
@@ -120,4 +120,23 @@ test('the list itself: no question twice, every code a station, every field a va
         assert.ok(row.known !== 'wrong' || row.note, `“${row.ask}”: a known fault says what is wrong`);
     }
     assert.ok(QUESTIONS.length >= 200, 'the list came back short');
+});
+
+// A station chip ("Or did you mean", "Which Bicester?") writes the question back and asks it again (`questionText`). Every
+// question must come back with the reading it went in with: "quarter to twelve pm" came back as "quarter to twelve am",
+// 23:45 (external review, 3 Dec 2026), and "10 then 5" as "10 5", 13:05. A guess comes back as "after", the reading it took.
+test('every question asked again through a station chip keeps its reading', () => {
+    /** @param {ReturnType<typeof parseQuestion>} q */
+    const key = (q) => [q.time, q.cue === 'guess' ? 'after' : q.cue, q.dir, q.day, q.last, q.first, q.either, q.half].join(' | ');
+    /** @type {string[][]} */
+    const wrong = [];
+    for (const row of QUESTIONS) {
+        if (!CODE.test(row.place)) continue;
+        const now = askedAt(row.asked);
+        const q = parseQuestion(row.ask, now);
+        const chip = questionText(STATIONS[row.place] ?? row.place, q);
+        const again = parseQuestion(chip, now);
+        if (key(again) !== key(q)) wrong.push([`“${row.ask}”`, `“${chip}”`, key(q), key(again)]);
+    }
+    assert.equal(wrong.length, 0, `${wrong.length} questions change through a chip:\n\n` + table([['question', 'chip writes', 'reading', 'then'], ...wrong]) + '\n');
 });

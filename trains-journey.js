@@ -380,9 +380,11 @@ export function parseQuestion(text, now = null) {
     const parted = timeAt.slice(timeAt.indexOf(true), timeAt.lastIndexOf(true) + 1).includes(false);
     // A time said in words is said back as typed: "half five", not the "5:30" it was read as.
     // A half turned in reading ("quarter to twelve pm" read as 11:45 am) is said back as typed, its turned token dropped.
-    const timeText = timeFigures.filter((t, i) => !(spoken.flipped && timeFigures[i - 1] === spoken.as && HALF_DAY.test(t)))
-        .map(t => spoken.said && t === spoken.as ? spoken.said : t).join(' ');
     const firstTime = timeAt.indexOf(true), lastTime = timeAt.lastIndexOf(true);
+    // Figures parted by other words are said back with them: "10 then 5" written as "10 5" read as 13:05 through a chip.
+    const timeText = parted ? tokens.slice(firstTime, lastTime + 1).join(' ')
+        : timeFigures.filter((t, i) => !(spoken.flipped && timeFigures[i - 1] === spoken.as && HALF_DAY.test(t)))
+            .map(t => spoken.said && t === spoken.as ? spoken.said : t).join(' ');
     /** One side of the time: its joining words off each end, kept — `lead` before the place, `tail` after it. */
     const trim = (/** @type {string[]} */ words) => {
         let a = 0, b = words.length;

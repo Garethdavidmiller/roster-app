@@ -496,6 +496,8 @@ export const QUESTIONS = Object.freeze([
     { ask: 'Aylesbury quarter past 5', place: 'AYS', dir: 'out', cue: 'guess', time: '17:15' },
     { ask: 'amersham at quarter past five', place: 'AMR', dir: 'out', cue: 'guess', time: '17:15' },
     { ask: 'Aylesbury quarter to six', place: 'AYS', dir: 'out', cue: 'guess', time: '17:45' },
+    { ask: 'Bicester North after quarter to twelve pm', place: 'BCS', dir: 'out', cue: 'after', time: '11:45', note: 'counting back from twelve crosses noon: written back as typed, or a chip read it as 23:45' },
+    { ask: 'Bicester North after quarter to twelve am', place: 'BCS', dir: 'out', cue: 'after', time: '23:45' },
     { ask: "Aylesbury at five o'clock", place: 'AYS', dir: 'out', cue: 'guess', time: '17:00' },
     { ask: 'Aylesbury five thirty', place: 'AYS', dir: 'out', cue: 'guess', time: '17:30' },
     { ask: 'Aylesbury half five pm', place: 'AYS', dir: 'out', cue: 'guess', time: '17:30', note: 'with p.m. it is exact' },
