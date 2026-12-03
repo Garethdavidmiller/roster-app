@@ -38,6 +38,22 @@ const SAT = '2026-06-13';   // base rest day
 const SUN = '2026-06-14';   // Sunday — never holds AL
 const NO_OV = new Map();
 
+/**
+ * The over-allowance answer for a booking, composed as the range card composes it (admin-al.js `overageFor`):
+ * the projection, the overrides as the save leaves them (`overridesAfterSave` of the projection's `writes`),
+ * then the check. `projectAlOverage` reads only that after picture, so a test that hands it anything else
+ * tests a path no surface takes.
+ * @param {{ member: any, overrides: any[], dates: string[], swapAnswers?: Map<string, boolean>|null, memberName?: string,
+ *           figuresUnchecked?: boolean, figuresLastChecked?: boolean }} args
+ * @returns {any}
+ */
+function overageOfBooking({ member, overrides, dates, swapAnswers = null, memberName = member.name, ...flags }) {
+    const ovByDate = new Map(overrides.filter(o => o.memberName === member.name).map(o => [o.date, o]));
+    const p = projectAlBooking({ member, dates, ovByDate, swapAnswers });
+    return projectAlOverage({ member, memberName, overrides, consuming: p.consuming,
+        after: overridesAfterSave(overrides, { memberName: member.name, writes: p.writes }), ...flags });
+}
+
 // ── THE TWO SURFACES' RULES (owner, 30 Nov 2026) ─────────────────────────────────────────────────
 // The range card SKIPS every rest day it would have asked about (`skipRestDays`), and the week grid warns about
 // a rest day RECORDED on the day too (`askRecordedRest`). Off, both answers are as before: the leave sheet reads it.
@@ -178,12 +194,8 @@ describe('projectAlOverage — the warning the manager did not get', () => {
     }));
 
     test('THE REGRESSION: one day left, a working day AND a declared swapped rest day → the bar appears', () => {
-        const p = projectAlBooking({
-            member: fixedCea, dates: [MON, SAT], ovByDate: NO_OV,
-            swapAnswers: new Map([[SAT, true]]),
-        });
-        const overage = projectAlOverage({
-            member: fixedCea, memberName: 'F. Fixture', overrides: existing, consuming: p.consuming,
+        const overage = overageOfBooking({
+            member: fixedCea, overrides: existing, dates: [MON, SAT], swapAnswers: new Map([[SAT, true]]),
         });
         assert.ok(overage, 'two consuming days against one remaining must raise the confirmation');
         assert.match(overage.headline, /F\. Fixture will be \d+ days? over their 2026 annual leave allowance/);
@@ -195,9 +207,8 @@ describe('projectAlOverage — the warning the manager did not get', () => {
         const p = projectAlBooking({ member: fixedCea, dates: [MON, SAT], ovByDate: NO_OV });
         assert.deepEqual(p.consuming, [MON]);
         // …and the check the name promises, which this never ran (test audit, 7 Nov 2026).
-        assert.equal(projectAlOverage({
-            member: fixedCea, memberName: 'The member', overrides: existing, consuming: p.consuming,
-        }), null, 'one consuming day against one remaining must fit');
+        assert.equal(overageOfBooking({ member: fixedCea, overrides: existing, dates: [MON, SAT] }), null,
+            'one consuming day against one remaining must fit');
     });
 
     test('premise: the fixture leaves exactly ONE day of the year\'s allowance', () => {
@@ -208,9 +219,16 @@ describe('projectAlOverage — the warning the manager did not get', () => {
 
     test('no entitlement on record → no bar, and no throw', () => {
         const stranger = { name: 'X. Unknown', role: 'Management', rosterType: 'main', currentWeek: 1 };
-        assert.equal(projectAlOverage({
-            member: stranger, memberName: 'X. Unknown', overrides: [], consuming: [MON],
-        }), null);
+        assert.equal(overageOfBooking({ member: stranger, overrides: [], dates: [MON] }), null);
+    });
+
+    // `after` is the only picture the check reads. Omitted, it would have to answer null — "no bar" — and a
+    // caller that forgot it would pass every over-allowance save in silence, so it refuses loudly instead.
+    test('a call without the after picture is refused, never answered "no bar"', () => {
+        assert.throws(() => projectAlOverage(/** @type {any} */ ({ member: fixedCea, memberName: 'F. Fixture',
+            overrides: existing, consuming: [MON, SAT] })), /`after`/);
+        // …while a call with no member is still nothing to judge.
+        assert.equal(projectAlOverage(/** @type {any} */ ({ member: null, memberName: '', overrides: [], consuming: [] })), null);
     });
 
     // Review, 30 Nov 2026: Admin checked a booking against the code's allowance when the clerks' figures could not be
@@ -258,12 +276,14 @@ describe('projectAlOverage — the warning the manager did not get', () => {
             figuresUnchecked: true }), null, 'the same day re-booked spends nothing new');
         // …and no entitlement on record is still no figure to warn about.
         const stranger = { name: 'X. Unknown', role: 'Management', rosterType: 'main', currentWeek: 1 };
-        assert.equal(projectAlOverage({ member: stranger, memberName: 'X. Unknown', overrides: [], consuming: [MON], figuresUnchecked: true }), null);
+        assert.equal(overageOfBooking({ member: stranger, overrides: [], dates: [MON], figuresUnchecked: true }), null);
     });
 
     test('nothing to charge → nothing to check', () => {
+        // A save that writes nothing of the member's: the after picture is the one held now.
         assert.equal(projectAlOverage({
             member: fixedCea, memberName: 'F. Fixture', overrides: existing, consuming: [],
+            after: overridesAfterSave(existing, { memberName: 'F. Fixture', writes: [] }),
         }), null);
     });
 
@@ -275,23 +295,29 @@ describe('projectAlOverage — the warning the manager did not get', () => {
         // 2026 has ONE day left before the move is counted; the move spends it, so 2026 is exactly full
         // and re-booking the same day must not warn — it is the same day, already counted there.
         const overrides = [...existing, moved];
-        assert.equal(projectAlOverage({ member: fixedCea, memberName: 'F. Fixture', overrides, consuming: [JAN] }), null);
-        // With 2026 at its limit BEFORE the move, the moved day puts it one over, and re-booking it
-        // reports that. It does NOT show which year the re-booked day is charged to, though: the
-        // moved day is already in 2026's EXISTING count, so 2026 is over either way (test audit,
-        // 7 Nov 2026 — charging new days by their own date's year left this green).
+        assert.equal(overageOfBooking({ member: fixedCea, overrides, dates: [JAN] }), null);
+        // THE BUCKET ITSELF: 2027 is full with its own leave, so re-booking the moved day passes only if the
+        // re-written record stays charged to 2026 (`nextLeaveYear`, carried into the after picture by
+        // `overridesAfterSave`). Charged to 2027, the year of its date, the save would read one over there.
+        /** @type {any[]} */ const full2027 = [];
+        const ent2027 = /** @type {number} */ (entitlementFor(fixedCea, 2027, []));
+        for (let d = new Date('2027-03-01T00:00:00'); countedAlDates({ overrides: full2027, member: fixedCea, year: 2027 }).size < ent2027; d.setDate(d.getDate() + 1)) {
+            if (d.getDay() !== 0 && d.getDay() !== 6) full2027.push({ id: 'y' + full2027.length, memberName: 'F. Fixture', type: 'annual_leave', date: formatISO(d), value: 'AL' });
+        }
+        const both = [...existing, moved, ...full2027];
+        assert.equal(countedAlDates({ overrides: both, member: fixedCea, year: 2027 }).size, ent2027, 'premise: 2027 is exactly full');
+        const ovByDate = new Map(both.map(o => [o.date, o]));
+        const p = projectAlBooking({ member: fixedCea, dates: [JAN], ovByDate });
+        const after = overridesAfterSave(both, { memberName: 'F. Fixture', writes: p.writes });
+        assert.ok(countedAlDates({ overrides: after, member: fixedCea, year: 2026 }).has(JAN), 'the re-saved day still counts in 2026');
+        assert.ok(!countedAlDates({ overrides: after, member: fixedCea, year: 2027 }).has(JAN), '…and not in 2027, the year of its date');
+        assert.equal(overageOfBooking({ member: fixedCea, overrides: both, dates: [JAN] }), null,
+            'charged to 2027, the re-saved day would put 2027 one over');
+        // With 2026 at its limit BEFORE the move, the moved day already has it one over — and re-booking that
+        // day spends nothing, so nothing is said (a member already over is not warned by a day already booked).
         assert.ok(!existing.some(e => e.date === '2026-04-15'), 'fixture: the extra 2026 day is a new one');
         const full = [...existing, { id: 'x31', memberName: 'F. Fixture', type: 'annual_leave', date: '2026-04-15', value: 'AL' }];
-        const over = projectAlOverage({ member: fixedCea, memberName: 'F. Fixture', overrides: [...full, moved], consuming: [JAN] });
-        assert.ok(over, 'charged to 2026, which the moved day has put one over');
-        assert.match(over.headline, /2026 annual leave allowance/);
-        // The bucket itself: a save that OVERWRITES the moved day re-accounts it (`exclude`), so it
-        // is out of the existing count and in this save's — and only charging it to 2026 finds 2026
-        // one over. Charged to 2027, the year of its date, the save would pass with no warning.
-        const resaved = projectAlOverage({ member: fixedCea, memberName: 'The member', overrides: [...full, moved],
-            consuming: [JAN], exclude: new Set([JAN]) });
-        assert.ok(resaved, 'the re-saved January day was not charged to 2026, the year it was moved to');
-        assert.match(resaved.headline, /1 day over their 2026 annual leave allowance/);
+        assert.equal(overageOfBooking({ member: fixedCea, overrides: [...full, moved], dates: [JAN] }), null);
     });
 
     // A member already over their allowance, whose leave is booked again (the range card over days already
@@ -446,17 +472,17 @@ describe('the day in lieu reaches the over-entitlement warning (v25.37)', () => 
     });
 
     test('without the worked Boxing Day, one more day is over', () => {
-        assert.ok(projectAlOverage({ member: cea, memberName: cea.name, overrides: recorded, consuming: [used[32]] }));
+        assert.ok(overageOfBooking({ member: cea, overrides: recorded, dates: [used[32]] }));
     });
 
     test('with it, the same day is inside the allowance', () => {
-        assert.equal(projectAlOverage({ member: cea, memberName: cea.name, overrides: [...recorded, worked], consuming: [used[32]] }), null);
+        assert.equal(overageOfBooking({ member: cea, overrides: [...recorded, worked], dates: [used[32]] }), null);
     });
 
     test('…and the year of the Boxing Day itself gains nothing: one more 2026 day at the limit is over', () => {
         const in2026 = workdays(2026, 33);
-        assert.ok(projectAlOverage({ member: cea, memberName: cea.name, overrides: [...asLeave(in2026.slice(0, 32)), worked],
-            consuming: [in2026[32]] }), 'the day in lieu is 2027\'s, so 2026 is still at 32');
+        assert.ok(overageOfBooking({ member: cea, overrides: [...asLeave(in2026.slice(0, 32)), worked], dates: [in2026[32]] }),
+            'the day in lieu is 2027\'s, so 2026 is still at 32');
     });
 
     // LEAVE WRITTEN OVER THE WORKED BOXING DAY TAKES THE DAY IN LIEU BACK (6 Nov 2026 review) — from
@@ -779,8 +805,7 @@ describe('booking a Spare week charges at most four days', () => {
             const iso = formatISO(d), base = getBaseShift(M, new Date(d));
             if (d.getDay() !== 0 && !isRestShift(base) && base !== 'SPARE' && !isBankHoliday(new Date(d))) others.push(al(iso));
         }
-        const p = projectAlBooking({ member: M, dates: WEEK, ovByDate: new Map() });
-        const o = projectAlOverage({ member: M, memberName: M.name, overrides: others, consuming: p.consuming });
+        const o = overageOfBooking({ member: M, overrides: others, dates: WEEK });
         assert.equal(o?.over, 3, `four charged against one left — not six (${o?.detail})`);
     });
 

@@ -134,9 +134,9 @@ export function gradeForRole(role) {
 /**
  * Project a member's annual-leave total for ONE calendar year and return the over-entitlement overage, or
  * null when within it. SINGLE SOURCE for the over-cap warning on both AL write paths, through
- * `projectAlOverage` (admin-al-projection.js), which pre-filters Sundays and each path's exclusions into
- * `existingALDates` (the week editor drops dates the batch overwrites or deletes; the booking flow passes
- * all). A new date already in `existingALDates` is never double-counted.
+ * `projectAlOverage` (admin-al-projection.js), which passes the year's counted leave as it will stand after
+ * the save as `existingALDates` and no `newALDates`. A new date already in `existingALDates` is never
+ * double-counted.
  * @param {{ name: string, year: string, existingALDates: Set<string>, newALDates: string[], entitlement: number }} p
  *   name → member display name; year → "YYYY"; newALDates → the AL dates being written this year.
  * @returns {{ over: number, projectedTotal: number, headline: string, detail: string } | null}

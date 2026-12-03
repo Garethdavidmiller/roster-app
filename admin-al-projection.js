@@ -282,8 +282,8 @@ export function rangeSundayCorrections({ dates, memberObj, ovByDate = null }) {
  * What an ABSENCE range does to the ALLOWANCE. An absence spends no leave, but over a day whose WORK earned a
  * day in lieu (a worked Boxing Day) it takes that day back, as leave does, and must say so.
  * No second copy of any rule: the writer's own dates (`rangeWriteDates`, `rangeSundayCorrections`),
- * `overridesAfterSave`, and `projectAlOverage` given NOTHING spent — so only a year whose allowance FALLS is
- * checked. `exclude` is every written date.
+ * `overridesAfterSave`, and `projectAlOverage` given NOTHING spent — so only a year whose allowance FALLS, or
+ * whose counted leave rises, is checked.
  * `leftAlone`: the rest days holding a record the Calendar DOES show (RDW, leave), which the writer passes
  * over (`absenceHiddenDates`), named so the manager can deal with each.
  * @param {object} args
@@ -312,7 +312,7 @@ export function projectAbsenceRange({ member, memberName, overrides, ovByDate = 
     const writes = [...writing.map(date => ({ date, ...absent })),
         ...rangeSundayCorrections({ dates, memberObj: member, ovByDate: ov }).map(date => ({ date, type: 'correction', value: 'RD' }))];
     const lieuLost = writing.filter(date => lowersAllowance(member, date, ov, absent));
-    const overage = projectAlOverage({ member, memberName, overrides, consuming: [], exclude: new Set(writing),
+    const overage = projectAlOverage({ member, memberName, overrides, consuming: [],
         after: overridesAfterSave(overrides, { memberName, writes }), figuresUnchecked, figuresLastChecked });
     return { writing, lieuLost, leftAlone,
         overage: overage && lieuLost.length ? { ...overage, detail: `${lieuGoesWords(lieuLost, 'absent')} · ${overage.detail}` } : overage };
@@ -388,23 +388,28 @@ export function overridesAfterSave(overrides, { memberName, writes = [], deleteI
 }
 
 /**
- * Would these consuming dates put the member over entitlement in any year they touch? Per calendar YEAR (a
- * booking can span New Year); returns the FIRST overage, or null.
- * **`consuming` is the caller's projection, not a re-derivation**, so each surface warns about exactly what
- * it will write.
+ * Would this save put the member over entitlement in any year it touches? Per calendar YEAR (a booking can
+ * span New Year); returns the FIRST overage, or null.
+ *
+ * ONE PICTURE: every year is counted, and its allowance read, from `after` — the overrides as they will stand
+ * once the save lands (`overridesAfterSave`). A Spare week spends its four in date order across saved and new
+ * days alike, so adding the new days to the saved count would double-charge a week whose end was booked; the
+ * after picture carries what each written day replaced, so its count IS the count the year will have.
+ * **`consuming` is the caller's projection, not a re-derivation**: it names the years the save spends in, so
+ * each surface warns about exactly what it will write.
  * A null entitlement skips the year and the write goes ahead: a bar against a figure the app does not have is
  * worse than none. Refusing to judge is not refusing to record.
  * @param {object} args
  * @param {import('./roster-data.js').TeamMember|null|undefined} args.member the team-member object
  * @param {string} args.memberName the name, for the message
- * @param {Array<any>} args.overrides every override the page holds
+ * @param {Array<any>} args.overrides every override the page holds — the picture BEFORE the save
  * @param {string[]} args.consuming the dates this save will charge
- * @param {Set<string>|null} [args.exclude] dates being overwritten or deleted, so the existing
- *        count does not charge for them twice
- * @param {Array<any>|null} [args.after] the overrides as they will stand once the save lands
- *        (`overridesAfterSave`). The ALLOWANCE is read from these, because a save can move it — a
- *        worked Boxing Day's day in lieu comes and goes with the work — and a year whose allowance
- *        it moves is checked even when nothing in that year is spent. Omitted, the stored overrides.
+ * @param {Array<any>} args.after REQUIRED: the overrides as they will stand once the save lands
+ *        (`overridesAfterSave`). The count and the ALLOWANCE are both read from these, because a save can move
+ *        the allowance too — a worked Boxing Day's day in lieu comes and goes with the work — and a year whose
+ *        allowance it lowers is checked even when nothing in that year is spent. Missing, the call THROWS
+ *        rather than answering null: null means "no bar", so a caller that forgot it would let every
+ *        over-allowance save through in silence, and a throw is found by the first test that drives the caller.
  * @param {boolean} [args.figuresUnchecked] the clerks' stored allowances could not be read, or have not
  *        arrived (admin-override-store.js → `allowanceFiguresState`), so the entitlement is the code's own.
  *        A save that fits it is then not passed in silence (review, 30 Nov 2026): a stored LOWER figure could
@@ -416,71 +421,56 @@ export function overridesAfterSave(overrides, { memberName, writes = [], deleteI
  *        review of v27.70). The entitlement is then that last known figure, not the app's own, and the warning says so.
  * @returns {{over:number, projectedTotal:number, headline:string, detail:string, unchecked?: boolean}|null}
  */
-export function projectAlOverage({ member, memberName, overrides, consuming, exclude = null, after = null, figuresUnchecked = false, figuresLastChecked = false }) {
+export function projectAlOverage({ member, memberName, overrides, consuming, after, figuresUnchecked = false, figuresLastChecked = false }) {
     if (!member || !Array.isArray(consuming)) return null;
+    if (!Array.isArray(after)) throw new TypeError('projectAlOverage: `after` (overridesAfterSave) is required');
+    const counted = (/** @type {Array<any>} */ ovs, /** @type {string} */ y) => countedAlDates({ overrides: ovs, member, year: y }).size;
+    const rises = (/** @type {string} */ y) => counted(after, y) > counted(overrides, y);
     // WHICH YEAR EACH DAY WILL SPEND. Its own — unless it is a January day already moved to
     // the year before, which a re-save carries forward (`nextLeaveYear`), so it is charged there.
     const winners = new Map(winningEntriesOfType(overrides, member.name, 'annual_leave').map(o => [o.date, o]));
     const yearFor = (/** @type {string} */ d) => String(carriedFrom(winners.get(d), d) ?? d.substring(0, 4));
-    // A YEAR THIS SAVE SPENDS IN — when the save SPENDS there. With the after picture, a year is judged only
-    // if its counted leave rises: re-saving days already booked charges nothing, and a member already over
-    // must not be told the save "will be N days over" when it uses no day at all. A year whose allowance
-    // the save lowers is added below whichever way its count went.
-    const consumed = new Set(consuming.map(yearFor));
-    const yearSet = new Set(after ? [...consumed].filter(y =>
-        countedAlDates({ overrides: after, member, year: y }).size > countedAlDates({ overrides, member, year: y }).size) : consumed);
-    const allowance = after ?? overrides;
+    // A YEAR THIS SAVE SPENDS IN is judged only if its counted leave rises: re-saving days already booked
+    // charges nothing, and a member already over must not be told the save "will be N days over" when it
+    // uses no day at all. A year whose allowance the save lowers is added below whichever way its count went.
+    const yearSet = new Set([...new Set(consuming.map(yearFor))].filter(rises));
     // …AND EVERY YEAR WHOSE ALLOWANCE THE SAVE LOWERS, spent in or not: deleting a worked Boxing Day can
     // leave a member over with nothing booked in the same save. LOWERS, not moves: recording the work RAISES
     // the allowance, and a save that spends nothing and leaves a member better off must not tell them they
     // will be "1 day over". A year this save spends in is checked above whichever way its allowance went. A
     // changed record touches every year it can reach (`allowanceYearsOf`): its own, and for a Boxing Day the
     // NEXT year too, whose allowance holds that day's lieu (owner, 15 Nov 2026).
-    if (after) {
-        const before = new Set(overrides), later = new Set(after), touched = new Set();
-        const touch = (/** @type {{ date?: unknown }} */ o) => { for (const y of allowanceYearsOf(member, String(o.date))) touched.add(String(y)); };
-        for (const o of after) if (o && o.memberName === member.name && !before.has(o)) touch(o);
-        for (const o of overrides) if (o && o.memberName === member.name && !later.has(o)) touch(o);
-        for (const y of touched) {
-            const was = entitlementFor(member, y, overrides), now = entitlementFor(member, y, after);
-            if (was !== null && now !== null && now < was) yearSet.add(y);
-        }
-        // …AND EVERY YEAR WHOSE COUNTED LEAVE RISES, booked in or not. A Spare week spends its four in date
-        // order, so removing a December day of a week over New Year moves a charge onto a January day:
-        // nothing is booked in that year and its allowance is unchanged, yet it can go over. So each year a
-        // changed record's Spare week reaches is counted before and after the save.
-        const reached = new Set();
-        const reach = (/** @type {{ date?: unknown }} */ o) => { for (const d of spareWeekDays(String(o.date))) reached.add(d.substring(0, 4)); };
-        for (const o of after) if (o && o.memberName === member.name && !before.has(o)) reach(o);
-        for (const o of overrides) if (o && o.memberName === member.name && !later.has(o)) reach(o);
-        for (const y of reached) {
-            if (countedAlDates({ overrides: after, member, year: y }).size > countedAlDates({ overrides, member, year: y }).size) yearSet.add(y);
-        }
+    const before = new Set(overrides), later = new Set(after);
+    const changed = [
+        ...after.filter(o => o && o.memberName === member.name && !before.has(o)),
+        ...overrides.filter(o => o && o.memberName === member.name && !later.has(o)),
+    ];
+    for (const y of new Set(changed.flatMap(o => allowanceYearsOf(member, String(o.date)).map(String)))) {
+        const was = entitlementFor(member, y, overrides), now = entitlementFor(member, y, after);
+        if (was !== null && now !== null && now < was) yearSet.add(y);
     }
-    const years = [...yearSet].sort();
+    // …AND EVERY YEAR WHOSE COUNTED LEAVE RISES, booked in or not. A Spare week spends its four in date
+    // order, so removing a December day of a week over New Year moves a charge onto a January day:
+    // nothing is booked in that year and its allowance is unchanged, yet it can go over. So each year a
+    // changed record's Spare week reaches is counted before and after the save.
+    for (const y of new Set(changed.flatMap(o => spareWeekDays(String(o.date)).map(d => d.substring(0, 4))))) {
+        if (rises(y)) yearSet.add(y);
+    }
     /** @type {{over:number, projectedTotal:number, headline:string, detail:string, unchecked: boolean}|null} */
     let unchecked = null;
-    for (const yearStr of years) {
-        const entitlement = entitlementFor(member, yearStr, allowance);
+    for (const yearStr of [...yearSet].sort()) {
+        const entitlement = entitlementFor(member, yearStr, after);
         if (entitlement === null) continue;
-        // WITH THE LEAVE AS IT WILL STAND, COUNT IT AS IT WILL STAND: a Spare week spends its four in date
-        // order across saved and new days alike, so "saved + new" would double-charge a week whose end was
-        // booked. The after picture carries what each written day replaced (`overridesAfterSave`), so it is
-        // the count the year will have. Without it (no caller omits it now) saved and new days are added.
-        const existingALDates = after ? countedAlDates({ overrides: after, member, year: yearStr })
-            : countedAlDates({ overrides, member, year: yearStr, exclude });
-        const newALDates = after ? [] : consuming.filter(d => yearFor(d) === yearStr);
-        const overage = projectAnnualLeaveOverage({
-            name: memberName, year: yearStr, existingALDates, newALDates, entitlement,
-        });
+        // The year's count as it will stand — the whole figure, so nothing is added to it.
+        const existingALDates = countedAlDates({ overrides: after, member, year: yearStr });
+        const overage = projectAnnualLeaveOverage({ name: memberName, year: yearStr, existingALDates, newALDates: [], entitlement });
         if (overage) return overage;
         // FIGURES NOT CHECKED (`figuresUnchecked`, above): the first year this save takes from, or whose allowance
         // it lowers, is warned about — unless a later year is over outright, which is said first.
         if (figuresUnchecked && !unchecked) {
-            const before = countedAlDates({ overrides, member, year: yearStr }).size;   // as it stands, nothing excluded
-            const projectedTotal = after ? existingALDates.size : existingALDates.size + newALDates.filter(d => !existingALDates.has(d)).length;
+            const projectedTotal = existingALDates.size;
             const was = entitlementFor(member, yearStr, overrides);
-            if (projectedTotal > before || (was !== null && entitlement < was)) {
+            if (projectedTotal > counted(overrides, yearStr) || (was !== null && entitlement < was)) {
                 const used = `${projectedTotal} ${projectedTotal === 1 ? 'day' : 'days'}`;
                 unchecked = { over: 0, projectedTotal, unchecked: true,
                     headline: `${memberName}’s ${yearStr} allowance couldn’t be checked against the clerks’ leave sheet`,
