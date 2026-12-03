@@ -38,7 +38,7 @@
  * the same time" (`noOverlapWords`).
  */
 
-import { teamMembers, TEAM_GRADES, MONTH_NAMES, escapeHtml, isWorkedShift, parseISODate } from './roster-data.js';
+import { teamMembers, TEAM_GRADES, hasTeamGradeLine, MONTH_NAMES, escapeHtml, isWorkedShift, parseISODate } from './roster-data.js';
 import { DAY_NAMES, DAY_NAMES_FULL } from './date-format.js';
 import { isBeforeMemberStart } from './override-utils.js';
 import { worstKnowledge, decideDisplay } from './calendar-data-state.js';
@@ -102,16 +102,17 @@ export function onWithOffered(iso, today) {
 }
 
 /**
- * WHO COUNTS AS A COLLEAGUE: everybody Team View draws, across all three grade tabs — a roster member of a
- * Team View grade who is not `hidden`, and nobody before their start date. `hidden` ALONE, as the grid
- * and every picker filter: management and Other Staff logins are hidden rows (hidden-member-visibility.test.mjs
- * pins that coupling, and refuses a listing surface that grows a rule of its own). Sorted by name, which is
- * the order a tie keeps (team-overlap.js, rule 5). The card then groups them by `role`.
+ * WHO COUNTS AS A COLLEAGUE: everybody Team View draws, across all three grade tabs — the ONE predicate both
+ * ask, `hasTeamGradeLine` (roster-data.js: not `hidden`, a role in `TEAM_GRADES`) — and, on top, nobody
+ * before their start date. `hidden` is the only exclusion, as the grid and every picker filter: management
+ * and Other Staff logins are hidden rows (hidden-member-visibility.test.mjs pins that coupling, and refuses a
+ * listing surface that grows a rule of its own). Sorted by name, which is the order a tie keeps
+ * (team-overlap.js, rule 5). The card then groups them by `role`.
  * @param {import('./roster-data.js').TeamMember} shown @param {Date} date @returns {any[]}
  */
 export function colleaguesOf(shown, date) {
     return teamMembers
-        .filter(m => m !== shown && !m.hidden && TEAM_GRADES.includes(m.role) && !isBeforeMemberStart(m, date))
+        .filter(m => m !== shown && hasTeamGradeLine(m) && !isBeforeMemberStart(m, date))
         .sort((a, b) => a.name.localeCompare(b.name));
 }
 

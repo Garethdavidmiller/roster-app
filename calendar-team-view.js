@@ -16,7 +16,7 @@
  * Do not edit here for: personal calendar, override cache management, nav structure.
  */
 
-import { CONFIG, teamMembers, DAY_NAMES, MONTH_NAMES, TEAM_GRADES, getBaseShift, escapeHtml, formatISO,
+import { CONFIG, teamMembers, DAY_NAMES, MONTH_NAMES, TEAM_GRADES, hasTeamGradeLine, getBaseShift, escapeHtml, formatISO,
          SHIFT_TIME_REGEX, getShiftKind, shiftBadgeParts, isSunday, parseISODate } from './roster-data.js';
 import { shiftWords, CHRISTMAS_LEAVE_WORDS } from './shift-words.js';
 import { buildOnWithCard, dayOf, onWithOffered } from './calendar-team-onwith.js';
@@ -220,8 +220,9 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
             ? (calendarDisplay.querySelector('.team-table-wrap')?.scrollLeft ?? 0)
             : 0;
 
+        // Who has a line on a team grade (`hasTeamGradeLine`, shared with "Who's on with me"), then this tab's grade.
         const gradeMembers = teamMembers
-            .filter(m => !m.hidden && m.role === grade)
+            .filter(m => hasTeamGradeLine(m) && m.role === grade)
             .sort((a, b) => a.name.localeCompare(b.name));
 
         // NO "Printed …" HERE: the masthead's stamp, taken at print time (`stampPrintDate`, calendar-app.js),

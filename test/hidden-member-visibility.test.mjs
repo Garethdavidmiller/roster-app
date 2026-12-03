@@ -21,7 +21,8 @@
  * ── WHY THIS IS FOUR COPIES AND NOT ONE ────────────────────────────────────────────────────────
  *
  * The rule is written out five times in the served tree: `calendar-member.js`'s own picker (already
- * guarded, in calendar-member.test.mjs), `calendar-team-view.js`'s grade grid, and three places in
+ * guarded, in calendar-member.test.mjs), `calendar-team-view.js`'s grade grid (through `hasTeamGradeLine`
+ * in roster-data.js, which "Who's on with me" asks too), and three places in
  * `admin-app.js`. They AGREE — every one is the same `!m.hidden` predicate — and the last block
  * here asserts that they still do rather than taking it on trust, because a divergence is worse
  * than any single wrong copy: two surfaces would then give different answers to "who is on the
@@ -80,7 +81,7 @@ globalThis.document = {
 };
 globalThis.requestAnimationFrame = fn => fn();
 
-const { teamMembers, TEAM_GRADES, isOtherStaff } = await import('../roster-data.js');
+const { teamMembers, TEAM_GRADES, isOtherStaff, hasTeamGradeLine } = await import('../roster-data.js');
 const { initTeamView } = await import('../calendar-team-view.js');
 const { weekStartForMonth } = await import('../calendar-team-week.js');
 const { noteKnowledge, forget: forgetKnowledge } = await import('../calendar-data-state.js');
@@ -372,8 +373,12 @@ describe('the row marked as the reader\'s own is the member signed in — never 
 describe('the copies agree', () => {
     test('the team grid filters on `hidden` alone, exactly as the admin pickers do', () => {
         const tv = read('calendar-team-view.js');
-        assert.match(tv, /\.filter\(m => !m\.hidden && m\.role === grade\)/,
-            'the team grid must filter on `hidden` alone — the same predicate the pickers use');
+        assert.match(tv, /\.filter\(m => hasTeamGradeLine\(m\) && m\.role === grade\)/,
+            'the team grid must filter through `hasTeamGradeLine` — the predicate "Who’s on with me" shares');
+        // …and that predicate is `hidden` alone plus the grade, on every live row: a managerOnly or startDate rule
+        // grown inside it would change both surfaces at once, with nothing at either call site to show it.
+        const differ = teamMembers.filter(m => hasTeamGradeLine(m) !== (!m.hidden && TEAM_GRADES.includes(m.role))).map(m => m.name);
+        assert.deepEqual(differ, [], 'hasTeamGradeLine answers differently from "not hidden, a team grade" for:\n  ' + differ.join('\n  '));
     });
 
     test('no surface excludes managerOnly rows on its own', () => {

@@ -169,6 +169,18 @@ const DAY_KEYS    = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 export { DAY_NAMES, MONTH_ABB, MONTH_NAMES } from './date-format.js';
 export const TEAM_GRADES = ['CEA', 'CES', 'Dispatcher'];
 
+/**
+ * Has this member a line on a team grade — the people Team View draws across its grade tabs, and "Who's on
+ * with me" lists (which also leaves out anybody before their start date)? Not `hidden` (a leaver, a
+ * managerOnly login and an Other Staff login are all hidden rows: hidden-member-visibility.test.mjs), and a
+ * role in `TEAM_GRADES`. The grade NOW (`role`), as every list reads it (roster-roles.js).
+ * @param {TeamMember|null|undefined} member a `teamMembers` entry
+ * @returns {boolean}
+ */
+export function hasTeamGradeLine(member) {
+    return !!member && !member.hidden && TEAM_GRADES.includes(member.role);
+}
+
 // Swipe gesture thresholds — shared by calendar-app.js and admin-app.js so tuning
 // in one place applies to both pages.
 export const SWIPE_THRESHOLD = 75;   // Minimum px to count as an intentional swipe

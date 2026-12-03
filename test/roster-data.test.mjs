@@ -37,6 +37,7 @@ import {
     getBaseShift,
     isSameDay,
     teamMembers,
+    hasTeamGradeLine,
     computeEaster,
     escapeHtml,
     parseSmartFloat,
@@ -2546,5 +2547,25 @@ describe('SPARE is standby, not work', () => {
                     `${value} on Boxing Day earns a day in lieu`);
             }
         });
+    });
+});
+
+// hasTeamGradeLine — who Team View draws and "Who's on with me" lists. Invented rows, because on the live roster
+// every row off a team grade is also hidden, so a predicate that dropped either half would still pass there.
+describe('hasTeamGradeLine — not hidden, and a team grade', () => {
+    const row = (/** @type {object} */ extra) => /** @type {any} */ ({ name: 'Q. Invented', currentWeek: 1, rosterType: 'main', role: 'CEA', ...extra });
+    test('a visible member of each team grade has a line', () => {
+        for (const role of ['CEA', 'CES', 'Dispatcher']) assert.equal(hasTeamGradeLine(row({ role })), true, role);
+    });
+    test('a hidden row has none, whatever its grade', () => {
+        assert.equal(hasTeamGradeLine(row({ hidden: true })), false);
+    });
+    test('a visible row off the team grades has none', () => {
+        assert.equal(hasTeamGradeLine(row({ role: 'Management' })), false);
+        assert.equal(hasTeamGradeLine(row({ role: 'Other Staff' })), false);
+    });
+    test('no member, no line', () => {
+        assert.equal(hasTeamGradeLine(null), false);
+        assert.equal(hasTeamGradeLine(undefined), false);
     });
 });

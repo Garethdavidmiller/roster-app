@@ -239,12 +239,15 @@ function payCalcIsTheirs() {
 }
 
 /**
- * Is whoever is signed in on the roster — a member with a line, not an Other Staff login (who has none)? The Team View
- * notice's audience, and so also the history notice's question "is the Team View notice yours to wait for?". Read at
- * OPEN time, as `payCalcIsTheirs` is: a front-door sign-in has no session at wiring time.
+ * Is whoever is signed in a `teamMembers` row that is not an Other Staff login? A managerOnly login with no line
+ * passes, and so does a hidden row. The Team View notice's audience, and so also the history notice's question "is
+ * the Team View notice yours to wait for?". Read at OPEN time, as `payCalcIsTheirs` is: a front-door sign-in has no
+ * session at wiring time.
+ * Deliberately WIDER than `hasTeamGradeLine` (roster-data.js), the shared "has a line on a team grade", pending the
+ * owner's decision on whether login-only managers get the Team View notice.
  * @returns {boolean}
  */
-function onTheRoster() {
+function signedInRowIsNotOtherStaff() {
     const m = teamMembers.find(t => t.name === getSession()?.name);
     return !!m && !isOtherStaff(m);
 }
@@ -553,7 +556,7 @@ export function initCalendarNotices({ after } = {}) {
         });
         document.getElementById('teamNoticeLater')?.addEventListener('click', () => lb.close());
 
-        _openWhenAudienceAllows(lb, 'members', () => onTheRoster() && (installNoticeDone || !installRoute()));
+        _openWhenAudienceAllows(lb, 'members', () => signedInRowIsNotOtherStaff() && (installNoticeDone || !installRoute()));
     }());
 
     // ── See the proposals as a calendar: the Links Selector (owner, 28 Nov 2026) ── For two weeks: what the
@@ -606,7 +609,7 @@ export function initCalendarNotices({ after } = {}) {
     // FOR EVERY MEMBER, an Other Staff login included (owner, 2 Dec 2026). IN SEQUENCE, and LAST — straight after
     // whatever THIS member's queue has before it, never a notice that is not theirs (owner: everyone sees it):
     //   · the timetable notice (`FOLLOWS`), which every member gets, read at wiring time;
-    //   · the Team View notice (`FOLLOWS_TEAM`) only where it is theirs — a member on the roster (`onTheRoster`);
+    //   · the Team View notice (`FOLLOWS_TEAM`) only where it is theirs — a signed-in row that is not Other Staff (`signedInRowIsNotOtherStaff`);
     //   · the Links Selector notice (`FOLLOWS_SELECTOR`) only where that page admits them (`canOpenSelector`);
     //   · the install notice (`FOLLOWS_INSTALL`) only where it is this device's (`installRoute`).
     // So: a Selector colleague after the Selector notice; a bilingual CEA after Team View; an Other Staff login after
@@ -651,7 +654,7 @@ export function initCalendarNotices({ after } = {}) {
         document.getElementById('historyNoticeLater')?.addEventListener('click', () => lb.close());
 
         _openWhenAudienceAllows(lb, 'members',
-            () => (teamNoticeDone || !onTheRoster())
+            () => (teamNoticeDone || !signedInRowIsNotOtherStaff())
                 && (selectorNoticeDone || !canOpenSelector(getSession()?.name))
                 && (installNoticeDone || !installRoute()));
     }());
