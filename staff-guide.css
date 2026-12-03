@@ -82,7 +82,10 @@
    on purpose: written above `.nav-grid { … }`, that rule's equal weight and later place beat it, and
    the tips never stacked (css-tokens.md → "The 16px focusable-field rule", on source order). */
 @media screen {
-    .badge-grid, .nav-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(12.5em, (100% - 7px) / 2)), 1fr)); }
+    /* 15em: in a half column of the two-column page the tiles stack, as on a phone (12.5em split them 165px wide). */
+    .badge-grid, .nav-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(15em, (100% - 7px) / 2)), 1fr)); }
+    /* …and a half column holds ONE card a row: two to a row left each ~165px, the AL card 17 short lines. Paper keeps two. */
+    .cols .feature-row { grid-template-columns: 1fr; }
 }
 .nav-tip {
     display: flex;

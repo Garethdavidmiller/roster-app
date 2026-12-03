@@ -49,7 +49,7 @@
 
 /* The note and its ? share the strip: the words take the width, the ? sits at their top right (shared.css draws it). */
 #selectorNoteBox { display: flex; align-items: flex-start; gap: 10px; }
-.selector-note-text { margin: 0; }
+.selector-note-text { margin: 0; max-width: 72ch; }   /* the reading measure: one 170-character line on a desktop */
 
 /* A day before the new link starts: the date alone, inert, so no lift and no hand — inside a
    DASHED edge on the day's own white, the way a day not yet in force is drawn. On the faint fill of the filler days

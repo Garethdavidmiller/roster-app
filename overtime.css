@@ -32,6 +32,7 @@
 body {
     font-family: var(--font-sans);
     font-size: var(--type-body);
+    min-height: 100vh; min-height: 100dvh;   /* as every page: without it the season's background stopped halfway down */
     /* Every card page's text base. With none, text that sets no colour of its own was pure black,
        which shared.css records as "a colour this app uses for text nowhere". */
     color: var(--text-dark);

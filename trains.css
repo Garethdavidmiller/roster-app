@@ -440,6 +440,7 @@ Designer grid's heads wear. */
 .tr-head-lead { display: block; font-weight: 700; }
 .tr-head-detail {
     display: block;
+    max-width: 72ch;   /* the reading measure: on a desktop it ran ~150 characters to a line */
     margin-top: 2px;
     color: var(--text-light);
     font-size: var(--type-small);
