@@ -376,7 +376,14 @@ export const QUESTIONS = Object.freeze([
     { ask: 'Aylesbury (after 17:15)', place: 'AYS', dir: 'out', cue: 'after', time: '17:15' },
     { ask: 'Aylesbury by 9am!', place: 'AYS', dir: 'out', cue: 'by', time: '09:00' },
     { ask: 'Aylesbury?', place: 'AYS', dir: 'out', cue: '', time: null },
-    { ask: 'what time is the next train to Aylesbury after 17:15?', place: 'what time is the next train to Aylesbury', dir: 'out', cue: 'after', time: '17:15', known: 'gap', note: 'a question\'s own words are not read' },
+    { ask: 'what time is the next train to Aylesbury after 17:15?', place: 'AYS', dir: 'out', cue: 'after', time: '17:15', unused: 'what time is', note: 'the words before the station are said not to be read (was no station found)' },
+    // ── Words that change the question, read or said not to be (external review, 3 Dec 2026) ──
+    { ask: 'direct train to Aylesbury after 17:15', place: 'AYS', dir: 'out', cue: 'after', time: '17:15', unused: 'direct', note: 'the station found, and "direct" said not to be read' },
+    { ask: 'fastest train to Banbury', place: 'BAN', dir: 'out', cue: '', time: null, unused: 'fastest' },
+    { ask: 'Aylesbury coming back 17:15', place: 'AYS', dir: 'in', cue: 'guess', time: '17:15', note: '"back" is a train to London: was a train going out' },
+    { ask: 'Aylesbury back after 17:15', place: 'AYS', dir: 'in', cue: 'after', time: '17:15' },
+    { ask: 'going back to Aylesbury after 17:15', place: 'AYS', dir: 'out', cue: 'after', time: '17:15', note: '"to" before the place says the way' },
+    { ask: 'Aylesbury not after 17:15', place: 'AYS', dir: 'out', cue: 'by', time: '17:15', note: 'was the trains after 17:15, the very ones ruled out' },
 
     // ── Station names as people type them: short forms, codes, initials, slips ──
     { ask: 'gerrards x after 17:15', place: 'GER', dir: 'out', cue: 'after', time: '17:15' },

@@ -237,8 +237,10 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
     if (j.trains.length) {
         const ask = j.by ? `Last train ${toWhere} arriving by ${at}` : j.leaveBy ? `Last train ${toWhere} leaving by ${at}`
             : j.arriveAfter ? `First train ${toWhere} arriving after ${at}`
-            : j.last ? `Last train ${toWhere}${asked === 'time' ? ` after ${at}` : ''}`
-            : asked === 'time' ? `First train ${toWhere} after ${at}` : asked === 'now' ? `Next train ${toWhere}` : `First train ${toWhere}`;
+            // Every heading says whether its time is when the train LEAVES or ARRIVES (external review, 3 Dec 2026: "after
+            // 17:15" read as either, and "arriving after" was answered by when it left).
+            : j.last ? `Last train ${toWhere}${asked === 'time' ? ` leaving after ${at}` : ''}`
+            : asked === 'time' ? `First train ${toWhere} leaving after ${at}` : asked === 'now' ? `Next train ${toWhere}` : `First train ${toWhere}`;
         const then = j.trains.slice(1);
         return unread + readas + reading + ways + meta(j) + festive(j) + `<p class="tr-jr-ask">${esc(ask)}</p>` + first(j)
             + (then.length ? `<p class="tr-picks-label tr-jr-then">${lastFirst ? 'Earlier trains' : 'Then'}</p><ol class="tr-jr-list">${then.map(t => `<li>${train(t, j.via, j.trains[0])}</li>`).join('')}</ol>` : '')
@@ -250,7 +252,7 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
         : j.by ? (j.leaving ? `No train ${toWhere} still to leave ${dayText} arrives by ${at}.` : `No train ${toWhere} arrives by ${at} ${dayText}.`)
         : j.leaveBy ? (j.leaving ? `No more trains ${toWhere} leave by ${at} ${dayText}.` : `No train ${toWhere} leaves by ${at} ${dayText}.`)
         : j.arriveAfter ? `No more trains ${toWhere} arrive after ${at} ${dayText}.`
-        : `No more trains ${toWhere} ${dayText}${asked === 'time' ? ` after ${at}` : ''}.`;
+        : `No more trains ${toWhere} ${dayText}${asked === 'time' ? ` leaving after ${at}` : ''}.`;
     // "That day" only of the same date: a deadline's next can be the day after, when that day has no trains at all.
     const nextWord = (j.next && dayWord(j.next.date, now)) ?? (j.next && isoDate(j.next.date) === isoDate(j.date) ? 'that day' : 'the day after');
     // A deadline's next is the same day's first train, which gets there later: the date is already above it.

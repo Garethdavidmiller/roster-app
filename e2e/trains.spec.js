@@ -1601,7 +1601,7 @@ test.describe('trains: the words review', () => {
             await expect(result.locator('.tr-answer'), 'no train is offered for a station not chosen').toHaveCount(0);
             await result.locator('.tr-pick', { hasText: 'Bicester North' }).click();
             await expect(page.locator('#trLookupInput')).toHaveValue('Bicester North, after 7pm');
-            await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Bicester North after 19:00');
+            await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Bicester North leaving after 19:00');
         }
         await page.clock.setFixedTime(new Date('2026-11-18T09:00:00Z'));
         await page.goto('/trains.html');
@@ -1978,9 +1978,9 @@ test.describe('trains — Find a train', () => {
         const said = page.locator('#trLookupStatus');
         await expect(said).toHaveAttribute('role', 'status');
         await ask(page, 'Aylesbury, after 17:15');
-        await expect(said).toHaveText('First train to Aylesbury after 17:15. 17:30 to Aylesbury Vale Parkway, via Amersham. Gets to Aylesbury at 18:21.');
+        await expect(said).toHaveText('First train to Aylesbury leaving after 17:15. 17:30 to Aylesbury Vale Parkway, via Amersham. Gets to Aylesbury at 18:21.');
         await expect(result.locator('.tr-jr-meta').locator(':scope > span')).toHaveText(['Friday 27 November', 'Timetable until Saturday 12 December', 'Scheduled']);
-        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Aylesbury after 17:15');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Aylesbury leaving after 17:15');
         const first = result.locator('.tr-jr-first');
         await expect(first.locator('.tr-jr-line')).toHaveText('17:30 to Aylesbury Vale Parkway, via Amersham');
         await expect(first.locator('.tr-jr-arr')).toHaveText('Gets to Aylesbury at 18:21');
@@ -1996,7 +1996,7 @@ test.describe('trains — Find a train', () => {
         await expect(first.locator('.tr-jr-line')).toHaveText('17:30 to Aylesbury Vale Parkway, via Amersham');
         // A station only one route reaches is not given one.
         await ask(page, 'gerrards x after 17:15');
-        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Gerrards Cross after 17:15');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Gerrards Cross leaving after 17:15');
         await expect(first.locator('.tr-jr-line')).not.toContainText('via');
         // A time alone is still "what happens to the 17:15?", both timetables side by side.
         await ask(page, '17:15');
@@ -2061,7 +2061,7 @@ test.describe('trains — Find a train', () => {
         // The other matches of a station found are offered too: "Or did you mean".
         await result.locator('.tr-jr-others [data-journey="AVP"]').click();
         await expect(box).toHaveValue('Aylesbury Vale Parkway, after 17:15');
-        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Aylesbury Vale Parkway after 17:15');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Aylesbury Vale Parkway leaving after 17:15');
     });
 
     test('"All trains to and from" opens the station\'s card, as Jump to a station did, and Back returns', async ({ page }) => {
@@ -2202,7 +2202,7 @@ test.describe('trains — Find a train', () => {
         await open(page, '2026-11-27T09:00:00');
         const result = page.locator('#trLookupResult');
         await ask(page, 'Aylesbury noon');
-        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Aylesbury after 12:00');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Aylesbury leaving after 12:00');
         await ask(page, 'Aylesbury17:15');
         await expect(result.locator('.tr-jr-first .tr-jr-time')).toHaveText('17:30');
         await ask(page, 'Aylesbury after 17:15 via Amersham');
@@ -2221,7 +2221,7 @@ test.describe('trains — Find a train', () => {
         // A 12-hour time with no a.m. or p.m. is the next to come, and the answer says which it took.
         await ask(page, 'Aylesbury 5.15');
         await expect(result.locator('.tr-readas')).toHaveText('“5.15” is read as 17:15. For 05:15, type “05:15”.');
-        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Aylesbury after 17:15');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Aylesbury leaving after 17:15');
         await ask(page, 'last train to Aylesbury');
         await expect(result.locator('.tr-jr-ask')).toHaveText('Last train to Aylesbury');
         await expect(result.locator('.tr-jr-then')).toHaveText('Earlier trains');
@@ -2261,11 +2261,11 @@ test.describe('trains — Find a train', () => {
         // No word said what 17:15 is, so the answer says how it took it, first, and how to ask the other way.
         await expect(result.locator('.tr-reading')).toHaveText('Answering for trains from Aylesbury to London Marylebone, leaving Aylesbury at 17:15 or later. '
             + 'If the customer means arriving at London Marylebone by 17:15, type “from Aylesbury, arriving by 17:15”.');
-        await expect(result.locator('.tr-jr-ask')).toHaveText('First train from Aylesbury to London Marylebone after 17:15');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('First train from Aylesbury to London Marylebone leaving after 17:15');
         await expect(first.locator('.tr-jr-line')).toHaveText('17:45 from Aylesbury to London Marylebone, via Amersham');
         await expect(first.locator('.tr-jr-arr')).toHaveText('Gets to London Marylebone at 18:49');
         await expect(result).not.toContainText('17:30');
-        await expect(said).toHaveText(/^Answering for trains from Aylesbury to London Marylebone, leaving Aylesbury at 17:15 or later\. First train from Aylesbury to London Marylebone after 17:15\. 17:45 from Aylesbury/);
+        await expect(said).toHaveText(/^Answering for trains from Aylesbury to London Marylebone, leaving Aylesbury at 17:15 or later\. First train from Aylesbury to London Marylebone leaving after 17:15\. 17:45 from Aylesbury/);
         await first.locator('summary').click();
         await expect(first.locator('.tr-jr-stoplist li').last()).toHaveText('18:49 London Marylebone');
 
@@ -2405,7 +2405,7 @@ test.describe('trains — Find a train', () => {
         await box.fill('Banbury 5.15 ');
         await box.press('Enter');
         // At 12:00 the next 5.15 to come is 17:15 (trains-journey.js → `readTime`).
-        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Banbury after 17:15');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Banbury leaving after 17:15');
         await expect(result.locator('.tr-reading')).toContainText('Answering for trains from London Marylebone to Banbury, leaving at 17:15 or later.');
         // Without Enter, once the pause is over, Aylesbury's answer is not left beneath a question about Banbury.
         await ask(page, 'Aylesbury');
@@ -2414,14 +2414,14 @@ test.describe('trains — Find a train', () => {
         await page.waitForTimeout(400);   // past the typing pause: what stands is what the box decided
         await expect(result).not.toContainText('Aylesbury');
         await box.press('Enter');
-        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Banbury after 17:15');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Banbury leaving after 17:15');
         // The answer it does keep is the same question's: "pm" still to come after "Banbury 5.15".
         const held = await result.innerHTML();
         await box.fill('Banbury 5.15 ');
         await page.waitForTimeout(400);
         expect(await result.innerHTML(), 'the same question\'s answer is kept while its p.m. is typed').toBe(held);
         await box.fill('Banbury 5.15pm');
-        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Banbury after 17:15');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Banbury leaving after 17:15');
     });
 
     // External review, v27.61: late on the last day the books cover, Sunday's 08:00 to Banbury was offered as "Scheduled".
@@ -2489,6 +2489,18 @@ test.describe('trains — Find a train', () => {
         await expect(result.locator('.tr-reading-what')).toHaveText('The first train to Aylesbury today, the 06:35, has left.');
         await expect(result.locator('.tr-jr-ask')).toHaveText('Next train to Aylesbury');
         await expect(result.locator('.tr-jr-first .tr-jr-time')).toHaveText('12:57');
+    });
+
+    test('words that change the question are read, or said not to be: "coming back", "not after", "direct"', async ({ page }) => {
+        await open(page, '2026-11-27T12:00:00');
+        const result = page.locator('#trLookupResult');
+        await ask(page, 'Aylesbury coming back after 17:15');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('First train from Aylesbury to London Marylebone leaving after 17:15');
+        await ask(page, 'Aylesbury not after 17:15');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('Last train to Aylesbury arriving by 17:15');
+        await ask(page, 'direct train to Aylesbury after 17:15');
+        await expect(result.locator('.tr-unread')).toContainText('so “direct” is not part of this answer');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Aylesbury leaving after 17:15');
     });
 });
 
