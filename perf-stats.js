@@ -10,12 +10,10 @@
  * class.
  */
 
-/** Coarse latency buckets (ids are Firestore-map-key-safe: no `.`, `|`, `<`). Ordered fast→slow. */
-export const PERF_BUCKETS = ['lt500ms', '500ms-1s', '1-3s', '3-8s', 'over8s'];
-
 /**
- * Bucket a duration in milliseconds into one of PERF_BUCKETS. Null for a non-finite or non-positive value (a
- * timing field never populated), so the caller skips it.
+ * Bucket a duration in milliseconds into one of the five coarse latency buckets, fast→slow: `lt500ms`,
+ * `500ms-1s`, `1-3s`, `3-8s`, `over8s` (ids are Firestore-map-key-safe: no `.`, `|`, `<`). Null for a
+ * non-finite or non-positive value (a timing field never populated), so the caller skips it.
  * @param {number} ms
  * @returns {string|null}
  */
@@ -57,7 +55,7 @@ export function parsePerfSampleKey(key) {
 }
 
 // ── Plain-language summary for the Operations "App speed" card ──────────────────
-// The fine PERF_BUCKETS roll up into THREE bands a non-technical admin reads — "Quick / A moment / Slow",
+// The five fine buckets (`bucketDuration`) roll up into THREE bands a non-technical admin reads — "Quick / A moment / Slow",
 // never milliseconds. Order matters: good → bad (drives bar/legend order).
 /** @typedef {{ label: string, sub: string, tone: 'good'|'ok'|'bad', buckets: string[] }} SpeedGroup */
 /** @type {Record<'quick'|'ok'|'slow', SpeedGroup>} */
@@ -596,7 +594,7 @@ export const LOGIN_MAX_MS = 120000;   // 2 minutes
 
 /**
  * Bucket a login-to-usable duration from a stored start timestamp (perf-reporter's sign-in marker).
- * Returns a PERF_BUCKETS id, or null when the marker is missing/invalid, in the future, or implausibly
+ * Returns a `bucketDuration` bucket id, or null when the marker is missing/invalid, in the future, or implausibly
  * old (an abandoned sign-in — don't record a bogus huge time). PURE.
  * @param {number} t0   Date.now() captured at the Sign-in click
  * @param {number} now  Date.now() at the "page usable" point

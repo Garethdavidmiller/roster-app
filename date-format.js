@@ -61,9 +61,8 @@ export const formatDayMonth = d => (usable(d) ? `${d.getDate()} ${MONTH_ABB[d.ge
  * marks a date a reader may keep or act on. The short form stays where there is no year ("18 Sep" in a cell,
  * an Admin row, a deadline).
  * Every caller was re-measured at 320px. A surface that cannot fit it takes a SEPARATELY NAMED short helper
- * with its reason, never a flag here (which would let the short form back by default). The four ("All of
+ * with its reason, never a flag here (which would let the short form back by default). The three ("All of
  * them", owner, 22 Nov 2026):
- *   · `formatDayMonthYear2` ("18 Sep 26") — the Pay Calculator's dense columns.
  *   · `shortWeekLabel` (admin-week-editor.js) — Admin's week navigator, "30 Aug–5 Sep" (a year only when not
  *   this one).
  *   · `formatTeamWeekLabel` (calendar-team-week.js) — Team View's week, between its arrows.
@@ -71,11 +70,6 @@ export const formatDayMonth = d => (usable(d) ? `${d.getDate()} ${MONTH_ABB[d.ge
  * @param {Date} d
  */
 export const formatDayMonthYear = d => (usable(d) ? `${d.getDate()} ${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}` : NO_DATE);
-
-/** "18 Sep 26" — the two-digit-year form. @param {Date} d */
-export const formatDayMonthYear2 = d => (usable(d)
-    ? `${formatDayMonth(d)} ${String(((d.getFullYear() % 100) + 100) % 100).padStart(2, '0')}`
-    : NO_DATE);
 
 /** "Fri 18 Sep", or "Fri 18 September 2026" with the year — the year brings the full month (`formatDayMonthYear`). @param {Date} d @param {boolean} [withYear] */
 export const formatWeekdayDate = (d, withYear = false) => (usable(d)

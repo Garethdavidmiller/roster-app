@@ -13,7 +13,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    formatDayMonth, formatDayMonthYear, formatDayMonthYear2, formatWeekdayDate,
+    formatDayMonth, formatDayMonthYear, formatWeekdayDate,
     formatClock, printedStamp, londonDate, londonClock,
 } from '../date-format.js';
 
@@ -45,29 +45,22 @@ describe('the month is spelled from the app\'s table, not the engine\'s', () => 
     });
 });
 
-describe('the four composers', () => {
+describe('the three composers', () => {
     const d = new Date(2026, 8, 18, 14, 23);   // Friday
 
-    test('day-month, with the full year and with two digits', () => {
+    test('day-month, and with the full year', () => {
         assert.equal(formatDayMonth(d), '18 Sep');
         assert.equal(formatDayMonthYear(d), '18 September 2026');
-        assert.equal(formatDayMonthYear2(d), '18 Sep 26');
     });
 
     test('a date WITH its year is written in full, every month (owner, 22 Nov 2026)', () => {
         // House style is "18 September 2026". The short register keeps the dates with no year
-        // (formatDayMonth) and the Pay Calculator's dense two-digit form (formatDayMonthYear2).
+        // (formatDayMonth).
         assert.deepEqual(
             Array.from({ length: 12 }, (_, m) => formatDayMonthYear(new Date(2026, m, 1))),
             ['1 January 2026', '1 February 2026', '1 March 2026', '1 April 2026', '1 May 2026', '1 June 2026',
              '1 July 2026', '1 August 2026', '1 September 2026', '1 October 2026', '1 November 2026',
              '1 December 2026']);
-    });
-
-    test('a two-digit year below ten keeps its leading zero', () => {
-        // "5 Jan 7" would read as a date in the 7th of something. The pad is not cosmetic.
-        assert.equal(formatDayMonthYear2(new Date(2007, 0, 5)), '5 Jan 07');
-        assert.equal(formatDayMonthYear2(new Date(2000, 0, 5)), '5 Jan 00');
     });
 
     test('the weekday form, with and without the year', () => {
@@ -181,7 +174,6 @@ describe('an unusable date does not render as arithmetic', () => {
         for (const [name, out] of Object.entries({
             formatDayMonth: formatDayMonth(bad),
             formatDayMonthYear: formatDayMonthYear(bad),
-            formatDayMonthYear2: formatDayMonthYear2(bad),
             formatWeekdayDate: formatWeekdayDate(bad),
             formatClock: formatClock(bad),
         })) {

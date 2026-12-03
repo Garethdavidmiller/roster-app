@@ -70,12 +70,6 @@ export function effectiveEndMins(startStr, endStr) {
     return e >= s ? e : e + 24 * 60;
 }
 
-/** @param {number} mins @returns {string} */
-export function fmtHours(mins) {
-    const h = mins / 60;
-    return (Number.isInteger(h) ? h : h.toFixed(1)) + 'h';
-}
-
 /**
  * What times, if any, does a value constrain by? `null` means "does not constrain" — which is a
  * different answer from "constrains by nothing" and is why this returns null rather than ''.

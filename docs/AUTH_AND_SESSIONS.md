@@ -140,7 +140,7 @@ invariant 3).
 
 ### The store — `auth-state.js`, fed by `session.js`
 
-`getAuthSnapshot` / `subscribeAuth` / `dispatchAuth` over the reducer, importing only
+`getAuthSnapshot` / `dispatchAuth` over the reducer, importing only
 `auth-state-core.js` (acyclic: `session.js → auth-state.js → auth-state-core.js`). The existing
 `session.js` is the adapter and FEEDS the store — `ensureNamedSession` dispatches
 `RESOLVE_START → (TRANSIENT/RETRY) → NAMED/NONE`, `clearSession` dispatches `SIGN_OUT` — rather than

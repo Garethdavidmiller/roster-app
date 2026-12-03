@@ -20,7 +20,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { checkShiftRules, constrainingTime, effectiveEndMins, parseMinutes, fmtHours, checkDayRules, isBoxingDay, christmasDayName, weekStepAllowed, linkableDate } from '../admin-shift-rules.js';
+import { checkShiftRules, constrainingTime, effectiveEndMins, parseMinutes, checkDayRules, isBoxingDay, christmasDayName, weekStepAllowed, linkableDate } from '../admin-shift-rules.js';
 import { CONFIG } from '../roster-data.js';
 import { TYPES } from '../admin-shift-types.js';
 
@@ -208,10 +208,8 @@ describe('the pieces', () => {
         assert.equal(asked, 1);
     });
 
-    test('parseMinutes and fmtHours round-trip the forms the messages use', () => {
+    test('parseMinutes reads the clock form the messages use', () => {
         assert.equal(parseMinutes('07:30'), 450);
-        assert.equal(fmtHours(720), '12h');
-        assert.equal(fmtHours(570), '9.5h');
     });
 });
 

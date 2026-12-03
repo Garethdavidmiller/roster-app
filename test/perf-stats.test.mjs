@@ -3,7 +3,7 @@
 // Run with: node scripts/run-tests.mjs test/perf-stats.test.mjs   (part of test:hygiene)
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { THIN_SAMPLE, PERF_BUCKETS, bucketDuration, perfSampleKey, parsePerfSampleKey, summarisePerf, summarisePerfBy, PERF_DIMENSIONS, perfVerdict, loginDurationBucket, LOGIN_MAX_MS, EARLY_ROSTER, summariseEarlyRoster, EARLY_ROSTER_FROM, earlyRosterShareLabel, shareLabel, compactPct, UPDATE_OPENS, UPDATE_OPENS_FROM, summariseUpdateOpens, CLEAN_TIMINGS_FROM, shareMeasuredBefore, perfRecordFullness, createPerfBatcher } from '../perf-stats.js';
+import { THIN_SAMPLE, bucketDuration, perfSampleKey, parsePerfSampleKey, summarisePerf, summarisePerfBy, PERF_DIMENSIONS, perfVerdict, loginDurationBucket, LOGIN_MAX_MS, EARLY_ROSTER, summariseEarlyRoster, EARLY_ROSTER_FROM, earlyRosterShareLabel, shareLabel, compactPct, UPDATE_OPENS, UPDATE_OPENS_FROM, summariseUpdateOpens, CLEAN_TIMINGS_FROM, shareMeasuredBefore, perfRecordFullness, createPerfBatcher } from '../perf-stats.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -29,12 +29,6 @@ describe('bucketDuration', () => {
         assert.equal(bucketDuration(7999), '3-8s');
         assert.equal(bucketDuration(8000), 'over8s');
         assert.equal(bucketDuration(60000), 'over8s');
-    });
-
-    test('every returned bucket is a member of PERF_BUCKETS', () => {
-        for (const ms of [1, 700, 1500, 5000, 20000]) {
-            assert.ok(PERF_BUCKETS.includes(/** @type {string} */ (bucketDuration(ms))));
-        }
     });
 
     test('returns null for non-finite / zero / negative / non-number (skip the sample)', () => {
