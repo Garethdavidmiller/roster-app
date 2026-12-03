@@ -8,7 +8,9 @@
  *
  * One failure matters, and it is silent: a panel open while its button tells a screen reader
  * "collapsed" — which a class flipped on its own once did. So every disclosure is asserted on the
- * panel, the button's `aria-expanded` and its arrow together, on the click AND on a programmatic set.
+ * panel and the button's `aria-expanded` together, on the click AND on a programmatic set. The arrow
+ * is turned over BY `aria-expanded` (shared.css → .disclosure-arrow), so it is asserted never written:
+ * a script that wrote a glyph as well could draw one state while saying the other.
  */
 
 import { test, describe, beforeEach } from 'node:test';
@@ -32,11 +34,11 @@ function el(/** @type {Record<string, any>} */ kids = {}) {
 /** @type {Record<string, any>} */ let els;
 beforeEach(() => {
     els = {
-        hoursShowMore: el({ '.show-more-arrow': el() }), hoursExtra: el(),
-        hppToggleBtn: el({ '.hpp-toggle-arrow': el() }), hppNoteBody: el(), hppToggleBtnLabel: el(),
+        hoursShowMore: el({ '.show-more-arrow': Object.assign(el(), { textContent: '▾' }) }), hoursExtra: el(),
+        hppToggleBtn: el({ '.hpp-toggle-arrow': Object.assign(el(), { textContent: '▾' }) }), hppNoteBody: el(), hppToggleBtnLabel: el(),
         bdBtn: el(), bdBody: el(), bpBreakdownBtn: el(), backPayRows: el(),
         actualMoreBtn: el(), actualMoreWrap: el(),
-        disclaimerExtra: el(), disclaimerToggle: el(),
+        disclaimerExtra: el(), disclaimerToggle: el(), disclaimerToggleLabel: Object.assign(el(), { textContent: 'More' }),
     };
     /** @type {any} */ (globalThis).document = { getElementById: (/** @type {string} */ id) => els[id] ?? null };
 });
@@ -44,19 +46,19 @@ beforeEach(() => {
 const { setDisclosure, toggleHoursExtra, toggleHppNote, toggleBD, toggleBpBreakdown, toggleActualMore, toggleDisclaimer } = await import('../paycalc-disclosures.js');
 
 describe('a panel and its button never disagree', () => {
-    test('Hours "more options": open, then shut — panel, aria-expanded and arrow together', () => {
+    test('Hours "more options": open, then shut — panel and aria-expanded together, the arrow never written', () => {
         toggleHoursExtra();
         assert.equal(els.hoursExtra.classList.contains('open'), true);
         assert.equal(els.hoursShowMore.attrs['aria-expanded'], 'true');
-        assert.equal(els.hoursShowMore.querySelector('.show-more-arrow').textContent, '▲');
+        assert.equal(els.hoursShowMore.querySelector('.show-more-arrow').textContent, '▾', 'the arrow is turned by CSS, not rewritten');
         toggleHoursExtra();
         assert.equal(els.hoursExtra.classList.contains('open'), false);
         assert.equal(els.hoursShowMore.attrs['aria-expanded'], 'false');
-        assert.equal(els.hoursShowMore.querySelector('.show-more-arrow').textContent, '▼');
+        assert.equal(els.hoursShowMore.querySelector('.show-more-arrow').textContent, '▾');
     });
     test('a programmatic set (loadPeriodData over saved extras) says "expanded" too, and is idempotent', () => {
-        setDisclosure('hoursShowMore', 'hoursExtra', true, { arrowSel: '.show-more-arrow' });
-        setDisclosure('hoursShowMore', 'hoursExtra', true, { arrowSel: '.show-more-arrow' });
+        setDisclosure('hoursShowMore', 'hoursExtra', true);
+        setDisclosure('hoursShowMore', 'hoursExtra', true);
         assert.equal(els.hoursExtra.classList.contains('open'), true);
         assert.equal(els.hoursShowMore.attrs['aria-expanded'], 'true');
     });
@@ -64,6 +66,7 @@ describe('a panel and its button never disagree', () => {
         toggleHppNote();
         assert.equal(els.hppToggleBtnLabel.textContent, 'Hide calculation details ');
         assert.equal(els.hppToggleBtn.attrs['aria-expanded'], 'true');
+        assert.equal(els.hppToggleBtn.querySelector('.hpp-toggle-arrow').textContent, '▾');
         toggleHppNote();
         assert.equal(els.hppToggleBtnLabel.textContent, 'How is this calculated? ');
     });
@@ -73,7 +76,7 @@ describe('a panel and its button never disagree', () => {
         assert.equal(els.bdBtn.attrs['aria-expanded'], 'true');
         toggleDisclaimer();
         assert.equal(els.disclaimerExtra.classList.contains('open'), true);
-        assert.equal(els.disclaimerToggle.textContent, 'Less ▲');
+        assert.equal(els.disclaimerToggleLabel.textContent, 'Less');
         assert.equal(els.disclaimerToggle.attrs['aria-expanded'], 'true');
     });
     test('the back-pay breakdown opens to its rendered height and clears it on close', () => {

@@ -543,7 +543,7 @@ test('admin: a Sunday a type cannot go on greys Apply out too — the reason und
     await apply.click();
     await expect(monday, 'the working day is staged').toHaveAttribute('data-type', 'annual_leave');
     await expect(sunday, 'layer 2: nothing was staged on the Sunday').not.toHaveAttribute('data-type', /./);
-    await expect(page.locator('#formFeedback'), 'and the receipt says the Sunday was skipped').toContainText('Sunday skipped');
+    await expect(page.locator('#bulkFeedback'), 'and the receipt says the Sunday was skipped').toContainText('Sunday skipped');
 });
 
 test('admin: every focus ring stands out from what is behind it — navy on the card, gold on the navy bar', async ({ page }, info) => {

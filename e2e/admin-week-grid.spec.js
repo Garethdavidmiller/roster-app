@@ -336,7 +336,7 @@ test('admin: a bulk sweep of all seven days stages six — the Sunday is dropped
         }
         // "All 7 → 6 applied" is a surprise unless it is stated. This is the only place the manager
         // is told, and it is what stops the drop reading as a lost tap.
-        await expect(page.locator('#formFeedback')).toContainText('Sunday skipped');
+        await expect(page.locator('#bulkFeedback')).toContainText('Sunday skipped');
         // Each visit leaves the page CLEAN (iPhone audit, Nov 2026). Rows left staged when a page goes
         // are kept and offered back on the next load (unsaved-draft.js) — the next visit would open on
         // that question, which is not what this loop is about.
@@ -397,7 +397,7 @@ test('admin: All 7 → Absent → Apply stages only the working days, and names 
         .map(r => [/** @type {HTMLElement} */ (r).dataset.date, /** @type {HTMLElement} */ (r).dataset.type || ''])));
     expect(staged).toEqual({ '2027-01-10': '', '2027-01-11': 'sick', '2027-01-12': 'sick', '2027-01-13': '',
         '2027-01-14': '', '2027-01-15': 'sick', '2027-01-16': 'sick' });
-    await expect(page.locator('#formFeedback')).toContainText('Set 4 days — Sunday skipped (not a contracted day); '
+    await expect(page.locator('#bulkFeedback')).toContainText('Set 4 days — Sunday skipped (not a contracted day); '
         + '13 January 2027 and 14 January 2027 skipped: rest days on the base roster, so nothing is recorded.');
     // STAGED, NOT SAVED (whole-app check, Nov 2026): never the save's own toast, which covered the Unsaved bar.
     expect(await page.locator('#saveToast').getAttribute('class') ?? '', 'read at once: a toast fades by itself').not.toMatch(/\bvisible\b/);
@@ -433,8 +433,8 @@ test('admin: bulk Absent names a day a saved change set as a rest day for what i
     await page.locator('#bulkSelAll').click();
     await page.locator('#bulkTypePills .pill-sick').click();
     await page.locator('#bulkApplyBtn').click();
-    await expect(page.locator('#formFeedback')).toContainText(`${formatDisplay(day)} skipped: set as a rest day by a saved change, so nothing is recorded`);
-    await expect(page.locator('#formFeedback')).not.toContainText(`${formatDisplay(day)} skipped: a rest day on the base roster`);
+    await expect(page.locator('#bulkFeedback')).toContainText(`${formatDisplay(day)} skipped: set as a rest day by a saved change, so nothing is recorded`);
+    await expect(page.locator('#bulkFeedback')).not.toContainText(`${formatDisplay(day)} skipped: a rest day on the base roster`);
 });
 
 // "WORKING DAYS" IS THE WORKING DAYS THE CARDS WRITE BY (whole-app check, Nov 2026). The button read a
@@ -652,7 +652,7 @@ test('admin: a day before the start date takes no change — the pills say why, 
     await page.locator('#bulkSelMonFri').click();
     await page.locator('#bulkTypePills .pill-correction').click();
     await page.locator('#bulkApplyBtn').click();
-    await expect(page.locator('#formFeedback')).toContainText('Set 3 days — 1 June 2026 and 2 June 2026 skipped: before the start date, so nothing is recorded.');
+    await expect(page.locator('#bulkFeedback')).toContainText('Set 3 days — 1 June 2026 and 2 June 2026 skipped: before the start date, so nothing is recorded.');
     await expect(mon).not.toHaveAttribute('data-type', /./);
 
     await mon.evaluate((r) => { /** @type {HTMLElement} */ (r).dataset.type = 'correction'; });   // reaching Save another way

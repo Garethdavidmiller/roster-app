@@ -18,7 +18,7 @@
  */
 import { test, expect, isoDaysAgo, withKnownNewsletter, withServerNewsletter } from './fixtures.js';
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
-import { seedMember, seedMemberSession, seedSession, signInThroughOverlay, collectFatalErrors, clearNoticeFlags, suppressCalendarNotices, isTouchProject, recordFirstFrameText, firstFrameText } from './helpers.js';
+import { seedMember, seedMemberSession, seedSession, seedCalendarMember, signInThroughOverlay, collectFatalErrors, clearNoticeFlags, suppressCalendarNotices, isTouchProject, recordFirstFrameText, firstFrameText } from './helpers.js';
 import { forcePasswordSet } from './fixtures.js';
 import { NOTICE_FLAGS } from './notice-flags.js';
 
@@ -745,6 +745,39 @@ test('a slow decision shows a SKELETON, not a blank page — and no roster data 
     await expect(page.locator('#calendarLock')).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('#calendarBooting')).toHaveCount(0);
 });
+
+// THE SKELETON IS THE PAGE ABOUT TO ARRIVE (December 2026). It had no controls card and 70px rows, so the grid
+// dropped ~145px when it landed. Measured as a RETURNING member sees it — the one-off notification prompt and the
+// swipe hint answered — in one load: the skeleton while the decision is held open, then the real page.
+for (const size of [{ width: 375, height: 812, touch: true }, { width: 768, height: 1024, touch: true },
+    { width: 1280, height: 800, touch: false }, { width: 1366, height: 900, touch: false }]) {
+    test(`the grid lands where the skeleton drew it, at ${size.width}px`, async ({ page }, info) => {
+        test.skip(isTouchProject(info) !== size.touch, size.touch ? 'a touch size' : 'a desktop size');
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await seedCalendarMember(page);
+        await page.addInitScript(() => {
+            localStorage.setItem('myb_notif_prompt_done', '1');
+            localStorage.setItem('myb_swipe_hint_seen', '1');
+            window.__E2E = Object.assign(window.__E2E || {}, { authRestoreDelayMs: 3000 });
+        });
+        const box = (/** @type {string} */ sel) => page.locator(sel).first().evaluate(el => {
+            const r = el.getBoundingClientRect();
+            return { top: Math.round(r.top + scrollY), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height) };
+        });
+        await page.goto('/index.html');
+        await expect(page.locator('#calendarBooting')).toBeVisible({ timeout: 6000 });
+        const boot = { controls: await box('.cal-boot-controls'), head: await box('.cal-boot-head'), cell: await box('.cal-boot-cell') };
+        await expect(page.locator('.calendar-grid .calendar-day').first()).toBeVisible({ timeout: 15_000 });
+        const real = { controls: await box('#calendarControls'), head: await box('.calendar-header'), cell: await box('.calendar-grid .calendar-day') };
+        expect(boot.controls, 'the controls card').toEqual(real.controls);
+        expect(boot.head, 'the month bar').toEqual(real.head);
+        const { top, left, width } = real.cell;
+        expect({ top: boot.cell.top, left: boot.cell.left, width: boot.cell.width }, 'the first day').toEqual({ top, left, width });
+        // A phone's rows are as tall as their shifts, so there the skeleton's is the common row, within a few px.
+        expect(Math.abs(boot.cell.height - real.cell.height), `a row: ${boot.cell.height}px drawn, ${real.cell.height}px arrived`)
+            .toBeLessThanOrEqual(size.width <= 480 ? 6 : 1);
+    });
+}
 
 test('a normal boot never shows the skeleton at all', async ({ page }) => {
     // The cost side. A member whose Calendar opens promptly must not see scenery flash first.

@@ -398,8 +398,9 @@ export function toggleRosterDays() {
   if (!list || !btn) return;
   const opening = list.style.display === 'none';
   list.style.display = opening ? '' : 'none';
-  btn.textContent    = opening ? 'Hide days ▲' : 'Show days ▼';
-  // Said to a screen reader as well as drawn: every other disclosure on the page reports its state.
+  const label = document.getElementById('rosterDaysToggleLabel');
+  if (label) label.textContent = opening ? 'Hide days' : 'Show days';
+  // Said to a screen reader, and the arrow (`.disclosure-arrow`) turns over by it: one state, drawn and said.
   btn.setAttribute('aria-expanded', String(opening));
 }
 

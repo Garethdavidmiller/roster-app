@@ -598,7 +598,7 @@ test('admin: the over-entitlement question stays up past an earlier success mess
     await page.locator('#bulkSelAll').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();
-    await expect(page.locator('#formFeedback')).toContainText('Sunday skipped');   // the timed message
+    await expect(page.locator('#bulkFeedback')).toContainText('Sunday skipped');   // beside the bar it was pressed in
     // Rest days: the warning, accepted (owner, 30 Nov 2026) — each counts, so the week is further over still.
     for (const btn of await page.locator('.day-row .al-swap-btn').all()) {
         if (await btn.isVisible()) await clickInView(btn);

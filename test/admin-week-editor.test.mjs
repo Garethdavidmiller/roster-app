@@ -127,7 +127,6 @@ const _changed = [];
 let _dateMap = new Map();
 initWeekEditor({
     canPickMember: true,
-    showSuccess: () => {},
     markChanged: () => { _changed.push(1); },
     memberDateMap: () => _dateMap,
 });
@@ -590,7 +589,7 @@ describe('the "Base roster" column says what the day WAS', () => {
         assert.match(mgr.innerHTML, /Pay as Rest Day Working \(RDW\)<\/label>/);
         assert.match(mgr.innerHTML, /Always ticked here: it’s a rest day on their base roster, so this day is paid as Rest Day Working/);
         assert.match(mgr.innerHTML, /24-hour clock · up to 12 hours/);
-        initWeekEditor({ canPickMember: false, showSuccess: () => {}, markChanged: () => {}, memberDateMap: () => _dateMap });
+        initWeekEditor({ canPickMember: false, markChanged: () => {}, memberDateMap: () => _dateMap });
         try {
             const self = rest(buildWeek('G. Miller', '2027-01-13').slice(1));
             assert.match(self.innerHTML, /This is a rest day on your base roster\. Leave here uses a leave day\./);
@@ -598,7 +597,7 @@ describe('the "Base roster" column says what the day WAS', () => {
             assert.match(self.innerHTML, /it’s a rest day on your base roster/);
             assert.doesNotMatch(self.innerHTML, /their roster|their base roster/);
         } finally {
-            initWeekEditor({ canPickMember: true, showSuccess: () => {}, markChanged: () => { _changed.push(1); }, memberDateMap: () => _dateMap });
+            initWeekEditor({ canPickMember: true, markChanged: () => { _changed.push(1); }, memberDateMap: () => _dateMap });
         }
     });
 

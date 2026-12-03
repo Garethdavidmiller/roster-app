@@ -492,7 +492,7 @@
         <p class="visually-hidden" id="rosterFillStatus" role="status" aria-live="polite"></p>
         <div class="roster-card-actions">
           <button class="fill-roster-btn" id="fillFromRosterBtn" type="button">Fill from calendar</button>
-          <button class="roster-days-toggle" id="rosterDaysToggle" type="button" aria-expanded="false" aria-controls="rosterDayList" style="display:none">Show days ▼</button>
+          <button class="roster-days-toggle" id="rosterDaysToggle" type="button" aria-expanded="false" aria-controls="rosterDayList" style="display:none"><span id="rosterDaysToggleLabel">Show days</span> <span class="disclosure-arrow" aria-hidden="true">▾</span></button>
         </div>
         <div class="roster-day-list" id="rosterDayList" style="display:none"></div>
       </div>
@@ -709,7 +709,7 @@
 
       <!-- ── SHOW MORE TOGGLE ── -->
       <button type="button" class="show-more-btn" id="hoursShowMore" aria-expanded="false" aria-controls="hoursExtra">
-        <span id="hoursShowMoreLabel">Unusual deductions or corrections</span><span class="show-more-arrow">▼</span>
+        <span id="hoursShowMoreLabel">Unusual deductions or corrections</span><span class="show-more-arrow disclosure-arrow" aria-hidden="true">▾</span>
       </button>
 
       <div class="hours-extra" id="hoursExtra">
@@ -809,7 +809,7 @@
            like actualNet (null when blank — never a phantom £0). The comparison table renders only
            when a line beyond the net is entered. -->
       <button type="button" class="check-more-btn" id="actualMoreBtn" aria-expanded="false" aria-controls="actualMoreWrap">
-        Compare more payslip lines <span class="bd-arrow" aria-hidden="true">▼</span>
+        Compare more payslip lines <span class="bd-arrow disclosure-arrow" aria-hidden="true">▾</span>
       </button>
       <div class="check-more" id="actualMoreWrap" hidden>
         <div class="check-more-grid">
@@ -830,7 +830,7 @@
       </div>
     </div>
     <button type="button" class="bd-btn" id="bdBtn" aria-expanded="false" aria-controls="bdBody">
-      Full pay breakdown <span class="bd-arrow">▼</span>
+      Full pay breakdown <span class="bd-arrow disclosure-arrow" aria-hidden="true">▾</span>
     </button>
     <div class="bd-body" id="bdBody">
       <div id="bdRows"></div>
@@ -992,7 +992,7 @@
         <div class="hpp-amount" id="hppAmount">£–</div>
         <div class="hpp-basis" id="hppBasis">Enter your hours on each payslip above to calculate</div>
       </div>
-      <button type="button" class="hpp-toggle-btn" id="hppToggleBtn" aria-expanded="false" aria-controls="hppNoteBody"><span id="hppToggleBtnLabel">How is this calculated? </span><span class="hpp-toggle-arrow">▼</span></button>
+      <button type="button" class="hpp-toggle-btn" id="hppToggleBtn" aria-expanded="false" aria-controls="hppNoteBody"><span id="hppToggleBtnLabel">How is this calculated? </span><span class="hpp-toggle-arrow disclosure-arrow" aria-hidden="true">▾</span></button>
       <div class="hpp-note-body" id="hppNoteBody">
         <div class="card-note" id="hppNote"></div>
       </div>
@@ -1118,7 +1118,7 @@
       <div class="backpay-notice note-box note-box--gold" id="backPayNotice" hidden></div>
       <!-- Per-period breakdown — collapsible, secondary to the total -->
       <button type="button" class="bd-btn" id="bpBreakdownBtn" style="display:none" aria-expanded="false" aria-controls="backPayRows">
-        Breakdown by payslip <span class="bd-arrow">▼</span>
+        Breakdown by payslip <span class="bd-arrow disclosure-arrow" aria-hidden="true">▾</span>
       </button>
       <div class="bd-body" id="backPayRows"></div>
     </div>
@@ -1222,7 +1222,7 @@
        and the Home Screen app are two browsers to the figures, each with its own copy. -->
   <div class="disclaimer">
     <p class="disclaimer-privacy">🔒 Your pay data is saved in this browser on this device. The app never sends it to a server.</p>
-    <p class="disclaimer-text">⚠️ Estimate only — not financial or tax advice.<span class="disclaimer-extra" id="disclaimerExtra"> Tax is estimated by dividing your tax-free allowance equally across all 13 pay periods. If you enter Year to Date totals from your payslip, the app works out the next payslip's tax the way payroll does — adding up the whole year so far — usually closer to your real payslip, especially later in the year. Actual figures may still vary slightly due to employer rounding or payroll corrections. London Allowance is included automatically.</span> <button type="button" class="disclaimer-toggle" id="disclaimerToggle" aria-expanded="false" aria-controls="disclaimerExtra">More ▼</button></p>
+    <p class="disclaimer-text">⚠️ Estimate only — not financial or tax advice.<span class="disclaimer-extra" id="disclaimerExtra"> Tax is estimated by dividing your tax-free allowance equally across all 13 pay periods. If you enter Year to Date totals from your payslip, the app works out the next payslip's tax the way payroll does — adding up the whole year so far — usually closer to your real payslip, especially later in the year. Actual figures may still vary slightly due to employer rounding or payroll corrections. London Allowance is included automatically.</span> <button type="button" class="disclaimer-toggle" id="disclaimerToggle" aria-expanded="false" aria-controls="disclaimerExtra"><span id="disclaimerToggleLabel">More</span> <span class="disclosure-arrow" aria-hidden="true">▾</span></button></p>
   </div>
 
 

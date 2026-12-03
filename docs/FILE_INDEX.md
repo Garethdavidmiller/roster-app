@@ -715,6 +715,7 @@ roster-app/
 │   ├── select-sheet.test.mjs ← the app's own dropdown never shows a list that is not the select's
 │   ├── select-sheet-parity.test.mjs ← **every `<select>` is enhanced, or native BY NAME with a reason**, and what an enhancement breaks
 │   ├── native-surface-parity.test.mjs ← **the OS draws nothing the app can draw itself**
+│   ├── disclosure-arrow-parity.test.mjs ← **one arrow for opening and closing**: the ▾ `.disclosure-arrow`, turned over by `aria-expanded`
 │   ├── overlay.test.mjs        ← the overlay helpers
 │   ├── date-picker.test.mjs    ← the date picker's pure month grid
 │   ├── date-format.test.mjs    ← the date composers against literal strings

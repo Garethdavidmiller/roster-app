@@ -2393,7 +2393,7 @@
             text-wrap: balance;   /* the Spare note's last line was "the day." alone */
         }
         .day-detail-leaveyear[hidden] { display: none !important; }
-        #dayDetailChristmas, #selectorCoverLine { text-align: left; text-wrap: pretty; padding-left: 10px; border-left: 2px solid var(--on-navy-hairline); }   /* sentences read left (owner, 29 Nov 2026) */
+        #dayDetailChristmas, #selectorCoverLine { text-align: left; text-wrap: var(--wrap-prose); padding-left: 10px; border-left: 2px solid var(--on-navy-hairline); }   /* sentences read left (owner, 29 Nov 2026) */
         /* At 320px "☀️ Early shift 07:00-16:00" measured 4px over the content; one step down the scale
            keeps the commonest line on one line, and it is still the largest type on the panel. */
         @media (max-width: 359px) {
@@ -3413,19 +3413,24 @@
             padding: 8px 0 48px;
         }
 
-        /* ── The boot skeleton: shown only while the access decision is outstanding, after 400ms. SHAPE ONLY —
-           nothing from the roster, as the browser may have no access. Its measurements are the REAL grid's at
-           390px (2px gap, 70px rows, 6px corners), so nothing moves when the grid replaces it. */
+        /* ── The boot skeleton, while the access decision is outstanding (after 400ms). SHAPE ONLY: nothing from the
+           roster. It is the page a RETURNING member is about to see, measured off the real page at 375, 768, 1280×800
+           and 1366×900, one property per measurement; a phone's rows follow their shifts (70–92px), so it takes 88.
+           Pinned by e2e/calendar-access.spec.js → "the grid lands where the skeleton drew it". */
         .cal-boot {
-            padding: 8px 0 24px;
-            /* Scoped token, the same pattern the nav drawer uses for its on-navy fills. The real
-               cells are WHITE on this canvas, so the ghost is that colour at low alpha — a faint
-               version of the thing arriving, not a different material. */
+            /* The real cells are WHITE on this canvas, so the ghost is white at low alpha. */
             --boot-ghost: rgba(255, 255, 255, 0.10);
+            --boot-ghost-card: rgba(255, 255, 255, 0.05);   /* the white calendar card, fainter than what sits on it */
+            /* `.controls`, then `.calendar-container`, `.calendar-header`, `.day-header` and `.calendar-grid` */
+            --boot-controls-h: 109px; --boot-after-controls: 10px; --boot-card-pad: 8px 10px; --boot-card-radius: 16px;
+            --boot-head-h: 40px; --boot-after-head: 6px; --boot-days-h: 23px; --boot-gap: 2px; --boot-row-h: 88px;
+            padding: 0 0 24px;
         }
+        .cal-boot-controls { height: var(--boot-controls-h); margin-bottom: var(--boot-after-controls); border-radius: var(--radius-lg); background: var(--boot-ghost); }
+        .cal-boot-card { padding: var(--boot-card-pad); border-radius: var(--boot-card-radius); background: var(--boot-ghost-card); }
         .cal-boot-head {
-            height: 40px;                      /* `.calendar-header` */
-            margin: 0 0 6px;
+            height: var(--boot-head-h);
+            margin: 0 0 var(--boot-after-head);
             border-radius: var(--radius-md);
             background: var(--boot-ghost);
         }
@@ -3433,15 +3438,15 @@
         .cal-boot-grid {
             display: grid;
             grid-template-columns: repeat(7, 1fr);
-            gap: 2px;
+            gap: var(--boot-gap);
         }
-        .cal-boot-days { margin-bottom: 6px; }
+        .cal-boot-days { margin-bottom: var(--boot-gap); }
         .cal-boot-days span {
-            height: 18px;                      /* `.day-header` */
+            height: var(--boot-days-h);
             border-radius: var(--radius-sm);
             background: var(--boot-ghost);
         }
-        .cal-boot-grid { grid-auto-rows: 70px; }
+        .cal-boot-grid { grid-auto-rows: var(--boot-row-h); }
         .cal-boot-cell {
             border-radius: var(--radius-md);   /* the real `.calendar-day` radius from 481px; a phone's is below */
             background: var(--boot-ghost);
@@ -3455,15 +3460,26 @@
         .cal-boot-cell:nth-child(7n+6) { animation-delay: 0.40s; }
         .cal-boot-cell:nth-child(7n)   { animation-delay: 0.48s; }
         @keyframes cal-boot-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.75; } }
-        /* Desktop: the real grid gets taller, looser rows — mirror them (see `.calendar-grid`). */
-        @media (min-width: 1024px) {
-            .cal-boot-days, .cal-boot-grid { gap: 10px; }
-            .cal-boot-grid { grid-auto-rows: minmax(90px, 1fr); }
+        /* A tablet (measured at 768px). */
+        @media (min-width: 481px) {
+            .cal-boot {
+                --boot-controls-h: 113px; --boot-after-controls: 16px; --boot-card-pad: 15px; --boot-card-radius: 18px;
+                --boot-head-h: 43px; --boot-after-head: 8px; --boot-days-h: 34px; --boot-gap: 4px; --boot-row-h: 80px;
+            }
         }
-        /* …and the short-window grid's (the compact block beside `.calendar-grid`). */
+        /* Desktop: the controls are one row, the grid looser and taller (measured at 1366×900). */
+        @media (min-width: 1024px) {
+            .cal-boot {
+                --boot-controls-h: 59px; --boot-after-controls: 10px; --boot-card-pad: 14px 18px 18px;
+                --boot-head-h: 49px; --boot-after-head: 12px; --boot-days-h: 32px; --boot-gap: 10px; --boot-row-h: 98px;
+            }
+        }
+        /* …and a short desktop window's compact grid (measured at 1280×800; the block beside `.calendar-grid`). */
         @media screen and (min-width: 1024px) and (max-height: 820px) {
-            .cal-boot-days, .cal-boot-grid { gap: 5px; }
-            .cal-boot-grid { grid-auto-rows: minmax(48px, 1fr); }
+            .cal-boot {
+                --boot-controls-h: 51px; --boot-card-pad: 8px 18px 10px;
+                --boot-head-h: 43px; --boot-after-head: 6px; --boot-days-h: 22px; --boot-gap: 5px; --boot-row-h: 91px;
+            }
         }
         /* …and a phone's: there the real cells and day heads have 6px corners (the ≤480px block). */
         @media (max-width: 480px) { .cal-boot-cell, .cal-boot-days span { border-radius: var(--radius-xs); } }

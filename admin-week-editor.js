@@ -48,7 +48,6 @@ export const NOT_ON_ROSTER_LINE = 'Your account is no longer on the roster — p
 
 // ── INJECTED ──────────────────────────────────────────────────────────────────
 let _canPickMember = false;   // admin or manager: the member field is theirs to change
-/** @type {(msg: string, lines?: string[], o?: { toast?: boolean }) => void} */   let _showSuccess  = () => {};
 /** @type {() => void} */              let _markChanged  = () => {};
 /** @type {(m: string) => Map<string, any>} */ let buildMemberDateMap = () => new Map();
 
@@ -59,14 +58,12 @@ let _wired = false;
 /**
  * @param {object} deps
  * @param {boolean} deps.canPickMember  admin or manager
- * @param {(msg: string, lines?: string[], o?: { toast?: boolean }) => void} deps.showSuccess
  * @param {() => void} deps.markChanged
  * @param {(m: string) => Map<string, any>} deps.memberDateMap
  * @returns {void}
  */
 export function initWeekEditor(deps) {
     _canPickMember    = deps.canPickMember;
-    _showSuccess      = deps.showSuccess;
     _markChanged      = deps.markChanged;
     buildMemberDateMap = deps.memberDateMap;
     // DEPS ABOVE EVERY TIME; WIRING ONCE: `initOverrides` can run twice (the in-place login), and a second
@@ -74,8 +71,7 @@ export function initWeekEditor(deps) {
     if (_wired) return;
     _wired = true;
     // The bar reads the live deps above through these, so wiring it once is enough.
-    initBulkBar({ memberDateMap: m => buildMemberDateMap(m), markChanged: () => _markChanged(),
-        showSuccess: (msg, lines, o) => _showSuccess(msg, lines, o), recount: updateSaveBtn });
+    initBulkBar({ memberDateMap: m => buildMemberDateMap(m), markChanged: () => _markChanged(), recount: updateSaveBtn });
     initTimeInputs();
 }
 

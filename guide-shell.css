@@ -37,6 +37,11 @@
    colours ever change. Page-specific :root blocks may reference these
    tokens freely without re-defining them. */
 :root {
+    /* PROSE WRAPPING, by engine (December 2026). `pretty` in Chrome moves a word or two so a paragraph does
+       not end on one; Safari's evens out EVERY line, and on an iPhone that set a paragraph 60–80px
+       short of the card's edge. So Safari wraps normally. `hanging-punctuation` is the question because
+       only Safari's engine (WebKit) has it, on the phone and the desktop alike: Chrome and Firefox do not. */
+    --wrap-prose: pretty;
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
     --navy:      #001e3c;   /* = --primary-blue      */
     --navy-dark: #00152a;   /* = --primary-blue-dark */
@@ -102,11 +107,13 @@
    autosize anyway, so this is the belt to that braces rather than a live fix. */
 html { color-scheme: only light; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
+@supports (hanging-punctuation: first) { :root { --wrap-prose: wrap; } }
+
 /* Typography polish — mirrors shared.css for the guides (which don't import it): balance
    multi-line headings, avoid orphan lines in prose. Additive; degrades to normal wrapping on
    engines without text-wrap. Uses :where() so it never raises specificity over page CSS. */
 :where(h1, h2, h3, h4, h5, h6) { text-wrap: balance; }
-:where(p) { text-wrap: pretty; }
+:where(p) { text-wrap: var(--wrap-prose); }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 /* A form control takes the browser's own font, not the page's: the FIP country finder's clear ✕ was Arial.
