@@ -523,7 +523,7 @@ hues would cost more than they gain.
   low co-visibility.
 
 **Box-shadows are deliberately NOT routed through `--shadow-1/2/3`**: the app stylesheets
-(`css-scale-parity.test.mjs` reads them from `scripts/app-pages.mjs`) carry **25** hand-rolled `rgba()` shadows with varied values,
+(`css-scale-parity.test.mjs` reads them from `scripts/app-pages.mjs`) carry **26** hand-rolled `rgba()` shadows with varied values,
 and forcing them onto the three presets would visibly restyle depth across the app — a redesign, not
 hygiene. Use the `--shadow-*` tokens for NEW shadows; leave existing ones unless intentionally
 redesigning that surface. **The figure is measured, not remembered** — `css-scale-parity.test.mjs` fails

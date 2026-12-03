@@ -2124,10 +2124,7 @@ button.lightbox-bug-link {
     pointer-events: auto;
     /* Subtle ring: the icon's own dark tile nearly vanished against the navy
        header — a faint white ring anchors it without competing with the title. */
-    /* A 44px target round the 36px logo — an installed iPhone's one way back from a sub-page. An <img> takes no
-       pseudo-element, so padding the margin gives back; the corner and the faint ring are set back to the image. */
-    box-sizing: content-box; padding: 4px; margin: -4px; border-radius: calc(var(--radius-sm) + 4px);
-    outline: 1.5px solid rgba(255, 255, 255, 0.22); outline-offset: -4px;
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.22);
     /* IT IS A CONTROL, NOT A PICTURE. On a sub-page this logo is the
        installed app's way back to the calendar — iOS gives a home-screen app no Back — and holding it
        opened iOS's image menu (Save to Photos, Copy, Share) over the page instead. No callout, and no
@@ -2139,7 +2136,7 @@ button.lightbox-bug-link {
 }
 /* The logo is a control: the burger's light ring, not the fallback's navy
    on navy, and the Calendar's own logo's grow and press (`.title-icon`, index.css). */
-.app-icon:focus-visible, .app-header img:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
+.app-icon:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) {
     .app-icon:hover { transform: scale(1.12); }
 }
