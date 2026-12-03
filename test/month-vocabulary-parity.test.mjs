@@ -103,7 +103,7 @@ describe('no shipped module spells a month with ICU', () => {
             'These ask a date formatter for a month NAME. en-GB spells September "Sept" and every\n'
           + 'other month in three letters, so the surface will disagree with the calendar beside it.\n'
           + 'Use the composers in date-format.js — formatDayMonth / formatDayMonthYear /\n'
-          + 'formatDayMonthYear2 / formatWeekdayDate, and londonDate first for a London document.');
+          + 'formatWeekdayDate, and londonDate first for a London document.');
     });
 
     test('date-format.js itself asks only for NUMERIC parts', () => {

@@ -1343,7 +1343,7 @@ describe('the stored allowances ride with every load', () => {
     // longer has. The reviewer's sequence, through the store and the check it feeds.
     test('the reviewer’s sequence: 30 loaded, lowered to 26, the refresh fails — the 30 is kept but no longer trusted', async () => {
         const figures = await import('../al-allowance-figures.js');
-        const { projectAlOverage } = await import('../admin-al-projection.js');
+        const { projectAlBooking, projectAlOverage, overridesAfterSave } = await import('../admin-al-projection.js');
         const { entitlementFor } = await import('../al-entitlement.js');
         figures.clearAllowanceFigures();
         const member = { name: 'F. Fixture', role: 'CEA', rosterType: 'fixed', currentWeek: 1 };
@@ -1363,7 +1363,9 @@ describe('the stored allowances ride with every load', () => {
         assert.equal(state, 'stale');
         assert.equal(figures.storedAllowance('F. Fixture', 2026), 30, 'the last known figure is kept, offline-first');
         // A booking that spends a day is checked the way admin-app.js and admin-al.js check it: it must warn.
-        const overage = /** @type {any} */ (projectAlOverage({ member, memberName: 'F. Fixture', overrides: [], consuming: ['2026-06-15'],
+        const booking = projectAlBooking({ member, dates: ['2026-06-15'], ovByDate: new Map() });
+        const overage = /** @type {any} */ (projectAlOverage({ member, memberName: 'F. Fixture', overrides: [], consuming: booking.consuming,
+            after: overridesAfterSave([], { memberName: 'F. Fixture', writes: booking.writes }),
             figuresUnchecked: state !== 'loaded', figuresLastChecked: store.allowanceFiguresHeld() }));
         assert.ok(overage, 'a booking checked against a figure that could not be refreshed must not pass in silence');
         assert.equal(overage.unchecked, true);

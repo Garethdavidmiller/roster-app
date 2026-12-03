@@ -913,7 +913,7 @@ body.auth-ready .container { display: grid; }
     .card .hint, .auth-desc, .usage-note, .speed-note { max-width: 64ch; }
     /* …and a capped hint does not leave one word alone on its second line (desktop audit, Nov 2026):
        `pretty` balances the last two lines, inside the same cap. */
-    .card .hint { text-wrap: pretty; }
+    .card .hint { text-wrap: var(--wrap-prose); }
     /* Cap the usage/speed bar charts — a 1fr bar track stretched to ~400px produces long, thin,
        hard-to-compare pills. ~540px keeps them a scannable length in the wide column. */
     .usage-bars, .speed-rows { max-width: 540px; }
@@ -1502,11 +1502,11 @@ body.auth-ready .container { display: grid; }
 .al-sheet-person-head::-webkit-details-marker, .al-sheet-more > summary::-webkit-details-marker,
 .al-sheet-group-head::-webkit-details-marker { display: none; }
 .al-sheet-person-head::before, .al-sheet-more > summary::before, .al-sheet-group-head::before {
-    content: '▸'; color: var(--text-mid); line-height: 1; display: inline-block;
+    content: '▾'; color: var(--text-mid); line-height: 1; display: inline-block;   /* the app's one disclosure arrow (shared.css → .disclosure-arrow) */
     transition: transform var(--dur-fast) var(--ease-standard);
 }
 .al-sheet-person[open] > .al-sheet-person-head::before, .al-sheet-more[open] > summary::before,
-.al-sheet-group[open] > .al-sheet-group-head::before { transform: rotate(90deg); }
+.al-sheet-group[open] > .al-sheet-group-head::before { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) {
     .al-sheet-person-head::before, .al-sheet-more > summary::before, .al-sheet-group-head::before { transition: none; }
 }
@@ -1800,7 +1800,7 @@ body.auth-ready .container { display: grid; }
        on a tablet the card is the page's full width and a note ran to ~120 characters a line. It
        cannot bind on a phone. Both cards close on this class, so both footers keep the measure. */
     max-width: 64ch;
-    text-wrap: pretty;
+    text-wrap: var(--wrap-prose);
 }
 /* A section with nothing to show yet says so in ONE voice. The two empty states were a 13px
    description and a 10px footnote — the same message at two sizes, a section apart. A footnote's size
@@ -1811,7 +1811,7 @@ body.auth-ready .container { display: grid; }
     color: var(--text-mid);
     margin: 0;
     max-width: 64ch;
-    text-wrap: pretty;
+    text-wrap: var(--wrap-prose);
 }
 
 /* ── App speed card (Project 0 latency, plain-language) ───────────────────────── */
@@ -1879,7 +1879,7 @@ body.auth-ready .container { display: grid; }
 /* `text-wrap: pretty` here, on `.speed-note` and on `.speed-row-expl`: no sentence on the card ends on a
    lone word ("longer.", "app is.", "watched it" were each a line of their own). An engine without it
    wraps as before. */
-.speed-verdict-text { font-size: var(--type-small); line-height: 1.4; color: var(--text-dark); text-wrap: pretty; }
+.speed-verdict-text { font-size: var(--type-small); line-height: 1.4; color: var(--text-dark); text-wrap: var(--wrap-prose); }
 .speed-verdict-sub  { display: block; color: var(--text-mid); margin-top: 2px; }
 /* Each figure in the panel's line wraps WHOLE, and below 480px the count takes its own line (see
    `verdictBanner`): a phone used to start a line with "· 1,859 page opens", or split "this / month". */
@@ -1949,7 +1949,7 @@ body.auth-ready .container { display: grid; }
     font-size: var(--type-micro);
     color: var(--text-mid);
     line-height: 1.35;
-    text-wrap: pretty;
+    text-wrap: var(--wrap-prose);
 }
 .speed-bar {
     display: flex;
@@ -2075,7 +2075,7 @@ body.auth-ready .container { display: grid; }
     line-height: 1.4;
     margin: 0 0 10px;
     max-width: 64ch;
-    text-wrap: pretty;
+    text-wrap: var(--wrap-prose);
 }
 /* Each dimension heading needs air ABOVE it: flush under the previous dimension's last row, "By how
    it was opened" reads as that row's label rather than the start of a new group.

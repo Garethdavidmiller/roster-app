@@ -6,7 +6,7 @@
 // Cache-Control: no-cache (firebase.json), and the service worker's cache name embeds APP_VERSION.
 
 /** Single source of truth for the app version. Update this on every commit that touches app behaviour. */
-export const APP_VERSION = '27.95';
+export const APP_VERSION = '27.96';
 
 // PERFORMANCE CACHES — at the top, above everything that reads them: a `const` read before its line has run
 // throws (the temporal dead zone) while this module is still loading.
@@ -134,9 +134,9 @@ export function gradeForRole(role) {
 /**
  * Project a member's annual-leave total for ONE calendar year and return the over-entitlement overage, or
  * null when within it. SINGLE SOURCE for the over-cap warning on both AL write paths, through
- * `projectAlOverage` (admin-al-projection.js), which pre-filters Sundays and each path's exclusions into
- * `existingALDates` (the week editor drops dates the batch overwrites or deletes; the booking flow passes
- * all). A new date already in `existingALDates` is never double-counted.
+ * `projectAlOverage` (admin-al-projection.js), which passes the year's counted leave as it will stand after
+ * the save as `existingALDates` and no `newALDates`. A new date already in `existingALDates` is never
+ * double-counted.
  * @param {{ name: string, year: string, existingALDates: Set<string>, newALDates: string[], entitlement: number }} p
  *   name → member display name; year → "YYYY"; newALDates → the AL dates being written this year.
  * @returns {{ over: number, projectedTotal: number, headline: string, detail: string } | null}
@@ -168,6 +168,18 @@ const DAY_KEYS    = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 // them, and are re-exported here for everything that reads them from this module.
 export { DAY_NAMES, MONTH_ABB, MONTH_NAMES } from './date-format.js';
 export const TEAM_GRADES = ['CEA', 'CES', 'Dispatcher'];
+
+/**
+ * Has this member a line on a team grade — the people Team View draws across its grade tabs, and "Who's on
+ * with me" lists (which also leaves out anybody before their start date)? Not `hidden` (a leaver, a
+ * managerOnly login and an Other Staff login are all hidden rows: hidden-member-visibility.test.mjs), and a
+ * role in `TEAM_GRADES`. The grade NOW (`role`), as every list reads it (roster-roles.js).
+ * @param {TeamMember|null|undefined} member a `teamMembers` entry
+ * @returns {boolean}
+ */
+export function hasTeamGradeLine(member) {
+    return !!member && !member.hidden && TEAM_GRADES.includes(member.role);
+}
 
 // Swipe gesture thresholds — shared by calendar-app.js and admin-app.js so tuning
 // in one place applies to both pages.

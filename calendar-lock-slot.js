@@ -92,18 +92,20 @@ export function showBootSkeleton() {
     // The member's own stored roster is a better answer to "working" than an empty shape, and it is
     // already up when it exists — the skeleton never replaces it.
     if (lockCardId() === 'calendarSnapshot') return;
-    // Month bar, day-name row, then 42 cells — six weeks, the calendar's own worst case, so the block does
-    // not resize when the real grid replaces it. The CSS measurements are the REAL grid's, taken from a
-    // rendered calendar, so the swap is a fill-in, not a re-layout. `aria-hidden` because it is scenery: the
+    // The controls card, then the calendar card: month bar, day-name row and 42 cells — six weeks, the calendar's
+    // own worst case. The CSS measurements are the REAL page's, taken from a rendered calendar at four sizes
+    // (index.css → "The boot skeleton"), so the swap is a fill-in, not a re-layout. `aria-hidden` because it is scenery: the
     // live region above is what a screen reader should hear, not 42 blanks.
     const card = mountLockCard({
         id: 'calendarBooting',
         className: 'cal-boot',
         html:
             '<p class="sr-only" role="status"></p>' +
-            '<div class="cal-boot-head" aria-hidden="true"></div>' +
-            '<div class="cal-boot-days" aria-hidden="true">' + '<span></span>'.repeat(7) + '</div>' +
-            '<div class="cal-boot-grid" aria-hidden="true">' + '<span class="cal-boot-cell"></span>'.repeat(42) + '</div>',
+            '<div class="cal-boot-controls" aria-hidden="true"></div>' +
+            '<div class="cal-boot-card" aria-hidden="true">' +
+            '<div class="cal-boot-head"></div>' +
+            '<div class="cal-boot-days">' + '<span></span>'.repeat(7) + '</div>' +
+            '<div class="cal-boot-grid">' + '<span class="cal-boot-cell"></span>'.repeat(42) + '</div></div>',
     });
     // The words go in once the region has been DRAWN, not merely put in the document (`speakAfterMount`,
     // status-text.js): arriving in the same task as the region, they cannot be told from text it was created

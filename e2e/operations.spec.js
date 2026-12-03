@@ -4654,8 +4654,9 @@ test('operations: the small things on a desk — the file button matches its fie
         const cs = getComputedStyle(el); return { radius: cs.borderTopLeftRadius, width: cs.borderTopWidth, colour: cs.borderTopColor };
     });
     expect(await edge(label), '"Choose file" wears the corner and edge of the date field beside it').toEqual(await edge(field));
-    // Where the engine has it: `pretty` is progressive, and an engine without it wraps as before.
-    if (await page.evaluate(() => CSS.supports('text-wrap-style', 'pretty'))) {
+    // Where the engine has it: `pretty` is progressive, and an engine without it wraps as before. Safari's
+    // engine (the one with `hanging-punctuation`) wraps normally by design: shared.css → --wrap-prose.
+    if (await page.evaluate(() => CSS.supports('text-wrap-style', 'pretty') && !CSS.supports('hanging-punctuation', 'first'))) {
         expect(await page.locator('#errorLogCard .hint').evaluate(el => getComputedStyle(el).textWrapStyle),
             'a capped card hint balances its last lines').toBe('pretty');
     }

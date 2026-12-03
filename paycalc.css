@@ -67,7 +67,7 @@
       /* CENTRED by default: its one consumer is the paycalc ABOUT panel, where the 2-line note sits among
          entirely centred siblings, so left-aligned it left "never shared." hanging flush-left. */
       text-align: center;
-      text-wrap: pretty;
+      text-wrap: var(--wrap-prose);
     }
 
     /* ── PERIOD SELECTOR (controls card) ── */
@@ -247,7 +247,7 @@
        so it reads as the one thing to press, and its padding takes it to 24px tall. */
     .net-ytd {
       font-size: var(--type-label); line-height: 1.45; color: var(--on-navy-muted);
-      margin: 10px auto 0; max-width: 34em; text-wrap: pretty;
+      margin: 10px auto 0; max-width: 34em; text-wrap: var(--wrap-prose);
     }
     .net-ytd-btn {
       display: inline-block; padding: 3px 4px; margin: 0 -4px;
@@ -369,13 +369,12 @@
       width: 100%; padding: 10px 16px;
       background: var(--bg-faint); border: none; border-top: 1px solid var(--border-light);
       font-family: inherit; font-size: var(--type-small); font-weight: 600; color: var(--text-light);
-      display: flex; align-items: center; justify-content: center; gap: 0.25em;   /* a space, as "Show days ▼" */
+      display: flex; align-items: center; justify-content: center; gap: 0.25em;   /* a space, as "Show days ▾" */
       cursor: pointer; touch-action: manipulation; transition: background var(--dur-med);
     }
     .bd-btn:active { background: var(--border-light); }
     .bd-btn:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
-    .bd-arrow { font-size: var(--type-micro); transition: transform var(--dur-slow); display: inline-block; }
-    .bd-btn.open .bd-arrow { transform: rotate(180deg); }
+    .bd-arrow { font-size: var(--type-micro); }   /* turned over by shared.css → .disclosure-arrow */
     /* A containing block, so the clip reaches a picker's 1px select (select-sheet-parity contract 12;
        `.collapsible-body`, below, has the measurement). */
     .bd-body { position: relative; max-height: 0; overflow: hidden; transition: max-height var(--dur-slower) var(--ease-standard); }
@@ -442,9 +441,7 @@
       .show-more-btn:hover { border-color: var(--primary-blue); color: var(--primary-blue); }
     }
     .show-more-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-    /* No rotation for this arrow or the HPP note's: the script swaps their glyph (▼ shut, ▲ open —
-       `setDisclosure`), and a rotation as well turned the ▲ back into a ▼, open or shut. */
-    .show-more-arrow { font-size: var(--type-micro); }
+    .show-more-arrow { font-size: var(--type-micro); }   /* turned over by shared.css → .disclosure-arrow */
     .hours-extra { display: none; }
     .hours-extra.open { display: block; }
 
@@ -601,7 +598,7 @@
     .field input:not([type="checkbox"]):not([type="radio"]), .field select, .field .fieldpick {
       width: 100%; padding: 9px 14px;
       border: var(--field-border); border-radius: var(--radius-field);
-      font-family: inherit; font-size: var(--type-medium); font-weight: 600;
+      font-family: inherit; font-size: var(--type-medium); font-weight: 400;   /* what is typed reads at the weight every page's fields use */
       color: var(--text-dark); background-color: var(--field-bg);
       touch-action: manipulation; transition: border-color var(--dur-base), box-shadow var(--dur-base), background-color var(--dur-base);
     }
@@ -675,7 +672,7 @@
        under the Year to Date header, "it." closing a back-pay hint). `pretty` rebalances only the
        final lines; the words, and every collapsed header's teaching (invariant 16), are untouched. */
     .content-card .card-header .hint, .field-hint, .card-note, .content-card .card-explainer,
-    .backpay-notice { text-wrap: pretty; }
+    .backpay-notice { text-wrap: var(--wrap-prose); }
     /* The Year to Date source strip: an info note, as .bp-award-scope (gold read as a WARNING). The
        --live variant — the figures sharpen THIS payslip — retones it green, like ✓ Confirmed. */
     .ytd-upto-note { margin: 0 0 12px; }
@@ -800,7 +797,7 @@
     }
     .hpp-toggle-btn:active { color: var(--text-mid); }
     .hpp-toggle-btn:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
-    .hpp-toggle-arrow { font-size: var(--type-micro); }   /* glyph-swapped, so never rotated (.show-more-arrow) */
+    .hpp-toggle-arrow { font-size: var(--type-micro); }   /* turned over by shared.css → .disclosure-arrow */
     /* `position: relative` — a containing block, as `.bd-body`'s is. */
     .hpp-note-body { position: relative; max-height: 0; overflow: hidden; transition: max-height var(--dur-slower) var(--ease-standard); }
     /* In em, so it grows with the text (a narrow column wraps more lines at twice the size). */
@@ -826,7 +823,7 @@
     .disclaimer-extra { display: none; }
     .disclaimer-extra.open { display: inline; }
     /* The HPP card's "Expecting a pay rise?" cross-link always lands on a line of its own after the
-       explainer, and there the inline toggle's 4px `margin-left` (meant for "More ▼" sitting after
+       explainer, and there the inline toggle's 4px `margin-left` (meant for "More ▾" sitting after
        a sentence) indented it off the paragraph's left edge. It is its own line, so say so. */
     #hppBackPayLink { display: block; margin: 6px 0 0; text-align: left; }
 
@@ -1193,7 +1190,7 @@
         box-shadow: none !important; font-size: var(--type-micro) !important;
         border-left: 3px solid var(--primary-blue) !important; padding-left: 14px !important; /* shows on paper */
       }
-      /* Paper cannot expand a "More ▼", so the sheet carries the whole disclaimer and not the
+      /* Paper cannot expand a "More ▾", so the sheet carries the whole disclaimer and not the
          control — a printed estimate is exactly where the caveats about how tax was worked out
          belong. */
       .disclaimer-extra { display: inline !important; }
@@ -1652,10 +1649,8 @@
   /* An inline `display:none` in paycalc.html stays only where the script writes `style.display`. An element
      shown by removing the `hidden` CLASS starts with that class: an inline style its toggle could never clear
      hid the pay-award warning for good. Everything else presentational lives here. */
-  .settings-save-feedback {
-    font-size: var(--type-small); color: var(--success-text);
-    text-align: center; min-height: 18px; margin-top: 6px;
-  }
+  /* What Save said, as the app's one receipt (shared.css → THE RECEIPT), its tone set by `sayOnSettingsCard`. */
+  .settings-save-feedback { font-size: var(--type-small); min-height: 18px; margin-top: 6px; }
   .actuals-import-link {
     margin-top: 10px; font-size: var(--type-small);
     background: none; border: none; text-decoration: underline;
@@ -1763,8 +1758,7 @@
 }
 /* Status is a live region — it must be readable, not decorative. */
 .pt-status { font-size: var(--type-small); margin: 4px 0 0; color: var(--text-mid); }
-.pt-status--ok   { color: var(--success-text); }
-.pt-status--warn { color: var(--error-text); }
+/* --ok and --warn draw as the app's one receipt (shared.css → THE RECEIPT); a line with neither stays plain. */
 .pt-status:empty { display: none; }
 
 /* ── A ROLE THIS CALCULATOR HAS NO CONFIRMED RATES FOR ────────────────────────────────────────
@@ -1822,7 +1816,6 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     cursor: pointer;
 }
 @media (hover: hover) and (pointer: fine) { .check-more-btn:hover { color: var(--primary-blue); } }
-.check-more-btn[aria-expanded="true"] .bd-arrow { display: inline-block; transform: rotate(180deg); }
 .check-more-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;

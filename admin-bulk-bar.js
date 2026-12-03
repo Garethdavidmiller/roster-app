@@ -30,13 +30,14 @@ let _bulkActiveType = '';
 let _deps = {
     /** @type {(m: string) => Map<string, any>} */ memberDateMap: () => new Map(),
     /** @type {() => void} */ markChanged: () => {},
-    /** @type {(msg: string, lines?: string[], o?: { toast?: boolean }) => void} */ showSuccess: () => {},
     /** @type {() => void} */ recount: () => {},
 };
 
-/** A bulk-bar refusal, said BESIDE the bar (desktop audit: at the card's foot it sat under the Unsaved bar). '' clears. */
-const _bulkSay = (/** @type {string} */ msg) => { const el = document.getElementById('bulkFeedback');
-    if (el) { el.className = msg ? 'feedback error' : 'feedback'; setStatus(el, msg ? '⚠ ' + msg : ''); } };
+/** What a press of Apply did or refused, said BESIDE the bar — at the card's foot it sat ~560px below the button
+ *  and under the Unsaved bar (desktop audit; a receipt went there too until December 2026). '' clears; the next
+ *  change to the bar clears it (`updateBulkSelCount`), because it describes a press the bar has moved on from. */
+const _bulkSay = (/** @type {string} */ msg, /** @type {'error'|'success'} */ tone = 'error') => { const el = document.getElementById('bulkFeedback');
+    if (el) { el.className = msg ? `feedback ${tone}` : 'feedback'; setStatus(el, msg ? (tone === 'error' ? '⚠ ' : '✓ ') + msg : ''); } };
 
 /** The bulk bar as the grid stands — recounted by the editor's `updateSaveBtn` on every change: the count, and Apply greyed out with the reason under it (admin-bulk-apply.js). */
 export function updateBulkSelCount() {
@@ -247,6 +248,6 @@ export function initBulkBar(deps) {
         _deps.recount();   // …and with it the bulk bar's count and Apply
         // Name the ticked days left alone, so "All 7 → 4 applied" isn't a surprise.
         const said = bulkSkippedLine(applied, skipped, formatDisplay);
-        if (said) _deps.showSuccess(said, undefined, { toast: false });   // staged, not saved: never the save's toast
+        if (said) _bulkSay(said, 'success');   // staged, not saved: beside the bar, and never the save's toast
     });
 }

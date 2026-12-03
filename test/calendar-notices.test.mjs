@@ -324,8 +324,9 @@ const rosterRole = (/** @type {string} */ name) => teamMembers.find(m => m.name 
 const { noticeAudienceAllows } = await import('../calendar-access-core.js');
 /** The New link page's own door — real, as the module under test uses it, so a case that leans on it asks it. */
 const { canOpenNewlink, canOpenSelector } = await import('../auth-policy.js');
-/** Is this session's member on the roster — the Team View notice's audience, read from the real roster. */
-const onRosterFor = (/** @type {{ name: string } | null} */ session) => {
+/** Is this session's member a roster row that is not an Other Staff login — the Team View notice's audience, as
+ *  `signedInRowIsNotOtherStaff` asks it, read from the real roster. */
+const notOtherStaffRowFor = (/** @type {{ name: string } | null} */ session) => {
     const m = teamMembers.find(t => t.name === session?.name);
     return !!m && !isOtherStaff(m);
 };
@@ -367,7 +368,7 @@ describe('1 · a notice reaching somebody it is not addressed to', () => {
             && (!n.followsPay || !!store[n.followsPay] || !payCalcFor(session))
             && (inFinalWeek(n) || ((!n.followsInstall || !!store[n.followsInstall])
                 && (!n.followsNewlink || !!store[n.followsNewlink] || !canOpenNewlink(session?.name))))
-            && (!n.followsTeam || !!store[n.followsTeam] || !onRosterFor(session))
+            && (!n.followsTeam || !!store[n.followsTeam] || !notOtherStaffRowFor(session))
             && (!n.followsSelector || !!store[n.followsSelector] || !canOpenSelector(session?.name)))
             .map(n => n.overlay).sort();
     }
@@ -2055,7 +2056,7 @@ describe('17 · see the proposals as a calendar: the Links Selector, last in the
     });
 
     test('everyone the page admits is on the roster, so the Team View notice it waits for is always theirs to get', async () => {
-        // The Team View notice is offered only to a member on the roster (`onTheRoster`). If the selector ever admitted
+        // The Team View notice is offered only to a member on the roster (`signedInRowIsNotOtherStaff`). If the selector ever admitted
         // somebody who is not — an Other Staff login, or a manager with no line — this notice would wait for one that
         // never comes, through Team View's 90 days and past its own two weeks: it would reach them never.
         const { canOpenSelector } = await import('../auth-policy.js');
@@ -2213,9 +2214,9 @@ describe('18 · the siege beside the station: local history, last in the queue, 
                       store: { ...SOON_DONE, ...TV_DONE, ...SEL_DONE }, present: [HIST.overlay, ...LINKS] };
 
     test('premise: the three kinds of member are what the cases below take them for', () => {
-        assert.ok(canOpenSelector(SELECTOR_COLLEAGUE) && onRosterFor({ name: SELECTOR_COLLEAGUE }), `${SELECTOR_COLLEAGUE}: a Selector colleague on the roster`);
-        assert.ok(BILINGUAL && !canOpenSelector(BILINGUAL) && onRosterFor({ name: BILINGUAL }), `${BILINGUAL}: on the roster, turned away by the Selector`);
-        assert.ok(OTHER_STAFF && !canOpenSelector(OTHER_STAFF) && !onRosterFor({ name: OTHER_STAFF }), `${OTHER_STAFF}: an Other Staff login, neither`);
+        assert.ok(canOpenSelector(SELECTOR_COLLEAGUE) && notOtherStaffRowFor({ name: SELECTOR_COLLEAGUE }), `${SELECTOR_COLLEAGUE}: a Selector colleague on the roster`);
+        assert.ok(BILINGUAL && !canOpenSelector(BILINGUAL) && notOtherStaffRowFor({ name: BILINGUAL }), `${BILINGUAL}: on the roster, turned away by the Selector`);
+        assert.ok(OTHER_STAFF && !canOpenSelector(OTHER_STAFF) && !notOtherStaffRowFor({ name: OTHER_STAFF }), `${OTHER_STAFF}: an Other Staff login, neither`);
     });
 
     test('in the matrix, members only, its own key, no snooze, 2 December to the end of 31 December, after the REAL timetable, Team View, Links Selector and install keys, wired last', () => {
@@ -2231,7 +2232,7 @@ describe('18 · the siege beside the station: local history, last in the queue, 
         assert.match(IIFE, /if \(!followedDone\(FOLLOWS\)\) return;/, 'the timetable notice, through its END too — never its flag alone');
         assert.equal(HIST.followsTeam, DONE_KEY_OF(TV), 'after Team View where that is the member\'s');
         assert.equal(HIST.followsSelector, DONE_KEY_OF(SEL), 'after the Links Selector notice where that is the member\'s');
-        assert.match(IIFE, /\(teamNoticeDone \|\| !onTheRoster\(\)\)/, 'Team View\'s own audience question, asked at OPEN time');
+        assert.match(IIFE, /\(teamNoticeDone \|\| !signedInRowIsNotOtherStaff\(\)\)/, 'Team View\'s own audience question, asked at OPEN time');
         assert.match(IIFE, /\(selectorNoticeDone \|\| !canOpenSelector\(getSession\(\)\?\.name\)\)/, 'the Selector page\'s own question, at OPEN time');
         assert.equal(HIST.followsInstall, DONE_KEY_OF(INST));
         assert.equal(NOTICES[NOTICES.length - 1].overlay, HIST.overlay, 'wired last, so it yields to every other notice');

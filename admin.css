@@ -283,6 +283,10 @@
             background-size: 0.75em auto;   /* its own 12px on a 16px field: `.fieldpick`'s 1em is for the large chevron, and drew this one at 16px (polish review, 26 Nov 2026) */
             background-position: right 10px center;
             padding-right: 30px;
+        }
+        /* THE ONE CENTRED PICKER: the staff member is the page's headline choice, as the Calendar's name and
+           Pay's period are. Every other dropdown reads from the left, like the fields beside it. */
+        .member-context-bar :is(select, .fieldpick) {
             text-align: center;
             text-align-last: center;
         }
@@ -1097,28 +1101,24 @@
            pair kept whole. The emoji stays at the top of a preview that grows to more than one line. */
         .grid-preview:has(.grid-preview-days) { align-items: flex-start; }
         .grid-preview-days { list-style: none; margin: 4px 0 0; padding: 0; color: var(--text-dark); font-variant-numeric: tabular-nums; }
-        .grid-preview-days li { overflow-wrap: anywhere; text-wrap: pretty; }   /* pretty: no "Rest" / "day" orphan */
+        .grid-preview-days li { overflow-wrap: anywhere; text-wrap: var(--wrap-prose); }   /* pretty: no "Rest" / "day" orphan */
         /* A date, a pair of times or a member's name is never split across two lines (polish, 29 Nov 2026):
            "RDW 13:30–" / "21:00" and "for D." / "Minto" at 320px. The page's lines wrap them in this span
            (`keepWholeHtml`, admin-period-dates.js) — the previews, the receipts and Saved Changes. */
         .keep-whole { white-space: nowrap; }
 
         /* ---- Feedback ---- */
+        /* The box and its colours are the app's one receipt (shared.css → THE RECEIPT); this places it. */
         .feedback {
             display: none;
-            padding: 10px 14px;
-            border-radius: var(--radius-sm);
-            font-size: var(--type-label);
-            font-weight: 600;
             margin-top: 12px;
-            line-height: 1.4;
         }
 
-        .feedback.success { display: block; background: var(--green-light); color: var(--success-text); }
+        .feedback.success { display: block; }
         /* The member's name in a range card's receipt stays on one line (polish round 2): "…for R." /
            "Forrester-Blackstock" broke at 390px. Same rule as `.grid-preview strong` above. */
         .feedback-name { white-space: nowrap; }
-        .feedback.error   { display: block; background: var(--error-bg);    color: var(--error-text); }
+        .feedback.error   { display: block; }
 
         /* ---- Annual Leave over-limit confirm bar (fixed bottom sheet) ---- */
         .al-confirm-bar {

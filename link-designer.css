@@ -1631,14 +1631,14 @@ body:not(.auth-ready) .app-header { display: none; }
 }
 .check-quiet-summary::-webkit-details-marker { display: none; }
 .check-quiet-summary::before {
-    content: '▸';
+    content: '▾';   /* the app's one disclosure arrow (shared.css → .disclosure-arrow) */
     color: var(--gold-text);   /* the dark gold: the brand gold is about 1.5:1 on the card (whole-app review, 24 Nov 2026) */
     font-size: var(--type-badge);
     line-height: 1;
     transition: transform var(--dur-fast) var(--ease-standard);
     display: inline-block;
 }
-.check-quiet[open] > .check-quiet-summary::before { transform: rotate(90deg); }
+.check-quiet[open] > .check-quiet-summary::before { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { .check-quiet-summary::before { transition: none; } }
 .check-quiet-summary:focus-visible { outline: var(--focus-outline); outline-offset: -2px; border-radius: var(--radius); }
 .check-quiet-label { font-weight: 700; color: var(--text-dark); }

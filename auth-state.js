@@ -2,8 +2,9 @@
 /**
  * auth-state.js — the auth STORE (AUTH_AND_SESSIONS.md → Architecture, the store).
  *
- * Holds the single identity state (reduced by auth-state-core.js) and lets the rest of the app OBSERVE it
- * (`subscribeAuth` / `getAuthSnapshot`). The Firebase/localStorage I/O is the existing `session.js`, which
+ * Holds the single identity state (reduced by auth-state-core.js) and lets the rest of the app READ it
+ * (`getAuthSnapshot`). There is no subscription: every page decides once, from a snapshot, so do not read a
+ * page as reacting to a later change of state. The Firebase/localStorage I/O is the existing `session.js`, which
  * FEEDS this store via `dispatchAuth()` — reusing the proven auth path rather than re-wrapping Firebase keeps
  * the dependency graph ACYCLIC:
  *
@@ -22,8 +23,6 @@ import { reduceAuthState, INITIAL_STATE } from './auth-state-core.js';
 
 /** @type {AuthState} */
 let _state = INITIAL_STATE;
-/** @type {Set<(s: AuthState) => void>} */
-const _listeners = new Set();
 
 /** The current identity snapshot (always a frozen AuthState). @returns {AuthState} */
 export function getAuthSnapshot() {
@@ -31,38 +30,15 @@ export function getAuthSnapshot() {
 }
 
 /**
- * Subscribe to identity changes. The listener is called IMMEDIATELY with the current state, then on every
- * change. Returns an unsubscribe function. A listener that throws is isolated (logged, never breaks dispatch
- * or other listeners).
- *
- * NOTHING IN PRODUCTION SUBSCRIBES: every page decides once, from `getAuthSnapshot()`. It is the store's
- * documented API (AUTH_AND_SESSIONS.md → Architecture) — so do not read a page as reacting to a later change
- * of state.
- * @param {(s: AuthState) => void} listener
- * @returns {() => void}
- */
-export function subscribeAuth(listener) {
-    _listeners.add(listener);
-    try { listener(_state); } catch (e) { console.error('[auth-state] listener threw on subscribe', e); }
-    return () => { _listeners.delete(listener); };
-}
-
-/**
  * Feed an event into the store (the session.js bridge is the only production caller). A no-op transition —
- * the reducer returning the SAME state — does not notify listeners.
+ * the reducer returning the SAME state — leaves the snapshot as it was.
  * @param {{ type: string, member?: string|null, error?: string|null }} event
  */
 export function dispatchAuth(event) {
-    const next = reduceAuthState(_state, event);
-    if (next === _state) return;
-    _state = next;
-    for (const fn of _listeners) {
-        try { fn(_state); } catch (e) { console.error('[auth-state] listener threw', e); }
-    }
+    _state = reduceAuthState(_state, event);
 }
 
-/** Test-only: reset the store to INITIAL_STATE and drop all listeners. Not used in production. */
+/** Test-only: reset the store to INITIAL_STATE. Not used in production. */
 export function _resetAuthStateForTest() {
     _state = INITIAL_STATE;
-    _listeners.clear();
 }

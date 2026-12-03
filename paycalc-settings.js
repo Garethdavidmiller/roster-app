@@ -440,6 +440,18 @@ export function settingsKey(ty) { return `${pcPrefix()}setup_${ty.label.replace(
 const SETTINGS_NOT_SAVED = '⚠ Not saved — this device didn\u2019t keep your settings. Try again.';
 
 /**
+ * Say a line on the Settings card as the app's one receipt (shared.css → THE RECEIPT): a ✓ line is a
+ * success, every other line a warning. The line sat green whatever it said, "⚠ Not saved" included.
+ * @param {HTMLElement} fb @param {string} line
+ */
+function sayOnSettingsCard(fb, line) {
+  const ok = line.startsWith('✓');
+  fb.classList.toggle('is-ok', ok);
+  fb.classList.toggle('is-warn', !ok);
+  setStatus(fb, line);
+}
+
+/**
  * Show or withdraw the not-saved line. Withdraws only its OWN line, never Save's confirmation.
  * @param {boolean} ok
  * @param {string} [line]  what a refusal says (a refusal because something is unread says why)
@@ -447,7 +459,7 @@ const SETTINGS_NOT_SAVED = '⚠ Not saved — this device didn\u2019t keep your 
 function reportSettingsWrite(ok, line = SETTINGS_NOT_SAVED) {
   const fb = document.getElementById('settingsSaveFeedback');
   if (!fb) return;
-  if (!ok) setStatus(fb, line);
+  if (!ok) sayOnSettingsCard(fb, line);
   else if (fb.textContent === SETTINGS_NOT_SAVED) fb.textContent = '';
 }
 
@@ -527,7 +539,7 @@ export function saveSettings() {
  */
 export function confirmSettings(calculate, { unread = null } = {}) {
   const fb = document.getElementById('settingsSaveFeedback');
-  if (unread) { if (fb) setStatus(fb, notSavedWhileUnread(unread)); calculate(); return; }
+  if (unread) { if (fb) sayOnSettingsCard(fb, notSavedWhileUnread(unread)); calculate(); return; }
   // Nothing is marked confirmed, and the card stays open, over settings the device did not keep
   // (saveSettings has said so on the card).
   if (!saveSettings()) { calculate(); return; }
@@ -571,7 +583,7 @@ export function confirmSettings(calculate, { unread = null } = {}) {
   // The marks that say this year is confirmed: if they did not keep, the card asks again next time —
   // so say so now rather than "saved".
   if (!(paySetVerified(settingsKey(curTy), '1') && paySetVerified(SK.setup, '1'))) {
-    if (fb) setStatus(fb, SETTINGS_NOT_SAVED);
+    if (fb) sayOnSettingsCard(fb, SETTINGS_NOT_SAVED);
     calculate();
     return;
   }
@@ -584,16 +596,16 @@ export function confirmSettings(calculate, { unread = null } = {}) {
   // Brief "saved" confirmation then collapse — UNLESS the pension patch failed: that line asks the
   // member to act, so it STAYS and the card stays open.
   if (_pensionPatchNotKept) {
-    if (fb) setStatus(fb, '⚠ Settings saved, but this payslip\u2019s pension figure couldn\u2019t be updated on this device. Try Save again.');
+    if (fb) sayOnSettingsCard(fb, '⚠ Settings saved, but this payslip\u2019s pension figure couldn\u2019t be updated on this device. Try Save again.');
     calculate();
     return;
   }
   if (_pensionPatchFailed) {
-    if (fb) setStatus(fb, '⚠ Settings saved, but this payslip\u2019s saved data is damaged and kept its old pension figure — clear and re-enter this payslip\u2019s hours.');
+    if (fb) sayOnSettingsCard(fb, '⚠ Settings saved, but this payslip\u2019s saved data is damaged and kept its old pension figure — clear and re-enter this payslip\u2019s hours.');
     calculate();
     return;
   }
-  if (fb) setStatus(fb, '✓ Settings saved');
+  if (fb) sayOnSettingsCard(fb, '✓ Settings saved');
   setTimeout(() => {
     if (fb) fb.textContent = '';
     setSettingsCardOpen(false);

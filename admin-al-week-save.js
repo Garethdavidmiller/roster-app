@@ -4,8 +4,10 @@
 // half is admin-app.js; what a date MEANS is admin-al-projection.js).
 //
 // TWO ORDERINGS THAT ARE LOAD-BEARING:
-//   1. THE DROP COMES BEFORE `exclude`: `exclude` names the dates this batch OVERWRITES; a day answered "rest
-//      day — free" is not written, so counting it would hide a day of existing leave from the check.
+//   1. THE DROPS COME BEFORE THE AFTER PICTURE: the over-allowance check counts the year from the overrides as
+//      they will stand (`overridesAfterSave` of the batch that is WRITTEN), so a day answered "rest day — free",
+//      unanswered or changed under its answer is out of the batch first — counted, it would charge leave the
+//      save never writes.
 //   2. THE OVERAGE READS THE PROJECTION'S `consuming`, not the batch: a rest day just declared swapped is not
 //      yet a `shift` anywhere, so re-deriving would let a member with one day left book two.
 // Days left alone are RETURNED, never silently dropped — the receipt names them.
@@ -55,23 +57,12 @@ export function planAlWeekSave({ member, memberName, toSave, toDelete = [],
         // writer records contracted work under the leave, so the after picture must too.
         writes: batch.map(e => ({ date: e.date, type: e.type, value: e.value,
             swapped: e.swapped === true || (e.type === 'annual_leave' && swapAnswers?.get?.(e.date) === true) })), deleteIds: toDelete });
-    // Existing leave for the year, less the dates this batch OVERWRITES or DELETES — they are re-accounted
-    // through `consuming`, or removed outright. ONE set for both paths below: a second set for the no-leave
-    // path would leave out leave another type overwrites, so turning a day of leave into a shift in the save
-    // that removed a worked Boxing Day read "1 day over" at the limit.
-    const replaced = (/** @type {any[]} */ leaveRows) => new Set([
-        ...leaveRows.filter(e => e.existingId).map(e => e.date),
-        // …and leave another TYPE overwrites: it is being replaced, not kept (review A16). Non-leave
-        // rows are never dropped below, so reading them off `toSave` keeps ordering 1 intact.
-        ...toSave.filter(e => e.existingId && e.type !== 'annual_leave').map(e => e.date),
-        ...overrides.filter(o => toDelete.includes(o.id) && o.type === 'annual_leave').map(o => o.date),
-    ]);
     // No leave in the batch: it spends nothing, and can still leave the member over — deleting a
-    // worked Boxing Day at their limit takes back the day in lieu. Only a year whose allowance FALLS
-    // is checked (`projectAlOverage`), so an unrelated save never raises the bar.
+    // worked Boxing Day at their limit takes back the day in lieu. Only a year whose allowance FALLS,
+    // or whose counted leave rises, is checked (`projectAlOverage`), so an unrelated save never raises the bar.
     if (!alInBatch.length) {
         return { toSave, skipped: [], keptLeave: [], unanswered: [], changedUnder: [],
-            overage: projectAlOverage({ member, memberName, overrides, consuming: [], exclude: replaced([]), after: afterOf(toSave), figuresUnchecked, figuresLastChecked }) };
+            overage: projectAlOverage({ member, memberName, overrides, consuming: [], after: afterOf(toSave), figuresUnchecked, figuresLastChecked }) };
     }
 
     // The grid's rest days are `restDayLeaveDates` (owner, 30 Nov 2026): a rest day recorded on the day is
@@ -124,20 +115,17 @@ export function planAlWeekSave({ member, memberName, toSave, toDelete = [],
     if (stale.length) {
         const changed = new Set(stale);
         batch = batch.filter(e => !(e.type === 'annual_leave' && changed.has(e.date)));
-        alInBatch = alInBatch.filter(e => !changed.has(e.date));
     }
 
-    // Ordering 1 above: built from the SURVIVING leave rows, so a day left alone is not counted as
-    // one this batch replaces.
-    const exclude = replaced(alInBatch);
-
+    // Ordering 1 above: the after picture is built from the SURVIVING batch, so a day left alone is
+    // counted as it stands, not as leave this save never writes.
     return {
         toSave: batch,
         skipped,
         keptLeave,
         unanswered: proj.unanswered,
         changedUnder: stale,
-        overage: projectAlOverage({ member, memberName, overrides, consuming: proj.consuming.filter(d => !stale.includes(d)), exclude, after: afterOf(batch),
+        overage: projectAlOverage({ member, memberName, overrides, consuming: proj.consuming.filter(d => !stale.includes(d)), after: afterOf(batch),
             figuresUnchecked, figuresLastChecked }),
     };
 }

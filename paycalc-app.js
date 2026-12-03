@@ -265,7 +265,11 @@ export function init() {
       const _dayListEl    = document.getElementById('rosterDayList');
       const _daysToggleEl = document.getElementById('rosterDaysToggle');
       if (_dayListEl)    _dayListEl.style.display = 'none';
-      if (_daysToggleEl) { _daysToggleEl.textContent = 'Show days ▼'; _daysToggleEl.setAttribute('aria-expanded', 'false'); }
+      if (_daysToggleEl) {
+        const _daysLabel = document.getElementById('rosterDaysToggleLabel');
+        if (_daysLabel) _daysLabel.textContent = 'Show days';
+        _daysToggleEl.setAttribute('aria-expanded', 'false');
+      }
 
       updateRosterHint();
       updateJoinerNotice(p);
@@ -525,7 +529,7 @@ export function init() {
       // Open "more options" when this payslip has extras saved — through setDisclosure, so the
       // button's aria-expanded and arrow stay in step with it.
       const hasExtras = !!(d.slSkip || d.otherAdj);
-      setDisclosure('hoursShowMore', 'hoursExtra', hasExtras, { arrowSel: '.show-more-arrow' });
+      setDisclosure('hoursShowMore', 'hoursExtra', hasExtras);
       updateSaveStatus(pNum);
       calculate();
       // Refresh the hint AFTER the new period's values are written: onPeriodChange's earlier call

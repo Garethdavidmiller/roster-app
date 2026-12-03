@@ -143,8 +143,8 @@ body {
 /* An EMPTY line reserves nothing (settings review, Nov 2026): the password card's feedback is its last
    child, so its 18px sat as a gap under every settled card, and the card bottoms did not match. */
 .contact-feedback:empty { min-height: 0; }
-.contact-feedback.ok  { color: var(--success-green); }
-.contact-feedback.err { color: var(--error-text); }
+/* .ok and .err draw as the app's one receipt (shared.css → THE RECEIPT); a line with neither ("Saving…") stays plain. */
+.contact-feedback:is(.ok, .err):not(:empty) { margin-top: 4px; }
 
 /* ---- Notifications card ---- */
 /* "You'll get:" — each kind and the "·" after it stay on one line (settings.html says why). */
@@ -190,7 +190,7 @@ body {
 
 /* Password card (AUTH_AND_SESSIONS.md → "Chosen passwords") */
 .pw-nudge {
-    text-wrap: pretty;   /* a div, out of reach of the global p rule: its last line was one word (polish review, 26 Nov 2026) */
+    text-wrap: var(--wrap-prose);   /* a div, out of reach of the global p rule: its last line was one word (polish review, 26 Nov 2026) */
     background: var(--gold-wash-bg);
     border: 1px solid var(--gold-wash-border);
     border-radius: var(--radius-lg);

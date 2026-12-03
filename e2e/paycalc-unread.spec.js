@@ -190,6 +190,9 @@ test('paycalc: Save in Settings over a payslip whose read fails says its pension
     }, KEY);
     await page.locator('#saveSettingsBtn').click();
     await expect(page.locator('#settingsSaveFeedback')).toHaveText(/pension figure couldn.t be updated/);
+    // …said as a WARNING (the app's one receipt): this line was once drawn in the success green.
+    await expect(page.locator('#settingsSaveFeedback')).toHaveClass(/\bis-warn\b/);
+    await expect(page.locator('#settingsSaveFeedback')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     expect(await storedRaw(page)).toBe(JSON.stringify(SAVED));
 });
 
@@ -358,6 +361,8 @@ test('paycalc: Save settings over a payslip that could not be read leaves its pe
     expect(await page.locator('#settingsBody').evaluate((el) => /** @type {HTMLElement} */ (el).inert)).toBe(false);
     await page.locator('#saveSettingsBtn').click();
     await expect(page.locator('#settingsSaveFeedback')).toHaveText('✓ Settings saved');
+    await expect(page.locator('#settingsSaveFeedback'), 'a success, after the warnings before it').toHaveClass(/\bis-ok\b/);
+    await expect(page.locator('#settingsSaveFeedback')).not.toHaveClass(/\bis-warn\b/);
     expect(JSON.parse(await storedRaw(page) ?? 'null')).toMatchObject({ otH: 4, pension: 200 });
 });
 
