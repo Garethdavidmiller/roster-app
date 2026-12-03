@@ -529,6 +529,12 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         await expect(page.locator('.roster-row[data-cat="rdw"] .conf-possible')).toBeVisible();
         await page.locator('#rosterDaysToggle').click();
         await expect(page.locator('.roster-day-chip--ot')).toBeVisible();
+        // A day chip wears its pay line's colour, as its rate badge does (owner, 3 December 2026): overtime purple.
+        expect(await page.locator('.roster-day-chip--ot').first().evaluate(el => {
+            const probe = document.createElement('i'); probe.style.background = 'var(--ot)'; document.body.append(probe);
+            const want = getComputedStyle(probe).backgroundColor; probe.remove();
+            return getComputedStyle(el).backgroundColor === want;
+        }), 'the overtime day chip is the overtime colour').toBe(true);
         const v = await scan(page);
         expect(v.length, report(v)).toBe(0);
     });

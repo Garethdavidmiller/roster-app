@@ -349,7 +349,7 @@ at WCAG AA (2.15:1), so darker variants exist for those duties:
 | Token | L | Duty |
 |-------|---|------|
 | `--orange` (bright) | 77% | Ambient/identity colour only: **Operations page identity** (nav pill, `#opsBadge`, ops notice badge), the paycalc Saturday pay badge's border, the admin correction pills |
-| `--orange-deep` | 54% | Fill carrying **white text**: the admin `.pill-correction.active`, the overwrite badge's "⚠ Removing" state, and Pay's OT day chip (`--chip-ot-bg`) |
+| `--orange-deep` | 54% | Fill carrying **white text**: the admin `.pill-correction.active`, the overwrite badge's "⚠ Removing" state, and Pay's rostered-Saturday day chip (`.roster-day-chip--sat`, matching its orange rate badge; owner, 3 Dec 2026 — the OT chip wears `--ot`, as its badge does) |
 | `--orange-text` | 44% | Darkened orange **text on white / `--orange-light`**: `.badge-sat` text, `.pill-correction` idle text, and Pay's "From your calendar" warnings (the base-only badge, a differing row's total and arrow, the `.conf-possible` chips) — the analogue of `--rdw-text`/`--other-text`/`--absence-text` |
 | `--early-cell` / `--early-cell-border` | = `--orange-light` / `--orange` | **Early-shift CALENDAR surfaces only** (month-grid cell tint + border, legend swatch, Team-View cell + key dot, print rule) — the original bright amber, possible because the cell has no white text (dark date number). Named tokens so it stays a one-line lever. |
 | `--early-badge` | 57% | **☀️ Early BADGE fill only** (`.badge-early`, screen + print; white text). The BRIGHTEST true orange that still clears WCAG AA under white text — L57% at the original hue = **4.64:1** (owner); above ~L57% white text fails (a brighter badge would need dark text). |

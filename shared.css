@@ -109,7 +109,7 @@
     --orange:       oklch(77.0% 0.1741 64.1deg);
     /* Deep orange carrying WHITE text at AA. It backs four fills: Admin's chosen "correction" pill
        (.pill-correction.active), Admin's overwrite badge in its "⚠ Removing" state, Operations' chosen
-       correction entry pill and Pay's OT day chip (--chip-ot-bg). The ☀️ Early badge has its own
+       correction entry pill and Pay's rostered-Saturday day chip. The ☀️ Early badge has its own
        --early-badge token. */
     --orange-deep:  oklch(54.0% 0.150 64.1deg);
     /* Darkened orange TEXT for use on white/--orange-light tints (clears WCAG AA 4.5:1) — the

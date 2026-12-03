@@ -8,7 +8,6 @@
       --notice-text:        oklch(36% 0.090 65deg);
       --chip-bh-bg:         oklch(39% 0.225 308deg);
       --chip-bhot-bg:       oklch(52% 0.195 311deg);
-      --chip-ot-bg:         var(--orange-deep);
       --row-matched-bg:     color-mix(in oklch, var(--success-green) 10%, white);
       --row-matched-text:   var(--success-green);
       --row-differs-bg:     color-mix(in oklch, var(--orange) 7%, white);
@@ -1562,13 +1561,15 @@
   .roster-day-date  { width: 68px; flex-shrink: 0; font-weight: 600; color: var(--text-dark); }
   .roster-day-shift { font-family: inherit; font-variant-numeric: tabular-nums; color: var(--text-dark); flex: 1; }
   .roster-day-chip  { font-size: var(--type-micro); font-weight: 700; padding: 1px 6px; border-radius: var(--radius-pill); white-space: nowrap; flex-shrink: 0; }
-  .roster-day-chip--sat { background: var(--primary-blue); color: white; }
+  /* A day chip wears its pay line's colour, as the rate badge beside it does (owner, 3 December 2026): Saturday
+     the Saturday orange (deep, for white text), overtime the app's overtime purple. */
+  .roster-day-chip--sat { background: var(--orange-deep); color: white; }
   .roster-day-chip--sun { background: var(--blue-sky); color: white; }
   .roster-day-chip--bh  { background: var(--chip-bh-bg);   color: white; }
   .roster-day-chip--box { background: var(--accent-gold);  color: var(--primary-blue); }
   .roster-day-chip--rdw { background: var(--rdw);          color: white; }
   .roster-day-chip--bhOt  { background: var(--chip-bhot-bg);    color: white; }
-  .roster-day-chip--ot    { background: var(--chip-ot-bg);      color: white; }
+  .roster-day-chip--ot    { background: var(--ot);              color: white; }
   .roster-view-link {
     display: block; margin-top: 8px; align-self: stretch;   /* left-aligned like the lines round it, not centred on a phone */
     font-size: var(--type-small); color: var(--primary-blue); text-decoration: none;
