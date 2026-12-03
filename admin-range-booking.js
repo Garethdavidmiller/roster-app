@@ -55,6 +55,21 @@ function unreadLine(member, { preview = false } = {}) {
 }
 
 /**
+ * Bring `el` into view inside the desktop side column, ONLY where that column scrolls inside itself (admin.css →
+ * `.col-side`, from 1024px). At 1366×768, with a range picked, the Record button sat under the column's foot with
+ * nothing to say the next step was there (laptop audit, Dec 2026). `nearest` moves the column no further than it
+ * must, and its scroll padding keeps the button clear of the fades at both edges. On a phone the column does not
+ * scroll and nothing moves: the window is the member's own to scroll, and a calendar pushed up under a thumb that
+ * has just picked a day is worse than a button one swipe below. Instant under reduced motion.
+ * @param {HTMLElement} el
+ */
+function revealInSideColumn(el) {
+    const col = /** @type {HTMLElement|null} */ (el.closest?.('.col-side') ?? null);
+    if (!col || col.scrollHeight - col.clientHeight < 1 || !/auto|scroll/.test(getComputedStyle(col).overflowY)) return;
+    el.scrollIntoView({ block: 'nearest', behavior: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+
+/**
  * Wire one date-range booking section (AL or sick).
  *
  * @param {object} cfg
@@ -277,6 +292,8 @@ export function createRangeBookingSection(cfg) {
         cfg.beforePreview?.();
         updatePreview();
         cfg.afterDateChange?.();
+        // A whole range picked: its next step is the Record button, under the preview just drawn.
+        if (fromInput.value && toInput.value) revealInSideColumn(saveBtn);
     }
     fromInput.addEventListener('change', onDateChange);
     toInput.addEventListener('change', onDateChange);

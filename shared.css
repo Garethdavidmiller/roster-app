@@ -849,11 +849,7 @@ input, textarea, select {
    No overflow-x on html; each page's body handles scroll containment. */
 html {
     background-color: var(--primary-blue);
-    /* A v16.71 canvas gradient here was reverted at v16.76: every page's <body> paints an OPAQUE
-       var(--primary-blue), which fully occludes an html-level background everywhere except the
-       overscroll gutter — so the gradient never actually rendered in the content area, while its
-       `background-attachment: fixed` still risked a per-scroll-frame repaint on budget Androids.
-       Plain solid navy is what shipped visually anyway; keep it. */
+    /* Plain navy: every <body> paints an opaque navy over anything set here, so an html gradient never shows. */
     color-scheme: only light; /* 'only light' hard-opts-out of browser force-dark (Chrome auto-dark / WebView algorithmic darkening) as well as dark-mode scrollbars and form controls — the app is a fixed navy-brand design with no dark theme */
     -webkit-text-size-adjust: 100%; /* prevents auto-scaling on orientation change; 100% (not none) preserves user font-size accessibility settings */
     text-size-adjust: 100%;
@@ -1019,6 +1015,13 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
             mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
 }
+/* …but an OPAQUE panel fades into its OWN ground, or the page shows through its foot. `:where`: a phone's sheet wins. */
+.lb-content.has-more:where(#tipsLightboxContent, .dialog-lb-content, .picker-sheet) { -webkit-mask-image: none; mask-image: none; }
+.lb-content.has-more:where(#tipsLightboxContent, .dialog-lb-content, .picker-sheet)::after {
+    content: ""; display: block; position: sticky; bottom: 0; height: 32px; margin-top: -32px; pointer-events: none;
+    align-self: stretch; background: linear-gradient(to bottom, transparent, var(--fade-ground, white));
+}
+.dialog-lb-content { --fade-ground: var(--surface); }
 /* The panel receives a `tabindex="-1"` so createLightbox can move focus into the dialog on open
    (WAI-ARIA) without landing a keyboard-focus ring on the ✕ (see overlay.js). It is never a Tab
    target, so suppressing its own focus outline can't affect keyboard users — it only stops an
@@ -1128,6 +1131,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     .lb-sheet .lb-content.is-scrolled .lb-sheet-grab { background: var(--sheet-ground); }
     /* The ✕ level with the first line under the handle, on every sheet (a title's 6px below the bar meets it). */
     .lb-sheet .lb-content > .lb-close:not(#lb-sheet) { top: 23px; --lb-close-disc: var(--sheet-ground); }
+    .lb-sheet .picker-top { top: 0; margin-top: 0; padding-top: 0; }   /* a sheet has no top padding to cover */
     .lb-sheet .picker-top > .lb-close { top: 23px; }
     .lb-sheet .picker-head { padding-top: 6px; }
     .lb-sheet .dp-title { margin-top: 6px; }
@@ -1546,8 +1550,10 @@ button.lightbox-bug-link {
 .picker-head:has(+ .picker-search:not([hidden])) { border-bottom: 0; }
 /* One block: the sheet opens on its chosen row, which scrolled the title and ✕ of a
    long list away. 6px is the ✕'s 14 less the panel's 8 padding, so it stays where it was. */
-.picker-top { position: sticky; top: 0; z-index: 1; background: white; }
-.picker-top > .lb-close { top: 6px; right: 6px; }
+/* Sticky over the sheet's top padding too (the Tips panel's recipe), or a scrolled row shows in the 8px above the title. */
+.picker-top { position: sticky; top: calc(-1 * var(--sheet-pad-x)); z-index: 1; background: white;
+    margin-top: calc(-1 * var(--sheet-pad-x)); padding-top: var(--sheet-pad-x); }
+.picker-top > .lb-close { top: calc(6px + var(--sheet-pad-x)); right: 6px; }
 .picker-search {
     background: white;
     padding: 4px 12px 10px;
@@ -3040,11 +3046,9 @@ button.nav-panel-link--notices {
     outline-offset: 2px;
 }
 
-/* 44px TARGETS UNDER A FINGER (owner, Nov 2026): the pills drew 35px, the search box 38, the About button 32,
-   the Reference toggle 22. A mouse keeps the drawer as it was (density is a pointer decision), and this block
-   comes AFTER every base rule it overrides. Pills, rows and the box grow; the About button grows inside a head
-   the ✕ already sets. The Reference toggle grows by padding taken back as negative margin, so its label stays
-   put — reaching UP into the gap under Latest, only 4px down, or 7px of it would sit under the search box. */
+/* 44px TARGETS UNDER A FINGER (owner, Nov 2026); a mouse keeps the drawer as it was, and this block comes AFTER
+   every base rule it overrides. The Reference toggle grows by padding taken back as negative margin, reaching UP
+   (7px down would sit under the search box), so its label stays put. */
 @media (pointer: coarse) {
     .nav-panel-brand { min-height: 44px; }
     .nav-panel-guides-toggle { min-height: 44px; padding-block: 22px 8px; margin-block: -18px -4px; }
@@ -3092,17 +3096,13 @@ button.nav-panel-link--notices {
    separately it drifted on every axis at once (as `#pwForceContent` joined before it).
    `.role-card` (a page's "not for your login" refusal — the Pay Calculator's and Admin's) joins for the
    same reason: it sits on the same page as the sign-in card, and two doors that look nothing alike read
-   as two different apps.
-
-   What does NOT join: the fixed full-screen `#loginOverlay` wrapper. The lock card stays in the
-   page flow, because the nav drawer, the guides and the documents must stay reachable while the
-   Calendar is locked — an `inset: 0` overlay would cover the burger. */
+   as two different apps. NOT the full-screen `#loginOverlay`: the lock card stays in the page flow, so the
+   drawer, guides and documents stay reachable while the Calendar is locked. */
 /* THE REFUSAL CARD's own parts: shown INSTEAD of a page to a login it is not for, in the sign-in card's
    do-this-first panel, so "sign in" and "not for your login" read as one door. A masthead (the page's emoji
    over what happened), then the REASON — prose past two lines, so left-aligned (css-tokens.md). */
 .role-card-icon { font-size: 40px; line-height: 1; margin-bottom: 12px; }
-/* A short laptop window drops it, as the sign-in card drops its logo: its way back was under the fold at
-   1280×593. It is decoration — the header badge carries the emoji. */
+/* A short laptop window drops it, as the sign-in card drops its logo: decoration, and the badge carries the emoji. */
 @media (min-width: 1024px) and (max-height: 820px) { .role-card-icon { display: none; } }
 .role-card-title {
     font-size: var(--type-large); font-weight: 700; line-height: 1.3;
@@ -3340,10 +3340,8 @@ button.login-back:focus-visible { outline: var(--focus-outline); outline-offset:
 /* Why the card is up (login-overlay.js): EMPTY until filled, taking no room, so a late notice is announced. Left: it wraps. */
 .login-notice { margin: 0 0 18px; text-align: left; }
 .login-notice:empty { margin: 0; }
-/* A page's own explanation on its sign-in card (login-overlay.js → `about`, v25.50 — the Pay
-   Calculator's): what the page is and who it is for, so a visitor it will not serve learns that from
-   the card. The SUNKEN rung of the three-surface model, so it reads as context for the form rather
-   than as one of its fields; prose past two lines is left-aligned (css-tokens.md). */
+/* A page's own explanation on its sign-in card (login-overlay.js → `about`): on the SUNKEN rung, so it reads as
+   context for the form, not one of its fields; prose past two lines is left-aligned (css-tokens.md). */
 .login-about {
     background: var(--surface-sunken);
     border-radius: var(--radius-field);
@@ -3576,7 +3574,7 @@ body.auth-ready .boot-placeholder { display: none; }
     :is(.card-header-toggle, .card-header--row):has(> .card-header-actions .card-year-chip:not(:empty):not([hidden])) > div:first-child > .hint { order: 2; flex-basis: 100%; }
 }
 @media (hover: hover) and (pointer: fine) {
-    .card-header-toggle:hover { background: var(--bg-faint); }
+    .card-header-toggle:hover { background: color-mix(in oklch, var(--primary-blue) 5%, var(--surface)); }   /* --bg-faint was 1% from the card: unseen */
 }
 /* Reduced motion: the chevrons still turn over to say open or shut — they do not swing there. */
 @media (prefers-reduced-motion: reduce) { .collapse-chevron { transition: none; } }
@@ -3676,10 +3674,8 @@ body.auth-ready .boot-placeholder { display: none; }
    so it can't nest the Tips button). It needs its own pointer + a visible keyboard focus ring. */
 .collapse-chevron { cursor: pointer; position: relative; touch-action: manipulation; }
 
-/* ── AND IT NEEDS A TAP TARGET: its real region was 6×15px, the glyph. The fix is a 44px `::before` (as
-   `.btn-card-tips`'s); enlarging the glyph would take the pixels from the title column, where the HPP title
-   already wraps at 360px. `inset` is SYMMETRIC because `.collapse-chevron.open` rotates 180deg, and this with
-   it. The two regions overlap; the chevron paints later and wins that band, both keeping more than 24px. */
+/* ── AND A TAP TARGET round the 6×15px glyph, not a bigger glyph (the title column has no pixels to spare).
+   `inset` is SYMMETRIC because the open arrow rotates 180deg, and this with it. */
 .collapse-chevron::after {
     content: '';
     position: absolute;
@@ -3687,8 +3683,8 @@ body.auth-ready .boot-placeholder { display: none; }
 }
 .collapse-chevron:focus-visible {
     outline: var(--focus-outline);
-    outline-offset: 2px;
-    border-radius: 3px;
+    outline-offset: 6px;   /* round the arrow's tap area, not its 6×15 glyph: a 12×22 ring beside a full-width header was missed */
+    border-radius: var(--radius-sm);
 }
 
 /* ── Action buttons ─────────────────────────────────────────────── */

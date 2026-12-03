@@ -914,6 +914,7 @@ body.auth-ready .container { display: grid; }
     /* …and a capped hint does not leave one word alone on its second line (desktop audit, Nov 2026):
        `pretty` balances the last two lines, inside the same cap. */
     .card .hint { text-wrap: var(--wrap-prose); }
+    .card-header .hint { max-width: none; }   /* a header's hint has its row's width: capped, three ended on one or two words */
     /* Cap the usage/speed bar charts — a 1fr bar track stretched to ~400px produces long, thin,
        hard-to-compare pills. ~540px keeps them a scannable length in the wide column. */
     .usage-bars, .speed-rows { max-width: 540px; }

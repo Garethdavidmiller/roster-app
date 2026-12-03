@@ -259,8 +259,12 @@ body {
     /* The last resort, after the soft hyphens a heading's long words carry (newlink-render.js → headingText): a word that
        has none still breaks rather than running into the next heading. Wherever a word fits, nothing breaks. */
     overflow-wrap: anywhere;
-    text-wrap: balance;   /* a soft hyphen meant for 1.3x text broke "Level Cross-/ing" at normal size */
 }
+/* A HEADING'S LONG WORD BREAKS AT ITS HYPHEN ONLY WHEN IT MUST (device audit, Dec 2026). `text-wrap: balance` was the
+   answer to "Level Cross-/ing" at the normal size, and held in Chromium only: Safari's engine still filled the first
+   line to the soft hyphen. One unit, as a held figure run (.nl-nb below), the word takes a line of its own whole, and
+   uses its hyphen only when even that line is too narrow — at 320px, or with a phone's text made larger. */
+.nl-fig thead .nl-word { display: inline-block; }
 .nl-fig thead th.nl-today { background: color-mix(in oklch, var(--primary-blue) 72%, white); }
 .nl-fig thead th:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
 .nl-fig thead th:last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }

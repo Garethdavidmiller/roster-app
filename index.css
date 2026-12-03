@@ -3413,6 +3413,10 @@
             padding: 8px 0 48px;
         }
 
+        /* A finger's 44px on Team Week's 29px week controls, vertical only as the grade tabs' (`::before`: the label's `::after` is its chevron). */
+        @media (pointer: coarse) { .tv-week-nav, .team-week-text { position: relative; } .tv-week-nav::before, .team-week-text::before { content: ''; position: absolute; inset: -8px 0; } }
+        /* A big window's tall month cells read their badge and times a step larger (at 2560×1440, 11px in a 250px cell). */
+        @media (min-width: 1800px) and (min-height: 1200px) { .calendar-day .shift-badge { font-size: var(--type-label); } .calendar-day .shift-time { font-size: var(--type-medium); } }
         /* ── The boot skeleton, while the access decision is outstanding (after 400ms). SHAPE ONLY: nothing from the
            roster. It is the page a RETURNING member is about to see, measured off the real page at 375, 768, 1280×800
            and 1366×900, one property per measurement; a phone's rows follow their shifts (70–92px), so it takes 88.

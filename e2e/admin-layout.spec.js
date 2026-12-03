@@ -290,6 +290,27 @@ test('admin: a Saved Changes row is one row — controls side by side, under 64p
     expect(Math.abs(g.edit.top - g.del.top), 'and they share a line').toBeLessThan(2);
     expect(g.row, 'the row is sized by its content, not a stacked control cluster').toBeLessThan(64);
 
+    // THE TICK IS A THUMB'S 44px TOO (device audit, Dec 2026): it was the bare 22px box beside two 44px squares. The
+    // box keeps the app's drawn size — the label round it is the target — and its own name, and a press near the
+    // target's edge, well off the box, ticks it.
+    const tick = card.locator('.row-select');
+    const measure = () => tick.evaluate(el => {
+        el.scrollIntoView({ block: 'center' });
+        const box = el.getBoundingClientRect(), hit = /** @type {HTMLElement} */ (el.closest('label')).getBoundingClientRect();
+        return { box: [box.width, box.height], hit: { x: hit.x, y: hit.y, w: hit.width, h: hit.height } };
+    });
+    let t = await measure();
+    expect(t.hit.w, 'the tick\'s target is 44px wide').toBeGreaterThanOrEqual(44);
+    expect(t.hit.h, 'and 44px tall').toBeGreaterThanOrEqual(44);
+    expect(Math.max(...t.box), 'the drawn box stays the app\'s size, not the target\'s').toBeLessThanOrEqual(22);
+    await expect(tick).toHaveAccessibleName('Select G. Miller 1 September 2026');
+    await page.mouse.click(t.hit.x + 3, t.hit.y + t.hit.h / 2);
+    await expect(tick, 'a press at the target\'s edge ticks the row').toBeChecked();
+    await expect(page.locator('#bulkDeleteBtn'), '…and offers to delete it').toBeVisible();
+    t = await measure();   // Delete selected has joined the toolbar above, which can move the row
+    await page.mouse.click(t.hit.x + t.hit.w - 3, t.hit.y + 3);
+    await expect(tick, 'and at its far corner, unticks it').not.toBeChecked();
+
     // The controls kept their names — the glyph alone has none — and say the date as the row does.
     await expect(card.locator('.btn-edit')).toHaveAttribute('aria-label', /^Edit G\. Miller 1 September 2026$/);
     await expect(card.locator('.btn-delete')).toHaveAttribute('aria-label', /^Delete G\. Miller 1 September 2026$/);
@@ -382,7 +403,9 @@ test('admin: the side column SCROLLS to the Record button, rather than squashing
     const box = /** @type {{x:number,y:number,width:number,height:number}} */ (await side.boundingBox());
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.wheel(0, 2000);
-    await expect.poll(fade, { message: 'and stops fading once the end is reached' }).toEqual({ more: false, mask: 'none' });
+    // At the end the foot stops fading; the top fades now, as the column has scrolled (the test after this one).
+    await expect.poll(fade, { message: 'and stops fading at its foot once the end is reached' })
+        .toEqual({ more: false, mask: expect.not.stringContaining('100%') });
     await expect.poll(() => page.evaluate(() => {
         const b = /** @type {HTMLElement} */ (document.getElementById('alSaveBtn')).getBoundingClientRect();
         const s = /** @type {HTMLElement} */ (document.querySelector('.col-side')).getBoundingClientRect();
@@ -394,6 +417,44 @@ test('admin: the side column SCROLLS to the Record button, rather than squashing
     const clipped = await page.evaluate(() => [...document.querySelectorAll('.col-side > .card')]
         .filter(c => c.scrollHeight - c.clientHeight > 1).map(c => c.id));
     expect(clipped, 'a card in the side column is squashed below its content').toEqual([]);
+});
+
+// THE COLUMN'S TOP FADES WHILE IT IS SCROLLED, AND A PICKED RANGE BRINGS ITS RECORD BUTTON INTO VIEW (laptop audit,
+// Dec 2026). Scrolled inside itself, the side column cut Record Annual Leave square under the Staff member bar; and
+// with a range picked at 1366×768 the Record button sat below the column's foot, nothing saying the next step was
+// there. The fade is a MASK, which no screenshot in the suite takes and no behaviour shows, so the class and the
+// computed mask are read: on while scrolled, gone at the top again.
+test('admin: the side column fades at its top only while scrolled, and a picked leave range brings Record into view (1366×768)', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'the sticky two-column layout');
+    await deskAdmin(page, { width: 1366, height: 768 });
+    await page.locator('#alToggleHeader').click();
+    await expect(page.locator('#alRangePicker')).toBeVisible();
+    const side = page.locator('.col-side');
+    const state = () => side.evaluate(el => ({ scrolled: el.classList.contains('is-scrolled'), mask: getComputedStyle(el).maskImage }));
+    const FOOT = 'linear-gradient(rgb(0, 0, 0) calc(100% - 32px), rgba(0, 0, 0, 0))';
+    await expect.poll(state, { message: 'unscrolled, the top is not faded — only the foot' }).toEqual({ scrolled: false, mask: FOOT });
+    const record = page.locator('#alSaveBtn');
+    const inColumn = () => page.evaluate(() => {
+        const b = /** @type {HTMLElement} */ (document.getElementById('alSaveBtn')).getBoundingClientRect();
+        const s = /** @type {HTMLElement} */ (document.querySelector('.col-side')).getBoundingClientRect();
+        return b.top >= s.top && b.bottom <= Math.min(s.bottom, innerHeight);
+    });
+    expect(await inColumn(), 'premise: with the card open the Record button is below the column\'s foot').toBe(false);
+
+    // A whole range picked: the column scrolls just far enough to show Record — and is then scrolled, so its top fades.
+    await page.locator('#alRpGrid .rp-day[data-iso="2026-07-27"]').click();
+    await page.locator('#alRpGrid .rp-day[data-iso="2026-07-30"]').click();
+    await expect(record).toBeEnabled();
+    await expect.poll(inColumn, { message: 'the Record button is brought into view inside the column' }).toBe(true);
+    const BOTH = 'linear-gradient(rgba(0, 0, 0, 0), rgb(0, 0, 0) 24px, rgb(0, 0, 0) calc(100% - 32px), rgba(0, 0, 0, 0))';
+    const TOP = 'linear-gradient(rgba(0, 0, 0, 0), rgb(0, 0, 0) 24px)';
+    await expect.poll(state, { message: 'scrolled with more below, the column fades at its top AND its foot' })
+        .toEqual({ scrolled: true, mask: BOTH });
+    await side.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect.poll(state, { message: 'at its end, the top alone' }).toEqual({ scrolled: true, mask: TOP });
+
+    await side.evaluate(el => { el.scrollTop = 0; });
+    await expect.poll(state, { message: 'back at the top, the top fade goes' }).toEqual({ scrolled: false, mask: FOOT });
 });
 
 // A SHORT LAPTOP WINDOW SHOWS THE WEEK, NOT JUST ITS CONTROLS (laptop polish, 13 Nov 2026). At 1280×593 —

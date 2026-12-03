@@ -210,8 +210,10 @@ export function renderTable() {
         const card = document.createElement('div');
         card.className = 'override-card';
         // The shown date is escaped too: the rules pin `date`, but an Admin-SDK write passes no rule.
+        // The tick sits in a label that is the 44px a thumb needs (admin.css → `.oc-select`); the box stays the
+        // app's drawn 22px, and its own aria-label stays its name.
         card.innerHTML = `
-            <input type="checkbox" class="row-select" data-id="${eid}" aria-label="Select ${ename} ${eday}">
+            <label class="oc-select"><input type="checkbox" class="row-select" data-id="${eid}" aria-label="Select ${ename} ${eday}"></label>
             <div class="oc-body">
                 <div class="oc-head"><span class="oc-date">${escapeHtml(formatDisplay(o.date))}</span><span class="oc-member">${ename}</span></div>
                 <div class="oc-detail"><span class="list-type-pill lpill-${etype}">${typeMeta ? typeMeta.label : etype}</span>${o.source === 'roster_import' ? '<span class="source-pill">PDF upload</span>' : ''}${rowValueText(etype, o.value) ? `<span class="oc-value">${keepWholeHtml(rowValueText(etype, o.value))}</span>` : ''}</div>

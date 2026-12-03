@@ -280,9 +280,17 @@ export const ifYou = (who) => `If you ${who.replace(/^…/, '')}`;
  */
 const HEADING_BREAKS = Object.freeze({ Balanced: 'Bal\u00adanced', Crossing: 'Cross\u00ading', Middle: 'Mid\u00addle' });
 
-/** A column heading, escaped, with its listed words given their soft hyphens. @param {string} text */
+/**
+ * A column heading, escaped, with its listed words given their soft hyphens — each such word in a `.nl-word`, so its
+ * hyphen is used only when the WORD does not fit its column (device audit, Dec 2026). Bare in the heading's line, a
+ * soft hyphen is a break like any other: "Level Crossing" takes two lines in a phone's column, and Safari's engine
+ * filled the first with "Level Cross-", cutting the word at the normal size where it fitted whole. As an inline-block
+ * (newlink.css → .nl-word) the word moves whole to the next line, as a held figure run does (`figureText`), and breaks
+ * at its hyphen only when even a line of its own is too narrow: at 320px, or with larger text.
+ * @param {string} text
+ */
 function headingText(text) {
-    return esc(text).replace(/[A-Za-z]+/g, w => HEADING_BREAKS[w] ?? w);
+    return esc(text).replace(/[A-Za-z]+/g, w => HEADING_BREAKS[w] ? `<span class="nl-word">${HEADING_BREAKS[w]}</span>` : w);
 }
 
 /**

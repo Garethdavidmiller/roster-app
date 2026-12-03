@@ -105,6 +105,25 @@ function boxingLieuNote(lieuYear, boxingYear) {
         : `Boxing Day worked when due at work: one extra day of annual leave, in place of this one, can be taken from 27 December. If leave later in December ${boxingYear} runs past that year’s allowance, it covers that; otherwise it is added to the ${lieuYear} allowance`;
 }
 
+/**
+ * Bring a row's Other choices into view once its Other pill is picked (device audit, Dec 2026). They open BELOW the
+ * row's time boxes, so on a phone, on a lower row, the flavour chips — the decision the pill has just asked for —
+ * opened under the Unsaved bar with nothing to say they were there. `nearest` moves the page no further than it must;
+ * the root's scroll padding (admin.css → `#stagedBar`) keeps them clear of the bar. Two frames late, because the pick
+ * may be the change that raises the bar, and the bar's height (`--staged-bar-h`, admin-app.js) is only measured at the
+ * next frame's layout: scrolled at once, the padding would still read a hidden bar's. Instant under reduced motion.
+ * Only on the pill's own click: bulk apply and a restored draft never move the page.
+ * @param {HTMLElement} row
+ */
+function revealOtherChoices(row) {
+    const opts = /** @type {HTMLElement|null} */ (row.querySelector('.other-opts'));
+    if (!opts || opts.hidden || typeof requestAnimationFrame !== 'function') return;
+    const motion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (!opts.hidden && opts.isConnected) opts.scrollIntoView({ block: 'nearest', behavior: motion });
+    }));
+}
+
 /** Returns a new Date set to the Sunday of the week containing dateStr. @param {string} dateStr */
 function getSundayOfWeek(dateStr) {
     const d = parseISODate(dateStr);
@@ -342,6 +361,7 @@ export function buildWeekGridInto(container, dateStr) {
                 // AL on a base rest day is asked about by _activateRow / _deactivateRow, as bulk apply is.
                 _markChanged();
                 updateSaveBtn();
+                if (type === 'other' && !already) revealOtherChoices(row);
             });
         });
 

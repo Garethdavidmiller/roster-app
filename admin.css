@@ -1326,7 +1326,21 @@
            member — the STAFF MEMBER control at the top of the page states it once. It returns for
            the All-staff view, where it is the thing that distinguishes one row from the next. */
         .oc-single-member .oc-member { display: none; }
-        .override-card .row-select { flex-shrink: 0; }
+        /* THE TICK IS A 44px TARGET, THE BOX STAYS 22px (Dec 2026). The bare checkbox was the row's one control
+           under a thumb's size — 22×22 beside two 44px squares. The box may not be sized (the app draws it:
+           css-tokens.md → "Checkboxes and radios"), so a label round it is the target, the box centred in it.
+           Its negative inline margins keep the box exactly where it sat — 12px from the card's edge — and the
+           text moves 5px. The label has no text of its own: the box's aria-label stays its name. */
+        .oc-select {
+            display: inline-grid;
+            place-items: center;
+            flex-shrink: 0;
+            width: 44px;
+            height: 44px;
+            margin-inline: -11px -6px;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
         .oc-body { flex: 1; min-width: 0; }
         .oc-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
         .oc-date   { font-weight: 700; font-size: var(--type-label); color: var(--text-dark); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -2046,6 +2060,28 @@
 
         }
 
+        /* THE BULK BAR'S FIVE TYPE PILLS NEVER LEAVE ONE ALONE (Dec 2026). At 375 and 390px on a phone they
+           wrapped four and one, "Rest Day" alone on a line of its own, which reads as a mistake (the Calendar
+           has the same rule: index.css, "THE WRAP MUST NOT ORPHAN A BUTTON"). The bar is asked how wide it is
+           FOR ITS TEXT, in em (css-tokens.md → "Larger text: ask the box"), so a phone's larger text takes the
+           same steps a narrower phone does. Measured on a coarse pointer, where the five need 314px:
+             · from 22.5em (the Pro Max, a tablet, a desktop) nothing changes;
+             · under 22.5em the pills' sides tighten from 12px to 8px (15px to 8px for a mouse), which fits
+               all five on one line down to 360px — the height, and the 44px a thumb needs, untouched;
+             · under 19.75em (320px, or larger text) they wrap three and two on purpose: AL · Shift · RDW,
+               then Absent · Rest Day. The break is a zero-height flex item ordered between the two groups;
+               its 4px height is the gap between the lines, so `row-gap` is 0 there.
+           After the touch block and the mouse rule above, which these must outrank on order. */
+        .bulk-bar { container: bulkbar / inline-size; }
+        @container bulkbar (max-width: 22.5em) {
+            .bulk-type-group .type-pill-btn { padding-inline: 8px; }
+        }
+        @container bulkbar (max-width: 19.75em) {
+            .bulk-type-group { row-gap: 0; }
+            .bulk-type-group::after { content: ''; flex-basis: 100%; height: 4px; order: 1; }
+            .bulk-type-group .type-pill-btn:nth-child(n+4) { order: 2; }
+        }
+
         /* ---- Unsaved changes confirmation banner ---- */
         #unsavedBanner {
             position: fixed;
@@ -2183,6 +2219,25 @@
                `overflow: hidden`, so its flex minimum is 0 — the Record button was cut off at 1366×768
                (desktop audit, Nov 2026). As the Calendar's AL panel (index.css, `#alLightboxContent > *`). */
             .col-side > * { flex-shrink: 0; }
+            /* …AND ITS TOP FADES ONCE IT HAS SCROLLED (laptop audit, Dec 2026). Scrolled inside itself, the
+               column cut its top card square under the Staff member bar, which read as a rendering fault, not
+               as "there is more above". `is-scrolled` is the class the foot's fade already rides on
+               (`watchScrollFade`, overlay-panel-scroll.js), so the top fades only while there is something
+               above it, and the foot keeps its own (shared.css → "A SCROLLING PANEL SAYS SO"). A mask, as
+               there, so it stays on the column's edge as the cards move under it. The scroll padding keeps a
+               control scrolled into view clear of both fades, and a Record button's margin keeps it off the
+               window's own edge, where the column runs below it before the page has scrolled
+               (admin-range-booking.js → revealInSideColumn). */
+            .col-side { scroll-padding-block: 28px; }
+            .col-side .btn-save { scroll-margin-bottom: 16px; }
+            .col-side.is-scrolled {
+                -webkit-mask-image: linear-gradient(to bottom, transparent, #000 24px);
+                        mask-image: linear-gradient(to bottom, transparent, #000 24px);
+            }
+            .col-side.is-scrolled.has-more {
+                -webkit-mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 32px), transparent);
+                        mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 32px), transparent);
+            }
 
             .container > .member-context-bar label { color: var(--text-light); }
             .container > .member-context-bar select,
