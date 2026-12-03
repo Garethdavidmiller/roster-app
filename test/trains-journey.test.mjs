@@ -802,12 +802,21 @@ describe('londonNow — the clock is London\'s, whatever the device is set to', 
         inZone('Europe/Paris', () => assert.equal(new Date(Date.UTC(2026, 10, 27, 16, 30)).getHours(), 17));
     });
     // The header's one hour a year, pinned where it says it falls: the device's own spring-forward day, at London's 02:00–02:59.
+    // Held at the last minute before the device's gap, so the railway day is still the night before's, as London's is
+    // (external review, 3 Dec 2026: it read 03:30, and New York's railway day turned to Sunday an hour early).
     test('the hour it cannot hold is the DEVICE\'s spring-forward: Paris on 28 March 2027, New York and Los Angeles on 14 March', () => {
         const at = { us: Date.UTC(2027, 2, 14, 2, 30), uk: Date.UTC(2027, 2, 28, 1, 30) };   // 02:30 GMT; 02:30 BST, just after London's change
         for (const tz of ['America/New_York', 'America/Los_Angeles']) {
-            inZone(tz, () => { assert.equal(hm(londonNow(at.us)), 'Sun Mar 14 2027 03:30', tz); assert.equal(hm(londonNow(at.uk)), 'Sun Mar 28 2027 02:30', tz); });
+            inZone(tz, () => {
+                assert.equal(hm(londonNow(at.us)), 'Sun Mar 14 2027 01:59', tz); assert.equal(hm(londonNow(at.uk)), 'Sun Mar 28 2027 02:30', tz);
+                assert.equal(dayKindOf(railwayToday(londonNow(at.us))), 'SO', `${tz}: still Saturday night on the railway, as in London`);
+            });
         }
-        inZone('Europe/Paris', () => { assert.equal(hm(londonNow(at.uk)), 'Sun Mar 28 2027 03:30'); assert.equal(hm(londonNow(at.us)), 'Sun Mar 14 2027 02:30'); });
+        inZone('Europe/Paris', () => {
+            assert.equal(hm(londonNow(at.uk)), 'Sun Mar 28 2027 01:59'); assert.equal(hm(londonNow(at.us)), 'Sun Mar 14 2027 02:30');
+            assert.equal(dayKindOf(railwayToday(londonNow(at.uk))), 'SO', 'Paris: still Saturday night on the railway');
+        });
+        inZone('Europe/London', () => assert.equal(dayKindOf(railwayToday(londonNow(at.us))), 'SO', 'London itself'));
         inZone('Europe/London', () => { assert.equal(hm(londonNow(at.uk)), 'Sun Mar 28 2027 02:30'); assert.equal(hm(londonNow(at.us)), 'Sun Mar 14 2027 02:30'); });
     });
 });
@@ -1144,5 +1153,35 @@ describe('the Trains page check, round three (2 December 2026)', () => {
     });
     test('a time alone names the route of a train run on to Aylesbury Vale Parkway, as Find a train does', async (t) => {
         assert.match((await onPage(t, '13:55', '2026-12-06T09:00:00Z', 'SU')).text, /13:57 Aylesbury via Amersham on to Aylesbury Vale/);
+    });
+});
+
+// ── External review, 3 December 2026 ─────────────────────────────────────────────────────────────────────────────────
+describe('a half turned in reading is written back as typed: a station chip never reads it twice', () => {
+    // "Quarter to twelve pm" is 11:45: counting back from twelve crosses noon, so the reader turns "pm" to "am". Written
+    // back with the turned half, a station chip read it a second time, as 23:45, and offered the 00:05.
+    const fri7 = new Date(2026, 10, 27, 7, 0);
+    for (const [typed, time] of [['quarter to twelve pm', '11:45'], ['quarter to twelve am', '23:45'], ['quarter to twelve p.m.', '11:45'], ['quarter to twelvepm', '11:45']]) {
+        test(`“Bicester after ${typed}” is ${time}, typed or through a station chip`, () => {
+            const q = parseQuestion(`Bicester after ${typed}`, fri7);
+            assert.equal(q.time, time);
+            assert.equal(questionText('Bicester North', q), `Bicester North, after ${typed.replace('twelvepm', 'twelve pm')}`, 'the words as typed, once');
+            for (const name of ['Bicester North', 'Bicester Village']) {
+                const chip = questionText(name, q);
+                assert.equal(parseQuestion(chip, fri7).time, time, `${chip}`);
+                assert.equal(parseQuestion(questionText(name, parseQuestion(chip, fri7)), fri7).time, time, `${name}: and again`);
+            }
+        });
+    }
+});
+
+describe('"first train to Aylesbury": the day\'s first, not the next from now', () => {
+    test('read as first, kept by a chip, and not with a time', () => {
+        const q = parseQuestion('first train to Aylesbury today');
+        assert.deepEqual([q.place, q.first, q.time, q.day], ['Aylesbury', true, null, 'today']);
+        assert.equal(questionText('Aylesbury', q), 'first train to Aylesbury, today');
+        assert.equal(parseQuestion('first train from Aylesbury').dir, 'in');
+        assert.equal(parseQuestion('first train to Aylesbury after 17:15').first, false, 'with a time it is that time\'s first');
+        assert.equal(parseQuestion('Aylesbury').first, false);
     });
 });

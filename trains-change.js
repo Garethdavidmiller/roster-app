@@ -429,9 +429,9 @@ export function parseTypedTime(text) {
  * NOW, ON A LONDON CLOCK, WHATEVER THE DEVICE IS SET TO (v27.61): a phone set to Paris answered with the
  * 18:30 where London's gave the 17:30. A Date whose LOCAL fields are London's wall clock (`londonDate`,
  * `londonClock`, via `Intl` Europe/London); only its fields are read, never its time value.
- * One hour a year cannot be held: when the device's OWN zone skips forward (Paris: last Sunday of March; New
- * York/LA: second Sunday of March) while London reads 02:00–02:59, the field reads an hour on. A device on
- * London time is never affected.
+ * One hour a year cannot be held exactly: when the device's OWN zone skips forward (Paris: last Sunday of March; New
+ * York/LA: second Sunday of March) while London reads 02:00–02:59, the time is held at the last minute before the
+ * device's gap — the railway day stays London's. A device on London time is never affected.
  * @param {number|Date} [at]  the instant, now by default
  * @returns {Date}
  */
@@ -439,6 +439,9 @@ export function londonNow(at = Date.now()) {
     const d = londonDate(at);
     const [h, m] = londonClock(at).split(':').map(Number);
     d.setHours(h, m, new Date(at).getSeconds(), 0);
+    // In the device's gap (the header) the Date lands an hour on, past 03:00, and the railway day turned early (external
+    // review, 3 Dec 2026).
+    if (d.getHours() !== h) d.setTime(d.getTime() - (d.getMinutes() + 1) * 60_000);
     return d;
 }
 

@@ -27,6 +27,7 @@
  *            'after'   the train leaves at that time or later ("after 17:15");
  *            'by'      the train must GET THERE by then ("by 17:15", "arriving 17:15");
  *            'leaveBy' the train must LEAVE by then ("leaving before 17:15");
+ *            'arriveAfter' the train GETS THERE at that time or later ("arriving after 17:15");
  *            'guess'   no word said which, so it is read as 'after' and the answer says it guessed;
  *            ''        no time was typed.
  *   time   the time, as 'HH:MM' on the 24-hour clock, or null where none was typed or the box cannot read it.
@@ -60,7 +61,7 @@
  * @property {string} ask
  * @property {string} place
  * @property {'out'|'in'} dir
- * @property {'after'|'by'|'leaveBy'|'guess'|''} cue
+ * @property {'after'|'arriveAfter'|'by'|'leaveBy'|'guess'|''} cue
  * @property {string|null} time
  * @property {true} [either]
  * @property {true} [last]
@@ -171,6 +172,13 @@ export const QUESTIONS = Object.freeze([
     { ask: 'Aylesbury reaching by 17:15', place: 'AYS', dir: 'out', cue: 'by', time: '17:15' },
     { ask: 'Aylesbury reach 17:15', place: 'AYS', dir: 'out', cue: 'by', time: '17:15' },
     { ask: 'Aylesbury arriving before 17:15', place: 'AYS', dir: 'out', cue: 'by', time: '17:15', note: 'an arrival word says which: no choice offered' },
+
+    // ── Must ARRIVE at the time or later: "arriving after", "get to … after" (external review, 3 Dec 2026) ──
+    { ask: 'Aylesbury arriving after 17:15', place: 'AYS', dir: 'out', cue: 'arriveAfter', time: '17:15', first: '16:41', note: 'the 16:41 gets there at 17:40: was the 17:30, by when it LEAVES' },
+    { ask: 'arriving Aylesbury after 17:15', place: 'AYS', dir: 'out', cue: 'arriveAfter', time: '17:15', first: '16:41' },
+    { ask: 'get to Aylesbury after 5pm', place: 'AYS', dir: 'out', cue: 'arriveAfter', time: '17:00' },
+    { ask: 'from Aylesbury arriving Marylebone after 9am', place: 'AYS', dir: 'in', cue: 'arriveAfter', time: '09:00' },
+    { ask: 'leaving Aylesbury after 17:15', place: 'AYS', dir: 'in', cue: 'after', time: '17:15', note: 'a leaving word: the time it leaves, as before' },
     { ask: 'be in Aylesbury by 5.15pm', place: 'AYS', dir: 'out', cue: 'by', time: '17:15' },
     { ask: 'get there by 17:15 Aylesbury', place: 'AYS', dir: 'out', cue: 'by', time: '17:15' },
     { ask: 'get to Aylesbury at 17:15', place: 'AYS', dir: 'out', cue: 'by', time: '17:15' },
@@ -488,6 +496,8 @@ export const QUESTIONS = Object.freeze([
     { ask: 'Aylesbury quarter past 5', place: 'AYS', dir: 'out', cue: 'guess', time: '17:15' },
     { ask: 'amersham at quarter past five', place: 'AMR', dir: 'out', cue: 'guess', time: '17:15' },
     { ask: 'Aylesbury quarter to six', place: 'AYS', dir: 'out', cue: 'guess', time: '17:45' },
+    { ask: 'Bicester North after quarter to twelve pm', place: 'BCS', dir: 'out', cue: 'after', time: '11:45', note: 'counting back from twelve crosses noon: written back as typed, or a chip read it as 23:45' },
+    { ask: 'Bicester North after quarter to twelve am', place: 'BCS', dir: 'out', cue: 'after', time: '23:45' },
     { ask: "Aylesbury at five o'clock", place: 'AYS', dir: 'out', cue: 'guess', time: '17:00' },
     { ask: 'Aylesbury five thirty', place: 'AYS', dir: 'out', cue: 'guess', time: '17:30' },
     { ask: 'Aylesbury half five pm', place: 'AYS', dir: 'out', cue: 'guess', time: '17:30', note: 'with p.m. it is exact' },

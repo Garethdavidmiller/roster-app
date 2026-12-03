@@ -29,7 +29,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseQuestion, findStation, journey, journeyDateAt, dayDate } from '../trains-journey.js';
+import { parseQuestion, questionText, findStation, journey, journeyDateAt, dayDate } from '../trains-journey.js';
 import { searchOrder } from '../trains-stations.js';
 import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from '../trains-data.js';
 import { QUESTIONS } from './trains-questions.mjs';
@@ -94,7 +94,7 @@ test('every expected reading gets an answer on Monday 30 November, and the first
         const now = askedAt(row.asked);
         const date = dayDate(row.day ?? '', now) ?? (reading(row).clock ? journeyDateAt(now, 'SX', row.time, true) : MONDAY);
         const j = journey({ crs: row.place, at: row.time, date, timetables: TIMETABLES, dates, dir: row.dir,
-            by: row.cue === 'by', leaveBy: row.cue === 'leaveBy', last: row.last });
+            by: row.cue === 'by', leaveBy: row.cue === 'leaveBy', arriveAfter: row.cue === 'arriveAfter', last: row.last });
         const first = j.trains[0]?.dep ?? 'none';
         const got = j.missing ? `cannot answer (${j.missing})` : first === 'none' && !j.next?.trains.length ? 'no train that day or the next' : first;
         const want = row.first ?? (first === 'none' ? 'a train that day' : first);
@@ -111,7 +111,7 @@ test('the list itself: no question twice, every code a station, every field a va
     for (const row of QUESTIONS) {
         for (const code of [row.place, row.offers, ...(row.which ?? '').split(' ')].filter(c => c && CODE.test(c))) assert.ok(STATIONS[/** @type {string} */ (code)], `“${row.ask}”: ${code} is no station`);
         assert.ok(['out', 'in'].includes(row.dir), `“${row.ask}”: dir`);
-        assert.ok(['after', 'by', 'leaveBy', 'guess', ''].includes(row.cue), `“${row.ask}”: cue`);
+        assert.ok(['after', 'arriveAfter', 'by', 'leaveBy', 'guess', ''].includes(row.cue), `“${row.ask}”: cue`);
         assert.ok(row.time === null || /^([01]\d|2[0-3]):[0-5]\d$/.test(row.time), `“${row.ask}”: time is 'HH:MM' or null`);
         assert.ok(row.asked === undefined || /^([01]\d|2[0-3]):[0-5]\d$/.test(row.asked), `“${row.ask}”: asked is 'HH:MM'`);
         assert.ok(row.day === undefined || /^(today|tonight|tomorrow|(mon|tues|wednes|thurs|fri|satur|sun)day)$/.test(row.day), `“${row.ask}”: day`);
@@ -120,4 +120,23 @@ test('the list itself: no question twice, every code a station, every field a va
         assert.ok(row.known !== 'wrong' || row.note, `“${row.ask}”: a known fault says what is wrong`);
     }
     assert.ok(QUESTIONS.length >= 200, 'the list came back short');
+});
+
+// A station chip ("Or did you mean", "Which Bicester?") writes the question back and asks it again (`questionText`). Every
+// question must come back with the reading it went in with: "quarter to twelve pm" came back as "quarter to twelve am",
+// 23:45 (external review, 3 Dec 2026), and "10 then 5" as "10 5", 13:05. A guess comes back as "after", the reading it took.
+test('every question asked again through a station chip keeps its reading', () => {
+    /** @param {ReturnType<typeof parseQuestion>} q */
+    const key = (q) => [q.time, q.cue === 'guess' ? 'after' : q.cue, q.dir, q.day, q.last, q.first, q.either, q.half].join(' | ');
+    /** @type {string[][]} */
+    const wrong = [];
+    for (const row of QUESTIONS) {
+        if (!CODE.test(row.place)) continue;
+        const now = askedAt(row.asked);
+        const q = parseQuestion(row.ask, now);
+        const chip = questionText(STATIONS[row.place] ?? row.place, q);
+        const again = parseQuestion(chip, now);
+        if (key(again) !== key(q)) wrong.push([`“${row.ask}”`, `“${chip}”`, key(q), key(again)]);
+    }
+    assert.equal(wrong.length, 0, `${wrong.length} questions change through a chip:\n\n` + table([['question', 'chip writes', 'reading', 'then'], ...wrong]) + '\n');
 });
