@@ -65,7 +65,7 @@ const SUNDAY = '2027-01-10', TUESDAY = '2027-01-12', WEDNESDAY = '2027-01-13';
 /** The member's saved changes by date, as `buildMemberDateMap` answers them: none, unless a test puts one. */
 let _dateMap = new Map();
 /** @type {any[]} */ let rows = [];
-const calls = { changed: 0, recount: 0, said: [] };
+const calls = { changed: 0, recount: 0 };
 // The bar looks its controls and the grid up once, as it wires: they exist first, as on the page, and stay.
 const grid = put('weekGrid');
 grid.querySelectorAll = sel => sel === '.day-row' ? rows : sel === '.day-cb:checked' ? rows.filter(r => r._cb.checked).map(r => r._cb) : [];
@@ -73,14 +73,13 @@ for (const id of ['bulkTypePills', 'bulkApplyBtn', 'bulkTimeGroup', 'bulkStart',
 initBulkBar({
     memberDateMap: () => _dateMap,
     markChanged: () => { calls.changed++; },
-    showSuccess: (msg) => { calls.said.push(msg); },
     recount: () => { calls.recount++; updateBulkSelCount(); },
 });
 
 beforeEach(() => {
     rows = [row(SUNDAY, true), row(TUESDAY, true)];
     _dateMap = new Map();
-    calls.changed = 0; calls.recount = 0; calls.said = [];
+    calls.changed = 0; calls.recount = 0;
     for (const id of ['bulkSelCount', 'bulkApplyHint', 'bulkApplyLabel', 'bulkFeedback']) put(id);
     put('fieldMember').value = MEMBER.name;
     resetBulkPills();
@@ -122,7 +121,10 @@ test('Absent applied to a Sunday and a worked day stages only the worked day, an
     assert.equal(rows[1].dataset.type, 'sick');
     assert.equal(calls.changed, 1, 'the staged rows changed, once');
     assert.ok(calls.recount >= 1, 'the editor recounts the grid');
-    assert.match(calls.said.at(-1) ?? '', /Sunday skipped \(not a contracted day\)/);
+    // Said BESIDE the bar that was pressed, as a receipt — not at the card's foot, ~560px below it.
+    const said = byId.get('bulkFeedback');
+    assert.match(said.textContent, /^✓ .*Sunday skipped \(not a contracted day\)/);
+    assert.match(said.className, /\bsuccess\b/);
 });
 
 test('resetBulkPills disarms the bar, so a later press applies nothing', () => {
