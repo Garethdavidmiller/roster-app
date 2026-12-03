@@ -218,7 +218,11 @@ describe('projectAlOverage — the warning the manager did not get', () => {
     });
 
     test('no entitlement on record → no bar, and no throw', () => {
-        const stranger = { name: 'X. Unknown', role: 'Management', rosterType: 'main', currentWeek: 1 };
+        // On the Mon–Fri line, so the booking really spends a day and the year is judged — a rest day would
+        // spend nothing, and the check would never reach the missing figure.
+        const stranger = { name: 'X. Unknown', role: 'Management', rosterType: 'fixed', currentWeek: 1 };
+        assert.deepEqual(projectAlBooking({ member: stranger, dates: [MON], ovByDate: NO_OV }).consuming, [MON], 'premise: the day costs');
+        assert.equal(entitlementFor(stranger, 2026, []), null, 'premise: no figure on record');
         assert.equal(overageOfBooking({ member: stranger, overrides: [], dates: [MON] }), null);
     });
 
@@ -274,8 +278,8 @@ describe('projectAlOverage — the warning the manager did not get', () => {
         assert.equal(projectAlOverage({ member: fixedCea, memberName: 'F. Fixture', overrides: existing, consuming: again.consuming,
             after: overridesAfterSave(existing, { memberName: 'F. Fixture', writes: again.writes, deleteIds: [existing[0].id] }),
             figuresUnchecked: true }), null, 'the same day re-booked spends nothing new');
-        // …and no entitlement on record is still no figure to warn about.
-        const stranger = { name: 'X. Unknown', role: 'Management', rosterType: 'main', currentWeek: 1 };
+        // …and no entitlement on record is still no figure to warn about (on the Mon–Fri line, so a day is spent).
+        const stranger = { name: 'X. Unknown', role: 'Management', rosterType: 'fixed', currentWeek: 1 };
         assert.equal(overageOfBooking({ member: stranger, overrides: [], dates: [MON], figuresUnchecked: true }), null);
     });
 

@@ -483,8 +483,8 @@ export const MUTATIONS = [
     {
         id: 'projection-skips-null-year',
         file: 'admin-al-projection.js',
-        find: '        const entitlement = entitlementFor(member, yearStr, allowance);\n        if (entitlement === null) continue;',
-        replace: '        const entitlement = entitlementFor(member, yearStr, allowance);',
+        find: '        const entitlement = entitlementFor(member, yearStr, after);\n        if (entitlement === null) continue;',
+        replace: '        const entitlement = entitlementFor(member, yearStr, after);',
         test: plain('admin-al-projection.test.mjs'),
         breaks: 'booking leave in a year with no allowance on record warns "over allowance" against nothing',
     },
