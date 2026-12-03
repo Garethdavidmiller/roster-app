@@ -302,6 +302,8 @@ export function parseQuestion(text, now = null) {
     const spoken = spokenTime(String(text ?? '').replace(/\bnot? later than\b/gi, ' by ').replace(/\bat the latest\b/gi, ' latest ')
         // "no earlier than 5pm", "not before 5pm" are AFTER 5pm — read first, or the "earlier than" below made them a deadline.
         .replace(/\bnot?\s+(?:earlier|sooner)\s+than\b/gi, ' after ').replace(/\bnot\s+before\b/gi, ' after ')
+        // "not after 17:15" is BY 17:15: answered as "after", it gave the very trains ruled out (external review, 3 Dec 2026).
+        .replace(/\bnot\s+after\b/gi, ' by ')
         .replace(/\b(?:earlier|sooner) than\b/gi, ' before ').replace(/\blater than\b/gi, ' after ')
         .replace(/\bor before\b(?!\s*\d)/gi, ' or earlier ').replace(/\bor after\b(?!\s*\d)/gi, ' or later ').replace(/\bout of\b/gi, ' from '));
     // Brackets, quotes and a question's end are not part of a word or a time: "(after 17:15)", "17:15?", "17:15." read as 17:15.
@@ -411,7 +413,10 @@ export function parseQuestion(text, now = null) {
     const time = read.time;
     // Which way: a place opened by "from" is where the train comes from, as is one with "to Marylebone" after it.
     const lead = sides.find(s => s.place.length)?.lead ?? [];
-    const dir = london === 'to' || (london !== 'from' && lead.some(w => is(w, 'origin'))) ? 'in' : 'out';
+    // "Aylesbury coming back", "back from…", "returning": a train TO London — unless a London end or "to" before the place
+    // says the way ("going back to Aylesbury" goes out). "Back" was a joiner, and the answer was a train going out.
+    const back = !london && !lead.some(w => is(w, 'into')) && tokens.some(t => /^(?:back|returning)$/i.test(t));
+    const dir = london === 'to' || back || (london !== 'from' && lead.some(w => is(w, 'origin'))) ? 'in' : 'out';
     // What the time is: the cue word nearest before it decides; then "for" straight before it; then "onwards" or "latest"
     // after it; then "arrive" before the place.
     /** @type {Question['cue']} */
@@ -492,6 +497,7 @@ const nameWords = (s) => s.toLowerCase().replace(/&/g, ' and ').replace(/['’.]
  * and the answer says so (`renderJourney`).
  * A TOWN WITH TWO STATIONS IS ASKED, NEVER CHOSEN (owner, 1 December 2026): "bicester" offers both
  * (`townStations`, `which`) — the search's busyness ranking turned with the timetable.
+ * WORDS BEFORE IT the box does not read ("direct train to Aylesbury") are `unused` the same way.
  * Nothing matches → the CLOSEST: the matches of the longest beginning of three letters or more that finds any
  * ("aylsbury" → "ayl"). Never Marylebone: every train leaves from it.
  * @param {string} place
@@ -516,6 +522,19 @@ export function findStation(place, stations, prefer = []) {
         const near = matchStations(stations, name, 4, prefer);
         const crs = near.find(c => nameWords(stations[c] ?? '') === nameWords(name) || c.toLowerCase() === name.toLowerCase());
         if (crs) return { crs, others: near.filter(c => c !== crs), closest: [], unused: typed.slice(n).join(' ') };
+    }
+    // …and words BEFORE a station's full name: "direct train to Aylesbury", "fastest train to Banbury" — that station, and the
+    // words it does not read are said, never a "No station matches" with Aylesbury in the box (external review, 3 Dec 2026).
+    for (let n = 1; n < typed.length; n++) {
+        let k = n;
+        while (k < typed.length - 1 && WORDS.has(typed[k].toLowerCase())) k++;
+        const name = typed.slice(k).join(' ');
+        const said = typed.slice(0, n).filter(w => !WORDS.has(w.toLowerCase())).join(' ');
+        const which = townStations(stations, name);
+        if (which.length) return { crs: null, others: [], closest: [], which, unused: said };
+        const near = matchStations(stations, name, 4, prefer);
+        const crs = near.find(c => nameWords(stations[c] ?? '') === nameWords(name) || c.toLowerCase() === name.toLowerCase());
+        if (crs) return { crs, others: near.filter(c => c !== crs), closest: [], unused: said };
     }
     const q = place.trim();
     for (let n = q.length - 1; n >= 3; n--) {   // three letters at least: "no" of "noon" is the start of every North

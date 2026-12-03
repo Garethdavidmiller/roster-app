@@ -1,6 +1,6 @@
 # Marylebone Roster — Product Roadmap
 
-*Last updated: December 2026 — v27.90 · Updated every 0.10 version*
+*Last updated: December 2026 — v28.00 · Updated every 0.10 version*
 
 **What should we build next, why, and what has to be true before we do it?** That is the only
 question this file answers. Everything that has already been built, removed, tried and reverted, or
@@ -279,6 +279,10 @@ chooses (the trigger, the page opening to staff, was met on 20 Oct 2026).
   departure curve the Link Designer work already holds (`link-designer-demand.js`).
 - **Platform view for the next hour** — which train sits where, and which are joined. Needs the
   internal platform and join data, so it is the furthest out.
+- **Leave/arrive buttons under Find a train** — "Leave after · Arrive by · Arrive after · Leave by",
+  so the reading of a time is chosen, not inferred (proposed 3 Dec 2026, after a review found
+  "arriving after" read as leaving). **Deferred:** every heading now says leaving or arriving, so a
+  misreading shows; **trigger:** a misread question reaches a passenger despite that.
 
 **What the page must get right whatever is built.**
 - **It knows its dates** — a preview before 13 December, and it says it has ended at the May 2027
