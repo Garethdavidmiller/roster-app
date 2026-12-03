@@ -542,9 +542,9 @@ test('admin: Christmas leave reads AL in the Base roster column at phone width, 
     await page.locator('#bulkSelAll').click();
     await page.locator('#bulkTypePills .pill-sick').click();
     await page.locator('#bulkApplyBtn').click();
-    await expect(page.locator('#formFeedback'))
+    await expect(page.locator('#bulkFeedback'))
         .toContainText(`${formatDisplay('2026-12-25')} and ${formatDisplay('2026-12-26')} skipped: the station is closed, so nothing is recorded`);
-    await expect(page.locator('#formFeedback')).not.toContainText(new RegExp(`${formatDisplay('2026-12-25')}[^;]*on the base roster`));
+    await expect(page.locator('#bulkFeedback')).not.toContainText(new RegExp(`${formatDisplay('2026-12-25')}[^;]*on the base roster`));
 });
 
 // SPARE ON A SUNDAY (owner, Nov 2026). The save always took one, but the grid had turned the whole Other
