@@ -369,6 +369,12 @@ them as exceptions, and none of them is one.
 > grid. Count such a day once, from the grid, and check a comment's dates against the grid before
 > reporting a comment-versus-value mismatch, or the answer gains a day and the sheet takes the blame.
 >
+> **…and E can count that day TOO** [measured, 3 Dec 2026]. One Dispatcher thread names three December
+> dates against an E of 3, and the first of them is also in the grid in that member's name. The other
+> two fall on days with no slot left. So E counts a day the grid already counts: it was not reduced when
+> a slot freed. The sheet's Remaining is then one day LOW. The app is right, and the difference is not
+> leave. So check every comment date against the grid before calling any part of E "unexplained".
+>
 > **A `DD/MM` in the first days of January can be EITHER January** — the grid runs into the next one
 > (§2) [measured, 14 Nov 2026]. The same thread opens with `02/01`, then a reply `21/12 22/12`. Read as
 > this year's because the thread's other dates are, it sits beside a grid day of the member's own on
@@ -1074,4 +1080,5 @@ belongs above instead, where every reader gets it, and it goes in without a name
 |---|---|
 | 29 Nov 2026 | A Dispatcher's allowance on the sheet includes the days in lieu the clerks credit; the app now reads that figure (`lieuDays`) instead of counting bank holidays worked (§9, §10 question 4; owner). |
 | 30 Nov 2026 | A Sunday tag can put the state last (`<I> <Surname> N/A`) as well as first (§7). |
+| 3 Dec 2026 | Column E can count a dated day the grid also holds, so the sheet's Remaining is a day low (§5). On the 3 Dec copy, five of six rows with undated column-E days stand at exactly 0 remaining, and three of them carry no comment at all. Why is a question for the clerks (§10). |
 | 3 Dec 2026 | A defect the owner has ruled on but the clerks have not corrected is built around with a working copy, edited in its XML, never re-saved through `openpyxl` (§6). A typed Used is counted from the grid (owner). A first-name tag's answer lives only in the leave file's `nameMap`, so a lost leave file means asking again: keep the leave file with the workbook. |
