@@ -318,6 +318,31 @@ test.describe('new link', () => {
             'at 375px every held run fits on one line, so none is split').toEqual([]);
     });
 
+    // A HEADING'S WORD IS CUT AT ITS HYPHEN ONLY WHEN IT MUST (device audit, Dec 2026). The soft hyphens are for larger
+    // text, but bare in the heading's line Safari's engine used one at the normal size too: "Level Cross-/ing" on an
+    // iPhone, where "Crossing" fitted whole on the next line. Each listed word is one unit now (newlink-render.js →
+    // headingText), so at the normal size every word is on one line, and the hyphen still serves where a word cannot
+    // fit — 320px with the text 1.3 times larger. Asked of the word's TEXT, by line: an inline-block reports one box
+    // however many lines its words take.
+    test('a figure heading\'s long word is whole at the normal size, and breaks at its hyphen only where it cannot fit', async ({ page }) => {
+        await seedSession(page, 'G. Miller');
+        const linesOf = () => page.locator('#nlPersonaPanel .nl-fig thead .nl-word').evaluateAll(words => words.map(w => {
+            const r = document.createRange(); r.selectNodeContents(w);
+            return [w.textContent?.replace(/­/g, ''), new Set([...r.getClientRects()].map(x => Math.round(x.top))).size];
+        }));
+        for (const [width, k] of [[360, 1], [375, 1], [390, 1], [320, 1.3]]) {
+            await page.setViewportSize({ width, height: 900 });
+            await page.goto('/newlink.html');
+            await page.locator('[data-persona="earlies"]').click();
+            await expect(page.locator('#nlPersonaPanel .nl-fig')).toHaveCount(1);
+            if (k !== 1) await scaleText(page, k);
+            const lines = Object.fromEntries(await linesOf());
+            expect(Object.keys(lines).sort(), 'premise: the three listed words are in the headings').toEqual(['Balanced', 'Crossing', 'Middle']);
+            if (k === 1) expect(lines, `at ${width}px at the normal size no heading word is cut`).toEqual({ Balanced: 1, Crossing: 1, Middle: 1 });
+            else expect(lines.Crossing, 'at 320px with the text 1.3 times larger, "Crossing" breaks at its hyphen').toBe(2);
+        }
+    });
+
     // A SCROLLING FRAME A KEYBOARD CAN REACH (axe scrollable-region-focusable, as Team View's week table): when the 26 weeks
     // are too wide for the screen, Tab reaches the frame and the arrow keys scroll it. It is named for its proposal.
     test('the 26 weeks\' frame is a named tab stop, so a keyboard can scroll it', async ({ page }) => {
