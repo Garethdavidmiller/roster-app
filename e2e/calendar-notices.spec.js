@@ -769,6 +769,41 @@ for (const [width, height] of [[360, 740], [375, 667], [390, 844]]) {
     });
 }
 
+// ── The fourth history notice: Wembley's tower that never was, after the Beatles one (owner, 4 Dec 2026) ──
+// Who, the order and the dates are calendar-notices.test.mjs block 23. Here: it opens once the Beatles notice is
+// answered, its photo (the postcard) really loads from the app's own origin, the card fits, and its article opens in a
+// new page with the Calendar left where it was.
+for (const [width, height] of [[360, 740], [375, 667], [390, 844]]) {
+    test(`Watkin's Tower notice: after the Beatles, fits a ${width}x${height} phone without scrolling, and Wikipedia's article opens in a new page`, async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        await page.context().route('https://en.wikipedia.org/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>stub</title>' }));
+        await page.setViewportSize({ width, height });
+        await page.clock.setFixedTime(new Date('2026-12-09T09:00:00Z'));
+        await seedSession(page, NEWLINK_COLLEAGUE);
+        await seedMemberSession(page, NEWLINK_COLLEAGUE);
+        await clearNoticeFlags(page, ['myb_notice_watkins_tower_2026_done']);   // every notice before it stays answered
+        await page.goto('/');
+        const notice = page.locator('#watkinNoticeLb');
+        await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
+        await expect(page.locator('#watkinNoticeContent .lightbox-app-name')).toHaveText('Wembley’s tower that never was');
+        const photo = page.locator('#watkinNoticeContent .notice-photo img');
+        await expect.poll(() => photo.evaluate(img => /** @type {HTMLImageElement} */ (img).complete && /** @type {HTMLImageElement} */ (img).naturalWidth)).toBe(500);
+        await waitForOverlayAtRest(page.locator('#watkinNoticeContent'));
+        const fit = await page.locator('#watkinNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight);
+        console.log(`[watkin notice] ${width}x${height}: overflow ${fit}`);
+        expect(fit, 'the card scrolls inside itself').toBeLessThanOrEqual(0);
+
+        const here = page.url();
+        const [opened] = await Promise.all([page.context().waitForEvent('page'), page.locator('#watkinNoticeGo').click()]);
+        await opened.waitForLoadState('domcontentloaded');
+        expect(opened.url()).toBe('https://en.wikipedia.org/wiki/Watkin%27s_Tower');
+        await expect(notice).not.toHaveClass(/\bopen\b/);
+        expect(page.url(), 'the Calendar did not navigate').toBe(here);
+        expect(await page.evaluate(() => localStorage.getItem('myb_notice_watkins_tower_2026_done'))).toBe('1');
+        expect(errors).toHaveLength(0);
+    });
+}
+
 // ── A notice's photo, whole (owner, 4 Dec 2026; notice-photo-viewer.js) ──
 // The unit test holds the fill; only a browser shows the layering: the photo opens OVER its notice, Escape and Back each
 // close the photo and leave the notice up, and the photo sits inside the screen with the app's 16px margin.

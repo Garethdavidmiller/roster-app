@@ -53,5 +53,20 @@ per photo, so the pop-out never downloads a second copy.
 - **Why not a photo of the Beatles there:** every one found is someone's copyright — the photographers on set (Magnum,
   Robert Freeman's estate), the press agencies and the film's own stills (owner's choice, 4 Dec 2026: the street itself).
 
+## watkins-tower-1900.webp
+
+- **What:** "Wembley Tower" — a postcard of the first and only completed stage of Watkin's Tower, Wembley Park, about
+  1900 (Commons dates it 1900; the stage was finished in 1895 and taken down between 1904 and 1907).
+- **Author:** unknown photographer.
+- **Source:** <https://commons.wikimedia.org/wiki/File:Watkin_tower_first_stage.jpg>, from The Public Domain Review —
+  the 500 × 315 original, fetched 4 December 2026.
+- **Licence:** public domain in the UK (Commons: a photograph by an unknown author, made available before 1956 —
+  hidden categories "PD-UK" and "Template Unknown (artist)").
+- **Changes:** metadata removed and re-encoded as WebP (quality 72); not cropped.
+- **Credited in the app:** the notice's caption, "Wembley Tower, about 1900 · public domain", links
+  "public domain" to the Commons page. No licence asks for the credit; it is kept so the reader can find the source.
+- **Why this one:** the other photographs of the tower on Commons are of a similar size or a less certain date and
+  source; this is the clearest of the structure itself.
+
 A new version of a photo goes under a NEW file name: the service worker keeps an unprecached image by its address,
 so new bytes under an old name could be served the old picture from an older cache.
