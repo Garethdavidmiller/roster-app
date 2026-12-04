@@ -77,15 +77,17 @@ for (const g of GUIDE_PAGES) {
 }
 
 for (const r of REDIRECT_PAGES) {
+    // The address it lands on, and the page served there: './' (the archived Overtime page's) is the Calendar.
     const target = r.to.replace(/^\.\//, '');
-    test(`${r.file}, an old address, lands on ${target}`, async ({ page }) => {
+    const served = target || 'index.html';
+    test(`${r.file}, an old address, lands on ${served}`, async ({ page }) => {
         const thrown = thrownBy(page);
         await page.goto(`/${r.file}`);
         await expect(page).toHaveURL(new RegExp(`/${target.replace(/\./g, '\\.')}$`));
-        // A guide shows its text to anybody; an app page (the Link Designer's old address) keeps its main
-        // hidden behind the sign-in card, so there it is enough to have landed on the page itself.
-        if (APP_PAGES.some(p => p.file === target)) await expect(page).not.toHaveTitle(/moved/);
+        // A guide shows its text to anybody; an app page (the Link Designer's old address, the Calendar) keeps its
+        // main hidden behind the sign-in card, so there it is enough to have landed on the page itself.
+        if (APP_PAGES.some(p => p.file === served)) await expect(page).not.toHaveTitle(/moved|archived/);
         else await expect(page.locator('main')).toBeVisible();
-        expect(thrown, `${r.file} threw on its way to ${target}`).toEqual([]);
+        expect(thrown, `${r.file} threw on its way to ${served}`).toEqual([]);
     });
 }
