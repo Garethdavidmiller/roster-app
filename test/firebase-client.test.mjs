@@ -794,6 +794,17 @@ describe('a read the offline cache answered is a failed load (settings-ops-1)', 
         await assert.rejects(fc.getAllPasswordStatus(), offline);
     });
 
+    test('the forced password overlay\'s status read refuses the cache — Settings\' chip still reads it', async () => {
+        // The overlay BLOCKS on this answer, and the cached copy can say "surname" after the member chose
+        // their own password on another device (password-force.js asks with refuseCached).
+        state.docs.set(`passwordStatus/${MEMBER}`, {});
+        state.fromCache = true;
+        await assert.rejects(fc.getPasswordStatus(MEMBER, { refuseCached: true }), offline);
+        assert.deepEqual(await fc.getPasswordStatus(MEMBER), {}, 'the chip only paints: it keeps the copy');
+        state.fromCache = false;
+        assert.deepEqual(await fc.getPasswordStatus(MEMBER, { refuseCached: true }), {}, 'online it answers');
+    });
+
     test('online, the same three reads answer exactly as before', async () => {
         state.docs.set(`resetRequests/${MEMBER}`, REQUEST);
         state.docs.set(`staffContact/${MEMBER}`, { memberName: MEMBER, workEmail: EMAIL });

@@ -417,7 +417,9 @@ export async function initPasswordForce(member, { ready } = {}) {
     /** @type {ReturnType<typeof setTimeout>|undefined} */ let readTimer;
     try {
         status = await Promise.race([
-            getPasswordStatus(member),
+            // Never this device's offline copy: it can say "surname" after a change made on another device,
+            // and a cached answer is refused as a read that could not be made (fail open, flag left alone).
+            getPasswordStatus(member, { refuseCached: true }),
             new Promise((_, reject) => { readTimer = setTimeout(() => reject(new Error('passwordStatus read timed out')), STATUS_READ_TIMEOUT_MS); }),
         ]);
     } catch {
