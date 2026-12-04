@@ -96,5 +96,20 @@ per photo, so the pop-out never downloads a second copy.
 - **Credited in the app:** the notice's caption, "Marylebone, 1992 · Ben Brooksbank, CC BY-SA 2.0", links the author's
   name to the source and the licence name to the licence.
 
+## marylebone-2020.webp
+
+- **What:** Marylebone station from the Rossmore Road bridge, 28 January 2020: platforms 1 to 6, and beyond platforms 5
+  and 6 the round office building (10 Harewood Avenue, 1997) on the land the Great Central kept for its extra platforms.
+- **Author:** Robin Webster
+- **Source:** <https://www.geograph.org.uk/photo/6380650>, also
+  <https://commons.wikimedia.org/wiki/File:Marylebone_station,_geograph_6380650_by_Robin_Webster.jpg> — a 960 × 720 copy of
+  the 1,024 × 768 original, fetched 4 December 2026.
+- **Licence:** Creative Commons Attribution-ShareAlike 2.0 Generic (CC BY-SA 2.0),
+  <https://creativecommons.org/licenses/by-sa/2.0/>
+- **Changes:** scaled to 800 × 600, metadata removed and re-encoded as WebP (quality 66); not cropped. This adaptation is
+  shared under the same licence, CC BY-SA 2.0.
+- **Credited in the app:** the notice's caption, "Marylebone, 2020 · Robin Webster, CC BY-SA 2.0", links the author's
+  name to the source and the licence name to the licence.
+
 A new version of a photo goes under a NEW file name: the service worker keeps an unprecached image by its address,
 so new bytes under an old name could be served the old picture from an older cache.

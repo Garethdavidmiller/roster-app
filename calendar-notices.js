@@ -228,6 +228,16 @@ const REVAMP_RECORD = {
         + '165 trains. Platforms 2 and 3 were built on the station’s old cab road.',
 };
 
+/**
+ * What App Notices keeps of the platforms notice: what was planned and why it was cut, in words that stay true.
+ */
+const PLATFORMS_RECORD = {
+    id: 'marylebone-platforms-2026', section: 'History', date: '14 Dec 2026',
+    title: 'The station meant to be twice the size',
+    body: 'Marylebone opened in 1899 with four of the eight platforms the Great Central planned: the line to London had cost '
+        + 'nearly four times its estimate. Offices later filled the land kept for the rest.',
+};
+
 /** What every notice waits for after access — set once by `initCalendarNotices`. @type {Promise<any>} */
 let _after = Promise.resolve();
 
@@ -298,6 +308,7 @@ const FOLLOWED_ENDS = {
     myb_notice_beatles_2026_done: ['31 Jan 2027', 1],
     myb_notice_watkins_tower_2026_done: ['31 Jan 2027', 1],
     myb_notice_marylebone_closure_2026_done: ['31 Jan 2027', 1],
+    myb_notice_marylebone_revamp_2026_done: ['31 Jan 2027', 1],
 };
 
 /**
@@ -895,6 +906,25 @@ export function initCalendarNotices({ after } = {}) {
         const FOLLOWS  = 'myb_notice_marylebone_closure_2026_done';
 
         const lb = _historyLightbox(document.getElementById('revampNoticeLb'), 'revampNotice', REVAMP_RECORD, DONE_KEY, ['revampNoticeGo']);
+        if (!lb) return;
+
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+        if (!followedDone(FOLLOWS)) return;
+
+        _openWhenAudienceAllows(lb, 'members');
+    }());
+
+    // ── The station meant to be twice the size: eight platforms planned, four built in 1899 (owner, 4 Dec 2026) ── After
+    // the rebuilding notice.
+    (function () {
+        const DONE_KEY = 'myb_notice_marylebone_platforms_2026_done';
+        const STARTS   = new Date(2026, 11, 14);   // local midnight, Monday 14 December
+        const LAST_DAY = '31 Jan 2027';   // offered through the whole of the Sunday
+        const FOLLOWS  = 'myb_notice_marylebone_revamp_2026_done';
+
+        const lb = _historyLightbox(document.getElementById('platformsNoticeLb'), 'platformsNotice', PLATFORMS_RECORD, DONE_KEY, ['platformsNoticeGo']);
         if (!lb) return;
 
         if (lsGet(DONE_KEY)) return;

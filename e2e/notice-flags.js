@@ -30,6 +30,7 @@ export const CALENDAR_NOTICE_FLAGS = Object.freeze([
     'myb_notice_watkins_tower_2026_done',     // the Watkin's Tower history notice, 8 Dec 2026 – 31 Jan 2027
     'myb_notice_marylebone_closure_2026_done', // the closure-and-reprieve history notice, 10 Dec 2026 – 31 Jan 2027
     'myb_notice_marylebone_revamp_2026_done',  // the rebuilding history notice, 12 Dec 2026 – 31 Jan 2027
+    'myb_notice_marylebone_platforms_2026_done', // the eight-platforms history notice, 14 Dec 2026 – 31 Jan 2027
 ]);
 
 /** The other pages' notices and the panels that open by themselves on a first visit. */

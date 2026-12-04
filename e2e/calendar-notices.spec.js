@@ -804,12 +804,13 @@ for (const [width, height] of [[360, 740], [375, 667], [390, 844]]) {
     });
 }
 
-// ── History notices five and six: the station that nearly closed (10 Dec), how the line was rebuilt (12 Dec) ──
+// ── History notices five to seven: nearly closed (10 Dec), rebuilt (12 Dec), twice the size (14 Dec) ──
 // Who, the order and the words are calendar-notices.test.mjs blocks 24 and 25. Here: each opens once the one before is
 // answered, its photo really loads from the app's own origin, the card fits, and its article opens in a new page.
 for (const [prefix, day, title, href] of /** @type {const} */ ([
     ['closureNotice', '2026-12-10', 'The station that nearly closed', 'https://archive.londonreconnections.com/2014/near-terminal-case-saving-marylebone-rail-road-conversion/'],
     ['revampNotice', '2026-12-12', 'How the line was rebuilt', 'https://en.wikipedia.org/wiki/Marylebone_station'],
+    ['platformsNotice', '2026-12-14', 'The station meant to be twice the size', 'https://en.wikipedia.org/wiki/Marylebone_station'],
 ])) {
     for (const [width, height] of [[360, 740], [375, 667], [390, 844]]) {
         test(`${title}: fits a ${width}x${height} phone without scrolling, and its article opens in a new page`, async ({ page }) => {
@@ -819,7 +820,8 @@ for (const [prefix, day, title, href] of /** @type {const} */ ([
             await page.clock.setFixedTime(new Date(`${day}T09:00:00Z`));
             await seedSession(page, NEWLINK_COLLEAGUE);
             await seedMemberSession(page, NEWLINK_COLLEAGUE);
-            const key = prefix === 'closureNotice' ? 'myb_notice_marylebone_closure_2026_done' : 'myb_notice_marylebone_revamp_2026_done';
+            const key = { closureNotice: 'myb_notice_marylebone_closure_2026_done', revampNotice: 'myb_notice_marylebone_revamp_2026_done',
+                          platformsNotice: 'myb_notice_marylebone_platforms_2026_done' }[prefix];
             await clearNoticeFlags(page, [key]);   // every notice before it stays answered
             await page.goto('/');
             const notice = page.locator(`#${prefix}Lb`);
