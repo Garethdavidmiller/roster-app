@@ -96,10 +96,15 @@ mock.module('../ls.js', {
 let _storageWorks = true;
 /** Every record `reviseArchivedNotice` was handed, on this wiring. @type {any[]} */
 let _revised = [];
+/** The notices App Notices can show again — READ from notice-archive.js's own list, never restated (block 19). */
+const READ_AGAIN = JSON.parse((/export const READ_AGAIN_IDS = Object\.freeze\((\[[^\]]*\])\)/
+    .exec(readFileSync(new URL('./notice-archive.js', REPO_ROOT_URL), 'utf8'))?.[1] ?? '[]').replace(/'/g, '"'));
 mock.module('../notice-archive.js', {
     namedExports: {
         archiveNotice: (/** @type {any} */ n) => { _archived.push(n); },
         reviseArchivedNotice: (/** @type {any} */ n) => { _revised.push(n); },
+        noticeReadsAgain: (/** @type {unknown} */ id) => READ_AGAIN.includes(id),
+        READ_AGAIN_PARAM: 'notice',
         isNoticeExpired: (/** @type {string} */ day, /** @type {number} */ days) => typeof _expired === 'function' ? _expired(day, days) : _expired,
     },
 });
@@ -552,7 +557,11 @@ describe('4 · a notice added later skipping the check', () => {
         const notices = SOURCE.match(/const DONE_KEY\s*=/g) ?? [];
         const gated   = SOURCE.match(/_openWhenAudienceAllows\(/g) ?? [];
         assert.equal(notices.length > 0, true, 'the fixture must not pass by finding no notices');
-        assert.equal(gated.length, notices.length + 1, 'one call per notice, plus the declaration');
+        // …and ONE more: App Notices' "Read in full" opens a notice again through the same gate (block 19), so a
+        // notice shown again is still never shown over a locked Calendar, nor stacked over another overlay.
+        assert.equal(gated.length, notices.length + 2, 'one call per notice, plus the declaration, plus readNoticeAgain');
+        const again = /export function readNoticeAgain\([\s\S]*?\n\}/.exec(SOURCE)?.[0] ?? '';
+        assert.match(again, /_openWhenAudienceAllows\(notice, 'members'/, 'the one extra call is readNoticeAgain\'s, for members');
     });
 
     test('nothing opens a notice by any other route', async () => {
@@ -1316,7 +1325,7 @@ describe('11 · the New link notice: only where the page would let them in, afte
         // the one before it — and the history notice starts on 6 December, the day after this one ends — so none is ever
         // due with it.
         const after = NOTICES.slice(NOTICES.findIndex(n => n.overlay === NL.overlay) + 1).map(n => n.overlay);
-        assert.deepEqual(after, ['teamNoticeLb', 'selectorNoticeLb', 'historyNoticeLb'], 'wired last but for the three that follow it, so it yields to every other one');
+        assert.deepEqual(after, ['teamNoticeLb', 'selectorNoticeLb', 'historyNoticeLb', 'greatCentralNoticeLb'], 'wired last but for the four that follow it, so it yields to every other one');
     });
 
     test('before 26 November nothing in the matrix is about it — it gets its rows here instead', () => {
@@ -1895,7 +1904,7 @@ describe('16 · see who you are on duty with: Team View, last in the queue, for 
         assert.equal(TV.followsInstall, DONE_KEY_OF(INST));
         assert.match(IIFE, /if \(!followedDone\(FOLLOWS\)\) return;/, 'the timetable notice, through its END too — never its flag alone');
         const after = NOTICES.slice(NOTICES.findIndex(n => n.overlay === TV.overlay) + 1);
-        assert.deepEqual(after.map(n => n.overlay), ['selectorNoticeLb', 'historyNoticeLb'], 'wired last but for the Links Selector and history notices, so it yields to every other one');
+        assert.deepEqual(after.map(n => n.overlay), ['selectorNoticeLb', 'historyNoticeLb', 'greatCentralNoticeLb'], 'wired last but for the Links Selector and two history notices, so it yields to every other one');
         assert.equal(after[0].follows, DONE, 'and the first follows this, so the two never share a load');
         assert.equal(after[1].followsTeam, DONE, '…and the second follows this too, where it is the member\'s');
         assert.equal(after[1].followsSelector, DONE_KEY_OF(after[0]), '…and the first, where that one is the member\'s');
@@ -2051,7 +2060,7 @@ describe('17 · see the proposals as a calendar: the Links Selector, last in the
         assert.match(IIFE, /canOpenSelector\(getSession\(\)\?\.name\)/);
         // Wired last but for the history notice (block 18), which follows THIS one, so the two never share a load.
         const after = NOTICES.slice(NOTICES.findIndex(n => n.overlay === SEL.overlay) + 1);
-        assert.deepEqual(after.map(n => n.overlay), ['historyNoticeLb'], 'wired last but for the notice that follows it, so it yields to every other one');
+        assert.deepEqual(after.map(n => n.overlay), ['historyNoticeLb', 'greatCentralNoticeLb'], 'wired last but for the two history notices, the first following this, so it yields to every other one');
         assert.equal(after[0].followsSelector, DONE, 'and that one follows this, wherever this is the member\'s');
     });
 
@@ -2208,7 +2217,7 @@ describe('18 · the siege beside the station: local history, last in the queue, 
     const html = readFileSync(new URL('./index.html', here), 'utf8');
     const at = html.indexOf('<div id="historyNoticeLb"');
     const block = html.slice(at, html.indexOf('\n    </div>\n', at));
-    const LINKS = ['historyNoticeGo', 'historyNoticeListen', 'historyNoticeLater'];
+    const LINKS = ['historyNoticeGo', 'historyNoticeListen'];
     /** A Links Selector colleague's desktop, every notice of their queue before this one answered. */
     const ON_DESK = { accessType: /** @type {const} */ ('named'), route: null, session: { name: SELECTOR_COLLEAGUE },
                       store: { ...SOON_DONE, ...TV_DONE, ...SEL_DONE }, present: [HIST.overlay, ...LINKS] };
@@ -2219,15 +2228,15 @@ describe('18 · the siege beside the station: local history, last in the queue, 
         assert.ok(OTHER_STAFF && !canOpenSelector(OTHER_STAFF) && !notOtherStaffRowFor({ name: OTHER_STAFF }), `${OTHER_STAFF}: an Other Staff login, neither`);
     });
 
-    test('in the matrix, members only, its own key, no snooze, 2 December to the end of 31 December, after the REAL timetable, Team View, Links Selector and install keys, wired last', () => {
+    test('in the matrix, members only, its own key, no snooze, 2 December to the end of 31 January, after the REAL timetable, Team View, Links Selector and install keys, wired last but for the Great Central notice', () => {
         assert.ok(HIST, 'found by the same pattern as every other notice');
         assert.equal(HIST.audience, 'members');
         assert.equal(DONE, 'myb_notice_balcombe_street_2026_done');
         assert.doesNotMatch(IIFE, /SNOOZE_KEY/, 'a one-off declares no snooze');
         assert.equal(HIST.starts, new Date(2026, 11, 2).getTime(), 'STARTS is its posting day, read from the source');
         assert.match(IIFE, /Date\.now\(\) < STARTS\.getTime\(\)\) return;/, 'an early device is left unflagged, not dismissed');
-        assert.match(IIFE, /const LAST_DAY\s*=\s*'31 Dec 2026'/);
-        assert.match(IIFE, /isNoticeExpired\(LAST_DAY, 1\)/, 'offered through the whole of the Thursday, gone on New Year\'s Day');
+        assert.match(IIFE, /const LAST_DAY\s*=\s*'31 Jan 2027'/, 'extended to match the Great Central notice (owner, 4 Dec 2026)');
+        assert.match(IIFE, /isNoticeExpired\(LAST_DAY, 1\)/, 'offered through the whole of Sunday 31 January, gone on 1 February');
         assert.equal(HIST.follows, DONE_KEY_OF(SOON), 'after the timetable notice, which every member gets');
         assert.match(IIFE, /if \(!followedDone\(FOLLOWS\)\) return;/, 'the timetable notice, through its END too — never its flag alone');
         assert.equal(HIST.followsTeam, DONE_KEY_OF(TV), 'after Team View where that is the member\'s');
@@ -2235,7 +2244,7 @@ describe('18 · the siege beside the station: local history, last in the queue, 
         assert.match(IIFE, /\(teamNoticeDone \|\| !signedInRowIsNotOtherStaff\(\)\)/, 'Team View\'s own audience question, asked at OPEN time');
         assert.match(IIFE, /\(selectorNoticeDone \|\| !canOpenSelector\(getSession\(\)\?\.name\)\)/, 'the Selector page\'s own question, at OPEN time');
         assert.equal(HIST.followsInstall, DONE_KEY_OF(INST));
-        assert.equal(NOTICES[NOTICES.length - 1].overlay, HIST.overlay, 'wired last, so it yields to every other notice');
+        assert.equal(NOTICES[NOTICES.length - 2].overlay, HIST.overlay, 'wired last but for the Great Central notice, which follows it');
     });
 
     // EVERYONE GETS IT, STRAIGHT AFTER THEIR OWN PREVIOUS NOTICE (owner, 2 Dec 2026): each kind of member, with exactly
@@ -2284,26 +2293,26 @@ describe('18 · the siege beside the station: local history, last in the queue, 
         assert.ok(opened(), 'the next load is its turn');
     });
 
-    test('the evening before 2 December nothing is offered, and nothing flagged; late on 31 December it still is; then it is flagged and shown nothing', async () => {
+    test('the evening before 2 December nothing is offered, and nothing flagged; late on 31 January it still is; then it is flagged and shown nothing', async () => {
         mock.timers.setTime(new Date(2026, 11, 1, 21, 0).getTime());
         await wire(ON_DESK);
         await settleAccess();
         assert.equal(opened(), undefined);
         assert.deepEqual(_writes, [], 'an early device is left for its day');
 
-        mock.timers.setTime(new Date(2026, 11, 31, 23, 0).getTime());
+        mock.timers.setTime(new Date(2027, 0, 31, 23, 0).getTime());
         await wire(ON_DESK);
         await settleAccess();
         assert.ok(opened(), 'offered through the whole of its last day');
 
-        mock.timers.setTime(new Date(2027, 0, 1, 9, 0).getTime());
-        await wire({ ...ON_DESK, expired: (day, days) => day === '31 Dec 2026' && days === 1 });
+        mock.timers.setTime(new Date(2027, 1, 1, 9, 0).getTime());
+        await wire({ ...ON_DESK, expired: (day, days) => day === '31 Jan 2027' && days === 1 });
         await settleAccess();
         assert.equal(opened(), undefined);
         assert.deepEqual(_writes, [[DONE, '1']], 'past its end, a device that never saw it is flagged and shown nothing');
     });
 
-    test('every dismissal marks it done — either link (out of the app, block 13), Not now and the close — and it is archived on OPEN, under History', async () => {
+    test('every dismissal marks it done — either link (out of the app, block 13) and the close; no Not now — and it is archived on OPEN, under History', async () => {
         mock.timers.setTime(DEC_3);
         await wire(ON_DESK);
         await settleAccess();
@@ -2323,9 +2332,9 @@ describe('18 · the siege beside the station: local history, last in the queue, 
             assert.deepEqual(_writes, [[DONE, '1']], `#${id} answers it`);
             assert.deepEqual(_closed, [HIST.overlay], `#${id} closes it`);
         }
-        _closed = [];
-        _listeners.get('historyNoticeLater:click')?.();
-        assert.deepEqual(_closed, [HIST.overlay], 'Not now closes it');
+        // NO "NOT NOW" (owner, 4 Dec 2026): every close retires it, so the button promised a return that never came.
+        assert.ok(!block.includes('notice-later'), 'no Not now in the markup');
+        assert.doesNotMatch(IIFE, /NoticeLater/, 'and none wired');
         _writes = [];
         lb._cfg.onClose();
         assert.deepEqual(_writes, [[DONE, '1']], 'and any close answers it');
@@ -2374,5 +2383,238 @@ describe('18 · the siege beside the station: local history, last in the queue, 
         const ignore = JSON.parse(readFileSync(new URL('./firebase.json', here), 'utf8')).hosting.ignore;
         assert.ok(!ignore.some((/** @type {string} */ p) => /webp|images/.test(p)), `firebase.json ignores it: ${ignore}`);
         assert.doesNotMatch(readFileSync(new URL('./.gitignore', here), 'utf8'), /webp/i, 'git would not commit it, so the mirror would not serve it');
+    });
+});
+
+describe('19 · when Marylebone ran to Manchester: the second history notice, last in the queue, for every member, 4 Dec – 31 Jan (owner, 4 Dec 2026)', () => {
+    // The Balcombe Street notice's shape exactly, so the costs are the same: shown on the load another one is answered,
+    // two asks share a visit; flagged before its day, a device never sees it; a photo the CSP refuses is a broken image.
+    const GC   = /** @type {{ overlay: string, audience: string, follows: string|null, starts: number|null }} */ (NOTICES.find(n => n.overlay === 'greatCentralNoticeLb'));
+    const HIST = /** @type {{ overlay: string }} */ (NOTICES.find(n => n.overlay === 'historyNoticeLb'));
+    const DONE = DONE_KEY_OF(GC);
+    const IIFE = IIFE_OF('greatCentralNoticeLb');
+    const DEC_5 = new Date(2026, 11, 5, 9, 0).getTime();
+    const opened = () => /** @type {any} */ (_openedViaHelper.find(lb => lb._cfg.overlay.id === GC.overlay));
+    const here = new URL('.', REPO_ROOT_URL);
+    const html = readFileSync(new URL('./index.html', here), 'utf8');
+    const at = html.indexOf('<div id="greatCentralNoticeLb"');
+    const block = html.slice(at, html.indexOf('\n    </div>\n', at));
+    const ON_DESK = { accessType: /** @type {const} */ ('named'), route: null, session: { name: 'G. Miller' },
+                      store: { [DONE_KEY_OF(HIST)]: '1' }, present: [GC.overlay, 'greatCentralNoticeGo', 'greatCentralNoticeWatch'] };
+
+    test('in the matrix, members only, its own key, no snooze, 4 December to the end of 31 January, straight after the REAL Balcombe Street key, wired last', () => {
+        assert.ok(GC, 'found by the same pattern as every other notice');
+        assert.equal(GC.audience, 'members');
+        assert.equal(DONE, 'myb_notice_great_central_2026_done');
+        assert.doesNotMatch(IIFE, /SNOOZE_KEY/, 'a one-off declares no snooze');
+        assert.equal(GC.starts, new Date(2026, 11, 4).getTime(), 'STARTS is its posting day');
+        assert.match(IIFE, /const LAST_DAY\s*=\s*'31 Jan 2027'/);
+        assert.match(IIFE, /isNoticeExpired\(LAST_DAY, 1\)/);
+        assert.equal(GC.follows, DONE_KEY_OF(HIST), 'after the Balcombe Street notice, which waits for the rest of this member\'s queue');
+        assert.match(IIFE, /if \(!followedDone\(FOLLOWS\)\) return;/, 'through that notice\'s END too — never its flag alone');
+        assert.match(SOURCE, /myb_notice_balcombe_street_2026_done: \['31 Jan 2027', 1\]/, 'whose end FOLLOWED_ENDS records, so it outlives that code');
+        assert.equal(NOTICES[NOTICES.length - 1].overlay, GC.overlay, 'wired last, so it yields to every other notice');
+    });
+
+    test('straight after the Balcombe Street notice — and NOT on the load that one is answered, nor before 4 December — unflagged', async () => {
+        mock.timers.setTime(DEC_5);
+        await wire({ ...ON_DESK, store: {} });
+        await settleAccess();
+        assert.equal(opened(), undefined, 'waits for the Balcombe Street notice');
+        assert.deepEqual(_writes, []);
+
+        await wire(ON_DESK);
+        await settleAccess();
+        assert.ok(opened(), 'opens once that one is answered');
+        assert.deepEqual(_writes, [], 'nothing flagged until answered');
+
+        mock.timers.setTime(new Date(2026, 11, 3, 21, 0).getTime());
+        await wire(ON_DESK);
+        await settleAccess();
+        assert.equal(opened(), undefined);
+        assert.deepEqual(_writes, [], 'an early device is left for its day');
+    });
+
+    test('late on 31 January it is still offered; on 1 February it is flagged and shown nothing', async () => {
+        mock.timers.setTime(new Date(2027, 0, 31, 23, 0).getTime());
+        await wire(ON_DESK);
+        await settleAccess();
+        assert.ok(opened());
+        mock.timers.setTime(new Date(2027, 1, 1, 9, 0).getTime());
+        await wire({ ...ON_DESK, expired: (day, days) => day === '31 Jan 2027' && days === 1 });
+        await settleAccess();
+        assert.equal(opened(), undefined);
+        assert.deepEqual(_writes.filter(([k]) => k === DONE), [[DONE, '1']]);
+    });
+
+    test('either link (out of the app) and the close answer it; no Not now; archived on OPEN, under History, in words that stay true', async () => {
+        mock.timers.setTime(DEC_5);
+        await wire(ON_DESK);
+        await settleAccess();
+        const lb = opened();
+        lb._cfg.onOpen();
+        const filed = _archived.find(n => n.id === 'great-central-2026');
+        assert.ok(filed, 'archived on OPEN');
+        assert.equal(filed.section, 'History');
+        assert.equal(filed.date, '4 Dec 2026');
+        assert.equal(filed.title, 'When Marylebone ran to Manchester');
+        assert.doesNotMatch(filed.title + filed.body, /\btoday\b|\bthis (week|month)\b|\banniversary\b|\byears? ago\b|!/i, 'nothing that dates');
+        for (const id of ['greatCentralNoticeGo', 'greatCentralNoticeWatch']) {
+            _writes = []; _closed = [];
+            document.getElementById(id).target = '_blank';
+            _listeners.get(`${id}:click`)?.({ preventDefault() {} });
+            assert.deepEqual(_writes, [[DONE, '1']], `#${id} answers it`);
+            assert.deepEqual(_closed, [GC.overlay], `#${id} closes it`);
+        }
+        assert.ok(!block.includes('notice-later'), 'no Not now');
+        _writes = [];
+        lb._cfg.onClose();
+        assert.deepEqual(_writes, [[DONE, '1']]);
+    });
+
+    test('its words: the History badge, the date in full, the line and its closure, calm; its links leave the app', () => {
+        assert.ok(block.includes('<div class="notice-badge notice-badge--history">📜 History</div>'));
+        assert.ok(block.includes('<div class="lightbox-app-name">When Marylebone ran to Manchester</div>'));
+        assert.ok(block.includes('<div class="notice-date">Posted 4 December 2026</div>'));
+        const text = block.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&rarr;/g, '→').replace(/\s+/g, ' ');
+        assert.match(text, /Marylebone opened in 1899 as the London end of the Great Central/);
+        assert.match(text, /closed to passengers in the Beeching cuts, on 3 September 1966\./);
+        assert.doesNotMatch(text, /!/, 'no exclamation marks');
+        assert.doesNotMatch(text, /[A-Za-z]'[A-Za-z]/, 'curly apostrophes only');
+        assert.match(block, /href="https:\/\/en\.wikipedia\.org\/wiki\/Great_Central_Main_Line" id="greatCentralNoticeGo" class="notice-cta" target="_blank" rel="noopener">Read the full story &rarr;</);
+        assert.match(block, /href="https:\/\/player\.bfi\.org\.uk\/free\/film\/watch-great-central-railway-1962-online" id="greatCentralNoticeWatch" target="_blank" rel="noopener">Watch: BFI newsreel from 1962, 5&nbsp;minutes</);
+        assert.equal((block.match(/class="notice-cta"/g) ?? []).length, 1, 'ONE gold button; the film is a quiet link');
+    });
+});
+
+describe('20 · every notice photo: the whole file, small, credited, a button that shows it whole, in a card that may take 92% (owner, 4 Dec 2026)', () => {
+    // A photo the CSP refuses, or one not in the tree, is a broken image on a notice; a credit missing is a licence
+    // broken. And the card's room is decided by the photo: the 92% cap is for a card that carries one.
+    const here = new URL('.', REPO_ROOT_URL);
+    const html = readFileSync(new URL('./index.html', here), 'utf8');
+    const credits = readFileSync(new URL('./images/notices/CREDITS.md', here), 'utf8');
+    const figures = [...html.matchAll(/<figure class="notice-photo">[\s\S]*?<\/figure>/g)].map(m => m[0]);
+
+    test('both history notices carry one, and every card that does is marked to take the extra room', () => {
+        assert.equal(figures.length, 2, 'the Balcombe Street and Great Central photos');
+        for (const id of ['historyNoticeContent', 'greatCentralNoticeContent']) {
+            assert.match(html, new RegExp(`id="${id}" class="lb-content notice-lb-content notice-lb-content--photo"`), `${id} may take 92%`);
+        }
+        const cards = (html.match(/class="lb-content notice-lb-content notice-lb-content--photo"/g) ?? []).length;
+        assert.equal(cards, figures.length, 'one marked card per photo — never the extra room without the photo it is for');
+    });
+
+    for (const [i, name] of [[0, 'Balcombe Street'], [1, 'Great Central']]) {
+        test(`${name}: the app's own WebP, its real size in the markup, under 80 KB, a button with words for a screen reader, credited`, () => {
+            const fig = figures[i];
+            const img = /<img src="\.\/(images\/notices\/([\w-]+\.webp))" width="(\d+)" height="(\d+)"[^>]*\balt="([^"]+)"/.exec(fig);
+            assert.ok(img, 'a same-origin WebP with width, height and alt');
+            const bytes = readFileSync(new URL(`./${img[1]}`, here));
+            assert.equal(bytes.toString('latin1', 8, 12), 'WEBP');
+            assert.equal(bytes.toString('latin1', 12, 16), 'VP8 ', 'a simple lossy WebP');
+            assert.ok(bytes.length < 80_000, `${bytes.length} bytes`);
+            assert.deepEqual([bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff], [Number(img[3]), Number(img[4])], 'width/height match the file');
+            assert.ok(credits.includes(`## ${img[2]}`), `CREDITS.md has a section for ${img[2]}`);
+            assert.match(fig, /<button type="button" class="notice-photo-open"><span class="visually-hidden">Show the whole photo: <\/span><img /, 'the photo is the button, and says what it does');
+            assert.match(fig, /<span class="notice-photo-expand" aria-hidden="true"><svg /, 'the ⤢ mark is drawn, and silent');
+            assert.match(fig, /<figcaption class="notice-photo-credit">[^<]*<a href="https:\/\/commons\.wikimedia\.org\/wiki\/File:[^"]+" target="_blank" rel="noopener">[^<]+<\/a>, <a href="https:\/\/creativecommons\.org\/licenses\/by-sa\/2\.0\/" target="_blank" rel="noopener">CC&nbsp;BY&#8209;SA&nbsp;2\.0<\/a><\/figcaption>/,
+                'the author linked to the source, the licence linked, and "BY‑SA" never breaks at its hyphen');
+        });
+    }
+
+    test('the viewer is in the page once, with the standard ✕, and nothing names a file it does not have', () => {
+        assert.equal((html.match(/id="photoViewerLb"/g) ?? []).length, 1);
+        assert.match(html, /<div id="photoViewerLb" class="lb-overlay photo-viewer" role="dialog" aria-label="Photo" aria-modal="true">/);
+        assert.match(html, /<button id="photoViewerClose" class="lb-close" type="button" aria-label="Close">✕<\/button>/);
+        for (const [, file] of html.matchAll(/src="\.\/(images\/notices\/[^"]+)"/g)) {
+            assert.doesNotThrow(() => readFileSync(new URL(`./${file}`, here)), `${file} is in the tree`);
+        }
+    });
+});
+
+describe('21 · App Notices shows a notice again in full — through the one gate, never for a notice that acts or dates (owner, 4 Dec 2026)', () => {
+    // What a wrong answer costs: a notice shown over a locked Calendar shows a member's business to whoever is at the
+    // device; one stacked over another overlay shares its Escape; a notice whose words have gone out of date, or whose
+    // button acts, shown "again" misleads. And "Read in full" on a record this page cannot open is a dead button.
+    const BY_ID = /** @type {Record<string, string>} */ ({
+        'great-central-2026': 'greatCentralNoticeLb', 'balcombe-street-2026': 'historyNoticeLb',
+        'links-selector-2026': 'selectorNoticeLb', 'team-view-2026': 'teamNoticeLb',
+    });
+    const ALL = Object.values(BY_ID);
+    const DONE_ALL = Object.fromEntries(NOTICES.map(n => [DONE_KEY_OF(n), '1']));
+
+    test('the list the drawer reads is exactly the notices this page can open again — each by its own record', () => {
+        assert.deepEqual([...READ_AGAIN].sort(), Object.keys(BY_ID).sort());
+        const registered = [...SOURCE.matchAll(/_readAgain\.set\((\w+)_RECORD\.id, lb\)/g)].map(m => m[1]);
+        assert.equal(registered.length, READ_AGAIN.length, `one registration per id: ${registered}`);
+        for (const [id, overlay] of Object.entries(BY_ID)) {
+            const iife = IIFE_OF(overlay);
+            const rec = /_readAgain\.set\((\w+_RECORD)\.id, lb\)/.exec(iife)?.[1];
+            assert.ok(rec, `${overlay} registers itself`);
+            assert.match(SOURCE, new RegExp(`const ${rec} = \\{\\s*id: '${id}'`), `${overlay} registers under its own record's id, ${id}`);
+            // BUILT BEFORE "already answered" — or a notice once seen could never be shown again.
+            assert.ok(iife.indexOf('createLightbox(') < iife.indexOf('if (lsGet(DONE_KEY)) return;'), `${overlay}: built before the done check`);
+            assert.ok(iife.indexOf('_readAgain.set(') < iife.indexOf('if (lsGet(DONE_KEY)) return;'), `${overlay}: registered before the done check`);
+        }
+        for (const left of ['installNoticeLb', 'moveNoticeLb', 'timetableSoonNoticeLb', 'newlinkNoticeLb']) {
+            assert.doesNotMatch(IIFE_OF(left), /_readAgain/, `${left} dates or acts: never shown again`);
+        }
+    });
+
+    for (const [id, overlay] of Object.entries(BY_ID)) {
+        test(`${id}: shown again to a member who answered it long ago — at once, through openNoticeIfClear — and nothing is flagged`, async () => {
+            mock.timers.setTime(new Date(2027, 2, 1, 9, 0).getTime());   // every one of them past its own end
+            const mod = await wire({ accessType: 'named', session: { name: 'G. Miller' }, store: DONE_ALL, present: ALL, expired: true });
+            assert.equal(mod.readNoticeAgain(id), true, 'this page holds it');
+            _access.decide();
+            await _access.promise;
+            await drain();
+            mock.timers.tick(0);
+            const shown = _openedViaHelper.map(lb => lb._cfg.overlay.id);
+            assert.deepEqual(shown, [overlay], 'that notice, and only it — none of the queue, all answered');
+            assert.equal(_directOpens, 0);
+            assert.deepEqual(_writes, [], 'showing it again flags nothing');
+        });
+    }
+
+    test('never over a locked Calendar, never a notice this page does not hold, never one that is not on the list', async () => {
+        mock.timers.setTime(new Date(2026, 11, 5, 9, 0).getTime());
+        let mod = await wire({ accessType: 'none', store: DONE_ALL, present: ALL });
+        assert.equal(mod.readNoticeAgain('balcombe-street-2026'), true);
+        await settleAccess();
+        assert.deepEqual(_openedViaHelper, [], 'a locked Calendar: the gate refuses it');
+
+        mod = await wire({ accessType: 'named', store: DONE_ALL, present: ALL });
+        for (const id of ['install-app-2026', 'move-to-main-2026', 'nonsense', '']) assert.equal(mod.readNoticeAgain(id), false, `${id || 'empty'}: not one App Notices shows again`);
+        mod = await wire({ accessType: 'named', store: DONE_ALL, present: [] });
+        assert.equal(mod.readNoticeAgain('balcombe-street-2026'), false, 'no markup, nothing to show');
+        await settleAccess();
+        assert.deepEqual(_openedViaHelper, []);
+    });
+
+    test('asked for by address (?notice=, "Read in full" on another page): taken off the address at once, the rest kept, and opened for a member', async () => {
+        /** @type {string[]} */ const replaced = [];
+        const g = /** @type {any} */ (globalThis);
+        const had = { location: g.location, history: g.history };
+        g.location = { href: 'https://myb-roster.web.app/?date=2026-12-05&notice=balcombe-street-2026#x' };
+        g.history = { state: { keep: 1 }, replaceState: (/** @type {any} */ st, /** @type {string} */ _t, /** @type {string} */ url) => { replaced.push(`${JSON.stringify(st)} ${url}`); } };
+        try {
+            mock.timers.setTime(new Date(2026, 11, 5, 9, 0).getTime());
+            await wire({ accessType: 'named', session: { name: 'G. Miller' }, store: DONE_ALL, present: ALL });
+            await drain();
+            assert.deepEqual(replaced, ['{"keep":1} /?date=2026-12-05#x'], 'read once, then taken off — the date and the hash kept, the history state too');
+            await settleAccess();
+            assert.deepEqual(_openedViaHelper.map(lb => lb._cfg.overlay.id), ['historyNoticeLb']);
+
+            g.location = { href: 'https://myb-roster.web.app/?notice=install-app-2026' };
+            replaced.length = 0;
+            await wire({ accessType: 'named', session: { name: 'G. Miller' }, store: DONE_ALL, present: [...ALL, 'installNoticeLb'] });
+            await drain();
+            assert.equal(replaced.length, 1, 'any ?notice= is taken off the address');
+            await settleAccess();
+            assert.deepEqual(_openedViaHelper, [], 'but a notice not on the list is never opened by it');
+        } finally {
+            g.location = had.location; g.history = had.history;
+        }
     });
 });

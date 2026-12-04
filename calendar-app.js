@@ -32,7 +32,8 @@ import { wireCalendarDrawer, rewireCalendarDrawer } from './calendar-drawer.js';
 import { _pushOverlayState, _clearOverlayHistory, createLightbox, confirmDialog } from './overlay.js';
 import { printOrExplain, explainNoPrint } from './print-guard.js';
 import { initCalendarAbout, initTeamTips } from './calendar-about.js';
-import { initCalendarNotices } from './calendar-notices.js';
+import { initCalendarNotices, readNoticeAgain } from './calendar-notices.js';
+import { initNoticePhotoViewer } from './notice-photo-viewer.js';
 import { registerServiceWorker, reloadWhileHidden } from './sw-register.js';
 import { initErrorReporter } from './error-reporter.js';
 import { recordUsage } from './usage-reporter.js';
@@ -691,6 +692,7 @@ wireCalendarDrawer({
     onLogoClick: () => openAboutLightbox?.(),
     onSignOut: () => signOutAndLeave(),
     canReadDocuments: hasDocumentAccess,
+    onReadNotice: readNoticeAgain,
 });
 // THE NEWSLETTER'S ☰ BUTTON FOLLOWS ITS LATEST ISSUE (newsletter-recency.js, owner, 14 Nov 2026). Asked
 // HERE, once a load, as the documents open, through the gate a tap passes. Every page's drawer then
@@ -779,3 +781,5 @@ initCalendarAccess({
 // current ones; that header says which left early, and why they left this file). They queue behind
 // the forced set-password step (above), the way the paycalc YTD notice does.
 initCalendarNotices({ after: firstGrant.passwordForceSettled });
+// A notice's photo shows whole on a tap, over its notice (notice-photo-viewer.js).
+initNoticePhotoViewer();

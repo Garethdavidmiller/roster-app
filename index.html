@@ -140,6 +140,7 @@
     <link rel="modulepreload" href="./nav-panel.js">
     <link rel="modulepreload" href="./newsletter-recency.js">
     <link rel="modulepreload" href="./notice-archive.js">
+    <link rel="modulepreload" href="./notice-photo-viewer.js">
     <link rel="modulepreload" href="./notif.js">
     <link rel="modulepreload" href="./other-day.js">
     <link rel="modulepreload" href="./overflow-hint.js">
@@ -402,13 +403,16 @@
         </div>
     </div>
 
-    <!-- One-time notice: the Balcombe Street siege, beside the station, 6–12 December 1975 (calendar-notices.js). Last
-         in the Calendar's queue, for every member, 2 to 31 December 2026. Local history, under its own 📜 History
+    <!-- One-time notice: the Balcombe Street siege, beside the station, 6–12 December 1975 (calendar-notices.js). In
+         the Calendar's queue for every member, 2 December 2026 to 31 January 2027. Local history, under its own 📜 History
          badge; it names nobody. The photo is VENDORED (images/notices/, its licence in CREDITS.md there), because the
          CSP's img-src is the app's own origin; explicit width and height, so the card is measured with its space held.
-         Every link here leaves the APP, so each opens a NEW tab and the Calendar stays where it is. -->
+         The photo is the WHOLE file, and a tap on it shows all of it (`notice-photo-viewer.js`); `--photo-focus` is
+         the part the card's band keeps. Every link here leaves the APP, so each opens a NEW tab and the Calendar stays
+         where it is. No "Not now" (owner, 4 Dec 2026): the ✕, the backdrop and Back close it, and every close retires
+         it, so the button promised a return that never came. -->
     <div id="historyNoticeLb" class="lb-overlay" role="dialog" aria-label="The siege beside the station" aria-modal="true">
-        <div id="historyNoticeContent" class="lb-content notice-lb-content">
+        <div id="historyNoticeContent" class="lb-content notice-lb-content notice-lb-content--photo">
             <button id="historyNoticeClose" class="lb-close" type="button" aria-label="Close">✕</button>
             <div class="notice-head">
                 <div class="notice-badge notice-badge--history">📜 History</div>
@@ -417,9 +421,9 @@
             </div>
             <div class="notice-main">
                 <figure class="notice-photo">
-                    <img src="./images/notices/balcombe-street.webp" width="640" height="400" decoding="async"
-                         alt="Balcombe Street: tall brick mansion flats on both sides of a quiet street lined with parked cars.">
-                    <figcaption class="notice-photo-credit">Balcombe Street, 2007. Photo:&nbsp;<a href="https://commons.wikimedia.org/wiki/File:Balcombe_Street_-_geograph.org.uk_-_549626.jpg" target="_blank" rel="noopener">Oxyman</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener">CC&nbsp;BY-SA&nbsp;2.0</a></figcaption>
+                    <button type="button" class="notice-photo-open"><span class="visually-hidden">Show the whole photo: </span><img src="./images/notices/balcombe-street-full.webp" width="640" height="480" decoding="async" style="--photo-focus: 50% 25%"
+                         alt="Balcombe Street: tall brick mansion flats on both sides of a quiet street lined with parked cars."><span class="notice-photo-expand" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></span></button>
+                    <figcaption class="notice-photo-credit">Balcombe Street, 2007. Photo:&nbsp;<a href="https://commons.wikimedia.org/wiki/File:Balcombe_Street_-_geograph.org.uk_-_549626.jpg" target="_blank" rel="noopener">Oxyman</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener">CC&nbsp;BY&#8209;SA&nbsp;2.0</a></figcaption>
                 </figure>
                 <p class="notice-body">On 6&nbsp;December 1975, four IRA gunmen on the run from police burst into a flat at 22b Balcombe Street, beside Marylebone station, and held the couple living there hostage.</p>
                 <p class="notice-body">Police sealed off the street, and millions watched the stand-off on television. After six days the men gave themselves up, on 12&nbsp;December, and the couple were freed.</p>
@@ -427,8 +431,49 @@
             </div>
             <div class="notice-actions">
                 <a href="https://en.wikipedia.org/wiki/Balcombe_Street_siege" id="historyNoticeGo" class="notice-cta" target="_blank" rel="noopener">Read the full story &rarr;</a>
-                <button id="historyNoticeLater" class="notice-later" type="button">Not now</button>
             </div>
+        </div>
+    </div>
+
+    <!-- One-time notice: the Great Central, the main line Marylebone was built for, to the Beeching closure of 1966
+         (owner, 4 Dec 2026; calendar-notices.js). Last in the Calendar's queue, straight after the Balcombe Street notice,
+         for every member, 4 December 2026 to 31 January 2027. The history notice's shape exactly: the 📜 History badge,
+         a vendored photo a tap shows whole, links that leave the app in a new tab, and no "Not now". -->
+    <div id="greatCentralNoticeLb" class="lb-overlay" role="dialog" aria-label="When Marylebone ran to Manchester" aria-modal="true">
+        <div id="greatCentralNoticeContent" class="lb-content notice-lb-content notice-lb-content--photo">
+            <button id="greatCentralNoticeClose" class="lb-close" type="button" aria-label="Close">✕</button>
+            <div class="notice-head">
+                <div class="notice-badge notice-badge--history">📜 History</div>
+                <div class="lightbox-app-name">When Marylebone ran to Manchester</div>
+                <div class="notice-date">Posted 4 December 2026</div>
+            </div>
+            <div class="notice-main">
+                <figure class="notice-photo">
+                    <button type="button" class="notice-photo-open"><span class="visually-hidden">Show the whole photo: </span><img src="./images/notices/great-central-1961.webp" width="800" height="514" decoding="async" style="--photo-focus: 70% 38%"
+                         alt="A steam engine at the head of a train under Marylebone’s platform roof in 1961."><span class="notice-photo-expand" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></span></button>
+                    <figcaption class="notice-photo-credit">Marylebone, 1961 · <a href="https://commons.wikimedia.org/wiki/File:Marylebone_2_railway_station_geograph-2170940-by-Ben-Brooksbank.jpg" target="_blank" rel="noopener">Ben&nbsp;Brooksbank</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener">CC&nbsp;BY&#8209;SA&nbsp;2.0</a></figcaption>
+                </figure>
+                <p class="notice-body">Marylebone opened in 1899 as the London end of the Great Central, the last Victorian main line into London. Its trains ran through Aylesbury, Rugby, Leicester, Nottingham and Sheffield to Manchester.</p>
+                <p class="notice-body">The line beyond Aylesbury closed to passengers in the Beeching cuts, on 3&nbsp;September 1966.</p>
+                <p class="notice-body"><a href="https://player.bfi.org.uk/free/film/watch-great-central-railway-1962-online" id="greatCentralNoticeWatch" target="_blank" rel="noopener">Watch: BFI newsreel from 1962, 5&nbsp;minutes</a></p>
+            </div>
+            <div class="notice-actions">
+                <a href="https://en.wikipedia.org/wiki/Great_Central_Main_Line" id="greatCentralNoticeGo" class="notice-cta" target="_blank" rel="noopener">Read the full story &rarr;</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- A notice's photo, WHOLE (owner, 4 Dec 2026; notice-photo-viewer.js): a tap on a `.notice-photo-open` fills
+         this with that photo, its words for a screen reader and its credit, and opens it OVER the notice; closing it
+         goes back to the notice. The standard ground and ✕ (createLightbox), a 16px margin and the photo's own corners,
+         as the app's other panels: it is the same picture, lifted out. -->
+    <div id="photoViewerLb" class="lb-overlay photo-viewer" role="dialog" aria-label="Photo" aria-modal="true">
+        <div id="photoViewerContent" class="photo-viewer-content">
+            <button id="photoViewerClose" class="lb-close" type="button" aria-label="Close">✕</button>
+            <figure class="photo-viewer-figure">
+                <img id="photoViewerImg" alt="" decoding="async">
+                <figcaption id="photoViewerCaption" class="photo-viewer-caption"></figcaption>
+            </figure>
         </div>
     </div>
 

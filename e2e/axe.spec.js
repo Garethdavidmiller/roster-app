@@ -1355,6 +1355,33 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(v.length, report(v)).toBe(0);
     });
 
+    test('a notice photo shown whole, and App Notices with "Read in full" (calendar) — the photo button, the viewer and the gold buttons (owner, 4 Dec 2026)', async ({ page }) => {
+        // The photo is a button holding an image (its name: words for a screen reader, then the photo's alt); the viewer
+        // is a dialog of a photo and a credit of links on the dimmed ground; App Notices gains a gold button per card.
+        await page.clock.setFixedTime(new Date('2026-12-05T09:00:00Z'));
+        await seedSession(page, 'G. Miller');
+        await seedMemberSession(page, 'G. Miller');
+        await seedMember(page);
+        await clearNoticeFlags(page, ['myb_notice_great_central_2026_done']);
+        await page.goto('/');
+        await expect(page.locator('.calendar-day').first()).toBeVisible();
+        await expect(page.locator('#greatCentralNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
+        let v = await scan(page, { exclude: ['.other-month'] });
+        expect(v.length, report(v)).toBe(0);
+        await page.locator('#greatCentralNoticeContent .notice-photo-open').click();
+        await expect(page.locator('#photoViewerLb')).toHaveClass(/\bopen\b/);
+        v = await scan(page, { exclude: ['.other-month'] });
+        expect(v.length, report(v)).toBe(0);
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#greatCentralNoticeLb')).not.toHaveClass(/\bopen\b/);
+        await page.locator('#navMenuBtn').click();
+        await page.locator('.nav-panel-link--notices').first().click();
+        await expect(page.locator('#navNoticesList .notices-item-more').first()).toBeVisible();
+        v = await scan(page, { exclude: ['.other-month'] });
+        expect(v.length, report(v)).toBe(0);
+    });
+
     test('the Holiday Pay Premium notice open (pay) — the Pay page\'s own notice, on its own page (v26.22)', async ({ page }) => {
         // Every Pay page notice is suppressed in this suite, so none had been scanned on the page it opens
         // over: the green Pay badge was measured on the Calendar's glass (the Year to Date scan above), never

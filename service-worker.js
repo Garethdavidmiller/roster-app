@@ -6,7 +6,7 @@
 //   Anything under docs/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '28.07';
+const APP_VERSION = '28.08';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -316,6 +316,7 @@ const APP_FILES = [
     'newlink-tips.js',
     'newsletter-recency.js',
     'notice-archive.js',
+    'notice-photo-viewer.js',
     'notif-card-core.js',
     'notif-card.js',
     'notif.js',
