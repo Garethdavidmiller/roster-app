@@ -203,6 +203,9 @@ test('a corrected sheet figure says which way each day moved it — a counted Su
         'Corrected, the sheet says 7 left, not 6 left: it counts 1 day twice, where the same name fills two slots on Fri 4 December 2026, which is one day of leave.');
     assert.equal(ruled({ doubleSlots: ['2026-12-03', '2026-12-04'] }, 6, 8),
         'Corrected, the sheet says 8 left, not 6 left: it counts 2 days twice, where the same name fills two slots on Thu 3 December 2026 and Fri 4 December 2026, each one day of leave.');
+    // Column E dating a day the grid already counts (al-leave-file.js → `countedTwice`).
+    assert.equal(ruled({ countedTwice: 1 }, 1, 2),
+        'Corrected, the sheet says 2 left, not 1 left: its over-quota column counts 1 day the grid already counts, so that day is taken off twice.');
     // A typed figure the grid agrees with moves nothing, and says nothing.
     assert.deepEqual(personNotes(person({ sheet: { ...person().sheet, typedUsed: { typed: 5, counted: 5 } } }), 2026), []);
     // One of each cancels out: the figure does not move, so there is nothing to explain.

@@ -373,7 +373,7 @@ them as exceptions, and none of them is one.
 > dates against an E of 3, and the first of them is also in the grid in that member's name. The other
 > two fall on days with no slot left. So E counts a day the grid already counts: it was not reduced when
 > a slot freed. The sheet's Remaining is then one day LOW. The app is right, and the difference is not
-> leave. So check every comment date against the grid before calling any part of E "unexplained".
+> leave. The script checks [4 Dec 2026]: the day is `countedTwice`, given back in the corrected figure.
 >
 > **A `DD/MM` in the first days of January can be EITHER January** — the grid runs into the next one
 > (§2) [measured, 14 Nov 2026]. The same thread opens with `02/01`, then a reply `21/12 22/12`. Read as

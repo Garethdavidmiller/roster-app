@@ -970,6 +970,10 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
         }
         const grid = daysOf.get(name) ?? new Map();
         /** @type {string[]} */ const dated = [];
+        // Comment dates the grid already holds: one the row's own count finds is counted AGAIN by column E, and one
+        // under another spelling (the total misses it) is counted by column E after all (AL_WORKBOOK.md §5).
+        /** @type {Set<string>} */ const twice = new Set();
+        /** @type {Set<string>} */ const misspeltInE = new Set();
         // `words`: an entry with no date at all (a lump's explanation, or a reply such as CANCELLED);
         // `wordy`: an entry with dates AND words besides them (`10/04 NOT TAKEN`).
         let joiner = false, words = false, wordy = false, mixed = false, unread = false;
@@ -1063,7 +1067,9 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
                 pending = true;
                 continue;
             }
-            if (grid.has(iso) || dated.includes(iso)) continue;   // counted once, from the grid
+            const have = grid.get(iso);
+            if (have) (have.foundIn === 'grid-misspelt' ? misspeltInE : twice).add(iso);
+            if (have || dated.includes(iso)) continue;   // counted once, from the grid
             if (isSundayIso(iso) || isChristmasIso(iso)) { readByHand(f, `a date no leave can be on (${iso})`); pending = true; continue; }
             dated.push(iso);
         }
@@ -1094,9 +1100,27 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
         }
         if (dated.length > e) { ask({ kind: 'unexpected', what: `totals row ${used.row}: the comment dates more days than column E counts` }); continue; }
         for (const iso of dated) addDay(name, { name, date: iso, kind: 'leave', foundIn: 'column-e', countedBySheet: true });
-        const rest = e - dated.length;
-        columnEOf.set(name, { datedDays: dated.length, joinerReduction: joiner ? rest : 0,
-                              lump: !joiner && words ? rest : 0, unexplained: !joiner && !words ? rest : 0 });
+        let rest = e - dated.length;
+        // What is left of column E is first the days its comment dates and the grid already holds — dates alone, with no
+        // words that might say a day was not taken (review, 4 Dec 2026: a Dispatcher's grid day dated again in column E was
+        // read as an UNDATED day, the corrected figure one day low and the leave sheet's removals held back for them).
+        // A day under another spelling becomes column E's: the sheet counts it there, so its total does not miss it.
+        let countedTwice = 0;
+        if (!joiner && !words && !wordy) {
+            for (const iso of [...misspeltInE].sort()) {
+                if (!rest) break;
+                grid.set(iso, { ...grid.get(iso), foundIn: 'column-e', countedBySheet: true });
+                rest--;
+                notes.push(`totals row ${used.row}: ${iso}, under another spelling in the grid, is counted in column E`);
+            }
+            countedTwice = Math.min(twice.size, rest);
+            rest -= countedTwice;
+            if (countedTwice) notes.push(`totals row ${used.row}: column E counts ${countedTwice} grid ${countedTwice === 1 ? 'day' : 'days'} again (${[...twice].sort().join(', ')}); the corrected figure gives ${countedTwice === 1 ? 'it' : 'them'} back`);
+        }
+        const fromGrid = e - dated.length - rest - countedTwice;   // misspelt days now column E's
+        columnEOf.set(name, { datedDays: dated.length + fromGrid, joinerReduction: joiner ? rest : 0,
+                              lump: !joiner && words ? rest : 0, unexplained: !joiner && !words ? rest : 0,
+                              ...(countedTwice ? { countedTwice } : {}) });
     }
 
     if (questions.length) return { file: null, questions, notes };
@@ -1125,14 +1149,15 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
         const onUsed = used ? rulings.filter(r => r.row === used.row) : [];
         const typedOver = onUsed.reduce((n, r) => n + (r.kind === 'typed-used' ? r.typed - r.counted : 0), 0);
         const doubles = onUsed.filter(r => r.kind === 'double-slot').length;
+        const twice = (used && columnEOf.get(name)?.countedTwice) || 0;   // column E's grid days, given back
         people.push({
             name, grade,
             sheetRows: rows.map(r => ({ row: r.row, spelt: r.criterion.trim(), grade: r.grade, used: r === used,
                                         ...(r === used ? {} : { why: r.why ?? 'duplicate-chosen' }), printed: r.printed })),
             columnE: used ? columnEOf.get(name) : null,
-            corrected: used ? { remaining: used.printed.remaining - misspelt - blankE + sundays + typedOver + doubles,
+            corrected: used ? { remaining: used.printed.remaining - misspelt - blankE + sundays + typedOver + doubles + twice,
                                 because: [misspelt && 'grid-misspelt', blankE && 'column-e-blank', sundays && 'sunday-counted',
-                                          typedOver && 'used-typed', doubles && 'double-slot'].filter(Boolean) } : null,
+                                          typedOver && 'used-typed', doubles && 'double-slot', twice && 'column-e-twice'].filter(Boolean) } : null,
             ...(rulings.length ? { rulings } : {}),
         });
     }
@@ -1149,7 +1174,7 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
     const file = {
         // Version 1 where nobody carries a ruling: an app copy not yet reloaded reads it, and refuses only a
         // file that needs the newer reading (review, 4 Dec 2026).
-        format: LEAVE_FILE_FORMAT, version: people.some(p => p.rulings?.length) ? LEAVE_FILE_VERSION : 1, year,
+        format: LEAVE_FILE_FORMAT, version: people.some(p => p.columnE?.countedTwice) ? LEAVE_FILE_VERSION : people.some(p => p.rulings?.length) ? 2 : 1, year,
         source: { sha256, ...wbr.source },
         made: { on: today, script, appVersion },
         nameMap,

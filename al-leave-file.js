@@ -58,10 +58,14 @@ export const LEAVE_FILE_FORMAT = 'myb-annual-leave';
  * Version 2 (3 Dec 2026) adds a person's `rulings`. A version 1 file is still READ — it is a version 2
  * file with no rulings, and may not carry any — so a file made before stays readable; an app copy older
  * than version 2 refuses a new file as "made by a newer method", never as a malformed one.
+ * Version 3 (4 Dec 2026) adds column E's `countedTwice`: a comment date the grid already counts, so the sheet
+ * takes that day off twice and the corrected figure gives it back (AL_WORKBOOK.md §5) — it was read as an
+ * undated day. The script writes the LOWEST version that holds what a file carries, so a copy of the app not
+ * yet reloaded still reads a file that needs nothing newer.
  */
-export const LEAVE_FILE_VERSION = 2;
+export const LEAVE_FILE_VERSION = 3;
 /** Every version this copy reads. */
-const VERSIONS_READ = Object.freeze([1, 2]);
+const VERSIONS_READ = Object.freeze([1, 2, 3]);
 /** How old the clerks' copy may be before the card warns that it needs a fresh one (owner, 14 Nov 2026). */
 export const LEAVE_FILE_MAX_AGE_DAYS = 14;
 /** The real 2026 file is about 200 KB; a file ten times that is not one. */
@@ -89,7 +93,7 @@ const ROW_WHY = Object.freeze(['duplicate-identical', 'duplicate-stale', 'duplic
 /** Why somebody on the sheet is not in the file's people. Codes, so there is no free text to render. */
 export const NOT_IMPORTED_REASONS = Object.freeze(['leaver', 'manager', 'no-allowance', 'not-in-app']);
 /** Why a person's corrected remaining differs from the sheet's printed one. */
-const CORRECTED_BECAUSE = Object.freeze(['grid-misspelt', 'column-e-blank', 'sunday-counted', 'used-typed', 'double-slot']);
+const CORRECTED_BECAUSE = Object.freeze(['grid-misspelt', 'column-e-blank', 'sunday-counted', 'used-typed', 'double-slot', 'column-e-twice']);
 /**
  * The rulings a person may carry, and each one's fields (header). `key` is what the next run matches
  * on: the grade block and the row's spelling (`<grade>|<spelling>`, the spelling in NFC lower case with
@@ -114,7 +118,8 @@ const SEAL = /^sha256:[0-9a-f]{64}$/;
 /**
  * @typedef {{ carriedForward: number, allowance: number, used: number, columnE: number, remaining: number }} Printed
  * @typedef {{ row: number, spelt: string, grade: string, used: boolean, why?: string, printed: Printed }} SheetRow
- * @typedef {{ datedDays: number, joinerReduction: number, lump: number, unexplained: number }} ColumnE
+ * @typedef {{ datedDays: number, joinerReduction: number, lump: number, unexplained: number, countedTwice?: number }} ColumnE
+ *   countedTwice — from version 3, only when above 0: days column E counts that the row's grid count already does
  * @typedef {{ kind: 'typed-used', key: string, spelt: string, row: number, typed: number, counted: number }
  *          | { kind: 'double-slot', key: string, spelt: string, row: number, date: string }} Ruling
  *   `typed-used`: the row's Used is the figure `typed`, not a COUNTIF; its days were counted from the grid
@@ -299,8 +304,9 @@ export function personSums(person, days) {
     if (count(d => d.foundIn === 'grid') + typedOver + doubles !== row.printed.used) out.push('used');
     const e = person.columnE;
     const dated = count(d => d.foundIn === 'column-e');
+    const twice = e?.countedTwice ?? 0;   // column E's days the grid already counts: taken off twice, given back
     if (!e || e.datedDays !== dated
-        || dated + e.joinerReduction + e.lump + e.unexplained !== row.printed.columnE) out.push('column-e');
+        || dated + e.joinerReduction + e.lump + e.unexplained + twice !== row.printed.columnE) out.push('column-e');
     for (const r of rows) {
         const p = r.printed;
         if (p.carriedForward + p.allowance - (p.used + p.columnE) !== p.remaining) { out.push('remaining'); break; }
@@ -309,9 +315,9 @@ export function personSums(person, days) {
     const blankE = count(d => d.foundIn === 'column-e-uncounted');
     const sundays = count(d => d.kind === 'sunday-counted');
     const because = [misspelt && 'grid-misspelt', blankE && 'column-e-blank', sundays && 'sunday-counted',
-        typedOver && 'used-typed', doubles && 'double-slot'].filter(Boolean).sort();
+        typedOver && 'used-typed', doubles && 'double-slot', twice && 'column-e-twice'].filter(Boolean).sort();
     const c = person.corrected;
-    if (!c || c.remaining !== row.printed.remaining - misspelt - blankE + sundays + typedOver + doubles
+    if (!c || c.remaining !== row.printed.remaining - misspelt - blankE + sundays + typedOver + doubles + twice
         || canonicalJson([...c.because].sort()) !== canonicalJson(because)) out.push('corrected');
     return out;
 }
@@ -440,8 +446,10 @@ export function validateLeaveFile(file) {
         // grade beside figures that were read from that row's block, and the two must say the same.
         const figuresOk = p.sheetRows.length
             ? usedRows.length === 1 && usedRows[0].grade === p.grade
-              && isObj(p.columnE) && only(p.columnE, ['datedDays', 'joinerReduction', 'lump', 'unexplained'])
+              && isObj(p.columnE) && only(p.columnE, ['datedDays', 'joinerReduction', 'lump', 'unexplained', 'countedTwice'])
               && ['datedDays', 'joinerReduction', 'lump', 'unexplained'].every(k => isCount(p.columnE[k]))
+              // Present only from version 3, and only above 0 (header).
+              && (p.columnE.countedTwice === undefined || (file.version >= 3 && isCount(p.columnE.countedTwice) && p.columnE.countedTwice > 0))
               && isObj(p.corrected) && only(p.corrected, ['remaining', 'because']) && Number.isInteger(p.corrected.remaining)
               && Array.isArray(p.corrected.because) && p.corrected.because.every((/** @type {any} */ b) => CORRECTED_BECAUSE.includes(b))
             : p.columnE === null && p.corrected === null;

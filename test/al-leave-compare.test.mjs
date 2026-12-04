@@ -710,7 +710,7 @@ describe('the figures are the app’s own', () => {
     test('the sheet’s own figures travel, with the corrected remaining and the undated days', () => {
         const res = compare(CEA, [], [], { sheet: { used: 20, columnE: 3, lump: 1, unexplained: 2, corrected: 8, rows: 2 } });
         assert.deepEqual(res.sheet, { allowance: 32, carriedForward: 0, used: 20, columnE: 3, remaining: 9, corrected: 8,
-                                      undated: 3, joinerReduction: 0, typedUsed: null, doubleSlots: [] });
+                                      undated: 3, joinerReduction: 0, countedTwice: 0, typedUsed: null, doubleSlots: [] });
         assert.equal(res.otherRows, 1);
         assert.deepEqual(res.otherCarry, [], 'a second row with the same figures says nothing more');
     });
