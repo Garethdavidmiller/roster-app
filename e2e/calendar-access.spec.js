@@ -205,6 +205,19 @@ test('the nav drawer and the guides stay reachable while locked', async ({ page 
     await expect(page.locator('#navPanel')).toContainText('Railcard');
 });
 
+test('locked: App Notices lists this device\'s records but offers no "Read in full" — the notice would wait unseen for a sign-in', async ({ page }) => {
+    // The gate holds a notice shown again until somebody is signed in (calendar-notices.js → `readNoticeAgain`), so
+    // a tap here would do nothing now and open the notice unasked later. With nobody signed in, no record offers it.
+    await page.addInitScript(() => localStorage.setItem('myb_app_notices', JSON.stringify([{ id: 'balcombe-street-2026',
+        section: 'History', date: '2 Dec 2026', title: 'The siege beside the station', body: 'x', archivedAt: new Date().toISOString() }])));
+    await page.goto('/index.html');
+    await expect(page.locator('#calendarLock #loginCard')).toBeVisible();
+    await page.locator('#navMenuBtn').click();
+    await page.locator('.nav-panel-link--notices').first().click();
+    await expect(page.locator('#navNoticesList .notices-item')).toHaveCount(1);
+    await expect(page.locator('#navNoticesList .notices-item-more')).toHaveCount(0);
+});
+
 // ── THE DOCUMENTS ARE BEHIND THE GATE TOO (v23.17, owner decision 7 Sep 2026) ───────────────────
 //
 // The rules close the reads on the server; these prove the CLIENT refuses them at source, which is

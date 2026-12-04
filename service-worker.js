@@ -316,6 +316,7 @@ const APP_FILES = [
     'newlink-tips.js',
     'newsletter-recency.js',
     'notice-archive.js',
+    'notice-photo-viewer.js',
     'notif-card-core.js',
     'notif-card.js',
     'notif.js',
@@ -525,7 +526,8 @@ const FONT_ASSETS = [
 // stale. A notice's photo goes when its notice does — the ghost-entry check fails on a listed file that has gone, and
 // sw-asset-check.test.mjs on a page showing an `images/` file that is not listed.
 const IMAGE_ASSETS = [
-    "./images/notices/balcombe-street.webp",
+    "./images/notices/balcombe-street-full.webp",
+    "./images/notices/great-central-1961.webp",
 ];
 
 const ICON_ASSETS = [

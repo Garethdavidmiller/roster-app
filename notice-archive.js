@@ -145,3 +145,31 @@ export function readArchivedNotices() {
         return Array.isArray(p) ? p.filter(n => n && typeof n === 'object' && fresh(n)) : [];
     } catch (_) { return []; }
 }
+
+/**
+ * THE NOTICES APP NOTICES CAN SHOW AGAIN IN FULL (owner, 4 Dec 2026) — "Read in full" on their record, which opens the
+ * notice itself, photo, links and all. Only these: a notice whose words stay true and which asks nothing of the
+ * reader. The two history notices, and the two that explain a part of the app (Team View, the Links Selector). The
+ * install, move, timetable and New link notices are LEFT OUT: their words go out of date, or their buttons act.
+ * Every one is a Calendar notice (calendar-notices.js holds the opener for each, and its test holds the two lists
+ * equal); from any other page the record leads to the Calendar, which opens it (`readAgainHref`).
+ * A notice's 180-day clean-up takes its id off this list with its markup, so a record that outlives it goes back to
+ * its summary alone.
+ */
+export const READ_AGAIN_IDS = Object.freeze(['great-central-2026', 'balcombe-street-2026', 'links-selector-2026', 'team-view-2026']);
+
+/** Can App Notices show this record's notice again in full? @param {unknown} id @returns {boolean} */
+export function noticeReadsAgain(id) {
+    return typeof id === 'string' && READ_AGAIN_IDS.includes(id);
+}
+
+/** The query that asks the Calendar to show a notice again (calendar-notices.js reads it once, then drops it). */
+export const READ_AGAIN_PARAM = 'notice';
+
+/**
+ * Where a record's "Read in full" leads from a page that does not hold the notice: the Calendar, asked to open it.
+ * Relative, so the Pages mirror's `/roster-app/` path is kept. @param {string} id @returns {string}
+ */
+export function readAgainHref(id) {
+    return `./?${READ_AGAIN_PARAM}=${encodeURIComponent(id)}`;
+}

@@ -1292,14 +1292,14 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
 
     test('the New link notice open (calendar) — the New link badge on the glass (v25.61)', async ({ page }) => {
         // The teal New link badge under white type, a pairing no other notice carries (5.19:1 on paper — css-tokens.md;
-        // this is where it is measured on the glass). Members the page admits, 26 November to 5 December, and on a phone
-        // only after the install notice: the seeders mark that one answered, so clearing this flag alone is the setup,
-        // on every project.
-        await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
+        // this is where it is measured on the glass). Members the page admits, 4 December to 18:00 on 7 December ("vote
+        // now"), and on a phone only after the install notice: the seeders mark that one answered, so clearing this flag
+        // alone is the setup, on every project.
+        await page.clock.setFixedTime(new Date('2026-12-05T09:00:00Z'));
         await seedSession(page, 'G. Miller');
         await seedMemberSession(page, 'G. Miller');
         await seedMember(page);
-        await clearNoticeFlags(page, ['myb_notice_newlink_vote_2026_done']);
+        await clearNoticeFlags(page, ['myb_notice_newlink_vote_open_2026_done']);
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
         await expect(page.locator('#newlinkNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
@@ -1352,6 +1352,33 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         await expect(page.locator('.calendar-day').first()).toBeVisible();
         await expect(page.locator('#historyNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
         const v = await scan(page, { exclude: ['.other-month'] });
+        expect(v.length, report(v)).toBe(0);
+    });
+
+    test('a notice photo shown whole, and App Notices with "Read in full" (calendar) — the photo button, the viewer and the gold buttons (owner, 4 Dec 2026)', async ({ page }) => {
+        // The photo is a button holding an image (its name: words for a screen reader, then the photo's alt); the viewer
+        // is a dialog of a photo and a credit of links on the dimmed ground; App Notices gains a gold button per card.
+        await page.clock.setFixedTime(new Date('2026-12-05T09:00:00Z'));
+        await seedSession(page, 'G. Miller');
+        await seedMemberSession(page, 'G. Miller');
+        await seedMember(page);
+        await clearNoticeFlags(page, ['myb_notice_great_central_2026_done']);
+        await page.goto('/');
+        await expect(page.locator('.calendar-day').first()).toBeVisible();
+        await expect(page.locator('#greatCentralNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
+        let v = await scan(page, { exclude: ['.other-month'] });
+        expect(v.length, report(v)).toBe(0);
+        await page.locator('#greatCentralNoticeContent .notice-photo-open').click();
+        await expect(page.locator('#photoViewerLb')).toHaveClass(/\bopen\b/);
+        v = await scan(page, { exclude: ['.other-month'] });
+        expect(v.length, report(v)).toBe(0);
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#greatCentralNoticeLb')).not.toHaveClass(/\bopen\b/);
+        await page.locator('#navMenuBtn').click();
+        await page.locator('.nav-panel-link--notices').first().click();
+        await expect(page.locator('#navNoticesList .notices-item-more').first()).toBeVisible();
+        v = await scan(page, { exclude: ['.other-month'] });
         expect(v.length, report(v)).toBe(0);
     });
 

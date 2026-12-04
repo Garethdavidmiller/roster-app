@@ -33,6 +33,8 @@ import { navGatesFor } from './auth-policy.js';   // pill gating only — never 
  * @property {() => void} onLogoClick   opens the Calendar's About panel
  * @property {() => void} onSignOut     the page's sign-out (`signOutAndLeave`)
  * @property {() => boolean} canReadDocuments  may the drawer's two document links read?
+ * @property {(id: string) => boolean} [onReadNotice]  shows an App Notices record's notice again in full — this page
+ *                                      holds them (calendar-notices.js → `readNoticeAgain`)
  */
 
 /**
@@ -54,6 +56,8 @@ export function calendarDrawerOptions(session, deps) {
         // No session, no Sign out: the drawer then renders no member footer at all.
         onSignOut: name ? () => deps.onSignOut() : null,
         canReadDocuments: deps.canReadDocuments,
+        // The Calendar holds the notices App Notices can show again, so it opens them here (nav-panel.js).
+        onReadNotice: deps.onReadNotice ?? null,
     };
 }
 

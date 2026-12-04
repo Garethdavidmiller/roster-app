@@ -151,9 +151,9 @@ describe('ctSafe', () => {
         assert.equal(ctSafe('index.css', resWithCt('image/png')), false);
     });
     test('a notice photo (.webp) accepts image/webp and rejects a mismatch', () => {
-        assert.equal(ctSafe('./images/notices/balcombe-street.webp', resWithCt('image/webp')), true);
-        assert.equal(ctSafe('./images/notices/balcombe-street.webp', resWithCt('text/plain')), false);
-        assert.equal(ctSafe('./images/notices/balcombe-street.webp', resWithCt('text/html')), false);
+        assert.equal(ctSafe('./images/notices/balcombe-street-full.webp', resWithCt('image/webp')), true);
+        assert.equal(ctSafe('./images/notices/balcombe-street-full.webp', resWithCt('text/plain')), false);
+        assert.equal(ctSafe('./images/notices/balcombe-street-full.webp', resWithCt('text/html')), false);
     });
     test('a PNG accepts image/png and rejects a mismatch', () => {
         assert.equal(ctSafe('icon-192.png', resWithCt('image/png')), true);
