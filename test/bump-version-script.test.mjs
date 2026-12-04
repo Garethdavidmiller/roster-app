@@ -21,6 +21,7 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const SCRIPT = fileURLToPath(new URL('./scripts/bump-version.mjs', REPO_ROOT_URL));
 const CLAIMS = fileURLToPath(new URL('./scripts/version-claims.mjs', REPO_ROOT_URL));
+const CONFLICT = fileURLToPath(new URL('./scripts/version-conflict.mjs', REPO_ROOT_URL));
 
 /**
  * Bump a scratch tree whose two files read `rd` and `sw`; report the exit and what each file says now.
@@ -32,6 +33,7 @@ function bump(t, rd, sw, arg) {
     mkdirSync(join(dir, 'scripts'));
     copyFileSync(SCRIPT, join(dir, 'scripts', 'bump-version.mjs'));
     copyFileSync(CLAIMS, join(dir, 'scripts', 'version-claims.mjs'));
+    copyFileSync(CONFLICT, join(dir, 'scripts', 'version-conflict.mjs'));
     writeFileSync(join(dir, 'roster-data.js'), `// header\nexport const APP_VERSION = '${rd}';\nexport const X = 1;\n`);
     writeFileSync(join(dir, 'service-worker.js'), `// header\nconst APP_VERSION = '${sw}';\nconst CACHE = 'v' + APP_VERSION;\n`);
     const r = spawnSync(process.execPath, [join(dir, 'scripts', 'bump-version.mjs'), ...(arg ? [arg] : [])], { encoding: 'utf8' });
@@ -105,6 +107,7 @@ function scratchRepo(t, { here, main, others }) {
     mkdirSync(join(dir, 'scripts'));
     copyFileSync(SCRIPT, join(dir, 'scripts', 'bump-version.mjs'));
     copyFileSync(CLAIMS, join(dir, 'scripts', 'version-claims.mjs'));
+    copyFileSync(CONFLICT, join(dir, 'scripts', 'version-conflict.mjs'));
     /** @param {string} v */
     const at = (v) => {
         writeFileSync(join(dir, 'roster-data.js'), `export const APP_VERSION = '${v}';\n`);
@@ -236,4 +239,69 @@ test('a branch whose roster-data.js could not be READ is named in a warning, not
     assert.equal(r.status, 0, 'the header promises it says so and goes on — CI is the backstop');
     assert.match(r.out, /1 branch\(es\) could not be read, so this number was NOT checked against them:\n\s+claude\/unreachable\n/, r.out);
     assert.deepEqual([r.rd, r.sw], ['25.61', '25.61']);
+});
+
+// ── A MERGE THAT CONFLICTS ON THE VERSION (4 Dec 2026) ─────────────────────────────────────────────
+// Resolved by taking one side of each whole file, it dropped a notice photo main had merged in cleanly.
+// Only the conflict blocks are resolved, and only where nothing but the version or generated lines differ.
+
+/** Bump a scratch tree whose two files hold exactly the given text. @param {any} t @param {string} rd @param {string} sw @param {string} arg */
+function bumpTexts(t, rd, sw, arg) {
+    const dir = mkdtempSync(join(tmpdir(), 'bump-version-merge-'));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    mkdirSync(join(dir, 'scripts'));
+    for (const [from, name] of [[SCRIPT, 'bump-version.mjs'], [CLAIMS, 'version-claims.mjs'], [CONFLICT, 'version-conflict.mjs']]) copyFileSync(from, join(dir, 'scripts', name));
+    writeFileSync(join(dir, 'roster-data.js'), rd);
+    writeFileSync(join(dir, 'service-worker.js'), sw);
+    const r = spawnSync(process.execPath, [join(dir, 'scripts', 'bump-version.mjs'), arg], { encoding: 'utf8' });
+    return { status: r.status, out: r.stdout + r.stderr, rd: readFileSync(join(dir, 'roster-data.js'), 'utf8'), sw: readFileSync(join(dir, 'service-worker.js'), 'utf8') };
+}
+const conflict = (/** @type {string} */ ours, /** @type {string} */ theirs) => `<<<<<<< HEAD\n${ours}\n=======\n${theirs}\n>>>>>>> origin/main`;
+const RD = (/** @type {string} */ v) => `export const APP_VERSION = '${v}';`;
+const SW = (/** @type {string} */ v) => `const APP_VERSION = '${v}';`;
+
+test('mid-merge, the version blocks are resolved, every cleanly merged line is kept, and the new number written', (t) => {
+    const sw = ['// header', conflict(SW('28.12'), SW('28.11')), 'const IMAGE_ASSETS = [', "    './images/a.webp',", "    './images/from-main.webp',", '];', ''].join('\n');
+    const r = bumpTexts(t, `// header\n${conflict(RD('28.12'), RD('28.11'))}\nexport const X = 1;\n`, sw, '28.12');
+    assert.equal(r.status, 0, r.out);
+    assert.equal(r.rd, "// header\nexport const APP_VERSION = '28.12';\nexport const X = 1;\n");
+    assert.match(r.sw, /const APP_VERSION = '28\.12';/);
+    assert.match(r.sw, /from-main\.webp/, 'the line main added outside the conflict is kept');
+    assert.doesNotMatch(r.sw + r.rd, /<<<<<<<|=======|>>>>>>>/);
+    assert.match(r.out, /git add roster-data\.js service-worker\.js/);
+});
+
+test('mid-merge, the number must be above the version being merged in, not only this branch\'s', (t) => {
+    const r = bumpTexts(t, conflict(RD('28.12'), RD('28.13')) + '\n', conflict(SW('28.12'), SW('28.13')) + '\n', '28.13');
+    assert.equal(r.status, 1, r.out);
+    assert.match(r.out, /not above the current 28\.13/);
+    assert.match(r.rd, /<<<<<<< HEAD/, 'nothing was written');
+});
+
+test('a conflict in anything but the version or generated lines is refused, and nothing is written', (t) => {
+    const rd = `${conflict(`${RD('28.12')}\nexport const X = 1;`, `${RD('28.11')}\nexport const X = 2;`)}\n`;
+    const r = bumpTexts(t, rd, conflict(SW('28.12'), SW('28.11')) + '\n', '28.12');
+    assert.equal(r.status, 1, r.out);
+    assert.match(r.out, /roster-data\.js: the conflict at line 1 differs in more than the version/);
+    assert.equal(r.rd, rd);
+    assert.match(r.sw, /<<<<<<< HEAD/, 'the other file was not written either');
+});
+
+test('a conflict inside the generated module list is resolved and left for generate:copies', (t) => {
+    const sw = ['// header', conflict(SW('28.12'), SW('28.11')), 'const APP_FILES = [', '// GENERATED app files: npm run generate:copies writes these.',
+        conflict("    'a.js',\n    'mine.js',", "    'a.js',\n    'theirs.js',"), '// END GENERATED app files', '];', ''].join('\n');
+    const r = bumpTexts(t, conflict(RD('28.12'), RD('28.11')) + '\n', sw, '28.12');
+    assert.equal(r.status, 0, r.out);
+    assert.doesNotMatch(r.sw, /<<<<<<<|>>>>>>>/);
+    assert.match(r.out, /run npm run generate:copies/);
+    // …but the same difference OUTSIDE the generated region is a real conflict.
+    const outside = sw.replace('// GENERATED app files: npm run generate:copies writes these.\n', '');
+    assert.equal(bumpTexts(t, conflict(RD('28.12'), RD('28.11')) + '\n', outside, '28.12').status, 1);
+});
+
+test('a diff3 conflict (with the base section) is read the same way', (t) => {
+    const d3 = (/** @type {(v: string) => string} */ f) => `<<<<<<< HEAD\n${f('28.12')}\n||||||| base\n${f('28.10')}\n=======\n${f('28.11')}\n>>>>>>> origin/main\n`;
+    const r = bumpTexts(t, d3(RD), d3(SW), '28.12');
+    assert.equal(r.status, 0, r.out);
+    assert.equal(r.rd, `${RD('28.12')}\n`);
 });

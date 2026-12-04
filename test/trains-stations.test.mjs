@@ -16,9 +16,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
     parseStops, stopsKnown, callsOf, lineOf, callingAt, knowableWithoutStops, decemberKnown, summarise,
-    stationView, busiestStations, matchStations, stoppingGrid, orderStations, pairColumns,
+    stationView, stoppingGrid, orderStations, pairColumns,
     boardingTime, stationTrains, stopChanges, stationBands,
 } from '../trains-stations.js';
+import { busiestStations, matchStations } from '../trains-station-search.js';
 import { aRealDay, runsOn, onWeekday, weekdayGroups, weekdayWords, onWeekdayWords, daysCode, WEEKDAYS, REAL_DAY } from '../trains-weekdays.js';
 import { verdictFor, minutesWords, hourWords, hourNote, rateWords, balanceFacts, EDGE_SHIFT_MIN, JOURNEY_SHIFT_MIN } from '../trains-verdict.js';
 import { headlineChanges } from '../trains-headlines.js';

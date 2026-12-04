@@ -50,7 +50,7 @@ import { REPO_ROOT_URL, readRepoFile, servedScripts, countAny, countOptOuts } fr
 const ANY_CEILINGS = {
     'admin-al-projection.js':             5,
     'admin-al.js':                        1,
-    'admin-app.js':                       9,
+    'admin-app.js':                       7,
     'admin-booked-periods.js':            3,
     'admin-confirm-bar.js':               1,
     'admin-day-change.js':                2,
