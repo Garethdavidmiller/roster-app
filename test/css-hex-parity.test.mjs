@@ -61,6 +61,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { sheetFiles } from '../scripts/app-pages.mjs';
 
 /**
  * Every stylesheet the app serves, the GUIDES' INCLUDED, DERIVED rather than listed — a new page's
@@ -146,7 +147,10 @@ const NEUTRAL_RGB = /^(0\s*[, ]\s*0\s*[, ]\s*0|255\s*[, ]\s*255\s*[, ]\s*255)(\s
 /** Coloured rgb() literals each sheet held on 3 Nov 2026 — may only go DOWN (see the rgb() test). The
  *  guides' joined on 17 Nov 2026, when the guide sheets came under this file: every one is the navy
  *  card shadow (`rgba(0, 30, 60, …)`), the same tint the app sheets' baselines hold. */
-const RGB_BASELINE = /** @type {Record<string, number>} */ ({ 'index.css': 8, 'link-designer.css': 6, 'shared.css': 3,
+const RGB_BASELINE = /** @type {Record<string, number>} */ ({ 'index.css': 4, 'link-designer.css': 6,
+    // 3 Dec 2026, MOVED, not added: index.css's 8 and shared.css's 3 went with their rules when each sheet was cut
+    // into files (STYLESHEET_PARTS, scripts/app-pages.mjs), and shared.css itself now holds none.
+    'index-team.css': 3, 'index-viewers.css': 1, 'shared-login.css': 1, 'shared-nav.css': 1, 'shared-overlays.css': 1,
     // Railcard 8 → 0, Rangers 10 → 0 and FIP 5 → 1 (Nov 2026): the card shadow is guide-shell.css's
     // `--shadow-card` token now, a definition (exemption 1).
     'fip-guide.css': 1, 'guide-doc.css': 2, 'guide-shell.css': 2, 'paycalc-guide.css': 1, 'staff-guide.css': 5 });
@@ -397,7 +401,9 @@ describe('colours come from tokens, not from literals typed into a rule', () => 
             'guide-shell.css: its on-screen colours should all be token definitions — the guide sheets are not being read as this file thinks');
         assert.ok(MODULES.length >= 40, `expected the root modules, found ${MODULES.length}`);
 
-        const shared = blankComments(readFileSync('shared.css', 'utf8'));
+        // The whole shared sheet, its parts joined (STYLESHEET_PARTS, scripts/app-pages.mjs): the chevron tokens are
+        // shared.css's, the hex token definition the drawer's (shared-nav.css).
+        const shared = blankComments(sheetFiles('shared.css').map(f => readFileSync(f, 'utf8')).join('\n'));
         assert.match(shared, HEX, 'shared.css has literals (in token definitions) — the regex sees none');
         // The URL-encoded spelling is seen, and it is the chevron tokens' definitions that hold it.
         const urlDefs = [...shared.matchAll(URL_HEX)].filter(m => declarationAt(shared, declAnchor(shared, m.index)).trim().startsWith('--'));

@@ -13,6 +13,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { sheetFiles } from '../scripts/app-pages.mjs';
 import { dragOutcome, wireSheetDrag, isSheet, SHEET_CLOSE_FRACTION } from '../sheet-drag.js';
 
 describe('dragOutcome — a released drag closes the sheet or snaps it back', () => {
@@ -215,14 +216,16 @@ describe('every sheet is shaped, has its handle, and is wired', () => {
     }
     test('one rule in shared.css shapes every `.lb-sheet` panel, and every sheet query is the same width', () => {
         const strip = (/** @type {string} */ s) => s.replace(/\/\*[\s\S]*?\*\//g, '');
-        const shared = strip(read('shared.css'));
+        // Each sheet whole, its files joined (STYLESHEET_PARTS, scripts/app-pages.mjs), and named by its first file.
+        const whole = (/** @type {string} */ sheet) => sheetFiles(sheet).map(read).join('\n');
+        const shared = strip(whole('shared.css'));
         assert.match(shared, /\.lb-sheet > \.lb-content[^{]*\{[^}]*--lb-sheet:\s*1;/, 'shared.css no longer marks every sheet panel `--lb-sheet: 1`');
         // The breakpoint: shared.css's query is the definition; a page that adds sheet rules of its own (index.css,
         // the day and leave panels' differences) must ask the same question, or a sheet half-forms between the two.
         /** Every `@media` block, whole (braces matched), that styles a sheet: its file and its width, or none. */
         const queries = [];
         for (const f of ['shared.css', 'index.css']) {
-            const css = strip(read(f));
+            const css = strip(whole(f));
             for (const m of css.matchAll(/@media([^{]*)\{/g)) {
                 let depth = 1, i = /** @type {number} */ (m.index) + m[0].length;
                 for (; i < css.length && depth; i++) depth += css[i] === '{' ? 1 : css[i] === '}' ? -1 : 0;

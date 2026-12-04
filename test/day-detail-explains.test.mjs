@@ -43,12 +43,14 @@
 import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { sheetFiles } from '../scripts/app-pages.mjs';
 
 import { shiftBadgeParts, getWeekNumberForDate, teamMembers } from '../roster-data.js';
 import { OTHER_FLAVOURS } from '../override-utils.js';
 
 const RENDERER = readFileSync('./calendar-renderer.js', 'utf8');
-const CSS      = readFileSync('./index.css', 'utf8');
+// The Calendar's whole sheet, its files joined (STYLESHEET_PARTS): the cell markers are index.css's, the panel index-panels.css's.
+const CSS      = sheetFiles('index.css').map(f => readFileSync(`./${f}`, 'utf8')).join('\n');
 const HTML     = readFileSync('./index.html', 'utf8');
 const DATA     = readFileSync('./roster-data.js', 'utf8');
 

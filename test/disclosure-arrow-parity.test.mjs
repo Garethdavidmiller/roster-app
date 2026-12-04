@@ -67,8 +67,8 @@ test('2. every .disclosure-arrow is the ▾, hidden from a screen reader', () =>
     assert.deepEqual(wrong, []);
 });
 
-test('3. shared.css turns the arrow over by aria-expanded, and keeps still for reduced motion', () => {
-    const css = read('shared.css').replace(/\s+/g, ' ');
+test('3. shared-cards.css turns the arrow over by aria-expanded, and keeps still for reduced motion', () => {
+    const css = read('shared-cards.css').replace(/\s+/g, ' ');   // shared.css's card components (STYLESHEET_PARTS)
     assert.match(css, /\[aria-expanded="true"\] > \.disclosure-arrow \{ transform: rotate\(180deg\); \}/);
     assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.disclosure-arrow \{ transition: none; \} \}/);
     // …and no script turns it by hand: the glyph is constant, the state is the attribute.

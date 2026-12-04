@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { APP_PAGES as APP_PAGE_ENTRIES, GUIDE_PAGES as GUIDE_PAGE_ENTRIES, REDIRECT_PAGES } from '../scripts/app-pages.mjs';
+import { APP_PAGES as APP_PAGE_ENTRIES, GUIDE_PAGES as GUIDE_PAGE_ENTRIES, REDIRECT_PAGES, sheetFiles } from '../scripts/app-pages.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -588,7 +588,7 @@ test('no unused CSS custom properties defined in :root', () => {
     // (the guides deliberately run their own palettes, so names like --green/--light/--bg
     // repeat across them). Link groups mirror the pages' actual <link> sets:
     const APP_GROUP = ['shared.css', 'index.css', 'admin.css', 'paycalc.css',
-        'operations.css', 'settings.css', 'link-designer.css'];
+        'operations.css', 'settings.css', 'link-designer.css'].flatMap(sheetFiles);   // a split sheet's every file
     const LINK_GROUPS = [
         APP_GROUP,
         ['guide-shell.css', 'guide-doc.css', 'staff-guide.css'],

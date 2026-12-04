@@ -35,7 +35,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cardPageFiles, pageStylesheets } from '../scripts/app-pages.mjs';
+import { cardPageFiles, pageStylesheets, sheetFiles } from '../scripts/app-pages.mjs';
 import { NAV_PAGES } from '../nav-destinations.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -45,6 +45,9 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 const pageFileOf = (/** @type {string} */ url) => url.replace(/^\.\//, '') || 'index.html';
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8');
+/** A stylesheet whole: every file it is served as, joined in cascade order (STYLESHEET_PARTS, scripts/app-pages.mjs) —
+ *  shared.css's badge, picker and drawer-pill rules are in its later files. */
+const readSheet = (/** @type {string} */ sheet) => sheetFiles(sheet).map(read).join('\n');
 const stripComments = (/** @type {string} */ css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
 const TRIO = ['--page-accent', '--page-accent-ink', '--page-accent-text'];
@@ -115,7 +118,7 @@ test('shared.css declares the page-identity defaults, and they are the Calendar\
 test('shared.css\'s badge rules and the picker\'s current row read the page\'s tokens', () => {
     // The other half of the wiring. The page declares; these rules must READ — a badge rule that
     // went back to a literal gold would make every page gold while every declaration stayed right.
-    const shared = read('shared.css');
+    const shared = readSheet('shared.css');
     assert.equal(declared(shared, '.badge-page', 'background'), 'var(--page-accent)');
     assert.equal(declared(shared, '.badge-page', 'color'), 'var(--page-accent-ink)');
     assert.equal(declared(shared, '.lightbox-badge', 'color'), 'var(--page-accent-text)');
@@ -153,7 +156,7 @@ test('no page stylesheet restates a badge colour — the shared rules read the p
     const COLOUR = /(?:^|[;\s])(?:background(?:-color)?|color|border(?:-color)?)\s*:/;
     const offenders = [];
     for (const sheet of new Set(Object.values(SHEETS))) {
-        for (const r of rules(read(sheet))) {
+        for (const r of rules(readSheet(sheet))) {
             if (r.selector.startsWith('@') || !BADGE.test(r.selector) || !COLOUR.test(r.body)) continue;
             if (sheet === SHEETS[WORN_DIFFERENTLY] && r.selector === '#adminBadge') continue;
             offenders.push(`${sheet}: ${r.selector}`);
@@ -168,7 +171,7 @@ test('the colour a page declares is the colour of the drawer pill that takes you
     // The drawer's page list, imported (nav-destinations.js): a page file → its pill's colour class.
     /** @type {Record<string, string>} */
     const pillFor = Object.fromEntries(NAV_PAGES.map(p => [pageFileOf(p.url), p.colorClass]));
-    const shared = read('shared.css');
+    const shared = readSheet('shared.css');
     const base = declaredTrio(shared);
     const pages = ['index.html', ...CARD_PAGES.filter(p => p !== WORN_DIFFERENTLY)];
     for (const page of pages) {
@@ -287,7 +290,7 @@ test('a chosen control fills with its page\'s colour — or is a choice with a m
     const offenders = [], seen = new Set();
     let accented = 0;
     for (const sheet of sheets) {
-        for (const r of rules(read(sheet))) {
+        for (const r of rules(readSheet(sheet))) {
             if (r.selector.startsWith('@')) continue;
             const fill = FILL.exec(r.body);
             if (!fill) continue;

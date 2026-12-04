@@ -1,0 +1,382 @@
+/* Marylebone Roster — index-viewers.css, part 6 of the 7 files index.css is served as:
+   the Huddle viewer, the Circular/Newsletter viewer and the month jump.
+   index.css's header names all seven and says why their order is the cascade. */
+
+        /* ---- Huddle DOCX viewer — full-screen in-app panel ---- */
+        #huddleViewer {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: white;
+            /* The token, not a literal: above the lightbox base and below login, exactly that band. */
+            z-index: var(--z-notice);
+            flex-direction: column;
+            opacity: 0;
+            transform: translateY(100%);
+            transition: opacity var(--dur-base) var(--ease-standard), transform var(--dur-slow) var(--ease-emphasized);
+        }
+        #huddleViewer.visible { display: flex; }
+        #huddleViewer.open    { opacity: 1; transform: translateY(0); }
+        /* Less motion asked for: the panel appears, as every lightbox here does, rather than sliding the
+           screen's height. Closing needs no transitionend in this setting (overlay.js dismissOverlay). */
+        @media (prefers-reduced-motion: reduce) { #huddleViewer { transform: none; transition: none; } }
+        #huddleViewerHeader {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--primary-blue);
+            color: white;
+            padding: 12px 16px;
+            padding-top: max(20px, calc(env(safe-area-inset-top) + 12px));
+            padding-left: max(16px, env(safe-area-inset-left));
+            padding-right: max(16px, env(safe-area-inset-right));
+            flex-shrink: 0;
+            gap: 12px;
+        }
+        #huddleViewerTitle { font-weight: 600; font-size: var(--type-medium); flex: 1; }
+        #huddleViewerClose {
+            /* THE NOTCH FIX — do not remove. On this FULL-BLEED panel the shared .lb-close's
+               `position: absolute; top: 14px` is the top of the SCREEN, under the iOS notch. Static
+               returns the ✕ to the header's flex row, so its safe-area padding governs it. The rest of
+               its shape — the 44px target, the reset, the transition — is `.lb-close`'s. */
+            position: static;
+            color: var(--on-navy-muted);
+            font-size: var(--type-xl);
+            padding: 8px;
+        }
+        @media (hover: hover) and (pointer: fine) {
+            #huddleViewerClose:hover { color: white; }
+        }
+        #huddleViewerBody {
+            flex: 1;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+            padding: 16px;
+            padding-bottom: max(16px, env(safe-area-inset-bottom));
+            padding-left: max(16px, env(safe-area-inset-left));
+            padding-right: max(16px, env(safe-area-inset-right));
+            /* The viewer reads on the app's type scale, as #docViewer beside it does (whole-app review,
+               24 Nov 2026): each size is the token nearest the rem it replaced. */
+            font-size: var(--type-button);
+            line-height: 1.55;
+            color: var(--text-dark);
+            /* A long unbroken string in a Word Huddle (a link, a row of dashes) breaks inside the line rather
+               than dragging the plan sideways. The table cells below keep `break-word` (their comment says why). */
+            overflow-wrap: anywhere;
+        }
+        /* On a laptop the Huddle sits in every page's band, not 1504px across;
+           the padded box still scrolls, so the scrollbar keeps the edge. The centred loading line is left out. */
+        @media screen and (min-width: 1024px) {
+            #huddleViewerBody { padding-inline: max(24px, calc((100% - var(--content-max-width)) / 2)); }
+            #huddleViewerHeader { padding-inline: max(24px, calc((100% - var(--content-max-width)) / 2)); }   /* its title on the text's edge */
+            #huddleViewerBody > :is(p, ul, ol, h1, h2, h3):not(#huddleViewerLoading) { max-width: 68ch; }
+        }
+        /* A Tab stop, so a keyboard can scroll the day plan (cal-docs-7). It is the box that clips,
+           so its ring is drawn inside it, as Team View's scroller's is. */
+        #huddleViewerBody:focus-visible { outline-offset: -2px; }
+        /* Style the HTML that mammoth.js generates from the DOCX */
+        #huddleViewerBody h1, #huddleViewerBody h2, #huddleViewerBody h3 {
+            color: var(--primary-blue);
+            margin: 1em 0 0.4em;
+            line-height: 1.2;
+        }
+        #huddleViewerBody h1 { font-size: var(--type-large); }
+        #huddleViewerBody h2 { font-size: var(--type-medium); }
+        #huddleViewerBody h3 { font-size: var(--type-button); }
+        #huddleViewerBody p  { margin: 0.4em 0; }
+        /* ── THE HUDDLE TABLE SCROLLS INSIDE ITSELF, NOT BY DRAGGING THE PAGE ──────────────────────
+           Otherwise a wide table drags the WHOLE document sideways, the row's own columns with it.
+           Every table is wrapped in `.huddle-table-wrap` by calendar-huddle-viewer.js. */
+        #huddleViewerBody .huddle-table-wrap {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            /* A right-edge shadow that appears only while there is more to see — pure CSS, no
+               scroll listener. Same device as the Link Designer target table, and for the same reason:
+               a table that silently continues past the edge reads as a table that ends there. */
+            background:
+                linear-gradient(to right, white 30%, rgba(255,255,255,0)) left / 24px 100% no-repeat local,
+                linear-gradient(to left,  white 30%, rgba(255,255,255,0)) right / 24px 100% no-repeat local,
+                radial-gradient(farthest-side at 0%   50%, rgba(0,0,0,.16), rgba(0,0,0,0)) left / 8px 100% no-repeat scroll,
+                radial-gradient(farthest-side at 100% 50%, rgba(0,0,0,.16), rgba(0,0,0,0)) right / 8px 100% no-repeat scroll;
+            /* THE COVERS ARE THE VIEWER'S OWN GROUND, WHITE: in the card's off-white, a table that
+               fits showed two pale bands down its edges. The margin lives on the wrapper for the same
+               reason — inside it, the strip was wrapper with no table over it. */
+            margin: 0.75em 0;
+        }
+        #huddleViewerBody .huddle-table-wrap > table { margin: 0; }
+        #huddleViewerBody table {
+            /* NOT `width: 100%`, which pins the table to the container so it can only SQUEEZE:
+               `min-width` keeps a narrow table filling the panel, `width: auto` lets a wide one
+               scroll. DEFENSIVE, not the fix (measured — reverting it alone does not bring the defect
+               back while `break-word` holds), so the layout works by intent, not by coincidence. */
+            width: auto;
+            min-width: 100%;
+            border-collapse: collapse;
+            font-size: var(--type-body);
+            margin: 0.75em 0;
+        }
+        #huddleViewerBody td, #huddleViewerBody th {
+            border: 1px solid var(--border-mid);
+            padding: 5px 7px;
+            vertical-align: top;
+            /* `break-word`, NOT `anywhere`: `anywhere` counts in a column's MIN-CONTENT width, and "Call Sign"
+               rendered as `Cal / l / Sig / n`. Overflow is the scroller's job; `break-word` keeps each column its
+               longest word wide and still breaks a genuinely unbreakable token. */
+            overflow-wrap: break-word;
+        }
+        /* The row's identity stays put while the times scroll: the first cell is the job. SELECTED BY CLASS,
+           never `:first-child`, which stops being column 1 once a cell above spans down (the Huddle's Gate line
+           spans three rows). `wrapTables` marks only true column-1 cells — huddle-table-grid.js. */
+        #huddleViewerBody .huddle-shift-col {
+            position: sticky;
+            left: 0;
+            z-index: 1;
+            /* MUST be opaque: the scrolled column passes underneath, and a transparent sticky cell
+               shows it through — which reads as a rendering fault, not a feature. White, the viewer's
+               own ground: the card's off-white here is the pale band the covers above were cured of. */
+            background: white;
+        }
+        #huddleViewerBody th.huddle-shift-col { background: var(--primary-blue); }
+        #huddleViewerBody th { background: var(--primary-blue); color: white; }
+        #huddleViewerBody ul, #huddleViewerBody ol {
+            padding-left: 1.5em;
+            margin: 0.4em 0;
+        }
+        #huddleViewerBody strong { font-weight: 600; }
+        #huddleViewerLoading {
+            text-align: center;
+            padding: 32px 16px;   /* the states it gives way to: the line no longer jumps as it resolves */
+            font-size: var(--type-medium);
+            color: var(--text-light);
+        }
+        .huddle-error {
+            color: var(--error-text);
+            font-weight: 600;
+        }
+        /* Notification auto-open of a PDF/DOCX Huddle: an explicit tap is required
+           so window.open() runs from a real gesture (avoids the pop-up block) and
+           opens a Custom Tab over the intact standalone PWA. */
+        #huddleViewerBody .huddle-open-prompt {
+            text-align: center;
+            padding: 32px 16px;
+        }
+        #huddleViewerBody .huddle-open-prompt p {
+            font-size: var(--type-medium);
+            color: var(--text-dark);
+            margin: 0 0 22px;
+        }
+        .huddle-open-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--primary-blue);
+            color: white;
+            border: none;
+            border-radius: var(--radius-button);   /* an action button, not a chip (css-tokens.md → Corners) */
+            font-family: inherit;   /* a <button> does not inherit the page font — it rendered in Arial */
+            font-size: var(--type-medium);
+            font-weight: 700;
+            padding: 14px 28px;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: background var(--dur-med) var(--ease-standard), opacity var(--dur-med) var(--ease-standard);
+        }
+        .huddle-open-btn:active { opacity: 0.8; }
+        @media (hover: hover) and (pointer: fine) {
+            .huddle-open-btn:hover { background: var(--primary-blue-dark); }
+        }
+
+        /* ---- Circular / Newsletter viewer (#docViewer) ---- */
+        /* .lb-content is structural only — the card theme lives here in the ID, per the lightbox convention.
+           Reached from a #circular/#newsletter tap, the drawer's hand-over, or a tap carried across a sign-in. */
+        #docViewerContent {
+            background: white;
+            width: min(420px, 88vw);
+            margin: auto;
+            /* 24px all round the foot (lightbox review R1-12): the home-bar inset was for a sheet that meets
+               the screen's bottom edge, and on this centred card it only made the foot uneven on an iPhone. */
+            padding: 26px 24px 24px;
+            border-radius: var(--radius-xl);   /* a white dialog's corner; --radius-lg is the card's, which no overlay wears */
+            box-shadow: var(--shadow-3);
+            text-align: center;
+            /* CAPPED (lightbox review R1-5): it had no cap, so large text on a phone on its side could put
+               its ✕ off the screen with no way to scroll to it. Its ✕ is the light one, `.lb-close`'s own. */
+            max-height: var(--modal-max-h);
+        }
+        .doc-viewer-title {
+            font-size: var(--type-large);
+            font-weight: 700;
+            color: var(--primary-blue);
+            text-align: center;
+            /* ON THE ✕ LINE, NOT UNDER IT (owner-approved) — the day panel's shape. The side padding
+               keeps the title off the ✕'s 34px reach: 40px leaves a 6px floor, on BOTH sides because the
+               text is centred. A long name wraps (`balance`): a wrap is legible, an overlap a fault. */
+            margin: 0 0 16px;
+            padding: 0 40px;
+            line-height: 1.3;
+            letter-spacing: -0.3px;
+            text-wrap: balance;
+        }
+        .doc-viewer-body { text-align: center; padding-bottom: 4px; }
+        .doc-viewer-loading,
+        .doc-viewer-empty {
+            font-size: var(--type-body);
+            color: var(--text-mid);
+            margin: 8px 0;
+        }
+        .doc-open-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--primary-blue);
+            color: white;
+            border: none;
+            border-radius: var(--radius-button);   /* an action button, not a chip (css-tokens.md → Corners) */
+            font-family: inherit;   /* a <button> does not inherit the page font — it rendered in Arial */
+            font-size: var(--type-button);
+            font-weight: 700;
+            padding: 14px 28px;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
+        }
+        .doc-open-btn:active { transform: scale(var(--press-scale)); }
+        /* On a phone the longest ("Open Weekly Retail Circular") wrapped, its 📄 left behind on the line above. */
+        @media (max-width: 400px) {
+            .doc-open-btn { padding-inline: 16px; font-size: var(--type-body); }
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .doc-open-btn:hover { background: var(--primary-blue-dark); }
+        }
+
+        /* ---- Month/year jump picker overlay ---- */
+        /* #monthJumpOverlay uses .lb-overlay, in the lightbox band like every dialog (a literal 7000 put it
+           under the drawer, whose band is below every dialog); unique only in its slightly faster fade. */
+        #monthJumpOverlay { transition: opacity var(--dur-med) var(--ease-standard); }
+        /* An id outranks shared.css's `.lb-overlay { transition: none }` under reduced motion, so the fade
+           above came back for exactly the readers who asked for none (lightbox review R1-9). */
+        @media (prefers-reduced-motion: reduce) {
+            #monthJumpOverlay { transition: none; }
+        }
+        #monthJumpCard {
+            background: white;
+            border-radius: var(--radius-xl);
+            --sheet-pad-x: 28px;   /* its side padding, which the phone sheet's handle spans (shared.css, `.lb-sheet`) */
+            padding: 24px var(--sheet-pad-x) 20px;
+            min-width: 260px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+            text-align: center;
+            max-height: var(--modal-max-h);   /* capped, as every panel is (lightbox review R1-5) */
+        }
+
+        #monthJumpCard h2 {
+            text-align: left;   /* as every picker's title (owner, 29 Nov 2026) */
+            font-size: var(--type-large); font-weight: 700; color: var(--primary-blue);   /* every panel title's (R1-12) */
+            margin-bottom: 16px;
+        }
+
+        .month-jump-selects {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 18px;
+        }
+
+        .month-jump-selects select {
+            padding: 8px 10px;
+            border: var(--field-border);
+            border-radius: var(--radius-field);
+            font-size: var(--type-medium);
+            font-weight: 600;
+            font-family: inherit;
+            color: var(--primary-blue);
+            background-color: var(--field-bg);
+            cursor: pointer;
+            -webkit-appearance: none;
+            appearance: none;
+            /* THE PICKER CHEVRON (polish pass). `appearance: none` removed the platform's arrow and
+               nothing replaced it, so the pair read as two static labels rather than as the two
+               pickers they are — `--caret-chevron` is the mark every other picker in the app wears. */
+            background-image: var(--caret-chevron);
+            background-repeat: no-repeat;
+            background-position: right 8px center;
+            background-size: 1em;
+            padding-right: 30px;
+        }
+        /* AN APP FOCUS INDICATOR (polish pass): the month select takes focus as the dialog opens, and on
+           Android it wore Chrome's orange ring on white, the ~1.5:1 case the focus tokens forbid. The
+           recipe of the Calendar's own selects (`.controls select:focus-visible`), white included. */
+        .month-jump-selects select:focus-visible {
+            outline: var(--focus-outline);
+            outline-offset: 2px;
+            box-shadow: var(--focus-ring);
+            background-color: white;
+        }
+
+        #monthJumpMonth { min-width: 110px; }
+        #monthJumpYear  { min-width: 72px; }
+
+        .month-jump-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .month-jump-actions button {
+            padding: 9px 20px;
+            border-radius: var(--radius-button);
+            font-size: var(--type-label);
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            border: none;
+            transition: background var(--dur-med) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
+        }
+        .month-jump-actions button:active { transform: scale(var(--press-scale)); }
+        .month-jump-actions button:focus-visible {
+            outline: var(--focus-outline);
+            outline-offset: 2px;
+        }
+
+        #monthJumpConfirm {
+            background: var(--primary-blue);
+            color: white;
+        }
+        #monthJumpCancel {
+            background: var(--bg-faint);
+            color: var(--text-mid);
+            border: 1.5px solid var(--border-light);   /* the id outranks `.month-jump-actions button`'s `border: none` */
+        }
+        @media (hover: hover) and (pointer: fine) {
+            #monthJumpConfirm:hover { background: var(--primary-blue-dark); }
+            #monthJumpCancel:hover  { background: var(--border-light); }
+        }
+        /* ON A PHONE A SHEET (owner, 29 Nov 2026), the shared `.lb-sheet`, here and in the Links Selector's copy:
+           20px sides, the title level with the other sheets' first line, and the two selects and two buttons each a
+           row of equal 44px halves — a pair, not stacked, with Cancel first, where the keyboard meets it. */
+        @media screen and (max-width: 600px) {
+            #monthJumpOverlay.lb-sheet #monthJumpCard { --sheet-pad-x: 20px; }
+            #monthJumpOverlay.lb-sheet #monthJumpCard h2 { margin-top: 6px; }
+            #monthJumpOverlay.lb-sheet :is(.month-jump-selects select, .month-jump-actions button) { flex: 1 1 50%; min-width: 0; min-height: 44px; }
+        }
+
+        /* Make month-year text look tappable */
+        .month-year {
+            cursor: pointer;
+            border-radius: var(--radius-xs);
+            padding: 2px 6px;
+            transition: background var(--dur-med);
+        }
+        /* The mark is every picker's chevron: "▾" is not in Inter, so each device drew its own. U+2060 has no
+           width and allows no break before it, so the mark never drops alone onto the next line; the padding
+           is its footprint (0.54em, the glyph's was 0.40em), the image hanging 0.12em past it where the SVG is empty. */
+        .month-year::after {
+            content: '\2060';
+            padding-left: 0.54em;
+            background: var(--caret-chevron) right -0.12em center / 0.62em no-repeat;
+            opacity: 0.6;
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .month-year:hover { background: rgba(0,30,60,0.07); }
+        }

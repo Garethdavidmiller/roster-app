@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '../../../node_modules/playwright/index.mjs';
 import { GROUPS, TC, C, RATE, sundayLoss, noOt, lo, hi, isBest, tidyText } from './what-it-means-data.mjs';
 import { longDates } from './link.mjs';
+import { sheetFiles } from '../../../scripts/app-pages.mjs';   // shared.css is seven files (STYLESHEET_PARTS)
 
 const ROOT = new URL('../../../', import.meta.url).href.replace(/\/$/, '');
 const OUT = fileURLToPath(new URL('../links-26-what-it-means.pdf', import.meta.url));
@@ -24,7 +25,7 @@ const body = GROUPS.map(g => `<tbody><tr class="band"><td colspan="5"><span clas
 ${g.rows.map(r => `<tr class="r"><td>${esc(r.label)}${r.note ? `<span class="nt">${esc(r.note)}</span>` : ''}</td>${r.cells.map((_, i) => `<td class="num${i === 0 ? ' today' : ''}">${cell(r, i)}</td>`).join('')}</tr>`).join('\n')}</tbody>`).join('\n');
 
 const html = `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><title>What it means if you… — the new CEA link shortlist</title>
-<link rel="stylesheet" href="${ROOT}/shared.css">
+${sheetFiles('shared.css').map(f => `<link rel="stylesheet" href="${ROOT}/${f}">`).join('')}
 <style>
 @page { size: A4; margin: 11mm 11mm 13mm; }
 html, body { background: white !important; color: var(--text-dark); padding: 0 !important; margin: 0; font-family: var(--font-sans); font-size: 11.1px; line-height: 1.38; }

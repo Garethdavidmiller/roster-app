@@ -8,6 +8,7 @@ import { APP_VERSION } from '../../../roster-data.js';
 import { freshMeta, freshWords } from './fresh.mjs';
 import { soloEdition } from './solo.mjs';
 import { plainEdition } from './plain.mjs';
+import { sheetFiles } from '../../../scripts/app-pages.mjs';   // shared.css is seven files (STYLESHEET_PARTS)
 
 const ROOT = new URL('../../../', import.meta.url).href.replace(/\/$/, '');
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -422,7 +423,7 @@ export async function renderPdf(D, out) {
 </section>
 `;
   let html = `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><title>${esc(meta.identity.name)} (${esc(meta.identity.code)}) — proposed new CEA link, from ${esc(LINK_STARTS)}</title>
-<link rel="stylesheet" href="${ROOT}/shared.css"><link rel="stylesheet" href="${ROOT}/link-designer.css">
+${sheetFiles('shared.css').map(f => `<link rel="stylesheet" href="${ROOT}/${f}">`).join('')}<link rel="stylesheet" href="${ROOT}/link-designer.css">
 <style>
 @page { size: A4; margin: 11mm; }   /* even all round: the bottom was 13mm and the footer rule sat 26mm up on a page whose content starts 11mm down */
 html, body { background: white !important; color: var(--text-dark); padding: 0 !important; margin: 0; font-family: var(--font-sans); font-size: 10.5px; line-height: 1.4; }

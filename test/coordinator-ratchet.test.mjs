@@ -652,7 +652,9 @@ const CAPS = {
     // 1083 → 1084 (29 Nov 2026), one generated precache line: `sheet-drag.js`, the phone sheets' one drag, which left
     // calendar-day-sheet.js when the pickers became sheets too. Nothing else in the worker grew.
     // 1084 → 1050 (29 Nov 2026): reset after a comment trim (994 measured), measured + 50, rounded up.
-    'service-worker.js':       1050,
+    // 1050 → 1062 (3 Dec 2026, at 1,051), twelve generated precache lines: shared.css and index.css became seven files
+    // each (STYLESHEET_PARTS, scripts/app-pages.mjs), and every file is precached. Nothing else in the worker grew.
+    'service-worker.js':       1062,
     // Crossed 900 at v21.62 (measured 910), when the silent re-establishment moved from behind the
     // member card to behind the boot skeleton — the growth is the boot ORDERING and the argument
     // for it, which is this module's one subject: what to show while access is being decided. The

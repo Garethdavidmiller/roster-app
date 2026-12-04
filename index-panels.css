@@ -1,0 +1,628 @@
+/* Marylebone Roster — index-panels.css, part 5 of the 7 files index.css is served as:
+   the launch splash, the About panel's Tips, the day panel and the leave panel.
+   index.css's header names all seven and says why their order is the cascade. */
+
+        /* ============================================
+           iOS SPLASH SCREEN — no white flash at launch; removed at once, no fade (owner, 8 Nov 2026), a frame
+           after the calendar or the lock card has rendered (calendar-app.js).
+           ============================================ */
+        #splash {
+            position: fixed;
+            inset: 0;
+            background: var(--primary-blue);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            z-index: var(--z-splash);
+        }
+
+        #splash-icon {
+            width: 100px;
+            height: 100px;
+            border-radius: 22px;
+            /* Gentle entrance so the launch reads as alive, not a static frozen frame. */
+            animation: splashIconIn 0.5s var(--ease-emphasized) both;
+        }
+
+        #splash-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: white;
+            letter-spacing: -0.5px;
+            animation: splashTitleIn 0.5s var(--ease-emphasized) 0.08s both;
+        }
+
+        /* Indeterminate progress bar — a gold segment slides across a faint track for as long as
+           the splash is up, so a slow module-graph load looks like progress rather than a hang. */
+        #splash-bar {
+            width: 128px;
+            height: 3px;
+            border-radius: 3px;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.14);
+            animation: splashTitleIn 0.5s var(--ease-emphasized) 0.16s both;
+        }
+        #splash-bar > span {
+            display: block;
+            width: 40%;
+            height: 100%;
+            border-radius: 3px;
+            background: var(--accent-gold);
+            animation: splashBar 1.15s var(--ease-standard) infinite;
+        }
+
+        @keyframes splashIconIn {
+            from { opacity: 0; transform: scale(0.86); }
+            to   { opacity: 1; transform: scale(1); }
+        }
+        @keyframes splashTitleIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes splashBar {
+            0%   { transform: translateX(-100%); }
+            100% { transform: translateX(320%); }
+        }
+
+        /* Reduced motion: no entrance, no sliding bar — show a static, half-lit track instead so
+           the splash is still complete and calm without movement. */
+        @media (prefers-reduced-motion: reduce) {
+            #splash-icon, #splash-title, #splash-bar {
+                animation: none; opacity: 1; transform: none;
+            }
+            #splash-bar > span { animation: none; width: 100%; opacity: 0.45; }
+        }
+
+        /* ---- About panel: Tips / keyboard shortcuts section (index.html's #calendarTips / #teamViewTips) ----
+           Only the Calendar's About has one, so these live here; shared.css owns `.touch-only` and its `[hidden]`. */
+        .lightbox-tips {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(255,255,255,0.12);
+            width: 100%;
+        }
+        .lightbox-tips-title {
+            font-size: var(--type-small);
+            font-weight: 600;
+            color: var(--on-glass-muted); /* raised from 0.35 (3.2:1) to clear WCAG AA */
+            margin-bottom: 8px;
+            text-align: center;
+        }
+        .lightbox-tip {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 4px 0;
+            font-size: var(--type-small);
+            color: var(--on-glass-muted); /* raised from 0.55 to match .lightbox-tips-title and clear WCAG AA */
+        }
+
+        /* Keyboard-only tips: visible on pointer devices only */
+        .lightbox-tip.keyboard-only { display: none; }
+        @media (hover: hover) and (pointer: fine) {
+            /* Where the keyboard rows show, the other tips and the heading align with their labels rather than
+               centring over them — the same query as the rows, on purpose. */
+            .lightbox-tips-title { text-align: left; }
+            .lightbox-tip { justify-content: flex-start; text-align: left; }
+            .lightbox-tip.keyboard-only { display: flex; justify-content: space-between; }
+        }
+        /* A touch-only tip row: hidden by default, a centred flex row on a coarse pointer (shared.css's
+           `.touch-only` says why pointer:coarse). `[hidden]` is restated: these rules sat BEFORE shared.css's
+           `.touch-only[hidden]` until 25 Nov 2026, and in this later sheet they would otherwise win over it. */
+        .lightbox-tip.touch-only { display: none; }
+        @media (pointer: coarse) {
+            .lightbox-tip.touch-only { display: flex; justify-content: center; }
+        }
+        .lightbox-tip.touch-only[hidden] { display: none; }
+
+        .lightbox-tip-key {
+            font-size: var(--type-badge);
+            font-weight: 700;
+            color: rgba(255,255,255,0.8);
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 5px;
+            padding: 2px 7px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        /* ---- Day detail lightbox (a click or tap on a calendar cell, on every pointer type) ---- */
+        /* NO `transform` in this block: an ID selector out-specifies `.lb-overlay.open .lb-content`, and a
+           `scale(0.85)` here froze the panel at 85% for good (lightbox-transform-parity.test.mjs). */
+        #dayDetailContent {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: var(--radius-panel);
+            --sheet-pad-x: 24px;   /* the side padding below, named for the sheet's handle (shared.css) */
+            padding: 30px var(--sheet-pad-x) 26px;
+            width: min(360px, 90vw);   /* 320 wrapped "Wednesday 9 / December 2026" and a shift's times as a dialog */
+            /* CAPPED, SO A TALL PANEL SCROLLS INSIDE ITSELF: centred and uncapped, a busy day on a phone on its
+               side ran off both ends, its ✕ out of reach. SIZE only (the note above). */
+            max-height: 86vh;
+            max-height: 86dvh;
+            text-align: center;
+        }
+        /* THE DATE CLEARS THE CLOSE BUTTON, SYMMETRICALLY: at 18px of side padding the longest date touched the
+           44px ✕ (MEASURED), and the line is centred, so 40px on BOTH sides; a long date wraps to two balanced lines. */
+        .day-detail-date  {
+            /* `width: 100%` + an explicit `text-align` on all four blocks: a shrink-wrapped box centres its BOX
+               and leaves a wrapped second line ragged inside it. */
+            width: 100%;
+            text-align: center;
+            color: var(--on-glass-muted);
+            font-size: var(--type-label);
+            font-weight: 600;
+            padding-inline: 40px;
+            text-wrap: balance;
+            line-height: 1.35;
+        }
+        /* THE ROSTER WEEK, under its date, quieter than both (`weekContext` decides, never this sheet). The date
+           and its week are ONE zone: 3px inside the pair against the panel's 8px between zones. */
+        .day-detail-head {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+        }
+        /* A CAPTION, not a second heading line: `--type-badge` puts a real step under the date, and the tracking
+           and opacity keep 11px legible on the glass. */
+        .day-detail-week {
+            width: 100%;
+            text-align: center;
+            color: var(--on-glass-muted);   /* 4.5:1 over a light page under the glass; 0.5 was ~3.8:1 */
+            font-size: var(--type-badge);
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+        .day-detail-week[hidden] { display: none !important; }
+        /* WHOSE DAY — the leave panel's name pill on this panel: a colleague's days show as readily
+           as the reader's own. A label, not a control; narrower than the panel by the ✕'s reach on both sides. */
+        .day-detail-who {
+            max-width: calc(100% - 80px);
+            padding: 2px 10px;
+            border-radius: var(--radius-pill);
+            background: var(--on-navy-raised);
+            color: white;
+            font-size: var(--type-small);
+            font-weight: 700;
+            line-height: 1.4;
+            overflow-wrap: anywhere;
+        }
+        /* THE SHIFT, LED BY ITS OWN KIND GLYPH (the cell's, from `shiftBadgeParts`). NORMAL TEXT FLOW, NOT A
+           FLEX ROW: as a flex column the glyph stayed centred against a wrapped line, away from its words. */
+        .day-detail-shift {
+            width: 100%;
+            text-align: center;
+            color: white;
+            font-size: 21px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            line-height: 1.3;
+            /* NO `text-wrap: balance` here: at 320px it broke "☀️ Early" over "shift 07:00-16:00"; greedy
+               wrapping breaks at the space before the time, the one break this line should take. */
+        }
+        .dds-glyph {
+            font-size: 23px;
+            line-height: 1;
+            margin-right: 7px;
+            vertical-align: -2px;
+        }
+        .dds-glyph[hidden] { display: none !important; }
+        /* Atomic — see the note in index.html. `inline-block` as well as `nowrap` because a bare
+           inline span's contents can still be broken at the hyphen. */
+        .dds-time { display: inline-block; white-space: nowrap; }
+        .dds-time[hidden] { display: none !important; }
+        /* "From the 2026 allowance" — a qualifier of the shift line above, so it sits in
+           the shift's group, above the hairline, at the week caption's quiet weight and contrast. */
+        .day-detail-leaveyear {
+            width: 100%;
+            text-align: center;
+            color: var(--on-glass-muted);   /* 4.5:1 over a light page under the glass, as .day-detail-week */
+            font-size: var(--type-small);
+            font-weight: 600;
+            text-wrap: balance;   /* the Spare note's last line was "the day." alone */
+        }
+        .day-detail-leaveyear[hidden] { display: none !important; }
+        #dayDetailChristmas, #selectorCoverLine { text-align: left; text-wrap: var(--wrap-prose); padding-left: 10px; border-left: 2px solid var(--on-navy-hairline); }   /* sentences read left (owner, 29 Nov 2026) */
+        /* At 320px "☀️ Early shift 07:00-16:00" measured 4px over the content; one step down the scale
+           keeps the commonest line on one line, and it is still the largest type on the panel. */
+        @media (max-width: 359px) {
+            .day-detail-shift { font-size: 17.5px; }
+            .dds-glyph { font-size: 19px; }
+        }
+        /* THE CHANGE, AS TWO BADGES in the grid's own colours: a different KIND of week, not a different time
+           (every badge keeps its emoji and word, WCAG 1.4.1). ONE HAIRLINE, ABOVE THE CONTEXT GROUP — what this
+           TURN is above it, what is true AROUND it below; a rule per sub-block read as four fragments, so the
+           markers give theirs up whenever a block above has one. */
+        .day-detail-change,
+        .day-detail-asrostered,
+        .day-detail-markers {
+            width: 100%;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        /* `~`, NOT `+`: "anything above" is what is meant — a block inserted between ("As rostered")
+           breaks an adjacent-sibling selector. The two are never both live: a day was changed or not. */
+        .day-detail-change:not([hidden]) ~ .day-detail-markers,
+        .day-detail-asrostered:not([hidden]) ~ .day-detail-markers {
+            border-top: none;
+            padding-top: 6px;
+        }
+        .day-detail-change {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+        .day-detail-change[hidden] { display: none !important; }
+        /* "AS ROSTERED" — the change block's other state, the quietest line: it CONFIRMS. The tick is the app's
+           affirmative gold, `aria-hidden`; `display: flex` out-specifies `hidden`, so the reset below is load-bearing. */
+        .day-detail-asrostered {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            color: var(--on-glass-muted);   /* 4.5:1 over a light page under the glass; 0.5 was ~3.8:1 */
+            font-size: var(--type-small);
+            font-weight: 600;
+        }
+        .day-detail-asrostered[hidden] { display: none !important; }
+        .ddr-tick { color: var(--accent-gold); font-size: var(--type-label); line-height: 1; }
+        .ddc-eyebrow {
+            font-size: var(--type-small);
+            font-weight: 600;
+            color: var(--on-glass-muted);   /* as .day-detail-week: 0.55 measured 4.3–4.4:1 over a light page */
+        }
+        .ddc-pair {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        /* The arrow and the badge it points at are ONE wrapping unit — see the note in
+           calendar-al-lightbox.js. Same rendering when the pair fits on one line. */
+        .ddc-to {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        /* The panel's own pill: the shared COLOUR class and nothing else from the cell (`.shift-badge` is
+           retuned for cells and drew a full-width block). The hairline keeps pale fills off the navy. */
+        .ddc-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 12px;
+            border-radius: var(--radius-pill);
+            font-size: var(--type-badge);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            white-space: nowrap;
+            /* A hairline, not depth, so no `--shadow-*`; an `outline`, because `badge-night`/`badge-unknown` are
+               defined by their own border, which a border here would replace. It costs no layout. */
+            outline: 1px solid rgba(255, 255, 255, 0.16);
+        }
+        /* The arrow reads as the RELATIONSHIP between two bold pills, not punctuation (at 0.75 white it receded). */
+        .ddc-arrow {
+            color: rgba(255, 255, 255, 0.92);
+            font-size: var(--type-large);
+            font-weight: 700;
+            line-height: 1;
+            flex: none;
+        }
+        /* Who changed it: quieter than the pair, in sentence case — a fact about the change, not a heading. */
+        .ddc-by {
+            font-size: var(--type-small);
+            color: var(--on-glass-muted);
+            line-height: 1.35;
+        }
+        .ddc-by[hidden] { display: none !important; }
+        /* THE DAY MARKERS, AS THE CALENDAR'S OWN ICONS (⭐ 💷 ✂️ 🐣 🎄): this panel is where a member asks what the
+           star on a cell means, so it answers with the star. Gold tinted chips; the hairline an `outline`, as on
+           `.ddc-badge`. */
+        .day-detail-markers {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .day-detail-markers[hidden] { display: none !important; }
+        .ddm-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: var(--radius-pill);
+            background: color-mix(in srgb, var(--accent-gold) 14%, transparent);
+            /* A whisper, not a ring. At 30% these read as tappable pills on a panel whose only
+               control is the green button below them — and `.ddc-badge`'s own hairline is 0.16
+               white, so a heavier one here would also have made the LABELS louder than the shift
+               badges they sit under. */
+            outline: 1px solid color-mix(in srgb, var(--accent-gold) 18%, transparent);
+            color: var(--accent-gold);
+            font-size: var(--type-small);
+            font-weight: 600;
+            line-height: 1.3;
+            white-space: nowrap;
+        }
+        /* The icon sits a shade larger than its label so the chip reads icon-first — that is the
+           whole point of the chip, and at matched sizes the emoji disappeared into the word. */
+        .ddm-icon { font-size: var(--type-label); line-height: 1; }
+        #dayDetailClose { --lb-close-color: var(--lb-close-navy); --lb-close-hover: var(--lb-close-navy-hover); --lb-close-disc: var(--primary-blue); }   /* the navy ✕ pair, shared.css → "The ✕ — ONE colour" */
+        /* Every ✕ on this page's navy (the glass panels, the Huddle viewer's header) takes the gold
+           ring of every control inside a navy panel — the drawer, About, the day panel's own buttons;
+           the header's light ring is for the header. The navy fallback was invisible. Inset, in 44px. */
+        #dayDetailClose:focus-visible, #alLightboxClose:focus-visible,
+        #huddleViewerClose:focus-visible {
+            outline: var(--focus-outline-gold);
+            outline-offset: -4px;
+            border-radius: var(--radius-sm);
+        }
+        /* THE PANEL'S THREE ACTIONS — Pay estimate, Leave dates, Who’s on with me. SIZED TO THEIR WORDS (owner:
+           "looks huge"): a READ surface, where a full-width slab outweighed the answer. One selector list; they
+           differ only in colour. ONE ROW, as no label carries "View" (day-detail-explains.test.mjs); it wraps. */
+        .day-detail-actions {
+            margin-top: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            align-items: center;
+        }
+        /* AN EMPTY ROW DRAWS NO MARGIN (most days have no action); `:has()` asks the children directly. */
+        .day-detail-actions:not(:has(> :not([hidden]))) { display: none; }
+
+        .day-detail-pay-btn,
+        .day-detail-leave-btn,
+        .day-detail-team-btn {
+            /* SMALLER (owner): 34px, over the app's 30px coarse-pointer floor and WCAG 2.5.8's 24px; the
+               min-height, not the padding, holds the target. */
+            padding: 0 14px;
+            min-height: 34px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            /* SOLID: a translucent wash read as UNAVAILABLE, which an action must never look like. */
+            background: var(--ddb);
+            border: none;
+            text-decoration: none;
+            /* `--radius-button`, not `--radius-pill`: the marker chips above ARE pills, and this is the one
+               thing on the panel you can press. */
+            border-radius: var(--radius-button);
+            font-size: var(--type-label);
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
+        }
+        /* `display: inline-flex` out-specifies the `hidden` attribute — the page-visibility-parity
+           trap, and on a BUTTON it is worse than a stray row: an action for a day that has none. */
+        .day-detail-pay-btn[hidden],
+        .day-detail-leave-btn[hidden],
+        .day-detail-team-btn[hidden] { display: none !important; }
+        /* Two tokens — the fill and its pressed/hover rung — set per class, because every other
+           declaration above is shared and colour is the only thing the two actions may differ in. */
+        .day-detail-pay-btn   { --ddb: var(--green); --ddb-hover: var(--green-hover); }
+        .day-detail-leave-btn { --ddb: var(--al);    --ddb-hover: var(--al-hover); }
+        /* "Who's on with me" opens Team Week View, part of the Calendar, so the Calendar's gold with navy ink. */
+        .day-detail-team-btn  { --ddb: var(--accent-gold); --ddb-hover: var(--accent-gold-dark); color: var(--primary-blue); gap: 6px; }
+        /* A GOLD ring: this ground is navy glass. The 2px offset puts it on the navy, not on the fill. */
+        .day-detail-pay-btn:focus-visible,
+        .day-detail-leave-btn:focus-visible,
+        .day-detail-team-btn:focus-visible {
+            outline: var(--focus-outline-gold);
+            outline-offset: 2px;
+        }
+        .day-detail-pay-btn:active,
+        .day-detail-leave-btn:active,
+        .day-detail-team-btn:active {
+            transform: scale(var(--press-scale));
+            background: var(--ddb-hover);
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .day-detail-pay-btn:hover,
+            .day-detail-leave-btn:hover,
+            .day-detail-team-btn:hover { background: var(--ddb-hover); }
+        }
+        /* Both at once (an annual-leave day that is also a payday) shares one line and the row's one
+           8px gap, so neither button carries spacing of its own. */
+
+        /* ---- The day and leave panels as SHEETS on a phone: what is theirs alone (owner, 29 Nov 2026) ---- */
+        /* The sheet itself is shared.css's `.lb-sheet`; this query is its breakpoint, asked again (sheet-drag.test.mjs
+           holds the two equal). Here: ONE GROUND for the day and leave sheets (owner, 29 Nov 2026) — near-opaque navy
+           glass, so text keeps AA — and the `--dd-lift` that raises the tapped day clear (calendar-day-sheet.js). */
+        @media screen and (max-width: 600px) {
+            .lb-sheet :is(#dayDetailContent, #alLightboxContent) {
+                --sheet-ground: color-mix(in oklch, var(--primary-blue), white 14%);
+                --sheet-grab: var(--on-navy-muted);
+                background: color-mix(in srgb, var(--sheet-ground) 94%, transparent);
+                -webkit-backdrop-filter: blur(14px);
+                backdrop-filter: blur(14px);
+            }
+            body:has(> #dayDetailLightbox.lb-sheet.visible) > .container { transition: transform var(--dur-base) var(--ease-emphasized); }
+            body:has(> #dayDetailLightbox.lb-sheet.open) > .container { transform: translateY(calc(-1 * var(--dd-lift, 0px))); }
+            /* The day the sheet is about wears the grid's own "this cell" ring, the focus outline. */
+            body:has(> #dayDetailLightbox.lb-sheet.open) .calendar-day.dd-open-day { outline: var(--focus-outline); outline-offset: 2px; z-index: 3; }
+            /* A thumb's actions (the owner's mock-up): 44px, full width, stacked, so one and two look alike. */
+            .lb-sheet .day-detail-actions { align-self: stretch; }
+            .lb-sheet .day-detail-actions > *, .lb-sheet .al-lb-actions > .al-lb-link { flex: 1 1 100%; min-height: 44px; }
+            .lb-sheet .al-lb-actions { flex-wrap: wrap; }
+            .lb-sheet .al-lb-actions > .al-lb-link { max-width: none; display: flex; align-items: center; justify-content: center; }
+        }
+        @media screen and (max-width: 600px) and (prefers-reduced-motion: reduce) {
+            body:has(> #dayDetailLightbox.lb-sheet.visible) > .container { transition: none; }
+        }
+
+        /* ---- Annual Leave lightbox (on a phone a sheet: above) ---- */
+        #alLightboxContent {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            /* Its surface is the opaque navy sheet (shared.css, owner 25 Nov 2026): a year's figures, not a
+               look at the day behind, so the month no longer shows through them. The day panel stays glass. */
+            border-radius: var(--radius-panel);
+            --sheet-pad-x: 20px;   /* its side padding, which the phone sheet's handle spans (above) */
+            padding: 32px var(--sheet-pad-x) 28px;
+            width: min(340px, 92vw);
+            /* Capped for the same reason as the day panel's (#dayDetailContent): on a phone in
+               landscape the leave panel is taller than the screen. No `transform` here either. */
+            max-height: 86vh;
+            max-height: 86dvh;
+            text-align: center;
+        }
+        /* …AND IT SCROLLS, IT DOES NOT SQUASH. A capped flex column shrinks a child whose flex minimum
+           is zero before it scrolls, and `.al-lb-stats`'s `overflow: hidden` makes it zero (measured at
+           667×375). A day-panel zone given `overflow` would need this too; the landscape e2e checks both. */
+        #alLightboxContent > * { flex-shrink: 0; }
+        #alLightboxClose { --lb-close-color: var(--lb-close-navy); --lb-close-hover: var(--lb-close-navy-hover); --lb-close-disc: var(--primary-blue); }   /* the navy ✕ pair, shared.css → "The ✕ — ONE colour" */
+
+        .al-lb-icon   { font-size: 44px; margin-bottom: 4px; }
+        .al-lb-title  { color: white; font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+        /* WHOSE LEAVE: the member's name, between the title and the year. A label, not a
+           control — the raised on-navy rung with no border, so it cannot be mistaken for the outlined
+           links at the foot of the panel — and it wraps rather than clips a long name at 320px. */
+        .al-lb-who {
+            max-width: 100%;
+            padding: 3px 12px;
+            border-radius: var(--radius-pill);
+            background: var(--on-navy-raised);
+            color: white;
+            font-size: var(--type-label);
+            font-weight: 700;
+            line-height: 1.4;
+            overflow-wrap: anywhere;
+        }
+        .al-lb-year   { color: var(--on-navy-muted); font-size: var(--type-label); font-weight: 600; min-width: 4.5ch; }
+        /* The year flips with ‹ ›. 44px targets, the same quiet white-on-navy as the close button. An
+           end is `aria-disabled` (calendar-al-lightbox.js), so a focused arrow keeps its focus: faint,
+           as #prevMonth is at its boundary, never `visibility: hidden`, which drops focus to <body>. */
+        .al-lb-yearnav { display: flex; align-items: center; justify-content: center; gap: 4px; margin-bottom: 2px; }
+        .al-lb-yearbtn {
+            width: 44px; height: 44px; padding: 0; border: none; border-radius: 50%;
+            background: none; color: var(--on-navy-muted); font: inherit; font-size: var(--type-large);
+            line-height: 1; cursor: pointer; transition: color var(--dur-med), background var(--dur-med);
+        }
+        .al-lb-yearbtn[aria-disabled="true"] { opacity: 0.25; cursor: default; }
+        /* Gold, not `--focus-outline`: that is navy, and these sit on the navy glass (as the ✕). */
+        .al-lb-yearbtn:focus-visible { outline: var(--focus-outline-gold); outline-offset: -2px; }
+        @media (hover: hover) and (pointer: fine) {
+            .al-lb-yearbtn:hover:not([aria-disabled="true"]) { color: white; background: rgba(255,255,255,0.1); }
+        }
+        /* Two routes into Admin, one row of equal halves. Alone (on a colleague's calendar the second
+           is hidden) the first keeps half the width rather than stretching across the card. */
+        .al-lb-actions { display: flex; justify-content: center; gap: 8px; width: 100%; margin-top: 14px; }
+        .al-lb-actions > .al-lb-link { flex: 1 1 0; max-width: calc(50% - 4px); text-align: center; white-space: nowrap; }
+
+        .al-lb-stats {
+            display: flex;
+            gap: 0;
+            align-items: stretch;
+            width: 100%;
+            margin: 12px 0 6px;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+        }
+        .al-lb-stat {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+            /* min-content, not 0: four equal quarters stay equal where they fit, and at 320px or under text
+               scaling the ENTITLEMENT cell keeps its own label's width instead of spilling over the divider. */
+            min-width: min-content;
+            padding: 12px 6px;
+            gap: 4px;
+        }
+        .al-lb-stat + .al-lb-stat {
+            border-left: 1px solid rgba(255,255,255,0.12);
+        }
+        /* ONE COLOURED FIGURE: the inputs are white and only Remaining — the answer — carries the
+           balance colour, so its amber/red warning competes with nothing. */
+        .al-lb-val {
+            font-size: 36px;
+            font-weight: 700;
+            line-height: 1;
+            color: rgba(255,255,255,0.92);
+            font-variant-numeric: tabular-nums;
+        }
+        #alLbRemaining   { color: var(--al-lb-ok); }
+        #alLbRemaining.low   { color: var(--al-lb-low); }
+        #alLbRemaining.empty { color: var(--al-lb-empty); }
+        /* '…' while loading and '—' when there is nothing: muted, so they cannot pass for figures. */
+        .al-lb-stats.is-pending .al-lb-val,
+        .al-lb-stats.is-pending #alLbRemaining { color: rgba(255,255,255,0.35); }   /* the id rule above outranks a class */
+        /* The on-navy muted token, not a local 0.6: over the glass a
+           phone paints, "Remaining" measured 4.14:1 at 0.6, under AA for 10px text. */
+        .al-lb-lbl {
+            font-size: var(--type-small);
+            font-weight: 600;
+            color: var(--on-navy-muted);
+        }
+        /* 320px: four min-content cells at 10px labels overran the card by the width of "ENTITLEMENT"
+           (measured on a Dispatcher's breakdown). Tighter cell padding buys it back. (The labels lost their
+           capitals and tracking on 29 Nov 2026, owner, so there is no tracking left to drop here.) */
+        @media (max-width: 359px) {
+            .al-lb-stat { padding-inline: 3px; }
+            #alLightboxContent { --sheet-pad-x: 14px; }
+        }
+        /* THE DAY PANEL'S LEAVE BUTTON, EXACTLY (owner, 30 Nov 2026: "the buttons aren't consistent"). "Leave dates"
+           was solid teal on the day panel and a white outline here — one action, two looks, one tap apart. So both
+           routes into Admin wear `.day-detail-leave-btn`'s recipe: leave's teal under white, 700, 34px (44px on a
+           phone's sheet, below), the button corner; and SOLID, because a translucent wash read as unavailable. */
+        .al-lb-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 34px;
+            padding: 0 14px;
+            color: white;
+            background: var(--al);
+            border: none;
+            font-size: var(--type-label);
+            font-weight: 700;
+            text-decoration: none;
+            border-radius: var(--radius-button);
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
+        }
+        .al-lb-link:active { transform: scale(var(--press-scale)); background: var(--al-hover); }
+        /* `display: inline-flex` (and the sheet's `flex`) out-specify `hidden` — on a colleague's panel the second link is hidden. */
+        .al-lb-link[hidden] { display: none !important; }
+        @media (hover: hover) and (pointer: fine) {
+            .al-lb-link:hover { background: var(--al-hover); }
+        }
+        /* Gold, as the year arrows and the ✕ above them wear: with no rule here the links took the navy
+           fallback, drawn 2px out on the navy glass, where it measured 1.0–1.8:1 — no indicator at all. */
+        .al-lb-link:focus-visible { outline: var(--focus-outline-gold); outline-offset: 2px; }
+        .al-lb-error {
+            margin-top: 8px;
+            font-size: var(--type-small);
+            color: var(--on-navy-muted);
+        }
+        /* The across-New-Year line: a footnote to the four figures, so footnote-sized. */
+        .al-lb-carry {
+            margin-top: 8px;
+            font-size: var(--type-small);
+            line-height: 1.35;
+            color: var(--on-glass-muted);
+            text-wrap: balance;
+        }
+        .al-lb-carry[hidden] { display: none !important; }

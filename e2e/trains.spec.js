@@ -1176,10 +1176,10 @@ test('the header logo — the installed app\'s way back — opens no image menu 
     expect(await logo.evaluate(el => getComputedStyle(el).userSelect), 'holding the logo starts a text selection')
         .toBe('none');
     const rule = await page.evaluate(async () => {
-        const css = await (await fetch('./shared.css')).text();
+        const css = await (await fetch('./shared-header.css')).text();   // shared.css's header file (STYLESHEET_PARTS)
         return css.replace(/\/\*[\s\S]*?\*\//g, '').match(/\.app-header img,\s*\.app-icon\s*\{([^}]*)\}/)?.[1] ?? '';
     });
-    expect(rule, 'the header-logo rule was not found in shared.css, so this checks nothing').not.toBe('');
+    expect(rule, 'the header-logo rule was not found in shared-header.css, so this checks nothing').not.toBe('');
     expect(rule, 'holding the logo opens iOS\'s image menu').toMatch(/-webkit-touch-callout:\s*none/);
 });
 

@@ -40,11 +40,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { sheetFiles } from '../scripts/app-pages.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
-const css = readFileSync(new URL('./index.css', REPO_ROOT_URL), 'utf8')
+// The Calendar's WHOLE sheet: index.css and its parts, in cascade order (STYLESHEET_PARTS, scripts/app-pages.mjs).
+const css = sheetFiles('index.css').map(f => readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8')).join('\n')
     .replace(/\/\*[\s\S]*?\*\//g, '');
 
 /** Every `selector { body }` pair in the sheet, media blocks flattened. */

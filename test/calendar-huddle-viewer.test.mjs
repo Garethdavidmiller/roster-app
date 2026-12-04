@@ -740,7 +740,7 @@ describe('cal-docs-7 · the keyboard can scroll the Huddle', () => {
         // The ring's offset has ONE home, index.css (whole-app fix, 10 Nov 2026): the markup carried the same value
         // inline as well, which was two places to change and a style applied when nothing was focused.
         assert.doesNotMatch(tag, /\sstyle=/, 'the markup styles the box itself; the ring is index.css\'s');
-        const css = readFileSync(new URL('./index.css', REPO_ROOT_URL), 'utf8');
+        const css = readFileSync(new URL('./index-viewers.css', REPO_ROOT_URL), 'utf8');   // index.css's viewers file
         assert.match(css, /#huddleViewerBody:focus-visible\s*\{[^}]*outline-offset:\s*-\d/,
             'a ring outside a box that meets the screen edges is drawn off-screen');
     });
@@ -999,7 +999,7 @@ describe('the file opens in a tab of its own, with no way back to this page', ()
 
 describe('a long unbroken line in a Word Huddle does not drag the plan sideways', () => {
     test('the body breaks it; the table cells keep break-word, which does not crush a column', () => {
-        const css = readFileSync(new URL('./index.css', REPO_ROOT_URL), 'utf8');
+        const css = readFileSync(new URL('./index-viewers.css', REPO_ROOT_URL), 'utf8');   // index.css's viewers file
         const rule = css.match(/#huddleViewerBody\s*\{([^}]*)\}/)?.[1] ?? '';
         assert.match(rule, /overflow-wrap:\s*anywhere/, 'a pasted link or row of dashes widened the viewer and it scrolled sideways');
         const cells = css.match(/#huddleViewerBody td, #huddleViewerBody th\s*\{([^}]*)\}/)?.[1] ?? '';

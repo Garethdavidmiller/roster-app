@@ -34,7 +34,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { pageStylesheets, APP_PAGES } from '../scripts/app-pages.mjs';
+import { pageStylesheets, APP_PAGES, sheetFiles } from '../scripts/app-pages.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -43,6 +43,8 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 const PAGES = pageStylesheets();
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
+/** A stylesheet whole: every file it is served as, joined (STYLESHEET_PARTS, scripts/app-pages.mjs). */
+const readSheet = (/** @type {string} */ sheet) => sheetFiles(sheet).map(read).join('\n');
 
 /** Strip comments so a class named only in prose is not read as a definition or a use. */
 const stripCss  = (/** @type {string} */ s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ');
@@ -79,13 +81,13 @@ function usedClasses(html) {
     return out;
 }
 
-const SHARED = definedClasses(read('./shared.css'));
+const SHARED = definedClasses(readSheet('shared.css'));
 /** @type {Record<string, Set<string>>} */
 const PAGE_CSS = {};
-for (const css of Object.values(PAGES)) PAGE_CSS[css] = definedClasses(read(css));
+for (const css of Object.values(PAGES)) PAGE_CSS[css] = definedClasses(readSheet(css));
 /** Another page's stylesheet a page ALSO loads, by decision (`alsoCss` in scripts/app-pages.mjs) — the Links Selector
  *  draws the Calendar's grid with index.css. Its classes count as loaded for that page alone. @type {Record<string, Set<string>>} */
-const ALSO = Object.fromEntries(APP_PAGES.map(p => [p.file, new Set((p.alsoCss ?? []).flatMap(c => [...definedClasses(read(c))]))]));
+const ALSO = Object.fromEntries(APP_PAGES.map(p => [p.file, new Set((p.alsoCss ?? []).flatMap(c => [...definedClasses(readSheet(c))]))]));
 
 test('no page uses a class defined only in ANOTHER page\'s stylesheet', () => {
     /** @type {string[]} */

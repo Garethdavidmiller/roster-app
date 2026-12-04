@@ -8,6 +8,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { sheetFiles } from '../scripts/app-pages.mjs';
 
 const { isFestive, markFestive, londonDate, FESTIVE_FROM, FESTIVE_UNTIL } = await import('../festive.js');
 
@@ -56,7 +57,9 @@ describe('the switch', () => {
     });
 
     test('the picture is drawn only in the window, on the canvas AND the drawer, scrolls with the page, and is never printed', () => {
-        const css = readFileSync(new URL('../shared.css', import.meta.url), 'utf8');
+        // The whole shared sheet, its files joined (STYLESHEET_PARTS): the season's rules are shared-base.css's, and a
+        // second copy of the tile in any other file must still be seen.
+        const css = sheetFiles('shared.css').map(f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n');
         // ONE copy of the tile, as a property set only in the season.
         assert.match(css, /html\.festive \{ --festive-tile: url\("data:image\/svg\+xml,/);
         assert.equal(css.split('data:image/svg+xml,%3Csvg').length - 1 - (css.match(/--caret-chevron[^;]*data:image\/svg\+xml,%3Csvg/g) ?? []).length,

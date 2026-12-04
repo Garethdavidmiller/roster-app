@@ -117,7 +117,7 @@ stale export line. A task that needs a file nobody would guess gets a line in th
 | Whether the ☰ menu offers the Marylebone Newsletter — only while its latest issue is under six weeks old | `newsletter-recency.js` (the Calendar asks once a load; the drawer reads the answer this device keeps) |
 | Push notification subscribe/unsubscribe, VAPID key, notification state (shared) | `notif.js` |
 | Firestore security rules — write isolation, field validation, admin bypass | `firestore.rules` |
-| Shared CSS — colours, typography, badges, layout | `shared.css` |
+| Shared CSS — colours, typography, badges, layout | `shared.css` and its six files (below) |
 | Service worker — caching strategy, version bump | `service-worker.js` |
 | Firebase init and Firestore helpers | `firebase-client.js` |
 | localStorage wrappers | `ls.js` |
@@ -155,7 +155,7 @@ The server-side Firestore security rules, and the authority on access (what the 
 The Firebase Storage rules for the three document folders — `huddles/`, `circulars/`, `newsletters/` — admin-only to read, write and delete, at most 20 MB (`MAX_FILE_BYTES` in `functions/index.js` must match) and PDF or Word only; every other path is denied. Staff never open a file through these rules: the short-lived signed url and the stored url both bypass them. Verify with `npm run test:rules`.
 
 ### `index.css` / `admin.css` / `paycalc.css` / `operations.css` / `settings.css` / `link-designer.css` / `overtime.css` / `trains.css` / `newlink.css` / `links-selector.css`
-Each app page's own stylesheet, linked after `shared.css`: a visual change specific to one page goes here, and anything two pages share goes in `shared.css`. The Links Selector also loads `index.css`, so a change to the Calendar's grid reaches it too. Served from the service worker's version cache like the app's JS. Tokens, surfaces and the recipes are `.claude/rules/css-tokens.md`; a raw hex colour fails `css-hex-parity.test.mjs`.
+Each app page's own stylesheet, linked after `shared.css`: a visual change specific to one page goes here, and anything two pages share goes in `shared.css`. The Links Selector also loads `index.css`, so a change to the Calendar's grid reaches it too. `index.css` is seven files too (`index-*.css`, the same list).
 
 ### `guide-shell.css`
 The shared chrome of the five guide pages, linked first on each: the sticky header, the chip bar, the section heading and link style, the footer, the print rules, the Inter `@font-face` and the guides' palette tokens. Change guide chrome here once. The guides do not load `shared.css`, so a rule added only there never reaches them. Full specification: `.claude/rules/guide-pages.md`.
@@ -167,7 +167,7 @@ The shared styles of the two document-style guides (`staff-guide.html`, `paycalc
 Each guide page's own stylesheet, linked after `guide-shell.css` (and after `guide-doc.css` on the two document guides). A visual change specific to one guide goes here; the rules per guide are `.claude/rules/guide-pages.md`.
 
 ### `shared.css`
-The CSS every app page shares (the guides load none of it): the `:root` tokens — colours, surfaces, motion, the type scale, and `--font-sans` with the self-hosted Inter — and the shared components, from `.app-header` and the drawer to the lightboxes, buttons, pills, `.touch-only` and the shared `@media print` rules. Never hardcode a hex colour (`css-hex-parity.test.mjs`). Tokens, surfaces, motion, the header and the control recipes: `.claude/rules/css-tokens.md`.
+The CSS every app page shares (the guides load none of it): the `:root` tokens — colours, surfaces, motion, the type scale, and `--font-sans` with the self-hosted Inter — and the shared components, from `.app-header` and the drawer to the lightboxes, buttons, pills, `.touch-only` and the shared `@media print` rules. Never hardcode a hex colour (`css-hex-parity.test.mjs`). Tokens, surfaces, motion, the header and the control recipes: `.claude/rules/css-tokens.md`. Served as seven files, one component each, linked in the order that is the cascade (`STYLESHEET_PARTS`, `scripts/app-pages.mjs`); each file's header says what it holds.
 
 ## The tree
 
@@ -433,6 +433,7 @@ roster-app/
 ├── analytics-client.js ← the Firestore I/O of the error log and the usage and speed counters; the decisions are elsewhere. Tested by analytics-client.test.mjs
 ├── doc-retention.js ← the six-month sweep behind Circular and Newsletter uploads — the browser's only destructive operation on shared data. Tested by doc-retention.test.mjs
 ├── index.css / admin.css / paycalc.css / operations.css / settings.css ← page-specific CSS
+├── index-layouts.css / index-team.css / index-print.css / index-panels.css / index-viewers.css / index-loading.css ← the rest of index.css, linked after it in this order
 ├── overtime.html           ← Overtime availability: one page for the member's form and the reviewer workspace (its header says why) — closed while `CONFIG.OVERTIME_ENABLED` is false (OVERTIME_AVAILABILITY.md → Paused)
 ├── overtime.css            ← CSS for overtime.html, built around the week row
 ├── overtime-app.js         ← coordinator for overtime.html: access gate, login, tabs and the planning horizon; body is `init()`, run by overtime-boot.js. See also overtime.spec.js.
@@ -530,6 +531,7 @@ roster-app/
 ├── link-designer-tips.js ← CARD_TIPS for link-designer.html's `?` panels; its "The default table" section has to change with `link-designer-default-targets.js`'s header
 ├── link-designer-orientation.js ← About for this page, the header logo's leave, and the orientation panel that never expires (`initLinksAbout`, `initLinksWelcome`). See also link-designer.spec.js.
 ├── shared.css              ← CSS shared by every app page — NOT the guides
+├── shared-base.css / shared-overlays.css / shared-header.css / shared-nav.css / shared-login.css / shared-cards.css ← the rest of shared.css, linked after it in this order
 ├── guide-shell.css         ← shared chrome for every guide page, including the Inter @font-face and `--font-sans`
 ├── guide-doc.css           ← shared styles for the two document-style guides (staff-guide.html, paycalc-guide.html)
 ├── staff-guide.css / paycalc-guide.css / fip-guide.css ← page-specific guide CSS

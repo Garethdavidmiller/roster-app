@@ -1,0 +1,762 @@
+/* Marylebone Roster — shared-nav.css, part 5 of the 7 files shared.css is served as:
+   the nav drawer.
+   shared.css's header names all seven and says why their order is the cascade. */
+
+/* ═══════════════════════════════════════════════════════════════
+   NAV PANEL — slide-out drawer. Shared by every app page.
+   Opened by .btn-burger (#navMenuBtn); driven by nav-panel.js.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Burger button — white on all headers (all headers are now navy canvas). */
+.btn-burger {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px 6px;
+    font-size: 22px;
+    line-height: 1;
+    color: white;
+    touch-action: manipulation;
+    display: inline-flex; align-items: center; justify-content: center;
+    position: relative;   /* for the tap area below */
+    flex-shrink: 0;
+    border-radius: var(--radius-xs);
+    -webkit-user-select: none; user-select: none;
+    transition: background-color var(--dur-fast) var(--ease-standard);
+}
+/* A 44px TAP AREA round the same glyph (owner, 10 Nov 2026): the button draws about 34×30px. */
+.btn-burger::before { content: ''; position: absolute; inset: 50% auto auto 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+
+/* A quiet hover — the drawer's own raised rung; it had only a press. */
+@media (hover: hover) and (pointer: fine) {
+    .btn-burger:hover { background-color: var(--on-navy-raised); }
+}
+.btn-burger:active { opacity: 0.5; }
+.btn-burger:focus-visible {
+    outline: var(--focus-outline-light);
+    outline-offset: 2px;
+}
+
+/* Dim overlay behind the drawer */
+.nav-panel-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: var(--z-drawer);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--dur-slow) var(--ease-standard), visibility var(--dur-slow);
+}
+.nav-panel-overlay.open {
+    opacity: 1;
+    visibility: visible;
+}
+
+/* The drawer itself */
+.nav-panel {
+    /* ── Dark drawer palette ── One continuous navy surface, the header's and the login overlay's
+       navy, so the three read as one family. These scoped tokens are the on-navy equivalents of the
+       global neutrals (--text-*, --border-light, --bg-faint), declared here rather than as silent
+       overrides of the globals so the dark context is explicit; their values forward the global
+       on-navy tokens. Alphas clear WCAG AA on navy: 0.70 ≈ 7:1 body text, 0.55 ≈ 5:1 small headings. */
+    --nav-surface:       var(--primary-blue);
+    --nav-raised:        var(--on-navy-raised);        /* chips, hover fills */
+    --nav-raised-strong: var(--on-navy-raised-strong); /* active / pressed */
+    --nav-text:          #ffffff;
+    --nav-text-muted:    var(--on-navy-muted);         /* secondary text */
+    --nav-text-faint:    var(--on-navy-faint);         /* small headings */
+    --nav-border:        var(--on-navy-hairline);      /* hairline dividers */
+
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(260px, 72vw);
+    background: var(--nav-surface);
+    color: var(--nav-text);
+    /* The drawer's own text size, not the page's: it inherited the BODY's, 16px on the Calendar and
+       14px everywhere else, so anything sized by inheritance — the line box the Reference toggle sits
+       in — drew 1px lower on the Calendar than on every other page. */
+    font-size: var(--type-body);
+    z-index: calc(var(--z-drawer) + 1);
+    transform: translateX(-100%);
+    /* visibility:hidden removes the off-screen drawer's links/buttons from the
+       keyboard tab order while closed (aria-hidden alone does not). Transitioned
+       so it stays visible through the slide-out, then hides — same pattern as
+       .nav-panel-overlay. */
+    visibility: hidden;
+    transition: transform var(--dur-slow) var(--ease-standard), visibility var(--dur-slow);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 4px 0 24px rgba(0, 22, 48, 0.28);  /* navy-tinted to match the elevation material; directional — a side drawer casts sideways */
+    /* Respect the left safe-area inset on notched phones held in landscape */
+    padding-left: env(safe-area-inset-left);
+}
+.nav-panel.open {
+    transform: translateX(0);
+    visibility: visible;
+}
+@media (min-width: 1024px) {
+    .nav-panel { width: 380px; }
+}
+
+/* Navy header — same surface as the body; extra bottom padding provides
+   breathing room without a visible separator line. */
+.nav-panel-head {
+    background: var(--nav-surface);
+    color: var(--nav-text);
+    padding: 16px 16px 10px;
+    /* Push content below any top notch when panel is open */
+    padding-top: max(16px, env(safe-area-inset-top));
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    border-bottom: 1px solid var(--nav-border);
+}
+
+/* Brand button — logo + title + version. Tapping opens the page's About
+   lightbox (version, update status, bug report, print). Reset native button
+   chrome so it looks identical to the old static logo + title. */
+.nav-panel-brand {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    color: inherit;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    border-radius: var(--radius-sm);
+}
+.nav-panel-brand:active { opacity: 0.7; }
+@media (hover: hover) and (pointer: fine) {
+    .nav-panel-brand:hover { opacity: 0.85; }
+}
+
+.nav-panel-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);   /* 25% of the icon, the About panel's 64px logo's ratio near enough */
+    flex-shrink: 0;
+}
+
+.nav-panel-brand-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* The app's name WRAPS rather than ellipses: in a 320px window the drawer is 230px and the name had
+   102px, so it read "Marylebone …". Two balanced lines ("Marylebone / Roster") cost the head about 4px
+   there; from 360px, and on a desktop, it fits one line and nothing moves. */
+.nav-panel-title {
+    font-size: var(--type-body);
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    line-height: 1.2;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+}
+
+.nav-panel-version {
+    font-size: var(--type-badge);
+    font-weight: 600;
+    color: var(--nav-text-faint);
+    letter-spacing: 0.2px;
+    margin-top: 1px;
+}
+
+/* The same ✕ as the navy sheets' `.lb-close` — a 22px glyph that brightens to white under a mouse —
+   so the drawer and the panels it opens close with one mark. It keeps its own resting colour: the
+   sheets' 50% white is a literal, and the drawer's ✕ has always rested brighter, at its muted text. */
+.nav-panel-close {
+    background: none;
+    border: none;
+    color: var(--nav-text-muted);
+    font-size: 22px;
+    cursor: pointer;
+    padding: 4px 8px;
+    line-height: 1;
+    touch-action: manipulation;
+    transition: color var(--dur-med) var(--ease-standard);
+    border-radius: var(--radius-sm);
+    flex-shrink: 0;
+    font-family: inherit;
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.nav-panel-close:active { opacity: 0.4; }
+@media (hover: hover) and (pointer: fine) {
+    .nav-panel-close:hover { color: var(--nav-text); }
+}
+
+/* Scrollable body */
+.nav-panel-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: var(--space-3) var(--space-4) var(--space-5);
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+/* Page navigation pills */
+/* ONE PILL PER ROW, FULL WIDTH — arithmetic, not taste (the measurements are nav-panel.js's header).
+   A 260px drawer leaves 228px: two columns wrap Calendar's and Settings' labels, content-width packing
+   cannot pair Calendar with anything, and the pill count changes with permissions, so every packing
+   rule leaves an orphan at some count. Full-width rows are tidy at every count, give a gloved thumb
+   the whole width, keep each destination in one place, and share the left edge of the rows below. */
+.nav-panel-pills {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+/* Base pill — on the navy drawer a plain navy fill would be invisible, so the
+   default is a raised (white-overlay) chip. The coloured variants below override
+   it; this base only shows for a variant-less pill (a safety fallback). */
+.nav-panel-pill {
+    /* `flex`: each pill is its own full-width row. Left-aligned, not centred — a centred label floats
+       in 228px of nothing, and left alignment puts every pill's text on the SAME x as the rows
+       underneath, so the whole drawer reads down one edge. */
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-radius: var(--radius-pill);
+    background: var(--nav-raised);
+    color: var(--nav-text);
+    font-size: var(--type-body);
+    font-weight: 600;
+    text-decoration: none;
+    touch-action: manipulation;
+    transition: background var(--dur-med);
+    -webkit-user-select: none;
+    user-select: none;
+}
+.nav-panel-pill:active { opacity: 0.75; }
+@media (hover: hover) and (pointer: fine) {
+    .nav-panel-pill:hover { background: var(--nav-raised-strong); }
+}
+
+/* Pill colour variants — each page's own colour, the one its badges wear (css-tokens.md → "A page is one
+   colour and one emoji wherever it is named"), so the drawer works as a map. Admin is a raised chip with gold
+   text, as navy would vanish on the drawer; Overtime wears `--ot` (sky-blue read as a lighter patch of
+   drawer); New link the leave teal and Trains raspberry. "Work pages first" holds by POSITION. */
+.nav-panel-pill--calendar   { background: var(--accent-gold); color: var(--primary-blue); }
+.nav-panel-pill--admin      { background: var(--nav-raised);  color: var(--accent-gold); }
+.nav-panel-pill--pay        { background: var(--green);       color: white; }
+.nav-panel-pill--operations { background: var(--orange);      color: var(--primary-blue); }
+.nav-panel-pill--overtime   { background: var(--ot);          color: white; }
+.nav-panel-pill--trains     { background: var(--raspberry);   color: white; }
+.nav-panel-pill--newlink    { background: var(--al);          color: white; }
+.nav-panel-pill--selector   { background: var(--blue-sky);    color: white; }
+.nav-panel-pill--links      { background: var(--purple);      color: white; }
+.nav-panel-pill--settings   { background: var(--indigo);      color: white; }
+@media (hover: hover) and (pointer: fine) {
+    .nav-panel-pill--calendar:hover   { background: var(--accent-gold-dark); }
+    .nav-panel-pill--admin:hover      { background: var(--nav-raised-strong); }
+    .nav-panel-pill--pay:hover        { background: var(--green-hover); }
+    .nav-panel-pill--operations:hover { background: color-mix(in oklch, var(--orange) 91%, black); }
+    .nav-panel-pill--trains:hover     { background: var(--raspberry-hover); }
+    .nav-panel-pill--newlink:hover    { background: var(--al-hover); }
+    .nav-panel-pill--selector:hover   { background: color-mix(in oklch, var(--blue-sky) 91%, black); }
+    .nav-panel-pill--links:hover      { background: color-mix(in oklch, var(--purple) 91%, black); }
+    .nav-panel-pill--settings:hover   { background: var(--indigo-hover); }
+    .nav-panel-pill--overtime:hover   { background: color-mix(in oklch, var(--ot) 91%, black); }
+}
+
+/* The collapsed Reference count — quiet-status tier (600), the weight css-tokens.md
+   reserves for "a reading, not a label to scan". It must not compete with the heading beside it;
+   its whole job is to say the section has contents. */
+.nav-panel-guides-count {
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: var(--radius-pill);
+    background: var(--nav-raised);
+    color: var(--nav-text-muted);
+    font-size: var(--type-micro);
+    font-weight: 600;
+    letter-spacing: 0;
+}
+
+/* "You are here" — the current page's pill is inert, ringed, and carries a dot. The dot is ABSOLUTELY
+   POSITIONED: as a flex item it pushed this one pill's label ~23px right, off the one left edge every
+   pill's text shares with the rows below, and so differently on every page. Out of flow it marks
+   without moving anything; the ring is the redundant, colour-blind-safe half of the signal, and
+   `aria-current` (set in nav-panel.js) is what actually carries it.
+   The dot sits at the pill's EMPTY right end, inset by the pill's own padding: at `left: 6px` it was
+   glued to the emoji, in the 16px the label is inset by. A glyph, not a drawn circle — a forced-colours
+   theme repaints a background as Canvas and would erase it — sized in em so it scales with the label. */
+.nav-panel-pill--current {
+    position: relative;
+    cursor: default;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 2px var(--on-navy-muted);
+}
+.nav-panel-pill--current::before {
+    content: "●";
+    position: absolute;
+    right: var(--space-4);
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.6em;
+    line-height: 1;
+    opacity: 0.85;
+}
+
+/* Information section — flat, always open. Both drawer section eyebrows are `--type-badge`, the size
+   the same role wears on the navy sheets (App Notices' section labels); at `--type-micro` they were the
+   only 10px eyebrows on navy. */
+.nav-panel-section-heading {
+    font-size: var(--type-small);
+    font-weight: 600;
+    color: var(--nav-text-faint);
+    margin: 0 0 10px;
+}
+
+/* Guides — collapsible submenu. The gold chevron sits directly beside the
+   label (not pushed to the far edge) so the word + arrow read as one tappable
+   control rather than a heading with a stray marker. */
+.nav-panel-guides-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    background: none;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 4px 8px;
+    /* Negative left margin cancels the padding so the label's text edge aligns with the
+       INFORMATION heading above (which has no padding); the padding stays for the hover pill. */
+    margin: 0 0 0 -8px;
+    font-family: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+/* Same heading RANK as .nav-panel-section-heading; the gold chevron marks this one as collapsible, and the
+   button keeps its full tap target. */
+.nav-panel-guides-heading {
+    font-size: var(--type-small);
+    font-weight: 600;
+    color: var(--nav-text-faint);
+}
+.nav-panel-guides-arrow {
+    font-size: var(--type-body);
+    color: var(--accent-gold-dark);
+    transition: transform var(--dur-base) var(--ease-standard);
+    line-height: 1;
+}
+/* KEYED ON `aria-expanded`, NEVER ON AN `.open` CLASS: a second copy of the state once left the arrow
+   inverted for good (nav-panel.js's header has the account). One source of truth cannot drift. */
+.nav-panel-guides-toggle[aria-expanded="true"] .nav-panel-guides-arrow { transform: rotate(180deg); }
+
+/* OPEN, the rows ARE the count — printing it beside them says twice what the reader can already see.
+   It comes back the moment somebody collapses the section, where "Reference ▾" alone reads like a
+   section that failed to render. Hidden in CSS rather than branched in the template, so the count
+   keeps ONE home (see the note beside it in nav-panel.js). */
+.nav-panel-guides-toggle[aria-expanded="true"] .nav-panel-guides-count { display: none; }
+.nav-panel-guides-list { margin-top: 6px; }
+.nav-panel-guides-toggle:active { opacity: 0.6; }
+@media (hover: hover) and (pointer: fine) {
+    .nav-panel-guides-toggle:hover { background: var(--nav-raised); }
+}
+
+.nav-panel-links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.nav-panel-link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 10px 8px;
+    border-radius: var(--radius-sm);
+    text-decoration: none;
+    color: var(--nav-text);
+    font-size: var(--type-body);
+    transition: background var(--dur-fast) var(--ease-standard);
+}
+/* `display: flex` above beats the UA's [hidden] rule, so a hidden drawer link still rendered — the
+   document hand-off link nav-panel.js builds showed as an empty, focusable, unnamed row under the
+   footer. An author `display` needs its own [hidden] counterpart. */
+.nav-panel-link[hidden] { display: none; }
+/* A document row's latest date under its name (doc-dates.js, owner, 27 Nov 2026); empty while unknown. */
+.nav-doc-text { display: flex; flex-direction: column; min-width: 0; }
+.nav-doc-date { font-size: var(--type-small); color: var(--nav-text-muted); } .nav-doc-date:empty { display: none; }
+/* Fixed-width icon slot: emojis have varying natural widths, so without this the label
+   text edges wobble a few px row to row. Centring each icon in a 22px slot puts every label on
+   one clean left edge (the aria-hidden span already wraps every row's icon). */
+.nav-panel-link > span[aria-hidden="true"] {
+    display: inline-flex;
+    width: 22px;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.nav-panel-link:active { background: var(--nav-raised-strong); }
+/* In-flight state for the Circular/Newsletter links (a Firestore fetch, up to 8s) — appends a
+   quiet "Opening…" so the tap has visible feedback instead of a silent wait. */
+.nav-panel-link--loading { opacity: 0.75; }
+
+/* ── Cross-guide search ─────────────────────────────────────────────────────────────
+   The box at the top of the Reference zone. Result rows reuse .nav-panel-link (same delegated
+   handler, same hover states); everything below only adds the two-line text layout and the
+   evidence chips. Colours are the drawer's scoped tokens — nothing hardcoded. */
+#navGuideSearchZone { padding: 2px 0 4px; }
+/* SEARCH MODE: while a query is active, everything in the drawer body but the search's own section steps
+   aside, so the results sit under the box, not under the iPhone keyboard. Named by what it KEEPS, so a
+   section added later steps aside too. `nav-guide-search.js` → `syncSearchMode`. */
+.nav-panel--searching .nav-panel-body > :not(:has(#navGuideSearchZone)) { display: none; }
+.nav-gs-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    margin: 2px 0 4px;
+    border: 1px solid var(--nav-border);
+    border-radius: var(--radius-sm);
+    background: var(--nav-raised);
+    color: var(--nav-text);
+    font-family: var(--font-sans);
+    font-size: var(--type-medium); /* >=16px — never trip iOS focus-zoom on a focusable field */
+}
+.nav-gs-input::placeholder { color: var(--nav-text-faint); }
+/* The one text field on a NAVY surface, so it opts out of the app-wide navy caret. */
+.nav-gs-input { caret-color: var(--accent-gold); }
+.nav-gs-input:focus-visible { outline: var(--focus-outline-gold); outline-offset: 1px; }
+/* WebKit draws its own ✕ clear control in a search field; on navy it renders as a dark smudge.
+   The Escape/backspace paths cover clearing, so hide it rather than restyle it. */
+.nav-gs-input::-webkit-search-cancel-button,
+.nav-gs-input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+.nav-gs-status {
+    color: var(--nav-text-faint);
+    font-size: var(--type-small);
+    padding: 0 8px 2px;
+    min-height: 16px;
+}
+/* EMPTY, it takes no room: its reserved line put 24px of nothing between the box and the guides
+   under it. Collapsed rather than `display: none`, so the live region stays in the accessibility tree
+   and its first message is still announced; a count appearing then moves the list down one line,
+   which is the moment the list is being replaced by results anyway. */
+.nav-gs-status:empty { min-height: 0; padding-block: 0; }
+/* The search failed to load: a fault the reader should see, not a faint hint. The drawer's secondary
+   text, a step brighter than the hint's faint, on the one line that says something did not work. */
+.nav-gs-status[data-state="error"] { color: var(--nav-text-muted); padding-block: 2px 4px; }
+/* The drawer's TWO-LINE ROW — a title with a quiet second line under it — declared once for both
+   consumers: the static guide list (what that guide answers) and a search result (which guide the hit
+   came from). A second copy of the recipe is how the two would drift. */
+.nav-panel-link--stacked, .nav-gs-result { align-items: flex-start; }
+.nav-link-text  { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.nav-link-title { color: var(--nav-text); overflow-wrap: anywhere; }
+.nav-link-sub   { color: var(--nav-text-faint); font-size: var(--type-small); }
+.nav-gs-flag  { font-size: var(--type-small); color: var(--accent-gold); }
+.nav-gs-flag--draft { color: var(--nav-text-muted); }
+
+.nav-panel-link--loading::after { content: ' · Opening…'; color: var(--nav-text-muted); }
+@media (hover: hover) and (pointer: fine) {
+    .nav-panel-link:hover { background: var(--nav-raised); }
+}
+
+/* The circular, newsletter, glossary and App Notices entries are <button>s, not <a>s —
+   reset native button chrome so they sit identically alongside the anchor
+   links. */
+button.nav-panel-link--circular,
+button.nav-panel-link--newsletter,
+button.nav-panel-link--glossary,
+button.nav-panel-link--notices {
+    width: 100%;
+    background: none;
+    border: none;
+    text-align: left;
+    font-family: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+/* Coming-soon placeholder lightbox — layout only; its surface is the opaque navy sheet (above). */
+#navComingSoonContent {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    border-radius: var(--radius-panel);
+    /* `--space-5` at the sides, as the one-time notices on the same sheet: 40px left a 300px sheet a
+       220px measure. The ✕ (y 14–58) clears the centred content, whose first line starts at 40px. */
+    padding: 40px var(--space-5) 32px;
+    width: min(var(--modal-compact), var(--modal-cap));
+    text-align: center;
+    /* CAPPED (R1-5): uncapped, large text on a phone on its side put the ✕ off the screen for good. */
+    max-height: var(--modal-max-h);
+}
+.nav-cs-icon  { font-size: 52px; line-height: 1; }
+.nav-cs-title { color: white; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.3px; }
+.nav-cs-body  { color: var(--on-navy-muted); font-size: var(--type-body); text-wrap: balance; }   /* centred: "…Weekly Retail / Circular." left one word alone */
+
+/* App Notices archive lightbox — layout only; its surface is the opaque navy sheet (above). */
+#navNoticesContent {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    border-radius: var(--radius-panel);
+    padding: 40px var(--space-5) 32px;   /* the sides as #navComingSoonContent's, above */
+    width: min(var(--modal-compact), var(--modal-cap));
+    max-height: var(--modal-max-h);
+    /* The inner list scrolls (not the whole card) so the ✕ and heading stay
+       fixed even with a long archive. Overrides .lb-content's overflow-y:auto. */
+    overflow: hidden;
+}
+/* Centre the heading; list items below it are left-aligned */
+#navNoticesContent > .nav-cs-title { text-align: center; padding-inline: 36px; }   /* clear of the ✕ at any text size, and still centred */
+/* What the panel is for, and whose list it is — this device's, not the person's. */
+.nav-notices-intro { margin: 0; color: var(--on-navy-muted); font-size: var(--type-label); line-height: 1.45; text-align: center; text-wrap: balance; }
+/* Balanced, as centred lines must be: "…appear / here." left one word alone at every phone width. */
+.nav-notices-empty {
+    color: var(--on-navy-muted);   /* the sheet's secondary text: 6.6:1 at its lit top, where white 50% was 4.18:1 */
+    font-size: var(--type-label);
+    text-align: center;
+    text-wrap: balance;
+    padding: 8px 0 4px;
+}
+/* Scrollable flex child: takes the card's remaining height and scrolls the
+   list internally (min-height:0 lets it shrink below content size). */
+.nav-notices-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+}
+/* `display: flex` beats the UA's `[hidden]`, so an EMPTY archive's list stayed: a 0px box taking the gap
+   twice, still read out as an empty group. */
+.nav-notices-list[hidden] { display: none; }
+/* The on-navy rungs, not literals: the raised fill and hairline the drawer's own chips use, and the
+   app's discrete-card corner (`--radius`). Each a step firmer than the 7%/10% it replaced. */
+.notices-item {
+    background: var(--on-navy-raised);
+    border: 1px solid var(--on-navy-hairline);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.notices-item-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: 2px;
+}
+.notices-item-section {
+    font-size: var(--type-small);
+    font-weight: 600;
+    color: var(--on-navy-muted);   /* 0.70, not 0.55 — the sheet's lit top measured 4.1:1 at 0.55 */
+}
+.notices-item-section--pay      { color: var(--on-navy-pay); }
+.notices-item-section--links    { color: var(--on-navy-links); }
+.notices-item-section--settings { color: var(--on-navy-settings); }
+.notices-item-section--ops      { color: var(--on-navy-ops); }
+.notices-item-section--calendar { color: var(--accent-gold); }
+/* The Trains pill's raspberry, lifted to the same lightness as the three above so it reads on the
+   navy archive panel — the pill's own L51% is a FILL under white text, too dark to be text here. */
+.notices-item-section--trains   { color: var(--on-navy-trains); }
+.notices-item-section--newlink  { color: var(--on-navy-newlink); }
+.notices-item-section--selector { color: var(--on-navy-selector); }
+.notices-item-section--history  { color: var(--on-navy-history); }
+.notices-item-date {
+    font-size: var(--type-badge);
+    color: var(--on-navy-muted);   /* 0.70; it was 0.35 (2.79:1), then a 0.65 literal, to clear WCAG AA */
+    white-space: nowrap;
+}
+.notices-item-title {
+    font-size: var(--type-label);
+    font-weight: 600;
+    color: white;
+    line-height: 1.3;
+}
+.notices-item-body {
+    font-size: var(--type-small);
+    color: var(--on-navy-muted);   /* 0.70, not 0.6 — 4.5:1 exactly at the sheet's lit top, no margin */
+    line-height: 1.5;
+}
+
+@media print {
+    .nav-panel, .nav-panel-overlay, .btn-burger { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    /* The Reference arrow still turns over to say the section is open — it just does not swing there. */
+    .nav-panel, .nav-panel-overlay, .nav-panel-guides-arrow { transition: none; }
+}
+
+/* Nav panel footer — member name + bell + sign-out; only rendered when a session exists */
+.nav-panel-footer {
+    flex-shrink: 0;
+    padding: 10px 16px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    border-top: 1px solid var(--nav-border);
+}
+
+.nav-panel-footer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+/* Bell + sign-out grouped on the right; member name takes the left */
+.nav-panel-footer-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+/* Notification bell — a compact icon beside Sign out (owner decision: settings.html's Notifications
+   card is the canonical surface, this is a quick toggle; a labelled full-width row has been tried and
+   reverted twice — do not re-promote it without a fresh discussion). The 44px min-box keeps the tap
+   target honest despite the compact glyph. */
+.nav-panel-bell {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: var(--type-large);
+    line-height: 1;
+    touch-action: manipulation;
+    font-family: inherit;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+/* `display: inline-flex` out-specifies the UA [hidden] rule — the page-visibility-parity trap. The bell
+   is hidden while the account behind the session is gone (nav-bell.js → _refreshBell, v25.06). */
+.nav-panel-bell[hidden] { display: none; }
+.nav-panel-bell[data-notif-state="loading"] { opacity: 0.5; }
+.nav-panel-bell:disabled { cursor: default; opacity: 0.5; }
+@media (hover: hover) and (pointer: fine) {
+    .nav-panel-bell:hover { opacity: 0.75; }
+}
+.nav-panel-bell:active { opacity: 0.5; }
+
+/* Initials badge + name grouped on the left; the name truncates, the badge stays */
+.nav-panel-member-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+}
+
+/* Initials badge — small circle before the member name in the footer. */
+.nav-panel-avatar {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--type-badge);
+    font-weight: 700;
+    line-height: 1;
+    color: white;
+    background: var(--nav-raised);
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+/* TWO LINES, then an ellipsis: at 320px the name has ~55px beside the bell and Sign out. Two 13px lines at 1.25
+   (33px) fit the 44px row. `break-all`, not only `overflow-wrap: anywhere`, which (measured on the longest
+   roster name) wrapped at the space and wasted a line. A name that fits one line is untouched. */
+.nav-panel-member {
+    font-size: var(--type-label);
+    line-height: 1.25;
+    color: var(--nav-text-muted);
+    font-weight: 600;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    /* At a hyphen or space first, and inside a word only when one alone is too long: breaking anywhere
+       read "R. Forrester-B / lackstock" where this reads "R. Forrester- / Blackstock". */
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+
+/* `.nav-panel-footer` sets a display, which beats the `hidden` attribute's UA rule, so a footer drawn
+   `hidden` would still show — as an empty bar with a blank name. No `!important`: at (0,2,0) it already
+   outranks the (0,1,0) rule that sets its display. (Its twin for "End staff PIN" went with the PIN,
+   23 Nov 2026; no footer is drawn hidden today, and this keeps `hidden` honest if one ever is.) */
+.nav-panel-footer[hidden] { display: none; }
+
+.nav-panel-signout {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: var(--type-label);
+    font-weight: 600;
+    /* Lifted toward white: raw --error-red is ~4:1 on navy (borderline);
+       mixing in white lands it comfortably above AA while still reading red. */
+    color: color-mix(in oklch, var(--error-red) 65%, white);
+    padding: 4px 0;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    touch-action: manipulation;
+    font-family: inherit;
+    line-height: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+    .nav-panel-signout:hover { opacity: 0.75; }
+}
+.nav-panel-signout:active { opacity: 0.5; }
+
+/* Keyboard focus rings for the whole drawer — gold, because the navy fallback ring (and most browser
+   defaults) vanish on the navy surface. The drawer is three zones (head / body / footer); a fourth
+   needs a destination that genuinely is not a page (nav-panel.js header). */
+.nav-panel-pill:focus-visible,
+.nav-panel-link:focus-visible,
+.nav-panel-brand:focus-visible,
+.nav-panel-close:focus-visible,
+.nav-panel-bell:focus-visible,
+.nav-panel-signout:focus-visible,
+.nav-panel-guides-toggle:focus-visible {
+    outline: var(--focus-outline-gold);
+    outline-offset: 2px;
+}
+
+/* 44px TARGETS UNDER A FINGER (owner, Nov 2026); a mouse keeps the drawer as it was, and this block comes AFTER
+   every base rule it overrides. The Reference toggle grows by padding taken back as negative margin, reaching UP
+   (7px down would sit under the search box), so its label stays put. */
+@media (pointer: coarse) {
+    .nav-panel-brand { min-height: 44px; }
+    .nav-panel-guides-toggle { min-height: 44px; padding-block: 22px 8px; margin-block: -18px -4px; }
+    .nav-panel-pill,
+    .nav-panel-link,
+    .nav-gs-input { min-height: 44px; }
+}

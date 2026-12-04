@@ -1,0 +1,385 @@
+/* Marylebone Roster — index-loading.css, part 7 of the 7 files index.css is served as:
+   the loading, withheld and stored-copy states, the lock slot's cards, the boot skeleton and
+   the workspace gate.
+   index.css's header names all seven and says why their order is the cascade. */
+
+        /* ---- Firestore loading indicator ---- */
+        /* The sync chip, injected into .calendar-header while the fetch is in flight (after 800ms,
+           so a fast connection never flashes it). It sits INSIDE the light calendar card, so mid-tone
+           text on a token-derived wash is right; axe.spec.js checks both states on the REAL ground. */
+        .sync-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: var(--type-micro);
+            font-weight: 600;
+            font-family: inherit; /* reset button default */
+            -webkit-appearance: none;
+            appearance: none;
+            color: var(--blue-sky);
+            background: color-mix(in srgb, var(--blue-sky) 12%, transparent);
+            border: 1px solid color-mix(in srgb, var(--blue-sky) 30%, transparent);
+            border-radius: var(--radius-pill);
+            padding: 3px 9px;
+            animation: sync-pulse 1.2s ease-in-out infinite;
+        }
+        .sync-chip-error {
+            animation: none;
+            color: var(--error-banner);
+            background: color-mix(in srgb, var(--error-red) 10%, transparent);
+            border-color: color-mix(in srgb, var(--error-red) 30%, transparent);
+            text-decoration: underline;
+            cursor: pointer;
+            position: relative;             /* for the tap expander below */
+        }
+        /* "Couldn't update — try again" is a BUTTON drawn 20px tall, under WCAG 2.2's 24px floor. The
+           expander grows DOWNWARD only: the chip's top edge is flush with the month heading, itself
+           a target (it opens the month jump), so reaching upward would take taps meant for it. */
+        .sync-chip-error::before {
+            content: '';
+            position: absolute;
+            inset: 0 -2px -6px;
+        }
+        .sync-chip-error:focus-visible {
+            outline: 2px solid var(--error-banner);
+            outline-offset: 2px;
+        }
+        @keyframes sync-pulse {
+            0%, 100% { opacity: 0.7; }
+            50%       { opacity: 1;   }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .sync-chip { animation: none; }
+        }
+        /* ONE MESSAGE AT A TIME (owner-approved): while the month is WITHHELD the panel says what the chip says,
+           so the chip steps back — except over a PAINTED grid (no panel) and a FAILED panel with no Try again,
+           where it is the only signal or retry. CSS, not a branch: header and panel rebuild in either order.
+           `e2e/calendar-*.spec.js` pins both halves. */
+        .calendar-container:has(> .calendar-pending:not(.calendar-pending--failed)) .sync-chip,
+        .calendar-container:has(> .calendar-pending .calendar-pending-retry) .sync-chip,
+        .calendar-container[data-override-state="snapshot"] .sync-chip {
+            display: none;
+        }
+
+        /* ---- The member's own stored copy, drawn while the month loads (calendar-snapshot.js) -----
+           Its label keeps the copy from being read as the live roster: the chip's shape (the same
+           "working" grammar), in the chip's place — one message at a time, as above. */
+        .calendar-snapshot-note {
+            display: block;
+            width: fit-content;
+            margin: 0 auto 8px;
+            font-size: var(--type-micro);
+            font-weight: 600;
+            color: var(--blue-sky);
+            background: color-mix(in srgb, var(--blue-sky) 12%, transparent);
+            border: 1px solid color-mix(in srgb, var(--blue-sky) 30%, transparent);
+            border-radius: var(--radius-pill);
+            padding: 3px 9px;
+        }
+        /* It PRINTS, like the stale note below: a sheet printed from the copy is the copy, and the label
+           is what stops it being read as the live roster (CALENDAR_DATA.md 17). */
+
+        /* ---- A month drawn from this device's cache, outside the first load ----
+           calendar-renderer.js: `stale` (calendar-data-state.js). The note's pill wears the sync chip's ERROR tint —
+           this read failed — and steps back where the chip already says so: one message at a time. */
+        .calendar-stale-note {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 4px 8px;
+            width: fit-content;
+            max-width: 100%;
+            margin: 0 auto 8px;
+            font-size: var(--type-micro);
+            font-weight: 600;
+            color: var(--error-banner);
+            background: color-mix(in srgb, var(--error-red) 10%, transparent);
+            border: 1px solid color-mix(in srgb, var(--error-red) 30%, transparent);
+            border-radius: var(--radius-pill);
+            padding: 3px 9px;
+        }
+        .calendar-stale-retry {
+            min-height: 24px;
+            padding: 0 4px;
+            border: none;
+            background: none;
+            color: inherit;
+            font: inherit;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+        .calendar-stale-retry:focus-visible {
+            outline: 2px solid var(--error-banner);
+            outline-offset: 2px;
+        }
+        /* 24px is a fine pointer's target; a thumb gets 44px from an invisible expander, so the chip's
+           own line does not grow. */
+        @media (pointer: coarse) {
+            .calendar-stale-retry { position: relative; }
+            .calendar-stale-retry::before {
+                content: '';
+                position: absolute;
+                inset: -10px -6px;
+            }
+        }
+        .calendar-container:has(.sync-chip) .calendar-stale-note { display: none; }
+        /* ON PAPER THE WORDS STAY AND ONLY THE BUTTON GOES. Hiding the whole note printed a month from
+           this device's saved copy with nothing on the sheet to say it may be out of date
+           (CALENDAR_DATA.md 18); a sheet cannot be tapped, so Try again is all that paper drops. */
+        @media print { .calendar-stale-retry { display: none; } }
+
+        /* ---- Skeleton shimmer — shown on calendar grid during initial Firestore fetch ---- */
+        @keyframes shimmer {
+            0%   { background-position: -400px 0; }
+            100% { background-position:  400px 0; }
+        }
+        .calendar-fetching .calendar-day { overflow: hidden; }   /* the cell is already `position: relative` */
+        .calendar-fetching .calendar-day::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            transform: none;   /* the 25th's ::after is also the 🎄, whose translateX(-50%) left half the cell unswept */
+            background: linear-gradient(
+                90deg,
+                rgba(255,255,255,0) 0%,
+                rgba(255,255,255,0.55) 50%,
+                rgba(255,255,255,0) 100%
+            );
+            background-size: 400px 100%;
+            animation: shimmer 1.4s linear infinite;
+            pointer-events: none;
+            border-radius: inherit;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .calendar-fetching .calendar-day::after { animation: none; }
+        }
+
+        /* First-run "choose your name" prompt (Onboarding H1) — shown in #calendarDisplay
+           for a brand-new visitor (no member picked, not signed in) instead of the default
+           member's roster. Replaced by the real calendar as soon as a name is selected. */
+        .first-run-prompt {
+            text-align: center;
+            max-width: 420px;
+            margin: 28px auto;
+            padding: 40px 24px;
+            background: var(--surface);
+            border-radius: var(--radius-md);   /* as .calendar-error, the other panel drawn in place of the grid */
+        }
+        .first-run-prompt .first-run-emoji { font-size: 40px; margin-bottom: 6px; }
+        .first-run-prompt h2 {
+            font-size: var(--type-large);
+            color: var(--text-dark);
+            margin: 0 0 8px;
+        }
+        .first-run-prompt p {
+            font-size: var(--type-body);
+            color: var(--text-mid);
+            line-height: 1.4;
+            margin: 0;
+        }
+
+        /* ---- Withheld month grid ---------------------------------------------------------------
+           In place of the grid while this month's leave, absences and shift changes are unknown, or their read
+           failed. Not the `.calendar-fetching` shimmer, which leaves shift times legible ("here is your roster")
+           when the truth is "this is not your roster yet". BELOW `.calendar-header`, kept in every state. */
+        .calendar-pending {
+            text-align: center;
+            max-width: 420px;
+            margin: 20px auto 28px;
+            padding: 36px 24px;
+            background: var(--surface);
+            border-radius: var(--radius-md);   /* as .calendar-error, the other panel drawn in place of the grid */
+        }
+        .calendar-pending-emoji { font-size: 34px; margin-bottom: 6px; }
+        .calendar-pending h2 {
+            font-size: var(--type-large);
+            color: var(--text-dark);
+            margin: 0 0 8px;
+        }
+        .calendar-pending p {
+            font-size: var(--type-body);
+            color: var(--text-mid);
+            line-height: 1.4;
+            margin: 0;
+            /* Centred and four lines long, it ended on "of date." alone (polish pass, 390px).
+               `balance` evens the lines, which suits a centred block; `pretty` was tried first and
+               measured to leave the orphan. An engine without either wraps as before. */
+            text-wrap: balance;
+        }
+        .calendar-pending--failed h2 { color: var(--error-banner); }
+        /* Navy, an action (css-tokens.md), 44px, as the document viewer's `.doc-open-btn` "Try again". */
+        .calendar-pending-retry,
+        .tv-retry {
+            display: inline-block;
+            margin-top: 14px;
+            font-family: inherit;
+            font-size: var(--type-button);
+            font-weight: 700;
+            -webkit-appearance: none;
+            appearance: none;
+            color: white;
+            background: var(--primary-blue);
+            border: none;
+            border-radius: var(--radius-button);   /* an action button, not a chip (css-tokens.md → Corners) */
+            min-height: 44px;
+            padding: 0 22px;
+            cursor: pointer;
+            transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
+        }
+        .calendar-pending-retry:active,
+        .tv-retry:active { transform: scale(var(--press-scale)); }
+        @media (hover: hover) and (pointer: fine) { .calendar-pending-retry:hover, .tv-retry:hover { background: var(--primary-blue-dark); } }
+        .calendar-pending-retry:focus-visible,
+        .tv-retry:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+
+        /* Team view's equivalent — a row inside the week table, so the grade tabs and week
+           navigation stay usable and somebody can move to a week that IS known. */
+        .tv-pending { line-height: 1.5; }
+        .tv-retry { margin-top: 10px; display: block; margin-inline: auto; }
+
+        /* ── The lock slot's cards — the PANEL is shared.css's (`#loginCard`'s recipe); these are its DELTAS.
+           Shown INSTEAD of the calendar workspace, never over it, and a card in the PAGE, not a fixed overlay,
+           because the nav drawer must stay reachable. */
+        .cal-lock {
+            display: flex;
+            justify-content: center;
+            /* Toward the top of the space the calendar would fill, not vertically centred: centring
+               on a tall desktop viewport pushes it below the fold on a short laptop. */
+            padding: 8px 0 48px;
+        }
+
+        /* A finger's 44px on Team Week's 29px week controls, vertical only as the grade tabs' (`::before`: the label's `::after` is its chevron). */
+        @media (pointer: coarse) { .tv-week-nav, .team-week-text { position: relative; } .tv-week-nav::before, .team-week-text::before { content: ''; position: absolute; inset: -8px 0; } }
+        /* A big window's tall month cells read their badge and times a step larger (at 2560×1440, 11px in a 250px cell). */
+        @media (min-width: 1800px) and (min-height: 1200px) { .calendar-day .shift-badge { font-size: var(--type-label); } .calendar-day .shift-time { font-size: var(--type-medium); } }
+        /* ── The boot skeleton, while the access decision is outstanding (after 400ms). SHAPE ONLY: nothing from the
+           roster. It is the page a RETURNING member is about to see, measured off the real page at 375, 768, 1280×800
+           and 1366×900, one property per measurement; a phone's rows follow their shifts (70–92px), so it takes 88.
+           Pinned by e2e/calendar-access.spec.js → "the grid lands where the skeleton drew it". */
+        .cal-boot {
+            /* The real cells are WHITE on this canvas, so the ghost is white at low alpha. */
+            --boot-ghost: rgba(255, 255, 255, 0.10);
+            --boot-ghost-card: rgba(255, 255, 255, 0.05);   /* the white calendar card, fainter than what sits on it */
+            /* `.controls`, then `.calendar-container`, `.calendar-header`, `.day-header` and `.calendar-grid` */
+            --boot-controls-h: 109px; --boot-after-controls: 10px; --boot-card-pad: 8px 10px; --boot-card-radius: 16px;
+            --boot-head-h: 40px; --boot-after-head: 6px; --boot-days-h: 23px; --boot-gap: 2px; --boot-row-h: 88px;
+            padding: 0 0 24px;
+        }
+        .cal-boot-controls { height: var(--boot-controls-h); margin-bottom: var(--boot-after-controls); border-radius: var(--radius-lg); background: var(--boot-ghost); }
+        .cal-boot-card { padding: var(--boot-card-pad); border-radius: var(--boot-card-radius); background: var(--boot-ghost-card); }
+        .cal-boot-head {
+            height: var(--boot-head-h);
+            margin: 0 0 var(--boot-after-head);
+            border-radius: var(--radius-md);
+            background: var(--boot-ghost);
+        }
+        .cal-boot-days,
+        .cal-boot-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: var(--boot-gap);
+        }
+        .cal-boot-days { margin-bottom: var(--boot-gap); }
+        .cal-boot-days span {
+            height: var(--boot-days-h);
+            border-radius: var(--radius-sm);
+            background: var(--boot-ghost);
+        }
+        .cal-boot-grid { grid-auto-rows: var(--boot-row-h); }
+        .cal-boot-cell {
+            border-radius: var(--radius-md);   /* the real `.calendar-day` radius from 481px; a phone's is below */
+            background: var(--boot-ghost);
+            animation: cal-boot-pulse 1.4s var(--ease-standard) infinite;
+        }
+        /* Stagger by column so it reads as a sweep rather than 42 things blinking in unison. */
+        .cal-boot-cell:nth-child(7n+2) { animation-delay: 0.08s; }
+        .cal-boot-cell:nth-child(7n+3) { animation-delay: 0.16s; }
+        .cal-boot-cell:nth-child(7n+4) { animation-delay: 0.24s; }
+        .cal-boot-cell:nth-child(7n+5) { animation-delay: 0.32s; }
+        .cal-boot-cell:nth-child(7n+6) { animation-delay: 0.40s; }
+        .cal-boot-cell:nth-child(7n)   { animation-delay: 0.48s; }
+        @keyframes cal-boot-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.75; } }
+        /* A tablet (measured at 768px). */
+        @media (min-width: 481px) {
+            .cal-boot {
+                --boot-controls-h: 113px; --boot-after-controls: 16px; --boot-card-pad: 15px; --boot-card-radius: 18px;
+                --boot-head-h: 43px; --boot-after-head: 8px; --boot-days-h: 34px; --boot-gap: 4px; --boot-row-h: 80px;
+            }
+        }
+        /* Desktop: the controls are one row, the grid looser and taller (measured at 1366×900). */
+        @media (min-width: 1024px) {
+            .cal-boot {
+                --boot-controls-h: 59px; --boot-after-controls: 10px; --boot-card-pad: 14px 18px 18px;
+                --boot-head-h: 49px; --boot-after-head: 12px; --boot-days-h: 32px; --boot-gap: 10px; --boot-row-h: 98px;
+            }
+        }
+        /* …and a short desktop window's compact grid (measured at 1280×800; the block beside `.calendar-grid`). */
+        @media screen and (min-width: 1024px) and (max-height: 820px) {
+            .cal-boot {
+                --boot-controls-h: 51px; --boot-card-pad: 8px 18px 10px;
+                --boot-head-h: 43px; --boot-after-head: 6px; --boot-days-h: 22px; --boot-gap: 5px; --boot-row-h: 91px;
+            }
+        }
+        /* …and a phone's: there the real cells and day heads have 6px corners (the ≤480px block). */
+        @media (max-width: 480px) { .cal-boot-cell, .cal-boot-days span { border-radius: var(--radius-xs); } }
+        /* A pulse is decoration; a resting shape still says "working" beside the live region. */
+        @media (prefers-reduced-motion: reduce) {
+            .cal-boot-cell { animation: none; opacity: 0.5; }
+        }
+        /* Nothing here belongs on paper — and a printed page cannot finish loading. */
+        @media print { .cal-boot { display: none !important; } }
+
+        /* The member's own stored roster, drawn in the lock slot while the sign-in check runs (v24.59,
+           calendar-snapshot.js). It stands where `#calendarDisplay` will, so it takes that element's
+           card edge; it is inert (no handlers) and is replaced by the live grid on the grant. */
+        .cal-snapshot { border-radius: var(--radius-lg); overflow: hidden; }
+        @media print { .cal-snapshot { display: none !important; } }
+
+        /* ── THE DAILY HUDDLE IS NOT A PRINTABLE DOCUMENT (owner decision, 7 Sep 2026) ───────
+           `#huddleViewer` is fixed over a scrolling body, so printing clipped the plan to one viewport. The notice
+           shows ONLY while the viewer is open; `:has()` degrades to printing the calendar. A body-state class was
+           DECLINED (a third open/closed state in a hand-rolled lifecycle). A PDF Huddle prints from its own viewer. */
+        @media print {
+            #huddleViewer { display: none !important; }
+
+            body:has(#huddleViewer.visible) .container,
+            body:has(#huddleViewer.visible) .header { display: none !important; }
+            body:has(#huddleViewer.visible)::before {
+                content: "📋 Daily Huddle\A\A The Huddle is read in the app, not on paper — it is "
+                         "replaced every day. Close it to print the calendar.";
+                white-space: pre-line;
+                display: block;
+                max-width: 16cm;
+                margin: 4cm auto;
+                text-align: center;
+                font-size: var(--type-body);
+                line-height: 1.7;
+                color: var(--text-dark);
+            }
+        }
+
+        /* The MEMBER variant's explanation. It stands alone rather than under a field, so it carries
+           the room `.login-field`'s margin would have given it — without it the sentence sits ~10px
+           off the button, where every card in this family leaves 14–24px. */
+        #calLockWhy { margin: 0 0 18px; }
+
+        /* The lock card is not part of a printed roster, nor does a locked page head its sheet with the member
+           last chosen on this device. `calendar-unlocked` is the grant's (calendar-access.js), so this holds before
+           the first grant, after a re-lock, and on an engine that prints without `beforeprint`. */
+        @media print {
+            .cal-lock { display: none !important; }
+            body:not(.calendar-unlocked) .header::after { content: none; }
+        }
+
+        /* ── The workspace gate has to BEAT the author display rules ─────────────────────────────
+           `hidden` is a UA `display: none` that any author `display` beats (`nav.controls[hidden]` rendered).
+           These six are the workspace, hidden by `calendar-access.js` before the access decision and on a
+           re-lock, where this is the only layer (e2e/calendar-access.spec.js). `!important`: three carry an
+           inline `display`. */
+        #calendarControls[hidden],
+        #installPrompt[hidden],
+        #notifPrompt[hidden],
+        #swipeHint[hidden],
+        #calendarDisplay[hidden],
+        #calendarLegend[hidden] { display: none !important; }

@@ -49,11 +49,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { sheetFiles } from '../scripts/app-pages.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
+/** The whole shared sheet: shared.css and its parts, joined in cascade order (STYLESHEET_PARTS, scripts/app-pages.mjs). */
+const readShared = () => sheetFiles('shared.css').map(read).join('\n');
 const stripCss  = (/** @type {string} */ s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ');
 const stripHtml = (/** @type {string} */ s) => s.replace(/<!--[\s\S]*?-->/g, ' ');
 const rootFiles = (/** @type {string} */ ext) =>
@@ -137,7 +140,7 @@ test('every custom property a page reads is declared on that page', () => {
 });
 
 test('a custom property written from a JS module is one every page carries', () => {
-    const universal = new Set([...declaredTokens(read('shared.css')), ...JS_TOKENS]);
+    const universal = new Set([...declaredTokens(readShared()), ...JS_TOKENS]);
     /** @type {string[]} */
     const problems = [];
     for (const f of rootFiles('.js')) {
@@ -155,7 +158,7 @@ test('a custom property written from a JS module is one every page carries', () 
 // GUARD THE GUARD. Each contract above is one broken regex from vacuous, so the extraction is
 // pinned against figures loose enough not to churn and against the exact shapes it must see.
 test('the extraction sees declarations, uses, fallbacks, JS-set tokens and the shipped defect', () => {
-    const shared = read('shared.css');
+    const shared = readShared();
     assert.ok(declaredTokens(shared).size > 120, 'shared.css yielded too few tokens — the scan is broken');
     assert.ok(usedTokens(shared).length > 300, 'shared.css yielded too few var() reads');
     assert.ok(declaredTokens(read('guide-shell.css')).has('--white'),

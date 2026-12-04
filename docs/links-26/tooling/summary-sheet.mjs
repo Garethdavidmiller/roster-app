@@ -16,6 +16,7 @@ import { chromium } from '../../../node_modules/playwright/index.mjs';
 import fs from 'node:fs';
 import { waivedRows, WAIVERS, waiveShort, SHORTLIST } from './fresh.mjs';
 import { scoreOrder } from '../../../link-designer-adjacency.js';
+import { sheetFiles } from '../../../scripts/app-pages.mjs';   // shared.css is seven files (STYLESHEET_PARTS)
 const DIR = new URL('../proposals/', import.meta.url);
 const DAYS=['sun','mon','tue','wed','thu','fri','sat'];
 const timed = s => /^\d\d:\d\d-\d\d:\d\d$/.test(s);
@@ -62,7 +63,7 @@ const ROOT = new URL('../../../', import.meta.url).href.replace(/\/$/, '');
 const countWord = n => 'no one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ')[n] ?? String(n);
 const PREPARED = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const html = `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><title>New CEA link proposals — at a glance</title>
-<link rel="stylesheet" href="${ROOT}/shared.css"><style>
+${sheetFiles('shared.css').map(f => `<link rel="stylesheet" href="${ROOT}/${f}">`).join('')}<style>
 @page{size:A4 landscape;margin:5mm 10mm}
 html, body{background:white !important;padding:0 !important;margin:0}
 body{font-family:var(--font-sans);color:var(--text-dark);font-size:9pt;line-height:1.3}
