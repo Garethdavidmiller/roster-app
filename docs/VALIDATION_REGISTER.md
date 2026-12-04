@@ -27,7 +27,7 @@ closed in one file and left open in another, which is the failure this file was 
 what is intended — the risk is a reader believing the intended state is already live. A `VAL` is a
 state everyone believes is *correct*; the risk is that it is quietly wrong and nothing will ever say
 so. The two are kept in separate ID spaces for that reason. Some rows relate: `VAL-OT-001` is the
-evidence behind the Overtime purge, and says so.
+evidence behind the Overtime retention purge, and says so.
 
 `GUIDE_SOURCES.md` is the same idea applied to the guides, and it is far more developed — every
 high-risk claim there carries its source, its review dates and an evidence class, structurally
@@ -68,7 +68,7 @@ not exist here, or if an ID is declared twice.
 
 | ID | Claim | Settled by | Cost if wrong | Where it lives |
 |---|---|---|---|---|
-| **VAL-OT-001** | **The Overtime retention purge removes the right windows.** The job is written and scheduled, and **armed itself on 1 Dec 2026**: before that it only walked each expired window and logged what it would delete, and since then it deletes. Overtime is paused, and the purge still runs (`OVERTIME_AVAILABILITY.md` → Paused). | **Reading the log of a run** — a dry run from 21–30 Nov 2026 or a live run since 1 Dec — and checking the windows it names are the expired ones. The dry-run window has closed, so the first live run's log is the evidence now | A bottom-up delete against live data with no cascade, and the failure is unrecoverable — which is why the date sits after the first expiry rather than on it | `functions/overtime-core.js` (`purgeArmedAt`) · `functions/overtime.js` · dated in `MAINTENANCE_CALENDAR.md` |
+| **VAL-OT-001** | **The Overtime retention purge removes the right windows.** It **armed itself on 1 Dec 2026** and deletes since then. The Overtime page was archived on 4 December 2026; the purge alone still runs, until the last stored week has gone (about mid-March 2027), and then it is removed. | **Reading the log of a live run** since 1 Dec and checking the windows it names are the expired ones | A bottom-up delete against live data with no cascade, and the failure is unrecoverable | `functions/overtime-purge.js` (`purgeArmedAt`) · dated in `MAINTENANCE_CALENDAR.md` |
 | **VAL-GUIDE-001** | **Two Rangers & Rovers claims where the publisher contradicts itself.** Not a gap in our reading — re-reading cannot settle either. Marked per-claim on the page. | **Chiltern retail guidance**, not National Rail | A staff member accepts or refuses a ticket at the gateline on our word | `GUIDE_SOURCES.md` (`rr-*` rows) — **not restated here** |
 | **VAL-GUIDE-002** | **The FIP Kosovo caveat** — RSTL cannot verify whether Srbija Voz FIP facilities are still available at Elez Han — carried unresolved rather than decided either way. | RST or the operator, at the **Mar 2027** review (`fip-kosovo`; re-read at source 10 Nov 2026, still unverifiable) | A member is turned away abroad holding a document we said would work | `GUIDE_SOURCES.md` (`fip-*` rows) — **not restated here** |
 

@@ -3369,109 +3369,56 @@ describe('a leftover staff-PIN session — refused everywhere', () => {
     });
 });
 
-// ── overtimeWindows — Overtime Availability ───────────────────────────────────
+// ── overtimeWindows — ARCHIVED with the Overtime page (owner, 4 Dec 2026) ─────────────────────
 //
-// The smallest ruleset in the file, so the smallest suite: reviewers read, nobody writes. Its
-// value is entirely in the NEGATIVES — every path a client might reach for, tried by name — plus
-// one positive, because a rules file that denied everything to everybody would satisfy the rest.
-//
-// The nested paths are tested individually rather than trusted to the recursive wildcard. A
-// wildcard is exactly the kind of rule that looks like it covers a subtree and does not, and
-// `revisions` is two levels down: a member's whole history of declarations sits there.
-describe('overtimeWindows', () => {
+// The rule went with the page, so the default is deny: no client reads or writes what the beta stored, the
+// admin and managers included. Only the server's retention purge (Admin SDK) touches it, until the last week
+// has gone. Each level of the tree is tried by name, because a missing rule that "obviously" denies
+// everything is exactly the kind of claim that has turned out wrong here before.
+describe('overtimeWindows (archived)', () => {
     const WEEK = '2026-09-05';
     const PATHS = [
-        ['the window itself',   ['overtimeWindows', WEEK]],
-        ['a participant',       ['overtimeWindows', WEEK, 'participants', 'G. Miller']],
-        ['a submission head',   ['overtimeWindows', WEEK, 'submissions', 'G. Miller']],
+        ['the window itself',     ['overtimeWindows', WEEK]],
+        ['a participant',         ['overtimeWindows', WEEK, 'participants', 'G. Miller']],
+        ['a submission head',     ['overtimeWindows', WEEK, 'submissions', 'G. Miller']],
         ['an immutable revision', ['overtimeWindows', WEEK, 'submissions', 'G. Miller', 'revisions', '000001']],
     ];
 
-    /** Seed the tree behind the rules, the way the Admin SDK does in production. */
+    /** Seed the tree behind the rules, the way the Admin SDK did. */
     async function seed() {
         await testEnv.withSecurityRulesDisabled(async ctx => {
             const db = ctx.firestore();
-            await setDoc(doc(db, 'overtimeWindows', WEEK), {
-                weekEnding: WEEK, weekStart: '2026-08-30', audience: 'restricted', policyVersion: 1,
-            });
-            await setDoc(doc(db, 'overtimeWindows', WEEK, 'participants', 'G. Miller'),
-                { memberName: 'G. Miller', grade: 'CEA', rosterOrder: 2 });
-            await setDoc(doc(db, 'overtimeWindows', WEEK, 'submissions', 'G. Miller'),
-                { memberName: 'G. Miller', currentRevision: 1, days: {} });
-            await setDoc(doc(db, 'overtimeWindows', WEEK, 'submissions', 'G. Miller', 'revisions', '000001'),
-                { revision: 1, days: {} });
+            await setDoc(doc(db, 'overtimeWindows', WEEK), { weekEnding: WEEK });
+            await setDoc(doc(db, 'overtimeWindows', WEEK, 'participants', 'G. Miller'), { memberName: 'G. Miller' });
+            await setDoc(doc(db, 'overtimeWindows', WEEK, 'submissions', 'G. Miller'), { currentRevision: 1 });
+            await setDoc(doc(db, 'overtimeWindows', WEEK, 'submissions', 'G. Miller', 'revisions', '000001'), { revision: 1 });
         });
     }
 
-    test('an admin can read every level of the tree', async () => {
+    test('the tree is really there (guard the guard: every denial below would pass on nothing)', async () => {
         await seed();
-        for (const [what, path] of PATHS) {
-            await assertSucceeds(getDoc(doc(adminDb(), ...path)), what);
+        await testEnv.withSecurityRulesDisabled(async ctx => {
+            for (const [what, path] of PATHS) {
+                assert.ok((await getDoc(doc(ctx.firestore(), ...path))).exists(), `${what} was not seeded`);
+            }
+        });
+    });
+
+    test('nobody reads any level of it — admin, manager, member, PIN or anonymous', async () => {
+        await seed();
+        for (const db of [adminDb(), managerDb('H. Croft'), namedDb('G. Miller'), viewerDb(), anonDb()]) {
+            for (const [, path] of PATHS) await assertFails(getDoc(doc(db, ...path)));
+            await assertFails(getDocs(collection(db, 'overtimeWindows')));
         }
     });
 
-    test('a manager can read every level of the tree', async () => {
-        // Managers are the operational readers — the Manager workspace listens to participants and
-        // submission heads directly. If this ever fails the whole feature is blind to its reviewer.
+    test('nobody writes or deletes', async () => {
         await seed();
-        for (const [what, path] of PATHS) {
-            await assertSucceeds(getDoc(doc(managerDb('H. Croft'), ...path)), what);
-        }
-    });
-
-    test('an ordinary named member reads NOTHING, not even their own submission', async () => {
-        // Deliberate: members read through getMyOvertimeState, never Firestore. A participant-based
-        // read rule that no production client exercises would rot, so it is not written.
-        await seed();
-        for (const [, path] of PATHS) {
-            await assertFails(getDoc(doc(namedDb('G. Miller'), ...path)));
-        }
-        await assertFails(getDocs(collection(namedDb('G. Miller'), 'overtimeWindows')));
-    });
-
-    test('a member cannot read a COLLEAGUE\'s submission either', async () => {
-        await seed();
-        await assertFails(getDoc(doc(namedDb('S. Silva', 'uid_silva'), 'overtimeWindows', WEEK, 'submissions', 'G. Miller')));
-    });
-
-    test('a leftover staff-PIN session and an anonymous session read nothing', async () => {
-        // The viewer holds `calendarViewer` and no name/admin/manager, so it fails the same way an
-        // anonymous session does — but assert it by name, because "it obviously has no access" is
-        // what the v20.12 audit found to be wrong about several collections.
-        await seed();
-        for (const [, path] of PATHS) {
-            await assertFails(getDoc(doc(viewerDb(), ...path)));
-            await assertFails(getDoc(doc(anonDb(), ...path)));
-        }
-    });
-
-    test('NOBODY writes — not a member, not a manager, not an admin', async () => {
-        // Every mutation is server-owned through the Admin SDK, because deadline, revision and
-        // identity decisions cannot be expressed as a client write rule. An admin write path here
-        // would also be an impersonation path: the submission identity must always be the caller's.
-        for (const db of [namedDb('G. Miller'), managerDb('H. Croft'), adminDb(), viewerDb(), anonDb()]) {
+        for (const db of [adminDb(), managerDb('H. Croft'), namedDb('G. Miller'), viewerDb(), anonDb()]) {
             await assertFails(setDoc(doc(db, 'overtimeWindows', WEEK), { weekEnding: WEEK }));
-            await assertFails(setDoc(doc(db, 'overtimeWindows', WEEK, 'participants', 'G. Miller'), { memberName: 'G. Miller' }));
             await assertFails(setDoc(doc(db, 'overtimeWindows', WEEK, 'submissions', 'G. Miller'), { currentRevision: 9 }));
-            await assertFails(setDoc(doc(db, 'overtimeWindows', WEEK, 'submissions', 'G. Miller', 'revisions', '000002'), { revision: 2 }));
+            await assertFails(deleteDoc(doc(db, 'overtimeWindows', WEEK, 'submissions', 'G. Miller', 'revisions', '000001')));
         }
-    });
-
-    test('an admin cannot rewrite history by deleting a revision', async () => {
-        // The immutability of the audit trail is a rules property, not a convention: `allow write`
-        // covers delete, and a deletable revision would make "changed since initial" forgeable.
-        await seed();
-        await assertFails(deleteDoc(doc(adminDb(), 'overtimeWindows', WEEK, 'submissions', 'G. Miller', 'revisions', '000001')));
-        await assertFails(deleteDoc(doc(managerDb('H. Croft'), 'overtimeWindows', WEEK)));
-    });
-
-    test('a manager can LIST participants and submissions, which the workspace depends on', async () => {
-        // Guard the guard, and the specific capability the Manager view needs: not a get of a known
-        // path, but a query over the collection. A rule that only satisfied single-document reads
-        // would pass every assertion above and leave the workspace empty.
-        await seed();
-        await assertSucceeds(getDocs(collection(managerDb('H. Croft'), 'overtimeWindows', WEEK, 'participants')));
-        await assertSucceeds(getDocs(collection(managerDb('H. Croft'), 'overtimeWindows', WEEK, 'submissions')));
     });
 });
 

@@ -322,14 +322,6 @@ export const MUTATIONS = [
 
     // ── PAGE ACCESS (auth-policy.js, pay-audience.js) ──────────────────────────────────────────
     {
-        id: 'nav-overtime-gate',
-        file: 'auth-policy.js',
-        find: 'canOpenOvertime: canOpenOvertime(member),',
-        replace: 'canOpenOvertime: !!member,',
-        test: plain('nav-gates.test.mjs'),
-        breaks: 'every member\'s drawer offers the paused Overtime page',
-    },
-    {
         id: 'nav-admin-gate',
         file: 'auth-policy.js',
         find: 'isAdmin:         r.admin,',
@@ -360,22 +352,6 @@ export const MUTATIONS = [
         replace: 'if (false) {',
         test: plain('auth-policy.test.mjs'),
         breaks: 'an Other Staff login opens Admin and the Pay Calculator, which price a grade they do not hold',
-    },
-    {
-        id: 'overtime-reviewer-narrow',
-        file: 'auth-policy.js',
-        find: '    return r.admin || r.manager;\n}',
-        replace: '    return r.admin || r.manager || r.overtimeBeta;\n}',
-        test: plain('auth-policy.test.mjs'),
-        breaks: 'a beta tester is treated as a reviewer and shown everybody\'s availability',
-    },
-    {
-        id: 'overtime-paused',
-        file: 'auth-policy.js',
-        find: 'return overtimeEnabled() && (isOvertimeReviewer(member) || rolesFor(member).overtimeBeta);',
-        replace: 'return (isOvertimeReviewer(member) || rolesFor(member).overtimeBeta);',
-        test: plain('auth-policy.test.mjs'),
-        breaks: 'the paused Overtime page is offered, and every call it makes answers 404',
     },
     {
         id: 'pay-audience-page-policy',
@@ -590,22 +566,6 @@ export const MUTATIONS = [
         replace: 'const ov = false ? null',
         test: unit('calendar-overrides.test.mjs'),
         breaks: 'a new starter\'s legend counts a record dated before they joined',
-    },
-    {
-        id: 'overtime-roster-before-start',
-        file: 'overtime-roster.js',
-        find: 'const override = isBeforeMemberStart(member, day) ? null : (overrides[date] || null);',
-        replace: 'const override = (overrides[date] || null);',
-        test: unit('overtime-roster.test.mjs'),
-        breaks: 'the Overtime reviewer sees a shift for a member on a day before they started',
-    },
-    {
-        id: 'overtime-roster-christmas-leave',
-        file: 'overtime-roster.js',
-        find: 'isSunday(date), isChristmasLeaveDay(member, day), isChristmasOrBoxingDay(date));',
-        replace: 'isSunday(date), false, isChristmasOrBoxingDay(date));',
-        test: unit('overtime-roster.test.mjs'),
-        breaks: 'the Overtime reviewer sees a member on Christmas leave as free to work',
     },
     {
         id: 'base-shift-christmas',

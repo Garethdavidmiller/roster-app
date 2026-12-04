@@ -247,14 +247,6 @@ const MEANING = {
             '.tr-grid .tr-col-on',
         ],
     },
-    'overtime.css': {
-        'available or not: a yes and a no, which are not the same kind of answer': [
-            '.ot-mode--yes[aria-checked="true"]', '.ot-mode--no[aria-checked="true"]',
-        ],
-        'a FOLDER tab: the chosen tab is the card surface it opens onto, joined to the panel below': [
-            '.ot-tab[aria-selected="true"]',
-        ],
-    },
 };
 
 /** `sel` with every `:not(...)` removed — a `:not(.active)` hover rule is about the UNCHOSEN ones. */

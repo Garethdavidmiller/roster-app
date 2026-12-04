@@ -51,8 +51,8 @@ keeping if an unrun check looks different from a passed one.
 
 - [ ] **Every page loads past the splash**: Calendar, Admin, Pay Calculator, Settings, Operations,
       Trains, New link (a normal CEA contract, a manager, the admin, or a name in `CONFIG.NEWLINK_PREVIEW`), the Links
-      Selector — and Overtime and the Link Designer, which are paused and should each show a paused note rather than a form
-      (`OVERTIME_AVAILABILITY.md` → Paused; `LINK_DESIGNER_REFERENCE.md` → Paused). A stuck splash is the exact failure the hourly currency
+      Selector — and the Link Designer, which is paused and should show a paused note rather than a form
+      (`LINK_DESIGNER_REFERENCE.md` → Paused). A stuck splash is the exact failure the hourly currency
       check answers "yes" to, so it has to be looked at.
 - [ ] **A deep link works from a cold tab** — `/admin.html`, `/paycalc.html` — not just the root.
 - [ ] **No PIN anywhere** (retired 23 Nov 2026): a fresh tab's Calendar shows only the sign-in card,
@@ -133,11 +133,11 @@ Install via Share → Add to Home Screen. **Reinstall if the manifest changed th
 ## D · Larger Text — the axis a viewport cannot express
 
 - [ ] **No field zooms on focus.** Any focusable input below 16px makes iOS zoom the page and it
-      does not zoom back. Pay Calculator hours/minutes, the Overtime time fields (once Overtime is back), the Link Designer design-name and import fields (once it is back),
+      does not zoom back. Pay Calculator hours/minutes, the Link Designer design-name and import fields (once it is back),
       the sign-in fields.
 - [ ] **The software keyboard does not cover the field being typed into** — the same list.
-- [ ] **Nothing is clipped or overlapping** on the Overtime form head (once Overtime is back), the Admin week grid's day
-      rows, and the Calendar day panel. These are the three densest rows in the app.
+- [ ] **Nothing is clipped or overlapping** on the Admin week grid's day rows and the Calendar day
+      panel. These are the densest rows in the app.
 - [ ] **The nav drawer's pills are still one per row** and the footer (name, bell, Sign out) still
       fits.
 

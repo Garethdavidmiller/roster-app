@@ -1,6 +1,39 @@
 # Overtime Availability — feature design
 
-*Not version-stamped; not a runtime asset.*
+*Not version-stamped; not a runtime asset. Archived: nothing here describes the app as it is.*
+
+## ARCHIVED (owner, 4 December 2026)
+
+The page was paused from 1 November 2026 and archived on 4 December 2026 (v28.15). Everything below is the
+design as it stood, kept so the feature can come back.
+
+**What is still running.** One scheduled Cloud Function, `purgeExpiredOvertimeWindows`
+(`functions/overtime-purge.js`, moved verbatim from the endpoints file), so the answers the beta stored still
+delete themselves 91 days after their week's Saturday ([Retention](#retention)). The last should go by about
+mid-March 2027; then the purge, its export in `functions/index.js` and its test go too
+(`docs/MAINTENANCE_CALENDAR.md`). No Firestore rule matches `overtimeWindows` any more, so no client can read
+or write it, the admin and managers included.
+
+**The last commit that held it all is `974c517c`** (v28.14). To bring the feature back, restore its files from
+that commit and reconnect what was unwired:
+
+    git checkout 974c517c -- overtime.html overtime.css overtime-*.js functions/overtime.js \
+        functions/overtime-core.js test/overtime-*.test.mjs e2e/overtime.spec.js
+
+Then put back, from the same commit: `CONFIG.OVERTIME_ENABLED` and `OVERTIME_BETA` (`roster-data.js`); the
+`overtime` page policy, `isOvertimeReviewer`, `canOpenOvertime` and `overtimeEnabled` (`auth-policy.js`); the
+drawer pill and its `overtimeAudienceOnly` gate (`nav-destinations.js`, `nav-panel.js`, `shared-nav.css`); the
+page in `scripts/app-pages.mjs`; the server roster's four Overtime fields (`scripts/generate-roster-members.mjs`);
+the endpoint wiring in `functions/index.js`; the `overtime` push feature and its time-to-live
+(`functions/push-notices.js`, `functions/push.js`); the notification page and the offline row
+(`service-worker.js`); the `overtimeWindows` rule (`firestore.rules`); and the paused-page test projects
+(`playwright.config.mjs`). Run `npm run generate:copies`, `generate:file-index` and `generate:roster-members`,
+then the whole suite: the tests that held the wiring before (`nav-gates`, `auth-policy`, the rules suite)
+name what is still missing. [Deploy ordering](#deploy-ordering--including-the-release-that-switches-it-back-on)
+below still applies. The longer it stays archived, the more the code around it will have moved, so expect to
+adapt it rather than paste it back.
+
+---
 
 **PAUSED (owner, 1 Nov 2026).** Nobody can open it, the admin included, and nothing runs but the
 retention purge. Everything below is the design it returns with; [Paused](#paused-owner-nov-2026) says what is off and how to switch it back on.

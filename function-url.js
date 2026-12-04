@@ -5,7 +5,7 @@
  * Owns: `FUNCTIONS_BASE` (the region and project the Functions are deployed to) and `functionUrl(name)`.
  * Does NOT own: what any endpoint does or how it is called — each caller keeps its own timeout, token and
  * error handling (account-calls.js, operations-account-setup.js, document-url.js, firebase-client.js,
- * operations-app.js, operations-doc-links.js, overtime-data.js).
+ * operations-app.js, operations-doc-links.js).
  *
  * WHY ONE HOME: a hand-written address in each caller meant a region move or a renamed function had to find
  * every copy, and a missed one fails only when that button is pressed. Every name passed here is checked

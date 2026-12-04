@@ -20,7 +20,7 @@
 import { formatDayMonth, formatClock } from './date-format.js';
 import { NAV_PAGES, pageName } from './nav-destinations.js';
 import { CONFIG } from './roster-data.js';
-import { linkDesignerEnabled, overtimeEnabled } from './auth-policy.js';
+import { linkDesignerEnabled } from './auth-policy.js';
 
 /**
  * The privacy footer both reporting cards end on — ONE declaration, two consumers. It is the app's
@@ -53,16 +53,15 @@ const PAGE_META = Object.fromEntries(NAV_PAGES.map((page) => [page.id, {
  * "nobody yet". Every drawer page but two kinds: the admin's own (Operations: its every open is an admin's,
  * never counted, so it would always say 0), and a page that is PAUSED or still the admin's beta, read from
  * the switch its drawer pill obeys — through auth-policy.js's one client reading of each pause
- * (`linkDesignerEnabled`, `overtimeEnabled`), so its e2e seam reaches this list too.
- * @param {{ linkDesigner?: boolean, overtime?: boolean, selector?: boolean }} [switches] each defaults to the live switch
+ * (`linkDesignerEnabled`), so its e2e seam reaches this list too.
+ * @param {{ linkDesigner?: boolean, selector?: boolean }} [switches] each defaults to the live switch
  * @returns {string[]}
  */
 function staffPageIds({
-    linkDesigner = linkDesignerEnabled(), overtime = overtimeEnabled(), selector = CONFIG.LINKS_SELECTOR_OPEN === true,
+    linkDesigner = linkDesignerEnabled(), selector = CONFIG.LINKS_SELECTOR_OPEN === true,
 } = {}) {
     return NAV_PAGES.filter(p => !p.adminOnly
         && !(p.linksDesignerOnly && !linkDesigner)
-        && !(p.overtimeAudienceOnly && !overtime)
         && !(p.selectorAudienceOnly && !selector)).map(p => p.id);
 }
 

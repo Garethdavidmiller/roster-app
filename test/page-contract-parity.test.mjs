@@ -235,8 +235,10 @@ test('every app page has at least one visual-regression baseline', () => {
     // Guard the guard: a baseline named in the spec but never generated fails silently on a fresh
     // clone (Playwright writes it and passes), so the committed PNGs are checked too.
     const shots = readdirSync(new URL('./e2e/visual-baselines/', REPO_ROOT_URL));
-    assert.ok(shots.some(f => f.startsWith('overtime-')),
-        'no committed Overtime baseline — the spec references one that does not exist on disk');
+    const named = [...suite.matchAll(/toHaveScreenshot\(\s*'([^']+)'/g)].map(m => m[1]);
+    assert.ok(named.length > 20, `only ${named.length} screenshots named in e2e/visual.spec.js — has the pattern drifted?`);
+    assert.deepEqual(named.filter(n => !shots.includes(n)), [],
+        'screenshots the spec names with no committed baseline on disk');
 });
 
 test('every guide has a visual-regression baseline too', () => {
@@ -1226,9 +1228,8 @@ test('only about-lightbox.js wires the sub-page header logo', () => {
 // So: a page whose service-worker registration declares a busy check (`isBusy` — it has work a reload
 // could cost) must consult the unconfirmed state in that check AND in its reload decision —
 // `writesInFlight()` (which counts it) or `hasUnconfirmedWrite()`. A const it names is read too.
-const RELOAD_HOLD_EXEMPT = {
-    'overtime-app.js': 'its writes are Cloud Function calls with their own reconciliation (OVERTIME_AVAILABILITY invariant 4), never runGatedWrite',
-};
+/** @type {Record<string, string>} A page with a busy check that need not consult the unconfirmed state, and why. None today. */
+const RELOAD_HOLD_EXEMPT = {};
 /** The top-level properties of the object passed to `registerServiceWorker({ … })`, comments skipped. */
 function swRegistrationProps(/** @type {string} */ src) {
     const at = src.indexOf('registerServiceWorker({');

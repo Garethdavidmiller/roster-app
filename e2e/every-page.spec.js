@@ -19,8 +19,8 @@
  * and nothing slow. The whole file took about a minute on the iPhone project when it was written.
  *
  * WHAT "OPENS" MEANS, page by page:
- *   - an app page marks itself usable (`waitForPageSettled`, which also knows the two pages that
- *     settle on something else — the paused Overtime page's notice among them);
+ *   - an app page marks itself usable (`waitForPageSettled`, which also knows the pages that
+ *     settle on something else, or a beat later);
  *   - the Calendar is opened by a signed-in member, so it must draw the month, not a sign-in card;
  *   - a guide shows its <main> text;
  *   - an old address lands on the page it now points to.

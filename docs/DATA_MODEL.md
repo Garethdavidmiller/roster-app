@@ -199,7 +199,7 @@ owner        Optional — the writer's Firebase Auth uid, stamped by `savePushSu
 ```
 Written by `savePushSubscription`, deleted by `deletePushSubscription` in `firebase-client.js`.
 Each document ID is a SHA-256 hash of the endpoint URL (first 20 hex chars). One doc per subscribed browser/device.
-Read by the push senders in `functions/push.js` (Admin SDK) — `fanOutPush` for the broadcasts, `sendTargetedPush` for a notice addressed to named members (one person, the Overtime participants, or the pay reminder's CEA and CES members); a send that meets a 410/404 deletes that record server-side.
+Read by the push senders in `functions/push.js` (Admin SDK) — `fanOutPush` for the broadcasts, `sendTargetedPush` for a notice addressed to named members (one person, or the pay reminder's CEA and CES members); a send that meets a 410/404 deletes that record server-side.
 Client read: denied (`allow read: if false`) — no client may enumerate endpoints/keys.
 Create/update: a signed-in member or the admin (never an anonymous token or the retired PIN viewer),
 never from a member's sign-in older than their last `resetAt` (`signedInSinceLastReset`: a reset's
@@ -509,73 +509,21 @@ which also wires the generator card's Saved sets row; rules covered case-for-cas
 `firestore.rules.test.mjs`. There is no bin behind a set: deleting one is final, which is why the
 confirm names it and is marked destructive.
 
-**overtimeWindows** — a TREE, not a flat collection, and the only one no client may write
-*Overtime is paused (`OVERTIME_AVAILABILITY.md` → Paused): no new window is made, and the purge below goes on removing the ones that exist.*
+**overtimeWindows** — stored answers from the Overtime Availability beta, left to expire
+*The Overtime page was archived on 4 December 2026 (`docs/archive/OVERTIME_AVAILABILITY.md`, which
+has the full tree). Nothing writes this collection any more.*
 ```
-overtimeWindows/{weekEnding}                       the window. Doc id = the week-ending Saturday,
-                                                   so a duplicate is impossible BY CONSTRUCTION
-  weekEnding / weekStart      "YYYY-MM-DD"
-  initialDeadlineAt           Timestamp — 18 days before the Saturday, 12:00 London
-  finalDeadlineAt             Timestamp — 11 days before, 12:00 London
-  draftRosterDate / finalRosterDate   "YYYY-MM-DD" — calendar dates; "Thursday" has no clock time
-  retentionUntil              Timestamp — 91 days after the Saturday, 00:00 London
-  policyVersion               int — which milestone rules produced the dates above
-  audience                    "restricted" | "all" — resolved SERVER-side at creation, never sent
-  createdAt / createdByName / createdByUid
-  reminderSentAt              Timestamp — CLAIMED by the scheduler, in a transaction, BEFORE the
-                              deadline-morning reminder is sent (stamped after the send, two
-                              overlapping runs could both send). Idempotency stamp: it protects the
-                              ONE morning against a re-run, and once noon passes the phase moves and
-                              the question is closed. Server-written
-  reminderOutstanding         int — written AFTER that reminder's send: the participants it was for
-                              (not withdrawn, nothing submitted, and not sent the asked notice in
-                              the same run); 0 = nobody needed reminding. Absent = outcome not recorded
-  reminderAccepted            int — push subscriptions that accepted that reminder (`sendTargetedPush`'s
-                              count; 0 = it reached nobody: no account, no subscribed device, or the
-                              push failed). Absent = outcome not recorded
-
-  /participants/{memberName}  the FROZEN population. Written once, at creation, never rewritten
-    memberName · grade · rosterOrder · createdAt
-    uid                       null until that member's first submission, then stamped. Nothing
-                              reads it — it is the recovery route if a member is ever renamed
-    withdrawn / withdrawnAt / withdrawnBy   present ONLY on a withdrawal — the freeze's one
-                              exception, for a LEAVER, who would otherwise stay a permanent
-                              non-responder. They come out of `expected`, every panel and the chip;
-                              nothing is deleted, and the page names who withdrew them. The member's
-                              own state drops the window and a submission is refused
-                              (OVERTIME_AVAILABILITY.md invariants 5, 12). Written by
-                              `withdrawOvertimeParticipant`, refused on a CLOSED week (that week is
-                              the record). Restoring REMOVES the three fields, never writes
-                              `withdrawn: false`, so the counts subtract the withdrawn rather than
-                              filter for the rest
-
-  /submissions/{memberName}   the HEAD — current answer only
-    memberName · uid · currentRevision · days · firstAcceptedAt · updatedAt · lastMutationId
-    lastMutationSeenAt · schemaVersion
-
-    /revisions/{rev}          APPEND-ONLY history: weekEnding · memberName · uid · revision · days
-                              acceptedAt · mutationId · schemaVersion
-                              `acceptedAt` (and the head's updatedAt / firstAcceptedAt) is the instant
-                              the server DECIDED the phase, not the later commit, so an answer
-                              judged in time is never stamped late
+overtimeWindows/{weekEnding}       one week, doc id = its week-ending Saturday
+  retentionUntil                   Timestamp — 91 days after the Saturday, 00:00 London
+  /participants/{memberName}       who that week asked
+  /submissions/{memberName}        each member's current answer
+    /revisions/{rev}               the answer's history
 ```
-**Deadlines are stored, never recomputed** — a window keeps the timetable it ran under even if the
-offsets change later, which is what `policyVersion` records. `initialRevision` and `lateInitial` are
-**derived** from the revisions (`deriveHistory`), never stored: a stored summary is a second answer
-that can disagree with the history it summarises.
-Read: reviewer only — `admin` or `manager`. Ordinary members get **nothing** from Firestore; their
-whole world arrives through `getMyOvertimeState`, which resolves participation server-side.
-Write: **`if false` for every client**, including admin. The only writer is the Admin SDK, through
-the one transactional endpoint — so a head can never point at a revision that does not exist.
-Retention: enforced in BOTH read endpoints (`getMyOvertimeState`, `getOvertimeManagerOverview`), each
-querying with a `retentionUntil` inequality, never in the rules — rules are not filters
-(OVERTIME_AVAILABILITY.md invariant 9). `purgeExpiredOvertimeWindows` (daily, 04:00 London) then removes
-expired windows bottom-up — revisions → heads → participants → parent, **parent last** (invariant 10).
-It **arms itself on a date** (`PURGE_ARMS_AT` / `purgeArmedAt` in `functions/overtime-core.js` —
-1 Dec 2026): until then it logs what it would remove and deletes nothing; expired windows are already
-invisible and inert.
-Written by: `functions/overtime.js`. Read by: `getMyOvertimeState` (members) and `loadWeekDetail` in
-`overtime-data.js` (the reviewer's one direct read). Full design: `OVERTIME_AVAILABILITY.md`.
+Read and write: **no client** — the collection has no rule, so the default denies everyone, the admin
+included. Retention: the scheduled purge `purgeExpiredOvertimeWindows` (`functions/overtime-purge.js`,
+daily, 04:00 London) deletes each expired week bottom-up, parent last. It goes on running until the last
+stored week has gone, about mid-March 2027; then it is removed, and this entry with it
+(`MAINTENANCE_CALENDAR.md`).
 
 ### Authentication — what the rules above depend on
 

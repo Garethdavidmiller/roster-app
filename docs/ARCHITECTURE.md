@@ -29,7 +29,7 @@ changed once.
 | **Authentication & sessions** | `AUTH_AND_SESSIONS.md` | Session ↔ identity ↔ claim, the invariants across them, the client's auth architecture (the two pure layers, degraded state, reads vs writes), and the shipped design decisions behind the sign-in, the passwords, the claim tiers and the read closure |
 | **Security work still to do** | `SECURITY_RELEASE_PLAN.md` | The canonical status of every security track, and the design and ORDER of the work not yet built — recovery codes, step-up, email recovery, App Check, the rest of Track E. Holds the one open decision about what retiring the surname should MEAN |
 | **Calendar truth** | `CALENDAR_DATA.md` | What may be shown, and when — knowledge states, the access gate |
-| **Overtime availability** | `OVERTIME_AVAILABILITY.md` | Participants, deadlines, revisions, retention, audience |
+| **Overtime availability** (archived, 4 Dec 2026) | `archive/OVERTIME_AVAILABILITY.md` | The design as it stood, what still runs (the retention purge, until about mid-March 2027) and how to bring it back |
 | **Pay calculator** | `.claude/rules/paycalc.md` · `PAYCALC_REFERENCE.md` · `PAYCALC_BACKPAY.md` | The rules file: the invariants, the payroll and design decisions, the payslip line names. The reference: the pay figures (their one home), the payroll mechanics, state, layout. The back-pay file: the back-pay card, the mid-year rate step, the back-pay assembly |
 | **Link Designer** | `.claude/rules/link-designer.md` · `LINK_DESIGNER_REFERENCE.md` | The rules file: the invariants and the decisions. The reference (grid, generator, coverage, fatigue, concurrency in full) is parked in the archive while the page is paused; the live stub says how it comes back |
 | **Guide pages** | `.claude/rules/guide-pages.md` | The guides' shell, design principles, factual standards |
@@ -105,12 +105,12 @@ binds, then archive or delete it, naming the last commit that held it: `ROADMAP_
       │                    │                   │
       └──────────┬─────────┴─────────┬─────────┘
                  │                   │
-        the nine sign-in pages    the Calendar
+        the eight sign-in pages   the Calendar
         admin · operations ·      index.html
         settings · paycalc ·      (+ its access gate)
         link-designer ·
-        overtime · trains ·
-        newlink · selector
+        trains · newlink ·
+        selector
 ```
 
 A reading map, not the import graph — `ls.js` imports nothing, `override-utils.js` imports only three
@@ -138,7 +138,6 @@ is true right now.
 
 | ID | Exception | Where | Closes when |
 |---|---|---|---|
-| **EXC-003** | **Overtime is paused** (owner, Nov 2026). Built, proven and switched off: no pill for anyone, the admin included; the page says it is paused; only the retention purge is deployed, so no week is made and nobody is asked. It returns as the restricted beta it was — reviewing for admin/manager, participating for the admin plus `CONFIG.OVERTIME_BETA` (currently empty). | `CONFIG.OVERTIME_ENABLED` · `functions/roster-members.json` (`overtimeEnabled`) · `functions/index.js` | The owner switches it back on (`OVERTIME_AVAILABILITY.md` → Paused) — then the beta's own closure, full launch, applies |
 | **EXC-005** | **The surname default is still a valid password.** Members who have set their own have a real secret; everyone else can still sign in with their surname, and an admin reset returns an account to it. | `auth-identity.js` (`credentialCandidatesFor`) | Track C5 — gated on ≥90% migrated **and** on Track E. Irreversible |
 | **EXC-006** | **Two origins serve the app.** `myb-roster.web.app` is canonical and is the notification target; the GitHub Pages mirror still serves about HALF of them: installed users are roughly level between the two (owner, 27 Nov 2026; it was the majority in Sep 2026 — a gradual changeover, not a rump). Whether browser-tab users have moved as far is not yet stated, and `analytics/origins` counts both. It serves **no redirects and no HTTP headers**, so anything relying on either misses everybody on the mirror: the `<meta>` CSP and the `guide.html`/`fip.html` redirect stubs both exist for that reason. The per-address counters measure the changeover. | `firebase.json` · Pages settings | The mirror is retired — watch `analytics/origins` |
 | **EXC-007** | **Document bearer URLs already in circulation stay live.** The Huddle, Circular and Newsletter are behind a sign-in in the app, and their Firestore reads are closed; but each file is stored with a permanent tokenised Storage URL that bypasses rules, so anyone who obtained one before (browser history, a forwarded link, Microsoft's Office viewer cache) can still open that file. New readers cannot discover a URL; old holders keep theirs. | `storage.rules` header · AUTH_AND_SESSIONS.md → "The document files (E6)" | **The existing objects are rotated.** The Office viewer STAYS — the owner refused both routes that would have removed it (AUTH_AND_SESSIONS.md → "The document files (E6)", DECIDED 19 Sep 2026), so the closure condition is that the URL handed to that viewer is short-lived, not that `.docx` delivery is replaced. The short-lived URL is built on both sides: `getDocumentUrl`, which the nav drawer, `calendar-doc-viewer.js` and `calendar-huddle-viewer.js` all call, falling back to the stored URL only if the server refuses. **Rotation is done; one thing keeps this row open.** The owner RAN the rotation on 27 Nov 2026 (Operations → Document links, `rotateDocumentLinks`, built 12 Nov 2026), so every link handed out before it no longer opens its file — the step that also reached any object orphaned by a partial prune. What stays open is the stored permanent link, kept as the FALLBACK when a short-lived one cannot be fetched (owner, 7 Oct 2026 — DECISIONS.md), so a reader offline or meeting a 503 is still handed a link that does not expire |

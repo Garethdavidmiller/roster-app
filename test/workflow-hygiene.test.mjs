@@ -737,9 +737,9 @@ function smokeJob(/** @type {string} */ file) {
     return { start, block, entries, command };
 }
 // ── THE PAUSED PAGES' PROJECTS RUN NIGHTLY, ONLY WHILE THE PAGES ARE PAUSED (owner, 4 Dec 2026) ──────────
-// playwright.config.mjs gives the Link Designer's and Overtime's specs projects of their own (`-paused`), which run in
+// playwright.config.mjs gives the Link Designer's specs projects of their own (`-paused`), which run in
 // paused-nightly.yml instead of on every push; playwright.webkit.mjs's iPhone `mobile-safari-links` runs in
-// webkit-nightly.yml. Both are allowed out of the push lanes only while the switches read false — read from
+// webkit-nightly.yml. Both are allowed out of the push lanes only while the switch reads false — read from
 // roster-data.js's SOURCE, as this suite reads every file, so it needs nothing installed.
 const ROSTER_CONFIG = readFileSync('roster-data.js', 'utf8');
 /** Whether `CONFIG.<key>` is `true` in roster-data.js; null when the line is not found. @param {string} key */
@@ -748,15 +748,13 @@ const configSwitch = (key) => {
     return m ? m[1] === 'true' : null;
 };
 const LINK_DESIGNER_ON = configSwitch('LINK_DESIGNER_ENABLED');
-const OVERTIME_ON = configSwitch('OVERTIME_ENABLED');
-test('the two pause switches are found in roster-data.js', () => {
+test('the pause switch is found in roster-data.js', () => {
     assert.notEqual(LINK_DESIGNER_ON, null, 'CONFIG.LINK_DESIGNER_ENABLED not found: the nightly lanes below cannot be checked');
-    assert.notEqual(OVERTIME_ON, null, 'CONFIG.OVERTIME_ENABLED not found: the nightly lanes below cannot be checked');
 });
 /** The Chromium projects that run nightly rather than on every push. */
 const PAUSED_PROJECT = /-paused$/;
 
-describe('the paused pages\' Chromium projects run nightly, and only while both pages are paused', () => {
+describe('the paused page\'s Chromium projects run nightly, and only while it is paused', () => {
     const nightly = smokeJob('paused-nightly.yml');
     weightTests('paused-nightly.yml', nightly.entries);
     const cfg = readFileSync('playwright.config.mjs', 'utf8');
@@ -778,8 +776,8 @@ describe('the paused pages\' Chromium projects run nightly, and only while both 
     });
 
     test('a page switched back on brings its specs back to every push', () => {
-        assert.equal(LINK_DESIGNER_ON || OVERTIME_ON, false,
-            'the Link Designer or Overtime is switched on again, but its specs still run only at night. Drop the -paused '
+        assert.equal(LINK_DESIGNER_ON, false,
+            'the Link Designer is switched on again, but its specs still run only at night. Drop the -paused '
             + 'projects (playwright.config.mjs, paused-nightly.yml) so chromium and mobile-chrome run every spec again.');
     });
 });

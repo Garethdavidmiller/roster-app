@@ -95,7 +95,7 @@ test('admin: the AL banner counts leave that is already on record', async ({ pag
 // ── WHICH YEAR'S ALLOWANCE (v25.18) ─────────────────────────────────────────────────────────────
 // A January leave day may come out of the previous year's allowance (owner, 3 Nov 2026 —
 // leave-year.js). The panel ships switched OFF until the rules that accept the field are deployed;
-// the test seam turns it on, so the real panel is driven while it waits (the Overtime shape). The
+// the test seam turns it on, so the real panel is driven while it waits. The
 // rule and the markup are unit-tested; this proves the WIRING — that a tap reaches the save with the
 // right year, and that the figures the panel and the banner read move together.
 test('admin: a January leave day can be moved to last year\'s allowance, and back', async ({ page }) => {

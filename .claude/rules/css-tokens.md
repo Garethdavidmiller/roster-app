@@ -64,7 +64,7 @@ is the shared micro field label ("Grade", "Tax code", …), in sentence case lik
 
 - **Header context chips** go only where a card is often COLLAPSED and has one clear datum (Admin's
   leave chip, `2026: N left`, with `.al-left-chip` low/none recolours, and the Saved Changes count; Operations' Error
-  Log and reset-request counts, `.errorlog-count-chip`, red; Settings, Overtime and Trains carry their
+  Log and reset-request counts, `.errorlog-count-chip`, red; Settings and Trains carry their
   own) — never on default-open cards.
 - **Card titles are `h2` on every page, and every card title leads with an emoji** — both enforced by
   `card-header-parity.test.mjs`. There is no `h3` in the shared title selector, so a stray `h3` looks
@@ -189,7 +189,7 @@ would change meaning, not tidy it.
 
 | Token | Value | Use |
 |-------|-------|-----|
-| `--radius-button` | 12px | every action button; a TAB is a button (`.ty-tab`, `.ot-tab`, Trains' `.tr-tab`, Team View's `.grade-tab`); a SHOW-MORE is a button (Pay's `.show-more-btn`, Trains' `.tr-more`); the Calendar's controls and Team View's arrows; the leave panel's two links (`.al-lb-link`); Admin's week navigation |
+| `--radius-button` | 12px | every action button; a TAB is a button (`.ty-tab`, Trains' `.tr-tab`, Team View's `.grade-tab`); a SHOW-MORE is a button (Pay's `.show-more-btn`, Trains' `.tr-more`); the Calendar's controls and Team View's arrows; the leave panel's two links (`.al-lb-link`); Admin's week navigation |
 | `--radius-field` | `= --radius-button` | every text field, select and picker trigger that sits on a card |
 | `--radius-xs` | 6px | dense inputs that sit in a ROW or a grid — the Link Designer generator, the Operations email table, the navy member bar's picker |
 | `--field-border` | `2px solid var(--border-mid)` | the field's edge |
@@ -243,8 +243,8 @@ month panels. Pinned by `e2e/picker-sheets.spec.js` (each against the day sheet,
 ## Spacing — `--space-*` is a card rhythm, NOT a general scale
 
 `shared.css :root` defines `--space-2/3/4/5` (8/12/16/24px). In `shared.css` they name three
-things — the card-body padding, the nav-drawer gaps and the mirror-move banner's margin. `overtime.css`
-has adopted them throughout, `trains.css` widely, and `link-designer.css`, `admin.css` and `paycalc.css` in a
+things — the card-body padding, the nav-drawer gaps and the mirror-move banner's margin. `trains.css` has adopted
+them widely, and `link-designer.css`, `admin.css` and `paycalc.css` in a
 rule or two, so **changing a `--space-*`
 value moves those pages too**. The app has no general spacing scale.
 
@@ -381,7 +381,7 @@ neutrals. Alpha values are tuned for WCAG AA on navy (0.70 ≈ 7:1, 0.55 ≈ 5:1
 separated from the scrolling body by hairline `--nav-border` borders, not by a colour change.
 
 **Pills:** every page pill wears its page's solid colour — Calendar gold, Pay green, Operations orange,
-Link Designer purple, Trains raspberry, New link teal, Overtime `--ot`, Settings indigo. The **Admin pill** uses
+Link Designer purple, Trains raspberry, New link teal, Settings indigo. The **Admin pill** uses
 `--nav-raised` with gold text (not a navy fill, which would vanish on navy). Sign-out mixes
 `--error-red` 65% with white to clear AA on the dark footer. Do not revert the drawer to a white body.
 
@@ -415,7 +415,7 @@ the choice, so one screen never shows two colours for one idea.
 - **Navy is for a button that DOES something** (Save, View-as-an-action, Answer). No chosen fill is
   navy, exceptions included — otherwise a selected tab and an action button look alike.
 - **A choice with a MEANING keeps its meaning's colour** — admin's shift-type pills and Other flavours,
-  leave's swapped-day answer, Operations' enter (green) and skip (grey), Overtime's yes and no. Each is
+  leave's swapped-day answer, Operations' enter (green) and skip (grey). Each is
   named, with its reason, in `page-identity-parity.test.mjs` → `MEANING`.
 - **A tick box, a radio and the option row built round one keep their own recipe** — the box's mark
   carries the state (`.gen-obj`, `.bp-mode-opt`/`.hpp-mode-opt`). A RING on a coloured chip is a marker,
@@ -489,9 +489,8 @@ not shrink the page back. Two ways, both in the app:
 
 - **Columnise.** Settings uses admin's wide-main + narrow-side pair; admin, operations and paycalc all
   answer a wide band of small cards with columns.
-- **Let the ROW absorb the width.** Overtime's seven-day form and admin's Change-a-Shift week (a day, a
-  roster badge, a run of pills) both go horizontal at 1024px, the badge in a fixed column so it aligns
-  down the week.
+- **Let the ROW absorb the width.** Admin's Change-a-Shift week (a day, a roster badge, a run of pills)
+  goes horizontal at 1024px, the badge in a fixed column so it aligns down the week.
 
 **Capping the inner panel is NOT a third way:** a capped, left-aligned form inside the 1100px band puts
 a navy void down the right; a narrow column only reads as deliberate when it is the whole page.
@@ -529,7 +528,7 @@ hues would cost more than they gain.
   low co-visibility.
 
 **Box-shadows are deliberately NOT routed through `--shadow-1/2/3`**: the app stylesheets
-(`css-scale-parity.test.mjs` reads them from `scripts/app-pages.mjs`) carry **26** hand-rolled `rgba()` shadows with varied values,
+(`css-scale-parity.test.mjs` reads them from `scripts/app-pages.mjs`) carry **25** hand-rolled `rgba()` shadows with varied values,
 and forcing them onto the three presets would visibly restyle depth across the app — a redesign, not
 hygiene. Use the `--shadow-*` tokens for NEW shadows; leave existing ones unless intentionally
 redesigning that surface. **The figure is measured, not remembered** — `css-scale-parity.test.mjs` fails

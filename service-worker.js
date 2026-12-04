@@ -81,7 +81,6 @@ const APP_FILES = [
     'operations.html',
     'settings.html',
     'link-designer.html',
-    'overtime.html',
     'trains.html',
     'newlink.html',
     'links-selector.html',
@@ -108,7 +107,6 @@ const APP_FILES = [
     'operations-review.css',
     'operations-roster.css',
     'operations.css',
-    'overtime.css',
     'paycalc-fields.css',
     'paycalc-hours.css',
     'paycalc-layouts.css',
@@ -347,19 +345,6 @@ const APP_FILES = [
     'override-compare.js',
     'override-id.js',
     'override-utils.js',
-    'overtime-answer.js',
-    'overtime-app.js',
-    'overtime-boot.js',
-    'overtime-clock.js',
-    'overtime-data.js',
-    'overtime-form.js',
-    'overtime-format.js',
-    'overtime-manager.js',
-    'overtime-phase.js',
-    'overtime-review-controller.js',
-    'overtime-roster.js',
-    'overtime-sunday-release.js',
-    'overtime-tips.js',
     'own-password.js',
     'own-writes.js',
     'page-session.js',
@@ -762,7 +747,6 @@ self.addEventListener("fetch", event => {
             ['operations', './operations.html', 'Operations is not available offline. Please reconnect and reload.'],
             ['settings',   './settings.html',   'Settings is not available offline. Please reconnect and reload.'],
             ['link-designer', './link-designer.html', 'The Link Designer is not available offline. Please reconnect and reload.'],
-            ['overtime',   './overtime.html',   'Overtime is not available offline. Please reconnect and reload.'],
             ['trains',     './trains.html',     'Trains is not available offline. Please reconnect and reload.'],
             ['newlink',    './newlink.html',    'New CEA Link is not available offline. Please reconnect and reload.'],
             ['links-selector', './links-selector.html', 'The Links Selector is not available offline. Please reconnect and reload.'],
@@ -1010,7 +994,7 @@ const APP_SCOPE = self.registration.scope;
 // and each page runs its own gate (operations.html, the admin's reset-request queue, is only ever
 // SENT to the admin's own devices). It matches notifications.md → "Deep link" entry for entry
 // (sw-asset-check.test.mjs).
-const SAFE_NOTIFICATION_PAGES = ['', 'paycalc.html', 'operations.html', 'overtime.html', 'settings.html', 'trains.html', 'newlink.html'];
+const SAFE_NOTIFICATION_PAGES = ['', 'paycalc.html', 'operations.html', 'settings.html', 'trains.html', 'newlink.html'];
 
 self.addEventListener("notificationclick", event => {
     event.notification.close();

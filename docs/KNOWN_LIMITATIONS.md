@@ -25,10 +25,9 @@ durable lesson in the module header or contract that owns it, and any decision i
   by extracting something first; raising a cap in passing is not the answer (the ratchet's header).
 - **Typed colours.** The coloured `rgb()`/`rgba()` literals left in the stylesheets — nearly all a
   navy shadow tint — are a ratchet that may only go down (`RGB_BASELINE` in `css-hex-parity.test.mjs`).
-- **Overtime stays paused** (owner, 3 Nov 2026). Its page, Cloud Functions and tests are kept, its browser
-  tests running nightly (DECISIONS.md), so it can be switched back on; removing it was offered and declined.
-  `OVERTIME_AVAILABILITY.md` → Paused says what is switched off.
-- **The Link Designer is paused too** (owner, 27 Nov 2026), the same way: `CONFIG.LINK_DESIGNER_ENABLED`, every
+- **Overtime Availability was archived** (owner, 4 December 2026): `docs/archive/OVERTIME_AVAILABILITY.md`
+  says how to bring it back. Only its retention purge still runs, until about mid-March 2027.
+- **The Link Designer is paused** (owner, 27 Nov 2026): `CONFIG.LINK_DESIGNER_ENABLED`, every
   saved design kept. `LINK_DESIGNER_REFERENCE.md` → Paused.
 - **The Links Selector is open to the New CEA Link page's audience** (owner, 28 Nov 2026; `CONFIG.LINKS_SELECTOR_OPEN`),
   and the day it draws the new link from, Sunday 17 January 2027, is PROVISIONAL (`STARTS` in `links-selector-core.js`): when the day
@@ -499,8 +498,7 @@ never measured the roster, and cannot. So the card adds **Usable** (`markPageRea
 and labels `domReady` "Code loaded".
 
 - **"First appears" is still the splash** — kept because it separates a slow network from a slow app.
-- **"Usable" is a smaller population:** an open that had to sign in first records none, and Overtime
-  skips the mark when its state read fails. The smaller total is not fewer opens.
+- **"Usable" is a smaller population:** an open that had to sign in first records none. The smaller total is not fewer opens.
 - **No history before v20.80**, when the metric started.
 
 ### Two card-collapse systems — owner decision, not drift-by-accident
@@ -1021,41 +1019,6 @@ know:
   colleague sees the note absent and cannot answer "what staffing was this built from?". Moving it means
   adding a field to `linkDesigns`' `hasOnly` list — a **backend-first** change (CLAUDE.md → Workflows)
   and a decision about what a shared design asserts. Until then it is one designer's working memory.
-
-## Overtime Availability — accepted gaps
-
-Design: `OVERTIME_AVAILABILITY.md`. Operating: OPERATIONS_REFERENCE.md. What the feature deliberately
-does NOT do yet.
-
-> **Paused** (`CONFIG.OVERTIME_ENABLED` is `false`): only the retention purge is deployed. Read this as
-> what the feature does when it returns (`OVERTIME_AVAILABILITY.md` → Paused).
-
-- **The SUNDAY-RELEASE REQUEST is only ever a request** (`overtime-sunday-release.js`, stored as
-  `releaseRequested: true` — `REQUEST_DAY_FIELDS`): it writes no override, changes no roster, uses no
-  leave and is never worded as granted (`OVERTIME_AVAILABILITY.md` invariant 14). The server checks the
-  CALENDAR, not the roster, and refuses the field on any day but a Sunday.
-- **"Away for a rostered Sunday duty" is therefore a REQUEST, not an absence.** Sundays are uncontracted,
-  so leave and absence cannot be written on one (`SUNDAY_FORBIDDEN_TYPES`). A non-entitlement absence
-  type was proposed; **the owner's answer was the request**. Do NOT loosen the AL rule. **Gap:** the
-  roster team's DECISION is not recorded, so the Calendar shows the Sunday duty until that week's PDF is
-  imported or the shift is changed in Admin.
-- **Expiry purge: dry-run until 1 Dec 2026, then automatic.** Windows past `retentionUntil` are filtered
-  out of both read endpoints (rules are not filters — a `resource.data` condition would fail a whole
-  query). `purgeExpiredOvertimeWindows` logs what it would delete and arms itself on 1 Dec 2026
-  (`purgeArmedAt`; MAINTENANCE_CALENDAR.md, VAL-OT-001).
-- **Nothing tells the REVIEWER who is outstanding.** Members get two targeted notices; the reviewer has
-  only *Awaiting a form* and **No response**, which is why those must never merge into "not available"
-  (OPERATIONS_REFERENCE.md → "Nobody is asked silently any more").
-- **The reviewer's workspace is a SNAPSHOT.** It states its age, offers Refresh and re-reads on becoming
-  visible, but does not listen — a listener costs a read per revision per open workspace, more than a
-  restricted beta justifies (`OVERTIME_AVAILABILITY.md` → "Evidence to gather during the beta").
-- **Restricted audience — TWO lists.** `currentAudience()` selects members with the server-owned
-  **admin** entitlement **or** named in `overtimeBeta`. Widening is `CONFIG.OVERTIME_BETA` plus
-  `npm run generate:roster-members`; an un-regenerated list gives somebody a page with no form.
-- **An open window's population can GROW only before its first deadline** (`OVERTIME_AVAILABILITY.md` →
-  "The audience is release policy, not an operational choice"); a later invitee joins from the next week.
-- **Name-keyed documents.** A rename would orphan a member's participant and submission documents; the
-  `uid` stamped on first submission is the recovery route, and nothing reads it today.
 
 ## Test coverage gaps
 

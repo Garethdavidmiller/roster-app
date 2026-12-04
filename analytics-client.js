@@ -36,8 +36,7 @@ import { monthKey, prevMonthKey, sumDailyWindow, orderPageCounts, staleDailyKeys
 import { perfSampleKey, summarisePerf, createPerfBatcher } from './perf-stats.js';
 
 /**
- * A READ THE OFFLINE CACHE ANSWERED IS A FAILED LOAD — the rule overtime-data.js states, for every read the
- * Operations cards paint: these three, and the three in firebase-client.js. Once offline, the persistent
+ * A READ THE OFFLINE CACHE ANSWERED IS A FAILED LOAD — for every read the Operations cards paint: these three, and the three in firebase-client.js. Once offline, the persistent
  * cache answers from this device's copy, empty included, and the cards showed it as current ("0/51", "✓ No
  * errors recorded", "✓ No outstanding requests" beside a member locked out). Thrown as `unavailable`, the
  * SDK's own code for an offline read, so each card's "Couldn't load … Try again" path takes over and

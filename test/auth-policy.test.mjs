@@ -6,8 +6,7 @@
  */
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { requirePageAuth, requirePage, rolesFor, isOvertimeReviewer, canOpenOvertime, overtimeEnabled,
-    PAGE_POLICIES, DECISIONS } from '../auth-policy.js';
+import { requirePageAuth, requirePage, rolesFor, PAGE_POLICIES, DECISIONS } from '../auth-policy.js';
 import { CONFIG } from '../roster-data.js';
 
 // Real role names, derived from CONFIG so the tests don't hard-code (and don't break if a name
@@ -41,7 +40,7 @@ describe('rolesFor (real CONFIG)', () => {
     // `roles[r]` for each name in a page's role list, so a flag that quietly stops being returned
     // makes every page requiring it fail closed — and a flag that quietly appears is a new
     // privilege nobody reviewed. Either way the shape is what has to be pinned.
-    const NO_ROLES = { admin: false, manager: false, designer: false, overtimeBeta: false, newlinkPreview: false, newlinkAudience: false, otherStaff: false };
+    const NO_ROLES = { admin: false, manager: false, designer: false, newlinkPreview: false, newlinkAudience: false, otherStaff: false };
     test('a name in no list → all false', () => assert.deepEqual(rolesFor(PLAIN), NO_ROLES));
     test('null/undefined → all false', () => {
         assert.deepEqual(rolesFor(null), NO_ROLES);
@@ -182,150 +181,6 @@ describe('invariants', () => {
         assert.equal(typeof d.reason, 'string');
         assert.ok(d.reason.length > 0);
         assert.ok(Object.isFrozen(d));
-    });
-});
-
-describe('the Overtime beta participant — invited to ANSWER, never to look', () => {
-    // Two audiences reach one page and they must not converge. A beta member fills in their own
-    // availability; a reviewer sees everybody's. The v20.76 addition of the first beta CEA is what
-    // surfaced that the page had only ever had the reviewer answer — the pill was reviewer-gated
-    // and this very policy demanded an admin/manager role, so a member the SERVER fully intended
-    // to ask would have found no link in the drawer and a "not open to everyone yet" panel if she
-    // typed the URL. Her form would have been sitting on the server the whole time.
-    //
-    // The live list can be EMPTY (7 Oct 2026: both participants withdrawn). The two predicates still
-    // have to stay apart for the next person invited, so when nobody is on the list a stand-in is
-    // invited for the length of this block and removed after — a real roster CEA, so the name
-    // resolves exactly as an invited one would. Skipping instead would leave the safety property
-    // below unpinned for precisely as long as nobody is watching it.
-    const live = CONFIG.OVERTIME_BETA || [];
-    const beta = live[0] ?? 'T. Bibi';
-    const ordinary = 'A. Nobody';
-    const invited = !live.length;
-    // SWITCHED ON for this block (Overtime is paused, Nov 2026): these are the audience rules the
-    // feature returns with, so they are pinned with the switch on, through the same seam the browser
-    // suites use. The pause itself is pinned in its own block below.
-    const seamWas = /** @type {any} */ (globalThis).__E2E;
-    before(() => {
-        if (invited) CONFIG.OVERTIME_BETA = [beta];
-        /** @type {any} */ (globalThis).__E2E = { ...(seamWas || {}), overtimeEnabled: true };
-    });
-    after(() => {
-        if (invited) CONFIG.OVERTIME_BETA = live;
-        /** @type {any} */ (globalThis).__E2E = seamWas;
-    });
-
-    test('a beta member may OPEN Overtime', () => {
-        assert.ok(beta, 'no beta member to pin');
-        assert.equal(canOpenOvertime(beta), true);
-        assert.equal(requirePage({ status: 'named', member: beta }, 'overtime').decision, 'allow');
-    });
-
-    test('and is NOT a reviewer — the two predicates stay apart', () => {
-        // The whole safety property. If a future edit widens `isOvertimeReviewer` to include the
-        // beta list "so the pill works", this member starts seeing colleagues' declarations.
-        assert.equal(isOvertimeReviewer(beta), false);
-        assert.equal(rolesFor(beta).admin, false);
-        assert.equal(rolesFor(beta).manager, false);
-        assert.equal(rolesFor(beta).overtimeBeta, true);
-    });
-
-    test('an ordinary member is still refused the page entirely', () => {
-        assert.equal(canOpenOvertime(ordinary), false);
-        assert.equal(rolesFor(ordinary).overtimeBeta, false);
-        assert.equal(requirePage({ status: 'named', member: ordinary }, 'overtime').decision, 'forbidden');
-    });
-
-    test('a reviewer can still open it, by the reviewer route', () => {
-        const manager = (CONFIG.MANAGER_NAMES || [])[0];
-        assert.equal(isOvertimeReviewer(manager), true);
-        assert.equal(canOpenOvertime(manager), true);
-    });
-
-    test('the page itself admits the admin and a manager, as the pill does — the door and the pill agree', () => {
-        // `canOpenOvertime` is the pill's question; the page's `role` list is the door's, and nothing
-        // asked the door about a reviewer. Either role taken off the list left the pill offering a page
-        // that then refused the very people it was built for, with this file green.
-        for (const reviewer of [(CONFIG.ADMIN_NAMES || [])[0], (CONFIG.MANAGER_NAMES || [])[0]]) {
-            assert.ok(reviewer, 'no reviewer to pin');
-            assert.equal(canOpenOvertime(reviewer), true);
-            assert.equal(requirePage({ status: 'named', member: reviewer }, 'overtime').decision, 'allow',
-                'a reviewer the pill offers Overtime to was refused at the door');
-        }
-    });
-
-    test('the beta list opens no OTHER role-gated page', () => {
-        // It is not a role, and a page policy that happened to accept it would be a privilege
-        // escalation through a list nobody thinks of as one.
-        //
-        // The page list is DERIVED from PAGE_POLICIES rather than written here, so a role-gated
-        // page added later is covered without anyone remembering. Writing it by hand also got this
-        // wrong first time: `admin` looked like an obvious inclusion and is in fact `role: null` —
-        // the staff self-service portal every named member uses — so the assertion failed on
-        // correct code. A derived list cannot make that mistake.
-        //
-        // The property is that the LIST changes nothing, so each page is decided twice — with the member on the list and
-        // with them taken off — and the two must agree. Asserting 'forbidden' outright stopped being the property at v25.60,
-        // when the new link page opened to every colleague on a normal CEA contract: the stand-in is one, and reaches that
-        // page as a colleague, not as an invitee.
-        const gated = Object.entries(PAGE_POLICIES)
-            .filter(([name, p]) => name !== 'overtime' && p.role && p.role.length)
-            .map(([name]) => name);
-        assert.ok(gated.length >= 2, `expected other role-gated pages, found ${gated.join(',')}`);
-        const decide = (/** @type {string} */ page) => requirePage({ status: 'named', member: beta }, page).decision;
-        const listed = CONFIG.OVERTIME_BETA;
-        for (const page of gated) {
-            const onTheList = decide(page);
-            CONFIG.OVERTIME_BETA = listed.filter(n => n !== beta);
-            let offTheList;
-            try { offTheList = decide(page); } finally { CONFIG.OVERTIME_BETA = listed; }
-            assert.equal(onTheList, offTheList, `${page}: the Overtime beta list changed the decision`);
-        }
-        assert.ok(gated.some(page => decide(page) === 'forbidden'), 'no role-gated page refuses the stand-in, so the check above proves nothing');
-    });
-});
-
-describe('Overtime paused (owner, Nov 2026) — closed to everyone, the admin included', () => {
-    // CONFIG.OVERTIME_ENABLED is the one switch. While it is false, `canOpenOvertime` is false for
-    // every audience, so the pill leaves every menu; the page asks `overtimeEnabled()` itself.
-    const admin = (CONFIG.ADMIN_NAMES || [])[0];
-    const manager = (CONFIG.MANAGER_NAMES || [])[0];
-    const seamWas = /** @type {any} */ (globalThis).__E2E;
-    after(() => { /** @type {any} */ (globalThis).__E2E = seamWas; });
-
-    test('switched off, nobody can open Overtime — not the admin, not a manager, not an invited member', () => {
-        /** @type {any} */ (globalThis).__E2E = { overtimeEnabled: false };
-        for (const who of [admin, manager, 'T. Bibi', null]) assert.equal(canOpenOvertime(who), false, String(who));
-    });
-
-    test('with no seam, the answer is the committed switch — and only an explicit true is on', () => {
-        // Holds either way the switch sits, so switching Overtime back on needs no test edit here.
-        /** @type {any} */ (globalThis).__E2E = undefined;
-        assert.equal(overtimeEnabled(), CONFIG.OVERTIME_ENABLED === true);
-    });
-
-    test('the test seam switches it on only with a real boolean', () => {
-        /** @type {any} */ (globalThis).__E2E = { overtimeEnabled: true };
-        assert.equal(overtimeEnabled(), true);
-        assert.equal(canOpenOvertime(admin), true, 'switched on, the admin reaches it again by the reviewer route');
-        // A non-boolean seam is IGNORED, so the committed switch decides — tried at BOTH committed
-        // values, set on CONFIG here and put back, never by editing the source (test audit, 7 Nov 2026).
-        // This asserted that a seam of 'yes' reads false, which holds only while the switch is off,
-        // so following "To bring it back" failed here despite the docs promising no test edit.
-        const committed = CONFIG.OVERTIME_ENABLED;
-        try {
-            for (const sw of [false, true]) {
-                CONFIG.OVERTIME_ENABLED = sw;
-                for (const junk of ['yes', 'false', 1, 0, null]) {
-                    /** @type {any} */ (globalThis).__E2E = { overtimeEnabled: junk };
-                    assert.equal(overtimeEnabled(), sw, `a seam of ${JSON.stringify(junk)} overrode a committed ${sw}`);
-                }
-                /** @type {any} */ (globalThis).__E2E = { overtimeEnabled: !sw };
-                assert.equal(overtimeEnabled(), !sw, `a real boolean seam must override a committed ${sw}`);
-            }
-        } finally {
-            CONFIG.OVERTIME_ENABLED = committed;
-        }
     });
 });
 

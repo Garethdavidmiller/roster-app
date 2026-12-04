@@ -1222,11 +1222,10 @@ describe('CORS: only the app\'s own origins are granted', () => {
 // and overtime-core.test.mjs pins the date; this drives the flag production passes, through the
 // export Cloud Scheduler calls, from one instance that stays warm across the arming date.
 describe('the retention purge as index.js wires it: armed on 1 December, decided per run', () => {
-    const OT = require('./functions/overtime-core.js');
     // The first week the scheduler made, ending Sat 22 Aug 2026: expired from 21 Nov, so the 30 Nov
     // run has a real window to report and the 1 Dec run a real window to delete.
     const WEEK = '2026-08-22';
-    const RETENTION = OT.deriveMilestones(WEEK).retentionUntil;
+    const RETENTION = Date.UTC(2026, 10, 21);   // 91 days after its Saturday, 00:00 London (GMT)
     // The scheduled 04:00 London runs either side of the owner's date (GMT in winter, so 04:00 UTC).
     const LAST_DRY_RUN = Date.UTC(2026, 10, 30, 4, 0);
     const FIRST_ARMED  = Date.UTC(2026, 11, 1, 4, 0);

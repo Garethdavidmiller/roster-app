@@ -12,7 +12,7 @@ paths:
 
 Always invoke `/new-starter` — it has the full checklist, including:
 - `proRatedAL` is TRANSCRIBED from the roster clerk's workbook, never calculated (a formula was wrong for every mid-year starter — see the skill).
-- The mandatory `npm run generate:roster-members` step — **for every new member, Management included**. The generated file holds several unrelated things (the Overtime and `MAX_YEAR` copies too); the two a new starter depends on are the AI parsing names (CEA/CES/Dispatcher — skip it and their shifts are silently excluded from every roster PDF import) and the **server-owned auth lists** `activeMembers` + `roles.admin`/`manager`/`designer`, which `setupRosterAuth` trusts instead of the client `CONFIG`. Skip it for a manager and the account provisions with no claim, so every write on a member's behalf permission-denies.
+- The mandatory `npm run generate:roster-members` step — **for every new member, Management included**. The generated file holds several unrelated things; the two a new starter depends on are the AI parsing names (CEA/CES/Dispatcher — skip it and their shifts are silently excluded from every roster PDF import) and the **server-owned auth lists** `activeMembers` + `roles.admin`/`manager`/`designer`, which `setupRosterAuth` trusts instead of the client `CONFIG`. Skip it for a manager and the account provisions with no claim, so every write on a member's behalf permission-denies.
 
 `startDate` must be `new Date(year, month-1, day)` — **midnight local, no time component**. A time component breaks `calcProRateFactor`.
 

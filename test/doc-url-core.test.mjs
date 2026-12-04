@@ -5,7 +5,7 @@
  *
  * WHY THIS RUNS IN test:hygiene DESPITE LIVING UNDER functions/: `doc-url-core.js` requires
  * nothing, so it loads without `functions/node_modules` — the same reasoning as
- * `overtime-core.test.mjs`. An access rule is too load-bearing to be checked only in the Functions
+ * `london-clock.test.mjs`. An access rule is too load-bearing to be checked only in the Functions
  * deploy workflow, which fires AFTER a merge.
  *
  * ORGANISED BY WHAT A WRONG ANSWER COSTS:

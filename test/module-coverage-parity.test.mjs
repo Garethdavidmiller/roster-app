@@ -67,7 +67,6 @@ const NOT_RUNTIME = new Set(['eslint.config.js', 'generate-sri.mjs']);
  */
 const UNNAMED_BY_DESIGN = {
     'operations-boot.js': 'boot shim — 13 lines, no branches; page-contract-parity asserts it exists',
-    'overtime-boot.js':   'boot shim — 13 lines, no branches; page-contract-parity asserts it exists',
     'admin-boot.js':      'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
     'settings-boot.js':   'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
     'trains-boot.js':     'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',

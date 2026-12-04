@@ -6120,7 +6120,7 @@ test('links: every target count in the generator table asks for the digit pad', 
 
 // ── PAUSED (owner, 27 Nov 2026; CONFIG.LINK_DESIGNER_ENABLED) ──
 // The suite drives the Link Designer switched ON (fixtures.js), so the real page stays tested; these two see it as staff
-// do. Overtime's pause is the model: the same answer for everyone, the admin included, signed in or not, and nothing read.
+// do. The pause gives the same answer for everyone, the admin included, signed in or not, and nothing read.
 test('paused: a designer arriving at the Link Designer is told it is paused, and nothing of the workspace is drawn', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await pauseLinkDesigner(page);

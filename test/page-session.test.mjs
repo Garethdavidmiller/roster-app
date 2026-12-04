@@ -365,13 +365,12 @@ describe('guardNamedSession', () => {
         } finally { global.sessionStorage = real; }
     });
 
-    test('…and Admin and Overtime are WIRED to the shared card: no card of their own (the wiring, read from source)', async () => {
+    test('…and Admin is WIRED to the shared card: no card of its own (the wiring, read from source)', async () => {
         // Through the start-up now (page-start.js), which hands `about` and `beforeSignInAgain` to guardNamedSession
         // as `about` and `beforeSignIn` — and nothing else, so no page can pass a card of its own.
         const { readFileSync } = await import('node:fs');
         for (const [file, wants] of /** @type {Array<[string, RegExp]>} */ ([
             ['admin-app.js', /\babout:ADMIN_SIGN_IN_ABOUT\b/],
-            ['overtime-app.js', /\bbeforeSignInAgain:\(\)=>review\.standDown\(\{clear:true\}\)/],
         ])) {
             const src = readFileSync(new URL(`./${file}`, REPO_ROOT_URL), 'utf8');
             assert.match(callArgs(src, 'startPage'), wants, `${file} no longer passes what its card needs to the start-up`);
