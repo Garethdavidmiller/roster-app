@@ -200,6 +200,17 @@ const BEATLES_RECORD = {
         + 'Sundays in April 1964; the chase beside the long brick wall is Boston Place.',
 };
 
+/**
+ * What App Notices keeps of the Watkin's Tower notice. History, so it stays true whenever it is read: what was planned,
+ * how far it got and what stands there now — no "this week", no anniversary.
+ */
+const WATKIN_RECORD = {
+    id: 'watkins-tower-2026', section: 'History', date: '8 Dec 2026',
+    title: 'Wembley’s tower that never was',
+    body: 'Sir Edward Watkin, the railway chairman behind the line into Marylebone, began a tower at Wembley Park to outdo '
+        + 'the Eiffel Tower. Only its first stage was built; it was blown up by 1907, and Wembley Stadium stands on the site.',
+};
+
 /** What every notice waits for after access — set once by `initCalendarNotices`. @type {Promise<any>} */
 let _after = Promise.resolve();
 
@@ -267,6 +278,7 @@ const FOLLOWED_ENDS = {
     myb_notice_links_selector_2026_done: ['11 Dec 2026', 1],
     myb_notice_balcombe_street_2026_done: ['31 Jan 2027', 1],
     myb_notice_great_central_2026_done: ['31 Jan 2027', 1],
+    myb_notice_beatles_2026_done: ['31 Jan 2027', 1],
 };
 
 /**
@@ -834,6 +846,47 @@ export function initCalendarNotices({ after } = {}) {
         // Its link leaves the app (target="_blank"): the BFI's article, the film's stills beside the places today.
         _wireNoticeLink('beatlesNoticeGo', lb, markDone);
         _readAgain.set(BEATLES_RECORD.id, lb);
+
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+        if (!followedDone(FOLLOWS)) return;
+
+        _openWhenAudienceAllows(lb, 'members');
+    }());
+
+    // ── Wembley's tower that never was: Watkin's Tower, 1890s–1907 (owner, 4 Dec 2026) ── The fourth piece of the
+    // station's history, under 📜 History, in the other three's shape: a vendored photo a tap shows whole (a postcard of
+    // the first stage, about 1900, public domain), Wikipedia's article in a new tab, no "Not now". The sources disagree
+    // on the planned height and the demolition year (1904 to 1907), so the words give neither a height nor a single year
+    // for the dynamite — "blown up by 1907".
+    // FOR EVERY MEMBER. IN SEQUENCE, LAST: straight after the Beatles notice (`FOLLOWS`), which itself follows the Great
+    // Central one — so this needs no other key. Read at WIRING time; that one's end is in `FOLLOWED_ENDS`.
+    // A ONE-OFF from `STARTS` (Tuesday 8 December; before it, unflagged) through Sunday 31 January 2027 (`LAST_DAY`, as
+    // the other three). Archived on OPEN. App Notices can show it again (`_readAgain`).
+    (function () {
+        const DONE_KEY        = 'myb_notice_watkins_tower_2026_done';
+        const STARTS          = new Date(2026, 11, 8);     // local midnight, Tuesday 8 December — its posting day
+        const LAST_DAY        = '31 Jan 2027';             // offered through the whole of the Sunday
+        const FOLLOWS         = 'myb_notice_beatles_2026_done';   // every member's, and last in their queue before this
+
+        const overlay = document.getElementById('watkinNoticeLb');
+        if (!overlay) return;
+
+        const markDone = () => lsSet(DONE_KEY, '1');
+
+        // BUILT BEFORE THE CHECKS BELOW, so App Notices can show it again once it is answered (`_readAgain`).
+        const lb = createLightbox({
+            overlay,
+            content:  /** @type {HTMLElement} */ (document.getElementById('watkinNoticeContent')),
+            closeBtn: /** @type {HTMLElement} */ (document.getElementById('watkinNoticeClose')),
+            onOpen() { archiveNotice(WATKIN_RECORD); },
+            onClose() { markDone(); },
+        });
+
+        // Its link leaves the app (target="_blank"): Wikipedia's article on the tower.
+        _wireNoticeLink('watkinNoticeGo', lb, markDone);
+        _readAgain.set(WATKIN_RECORD.id, lb);
 
         if (lsGet(DONE_KEY)) return;
         if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }

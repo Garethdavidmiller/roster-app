@@ -377,6 +377,14 @@ const CAPS = {
     // the About and Team-help panels (calendar-about.js) and the first grant's password step (calendar-first-grant.js).
     // WHEN each runs stayed here. Measured + 50, rounded up.
     'calendar-app.js':         850,
+    // NEW at v28.12 (4 Dec 2026), when the fourth history notice (Watkin's Tower) took it from 893 to 946. A RAISE,
+    // argued: the file has one subject, the Calendar's one-time notices, and what crossed the line is one more notice
+    // in the same shape — markup ids, dates, a record, the one gate — with no rule a Node test could hold that
+    // calendar-notices.test.mjs does not already. It SHRINKS by itself: the monthly clean-up removes each notice 180
+    // days after posting. The way to bring it down for good, if the history notices keep coming, is one table-driven
+    // builder for them (their four IIFEs differ only in ids, dates and links), which means reworking how the test
+    // finds each notice in the source. Measured + 50, rounded to the next 50.
+    'calendar-notices.js':     1000,
                                        //   ← 1320 until v23.69, when the month LEGEND left for calendar-legend.js (1264 then)
     'roster-data.js':          1050,   // mostly data, not logic
     // 1250 → 1200 on 16 Nov 2026 (v26.2x), an EXTRACT at 1250 of 1250: the seam the v22.50 note below names,
