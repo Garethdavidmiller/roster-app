@@ -419,12 +419,15 @@ export function parseQuestion(text, now = null) {
     // Words the box does not read can come first: "what time is the next train from Chorleywood", "direct train leaving Islip".
     // The station is found after them (`findStation`, which says them), and the joining words between them and the station
     // open the place as they would at the start of the line — "from" was dropped, and the train went OUT (generated questions,
-    // 3 Dec 2026). Only a run with a word that says the way, and with words after it.
+    // 3 Dec 2026). Only a run with a word that says the way, with words after it — and with "train" in it ("the next train
+    // from"): words AFTER a station are not a new place, and "train to Aylesbury from here", "Aylesbury coming back for the
+    // football" each turned round (review, 4 Dec 2026).
     const inner = sides.find(s => s.place.length)?.place.map(lc) ?? [];
     const runAt = inner.findIndex((w, i) => i > 0 && WORDS.has(w) && !WORDS.has(inner[i - 1]));
     let runEnd = runAt;
     while (runEnd >= 0 && runEnd < inner.length && WORDS.has(inner[runEnd])) runEnd++;
-    const run = runAt > 0 && runEnd < inner.length ? inner.slice(runAt, runEnd) : [];
+    const run = runAt > 0 && runEnd < inner.length && inner.slice(runAt, runEnd).some(w => /^(?:train|trains|service)$/.test(w))
+        ? inner.slice(runAt, runEnd) : [];
     const lead = [...sides.find(s => s.place.length)?.lead ?? [], ...run.some(w => is(w, 'origin') || is(w, 'into')) ? run : []];
     // "Aylesbury coming back", "back from…", "returning": a train TO London — unless a London end or "to" before the place
     // says the way ("going back to Aylesbury" goes out). "Back" was a joiner, and the answer was a train going out.
@@ -473,9 +476,11 @@ export function parseQuestion(text, now = null) {
             // "Arriving after 17:15", "get to London after 17:15": the time is when the train GETS THERE, not when it leaves
             // (external review, 3 Dec 2026: the 17:30 from Marylebone was offered, arriving 18:21, before the 16:41's 17:40).
             cue = 'arriveAfter';
-        } else if (is(next[0] ?? '', 'onwards') && (said ? is(said, 'arrive') : arrives)) {
+        } else if (is(next[0] ?? '', 'onwards') && (said ? is(said, 'arrive')
+            : arrives && !leaveLondon && !lead.some(x => is(x, 'leave')) && !near.some(w => is(w, 'leave')))) {
             // "Arriving 17:15 or later", "get to Aylesbury 5pm onwards": when the train GETS THERE, as "arriving after" is — read
-            // as arriving BY 17:15 (the opposite), or as leaving Marylebone at 5pm (generated questions, 3 Dec 2026).
+            // as arriving BY 17:15 (the opposite), or as leaving Marylebone at 5pm (generated questions, 3 Dec 2026). Not where
+            // a leaving word names the time: "leaving Marylebone 5pm or later to get to Aylesbury" leaves at 5pm (review, 4 Dec 2026).
             cue = 'arriveAfter';
         } else if (next.some(w => is(w, 'latest')) && (said ? is(said, 'leave') : !arrives && (leaveLondon || lead.some(x => is(x, 'leave'))))) {
             // "Leaving 17:15 latest", "leaving Aylesbury 9am at the latest": a deadline to LEAVE by, as "leaving before" is —

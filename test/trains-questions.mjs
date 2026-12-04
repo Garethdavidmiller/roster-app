@@ -635,4 +635,19 @@ export const QUESTIONS = Object.freeze([
     { ask: 'direct train leaving Islip by 9am', place: 'ISP', dir: 'in', cue: 'leaveBy', time: '09:00', unused: 'direct', note: 'was a train going out, arriving by 09:00' },
     { ask: 'direct train to The Hawthorns', place: 'THW', dir: 'out', cue: '', time: null, unused: 'direct', note: '"The" was skipped with "to", and no station was found' },
 
+    // ── Read wrongly by the first fix above for "from" after unread words (review, 4 Dec 2026): words AFTER a station ──
+    { ask: 'train to Aylesbury from here', place: 'AYS', dir: 'out', cue: '', time: null, unused: 'from here', note: 'was a train coming IN' },
+    { ask: 'next train to Aylesbury from here', place: 'AYS', dir: 'out', cue: '', time: null, unused: 'from here' },
+    { ask: 'can I get to Aylesbury from here', place: 'AYS', dir: 'out', cue: '', time: null, unused: 'from here' },
+    { ask: 'to Aylesbury from here after 5pm', place: 'AYS', dir: 'out', cue: 'after', time: '17:00', unused: 'from here' },
+    { ask: 'to Aylesbury leaving here 5pm or later', place: 'AYS', dir: 'out', cue: 'after', time: '17:00', unused: 'leaving here' },
+    { ask: 'train to Banbury leaving now', place: 'BAN', dir: 'out', cue: '', time: null, unused: 'leaving now' },
+    { ask: 'Aylesbury coming back for the football', place: 'AYS', dir: 'in', cue: '', time: null, unused: 'coming back for the football', note: '"for" cancelled "back": was a train going out' },
+    { ask: 'when is the last train from Wembley Stadium', place: 'WCX', dir: 'in', last: true, cue: '', time: null, unused: 'when is' },
+    // …and a time to leave LONDON with "get to" elsewhere is when the train leaves, not when it arrives.
+    { ask: 'leaving Marylebone 5pm or later to get to Aylesbury', place: 'AYS', dir: 'out', cue: 'after', time: '17:00', note: 'was arriving after 17:00' },
+    { ask: 'I need to leave London 5pm or later to get to Aylesbury', place: 'AYS', dir: 'out', cue: 'after', time: '17:00' },
+    { ask: 'get to Aylesbury, leaving London 5pm or later', place: 'AYS', dir: 'out', cue: 'after', time: '17:00' },
+    { ask: 'get to Aylesbury leaving Marylebone 17:00 onwards', place: 'AYS', dir: 'out', cue: 'after', time: '17:00' },
+
 ]);
