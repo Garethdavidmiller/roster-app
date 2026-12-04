@@ -1246,7 +1246,7 @@ describe('10 · every section a notice archives under has its colour in App Noti
         .filter(f => /\barchiveNotice\(/.test(readFileSync(new URL(`./${f}`, here), 'utf8')));
     const sections = new Set(ARCHIVERS.flatMap(f =>
         [...readFileSync(new URL(`./${f}`, here), 'utf8').matchAll(/(?:archiveNotice\(\{|_RECORD = \{)[^}]*?section:\s*'([^']+)'/gs)].map(m => m[1])));
-    const css = readFileSync(new URL('./shared.css', here), 'utf8');
+    const css = readFileSync(new URL('./shared-nav.css', here), 'utf8');   // shared.css's drawer file, App Notices' colours
     test('the scan is reading real sections, from the files that archive', () => {
         for (const f of ['calendar-notices.js', 'paycalc-lightboxes.js', 'link-designer-orientation.js']) assert.ok(ARCHIVERS.includes(f), `${f} archives a notice: ${ARCHIVERS}`);
         assert.ok(sections.has('Trains') && sections.has('Pay'), [...sections].join(', '));

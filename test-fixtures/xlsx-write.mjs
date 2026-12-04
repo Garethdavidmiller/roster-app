@@ -43,7 +43,9 @@ import { deflateRawSync, crc32 } from 'node:zlib';
  *   |{ f: string, v?: number|string|null }
  *   |{ inline: string }
  *   |{ rich: Array<{ t: string, rPh?: boolean }> }} CellSpec
- * @typedef {{ text: string, person: string, reply?: boolean }} ThreadEntry
+ * @typedef {{ text: string, person: string, reply?: boolean, written?: string }} ThreadEntry
+ *   `written` is the entry's `dT`, when Excel says it was written. Left out, the entry has no `dT`: a
+ *   thread that does not say when it was written, so nothing is settled by it (make-leave-file.mjs).
  * @typedef {{ name: string, cells: Record<string, CellSpec>,
  *             threaded?: Record<string, ThreadEntry[]>, notes?: Record<string, string> }} SheetSpec
  * @typedef {{ sheets: SheetSpec[], date1904?: boolean,
@@ -169,7 +171,7 @@ export function buildXlsx(spec, damage = {}) {
                 return list.map(e => {
                     const cid = `{C${String(i + 1).padStart(3, '0')}${String(++id).padStart(5, '0')}-0000-0000-0000-000000000000}`;
                     if (!e.reply) root = cid;
-                    return `<threadedComment ref="${ref}" dT="2026-01-01T09:00:00.00" personId="${personId.get(e.person)}" id="${cid}"${e.reply ? ` parentId="${root}"` : ''}><text>${esc(e.text)}</text></threadedComment>`;
+                    return `<threadedComment ref="${ref}"${e.written ? ` dT="${esc(e.written)}"` : ''} personId="${personId.get(e.person)}" id="${cid}"${e.reply ? ` parentId="${root}"` : ''}><text>${esc(e.text)}</text></threadedComment>`;
                 }).join('');
             }).join('');
             parts.push([`xl/threadedComments/threadedComment${k}.xml`,

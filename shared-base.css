@@ -1,0 +1,423 @@
+/* Marylebone Roster — shared-base.css, part 2 of the 7 files shared.css is served as:
+   the reset; the controls the app draws itself (checkbox, radio, the password field's buttons,
+   autofill, selection, placeholder, caret); December's background; the global utilities.
+   shared.css's header names all seven and says why their order is the cascade. */
+
+/* ============================================================
+   GLOBAL RESET
+   ============================================================ */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent; /* removes grey flash on tap in iOS Safari */
+    /* Scrollbars in the app's own idiom: thin, brand-grey thumb, no track. The standard
+       pair is what Chrome/Firefox/Safari 18.2+ honour; the `::-webkit-scrollbar` rules below serve
+       older WebKit and are IGNORED by an engine that took the standard pair, so the two never
+       fight. Phones draw overlay scrollbars that vanish, so this is a desktop-visible change. */
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-mid) transparent;
+}
+
+/* A form control does not inherit the page's typeface: the browser gives it its own (Arial on Windows),
+   so every control without a font rule — the burger, the date picker's arrows, the prompt's field, Pay's
+   hours fields — was not Inter. A class naming a face of its own still wins. */
+button, input, select, textarea { font-family: inherit; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+    background-color: var(--border-mid);
+    border-radius: var(--radius-pill);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+}
+
+/* ============================================================
+   NATIVE CONTROLS THE APP DRAWS — checkbox + radio
+   ============================================================
+   `accent-color` only tints them: the box, the tick, the pressed state and the animation stay the
+   platform's, which is not the same on the two phones staff carry — `select-sheet.js`'s argument.
+
+   ONE RECIPE, HERE, AND NO PAGE RESTATES IT. A page may recolour through `--check-fill` /
+   `--check-border` (the Other-day RDW tick is leaf-green that way) and may put the FOCUS RING on
+   the row instead of the box where the row is what is being chosen (`.gen-obj`, the two mode
+   pickers) — `focus-ring-parity.test.mjs` holds those as named exemptions. It may not set a
+   width, a height or an `accent-color`; `native-surface-parity.test.mjs` fails a page that does.
+
+   The tick is a clip-path polygon, not a glyph: a glyph is a FONT decision and would render in
+   whatever the platform substitutes for the missing character. The `::before` scales from 0 on
+   the spring easing so a change of state is seen to happen, and the box stays 2px-bordered in
+   every state so toggling causes no reflow (the `.gen-obj` rule that already argued this).
+
+   The box is 20px, 22px under a coarse pointer: the ROW is the touch target, the box is what you
+   see. It is NOT 24px, so the `KNOWN_SMALL` entries in `e2e/pages.spec.js` still stand. */
+input[type="checkbox"],
+input[type="radio"] {
+    -webkit-appearance: none;
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    flex: none;
+    vertical-align: middle;
+    background-color: var(--field-bg);
+    border: 2px solid var(--check-border);
+    border-radius: var(--radius-xs);
+    color: var(--check-fill);
+    cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease-standard),
+                border-color     var(--dur-fast) var(--ease-standard),
+                box-shadow       var(--dur-fast) var(--ease-standard),
+                transform        var(--dur-fast) var(--ease-standard);
+}
+input[type="radio"] { border-radius: 50%; }
+
+/* The `hidden` attribute must still hide — `display: inline-grid` above out-specifies the UA rule
+   (the page-visibility-parity trap), so it is restated here at the same weight plus one. */
+input[type="checkbox"][hidden],
+input[type="radio"][hidden] { display: none; }
+
+input[type="checkbox"]::before,
+input[type="radio"]::before {
+    content: '';
+    display: block;
+    transform: scale(0);
+    transition: transform var(--dur-med) var(--ease-spring);
+    background-color: white;
+}
+input[type="checkbox"]::before {
+    width: 12px;
+    height: 12px;
+    clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0, 43% 62%);
+}
+input[type="radio"]::before {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+/* The select-all box on Saved Changes goes INDETERMINATE when some rows are ticked — a dash,
+   in the checked fill, so "some" is never confused with "all". */
+input[type="checkbox"]:indeterminate::before {
+    width: 10px;
+    height: 2px;
+    clip-path: none;
+    border-radius: 1px;
+    transform: scale(1);
+}
+
+input[type="checkbox"]:checked,
+input[type="radio"]:checked,
+input[type="checkbox"]:indeterminate {
+    background-color: var(--check-fill);
+    border-color: var(--check-fill);
+}
+input[type="checkbox"]:checked::before,
+input[type="radio"]:checked::before { transform: scale(1); }
+
+@media (hover: hover) {
+    input[type="checkbox"]:not(:checked):not(:disabled):hover,
+    input[type="radio"]:not(:checked):not(:disabled):hover { border-color: var(--check-fill); }
+}
+input[type="checkbox"]:active:not(:disabled),
+input[type="radio"]:active:not(:disabled) { transform: scale(var(--press-scale)); }
+
+/* A field's ring, because that is what it is. */
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: 2px;
+    box-shadow: var(--focus-ring);
+}
+
+input[type="checkbox"]:disabled,
+input[type="radio"]:disabled {
+    background-color: var(--field-bg-disabled);
+    opacity: 0.55;
+    cursor: default;
+}
+input[type="checkbox"]:disabled:checked,
+input[type="radio"]:disabled:checked,
+input[type="checkbox"]:disabled:indeterminate { background-color: var(--check-fill); }
+
+@media (pointer: coarse) {
+    input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; }
+}
+
+/* The fill is a background, and browsers drop backgrounds on paper unless told not to. */
+@media print {
+    input[type="checkbox"], input[type="radio"] {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
+
+/* WINDOWS HIGH CONTRAST — the one environment where drawing our own box LOSES information.
+
+   MEASURED, not reasoned. Under `forced-colors: active` the UA replaces author colours with the
+   user's theme: a background becomes `Canvas`, a border `CanvasText`. Our checked fill and the
+   tick's `::before` are both backgrounds, so both were forced to Canvas and the checked state was
+   not drawn at all (decoded from the painted pixels). `getComputedStyle` returns the AUTHOR value
+   and axe has no rule for it, so only `forced-colors.spec.js`, reading the pixels, can see it.
+
+   Every colour below is a SYSTEM colour, so this is not an opt-OUT of the reader's theme: it still
+   resolves to whatever theme they chose. It states the distinction IN their palette rather than
+   letting a blanket substitution erase it.
+
+   **`forced-color-adjust: none` is belt-and-braces (MEASURED):** removing it changes nothing in
+   Chromium today; it keeps the result independent of an engine substituting one system colour for
+   another. It also stops `box-shadow` being forced away, which is why the focus rule below removes
+   the brand ring by hand. If it ever goes, that line goes with it.
+
+   Three things that ARE load-bearing, each pinned by native-surface-parity contract 13:
+   - **The tick is `HighlightText` and the fill `Highlight`** — that pair is guaranteed to contrast
+     in every theme. `white` would be a literal and would vanish on a light theme.
+   - **`opacity` is NOT forced**, so the disabled rule's 0.55 survives into a high-contrast theme
+     and mutes exactly the person who asked for more contrast. It is reset to 1 here, and disabled
+     state is carried by `GrayText` instead — which is what that colour is for.
+   - **A `var(--…)` anywhere in this block defeats it** — a brand colour would be painted over the
+     reader's theme, which is the failure this block exists to prevent, arrived at from the other
+     side. */
+@media (forced-colors: active) {
+    input[type="checkbox"],
+    input[type="radio"] {
+        forced-color-adjust: none;
+        background-color: Canvas;
+        border-color: CanvasText;
+    }
+    input[type="checkbox"]::before,
+    input[type="radio"]::before { background-color: HighlightText; }
+
+    input[type="checkbox"]:checked,
+    input[type="radio"]:checked,
+    input[type="checkbox"]:indeterminate {
+        background-color: Highlight;
+        border-color: Highlight;
+    }
+
+    input[type="checkbox"]:not(:checked):not(:disabled):hover,
+    input[type="radio"]:not(:checked):not(:disabled):hover { border-color: Highlight; }
+
+    /* Disabled is a GREYED TICK, not a grey block: the answer stays readable while the control
+       says it cannot be changed. A block would hide which way it was set. */
+    input[type="checkbox"]:disabled,
+    input[type="radio"]:disabled {
+        background-color: Canvas;
+        border-color: GrayText;
+        opacity: 1;
+    }
+    input[type="checkbox"]:disabled:checked,
+    input[type="radio"]:disabled:checked,
+    input[type="checkbox"]:disabled:indeterminate {
+        background-color: Canvas;
+        border-color: GrayText;
+    }
+    input[type="checkbox"]:disabled::before,
+    input[type="radio"]:disabled::before { background-color: GrayText; }
+
+    input[type="checkbox"]:focus-visible,
+    input[type="radio"]:focus-visible {
+        outline: 2px solid CanvasText;
+        outline-offset: 2px;
+        box-shadow: none;
+    }
+}
+
+/* ============================================================
+   A CHOSEN CONTROL IN A FORCED-COLOURS THEME
+   ============================================================
+   Every chosen fill in this app is a BACKGROUND (shared.css → "CHOSEN = THE PAGE'S COLOUR"), and a
+   forced-colours theme (Windows High Contrast; the station PC is Windows) repaints backgrounds as
+   `Canvas`, so a chosen control painted like the ones beside it. One OUTLINE in the theme's
+   `Highlight` states the choice everywhere — an outline is no element's layout, so it cannot fight a
+   page's border rules. It reads the pressed/selected/checked/current states AND the classes the pages
+   spell "chosen" with, so an edit that drops one keeps the outline. Only PRESSABLE things:
+   Admin marks a whole day row `.active`, and a row is not a choice. The range picker's days are `role="button"` and every day of a chosen range is pressed,
+   so the outline draws the range itself; the week picker presses only the chosen day.
+   `e2e/forced-colors.spec.js` reads the pixels, because `getComputedStyle` returns the author value
+   and cannot see the forcing. **No `var(--…)` here** — a brand colour would be forced away, the
+   failure this block exists for. */
+@media (forced-colors: active) {
+    :is(button, a, [role="button"], [role="tab"], [role="radio"], [role="option"]):is(
+        [aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current="true"],
+        .active, .is-active, .is-on, .is-chosen, .is-current),
+    [aria-current="page"] {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
+    /* …and STILL SHOWS FOCUS. The ring above out-ranks the focus fallback and the
+       theme drops box-shadows, so a focused chosen control looked unfocused. Focused, it draws a DOUBLE line:
+       the chosen ring inside, a focus ring outside — both states at once. */
+    :is(button, a, [role="button"], [role="tab"], [role="radio"], [role="option"]):is(
+        [aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current="true"],
+        .active, .is-active, .is-on, .is-chosen, .is-current):focus-visible,
+    [aria-current="page"]:focus-visible {
+        outline: 6px double Highlight;
+        outline-offset: -2px;
+    }
+}
+
+/* ============================================================
+   THE PASSWORD FIELD'S OWN BUTTONS
+   ============================================================
+   Edge paints `::-ms-reveal` (an eye) and Safari `::-webkit-credentials-auto-fill-button` (a key)
+   in the corner where the app's own `.login-pw-toggle` sits, so the platform's button lands UNDER
+   or BESIDE the app's. The station PC is Windows, so the Edge one is on the surface a member uses
+   to sign in at work.
+
+   `::-webkit-strong-password-auto-fill-button` is deliberately NOT in this list: it offers something
+   the app does not (a keychain password) — a platform feature, not chrome to replace. iOS AutoFill
+   is offered on the keyboard's QuickType bar, which no page can style or suppress. */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear { display: none; }
+input::-webkit-credentials-auto-fill-button,
+input::-webkit-contacts-auto-fill-button {
+    display: none !important;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* ============================================================
+   AUTOFILL REPAINTS THE APP'S OWN FIELD
+   ============================================================
+   Chrome and Safari paint an autofilled input in their own yellow (or blue), overriding the sunken
+   `--field-bg` well — on the sign-in overlay and the Settings cards, where autofill fires.
+
+   `!important` is load-bearing and is the reason this is a recipe rather than a declaration: the
+   UA sheet's autofill background is itself `!important`, and an inset box-shadow is the only
+   thing that covers it. Hence also the absurd `transition` — Chrome animates its background in
+   after the fill, and a delay longer than any session outruns it.
+
+   THE FOCUS RULE MUST RESTATE THE RING. A field's focus indicator IS a box-shadow here
+   (`--focus-ring`, focus-ring-parity.test.mjs), so a bare shadow on `:focus-visible` would trade
+   one defect for a worse one — an autofilled field with no visible focus. Both are listed, ring
+   first. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+    -webkit-box-shadow: inset 0 0 0 100px var(--field-bg) !important;
+    -webkit-text-fill-color: var(--text-dark);
+    caret-color: var(--primary-blue);
+    transition: background-color 100000s ease-in-out 0s;
+}
+/* Focused, an autofilled field brightens to the same white every other field does — and keeps its ring. */
+input:-webkit-autofill:focus-visible,
+textarea:-webkit-autofill:focus-visible {
+    -webkit-box-shadow: var(--focus-ring), inset 0 0 0 100px white !important;
+}
+
+/* ============================================================
+   SELECTION, PLACEHOLDER AND CARET — otherwise the browser's blue, the OS accent and the engine's grey.
+   ============================================================
+   ONE selection rule for both surface families, so it sets no `color`: at 35% the gold tint leaves dark
+   text at 10.2:1 on a card and white at 7.3:1 on the navy drawer. Naming a colour would break one. */
+::selection {
+    background: color-mix(in srgb, var(--accent-gold) 35%, transparent);
+}
+input::placeholder,
+textarea::placeholder {
+    color: var(--text-light);   /* 5.4:1 on --field-bg, 6.0:1 on the focused white — measured */
+    opacity: 1;                 /* Firefox applies its own opacity on top of the colour */
+}
+/* Bare `input`, deliberately, where every skin rule in this file carries the two `:not()`s: a
+   caret has no effect on a checkbox or a radio, and `input:not([type="checkbox"]):not([type="radio"])`
+   is specificity (0,2,1) — which BEATS `.nav-gs-input` at (0,1,0) and would have overridden the
+   drawer's gold caret with navy on navy. Copying the shape without the reason is how that happens. */
+input, textarea, select {
+    caret-color: var(--primary-blue);
+}
+
+/* iOS status bar — blends with app theme.
+   No overflow-x on html; each page's body handles scroll containment. */
+html {
+    background-color: var(--primary-blue);
+    /* Plain navy: every <body> paints an opaque navy over anything set here, so an html gradient never shows. */
+    color-scheme: only light; /* 'only light' hard-opts-out of browser force-dark (Chrome auto-dark / WebView algorithmic darkening) as well as dark-mode scrollbars and form controls — the app is a fixed navy-brand design with no dark theme */
+    -webkit-text-size-adjust: 100%; /* prevents auto-scaling on orientation change; 100% (not none) preserves user font-size accessibility settings */
+    text-size-adjust: 100%;
+}
+
+/* CHRISTMAS 2026 — TEMPORARY (owner, 1 Dec 2026: "until December 31st"). A faint tile of plain white trees, stars and snowflakes over
+   the navy behind every app page, while festive.js puts `festive` on <html> (1–31 Dec 2026, London). One
+   picture written into the CSS (CSP img-src allows data:), so nothing more is downloaded and it works offline.
+   It SCROLLS with the page, never `background-attachment: fixed` (the repaint cost the v16.76 note above
+   records). The shapes are drawn white at 10% (owner's choice of two prototypes: plain shapes over emoji, which go
+   muddy this faint and differ between iPhone and Android), below every line of text and every card. Each page's own
+   `body { background: … }` sets only the colour; this, at (0,1,2), adds the picture over it. Not printed.
+   Delete with festive.js after 31 December. */
+/* The tile, written once (a second copy is where one drifts), for the canvas and the DRAWER (owner, 1 Dec 2026:
+   the drawer paints its own navy, and its head again, so both hid the page's tile). The head goes clear in the
+   season so the tile runs unbroken under it: it is the drawer's own navy either way, and nothing scrolls beneath it. */
+html.festive { --festive-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='white' opacity='0.1'%3E%3Cg transform='translate%2826 30%29'%3E%3Cpath d='M0-11 7 0H3.5L9 8H-9L-3.5 0H-7Z'/%3E%3Crect x='-1.8' y='8' width='3.6' height='4'/%3E%3C/g%3E%3Cg transform='translate%28116 52%29'%3E%3Cpolygon points='0,-9 2.6,-3 9,-2.8 4,1.6 5.6,8 0,4.4 -5.6,8 -4,1.6 -9,-2.8 -2.6,-3'/%3E%3C/g%3E%3Cg transform='translate%2864 108%29'%3E%3Cg stroke='white' stroke-width='1.6' stroke-linecap='round' fill='none'%3E%3Cpath d='M0-10V10M-8.7-5 8.7 5M-8.7 5 8.7-5'/%3E%3Cpath d='M-3-7.5 0-4.5 3-7.5M-3 7.5 0 4.5 3 7.5'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate%28146 142%29'%3E%3Cpath d='M0-11 7 0H3.5L9 8H-9L-3.5 0H-7Z'/%3E%3Crect x='-1.8' y='8' width='3.6' height='4'/%3E%3C/g%3E%3Cg transform='translate%2824 160%29 scale%28.7%29'%3E%3Cpolygon points='0,-9 2.6,-3 9,-2.8 4,1.6 5.6,8 0,4.4 -5.6,8 -4,1.6 -9,-2.8 -2.6,-3'/%3E%3C/g%3E%3Cg transform='translate%28150 12%29 scale%28.6%29'%3E%3Cg stroke='white' stroke-width='1.6' stroke-linecap='round' fill='none'%3E%3Cpath d='M0-10V10M-8.7-5 8.7 5M-8.7 5 8.7-5'/%3E%3Cpath d='M-3-7.5 0-4.5 3-7.5M-3 7.5 0 4.5 3 7.5'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3C/svg%3E"); }
+html.festive body, html.festive .nav-panel {
+    background-image: var(--festive-tile);
+    background-size: 180px 180px;
+    background-repeat: repeat;
+}
+html.festive .nav-panel-head { background-color: transparent; }
+@media print { html.festive body, html.festive .nav-panel { background-image: none; } }
+
+@supports (hanging-punctuation: first) { :root { --wrap-prose: wrap; } }
+
+/* Balance headings and avoid orphan lines in prose; ignored where unsupported. :where() keeps the
+   heading rule at specificity 0, so any component's own `text-wrap` wins. */
+:where(h1, h2, h3, h4, h5, h6) { text-wrap: balance; }
+p { text-wrap: var(--wrap-prose); }
+
+/* Focus-visible safety net: a ring for any interactive element without a focus rule of its own.
+   Its weight is (0,1,0), NOT zero — the `:focus-visible` sits outside the `:where()` — so a component's
+   `.x:focus-visible` (0,2,0) beats it, but a later single-class rule setting `outline` on the component
+   itself ties it and wins on order, and that component needs a focus rule of its own (Link Designer's paint chips,
+   Nov 2026). Form fields are excluded (they use the brighten-to-white + glow focus system). */
+:where(a, button, [role="button"], [tabindex="0"]):focus-visible {
+    /* Navy, not gold: this fallback fires mostly on LIGHT surfaces (cards/prose), where gold
+       (~1.5:1 on white) falls below the 3:1 focus-indicator floor. Navy-drawer elements have
+       their own gold rules (at (0,2,0) they out-rank this), so gold stays where it's
+       high-contrast (on navy) and light surfaces get a visible navy ring. */
+    outline: var(--focus-outline);
+    outline-offset: 2px;
+}
+
+/* THE PAGE GUTTER, with the safe-area insets (notch, home indicator). It was a 16px fallback no page used —
+   each card page restates its own 20px later in the cascade — so it decided nothing (whole-app review, Nov
+   2026). These are the card pages' values: a page that forgets its own gets the right one, and the copies
+   can go. The Calendar's full-bleed page keeps its own. */
+body {
+    padding-top:    max(20px, env(safe-area-inset-top));
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    padding-left:   max(clamp(20px, 3vw, 48px), env(safe-area-inset-left));
+    padding-right:  max(clamp(20px, 3vw, 48px), env(safe-area-inset-right));
+}
+@media (max-width: 768px) {
+    body {
+        padding-left:  max(10px, env(safe-area-inset-left));
+        padding-right: max(10px, env(safe-area-inset-right));
+    }
+}
+
+/* Screen-reader-only text — THE shared utility: read out, never seen (`.sr-only` is the same job; new markup
+   takes `.visually-hidden`). Every declaration `!important`, for `.fieldpick-native`'s reason: an element
+   rule out-ranks a class (Admin's `input[type="text"]` gave a hidden username a full-width box). */
+.visually-hidden,
+.sr-only {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    border: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+}
+/* A HIDDEN USERNAME IS STILL A FIELD: the password manager's `autocomplete="username"` field on the sign-in
+   card, the forced password overlay and Settings. The iPhone keyboard's ‹ › step through it whatever its
+   tabindex, and under 16px it zooms the page, so it wears the field size (e2e/pages.spec.js). */
+input.visually-hidden[autocomplete="username"] { font-size: var(--type-medium); }

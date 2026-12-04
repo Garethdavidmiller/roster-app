@@ -1,0 +1,407 @@
+/* Marylebone Roster — index-layouts.css, part 2 of the 7 files index.css is served as:
+   the desktop, tablet, short-window and phone-on-its-side layouts.
+   index.css's header names all seven and says why their order is the cascade. */
+
+        /* ── Desktop (≥1024px) ─────────────────────────────────────────────── */
+        @media (min-width: 1024px) {
+
+            /* ── ONE SCREEN WHEN IT FITS, A SCROLLING PAGE WHEN IT DOES NOT. ⚠️ The decisive lines are the
+               `flex: 1 0 auto` on the chain (`.container`, `#calendarDisplay`, `.calendar-container`): `min-height:
+               0` lets a box shrink below its content and the last week becomes unreachable. Do not put it back;
+               e2e/responsive.spec.js measures reachability. The body keeps `min-height`, not `height`. */
+            body {
+                overflow-x: hidden;
+                /* No gradient: the flat navy of every other page (a ramp here alone changed colour on a hop). */
+                padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+                         max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+            }
+
+            .container {
+                flex: 1 0 auto;
+                gap: 10px;
+            }
+
+            /* Container gap replaces individual margin-bottoms */
+            .header, #mirrorMoveBanner, .controls, .calendar-container { margin-bottom: 0; }
+            .header, .controls, .legend { flex-shrink: 0; }
+
+            /* Controls: one compact row */
+            .controls {
+                flex-direction: row;
+                gap: 20px;
+                padding: 10px 24px;
+                align-items: center;
+                justify-content: center;
+            }
+            .controls-row { width: auto; }
+            .controls button.today-btn .today-word { display: inline; margin-left: 5px; }
+
+            /* Select: no longer needs iOS font-size workaround on desktop */
+            .controls select, .controls .fieldpick { font-size: var(--type-body); }
+
+            /* Calendar display */
+            #calendarDisplay {
+                flex: 1 0 auto;
+                display: flex;
+                flex-direction: column;
+            }
+
+            .calendar-container {
+                flex: 1 0 auto;
+                display: flex;
+                flex-direction: column;
+                padding: 14px 18px 18px 18px;
+                /* With the chain fixed this box is never shorter than its content, so `auto` would
+                   find nothing to scroll. `visible` states the intent: a regression surfaces as a page
+                   that scrolls, not as an inner scroller on a card with no visible edge, which is how
+                   the clipped week hid. `e2e/responsive.spec.js` asserts the 0. */
+                overflow-y: visible;
+            }
+
+            /* Month label */
+            .month-year { font-size: 28px; }
+
+            /* Day-of-week headers (the phone's 0.5px tracking: 1.5px spread "S u n" apart, 29 Nov 2026) */
+            .day-header {
+                font-size: var(--type-badge);
+                padding: 9px 4px;
+            }
+
+            /* Grid: day rows fill available height equally */
+            .calendar-grid {
+                flex: 1 1 auto;
+                gap: 10px;
+                grid-template-rows: auto;
+                grid-auto-rows: minmax(90px, 1fr);
+            }
+
+            /* Day cells */
+            .calendar-day {
+                min-height: unset;
+                overflow: hidden;
+                padding: 7px 8px;
+            }
+
+            /* Today cell: keep highlight but tone down the scale on desktop
+               to avoid overflowing into neighbours; z-index ensures it sits above them */
+            .calendar-day.today {
+                --today-scale: 1.01;
+                z-index: 1;
+            }
+
+            .day-number {
+                font-size: var(--type-button);
+                margin-bottom: 4px;
+            }
+
+            /* Desktop type, not a phone's 10px/11px in a 186px cell. The date number is decided, and
+               untouched (DECISIONS.md → "Calendar cell type hierarchy"). */
+            .shift-badge {
+                font-size: var(--type-badge);
+                padding: 4px 12px;
+                margin-bottom: 5px;
+            }
+
+            .shift-time {
+                font-size: var(--type-body);
+                line-height: 1.4;
+            }
+
+            /* Decorative icons: larger on desktop */
+            .calendar-day.bank-holiday::before,
+            .calendar-day.easter-day::before {
+                font-size: var(--type-large) !important;
+                top: 5px !important;
+                right: 5px !important;
+            }
+            .calendar-day.payday::before,
+            .calendar-day.cutoff::before {
+                font-size: var(--type-medium) !important;
+                top: 5px !important;
+                left: 5px !important;
+            }
+            .calendar-day.christmas-day::after {
+                font-size: 20px !important;
+                bottom: 6px !important;
+            }
+
+            /* Legend: wider spacing on desktop, and a BALANCED wrap (owner-approved) — flex wraps greedily, so
+               the last two keys sat alone on line 2. The keys become atomic inline boxes in a centred block with
+               `text-wrap: balance`, margins for gaps; `font-size: 0` drops the source whitespace (each key sets
+               its own size). The rows stay `display: contents`, so the keys pool across them. */
+            .legend {
+                display: block;
+                text-align: center;
+                text-wrap: balance;
+                font-size: 0;
+                padding: 9px 14px;
+            }
+            .legend-item {
+                display: inline-flex;
+                vertical-align: middle;
+                margin: 3px 10px;
+            }
+            .legend-text { font-size: var(--type-label); }
+
+            /* Mobile-only UI: hide on desktop. `--prompt-available` is how install-prompt.js LEARNS
+               that, without a second copy of this breakpoint in JS (see the flag's declaration). */
+            .top-prompt { --prompt-available: 0; display: none !important; }
+            .swipe-hint   { display: none !important; }
+        }
+
+        /* SHORT DESKTOP WINDOWS: the desktop's cell, tighter, so the month fits a laptop window (~590–790px
+           tall at 125–150%). Every row is `1fr`, so the TALLEST cell sets them all. ⚠️ THE CELL KEEPS THE DESKTOP'S
+           SHAPE — date, badge, time beneath (owner, 13 Nov 2026): one stacked variant set every row. Every line
+           states its `line-height`, so the 62px does not rest on the font's. e2e "the whole month fits a laptop window". */
+        @media screen and (min-width: 1024px) and (max-height: 820px) {
+            .controls { padding-top: 6px; padding-bottom: 6px; }
+            .calendar-container { padding-top: 8px; padding-bottom: 10px; }
+            .calendar-header { margin-bottom: 6px; padding-bottom: 4px; }
+            .day-header { padding-top: 4px; padding-bottom: 4px; }
+            .calendar-grid { gap: 5px; grid-auto-rows: minmax(48px, 1fr); }
+            .calendar-day { padding: 3px 6px; }
+            /* Today's 3px border is 4px of height the other cells do not have — and the tallest cell sets
+               every row, so it cost the whole month 20–24px. Its padding gives the 4px back. */
+            .calendar-day.today { padding: 1px 4px; }
+            .day-number { margin-bottom: 1px; line-height: 1.15; }
+            .shift-badge { margin-bottom: 1px; padding: 2px 10px; line-height: 1.2; }
+            .shift-time { line-height: 1.25; }
+            /* The corner marks sit beside the date, above a badge line that starts ~22px down; at the
+               desktop's size and height a wide badge ran under the ⭐ in the corner. */
+            .calendar-day.bank-holiday::before,
+            .calendar-day.easter-day::before {
+                font-size: var(--type-medium) !important;
+                top: 1px !important;
+                right: 4px !important;
+                line-height: 1;
+            }
+            .calendar-day.payday::before,
+            .calendar-day.cutoff::before {
+                font-size: var(--type-body) !important;
+                top: 2px !important;
+                left: 4px !important;
+                line-height: 1;
+            }
+            /* The time is a short cell's foot, so the tree moves up beside the date. */
+            .calendar-day.christmas-day::after {
+                top: 5px !important;
+                bottom: auto !important;
+                transform: translateX(13px) !important;
+                font-size: var(--type-body) !important;
+            }
+        }
+
+        @media (max-width: 1023px) {
+            .calendar-grid {
+                gap: 8px;
+            }
+            
+            .calendar-day {
+                min-height: 100px;
+                padding: 10px;
+            }
+
+            .shift-time {
+                font-size: var(--type-label);
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+            }
+
+            .header {
+                --hdr-pad-x: 18px;
+                padding: 14px var(--hdr-pad-x);
+            }
+
+            .calendar-container {
+                padding: 15px;
+            }
+
+            .calendar-day {
+                min-height: 80px;
+                padding: 6px;
+            }
+
+            .day-header {
+                font-size: var(--type-badge);
+                padding: 10px 3px;
+            }
+
+            .header h1 {
+                font-size: 20px;
+            }
+
+            .calendar-grid {
+                gap: 4px;
+            }
+
+            .shift-time {
+                font-size: var(--type-badge);
+            }
+
+            .day-number {
+                font-size: var(--type-body);
+                margin-bottom: 4px;
+            }
+
+            .shift-badge {
+                font-size: 8px;
+                padding: 3px 8px;
+                margin-bottom: 4px;
+            }
+
+            .controls {
+                padding: 10px;
+                gap: 10px;
+            }
+
+            .controls button {
+                padding: 10px 14px;
+                font-size: var(--type-small);
+            }
+
+            .controls select, .controls .fieldpick {
+                padding: 10px 30px 10px 10px;
+                font-size: var(--type-medium); /* Must stay 16px — iOS Safari zooms viewport if select < 16px */
+                /* PINNED: `normal` measured 17px or 20px on a native select, moving the grid 3px. 20px is the safe
+                   direction and lands the select on the 44px floor. UNITLESS (1.25 × 16px): a px line-height
+                   does not scale with Android's text size and clipped the name at "Largest". */
+                line-height: 1.25;
+            }
+
+            /* Reduce the gap between the month heading and the day-name row. */
+            .calendar-header { margin-bottom: 8px; padding-bottom: 7px; }
+        }
+
+        /* FROM 768px THE HEADER IS THE SUB-PAGES' HEADER (shared.css's `.app-header` numbers; an e2e
+           compares the two). Only the width differs, by decision; the height is stated because the
+           title is absolutely centred. AFTER the ≤768px block, which it must beat at 768. Not a phone
+           on its side, which keeps its compact header. `screen`: a printed sheet is this wide too. */
+        @media screen and (min-width: 768px) and (min-height: 501px), screen and (min-width: 1024px) {
+            body { padding-top: max(20px, env(safe-area-inset-top)); }
+            .header { min-height: 72px; --hdr-pad-x: 20px; padding: 16px var(--hdr-pad-x); }
+            .header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; gap: 14px; }
+            .title-icon { width: 40px; height: 40px; border-radius: var(--radius-sm); }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: max(3px, env(safe-area-inset-top)) max(3px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left));
+            }
+
+            .calendar-container {
+                border-radius: var(--radius-md);
+            }
+
+            .header {
+                --hdr-pad-x: 12px;
+                padding: 10px var(--hdr-pad-x);
+            }
+
+            .controls {
+                padding: 8px 10px;
+                border-radius: var(--radius-md);
+            }
+
+            .controls button {
+                padding: 10px 10px;  /* tighten horizontal padding so Prev/Next don't overflow on ~375px screens */
+            }
+
+            .calendar-day {
+                min-height: 70px;
+                padding: 3px;
+                border-radius: var(--radius-xs);
+                min-width: 0;
+                overflow: hidden;
+            }
+
+            .day-header {
+                font-size: 9px;
+                padding: 6px 1px;
+                border-radius: var(--radius-xs);
+            }
+
+            .calendar-grid {
+                gap: 2px;
+            }
+
+            .day-number {
+                font-size: var(--type-small);
+            }
+            /* A corner marker and the date share the top row of a cell about 50px wide, and "25" reached the ✂️.
+               The date moves off the marker's side by the marker's width; a cell
+               holds one corner each side at most (the marker rules above say which never meet). */
+            /* The pad gives way before the date does: on a 320px phone with larger text the cell is narrower than date
+               and pad together, and the cell clips — so it is never more than leaves the date (about 1.4em) room. */
+            .calendar-day.payday .day-number, .calendar-day.cutoff .day-number { box-sizing: border-box; padding-left: min(12px, max(0px, 100% - 1.4em)); }
+            .calendar-day.bank-holiday .day-number, .calendar-day.easter-day .day-number { box-sizing: border-box; padding-right: min(12px, max(0px, 100% - 1.4em)); }
+
+            .shift-badge {
+                font-size: 7px;
+                padding: 2px 5px;
+                display: flex;
+                flex-direction: column;
+                gap: 0;
+                width: 100%;        /* consistent width across all badge types */
+            }
+
+            /* Tighten the gaps between the three white cards — saves ~18px of
+               navy background showing between header / controls / calendar. */
+            .header, #mirrorMoveBanner, .controls, .calendar-container { margin-bottom: 10px; }
+
+            /* Narrower calendar side padding gives each cell ~3px more width. */
+            .calendar-container { padding: 8px 10px; }
+
+            /* Reduce the gap between the month heading and the day-name row. */
+            .calendar-header { margin-bottom: 6px; padding-bottom: 6px; }
+        }
+        /* EVERY SHIFT TIME FITS ITS DAY: "06:20-" is 38.5px at 11px, and at 320–359px it overran every cell.
+           Today's 3px border takes 2px a side more than a day's, so Today's padding gives them back (Today's "22:30" read
+           "22:3"); below 375 the padding, then the size, give way. calendar-phone-layout.spec.js measures 320–414px. */
+        @media (max-width: 480px) { .calendar-day.today { padding-inline: 1px; } }
+        @media (max-width: 399px) { .shift-time { letter-spacing: 0; } }
+        @media (max-width: 374px) { .calendar-day { padding-inline: 2px; } .calendar-day.today { padding-inline: 0; } }
+        @media (max-width: 359px) { .shift-time { font-size: var(--type-micro); } .calendar-day { padding-inline: 1px; } .calendar-day.today { border-width: 2px; } }
+        /* The header's name is a step larger from 29 Nov 2026 (owner) — 20px on a phone — but at 320px "Marylebone
+           Roster" then took a second line beside the logo, so under 360px it keeps the 18px it had. */
+        @media (max-width: 359px) { .header h1 { font-size: var(--type-large); } }
+
+        /* ── Mobile landscape (phones on their side) ─────────────────────── */
+        /* max-width: 1023px prevents this firing on a short desktop browser window
+           (1024px is unambiguously the desktop breakpoint) */
+        @media (orientation: landscape) and (max-height: 500px) and (max-width: 1023px) {
+            body {
+                padding-top:    max(6px, env(safe-area-inset-top));
+                padding-bottom: max(6px, env(safe-area-inset-bottom));
+                padding-left:   max(12px, env(safe-area-inset-left));
+                padding-right:  max(12px, env(safe-area-inset-right));
+            }
+            .header { --hdr-pad-x: 14px; padding: 8px var(--hdr-pad-x); margin-bottom: 8px; }
+            .header h1 { font-size: var(--type-medium); }
+            .title-icon { width: 26px; height: 26px; }
+            .controls {
+                flex-direction: row;
+                flex-wrap: wrap;
+                gap: 6px 10px;
+                padding: 6px 12px;
+                margin-bottom: 8px;
+                justify-content: center;
+                align-items: center;
+            }
+            .controls-row { width: auto; }
+            .controls button { padding: 7px 10px; font-size: var(--type-badge); }
+            .controls select, .controls .fieldpick { padding: 7px 28px 7px 8px; font-size: var(--type-medium); max-width: 180px; } /* 16px preserves iOS auto-zoom protection even in landscape */
+            .calendar-container { padding: 8px 10px; margin-bottom: 8px; }
+            .month-year { font-size: var(--type-medium); }
+            .calendar-grid { gap: 4px; }
+            .calendar-day { min-height: 55px; padding: 4px; }
+            .day-number { font-size: var(--type-badge); margin-bottom: 2px; }
+            .shift-badge { font-size: 7px; padding: 2px 6px; margin-bottom: 2px; }
+            .shift-time { font-size: var(--type-badge); }
+            .legend { padding: 6px 12px; margin-bottom: 0; }
+            .legend-text { font-size: var(--type-micro); }
+            .legend-color { width: 12px; height: 12px; }
+        }

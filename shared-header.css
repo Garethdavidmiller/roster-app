@@ -1,0 +1,225 @@
+/* Marylebone Roster — shared-header.css, part 4 of the 7 files shared.css is served as:
+   the sub-pages' header (`.app-header`) and the shift-type badges.
+   shared.css's header names all seven and says why their order is the cascade. */
+
+/* ============================================================
+   APP HEADER
+   Used by every app page except index.html, which has its own
+   full-bleed header and does not use these rules.
+   ============================================================ */
+.app-header {
+    /* The page's column, at every width (--sub-page-max-width): the burger and the badge sit over the
+       cards' edges, and in one place on every page. A page adds only its margin below. `width`, because
+       auto margins shrink a flex item to its content (the Links Selector's header is one). */
+    width: 100%;
+    box-sizing: border-box;
+    max-width: var(--sub-page-max-width);
+    margin-inline: auto;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    /* A gap each side of the name: an ellipsised "Mary…" met the badge with 0px between
+       them at 320px. Both sides, so the name stays centred; from 1024px the name is placed absolutely. */
+    gap: 8px;
+}
+
+/* Logo + title group — flex:1 fills the space between burger and badge so
+   overlap is impossible regardless of badge width. Brand content is centred
+   within that remaining space. */
+.app-header-brand {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    overflow: hidden;
+    /* Room for the logo's focus ring and hover grow, which `overflow: hidden` would clip; the margin
+       hands the 4px back. Vertical only — sideways the box would overlap the burger. */
+    padding-block: 4px;
+    margin-block: -4px;
+}
+
+.app-header img, .app-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    flex-shrink: 0;
+    object-fit: cover;
+    pointer-events: auto;
+    /* Subtle ring: the icon's own dark tile nearly vanished against the navy
+       header — a faint white ring anchors it without competing with the title. */
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.22);
+    /* IT IS A CONTROL, NOT A PICTURE. On a sub-page this logo is the
+       installed app's way back to the calendar — iOS gives a home-screen app no Back — and holding it
+       opened iOS's image menu (Save to Photos, Copy, Share) over the page instead. No callout, and no
+       text selection starting on it. `-webkit-touch-callout` is iOS's own property; nothing else reads it. */
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: transform var(--dur-fast) var(--ease-standard);
+}
+/* The logo is a control: the burger's light ring, not the fallback's navy
+   on navy, and the Calendar's own logo's grow and press (`.title-icon`, index.css). */
+.app-icon:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+    .app-icon:hover { transform: scale(1.12); }
+}
+.app-icon:active { transform: scale(var(--press-scale)); }
+/* Reduced motion: the grow is decoration that exists to move, so it goes rather than snapping; the press is
+   already neutral through `--press-scale`. */
+@media (prefers-reduced-motion: reduce) {
+    .app-header img, .app-icon { transition: none; }   /* both selectors: `.app-header img` out-ranks the class */
+    .app-icon:hover { transform: none; }
+}
+
+.app-header h1 {
+    font-size: 20px;   /* a step above --type-large (owner, 29 Nov 2026) */
+    font-weight: 700;
+    color: white;
+    margin: 0;
+    letter-spacing: -0.3px;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+/* Page badge — the pill at the right of the header naming the current page, in the page's own
+   colour (--page-accent / --page-accent-ink, v25.14 — see :root). Admin alone styles its badge
+   differently, navy with a gold ring (#adminBadge in admin.css). */
+.badge-page {
+    background: var(--page-accent);
+    color: var(--page-accent-ink);
+    font-size: var(--type-badge);
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* Small inline glyph before badge text — the SAME emoji the page wears on its drawer pill, so the badge you
+   arrive at and the pill you tapped carry one mark. font-style: normal against an inherited italic; a system
+   stack so a glyph with a text form still gets the platform's colour emoji. */
+.badge-glyph {
+    font-style: normal;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 0.9em;
+    line-height: 1;
+}
+
+/* A LONG BADGE NAME NEEDS A SHORT FORM ON A PHONE.
+   The badge sits at the right edge of a header whose middle is the app name, and on a phone those
+   two compete: "Operations" renders at ~104px against a 126px "Marylebone Roster", so the section
+   label reads as loud as the app itself. Nothing overflows and nothing collides — which is why
+   measuring only for overflow passed it — but the balance is wrong, and balance is what a reader
+   sees. Below the 768px desktop-header line the badge says "Ops"; at or above it, where the header
+   has room to spare, it says "Operations" in full.
+
+   Both forms are real text, and exactly one is ever rendered, so the accessible name always matches
+   what is on screen — do NOT "improve" this with an aria-label carrying the long form, which would
+   make a screen reader announce a word no sighted reader can see. */
+.badge-name-full { display: none; }
+
+@media (min-width: 768px) {
+    .badge-name-short { display: none; }
+    .badge-name-full  { display: inline; }
+}
+
+@media (max-width: 480px) {
+    .app-header {
+        padding: 10px 12px;
+    }
+    .app-header-brand { gap: 6px; }
+    .app-header h1 {
+        font-size: var(--type-button);
+    }
+    .badge-page {
+        padding: 4px 7px;
+        font-size: var(--type-micro);
+    }
+}
+
+/* The name would be cut: the badge keeps its emoji alone (`fitHeaderBadge`, about-lightbox.js, owner, 27 Nov 2026). */
+.app-header--tight .badge-page { font-size: 0; gap: 0; padding-inline: 7px; } .app-header--tight .badge-glyph { font-size: var(--type-body); }
+@media (max-width: 340px) { .app-header { padding-inline: 10px; gap: 0; } .app-header-brand { gap: 4px; margin-inline-end: 6px; } }   /* gap 0: the brand's own 6px is the clearance here, and the 8px gap beside it squeezed Trains' name to an ellipsis */   /* 320px: the name ran into the badge (0–2px); 6px clear, whole beside Trains' (Trains review, 22 Nov 2026) */
+/* ── Shared header: desktop (≥ 768px) ── */
+@media (min-width: 768px) {
+    .app-header {
+        padding: 16px 20px;
+    }
+    /* Room to spare from here: lift the phone's ellipsis and always show the whole title. */
+    .app-header-brand { gap: 14px; }
+    .app-header h1 { font-size: 22px; overflow: visible; text-overflow: clip; }
+    .app-icon,
+    .app-header img { width: 40px; height: 40px; }
+    .badge-page {
+        font-size: var(--type-badge);
+        padding: 5px 12px;
+    }
+}
+/* THE NAME STAYS PUT ON A HOP. Centred in the room the badge left, it sat
+   16–43px left of centre, by a different amount on every page. From 1024px every header shares one band,
+   so the name is centred on the header, as the Calendar's is; not below, where a narrower header put
+   large text (1.6×) into the badge. The zero margin undoes the focus-ring trick above, which offsets it. */
+@media (min-width: 1024px) {
+    .app-header { position: relative; min-height: 72px; }
+    .app-header > :last-child { margin-left: auto; }   /* the badge, or Link Designer's .header-end */
+    .app-header-brand { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+                        width: max-content; margin-block: 0; overflow: visible; }
+}
+
+/* ---- Utility ---- */
+.hidden { display: none !important; }
+
+/* ---- Shift / override type badges — shared across calendar, admin, ops, and pay calculator ---- */
+.shift-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 8px;
+    border-radius: var(--radius-pill);
+    font-size: var(--type-badge);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+}
+
+.badge-rest  { background: var(--charcoal);  color: white; }
+.badge-early { background: var(--early-badge); color: white; }
+.badge-late  { background: var(--blue-sky);  color: white; }
+.badge-night { background: white; color: var(--night); border: 2px solid var(--night); }
+.badge-spare { background: var(--purple);    color: white; }
+.badge-rdw   { background: var(--rdw);       color: white; }
+.badge-al    { background: var(--al);        color: white; }
+.badge-sick  { background: var(--absence);   color: white; }
+.badge-other   { background: var(--other);       color: white; }
+/* The tenth badge: a shift value the app could NOT parse (`getShiftBadge`'s `badge-unknown`). It needs its
+   own fill, or it inherits the cell it sits in — the one badge whose job is to say "this value is wrong".
+   Not a tenth brand colour: amber with a dashed edge reads as "unrecognised", not another shift type. */
+.badge-unknown { background: white; color: var(--warning-amber); border: 2px dashed var(--warning-amber); }
+
+/* BADGE COLOURS ON PAPER. Without "Background graphics" the fill drops and the white word vanishes; only
+   `print-color-adjust: exact` stops it — set here, not trusted to each page's `*` rule (Overtime has none).
+   badge-night keeps its screen style (white bg + dark border), which reads better on black-and-white. */
+@media print {
+    .badge-rest, .badge-early, .badge-late, .badge-night, .badge-spare, .badge-rdw, .badge-al,
+    .badge-sick, .badge-other, .badge-unknown { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .badge-rest  { background: var(--charcoal)  !important; color: white !important; }
+    .badge-early { background: var(--early-badge) !important; color: white !important; }
+    .badge-late  { background: var(--blue-sky)  !important; color: white !important; }
+    .badge-spare { background: var(--purple)    !important; color: white !important; }
+    .badge-rdw   { background: var(--rdw)       !important; color: white !important; }
+    .badge-al    { background: var(--al)        !important; color: white !important; }
+    .badge-sick  { background: var(--absence)   !important; color: white !important; }
+    .badge-other   { background: var(--other)       !important; color: white !important; }
+    /* Keeps its screen treatment for the same reason badge-night does: an outlined badge survives a
+       black-and-white printer, where a filled amber one would not read as different from Late. */
+    .badge-unknown { background: white !important; color: var(--warning-amber) !important; }
+}

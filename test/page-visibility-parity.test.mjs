@@ -268,7 +268,8 @@ test('a markup-hidden element with a display rule also has its [hidden] companio
 test('the fixes that prompted this guard are still in place', () => {
     // Named individually so that removing one fails HERE, with its history attached, rather than
     // only inside the general sweep above where it would read as an anonymous regression.
-    assert.match(stripCss(read('./index.css')), /#calendarControls\[hidden\]/,
+    // Each rule is read from the file of its split sheet it now lives in (STYLESHEET_PARTS, scripts/app-pages.mjs).
+    assert.match(stripCss(read('./index-loading.css')), /#calendarControls\[hidden\]/,
         'the calendar controls fix (nav.controls rendered in full behind display:flex)');
     assert.match(stripCss(read('./overtime.css')), /\.ot-tabs\[hidden\]/,
         'the Overtime tab strip fix');
@@ -316,7 +317,7 @@ test('every page that hides its whole shell carries a boot placeholder', () => {
 test('the placeholder is removed by CSS, not by a coordinator', () => {
     // The point of the whole thing is that it survives a page whose JS never arrives. If clearing it
     // ever became a JS call, the one case it was built for would be the one case it fails.
-    const shared = stripCss(read('shared.css'));
+    const shared = stripCss(read('shared-login.css'));   // shared.css's sign-in card file
     assert.ok(/body\.auth-ready\s+\.boot-placeholder\s*\{[^}]*display\s*:\s*none/.test(shared),
         'shared.css no longer hides .boot-placeholder on auth-ready');
     for (const f of ['admin-app.js', 'operations-app.js', 'link-designer-app.js']) {
@@ -334,7 +335,7 @@ test('every id the Calendar\'s workspace gate hides has its [hidden] rule in ind
     const ids = JSON.parse((/const WORKSPACE_IDS = (\[[^\]]*\]);/.exec(read('calendar-lock-slot.js'))?.[1] ?? '[]').replace(/'/g, '"'));
     assert.ok(ids.length >= 6, 'premise: WORKSPACE_IDS was found in calendar-lock-slot.js');
     const block = /((?:#[A-Za-z]+\[hidden\],?\s*)+)\{ display: none !important; \}/.exec(
-        read('index.css').slice(read('index.css').indexOf('The workspace gate has to BEAT')))?.[1] ?? '';
+        read('index-loading.css').slice(read('index-loading.css').indexOf('The workspace gate has to BEAT')))?.[1] ?? '';
     const css = [...block.matchAll(/#([A-Za-z]+)\[hidden\]/g)].map(m => m[1]);
     assert.deepEqual([...css].sort(), [...ids].sort(), 'WORKSPACE_IDS and index.css\'s workspace [hidden] list disagree');
 });

@@ -1,0 +1,432 @@
+/* Marylebone Roster — shared-cards.css, part 7 of the 7 files shared.css is served as:
+   the card components every card page shares: the header system, buttons, Tips and notes.
+   shared.css's header names all seven and says why their order is the cascade. */
+
+/* ══════════════════════════════════════════════════════════════════
+   SHARED CARD COMPONENTS — every card page (scripts/app-pages.mjs → cardPageFiles).
+   ══════════════════════════════════════════════════════════════════ */
+
+/* ── Card header / body ─────────────────────────────────────────── */
+/* The header shares the CARD's surface, with a hairline beneath it: a grey band made every card read
+   as a form from an older app, and the title now carries the hierarchy the band stood in for. */
+.card-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border-light);
+    padding: 11px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+}
+/* Card titles are `h2` on every app page, and only h2 is styled: when this selector accepted h3 too,
+   one page's cards all became h3, looked right, and its outline ran h1 → h3 unseen (axe's heading-order
+   rule is best-practice, not WCAG A/AA, so the a11y gate never saw it). A stray h3 now looks wrong. */
+/* 14px (--type-body), so a title out-ranks its card's 13px rows. NOT 15px (tried, measured at 360–390px):
+   it tipped "🏖️ Holiday Pay Premium (HPP)" onto two lines at 375px, and it may not be shortened (paycalc.md
+   invariant 16). The slight negative tracking is bolder Inter's; `text-wrap: balance` evens a wrap.
+   NO ICON TILE (owner, side-by-side screenshots): the busiest thing on a calm page, saying nothing new, and it
+   wrapped the HPP title. The page's colour goes on what you have chosen instead. It was tried: that is the verdict. */
+.card-header h2 { font-size: var(--type-body); font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; color: var(--primary-blue); margin: 0; }
+/* A WRAPPED TITLE HANGS FROM ITS EMOJI. Inline, a title's second line runs back under the emoji, which
+   reads as an accident. As a flex row the words become one block beside the emoji and wrap inside it,
+   so every line starts at the same x, as the text beside a bullet does. It hooks on markup every card
+   title already has: the emoji is the heading's FIRST element, `<span aria-hidden="true">`, so a
+   screen reader skips it. card-header-parity.test.mjs requires the emoji span where the title starts;
+   `:first-child` cannot see text, so a span placed after the words would hang the wrong thing.
+   ONLY where the emoji is the title's one element: flex makes every child its own item, so
+   "Link design — <span>26</span> lines" would come apart into three pieces with their spaces gone.
+   The three titles holding a second element stay inline, and all three are short enough never to wrap.
+   `baseline`, not `center`: the emoji sits on the first line exactly where it sat inline, rather than
+   floating between the lines of a wrapped title. The gap stands in for the space the flex block drops
+   at its start; MEASURED, a space is 3.19px in this face at this size, and 0.25em is 3.5px, so a
+   one-line title is as wide as it was inline (the HPP title's 375px fit rests on that). */
+.card-header h2:has(> span[aria-hidden="true"]:first-child):not(:has(> :nth-child(2))) {
+    display: flex;
+    align-items: baseline;
+    gap: 0.25em;
+}
+/* `pretty`: a wrapped hint no longer ends on one word alone. */
+.card-header .hint { font-size: var(--type-small); color: var(--text-light); display: block; text-wrap: var(--wrap-prose); }
+/* A "☰ → Daily Huddle" path told to staff is one token, not three words: without this the wrap
+   could land between the burger glyph and the arrow, leaving a line starting "→ Daily Huddle" that
+   reads as broken punctuation rather than a route. A web address told to staff is the same
+   kind of token — "myb-" ending one line of the install notice read as a typo. */
+.nav-path, .notice-address { white-space: nowrap; }   /* a menu route, and a web address, read whole: "myb-" alone is not one */
+.card-body { padding: var(--space-3) var(--space-4); }
+
+/* ── Collapsible card body + chevron — shared by every collapsible card (the chevron is the
+   focusable toggle; see initCardCollapse). The header is the .card-header-toggle row system below. */
+.card-collapsible-body          { display: none; padding: var(--space-3) var(--space-4); }
+.card-collapsible-body.open     { display: block; }
+/* A `.card-body` NESTED inside a collapsible body would apply the same padding twice (a staff report:
+   content started 42px in on Link Designer against Admin's 26px, and on Link Designer the doubled 32px clipped a column
+   of the generator table). Zeroed here, where the padding is defined, rather than deleting the wrapper
+   divs, which page JS queries in places. */
+.card-collapsible-body > .card-body { padding: 0; }
+.collapse-chevron {
+    margin-left: auto;
+    font-size: var(--type-small);
+    color: var(--text-light);
+    transition: transform var(--dur-base) var(--ease-standard);
+    flex-shrink: 0;
+}
+.collapse-chevron.open { transform: rotate(180deg); }
+/* THE SAME ▾ INSIDE A CARD, turned over by `aria-expanded`, never rewritten (disclosure-arrow-parity.test.mjs). */
+.disclosure-arrow { display: inline-block; transition: transform var(--dur-base) var(--ease-standard); }
+[aria-expanded="true"] > .disclosure-arrow { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .disclosure-arrow { transition: none; } }
+
+/* ── THE RECEIPT under a pressed button, one box on every page; each page keeps its element and spacing. A page
+   clears a line by emptying it, so the tint is `:not(:empty)` or an empty coloured box is left behind. */
+:is(.feedback.success, .contact-feedback.ok, .settings-save-feedback.is-ok, .pt-status--ok,
+    .feedback.error, .contact-feedback.err, .settings-save-feedback.is-warn, .pt-status--warn):not(:empty) {
+    padding: 10px 14px; border-radius: var(--radius-sm); font-size: var(--type-label); font-weight: 600; line-height: 1.4; text-align: left;
+}
+:is(.feedback.success, .contact-feedback.ok, .settings-save-feedback.is-ok, .pt-status--ok):not(:empty) { background: var(--green-light); color: var(--success-text); }
+:is(.feedback.error, .contact-feedback.err, .settings-save-feedback.is-warn, .pt-status--warn):not(:empty) { background: var(--error-bg); color: var(--error-text); }
+
+/* ── Row card header + actions cluster — the ONE header system every card page uses ─────────
+   Title + hint in a left <div>, a .card-header-actions cluster (context chip, Tips/Help button,
+   collapse arrow) on the right; page-local copies are how headers drift apart. A11y: the focusable
+   collapse toggle is the ARROW/CHEVRON, never a header that wraps another button — initCardCollapse
+   enforces this. */
+.card-header-toggle {
+    cursor: pointer; -webkit-user-select: none; user-select: none;
+    display: flex; flex-direction: row; align-items: flex-start; justify-content: space-between;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+/* THE TITLE BLOCK MAY SHRINK, AND ITS HINT BREAK. A flex item's minimum is its MIN-CONTENT, so one
+   unbreakable token in the hint (a saved work email at 320px) pinned the block and pushed the
+   `flex-shrink: 0` actions past the card's edge, where `overflow: hidden` deleted the chevron. The wrap
+   shrinks the min-content and keeps the address readable; `min-width: 0` (below) covers the h2. */
+.card-header .hint { overflow-wrap: anywhere; }
+
+/* ── LARGER TEXT: A CHIP NEVER SITS ON ITS TITLE ───────────────────────────────────
+   The cluster keeps its width (`flex-shrink: 0`, chip `nowrap`), so under larger text the title shrank
+   beneath it ("Password" read "Pas" at 320px from 1.15 times). So the header asks its own width in em
+   (css-tokens.md → "Larger text"). 18em, MEASURED: a 320px phone at 1 times is 19.1em; the widest
+   failure was 16.6em, the narrowest pass 17.7em. Below it a header SHOWING a chip gives its title block
+   the first row and the cluster the second, at the right edge. The title block is `flex: 1 1 0%`, so
+   nothing wraps until a query asks. Pinned by e2e/pages.spec.js → "no card's chip covers its title". */
+.card-header-toggle, .card-header--row { container: card-head / inline-size; flex-wrap: wrap; }
+.card-header-toggle > :first-child, .card-header--row > :first-child { flex: 1 1 0%; min-width: 0; }
+@container card-head (max-width: 18em) {
+    :is(.card-header-toggle, .card-header--row):has(> .card-header-actions .card-year-chip:not(:empty):not([hidden])) > :first-child { flex-basis: 100%; }
+    :is(.card-header-toggle, .card-header--row) > .card-header-actions { margin-left: auto; }
+}
+/* A CHIP SHARES THE TITLE'S ROW, NOT THE HINT'S: beside a chip, `?` and arrow a hint ran to five
+   lines at 375px. From 18em to 30em (MEASURED: every phone, and the 400–420px columns at 1280px, never a 640px
+   card) the title block's plain div lets its box go — h2 and hint keep their roles — so the hint takes row 2
+   at full width. The `?` hangs 2px over its row, making it 20px, not 26. e2e/pages.spec.js pins it. */
+@container card-head (width > 18em) and (width <= 30em) {
+    :is(.card-header-toggle, .card-header--row):has(> .card-header-actions .card-year-chip:not(:empty):not([hidden])) > .card-header-actions { padding-top: 0; margin-block: -2px; }
+    :is(.card-header-toggle, .card-header--row):has(> .card-header-actions .card-year-chip:not(:empty):not([hidden])) > div:first-child { display: contents; }
+    :is(.card-header-toggle, .card-header--row):has(> .card-header-actions .card-year-chip:not(:empty):not([hidden])) > div:first-child > h2 { flex: 1 1 0%; min-width: 0; align-self: center; }
+    :is(.card-header-toggle, .card-header--row):has(> .card-header-actions .card-year-chip:not(:empty):not([hidden])) > div:first-child > .hint { order: 2; flex-basis: 100%; }
+}
+@media (hover: hover) and (pointer: fine) {
+    .card-header-toggle:hover { background: color-mix(in oklch, var(--primary-blue) 5%, var(--surface)); }   /* --bg-faint was 1% from the card: unseen */
+}
+/* Reduced motion: the chevrons still turn over to say open or shut — they do not swing there. */
+@media (prefers-reduced-motion: reduce) { .collapse-chevron { transition: none; } }
+
+/* Non-collapsible variant: same row layout without the toggle affordance. */
+.card-header--row {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+/* Right-side cluster inside a card header (context chip + help/tips btn + arrow). */
+.card-header-actions {
+    display: flex; align-items: center; gap: 5px;
+    flex-shrink: 0; padding-top: 2px;
+}
+
+/* Context chip in a card header — names the card's tax year / balance / count even when
+   collapsed. :empty hides it until JS fills it. */
+.card-year-chip {
+    font-size: var(--type-small); font-weight: 700; letter-spacing: .02em;
+    color: var(--primary-blue); background: var(--bg-faint);
+    border: 1px solid var(--border-light); border-radius: var(--radius-pill);
+    padding: 2px 7px; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.card-year-chip:empty { display: none; }
+
+/* Explanatory paragraph inside a card body — the "here is what this card is for" text above the
+   controls. Here, not in a page's sheet, because two pages use it: a class absent from a page's own
+   sheets renders at browser defaults with nothing thrown (page-css-parity.test.mjs). */
+.card-explainer {
+    font-size: var(--type-label);
+    color: var(--text-mid);
+    line-height: 1.55;
+    margin-bottom: 12px;
+}
+/* A link in prose — an explainer or a Tips panel. Nothing styled one, so Trains' two journey-planner links
+   were the browser's own blue, purple once followed. Navy at 600, as the guides' links are. */
+#tipsLightboxContent a, .card-explainer a { color: var(--primary-blue); font-weight: 600; text-underline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { #tipsLightboxContent a:hover, .card-explainer a:hover { text-decoration-thickness: 2px; } }
+
+/* A NOTE INSIDE A CARD — `.note-box`, one recipe, four tones (Pay's `.note` is a label's aside). A short
+   status or caution set apart from the card's prose: a 3px bar down the left in the tone's colour, a
+   tint behind it, the words in an ink that reads. The page's own class says what the note IS (and keeps a margin, a weight or a size where the note
+   needs one); this says how a note LOOKS, so every note in the app is drawn the same way. Tones:
+     info  (the default) — navy bar on the sunken surface: a fact about what is on screen
+     gold  — a gold bar: worth knowing, not wrong (Pay's back-pay notice, New link's lead)
+     amber — a caution: something to check before trusting what follows
+     error — something did not work, and the note says what still does
+   The ink stays dark on every tone: the BAR and the TINT carry the tone, never the words (amber words
+   on amber read louder than the headline they qualified). A page may retone through the three
+   custom properties (Pay's live Year to Date note goes green) but never redraws the box. */
+.note-box {
+    --note-tone:   var(--primary-blue);
+    --note-ground: var(--surface-sunken);
+    --note-ink:    var(--text-mid);
+    margin: 0;
+    padding: 8px 10px;
+    border-left: 3px solid var(--note-tone);
+    border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+    background-color: var(--note-ground);
+    color: var(--note-ink);
+    font-size: var(--type-small);
+    line-height: 1.5;
+    text-wrap: var(--wrap-prose);
+}
+.note-box--gold  { --note-tone: var(--accent-gold); }
+.note-box--amber { --note-tone: var(--warning-amber); --note-ground: color-mix(in oklch, var(--warning-amber) 10%, white); --note-ink: var(--text-dark); }
+.note-box--error { --note-tone: var(--error-red);     --note-ground: var(--error-bg);                                  --note-ink: var(--text-dark); }
+.note-box[hidden] { display: none; }
+
+/* A GROUP LABEL on the navy canvas — the few words over a run of cards that say which question they
+   answer (Settings' "Your account", Operations' "Publish"). One recipe, an h2 on both pages, so a
+   screen reader's list of headings names the groups wherever they appear (card-header-parity.test.mjs).
+   A signpost, not a heading competing with the card titles: small, and ON-NAVY — the first cut used
+   the on-white `--text-mid` and axe failed it at once. A page sets only the margin its layout needs. */
+.group-label {
+    font-size: var(--type-small);
+    font-weight: 600;
+    color: var(--on-navy-muted);
+    margin: 4px 0 8px 2px;
+}
+/* A label over nothing says nothing: Settings' "Your data" goes with the Pay card it introduces when the
+   Pay page would refuse this reader (settings-app.js). */
+.group-label:has(+ .card[hidden]) { display: none; }
+
+/* Micro field label ("Grade", "Tax code", …), in sentence case — the app’s field-label convention. */
+.field-eyebrow {
+    font-size: var(--type-small);
+    font-weight: 600;
+    color: var(--text-light);
+    margin-bottom: 4px;
+}
+/* The chevron is the focusable collapse toggle (v17.50 — the header is no longer role="button",
+   so it can't nest the Tips button). It needs its own pointer + a visible keyboard focus ring. */
+.collapse-chevron { cursor: pointer; position: relative; touch-action: manipulation; }
+
+/* ── AND A TAP TARGET round the 6×15px glyph, not a bigger glyph (the title column has no pixels to spare).
+   `inset` is SYMMETRIC because the open arrow rotates 180deg, and this with it. */
+.collapse-chevron::after {
+    content: '';
+    position: absolute;
+    inset: -12px;
+}
+.collapse-chevron:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: 6px;   /* round the arrow's tap area, not its 6×15 glyph: a 12×22 ring beside a full-width header was missed */
+    border-radius: var(--radius-sm);
+}
+
+/* ── Action buttons ─────────────────────────────────────────────── */
+/* `display: inline-flex` out-specifies the UA's `[hidden] { display: none }`, so a button the
+   code has hidden by ATTRIBUTE would otherwise render in full while every line around it believes
+   it is gone — no error, no warning. Found by page-visibility-parity.test.mjs the first time an
+   install button was hidden that way. */
+.btn-action[hidden] { display: none !important; }
+
+.btn-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 11px 16px;
+    border-radius: var(--radius-button);
+    font-size: var(--type-button);
+    font-weight: 700;
+    border: 1.5px solid transparent;
+    cursor: pointer;
+    /* The class is also worn by an <a> (Settings → Pay Calculator Data), which would otherwise
+       carry the default underline across the button face. */
+    text-decoration: none;
+    touch-action: manipulation;
+    font-family: inherit;
+    transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
+    -webkit-tap-highlight-color: transparent;
+    box-sizing: border-box;
+}
+.btn-action:active:not(:disabled) { transform: scale(var(--press-scale)); }
+.btn-action + .btn-action    { margin-top: 8px; }
+.btn-primary                 { background: var(--primary-blue); color: white; }
+.btn-primary:active:not(:disabled) { background: var(--primary-blue-dark); }
+@media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover:not(:disabled) { background: var(--primary-blue-dark); }
+}
+.btn-secondary               { background: white; color: var(--primary-blue); border-color: var(--border-mid); }
+.btn-secondary:active:not(:disabled) { background: var(--bg-light); }
+@media (hover: hover) and (pointer: fine) {
+    .btn-secondary:hover:not(:disabled) { background: var(--bg-light); }
+}
+
+/* ── Save / primary-action button (admin, operations, links pages) ─
+   The same face as `.btn-action.btn-primary`, to the pixel: 44px, its padding, its weight and no
+   tracking (it was 45px and 0.2px apart, so two primaries side by side on one page did not match). */
+.btn-save {
+    width: 100%;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 11px 16px;
+    background: var(--primary-blue);
+    color: white;
+    border: none;
+    border-radius: var(--radius-button);
+    font-size: var(--type-button);
+    font-weight: 700;
+    cursor: pointer;
+    transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
+    font-family: inherit;
+}
+@media (hover: hover) and (pointer: fine) { .btn-save:hover { background: var(--primary-blue-dark); } }
+.btn-save:active  { transform: scale(var(--press-scale)); }
+.btn-save:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+/* ── ? Tips button (inside card headings) ───────────────────────── */
+.btn-card-tips {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    /* 24px and --type-small: beside the 14px card title a 20px circle with an 11px glyph read as an
+       afterthought. Every card page's "?", the Pay Calculator's included. */
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-mid);
+    background: var(--bg-faint);
+    color: var(--text-light);
+    font-size: var(--type-small);
+    font-weight: 700;
+    cursor: pointer;
+    vertical-align: middle;
+    flex-shrink: 0;
+    margin-left: 5px;
+    touch-action: manipulation;
+    transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
+    position: relative;
+    font-family: inherit;
+}
+/* Invisible expanded hit area — visible button is 24px but tap region is 44px (24 + 2 × 10) */
+.btn-card-tips::before {
+    content: '';
+    position: absolute;
+    inset: -10px;
+}
+.btn-card-tips:active { background: var(--primary-blue); color: white; border-color: var(--primary-blue); }
+@media (hover: hover) and (pointer: fine) {
+    .btn-card-tips:hover { background: var(--primary-blue); color: white; border-color: var(--primary-blue); }
+}
+
+/* ── Tips lightbox content (shared across all sub-pages) ────────── */
+#tipsLightbox { padding: 20px; }
+#tipsLightboxContent {
+    background: white;
+    /* Compact-dialog family, not the card radius. */
+    border-radius: var(--radius-xl);
+    padding: 28px 28px 24px;
+    /* The dialogs' width, not the forms': a Tips panel is prose to read (owner, 29 Nov 2026), and at 340px Pay's
+       ran to a long narrow column on a desktop. A phone is capped by --modal-cap either way. */
+    width: min(var(--modal-wide), var(--modal-cap));
+    max-height: var(--modal-max-h);
+    box-shadow: var(--shadow-3);
+}
+.tips-lb-title {
+    font-size: var(--type-large);   /* content-panel title role — unified across overlays */
+    font-weight: 700;               /* every panel title's weight; 800 was the Tips' alone (lightbox review R1-12) */
+    color: var(--primary-blue);
+    margin-bottom: 16px;
+    text-wrap: balance;   /* a div, so the heading rule's balance missed it: "How to read the Links / Selector" */
+    /* Clear of the ✕, as `.picker-head` is: the 44px `.lb-close` at `right: 14px` takes the panel's last 58px,
+       and 28px of padding + 32 = 60. "🙋 Password Reset Requests" ran 8px under it at 360px. */
+    padding-right: 32px;
+}
+/* THE ✕ AND THE TITLE STAY WHILE THE TIPS SCROLL, as `.picker-top` does: a
+   long panel scrolled them away. The block fills the panel's top padding, and `top` is minus that padding,
+   because a sticky box stops at the scroller's padding edge: at rest and stuck, nothing moves. */
+.tips-lb-top { position: sticky; top: -28px; z-index: 1; display: flow-root; background: white; margin: -28px -28px 0; padding: 28px 28px 0; }
+.tips-lb-section {
+    font-size: var(--type-small);
+    font-weight: 600;
+    color: var(--text-mid);
+    margin: 18px 0 8px;
+}
+.tips-lb-section:first-child { margin-top: 0; }
+.tips-lb-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    font-size: var(--type-label);
+    color: var(--text-dark);
+    line-height: 1.5;
+    padding: 6px 0;
+    /* Per-row hairline dividers dropped (v18.69 light-polish): a divider under every row read as a
+       dense ledger. The icon tint-chip column + row spacing separate the rows more calmly now. */
+}
+.tips-lb-item > span:last-child { text-wrap: var(--wrap-prose); }   /* out of the global p rule's reach: lines ended on one word */
+/* Each emoji sits in a soft rounded tint chip — anchors the icon column and gives the panel
+   structure, matching the Account-status pills. Neutral container; the emoji carries its own colour. */
+.tips-lb-icon {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--type-body);
+    line-height: 1;
+    background: var(--surface-sunken);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-sm);
+    margin-top: 1px;
+}
+
+/* "What these words mean" (glossary.js, 26 Nov 2026): the foot of a ? panel that uses a roster word; it redraws the panel as
+   the glossary. The panel's link look (blue, 600, underlined), on a 44px row a thumb finds, set off by a hairline. */
+.tips-lb-glossary { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 12px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--border-light); background: none; font: inherit; font-size: var(--type-label); font-weight: 600; text-align: left; color: var(--primary-blue); cursor: pointer; touch-action: manipulation; }
+.tips-lb-glossary-words { text-decoration: underline; text-underline-offset: 2px; }   /* on the WORDS: a flex button hands its underline to the 📖 too */
+@media (hover: hover) and (pointer: fine) { .tips-lb-glossary:hover .tips-lb-glossary-words { text-decoration-thickness: 2px; } }
+.tips-lb-glossary:active { opacity: 0.6; }
+.tips-lb-glossary:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: 2px; }
+
+/* ---- Waiting for signal (slow-save.js) — here because the roster upload runs on OPERATIONS, without admin.css.
+   One live line while a write waits on the server, ABOVE the save toast's lane (the toast can arrive while it
+   is up). Navy like the toast, but not a pill nor nowrap: a sentence to read to the end, three lines at 375px. */
+#slowSaveNotice {
+    position: fixed;
+    /* the side insets too — in landscape the Dynamic Island takes one edge */
+    left: max(16px, env(safe-area-inset-left));
+    right: max(16px, env(safe-area-inset-right));
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 52px);
+    max-width: 480px;
+    margin: 0 auto;
+    background: var(--primary-blue);
+    color: white;
+    font-size: var(--type-small);
+    font-weight: 600;
+    line-height: 1.4;
+    padding: 10px 14px;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-3);
+    z-index: var(--z-toast);
+}
+#slowSaveNotice[hidden] { display: none; }
+@media print { #slowSaveNotice { display: none; } }

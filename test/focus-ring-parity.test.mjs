@@ -19,16 +19,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { pageStylesheets } from '../scripts/app-pages.mjs';
+import { appStylesheetFiles } from '../scripts/app-pages.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const read = (f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
 
-/** shared.css and every app page's stylesheet, so the tokens are in scope — from scripts/app-pages.mjs
- *  (v25.21: a hand-written seven missed overtime, trains and newlink). */
-const APP_CSS = ['shared.css', ...Object.values(pageStylesheets())];
+/** shared.css and every app page's stylesheet, every file of each, so the tokens are in scope — from
+ *  scripts/app-pages.mjs (v25.21: a hand-written seven missed overtime, trains and newlink). */
+const APP_CSS = appStylesheetFiles();
 
 /** shared.css defines the tokens; matching the literal there is the definition, not a use. */
 const TOKEN_DEFS = /--focus-(ring|outline|outline-gold|outline-light): [^;]+;/g;
@@ -195,7 +195,8 @@ test('the scan finds the focus rules, every exemption is in use, and each remova
 test('the controls on a navy surface name a ring drawn for one', () => {
     /** @type {Record<string, string[]>} each stylesheet → the focus selectors on navy that it owns */
     const ON_NAVY = {
-        'shared.css': ['.app-icon:focus-visible', '#iconLightboxClose:focus-visible', '.notice-lb-content .lb-close:focus-visible',
+        'shared-header.css': ['.app-icon:focus-visible'],
+        'shared-overlays.css': ['#iconLightboxClose:focus-visible', '.notice-lb-content .lb-close:focus-visible',
             '#navNoticesClose:focus-visible', '#navComingSoonClose:focus-visible', '.lightbox-bug-link:focus-visible',
             '.lightbox-print-btn:focus-visible', '.notice-cta:focus-visible', '.notice-later:focus-visible',
             '.notice-lb-content .btn-action:focus-visible', '#navNoticesList:focus-visible'],

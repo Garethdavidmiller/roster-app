@@ -135,7 +135,8 @@ export function leaveRecordability(member, year) {
  *   both only for a record written before the clerks saved their copy — `newerRecord` is a day that would be
  *   asked but for that (header)
  * @typedef {{ name: string, grade: string, sheet: { allowance: number, carriedForward: number, used: number,
- *             columnE: number, remaining: number, corrected: number, undated: number, joinerReduction: number }|null,
+ *             columnE: number, remaining: number, corrected: number, undated: number, joinerReduction: number,
+ *             typedUsed: { typed: number, counted: number }|null, doubleSlots: string[] }|null,
  *             app: { entitlement: number|null, taken: number, booked: number, remaining: number|null, note: string|null },
  *             allowanceDiffers: boolean, carried: number, days: DayComparison[],
  *             appOnly: Array<{ date: string, chargedTo: number|null, source: string|null, removal: string, afterWeek: string|null, rows: any[] }>, beyond: string[],
@@ -149,6 +150,23 @@ export function leaveRecordability(member, year) {
  *   `app.note` is the app's own word on its allowance (`entitlementNote`); `figuresGap` is the sheet's
  *   corrected figure less the app's, 0 when either is missing
  */
+
+/**
+ * What the person's rulings say about the row their figures come from (al-leave-file.js header): a typed
+ * Used and what the grid gives in its place, and each date a name sits in two slots — for the words.
+ * @param {import('./al-leave-file.js').LeavePerson} person @param {number} row
+ * @returns {{ typedUsed: { typed: number, counted: number }|null, doubleSlots: string[] }}
+ */
+function rulingsOn(person, row) {
+    /** @type {{ typed: number, counted: number }|null} */ let typedUsed = null;
+    /** @type {string[]} */ const doubleSlots = [];
+    for (const r of person.rulings ?? []) {
+        if (r.row !== row) continue;
+        if (r.kind === 'typed-used') typedUsed = { typed: r.typed, counted: r.counted };
+        else doubleSlots.push(r.date);
+    }
+    return { typedUsed, doubleSlots: doubleSlots.sort() };
+}
 
 /** A week start later than any date: asked with it, `removalVerdict` treats every week as worked (`afterWeek`). */
 const WEEK_NEVER = '9999-12-31';
@@ -284,6 +302,9 @@ export function comparePerson({ person, days, member, records, year, todayStr, f
         columnE: row.printed.columnE, remaining: row.printed.remaining,
         corrected: person.corrected?.remaining ?? row.printed.remaining,
         undated: e.lump + e.unexplained, joinerReduction: e.joinerReduction,
+        // The owner's rulings on this row's defects, which move `corrected` (al-leave-file.js → `rulings`):
+        // a Used typed over its count, and the dates its Used counts one name twice.
+        ...rulingsOn(person, row.row),
     } : null;
     const position = alPosition({ overrides: mine, member, year, todayStr });
     // What the sheet allows, set against the app: the joiner's reduction in column E comes off the

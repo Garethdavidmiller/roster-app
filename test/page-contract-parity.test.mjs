@@ -43,7 +43,7 @@ const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL)
 // files on disk (it must not read the list it is checking), and every check of an APP-side list
 // (service worker, auth policy, nav, rules, reports, guide back-arrow), which cannot read the list
 // because the app has no build step.
-import { APP_PAGES as APP_PAGE_ENTRIES, GUIDE_PAGES, REDIRECT_PAGES, servedFiles, cardPageFiles, appPage } from '../scripts/app-pages.mjs';
+import { APP_PAGES as APP_PAGE_ENTRIES, GUIDE_PAGES, REDIRECT_PAGES, servedFiles, cardPageFiles, appPage, STYLESHEET_PARTS } from '../scripts/app-pages.mjs';
 import { PAGE_POLICIES } from '../auth-policy.js';
 import { NAV_PAGES, PILL_GATES } from '../nav-destinations.js';
 
@@ -333,6 +333,44 @@ test('every app page loads shared.css and its own stylesheet, and no other page\
         // index.html's stylesheet is index.css; every page follows the same naming.
         assert.match(html, new RegExp(`href="\\.?/?${own.replace('.', '\\.')}"`), `${page} does not load its own ${own}`);
     }
+});
+
+/** What is wrong with how one page links each split sheet (STYLESHEET_PARTS): a sheet is all its files, in order and
+ *  one after another, or none of them. Pure, so the guard below can hand it a broken page. @param {string[]} linked */
+function splitSheetProblems(linked) {
+    return Object.entries(STYLESHEET_PARTS).flatMap(([sheet, parts]) => {
+        if (!parts.some(f => linked.includes(f))) return [];
+        const at = linked.indexOf(parts[0]);
+        const run = at === -1 ? [] : linked.slice(at, at + parts.length);
+        return run.join() === parts.join() && linked.filter(f => parts.includes(f)).length === parts.length ? []
+            : [`${sheet} is linked as ${linked.filter(f => parts.includes(f)).join(', ')}, not ${parts.join(', ')}`];
+    });
+}
+
+test('a sheet served as several files is linked whole, in order and one after another — the order is the cascade', () => {
+    const linkedSheets = (/** @type {string} */ f) => [...read(`./${f}`).replace(/<!--[\s\S]*?-->/g, '')
+        .matchAll(/<link rel="stylesheet" href="\.?\/?([\w.-]+\.css)"/g)].map(m => m[1]);
+    for (const parts of Object.values(STYLESHEET_PARTS)) {
+        for (const f of parts) assert.ok(existsSync(new URL(f, REPO_ROOT_URL)), `${f} is in STYLESHEET_PARTS and does not exist`);
+    }
+    const problems = servedFiles().flatMap(f => splitSheetProblems(linkedSheets(f)).map(p => `${f}: ${p}`));
+    for (const p of APP_PAGE_ENTRIES) {
+        const linked = linkedSheets(p.file);
+        for (const sheet of ['shared.css', p.css, ...(p.alsoCss ?? [])]) {
+            if (!linked.includes(sheet)) problems.push(`${p.file} does not link ${sheet}`);
+        }
+    }
+    for (const g of GUIDE_PAGES) {
+        if (linkedSheets(g.file).some(f => STYLESHEET_PARTS['shared.css'].includes(f))) problems.push(`${g.file} links shared CSS — the guides load none`);
+    }
+    assert.deepEqual(problems, []);
+    // Guard the guard: a reordered, a missing and a separated part are each seen.
+    const [a, b, c] = STYLESHEET_PARTS['shared.css'];
+    const whole = [...STYLESHEET_PARTS['shared.css'], 'admin.css'];
+    assert.deepEqual(splitSheetProblems(whole), []);
+    assert.equal(splitSheetProblems([a, c, b, ...whole.slice(3)]).length, 1, 'a reordered part passed');
+    assert.equal(splitSheetProblems(whole.filter(f => f !== c)).length, 1, 'a missing part passed');
+    assert.equal(splitSheetProblems([...whole.slice(0, 2), 'admin.css', ...whole.slice(2, -1)]).length, 1, 'a separated part passed');
 });
 
 test('every app page boots through a shim rather than an inline module', () => {

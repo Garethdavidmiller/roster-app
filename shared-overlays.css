@@ -1,0 +1,1144 @@
+/* Marylebone Roster — shared-overlays.css, part 3 of the 7 files shared.css is served as:
+   the lightbox base, the phone's bottom sheet, the confirm/prompt dialog, the About panel, the forced
+   password overlay, the picker sheet, the date picker, the page badge and the one-time notices.
+   shared.css's header names all seven and says why their order is the cascade. */
+
+/* ============================================================
+   LIGHTBOX / MODAL BASE CLASSES — structure shared by every
+   floating overlay (lb-overlay / lb-content / lb-close). Theme
+   rules (colours, width, corners, z-index) go in the overlay's
+   own id or modifier class.
+   ============================================================ */
+.lb-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 10, 20, 0.82);
+    z-index: var(--z-lightbox);
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity var(--dur-base) var(--ease-standard);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    cursor: pointer;
+}
+.lb-overlay.visible { display: flex; }
+.lb-overlay.open    { opacity: 1; }
+
+/* iOS Safari ignores overflow:hidden on body — position:fixed is required to prevent
+   the page from scrolling behind an open lightbox. */
+body.lb-open {
+    position: fixed;
+    top: var(--lb-scroll-y, 0);
+    left: 0;
+    right: 0;
+    width: 100%;
+    overflow: hidden;
+}
+body.lb-open #stickyTotal { display: none !important; }
+/* The page does not jump sideways while locked (R1-13): `lockBodyScroll` adds this only where a scrollbar takes room. */
+html.lb-keep-gutter { scrollbar-gutter: stable; }
+/* PAPER HAS NO SCROLL TO LOCK: a fixed body prints ONE sheet, so on paper the body flows and lightboxes go.
+   NOT under a sign-in sheet, whose card prints ALONE — every other body child leaves the paper, or the page it
+   holds back is in the PDF's text (a name, Pay's figures). A page's notice is the body's `::before`, so it
+   prints. (No `:has()`: both rules drop, and the lock stays.) */
+@media print {
+    body.lb-open:not(:has(#loginOverlay.visible:not(.login-overlay--inline), #pwForceOverlay.visible)) {
+        position: static; top: auto; left: auto; right: auto; width: auto; overflow: visible;
+    }
+    .lb-overlay { display: none !important; }
+    body:has(#loginOverlay.visible:not(.login-overlay--inline), #pwForceOverlay.visible) > :not(#loginOverlay):not(#pwForceOverlay) { display: none !important; }
+}
+
+/* PAPER IS WHITE BEHIND EVERYTHING: `html` is the navy canvas, and a page printing `print-color-adjust: exact`
+   on every element (the Calendar's `*` rule) put solid navy on any sheet past the body's first. Here, once,
+   for every app page; the guides never had a navy canvas. */
+@media print {
+    html { background: white !important; }
+}
+
+/* Content panel — structural positioning and open animation.    */
+/* Theme: colours, padding, border-radius, width stay in ID.     */
+.lb-content {
+    position: relative;
+    cursor: default;
+    transform: scale(0.88);
+    transition: transform var(--dur-slow) var(--ease-spring);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+}
+/* ── A SCROLLING PANEL SAYS SO ────────────────────────────────────────────────────────────────
+   `.lb-content` caps at 85vh and scrolls, and a heading clipped exactly on the edge reads as a
+   rendering fault, not as "there is more".
+
+   A mask rather than an overlaid gradient: on a scroll container the mask is applied to the border
+   box, so it stays pinned at the bottom edge instead of scrolling away with the content. `has-more`
+   is toggled by overlay.js, so a panel that fits is never faded. The drawer's body and Admin's side column too.
+   Never over a FOCUS RING: a mask clips all outside the border box, and the App Notices list is a Tab stop. */
+.lb-content.has-more,
+.nav-panel-body.has-more, .col-side.has-more, .nav-notices-list.has-more:not(:focus-visible) {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
+            mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
+}
+/* …but an OPAQUE panel fades into its OWN ground, or the page shows through its foot. `:where`: a phone's sheet wins. */
+.lb-content.has-more:where(#tipsLightboxContent, .dialog-lb-content, .picker-sheet) { -webkit-mask-image: none; mask-image: none; }
+.lb-content.has-more:where(#tipsLightboxContent, .dialog-lb-content, .picker-sheet)::after {
+    content: ""; display: block; position: sticky; bottom: 0; height: 32px; margin-top: -32px; pointer-events: none;
+    align-self: stretch; background: linear-gradient(to bottom, transparent, var(--fade-ground, white));
+}
+.dialog-lb-content { --fade-ground: var(--surface); }
+/* The panel receives a `tabindex="-1"` so createLightbox can move focus into the dialog on open
+   (WAI-ARIA) without landing a keyboard-focus ring on the ✕ (see overlay.js). It is never a Tab
+   target, so suppressing its own focus outline can't affect keyboard users — it only stops an
+   aggressive browser (Samsung/Android) drawing a box round the programmatically-focused panel. */
+.lb-content:focus,
+.lb-content:focus-visible { outline: none; }
+/* Promote to its own layer only while the lightbox is open — avoids holding
+   a permanent compositor layer for an overlay that's hidden 99% of the time. */
+.lb-overlay.open .lb-content { transform: scale(1); will-change: transform; }
+
+@media (prefers-reduced-motion: reduce) {
+    .lb-overlay { transition: none; }
+    .lb-content { transition: none; }
+    input[type="checkbox"], input[type="radio"],
+    input[type="checkbox"]::before, input[type="radio"]::before { transition: none; }
+}
+
+/* Close button. Its colour is the surface family's (`--lb-close-color`; the tokens at the top say why). */
+.lb-close {
+    color: var(--lb-close-color, var(--lb-close-ink));
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    background: none;
+    border: none;
+    -webkit-appearance: none;
+    font-family: inherit;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 6px;
+    transition: color var(--dur-med) var(--ease-standard);
+    touch-action: manipulation;
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+@media (hover: hover) and (pointer: fine) {
+    .lb-close:hover { color: var(--lb-close-hover, var(--lb-close-ink-hover)); }
+}
+/* THE ✕ STAYS WHILE A LONG PANEL SCROLLS (iOS has no system Back). STICKY, NOT ABSOLUTE: `pinCloseButton`
+   (overlay.js) adds this class with lengths MEASURED on the panel (`--lb-pin-y`/`-x`/`-after`), so at rest
+   nothing moves. The ✕ alone, not the title (a masthead a fifth of a phone tall); scrolled, it takes a disc
+   of its panel's colour (`.is-scrolled`). */
+.lb-close.lb-close--pinned {
+    position: sticky;
+    top: var(--lb-pin-y);
+    right: auto;   /* the shared `right: 14px` would make it sticky SIDEWAYS too, against the panel's padding */
+    z-index: 2;
+    display: flex;
+    width: max-content;
+    align-self: auto;
+    flex-shrink: 0;
+    margin: var(--lb-pin-y) var(--lb-pin-x) var(--lb-pin-after) auto;
+    border-radius: 50%;
+    transition: color var(--dur-med) var(--ease-standard), background-color var(--dur-med) var(--ease-standard);
+}
+.lb-content.is-scrolled > .lb-close--pinned { background-color: var(--lb-close-disc, white); }
+@media (prefers-reduced-motion: reduce) { .lb-close.lb-close--pinned { transition: none; } }
+
+/* BOTTOM SHEETS ON A PHONE (owner, 29 Nov 2026): `.lb-sheet` on an overlay — the Calendar's day, leave and month
+   panels, the dropdown lists (select-sheet.js) and the date picker, one recipe. 600px and narrower, on screen, the
+   panel rises from the bottom edge under a pointer-only handle, `.lb-sheet-grab`, whose drag closes it
+   (sheet-drag.js, which asks `--lb-sheet`, never a width: this query is the breakpoint, and index.css's own sheet
+   rules ask the same, sheet-drag.test.mjs). Wider, and on paper, nothing here applies. The page is DIMMED, NOT
+   BLURRED. Each panel keeps its own surface and names its ground (`--sheet-ground`, behind a scrolled handle and ✕),
+   its handle's colour (`--sheet-grab`) and its side padding (`--sheet-pad-x`, which the handle spans). The slide
+   is a class-level PAIR (lightbox-transform-parity.test.mjs). `:not(#lb-sheet)` lends the shape an id's weight,
+   so a panel themed by its id (the Calendar's three) takes it without restating it. */
+.lb-sheet-grab { display: none; }
+@media screen and (max-width: 600px) {
+    .lb-overlay.lb-sheet {
+        --sheet-ground: white;            /* a light panel's; a navy one names its own (index.css) */
+        --sheet-grab: var(--border-mid);
+        align-items: flex-end;
+        background: color-mix(in srgb, var(--primary-blue-dark) 55%, transparent);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+    .lb-sheet > .lb-content:not(#lb-sheet) {
+        --lb-sheet: 1;
+        width: 100%;
+        max-height: 85vh;
+        max-height: 85svh;
+        margin: 0;
+        padding-top: 0;
+        padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+        border-bottom: none;
+        border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+    }
+    .lb-overlay.lb-sheet .lb-content { transform: translateY(100%); transition: transform var(--dur-slow) var(--ease-emphasized); }
+    .lb-overlay.lb-sheet.open .lb-content { transform: translateY(var(--sheet-drag, 0px)); }
+    .lb-overlay.lb-sheet .lb-content.is-dragging { transition: none; }
+    /* The handle: a 28px strip edge to edge, drawn as a small bar; sticky, `touch-action: none` for the drag. */
+    .lb-sheet-grab {
+        display: block; position: sticky; top: 0; z-index: 1; min-height: 28px; box-sizing: border-box;
+        width: calc(100% + 2 * var(--sheet-pad-x, 24px));   /* a button shrinks to its content: it spans by width */
+        margin-inline: calc(-1 * var(--sheet-pad-x, 24px)); padding: 0; border: none; background: none;
+        cursor: grab; touch-action: none;
+    }
+    .lb-sheet-grab::before {
+        content: ""; display: block; width: 40px; height: 5px; margin: 10px auto 0;
+        border-radius: var(--radius-pill); background: var(--sheet-grab);
+    }
+    .lb-sheet .lb-content.is-scrolled .lb-sheet-grab { background: var(--sheet-ground); }
+    /* The ✕ level with the first line under the handle, on every sheet (a title's 6px below the bar meets it). */
+    .lb-sheet .lb-content > .lb-close:not(#lb-sheet) { top: 23px; --lb-close-disc: var(--sheet-ground); }
+    .lb-sheet .picker-top { top: 0; margin-top: 0; padding-top: 0; }   /* a sheet has no top padding to cover */
+    .lb-sheet .picker-top > .lb-close { top: 23px; }
+    .lb-sheet .picker-head { padding-top: 6px; }
+    .lb-sheet .dp-title { margin-top: 6px; }
+    /* "More below" fades into the sheet's own ground, not to transparent: the mask above would show the page
+       through the bottom edge of a sheet that stands on it (a long list, measured at 320px). */
+    .lb-sheet .lb-content.has-more { -webkit-mask-image: none; mask-image: none; }
+    .lb-sheet .lb-content.has-more::after {
+        content: ""; display: block; position: sticky; bottom: 0; height: 32px; margin-top: -32px; pointer-events: none;
+        align-self: stretch;   /* a centred flex column (the Calendar's day and leave panels) drew it 0px wide */
+        background: linear-gradient(to bottom, transparent, var(--sheet-ground));
+    }
+    /* A list with a search box keeps one height while it filters, so the box never slides towards the keyboard. */
+    .lb-sheet.picker-sheet-overlay--search .picker-sheet { height: 85vh; height: 85svh; }
+}
+@media screen and (max-width: 600px) and (prefers-reduced-motion: reduce) {
+    .lb-overlay.lb-sheet .lb-content { transition: none; }
+}
+
+/* ============================================================
+   CONFIRM / PROMPT DIALOG (overlay.js confirmDialog/promptDialog)
+   In-app replacement for the browser-native confirm()/prompt() so
+   these read as part of the app, not the OS. Built on .lb-overlay /
+   .lb-content, so only the panel + controls need styling here.
+   ============================================================ */
+.dialog-lb-content {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: var(--surface);
+    /* --radius-xl, the compact-dialog family: --radius-lg is the CARD radius, and an overlay sits ABOVE a
+       card, so it must not share the card's silhouette (css-tokens.md → "An overlay never wears the card radius"). */
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-3);
+    padding: 22px 22px 18px;
+    width: min(var(--modal-wide), var(--modal-cap));
+    text-align: left;
+    /* NEVER TALLER THAN THE VIEWPORT: a long message (the restore confirmation itemises both sides
+       of a replace) must never put Cancel and Replace off the screen — a modal that cannot be
+       dismissed is the worst failure available to one. The cap follows the dynamic viewport where the
+       browser has one: on iOS `vh` is the LARGE viewport, and could clip the buttons (`--modal-max-h`). */
+    max-height: var(--modal-max-h);
+}
+.dialog-title {
+    font-size: var(--type-large);
+    font-weight: 700;
+    color: var(--primary-blue);
+    margin: 0;
+    line-height: 1.3;
+    text-wrap: balance;   /* as every panel title: a heading rule's balance reaches only an h-element */
+}
+.dialog-message {
+    text-wrap: var(--wrap-prose);
+    font-size: var(--type-body);
+    color: var(--text-dark);
+    line-height: 1.5;
+    margin: 0;
+    white-space: pre-line;   /* preserve the paragraph break in the overwrite-conflict message */
+    /* The panel's one FLEXIBLE part: the title and the buttons stay put and a long message
+       scrolls between them. `overflow-y: auto` is doing two jobs here — it scrolls, AND it is
+       what lets the item shrink at all, because a flex item's automatic minimum size is zero
+       once its overflow is anything but `visible`. The obvious companion `min-height: 0` was
+       written here first and then MUTATED OUT to check: removing it changes nothing, so it is
+       gone rather than sitting in the file as a line whose purpose cannot be demonstrated. */
+    overflow-y: auto;
+}
+.dialog-input {
+    font-size: var(--type-medium);   /* >=16px — never trip iOS focus-zoom on a focusable field */
+    padding: 10px 12px;
+    border: var(--field-border);
+    border-radius: var(--radius-field);
+    background-color: var(--field-bg);
+    color: var(--text-dark);
+    width: 100%;
+    transition: background-color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard);
+}
+.dialog-input:focus-visible {
+    outline: none;
+    background-color: white;
+    border-color: var(--primary-blue);
+    /* The 4px ring every focusable field wears — in a modal too, where a keyboard user most needs to see it. */
+    box-shadow: var(--focus-ring);
+}
+/* A dialog's one option (overlay.js `confirmWithOption`): the shared drawn box, its whole row the label and the target. */
+.dialog-option { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; color: var(--text-dark); line-height: 1.4; }
+.dialog-option-text { display: grid; gap: 2px; font-size: var(--type-body); font-weight: 600; }
+.dialog-option-hint { font-size: var(--type-small); font-weight: 400; color: var(--text-mid); }
+@media (pointer: coarse) { .dialog-option { min-height: 44px; } }
+.dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 2px;
+}
+/* Buttons mirror the app's canonical .btn-primary / .btn-secondary (weight 700, 1.5px border,
+   --radius-button) so the dialog's controls are identical to every other action button. */
+.dialog-btn {
+    font-family: inherit;
+    font-size: var(--type-button);
+    font-weight: 700;
+    padding: 11px 16px;
+    border-radius: var(--radius-button);
+    border: 1.5px solid transparent;
+    cursor: pointer;
+    touch-action: manipulation;
+    min-height: 44px;
+    transition: transform var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
+}
+.dialog-btn:active { transform: scale(var(--press-scale)); }
+/* ── THE `-confirm`/`-cancel` MODIFIERS ARE ALSO AN IDENTITY, NOT ONLY A COLOUR ─────────────────
+   `confirmDialog`/`promptDialog` BUILD their dialog and remove it on close, so at any moment at
+   most one `.dialog-btn-confirm` exists — which is what lets a caller (and every e2e spec) mean
+   "the affirmative of the dialog that is open" by it. Static markup wearing the same class breaks
+   that permanently (the selector then resolves to a button inside a CLOSED lightbox).
+   A static panel that wants this treatment takes `.panel-btn-*` below instead — same recipe, one
+   declaration, no claim to be an open dialog. */
+.dialog-btn-cancel,
+.panel-btn-cancel {            /* = .btn-secondary */
+    background: white;
+    border-color: var(--border-mid);
+    color: var(--primary-blue);
+}
+.dialog-btn-confirm,
+.panel-btn-confirm {           /* = .btn-primary */
+    background: var(--primary-blue);
+    color: white;
+}
+.dialog-btn-confirm.danger { background: var(--error-red); }
+@media (hover: hover) and (pointer: fine) {
+    .dialog-btn-cancel:hover,
+    .panel-btn-cancel:hover  { background: var(--bg-light); }
+    .dialog-btn-confirm:hover,
+    .panel-btn-confirm:hover { background: var(--primary-blue-dark); }
+    .dialog-btn-confirm.danger:hover { background: var(--error-banner); }
+}
+
+/* ============================================================
+   ABOUT LIGHTBOX (#iconLightbox) — every app page; about-lightbox.js.
+   One order on every page: masthead, badge, the page's own note
+   or tips, Print, the link rows, Report a bug (desktop audit).
+   ============================================================ */
+
+/* Content card — layout only; structural rules from .lb-content. Its SURFACE is the opaque navy
+   sheet it shares with the one-time notices (v25.14 — see "THE OPAQUE NAVY SHEET" below). */
+#iconLightboxContent {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    border-radius: var(--radius-panel);
+    padding: 36px 40px 32px;
+    width: min(var(--modal-compact), var(--modal-cap));
+    text-align: center;
+    max-height: var(--modal-max-h);
+}
+
+/* Enlarged app icon */
+#iconLightboxContent img {
+    width: 100px;
+    height: 100px;
+    border-radius: 22px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+    object-fit: cover;
+    margin-bottom: 8px;
+}
+
+.lightbox-app-name {
+    color: white;
+    font-size: var(--type-xl);   /* a step up from 22px (owner, 29 Nov 2026: titles a step larger, at 700 not 800) */
+    font-weight: 700;
+    letter-spacing: -0.3px;
+}
+/* …but under 360px wide About's "Marylebone Roster" took two lines at 24px (measured at 320), so it keeps 22 there. */
+@media (max-width: 359px) { .lightbox-app-name { font-size: 22px; } }
+
+.lightbox-version {
+    color: var(--on-glass-muted); /* raised from 0.45 — was ~4.45:1, now clears WCAG AA */
+    font-size: var(--type-small);
+    font-weight: 400;
+    letter-spacing: 0.3px;
+}
+
+/* The page's badge — its drawer pill's emoji and name ("📝 Admin", "💷 Pay"; page-identity-parity),
+   on a pale tint of the page's colour. THE TEXT IS --page-accent-text, NOT THE ACCENT: brand
+   gold on its own tint is 1.49:1 and bright orange 1.93:1 — colours to see, not to read. axe scans
+   every page's About panel (e2e/axe.spec.js). */
+.lightbox-badge {
+    margin-top: 10px;
+    padding: 5px 14px;
+    background: color-mix(in oklch, var(--page-accent) 15%, white);
+    border: 1px solid color-mix(in oklch, var(--page-accent) 35%, white);
+    border-radius: var(--radius-pill);
+    color: var(--page-accent-text);
+    font-size: var(--type-badge);
+    font-weight: 700;
+}
+
+/* The About panel's link rows (a guide, Report a bug): soft tinted rows separated by spacing, not a
+   ledger of dividers. */
+.lightbox-bug-link {
+    display: block;
+    box-sizing: border-box;
+    margin-top: 8px;
+    padding: 9px 12px;
+    border-radius: var(--radius-button);   /* the Print button's corner too */
+    background: rgba(255,255,255,0.05);
+    width: 100%;
+    text-align: center;
+    font-size: var(--type-small);
+    color: rgba(255,255,255,0.78); /* interactive link on the dark glass — clears WCAG AA */
+    text-decoration: none;
+    transition: background var(--dur-med), color var(--dur-med);
+}
+@media (hover: hover) and (pointer: fine) {
+    .lightbox-bug-link:hover { background: rgba(255,255,255,0.12); color: white; }
+}
+.lightbox-bug-link:active { background: rgba(255,255,255,0.16); }
+
+/* `display: block` above out-specifies the `hidden` attribute, so link-designer.html's Operations shortcut
+   (`#linksOpsLink`, hidden for a designer who is not an admin) was shown to everyone. Not a security
+   hole — operations.html guards itself — but an affordance offered to people it then turns away.
+   Found by page-visibility-parity.test.mjs. */
+.lightbox-bug-link[hidden] { display: none !important; }
+
+/* A ROW MAY BE A <button> AS WELL AS AN <a> — an ACTION that opens a panel rather than navigating. The UA's
+   button border, font and background are reset here, on the shared component, so the next page inherits it. */
+button.lightbox-bug-link {
+    border: 0;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+/* Forced set-password overlay (password-force.js, AUTH_AND_SESSIONS.md → "The forced password overlay"). It reuses the whole
+   login-overlay visual family above — only two elements are its own. */
+/* This overlay's subtitle is four lines of PROSE, not the login overlay's one-line "Settings · Sign
+   in" — so it follows the v18.89 rule and left-aligns. The title above it stays centred (masthead). */
+#pwForceContent .login-subtitle { text-align: left; text-wrap: var(--wrap-prose); margin-top: 10px; line-height: 1.45; }   /* a paragraph under a two-line title, not a caption tight beneath it */
+
+/* The escape hatch. Deliberately QUIET and hidden until a failure the member cannot type their way
+   out of reveals it (rate-limit / offline / three failures) — it must never read as an equal choice
+   to setting a password, but it must exist, or a mandatory overlay becomes a lockout. */
+.pwf-escape {
+    display: block;
+    width: 100%;
+    margin-top: 14px;   /* == .login-reset-request; same role, same offset (was 12px until v20.49) */
+    background: none;
+    border: none;
+    font-family: inherit;
+    font-size: var(--type-small);
+    color: var(--text-light);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+    padding: 6px;
+}
+.pwf-escape:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+/* MUST out-specify the `display: block` above. The HTML `hidden` attribute works through a
+   UA `display: none`, which any author display rule silently beats — so without this the escape hatch
+   rendered from the moment the overlay opened and the "mandatory" overlay was dismissible on sight,
+   i.e. the compel had no teeth at all. Caught by the e2e; it is invisible to code reading. */
+.pwf-escape[hidden] { display: none; }
+
+/* Login overlay's "ask the admin to reset your password" route (AUTH_AND_SESSIONS.md → "The reset-request queue").
+   ALWAYS PRESENT, BELOW the Sign in button, where a reader looks for a forgotten-password link; quiet by
+   default, `--prompted` raises it once the member is plainly stuck. [hidden] out-specifies the display rule
+   (as .pwf-escape's does), because a SENT request hides the control rather than leaving it re-tappable. */
+.login-reset-request {
+    display: block;
+    width: 100%;
+    margin: 14px 0 0;
+    background: none;
+    border: none;
+    font-family: inherit;
+    font-size: var(--type-small);
+    color: var(--text-light);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+    padding: 6px;
+    /* The label runs to two lines in the 340px card, and centred+underlined it left a single orphaned
+       word on line 2. Balance evens the two lines instead of shortening the wording — the
+       sentence has to stay explicit about what tapping it does, because it messages a real person. */
+    text-wrap: balance;
+}
+/* WHERE the balanced line breaks: balance chose "Can’t get in? Ask the admin" over "to reset your password" —
+   a request cut in half. The question and the request are each one atomic inline, so the only break is between
+   them. `inline-block`, not `nowrap`, so at 320px it still wraps INSIDE itself rather than overflowing.
+   `text-decoration: inherit` is load-bearing: a decoration does not PROPAGATE into an atomic inline. */
+.login-reset-clause { display: inline-block; text-decoration: inherit; }
+.login-reset-request[hidden] { display: none; }
+.login-reset-request:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+.login-reset-request:disabled { opacity: 0.6; cursor: default; }
+/* Two credential failures in a row: the member is not mistyping, they are locked out. The link does
+   not MOVE or change wording — only its weight — because a control that relocates at the moment of
+   frustration is harder to use, not easier. Colour only would be too weak at this size on white. */
+.login-reset-request--prompted {
+    color: var(--primary-blue);
+    font-weight: 600;
+}
+/* The outcome of tapping it: a receipt for a message sent to a real person, so it looks like one (as
+   small grey `.login-hint` text, a completed action read as a footnote). Geometry is `.login-error`'s,
+   the card's one message-box shape in the same slot, so success and failure differ only in tint. */
+.login-receipt {
+    font-size: var(--type-label);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    margin-top: 12px;
+    text-align: left;
+    line-height: 1.4;
+}
+.login-receipt:empty { display: none; }   /* no reserved blank box before anything is sent */
+.login-receipt--ok   { color: var(--success-text); background: var(--success-green-bg); }
+.login-receipt--fail { color: var(--error-text);   background: var(--error-bg); }
+
+/* ── THE PICKER SHEET — the app's own dropdown ─────────────────────────────
+   Shared by `select-sheet.js` and the Link Designer design masthead: ONE control, one definition
+   (`select-sheet.js`'s header: the OS draws a native popup, and the app's design stops at its edge).
+   The TRIGGER copies the page's own field classes, so this file owns only the popup. Where a page styles
+   its fields by element (`.controls select`), add `.fieldpick` beside it, or the trigger is a bare button. ── */
+
+/* The native select stays in the DOM as the value holder — every consumer still reads `.value`
+   and hears `change` — taken out of the LAYOUT and out of the a11y tree, but deliberately NOT
+   `display: none`: "consumers are unchanged" includes the e2e suite's `selectOption`, which needs
+   a rendered box, and anything that focuses or measures the select. `pointer-events: none` under
+   a trigger that covers the slot means nothing can reach it by touch. */
+.fieldpick-native {
+    /* EVERY declaration here is `!important` — the only thing that makes this rule win over the
+       pages' field rules by ID (`#periodSelect`, (1,0,0)) and later classes. Losing, the select kept
+       `width: 100%` while `position: absolute` and the document grew to about twice the viewport
+       (WebKit only — Chromium clipped it and stayed green). */
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    overflow: hidden !important;
+}
+
+.fieldpick {
+    font-family: inherit;
+    font-size: var(--type-medium);   /* 16px — iOS focus-zoom protection, as the fields have */
+    color: var(--text-dark);
+    background-color: var(--field-bg);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-field);
+    padding: 8px 30px 8px 10px;
+    cursor: pointer;
+    text-align: left;
+    min-width: 0;
+    background-image: var(--caret-chevron);
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 1em;
+}
+.fieldpick:disabled { opacity: 0.55; cursor: default; }
+.fieldpick:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+/* THE TRIGGER IS SIZED BY ITS WIDEST OPTION, NOT BY THE ONE IT IS SHOWING, as a `<select>` is —
+   or the control row re-centres on every change. The button is a one-cell grid holding the visible
+   face and a hidden copy of the widest option, so its intrinsic width is the widest option, with no
+   percentage anywhere (index.css records the cyclic percentage case). The page's own `max-width`
+   cap still applies on top, and the face still ellipsises under it. */
+.fieldpick { display: grid; grid-template-columns: auto; }
+/* `display: grid` out-specifies the UA `[hidden]` rule, so without this `enhanceSelect`'s
+   `btn.hidden = select.hidden` — the guard against a retired value holder growing a live picker —
+   hid nothing. `!important` so a page's own trigger styling cannot reopen it (select-sheet-parity 13). */
+.fieldpick[hidden] { display: none !important; }
+.fieldpick-face, .fieldpick-sizer { grid-area: 1 / 1; }
+/* The face truncates rather than wrapping: a trigger that grows a line changes the row's
+   height, and these sit in control rows that are already tight at 320px. */
+.fieldpick-face { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Present for measurement only: it must occupy width but never paint, never be read out, and
+   never add height. `visibility: hidden` rather than `display: none`, which would contribute no
+   width at all and defeat the entire mechanism. */
+.fieldpick-sizer {
+    visibility: hidden;
+    height: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+/* THE SHEET OUTRANKS WHATEVER OPENED IT: the sign-in card (`--z-login`, 9000) opens it, and at `--z-lightbox` it drew
+   behind the card. Nothing else fixed lives below `--z-splash`, bar a confirm dialog lifted over the top layer at run
+   time (overlay.js, `_openDialog`): it holds the keyboard. */
+.picker-sheet-overlay { z-index: var(--z-picker); }
+/* A SHEET WITH A SEARCH BOX SITS AT THE TOP: centred, every keystroke that shortened the
+   list slid the box and its matches DOWN, under the keyboard, which does not resize the page. The margin clears the
+   notch. On a phone it is a bottom sheet of one height instead (`.lb-sheet`, above). */
+.picker-sheet-overlay--search { align-items: flex-start; }
+.picker-sheet-overlay--search .picker-sheet { margin-top: max(12px, env(safe-area-inset-top)); }
+
+.picker-sheet {
+    background: white;
+    border-radius: var(--radius-xl);
+    --sheet-pad-x: 8px;
+    padding: var(--sheet-pad-x);
+    width: min(var(--modal-wide), var(--modal-cap));
+    max-height: var(--modal-max-h);
+    box-shadow: var(--shadow-3);
+    text-align: left;
+    overflow-y: auto;
+}
+/* 52px on the right: the 44px ✕ at `right: 14px` takes the panel's last 58px, and a title ran 9px under it
+   at 40. A title that no longer fits takes a second, balanced line. */
+.picker-head { padding: 12px 52px 12px 12px; border-bottom: 1px solid var(--border-light); }
+/* Every panel title's size and weight, --type-large at 700 (lightbox review R1-12): the sheet's was 16px at 800. */
+.picker-head b    { display: block; font-size: var(--type-large); font-weight: 700; color: var(--primary-blue); letter-spacing: -0.2px; text-wrap: balance; }
+.picker-head span { display: block; font-size: var(--type-small); color: var(--text-mid); margin-top: 2px; }
+/* THE FILTER ON A LONG SHEET (`SEARCH_FROM`, select-sheet.js), STICKY with the title and ✕: a box that scrolls away
+   must be scrolled back to. The head drops its rule while it shows: two hairlines 50px apart read as a mis-drawn box. */
+.picker-head:has(+ .picker-search:not([hidden])) { border-bottom: 0; }
+/* One block: the sheet opens on its chosen row, which scrolled the title and ✕ of a
+   long list away. 6px is the ✕'s 14 less the panel's 8 padding, so it stays where it was. */
+/* Sticky over the sheet's top padding too (the Tips panel's recipe), or a scrolled row shows in the 8px above the title. */
+.picker-top { position: sticky; top: calc(-1 * var(--sheet-pad-x)); z-index: 1; background: white;
+    margin-top: calc(-1 * var(--sheet-pad-x)); padding-top: var(--sheet-pad-x); }
+.picker-top > .lb-close { top: calc(6px + var(--sheet-pad-x)); right: 6px; }
+.picker-search {
+    background: white;
+    padding: 4px 12px 10px;
+    border-bottom: 1px solid var(--border-light);
+}
+.picker-search-input {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 10px 12px;
+    font-family: inherit;
+    /* Never below 16px on a focusable field (iOS zooms on focus). FLAT, not a coarse-pointer override: that has lost
+       to its own base rule three times here. */
+    font-size: var(--type-medium);
+    color: var(--text-dark);
+    background-color: var(--field-bg);
+    border: var(--field-border);
+    border-radius: var(--radius-field);
+    transition: background-color var(--dur-fast) var(--ease-standard),
+                border-color     var(--dur-fast) var(--ease-standard);
+}
+.picker-search-input::placeholder { color: var(--text-light); }
+.picker-search-input:focus { background-color: white; border-color: var(--primary-blue); }
+/* The field's ring as well as its outline — it borrowed one from Admin's and Operations' field rules, as the
+   sign-in card's fields did (see `.login-field`'s focus rule). */
+.picker-search-input:focus-visible { outline: var(--focus-outline); outline-offset: 1px; box-shadow: var(--focus-ring); }
+/* The OS clear button, suppressed exactly as `.nav-gs-input` does — `type="search"` is kept for
+   the iOS keyboard's Search key, not for the widget the engine draws with it. */
+.picker-search-input::-webkit-search-cancel-button,
+.picker-search-input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+
+.picker-list { display: grid; gap: 2px; padding: 4px 0 0; }
+.picker-group + .picker-group { margin-top: 10px; }
+.picker-group-label { font-size: var(--type-badge); font-weight: 700; color: var(--text-light); padding: 8px 12px 4px; }
+/* A row: the label and its optional second line on the left, a tick on the right for the
+   chosen one. The tick is a SECOND signal beside the tint, so the choice is never carried
+   by colour alone. */
+.picker-opt {
+    display: grid; grid-template-columns: 1fr 24px; align-items: center; gap: 10px; width: 100%;
+    text-align: left; padding: 10px 12px; min-height: 52px; border: none; background: none;
+    border-radius: var(--radius); font-family: inherit; cursor: pointer;
+    transition: background var(--dur-fast) var(--ease-standard);
+}
+/* Hover never repaints the CURRENT row: at (0,3,0) this beat `.is-current`'s (0,2,0) tint below,
+   so pointing at the ticked row turned it grey — the page's colour gone from the one row that wears it. */
+@media (hover: hover) and (pointer: fine) { .picker-opt:hover:not(:disabled):not(.is-current) { background: var(--surface-sunken); } }
+.picker-opt:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+.picker-opt:disabled { opacity: 0.45; cursor: default; }
+.picker-opt-text { min-width: 0; }
+.picker-opt-name { display: block; font-size: var(--type-body); font-weight: 700; color: var(--text-dark); line-height: 1.3; overflow-wrap: anywhere; }
+.picker-opt small { display: block; font-size: var(--type-small); font-weight: 400; color: var(--text-mid); margin-top: 2px; }
+/* The current row is a pale tint of the PAGE's colour, the tick that colour as text: a choice wears the page's colour. */
+.picker-opt-tick { font-size: var(--type-medium); font-weight: 700; color: var(--page-accent-text); text-align: center; }
+.picker-opt.is-current { background: color-mix(in oklch, var(--page-accent) 14%, white); }
+.picker-opt.is-current .picker-opt-name { color: var(--primary-blue); font-weight: 700; }
+.picker-empty { padding: 14px 12px 18px; margin: 0; font-size: var(--type-body); color: var(--text-mid); }
+@media (prefers-reduced-motion: reduce) { .picker-opt { transition: none; } }
+
+
+/* ── THE DATE PICKER (date-picker.js) — HERE, as three pages open it (`page-css-parity.test.mjs`), its trigger with it:
+   the shared field look (border, `--field-bg`, radius, 44px), as the native input was, but themable. */
+.date-trigger {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    min-height: 44px;
+    border: var(--field-border);
+    border-radius: var(--radius-field);
+    background-color: var(--field-bg);
+    color: var(--text-dark);
+    font-family: inherit;
+    /* 14px matches the sibling "Choose file" label — a button, so the 16px iOS-focus-zoom rule
+       for text inputs doesn't apply. nowrap keeps the date on one line so the box height matches
+       the file button instead of wrapping to two lines. */
+    font-size: var(--type-body);
+    white-space: nowrap;
+    text-align: left;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: border-color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
+}
+.date-trigger::after { content: "📅"; font-size: var(--type-button); line-height: 1; flex: 0 0 auto; }
+.date-trigger--empty { color: var(--text-light); }
+@media (hover: hover) and (pointer: fine) { .date-trigger:hover { border-color: var(--primary-blue); } }
+.date-trigger:focus-visible {
+    border-color: var(--primary-blue);
+    outline: var(--focus-outline);
+    outline-offset: 2px;
+    box-shadow: var(--focus-ring);
+    background-color: white;   /* 'fills in' on focus, like every other field */
+}
+
+/* The calendar's card (`.lb-content` is structure only); on a phone a sheet (`.lb-sheet`, above). */
+.dp-content {
+    background: var(--surface);
+    --sheet-ground: var(--surface);
+    border-radius: var(--radius-xl);
+    --sheet-pad-x: 20px;
+    padding: var(--sheet-pad-x);
+    width: min(var(--modal-standard), var(--modal-cap));   /* the one idiom (css-tokens.md → Overlay sizing) */
+    max-height: var(--modal-max-h);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+/* Left, as the dropdown sheets' and the month picker's titles (owner, 29 Nov 2026: one look for a picker's title);
+   the right margin keeps it clear of the ✕. */
+.dp-title { font-size: var(--type-large); font-weight: 700; color: var(--primary-blue); text-align: left; margin: 2px 48px 12px 4px; }
+/* Day grid mirrors the admin range picker (.rp-*) so both calendars read as one component:
+   flat borderless cells, a CIRCLE in the page's colour for the chosen day, today = navy bold + a
+   small gold dot, and borderless navy month-nav glyphs. */
+.dp-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
+.dp-nav-btn {
+    width: 44px; height: 44px;
+    display: flex; align-items: center; justify-content: center;
+    border: none; border-radius: 50%;
+    background: none; color: var(--primary-blue);
+    font-size: 22px; line-height: 1; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) and (pointer: fine) { .dp-nav-btn:hover { background: var(--bg-light); } }
+/* The light-surface ring: the arrows sit on the white panel, where gold is ~1.5:1. */
+.dp-nav-btn:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+.dp-month { font-size: var(--type-body); font-weight: 700; color: var(--text-dark); }
+.dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 8px; }
+.dp-dow { height: 28px; display: flex; align-items: center; justify-content: center; font-size: var(--type-badge); font-weight: 600; color: var(--text-light); }
+.dp-filler { min-height: 44px; cursor: default; pointer-events: none; }
+.dp-day {
+    height: 44px; min-height: 44px;
+    display: flex; align-items: center; justify-content: center;
+    border: none; background: none; font-family: inherit; font-size: var(--type-label);
+    color: var(--text-dark); cursor: pointer; position: relative;
+    -webkit-user-select: none;
+    user-select: none; -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) and (pointer: fine) {
+    /* Single-day grids only: a week-mode grid bands the whole hovered week instead (below). */
+    .dp-grid:not(.dp-week) .dp-day:not(.dp-off):not(.dp-sel):hover { background: var(--bg-light); border-radius: 50%; }
+}
+/* The light-surface ring: gold is ~1.5:1 on the white panel, and invisible on a gold chosen day. */
+.dp-day:focus-visible { outline: var(--focus-outline); outline-offset: -2px; border-radius: 50%; }
+.dp-day.dp-today { color: var(--primary-blue); font-weight: 700; }
+.dp-day.dp-today::after {
+    content: ''; position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%);
+    width: 3px; height: 3px; border-radius: 50%; background: var(--accent-gold);
+}
+/* The chosen day wears the PAGE's colour ("CHOSEN = THE PAGE'S COLOUR"); today's dot takes the ink, or a
+   gold dot on a gold day would vanish. */
+.dp-day.dp-sel { background: var(--page-accent); color: var(--page-accent-ink); font-weight: 700; border-radius: 50%; }
+.dp-day.dp-sel.dp-today::after { background: var(--page-accent-ink); }
+.dp-day.dp-off { color: var(--border-mid); cursor: default; }
+/* WEEK MODE (`openDatePicker(…, { week: true })`): Sunday-first, so a week is one grid ROW, drawn as a band — the
+   hovered week a half tint, the chosen week a pale tint of the page's colour (rounded at `dp-wk-first`/`-last`), the
+   chosen DAY a circle inside it. Each tint is written out, so page-identity-parity.test.mjs sees the page's colour,
+   and mixes with WHITE: `--surface`'s faint blue swung Admin's gold to pale cyan in an oklch mix. */
+/* The hover band is HALF the chosen week's tint: `--bg-light` (the single-day hover) is 97.9% L on a
+   98% panel, which reads as a circle around the pointer and vanishes as a seven-cell band. */
+.dp-week .dp-day.dp-hoverweek:not(.dp-off) { background: color-mix(in oklch, var(--page-accent) 10%, white); border-radius: 0; }
+.dp-week .dp-day.dp-inweek:not(.dp-off) { background: color-mix(in oklch, var(--page-accent) 20%, white); border-radius: 0; }
+.dp-week .dp-day.dp-inweek.dp-sel {
+    background: radial-gradient(circle closest-side, var(--page-accent) 95%,
+                                color-mix(in oklch, var(--page-accent) 20%, white) 100%);
+}
+.dp-week .dp-day.dp-wk-first:is(.dp-inweek, .dp-hoverweek) {
+    border-top-left-radius: var(--radius-pill); border-bottom-left-radius: var(--radius-pill);
+}
+.dp-week .dp-day.dp-wk-last:is(.dp-inweek, .dp-hoverweek) {
+    border-top-right-radius: var(--radius-pill); border-bottom-right-radius: var(--radius-pill);
+}
+
+/* ── One-time notice lightboxes (shared) ─────────────────────────────────
+   Card layout: .notice-lb-content (below) — use class="lb-content notice-lb-content".
+   Badge uses .notice-badge + page modifier (not .lightbox-badge — which is the About lightbox badge).
+   Title uses .lightbox-app-name (scoped to --type-large, 18px, inside .notice-lb-content).
+   All per-notice visual needs met here — do NOT add page-specific overrides. ── */
+
+/* Page-identity badge — coloured to match the page's nav pill.
+   Use class="notice-badge notice-badge--[page]" on every notice lightbox.
+   Modifier classes: --pay (green) · --links (purple) · --settings (indigo) · --ops (orange)
+                     --calendar (gold) · --trains (raspberry) · --newlink (teal) · --selector (sky) · --history · none = neutral */
+.notice-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    font-size: var(--type-badge);
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.15);
+    color: rgba(255, 255, 255, 0.9);
+}
+.notice-badge--pay      { background: var(--green);       color: white; }
+.notice-badge--links    { background: var(--purple);      color: white; }
+.notice-badge--settings { background: var(--indigo);      color: white; }
+.notice-badge--ops      { background: var(--orange);      color: var(--primary-blue); }
+.notice-badge--calendar { background: var(--accent-gold); color: var(--primary-blue); }
+.notice-badge--trains   { background: var(--raspberry);   color: white; }
+/* The New link pill's teal under white type, as the drawer wears it (5.19:1 — css-tokens.md); first worn by
+   `newlink-2026`. */
+.notice-badge--newlink  { background: var(--al);          color: white; }
+.notice-badge--selector { background: var(--blue-sky);    color: white; }   /* the Links Selector pill's, as the drawer wears it */
+.notice-badge--history  { background: var(--history);     color: white; }   /* no page: local history (📜), 5.6:1 */
+
+/* THE CARD — three zones, and a surface that reads.
+   Use class="lb-content notice-lb-content" on every notice content div, and put the children in
+   .notice-head / .notice-main / .notice-actions. The card itself carries NO padding and NO gap:
+   each zone owns its own. Two faults that are easy to reintroduce:
+
+   1. A SEE-THROUGH CARD. It sits on an OPAQUE --primary-blue base with a top-lit gradient, so it is
+      a sheet rather than a lighter patch of the dimmed page. Of the navy-glass family only day
+      detail and AL stay see-through, deliberately: they are a look AT something behind them, while a
+      notice is an interruption (and About describes the app, not anything behind it).
+
+   2. NO GROUPING. Space is tight WITHIN a zone and generous BETWEEN zones, with a hairline under
+      the header — even spacing with no grouping is what "undesigned" looks like.
+
+   The card is also LEFT-aligned throughout: centring the head over left-aligned prose changed
+   alignment twice on the way down. `text-wrap: balance` handles a wrapping title. */
+.notice-lb-content {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    border-radius: var(--radius-panel);
+    width: min(var(--modal-standard), var(--modal-cap));
+    text-align: left;
+    max-height: var(--modal-max-h);
+}
+
+/* ── THE STATUS STRIP (owner, 29 Nov 2026: "why are the two messages at the top not consistent") ──
+   A page's one-line answer at the top to "is anything outstanding here?" — Settings' summary and
+   Operations' "Needs attention" strip, which grew apart: one a green band, the other bare text on the
+   navy. One shell, one line, two tones set by `data-tone` (the JS sets one value, so it cannot leave two
+   tones on): `all-set` green, `todo` amber; with no tone, a neutral band (still checking). Each page keeps
+   what goes UNDER the line — Settings its to-do links, Operations its card pills.
+   `display: flex` out-specifies the UA's `[hidden] { display: none }`, so the companion below keeps a
+   hidden strip hidden (page-visibility-parity.test.mjs). */
+.status-strip[hidden] { display: none !important; }
+.status-strip {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0 0 14px;
+    padding: 11px 14px;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-light);
+    background: var(--bg-faint);
+    font-size: var(--type-small);
+    line-height: 1.45;
+}
+.status-strip-line { margin: 0; font-size: inherit; font-weight: 700; color: var(--text-dark); }
+/* Settings' card-header chips ("✓ Saved", "Not saved") are coloured by the SAME declarations as the
+   strip, never a copy, so the strip and a chip cannot say one thing in two colours: `ok` is "all set"
+   green; `action` and `blocked` are "to finish" amber; `error`, `unknown` and `n/a` stay neutral —
+   nothing was learnt, so nothing is coloured as a finding. */
+.status-strip[data-tone="all-set"],
+.card-year-chip[data-tone="ok"] {
+    background: var(--success-green-bg);
+    border-color: var(--success-green-border);
+}
+.status-strip[data-tone="all-set"] .status-strip-line,
+.card-year-chip[data-tone="ok"] { color: var(--success-text); }
+.status-strip[data-tone="todo"],
+.card-year-chip[data-tone="action"],
+.card-year-chip[data-tone="blocked"] {
+    background: var(--gold-wash-bg);
+    border-color: var(--gold-wash-border);
+}
+.status-strip[data-tone="todo"] .status-strip-line,
+.card-year-chip[data-tone="action"],
+.card-year-chip[data-tone="blocked"] { color: var(--warning-amber); }
+
+/* THE OPAQUE NAVY SHEET — notices, About, App Notices and coming-soon (see-through labels failed AA), and the
+   leave panel (owner, 25 Nov 2026), which as a phone sheet wears the day sheet's ground instead (index.css).
+   One rule, so they cannot drift (point 1 above); a panel joins this list. */
+.notice-lb-content,
+#iconLightboxContent,
+#navNoticesContent,
+#navComingSoonContent,
+#alLightboxContent {
+    --lb-close-color: var(--lb-close-navy);
+    --lb-close-hover: var(--lb-close-navy-hover);
+    --lb-close-disc:  var(--primary-blue);
+    background-color: var(--primary-blue);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05));
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: var(--shadow-3);
+}
+
+/* Header zone — badge, title, optional date. The 28px top padding is load-bearing: .lb-close is a
+   44px target at top:14px, so it occupies y 14–58, and this padding plus the badge's own height
+   puts the title's first line at ~62px, clear of it. Reducing it puts the title under the ✕. */
+.notice-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 28px var(--space-5) 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.notice-head .lightbox-app-name {
+    width: 100%;
+    text-wrap: balance;
+}
+
+/* Body zone — the prose. Paragraphs are their own flex children, so a notice with three of them
+   spaces them evenly without any per-notice margin. */
+.notice-main {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px var(--space-5);
+}
+
+/* Action zone — CTA and dismiss. Sits hard against the body zone's padding, so the buttons read as
+   belonging to the card rather than as two more evenly-spaced siblings. */
+.notice-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0 var(--space-5) 22px;
+}
+.notice-actions .btn-action { width: 100%; }
+
+/* Notice titles are informational, not a hero app-name — use a tighter card scale.
+   Context rule keeps the About lightbox .lightbox-app-name at its full 22px. */
+.notice-lb-content .lightbox-app-name {
+    font-size: var(--type-large);   /* content-panel title role — unified across overlays */
+    letter-spacing: -0.2px;
+    line-height: 1.25;
+}
+
+/* "Posted D Mon YYYY" — a byline under the title, not fine print between the title and the body. */
+.notice-date {
+    font-size: var(--type-small);
+    color: var(--on-navy-muted);
+    letter-spacing: 0.2px;
+    text-align: left;
+    margin-top: -4px;   /* pulls it under the title as one block, inside the header's own 12px gap */
+}
+
+/* Body copy — LEFT-ALIGNED, soft white. It was centred, which is fine for a line or two
+   and works against the reader beyond that: every line starts at a different x, so the eye has to
+   re-find the beginning of each one. Notice bodies routinely run 3–5 lines. */
+.notice-body {
+    color: rgba(255, 255, 255, 0.78);
+    font-size: var(--type-label);
+    line-height: 1.55;
+    text-align: left;
+    text-wrap: var(--wrap-prose);
+    margin: 0;
+}
+
+/* A PHOTO IN A NOTICE (`<figure class="notice-photo">` first in .notice-main, with its credit; first: the history notice,
+   2 Dec 2026), written once for the next. Its FILE is 8:5, subject centred; the card shows the shape the screen's
+   HEIGHT affords under the no-scroll rule — a 5:1 strip, 2:1 from 800px, the whole 8:5 from 900px (owner) — cropped by
+   `object-fit`. An aspect-ratio at every height, so the box is sized before the file arrives: no layout shift. */
+.notice-photo { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.notice-photo img { display: block; width: 100%; height: auto; aspect-ratio: 5 / 1; object-fit: cover; border-radius: var(--radius-sm); }
+@media (min-height: 800px) { .notice-photo img { aspect-ratio: 2 / 1; } }
+@media (min-height: 900px) { .notice-photo img { aspect-ratio: 8 / 5; } }
+.notice-photo-credit { font-size: var(--type-badge); line-height: 1.35; color: var(--on-navy-muted); }
+/* A link in a notice's prose (a credit, a quiet second link): its words' colour, underlined — on the navy a colour alone
+   marks nothing (axe `link-in-text-block`), and the browser's blue is unreadable there. */
+.notice-main a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Primary CTA — gold, full-width, tactile press. Usually a link; a <button> where the notice ACTS
+   rather than goes somewhere (the install notice's one-tap install, v24.91) — hence the border, font
+   and line-height a link inherits and a button does not, which leave a link unchanged. */
+.notice-cta {
+    display: block;
+    background-color: var(--accent-gold);
+    color: var(--primary-blue);
+    border: none;
+    font-family: inherit;
+    font-size: var(--type-button);
+    font-weight: 700;
+    line-height: inherit;
+    text-decoration: none;
+    text-align: center;
+    padding: 13px 20px;
+    border-radius: var(--radius-button);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color var(--dur-fast) var(--ease-standard),
+                transform      var(--dur-fast) var(--ease-standard);
+}
+/* `display` above out-specifies the UA's `[hidden]` — the install notice shows one CTA of two. */
+.notice-cta[hidden],
+.notice-actions[hidden] { display: none; }
+@media (hover: hover) and (pointer: fine) {
+    .notice-cta:hover { background-color: var(--accent-gold-dark); }
+}
+.notice-cta:active { transform: scale(var(--press-scale)); }
+/* A primary button on the sheet wears its CTA's gold: navy, it vanished into the navy (Pay's "Yes, it's mine"). */
+.notice-lb-content .btn-primary { background-color: var(--accent-gold); color: var(--primary-blue); }
+.notice-lb-content .btn-primary:active { background-color: var(--accent-gold-dark); }
+@media (hover: hover) and (pointer: fine) { .notice-lb-content .btn-primary:hover { background-color: var(--accent-gold-dark); } }
+
+/* A secondary button on the sheet is an outline: white, Pay's "No — delete it" outshone the gold "Yes". */
+.notice-lb-content .btn-secondary { background-color: transparent; color: white; border-color: var(--on-navy-muted); }   /* an edge 3:1 or more */
+.notice-lb-content .btn-secondary:active:not(:disabled) { background-color: var(--on-navy-raised); }
+@media (hover: hover) and (pointer: fine) { .notice-lb-content .btn-secondary:hover:not(:disabled) { background-color: var(--on-navy-raised); } }
+
+/* Secondary dismiss — a muted text button, full width beneath the CTA so the pair reads as one
+   stacked control rather than a button with a stray word under it. */
+.notice-later {
+    background: none;
+    border: none;
+    color: var(--on-glass-muted); /* raised from 0.45 to clear WCAG AA — an interactive dismiss whose only lift was :hover, which touch users never get */
+    font-family: inherit;   /* a <button> does not inherit the page font — "Not now" rendered in Arial */
+    font-size: var(--type-body);
+    line-height: 1;
+    cursor: pointer;
+    padding: 12px 8px;
+    min-height: 44px;   /* the touch target: padding and one line made 38px */
+    border-radius: var(--radius-button);
+    touch-action: manipulation;
+    transition: color var(--dur-fast) var(--ease-standard);
+}
+@media (hover: hover) and (pointer: fine) {
+    .notice-later:hover { color: rgba(255, 255, 255, 0.75); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .notice-cta,
+    .notice-later { transition: none; }
+}
+
+/* High contrast repaints a fill as the page, so a notice's button and badge lost their edges.
+   System colours only: a `var(--…)` here would paint over the reader's theme. */
+@media (forced-colors: active) { .notice-cta { border: 2px solid ButtonText; } .notice-badge { border: 1px solid CanvasText; } }
+
+/* Focus on the navy sheet: the fallback ring is navy, invisible here. Gold,
+   as in the drawer; the 2px offset puts it on the navy, so it serves the gold CTA too. The ✕ only on
+   the sheet — a white dialog's keeps its navy ring. e2e/pages.spec.js reads each computed ring. */
+.notice-lb-content .lb-close:focus-visible, #iconLightboxClose:focus-visible, #navNoticesClose:focus-visible,
+#navComingSoonClose:focus-visible, .notice-lb-content .btn-action:focus-visible, .lightbox-bug-link:focus-visible,
+.lightbox-print-btn:focus-visible, .notice-cta:focus-visible, .notice-later:focus-visible, #navNoticesList:focus-visible,
+.notice-main a:focus-visible {
+    outline: var(--focus-outline-gold); outline-offset: 2px;
+}
+
+/* ============================================================
+   ABOUT LIGHTBOX EXTRAS — the update status, tips and Print.
+   ============================================================ */
+
+/* Update status pill */
+/* THE UNMARKED STATE IS A STATE. Three states reach this element: `up-to-date`, `needs-update`, and
+   the bare class — "Couldn't check for an update" (`refreshUpdateStatus`'s catch, about-lightbox.js).
+   With nothing declared it inherited BLACK onto the dark panel, unreadable exactly when something has
+   gone wrong (only WebKit's scan reaches that state). So the base carries its own opaque pair, and
+   every state answers for its own contrast. */
+.lightbox-status {
+    color: var(--text-dark);
+    background: var(--surface-sunken);
+    font-size: var(--type-small);
+    font-weight: 600;
+    margin-top: 8px;
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    min-height: 24px;
+}
+.lightbox-status.up-to-date {
+    color: var(--status-ok);
+    background: var(--status-ok-bg);
+}
+.lightbox-status.needs-update {
+    color: var(--primary-blue);
+    background: color-mix(in oklch, var(--primary-blue) 10%, white);
+}
+/* touch-only: hidden by default, revealed on coarse-pointer devices.
+   Using pointer:coarse rather than (hover:hover and pointer:fine) inverted,
+   because some Android devices misreport hover:hover and would hide touch hints. */
+.touch-only { display: none; }
+@media (pointer: coarse) {
+    .touch-only { display: revert; }
+}
+/* `revert` rolls back past the `hidden` attribute (a presentational hint), so a touch-only line the code had
+   hidden showed anyway; the Calendar's and Trains' swipe hints each carried a page rule for it. */
+.touch-only[hidden] { display: none; }
+
+/* The About panel's Print group: a bordered button and its caption, set apart by space, not a rule. */
+.lightbox-print-wrap {
+    margin-top: 12px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+}
+.lightbox-print-btn {
+    background: rgba(255,255,255,0.1);
+    color: white;
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: var(--radius-button);   /* the rows' corner — it was a 20px pill (desktop audit) */
+    font-family: inherit;
+    font-size: var(--type-label);
+    font-weight: 600;
+    padding: 8px 20px;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background var(--dur-med);
+    width: 100%;
+}
+.lightbox-print-btn:active { background: rgba(255,255,255,0.2); }
+/* 44px rows on touch, by line-height (a flex row drops the space after an emoji); a short phone pays from the icon. */
+@media (pointer: coarse) { .lightbox-bug-link, button.lightbox-bug-link { padding-block: 13px; line-height: 18px; } .lightbox-print-btn { min-height: 44px; } }
+@media (pointer: coarse) and (max-height: 700px) { #iconLightboxContent img { width: 88px; height: 88px; border-radius: 19px; } }
+@media (hover: hover) and (pointer: fine) {
+    .lightbox-print-btn:hover { background: rgba(255,255,255,0.18); }
+}
+.lightbox-print-hint {
+    text-wrap: balance;   /* Pay's "…hours entered and / settings used": two even lines, not a short tail */
+    font-size: var(--type-badge);
+    color: var(--on-glass-muted); /* raised from 0.35 to clear WCAG AA */
+}
+/* Print comes before the link rows on every page; the row after it keeps the group's own 12px. */
+.lightbox-print-wrap + .lightbox-bug-link { margin-top: 12px; }

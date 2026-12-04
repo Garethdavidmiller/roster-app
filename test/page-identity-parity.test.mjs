@@ -35,7 +35,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cardPageFiles, pageStylesheets } from '../scripts/app-pages.mjs';
+import { cardPageFiles, pageStylesheets, sheetFiles } from '../scripts/app-pages.mjs';
 import { NAV_PAGES } from '../nav-destinations.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -45,6 +45,9 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 const pageFileOf = (/** @type {string} */ url) => url.replace(/^\.\//, '') || 'index.html';
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8');
+/** A stylesheet whole: every file it is served as, joined in cascade order (STYLESHEET_PARTS, scripts/app-pages.mjs) —
+ *  shared.css's badge, picker and drawer-pill rules are in its later files. */
+const readSheet = (/** @type {string} */ sheet) => sheetFiles(sheet).map(read).join('\n');
 const stripComments = (/** @type {string} */ css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
 const TRIO = ['--page-accent', '--page-accent-ink', '--page-accent-text'];
@@ -115,7 +118,7 @@ test('shared.css declares the page-identity defaults, and they are the Calendar\
 test('shared.css\'s badge rules and the picker\'s current row read the page\'s tokens', () => {
     // The other half of the wiring. The page declares; these rules must READ — a badge rule that
     // went back to a literal gold would make every page gold while every declaration stayed right.
-    const shared = read('shared.css');
+    const shared = readSheet('shared.css');
     assert.equal(declared(shared, '.badge-page', 'background'), 'var(--page-accent)');
     assert.equal(declared(shared, '.badge-page', 'color'), 'var(--page-accent-ink)');
     assert.equal(declared(shared, '.lightbox-badge', 'color'), 'var(--page-accent-text)');
@@ -153,7 +156,7 @@ test('no page stylesheet restates a badge colour — the shared rules read the p
     const COLOUR = /(?:^|[;\s])(?:background(?:-color)?|color|border(?:-color)?)\s*:/;
     const offenders = [];
     for (const sheet of new Set(Object.values(SHEETS))) {
-        for (const r of rules(read(sheet))) {
+        for (const r of rules(readSheet(sheet))) {
             if (r.selector.startsWith('@') || !BADGE.test(r.selector) || !COLOUR.test(r.body)) continue;
             if (sheet === SHEETS[WORN_DIFFERENTLY] && r.selector === '#adminBadge') continue;
             offenders.push(`${sheet}: ${r.selector}`);
@@ -168,7 +171,7 @@ test('the colour a page declares is the colour of the drawer pill that takes you
     // The drawer's page list, imported (nav-destinations.js): a page file → its pill's colour class.
     /** @type {Record<string, string>} */
     const pillFor = Object.fromEntries(NAV_PAGES.map(p => [pageFileOf(p.url), p.colorClass]));
-    const shared = read('shared.css');
+    const shared = readSheet('shared.css');
     const base = declaredTrio(shared);
     const pages = ['index.html', ...CARD_PAGES.filter(p => p !== WORN_DIFFERENTLY)];
     for (const page of pages) {
@@ -183,27 +186,10 @@ test('the colour a page declares is the colour of the drawer pill that takes you
     }
 });
 
-test('a page\'s badges carry its drawer pill\'s emoji — and its About badge the pill\'s whole name', () => {
-    // css-tokens.md → "A page is one colour and one emoji wherever it is named": the header badge, the
-    // drawer pill and the About badge. The About badge had no emoji on any page, and Pay's read "Pay
-    // Calculator" where the pill and the header say "💷 Pay" (desktop audit, Nov 2026). Text, not a
-    // browser: the pills are imported from nav-destinations.js, the badges read from each page's markup.
-    /** @type {Record<string, string>} */
-    const pillLabel = Object.fromEntries(NAV_PAGES.map(p => [pageFileOf(p.url), p.label]));
-    const text = (/** @type {string} */ html) => html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-    for (const page of CARD_PAGES) {
-        const html = read(page);
-        const label = pillLabel[page];
-        assert.ok(label, `${page} has no drawer pill in nav-destinations.js's NAV_PAGES`);
-        const emoji = label.split(' ')[0];
-        const about = /<div class="lightbox-badge"[^>]*>([\s\S]*?)<\/div>/.exec(html.slice(html.indexOf('id="iconLightbox"')))?.[1];
-        assert.ok(about, `${page}: no About badge in #iconLightbox`);
-        assert.equal(text(about), label, `${page}: the About badge reads "${text(about)}" — the drawer pill says "${label}"`);
-        assert.match(about, /^<span class="badge-glyph" aria-hidden="true">/, `${page}: the About badge's emoji is a hidden .badge-glyph, as the header badge's is`);
-        const header = /class="badge-page"[^>]*>\s*<span class="badge-glyph" aria-hidden="true">([^<]+)<\/span>/.exec(html)?.[1];
-        assert.equal(header, emoji, `${page}: the header badge's glyph is "${header}" — the drawer pill's is "${emoji}"`);
-    }
-});
+// A page's badges carry its drawer pill's emoji, and its About badge the pill's whole label (css-tokens.md → "A page
+// is one colour and one emoji wherever it is named"; desktop audit, Nov 2026). Compared here until 3 Dec 2026; now
+// `npm run generate:copies` (scripts/generate-copies.mjs → page-badges) WRITES the About badge and the header badge's
+// glyph from NAV_PAGES, and generated-copies.test.mjs fails a page that is not what it would write.
 
 // ── 4. A chosen control wears its page's colour ──────────────────────────────────────────────────
 
@@ -304,7 +290,7 @@ test('a chosen control fills with its page\'s colour — or is a choice with a m
     const offenders = [], seen = new Set();
     let accented = 0;
     for (const sheet of sheets) {
-        for (const r of rules(read(sheet))) {
+        for (const r of rules(readSheet(sheet))) {
             if (r.selector.startsWith('@')) continue;
             const fill = FILL.exec(r.body);
             if (!fill) continue;

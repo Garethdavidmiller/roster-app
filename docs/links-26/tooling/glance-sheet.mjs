@@ -31,6 +31,7 @@ import { clear, others, worstOf, EDGE_COST, wordsExactly } from './edge-cost.mjs
 // WHO TO ASK (owner, 9 Nov 2026: "Yes", to "Questions: Sara Silva" on this sheet): the page's and the decks' own setting, so
 // the three cannot name different people
 import { CONTACT, CONTACT_ROLE } from '../../../newlink-config.js';
+import { sheetFiles } from '../../../scripts/app-pages.mjs';   // shared.css is seven files (STYLESHEET_PARTS)
 
 const ROOT = new URL('../../../', import.meta.url).href.replace(/\/$/, '');
 const OUT = fileURLToPath(new URL('../links-26-shortlist-at-a-glance.pdf', import.meta.url));
@@ -195,7 +196,7 @@ const card = k => `<div class="card"><div class="ch"><b>${esc(k.c.name)}</b><spa
 const names = C.map(c => c.name).join(', ').replace(/, ([^,]*)$/, ' and $1');
 
 const html = `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><title>The shortlist at a glance — the new CEA link</title>
-<link rel="stylesheet" href="${ROOT}/shared.css">
+${sheetFiles('shared.css').map(f => `<link rel="stylesheet" href="${ROOT}/${f}">`).join('')}
 <style>
 @page { size: A4; margin: 10mm 11mm 11mm; }
 html, body { background: white !important; color: var(--text-dark); padding: 0 !important; margin: 0; font-family: var(--font-sans); font-size: 10.6px; line-height: 1.35; }

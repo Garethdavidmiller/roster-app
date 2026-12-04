@@ -19,13 +19,13 @@
  * Requires Node 18+ (global fetch, node:crypto).
  *
  * Files patched by --apply:
- *   huddle.js  — the mammoth loader's `.integrity` line (the URL is bumped by hand, here AND there;
- *                dependency-pin-parity.test.mjs fails until both match functions/package.json)
+ *   huddle.js  — the mammoth loader's `.integrity` line. The URL is bumped by hand in huddle.js ONLY
+ *                (dependency-pin-parity.test.mjs fails until it matches functions/package.json).
  *
  * The version is in the Content-Security-Policy as well: `script-src` allows the converter's own
- * versioned folder on jsdelivr, never the whole CDN. Move it in firebase.json and in every page's
- * <meta> copy in the same change, or the browser refuses the new script and the Huddle uploads
- * download-only; dependency-pin-parity.test.mjs fails until they agree.
+ * versioned folder on jsdelivr, never the whole CDN. After moving the URL in huddle.js, run
+ * `npm run generate:copies` BEFORE this script: it writes the version into firebase.json's header,
+ * every page's <meta> copy and the URL below (scripts/generate-copies.mjs → mammoth-version).
  */
 
 import { createHash }        from 'node:crypto';
@@ -37,7 +37,7 @@ const ROOT  = dirname(fileURLToPath(import.meta.url));
 const APPLY = process.argv.includes('--apply');
 
 // ── CDN resources to hash ─────────────────────────────────────────────────────
-// Update the URL here when upgrading Mammoth, then re-run --apply.
+// The url is GENERATED from huddle.js's by npm run generate:copies — never edit it here.
 const CDN = [
     {
         key: 'mammoth',

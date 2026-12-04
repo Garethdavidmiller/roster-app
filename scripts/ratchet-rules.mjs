@@ -28,8 +28,15 @@ export const readRepoFile = (f, root = REPO_ROOT_URL) => readFileSync(new URL(f,
 
 /** Newline COUNT — the same thing `wc -l` reports, which is where the caps came from.
  *  `split('\n').length` is one higher on any file ending in a newline, i.e. all of them.
+ *  The lines INSIDE a generated block are not counted: a ratchet guards what people write, and a list
+ *  `npm run generate:copies` writes grows with the app, not with the module (service-worker.js's precache
+ *  list grew twelve lines when two stylesheets were split, 4 Dec 2026). A block opens on a line starting
+ *  `// GENERATED` and closes on one starting `// END GENERATED`; the two marker lines still count.
  *  @param {string} src */
-export const countLines = (src) => (src.match(/\n/g) || []).length;
+export const countLines = (src) => (src.replace(GENERATED_BLOCK, '$1$2').match(/\n/g) || []).length;
+
+/** A generated block's inner lines (see `countLines`). */
+const GENERATED_BLOCK = /^([ \t]*\/\/ GENERATED[^\n]*\n)[\s\S]*?^([ \t]*\/\/ END GENERATED)/gm;
 
 /** Below this, a module (or a stylesheet — the same figure) is free to grow: it has not become a
  *  coordination problem yet. Crossing it without a cap is a decision somebody must make. */

@@ -6,7 +6,7 @@
 //   Anything under docs/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '28.00';
+const APP_VERSION = '28.01';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -86,6 +86,12 @@ const APP_FILES = [
     'newlink.html',
     'links-selector.html',
     'admin.css',
+    'index-layouts.css',
+    'index-loading.css',
+    'index-panels.css',
+    'index-print.css',
+    'index-team.css',
+    'index-viewers.css',
     'index.css',
     'link-designer.css',
     'links-selector.css',
@@ -94,6 +100,12 @@ const APP_FILES = [
     'overtime.css',
     'paycalc.css',
     'settings.css',
+    'shared-base.css',
+    'shared-cards.css',
+    'shared-header.css',
+    'shared-login.css',
+    'shared-nav.css',
+    'shared-overlays.css',
     'shared.css',
     'trains.css',
     'about-lightbox.js',

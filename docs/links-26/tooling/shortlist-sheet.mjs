@@ -173,6 +173,7 @@ import { leave } from './leave.mjs';
 import { scoreOrder } from '../../../link-designer-adjacency.js';
 import { SHORTLIST, SHORTLIST_DATE } from './fresh.mjs';
 import { kindBlocks, blockText } from './blocks.mjs';
+import { sheetFiles } from '../../../scripts/app-pages.mjs';   // shared.css is seven files (STYLESHEET_PARTS)
 
 const ROOT = new URL('../../../', import.meta.url).href.replace(/\/$/, '');
 const OUT = new URL('../links-26-shortlist.pdf', import.meta.url).pathname, OUT_OTHERS = new URL('../links-26-other-designs.pdf', import.meta.url).pathname;
@@ -623,7 +624,7 @@ const an = s => (/^(8|11|18)/.test(s) ? 'an ' : 'a ') + s;   // "an 8h 40m", "a 
 // THE FAMILY'S BAND AND FOOTER (pack polish, 1 Nov 2026): the date moves from the footer into a "Prepared" line in the band, as on
 // every proposal sheet and the rules, and the footer reads as theirs do — the page's section, then the title and the app
 const PREPARED = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-const STYLE = `<link rel="stylesheet" href="${ROOT}/shared.css"><link rel="stylesheet" href="${ROOT}/link-designer.css">
+const STYLE = `${sheetFiles('shared.css').map(f => `<link rel="stylesheet" href="${ROOT}/${f}">`).join('')}<link rel="stylesheet" href="${ROOT}/link-designer.css">
 <style>
 @page { size: A4; margin: 11mm 11mm 13mm; }
 html, body { background: white !important; color: var(--text-dark); padding: 0 !important; margin: 0; font-family: var(--font-sans); font-size: 11.1px; line-height: 1.38; }

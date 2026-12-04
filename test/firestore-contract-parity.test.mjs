@@ -18,8 +18,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { NAV_GUIDES } from '../nav-destinations.js';
-import { OTHER_FLAVOURS } from '../other-day.js';
 import { PILL_TYPES } from '../admin-shift-types.js';
+import { OTHER_FLAVOURS, composeOtherValue } from '../other-day.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -130,25 +130,32 @@ test('the firestore.rules sweep line is not older than any version the file cite
         `firestore.rules cites ${newer.join(', ')} but its "Last swept" line says v${sweep[1]}.${sweep[2]} — re-read the file against its comments and restamp that line`);
 });
 
-// ── 2. The "Other" day-family flavour grammar ───────────────────────────────────────────────────
-// OTHER_FLAVOURS in other-day.js is the documented single source (`_OTHER_RE` there is built
-// from it; OTHER_DAYS.md → Phase B, step 1), and the CLIENT already derives its own accept-set from it (v18.91). But the
-// rules restate the alternation as a literal. A seventh flavour would therefore compose fine on the
-// client and be REJECTED by the rules — a failed save with a permission error, which reads like a
-// claim problem rather than a grammar one. Not hypothetical: this family gained Union at v18.56 and
-// Meeting at v18.61, so it changes roughly every other month.
-test('the Other-family flavours in firestore.rules match OTHER_FLAVOURS exactly', () => {
-    // The client's side is the module's own value (imported), so a flavour however it is written —
-    // quoted, spread in, built — is counted; the rules are text, so their side is read.
-    const clientFlavours = Object.keys(OTHER_FLAVOURS).sort();
-    assert.ok(clientFlavours.length >= 6, `expected the Other flavours, found ${clientFlavours.join(',')}`);
-
-    const rm = RULES.match(/\(((?:[A-Z]+\|){2,}[A-Z]+)\)\( RDW\)\?/);
-    assert.ok(rm, 'the Other-family value alternation was not found in firestore.rules');
-    const ruleFlavours = rm[1].split('|').sort();
-
-    assert.deepEqual(ruleFlavours, clientFlavours,
-        'OTHER_FLAVOURS and the firestore.rules value grammar disagree — the client would compose a value the rules reject');
+// ── 2. The "Other" day-family value grammar ─────────────────────────────────────────────────────
+// The rules restate OTHER_FLAVOURS (other-day.js) as a literal alternation. Until 3 Dec 2026 this test
+// compared the two lists; `npm run generate:copies` (scripts/generate-copies.mjs → rules-other-flavours)
+// now WRITES the alternation from OTHER_FLAVOURS, and generated-copies.test.mjs fails a stale file. What
+// stays is the RULE the copy served, read independently of the generator: every value the client's own
+// composer writes is one the rules' whole pattern accepts — the flavour, the RDW marker and the times,
+// which no generator owns — and the pattern is not so loose that it accepts a flavour nobody composes.
+// (A seventh flavour composed fine on the client and was REJECTED by the rules, as a permission error
+// that reads like a claim problem; this family gained Union at v18.56 and Meeting at v18.61.)
+test('every Other-family value the client composes is accepted by the firestore.rules value pattern', () => {
+    const rm = RULES.match(/data\.type == 'other'\s*&&\s*request\.resource\.data\.value\.matches\('([^']+)'\)/);
+    assert.ok(rm, 'the Other-family value pattern was not found in firestore.rules');
+    // Rules `matches()` is a whole-string match.
+    const accepts = (/** @type {string} */ v) => new RegExp(`^(?:${rm[1]})$`).test(v);
+    const flavours = Object.keys(OTHER_FLAVOURS);
+    assert.ok(flavours.length >= 6, `expected the Other flavours, found ${flavours.join(',')}`);
+    const refused = [];
+    for (const flavour of flavours)
+        for (const rdwTicked of [false, true])
+            for (const [start, end] of [['', ''], ['09:00', '17:00'], ['22:00', '06:30']]) {
+                const { value, error } = composeOtherValue({ flavour, rdwTicked, start, end });
+                assert.ok(value, `composeOtherValue refused ${flavour} ${start}-${end}: ${error}`);
+                if (!accepts(value)) refused.push(value);
+            }
+    assert.deepEqual(refused, [], 'values the client composes but firestore.rules rejects — every save of them fails');
+    assert.ok(!accepts('XYZ') && !accepts('TRG 99:99-17:00'), 'the rules accept an Other value no composer writes — the pattern has gone loose');
 });
 
 // ── 3. Override types the client can create ─────────────────────────────────────────────────────

@@ -220,7 +220,7 @@ if [[ -n "$HAVE_NODE" ]]; then
   export COPIES_TMP="$HOOK_TMP/copies"
   mkdir -p "$COPIES_TMP"
   git ls-files -z -- ':(glob)*.js' ':(glob)*.mjs' ':(glob)*.html' firebase.json firestore.rules package.json 'scripts/*.mjs' \
-      '.claude/skills/new-starter/*.html' \
+      'e2e/playwright.*.mjs' '.claude/skills/new-starter/*.html' \
     | xargs -0 git checkout-index --prefix="$COPIES_TMP/" --
   node --input-type=module - << 'NODEEOF'
 import { readFileSync } from 'node:fs';

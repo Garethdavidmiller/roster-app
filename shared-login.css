@@ -1,0 +1,397 @@
+/* Marylebone Roster — shared-login.css, part 6 of the 7 files shared.css is served as:
+   the sign-in card, and the boot placeholder.
+   shared.css's header names all seven and says why their order is the cascade. */
+
+/* ═══════════════════════════════════════════════════════════════
+   LOGIN OVERLAY — the shared sign-in card, on every page that asks for one
+   ═══════════════════════════════════════════════════════════════ */
+#loginOverlay, #pwForceOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: var(--primary-blue);
+    z-index: var(--z-login);
+    align-items: flex-start;
+    justify-content: center;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+}
+#loginOverlay.visible, #pwForceOverlay.visible { display: flex; }
+
+/* The SAME card mounted INLINE — the Calendar's front door mounts the shared login card in its lock slot
+   (`login-overlay.js` host mode). The fixed wrapper is undone and nothing else changes; same specificity as
+   the `.visible` rule and later, so this wins in either class order. */
+#loginOverlay.login-overlay--inline,
+#loginOverlay.login-overlay--inline.visible {
+    display: block;
+    position: static;
+    inset: auto;
+    background: none;
+    z-index: auto;
+    overflow: visible;
+    padding: 0;
+    width: 100%;
+}
+
+/* Overlay, not a card — --radius-xl with the other compact dialogs.
+
+   `.cal-lock-card` (the Calendar's lock-slot cards) JOINS this recipe rather than carrying a
+   parallel one: it is the same moment — "not available to you yet; do this one thing" — and written
+   separately it drifted on every axis at once (as `#pwForceContent` joined before it).
+   `.role-card` (a page's "not for your login" refusal — the Pay Calculator's and Admin's) joins for the
+   same reason: it sits on the same page as the sign-in card, and two doors that look nothing alike read
+   as two different apps. NOT the full-screen `#loginOverlay`: the lock card stays in the page flow, so the
+   drawer, guides and documents stay reachable while the Calendar is locked. */
+/* THE REFUSAL CARD's own parts: shown INSTEAD of a page to a login it is not for, in the sign-in card's
+   do-this-first panel, so "sign in" and "not for your login" read as one door. A masthead (the page's emoji
+   over what happened), then the REASON — prose past two lines, so left-aligned (css-tokens.md). */
+.role-card-icon { font-size: 40px; line-height: 1; margin-bottom: 12px; }
+/* A short laptop window drops it, as the sign-in card drops its logo: decoration, and the badge carries the emoji. */
+@media (min-width: 1024px) and (max-height: 820px) { .role-card-icon { display: none; } }
+.role-card-title {
+    font-size: var(--type-large); font-weight: 700; line-height: 1.3;
+    color: var(--primary-blue); letter-spacing: -0.01em; text-wrap: balance;
+    margin-bottom: 12px;
+}
+.role-card-why {
+    font-size: var(--type-body); line-height: 1.5; color: var(--text-dark);   /* the message written for this reader (owner, 26 Nov 2026) */
+    text-align: left; margin-bottom: 18px;
+}
+.role-card .field-eyebrow { margin-bottom: 6px; }
+/* The way out is the sign-in card's link, given the touch target a bare line of text lacks. */
+.role-card-back { padding: 10px 8px; margin-top: 4px; }
+.role-card-back:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-sm); }
+
+/* The sign-in <form> exists for password managers only; it must not become a layout box between
+   #loginCard and its fields (login-overlay.js). */
+.login-form { display: contents; }
+
+#loginCard, #pwForceContent, .cal-lock-card, .role-card {
+    background: white;
+    border-radius: var(--radius-xl);
+    padding: 36px 32px 28px;
+    width: min(var(--modal-standard), var(--modal-cap));
+    margin: auto;
+    text-align: center;
+    box-shadow: var(--shadow-3);
+    /* State the type base rather than inherit it: two of these cards sit on a sub-page `body` (14px), the
+       Calendar's in index.html (16px, PURE BLACK). Every element sets its own size, so only the Calendar's
+       cards move — by the 1px an INLINE masthead `<img>`'s baseline gap takes from the parent's metrics. */
+    font-size: var(--type-body);
+    color: var(--text-dark);
+}
+#loginCard img, #pwForceContent img, .cal-lock-card img {
+    width: 72px;
+    height: 72px;
+    border-radius: var(--radius-md);
+    margin-bottom: 16px;
+    box-shadow: 0 4px 16px rgba(0,30,60,0.25);
+}
+.login-app-name {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--primary-blue);
+    letter-spacing: -0.3px;
+    margin-bottom: 2px;
+}
+.login-subtitle {
+    font-size: var(--type-label);
+    color: var(--text-light);
+    margin-bottom: 24px;
+}
+/* The Pages mirror's line on a desktop (mirror-move.js), in the gold wash's own recipe (Pay's first-run
+   banner, Settings' "things to finish"): rounded, bordered, left-aligned, the news in bold amber first. */
+.login-mirror, .mirror-move { background: var(--gold-wash-bg); border: 1px solid var(--gold-wash-border); color: var(--text-mid); font-size: var(--type-label); line-height: 1.45; text-align: left; text-wrap: var(--wrap-prose); }
+.login-mirror { border-radius: var(--radius-field); padding: 12px 14px; margin: 0 0 20px; }
+.mirror-move { border-radius: var(--radius-lg); box-shadow: var(--shadow-1); padding: 12px 16px; margin: 0 auto var(--space-4); max-width: var(--sub-page-max-width); }
+.mirror-move-head { font-weight: 700; color: var(--warning-amber); }
+.mirror-move-pay { display: block; margin-top: 4px; }
+.mirror-move-link { font-weight: 700; color: var(--primary-blue); text-decoration: underline; text-underline-offset: 2px; }
+.mirror-move-link:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-sm); }
+@media print { .mirror-move { display: none; } }
+.login-field {
+    text-align: left;
+    margin-bottom: 14px;
+}
+.login-field label {
+    display: block;
+    font-size: var(--type-small);
+    font-weight: 600;
+    color: var(--text-mid);
+    margin-bottom: 5px;
+}
+/* First-timer helper under the password field — the initial password convention
+   (surname) isn't guessable otherwise. Not a secret: protection is Firebase
+   rate-limiting + Firestore rules, so showing it costs nothing. (Onboarding H2.)
+   ONE pattern for "what this field wants" in all three cards: a hint UNDER the field, never
+   words inside the eyebrow, which would put two treatments on one line. */
+.login-hint {
+    font-size: var(--type-small);
+    color: var(--text-mid);
+    margin-top: 5px;
+    line-height: 1.35;
+}
+/* Password field + inline Show/Hide reveal toggle (A1). The reveal is safe — the initial
+   password is the (non-secret) surname convention shown in .login-hint — and stops the blind-typing
+   mistypes that trip the 30s lockout. The wrap positions the toggle inside the field's right edge;
+   the input reserves room for it so masked dots never run under the button. */
+.login-pw-wrap { position: relative; }
+/* Reserve room for the toggle. Needs the extra `.login-field` qualifier to outrank the later
+   `.login-field input:not([type="checkbox"]):not([type="radio"]) { padding: … }` shorthand — same specificity + later source would otherwise
+   reset padding-right to 10px and the text would run under the Show/Hide button. */
+.login-field .login-pw-wrap input:not([type="checkbox"]):not([type="radio"]) { padding-right: 62px; }
+.login-pw-toggle {
+    position: absolute;
+    top: 0; right: 0;
+    height: 100%;
+    padding: 0 12px;
+    display: flex; align-items: center;
+    background: none; border: none;
+    font-family: inherit; font-size: var(--type-small); font-weight: 700;
+    color: var(--text-mid);
+    cursor: pointer; touch-action: manipulation;
+    border-radius: var(--radius-sm);
+}
+@media (hover: hover) and (pointer: fine) { .login-pw-toggle:hover { color: var(--primary-blue); } }
+/* Login overlay form fields — styled HERE in shared.css so every page's login renders them
+   identically. Previously only pages with a generic `select, input {}` rule (admin/operations)
+   styled these; settings fell back to raw browser controls — the "settings login looks weird on
+   desktop" report. Scoped to `.login-field` so it touches only the login overlay. */
+.login-field select,
+.login-field .fieldpick,
+.login-field input:not([type="checkbox"]):not([type="radio"]) {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border: var(--field-border);
+    border-radius: var(--radius-field);
+    font-size: var(--type-medium);               /* 16px stops iOS Safari zooming the page on focus */
+    color: var(--text-dark);
+    background-color: var(--field-bg);
+    -webkit-appearance: none;
+    appearance: none;
+    font-family: inherit;
+    transition: border-color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
+}
+.login-field select,
+.login-field .fieldpick {
+    /* Restore the dropdown arrow that appearance:none removes. */
+    background-image: var(--caret-chevron-small);
+    background-repeat: no-repeat;
+    background-size: 0.75em auto;   /* its own 12px on a 16px field, in em so it grows with the phone's text */
+    background-position: right 10px center;
+    padding-right: 30px;
+}
+/* …and the 4px ring every field wears: without it here the card borrowed one from Admin's and Operations'
+   field rules and had none on the seven other pages. */
+.login-field select:focus-visible,
+.login-field .fieldpick:focus-visible,
+.login-field input:not([type="checkbox"]):not([type="radio"]):focus-visible {
+    border-color: var(--primary-blue);
+    outline: var(--focus-outline);
+    outline-offset: 2px;
+    box-shadow: var(--focus-ring);
+    background-color: white;       /* brighten to white on focus — matches the app's fields */
+}
+/* A THUMB'S 44px on a touch screen: at 375px the two pickers and the password measured 40px, the reset link 42px
+   and the set-password card's escape ~30px. AFTER the base rules, which it must outrank at equal specificity
+   (css-tokens.md → "put the override AFTER the base rule"). e2e/auth.spec.js → "on a touch screen". */
+@media (pointer: coarse) {
+    .login-field select,
+    .login-field .fieldpick,
+    .login-field input:not([type="checkbox"]):not([type="radio"]),
+    .login-reset-request,
+    .pwf-escape { min-height: 44px; }
+}
+.login-error {
+    font-size: var(--type-label);
+    color: var(--error-text);
+    background: var(--error-bg);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    margin-bottom: 14px;
+    display: none;
+    text-align: left;
+    line-height: 1.4;
+}
+.login-error.visible { display: block; }
+#loginSubmit, #pwfSave, #calLockSubmit {
+    width: 100%;
+    padding: 13px;
+    background: var(--primary-blue);
+    color: white;
+    border: none;
+    border-radius: var(--radius-button);
+    font-size: var(--type-button);
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    font-family: inherit;
+    transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
+    margin-bottom: 16px;
+}
+@media (hover: hover) and (pointer: fine) {
+    #loginSubmit:hover, #pwfSave:hover, #calLockSubmit:hover { background: var(--primary-blue-dark); }
+}
+#loginSubmit:active, #pwfSave:active, #calLockSubmit:active { transform: scale(var(--press-scale)); }
+/* Disabled mid-sign-in or under the lock, it looks it; after :active, so a press does not scale. */
+#loginSubmit:disabled, #pwfSave:disabled, #calLockSubmit:disabled { opacity: .6; cursor: default; transform: none; }
+/* The "— Select grade first —" state:
+     · `white` is the FOCUS ceiling in the three-surface model, so a DISABLED control wearing it reads
+       as the most active field; `--field-bg-disabled` is what every disabled field uses.
+     · the `background-color` LONGHAND, never `background`, which wipes the select's arrow
+       (.claude/rules/css-tokens.md). */
+#loginNameTrigger:disabled,
+#loginName:disabled {
+    background-color: var(--field-bg-disabled);
+    color: var(--text-light);
+    border-color: var(--border-light);
+    cursor: default;
+    opacity: 1;
+}
+/* The refusal card's way out has a class of its own: sharing `.login-back` put two on Admin. */
+.login-back, .role-card-back {
+    font-size: var(--type-label);
+    color: var(--text-light);
+    text-decoration: none;
+    display: inline-block;
+    transition: color var(--dur-fast) var(--ease-standard);
+}
+@media (hover: hover) and (pointer: fine) { .login-back:hover { color: var(--text-dark); } .role-card-back:hover { text-decoration-thickness: 2px; } }
+.role-card-back { color: var(--primary-blue); font-weight: 600; font-size: var(--type-body); text-decoration: underline; text-underline-offset: 2px; }   /* the card's ONLY way out: its strongest link (owner, 26 Nov 2026) */
+/* "← Back to calendar" is a signed-out visitor's way out (an installed iPhone has no Back) and drew 17px tall; on touch
+   it takes the 44px its button form has. */
+@media (pointer: coarse) { a.login-back { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 8px; } }
+/* [hidden] must beat the inline-block above: the Calendar's own front door hides its link (login-overlay.js). */
+.login-back[hidden] { display: none; }
+/* While a sign-in is genuinely in flight the Back link is inert — leaving mid-submit is the
+   "half signed-in" escape route the v14.75 login fix closed (JS preventDefault is the real guard;
+   this just makes the disabled state visible). */
+.login-back--busy { opacity: 0.4; pointer-events: none; cursor: default; }
+/* As a BUTTON — the OTHER WAY IN on the Calendar's cards (the come-back form's "← Back"): the link's place
+   under the primary action, no button chrome, a 44px target, and heavier and underlined than the sub-pages'
+   "← Back to calendar" — on the front door it is a route a colleague must FIND. One recipe, here. */
+button.login-back {
+    background: none;
+    border: none;
+    padding: 10px 8px; min-height: 44px;   /* the padding alone drew 36px */
+    font-family: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+}
+button.login-back:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-sm); }
+/* Why the card is up (login-overlay.js): EMPTY until filled, taking no room, so a late notice is announced. Left: it wraps. */
+.login-notice { margin: 0 0 18px; text-align: left; }
+.login-notice:empty { margin: 0; }
+/* A page's own explanation on its sign-in card (login-overlay.js → `about`): on the SUNKEN rung, so it reads as
+   context for the form, not one of its fields; prose past two lines is left-aligned (css-tokens.md). */
+.login-about {
+    background: var(--surface-sunken);
+    border-radius: var(--radius-field);
+    padding: 12px 14px;
+    margin: 0 0 20px;
+    text-align: left;
+}
+.login-about-line {
+    font-size: var(--type-label);
+    color: var(--text-mid);
+    line-height: 1.45;
+}
+.login-about-line + .login-about-line { margin-top: 6px; }
+/* The guide link: a link's underline, and a real touch target rather than a line of text. */
+.login-about-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    margin-top: 2px;
+    font-size: var(--type-label);
+    font-weight: 700;
+    color: var(--primary-blue);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.login-about-link:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-sm); }
+/* Inert while a sign-in is in flight, like the Back link (login-overlay.js) — an inactive control. */
+.login-about-link[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
+/* The footnote under the way out: `.login-help`'s size and colour, a step closer. */
+.login-footnote { margin-top: 12px; }
+/* Staged "still working" reassurance under the Sign in button (display:none until it has text). */
+.login-status {
+    display: none;
+    font-size: var(--type-small);
+    color: var(--text-light);
+    margin: 10px 0 2px;
+    line-height: 1.35;
+}
+.login-status.visible { display: block; }
+/* Persistent "can't get in?" signpost so a forgotten-surname / not-in-list / rate-limited user
+   is never a dead-end — account matters route to "the admin" per the wording conventions. */
+.login-help {
+    text-wrap: balance;   /* two even lines, not one word alone on the second */
+    font-size: var(--type-small);
+    color: var(--text-light);
+    margin-top: 16px;
+    line-height: 1.35;
+}
+
+/* A SHORT DESKTOP WINDOW: a laptop's window is ~600–650px tall, and Pay's
+   card (894px) put "Sign in →" under the fold. Here the card drops its logo and tightens — ~150px
+   back, the button on screen at 600px on every page; the words and their order stay. Wide AND short
+   only: a phone scrolls a tall card. e2e/auth.spec.js → "on a short laptop window…". */
+@media (min-width: 1024px) and (max-height: 820px) {
+    #loginOverlay, #pwForceOverlay { padding-top: max(14px, env(safe-area-inset-top)); }
+    #loginCard img, #pwForceContent img, .cal-lock-card img { display: none; }
+    #loginCard, #pwForceContent, .cal-lock-card, .role-card { padding-top: 24px; padding-bottom: 22px; }
+    .login-subtitle { margin-bottom: 16px; }
+    .login-about { padding: 10px 14px; margin-bottom: 16px; }
+    .login-about-line { line-height: 1.4; }
+    .login-field { margin-bottom: 10px; }
+    /* About is read whole, as the sign-in card is: at 80% of the window it
+       scrolled inside itself at every laptop size, with "Report a bug" below its fold. */
+    #iconLightboxContent { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); padding-top: 28px; padding-bottom: 24px; }
+    #iconLightboxContent img { width: 64px; height: 64px; border-radius: 15px; margin-bottom: 4px; }
+}
+/* …and with a mouse the drawer keeps Reference on screen: an admin's eight pills put it under the fold at
+   650px, where the fade fell on empty navy. Density is a pointer decision (css-tokens.md). */
+@media (min-width: 1024px) and (max-height: 820px) and (pointer: fine) {
+    .nav-panel-head  { padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: 8px; }
+    .nav-panel-body  { gap: 16px; }
+    .nav-panel-pills { gap: 4px; }
+    .nav-panel-pill  { padding-block: 6px; }
+    .nav-panel-link  { padding-block: 7px; }
+}
+
+
+/* ── Boot placeholder ────────────────────────────────────────────────────────────────────────────
+   Admin, Operations and Link Designer hide `.container` until `body.auth-ready` (Trains its cards), so before
+   their JS runs the page is blank navy. Pure CSS both ways — removed the instant the class lands — so a
+   coordinator that never finishes cannot strand it. Scaffolding, not a screen. */
+.boot-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 40vh;
+    min-height: 40dvh;
+    /* The global on-navy muted text (≈ 7:1 on the navy) — not the drawer's `--nav-text-muted`, which is
+       scoped to `.nav-panel` and would silently fall through here. */
+    color: var(--on-navy-muted);
+    font-size: var(--type-label);
+}
+body.auth-ready .boot-placeholder { display: none; }
+.boot-spinner {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    border-top-color: var(--accent-gold);
+    animation: boot-spin 0.8s linear infinite;
+}
+@keyframes boot-spin { to { transform: rotate(360deg); } }
+/* Without the spin there is still a ring and the word beside it — the state is legible either way. */
+@media (prefers-reduced-motion: reduce) { .boot-spinner { animation: none; } }
+/* Never on paper: a printed page is not loading — Trains prints its timetable, and a "Loading…" line
+   above it would be the one thing on the sheet that is not true. */
+@media print { .boot-placeholder { display: none !important; } }

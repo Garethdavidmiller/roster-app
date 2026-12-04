@@ -1,0 +1,387 @@
+/* Marylebone Roster — index-print.css, part 4 of the 7 files index.css is served as:
+   paper — the month and Team View.
+   index.css's header names all seven and says why their order is the cascade. */
+
+        /* Print styles
+         * Checklist — update when adding new shift types, cell classes, or badges:
+         * [ ] New shift type badge visible / coloured correctly in print
+         * [ ] New cell class (e.g. .payday, .cutoff) prints its fill — the `*` rule below sets
+         *     `print-color-adjust: exact !important` on every element, the Team View's included
+         * [ ] New overlay / lightbox hidden in print
+         * [ ] New sticky / fixed element repositioned or hidden in print
+         * [ ] Team View print header shows new columns if added
+         */
+        @media print {
+            @page {
+                margin: 0.5cm;
+                size: A4 portrait;
+            }
+
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                box-sizing: border-box !important;
+                orphans: 2;
+                widows: 2;
+            }
+
+            html {
+                height: auto !important;
+                width: 100% !important;
+                overflow: visible !important;
+            }
+
+            body {
+                background: white !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+                /* ⚠️ DO NOT ADD `min-height: auto !important` HERE. It looks like an omission and is
+                   not (tried and reverted): releasing the floor lets the printed body collapse and the
+                   navy canvas paints over the bottom half of the sheet — `print-visual.spec.js`. */
+                overflow: visible !important;
+            }
+
+            .container {
+                max-width: 100% !important;
+                width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                height: auto !important;
+                border: none !important;
+                break-after: avoid !important;
+                page-break-after: avoid !important;
+            }
+
+            .controls, .top-prompt {
+                display: none !important;
+            }
+
+            /* Drop the "tap to jump" chevron on the month heading — it's a
+               screen-only cue and prints as a stray mark beside the month name. */
+            .month-year { cursor: default !important; }
+            .month-year::after { content: none !important; }
+
+            /* Never print an open lightbox over the calendar (e.g. the AL
+               balance panel left open when printing) */
+            .lb-overlay {
+                display: none !important;
+            }
+
+            #calendarDisplay {
+                display: block !important;
+                visibility: visible !important;
+                opacity: 1 !important;
+                position: relative !important;
+                overflow: visible !important;  /* Override overflow:hidden — not needed for print */
+                break-after: avoid !important;
+                break-inside: avoid !important;
+                page-break-after: avoid !important;
+                page-break-inside: avoid !important;
+            }
+
+            .header {
+                display: block !important; /* as a flex row its ::before/::after annotations sat beside the title, not above and below */
+                background: white !important;
+                box-shadow: none !important;
+                border: 1px solid var(--primary-blue) !important;
+                break-after: avoid !important;
+                break-inside: avoid !important;
+                page-break-after: avoid !important;
+                page-break-inside: avoid !important;
+                margin: 0 0 8px 0 !important;
+                padding: 8px !important;
+            }
+            .header-left, .header-right { display: none !important; }
+
+            .header h1 {
+                position: static !important;
+                transform: none !important;
+                color: var(--primary-blue) !important;
+                font-size: var(--type-medium) !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            /* Add print timestamp above the title */
+            .header::before {
+                content: attr(data-print-date);
+                display: block;
+                font-size: var(--type-micro);
+                font-weight: 400;
+                color: var(--print-muted);
+                margin-bottom: 4px;
+            }
+
+            /* Add team member name for print */
+            .header::after {
+                content: "Team Member: " attr(data-member-name);
+                display: block;
+                font-size: var(--type-badge);
+                font-weight: 700;
+                color: var(--primary-blue);
+                margin-top: 4px;
+            }
+            /* Team View prints a whole grade, not one member — "Team Member: <selected>" mislabelled it. */
+            body.team-view-active .header::after { content: none; }
+            /* …nor does a first run, where nobody is chosen yet: the attribute is removed
+               (stampPrintDate, showFirstRunPrompt) and the line printed "Team Member: " and nothing. */
+            .header:not([data-member-name])::after { content: none; }
+
+            .calendar-container {
+                box-shadow: none !important;
+                border: 1px solid var(--primary-blue) !important;
+                break-inside: avoid !important;
+                break-after: avoid !important;
+                page-break-inside: avoid !important;
+                page-break-after: avoid !important;
+                padding: 6px !important;
+                margin: 0 0 8px 0 !important;
+                display: block !important;
+                visibility: visible !important;
+                opacity: 1 !important;
+                height: auto !important;
+                width: 100% !important;
+                overflow: visible !important;
+            }
+
+            .calendar-header {
+                margin: 0 0 6px 0 !important;
+                padding: 0 0 4px 0 !important;
+                display: flex !important;
+                visibility: visible !important;
+                break-after: avoid !important;
+                page-break-after: avoid !important;
+            }
+
+            .month-year {
+                font-size: var(--type-large) !important;
+                margin: 0 !important;
+            }
+
+            .week-info {
+                font-size: var(--type-micro) !important;
+                color: var(--text-light) !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            .calendar-grid {
+                display: grid !important;
+                grid-template-columns: repeat(7, 1fr) !important;
+                gap: 2px !important;
+                break-inside: avoid !important;
+                break-after: avoid !important;
+                page-break-inside: avoid !important;
+                page-break-after: avoid !important;
+                visibility: visible !important;
+                opacity: 1 !important;
+                width: 100% !important;
+                margin: 0 !important;
+            }
+
+            .day-header {
+                font-size: var(--type-micro) !important;
+                padding: 5px 2px !important;
+                background: var(--primary-blue) !important;
+                color: white !important;
+                display: block !important;
+                visibility: visible !important;
+                margin: 0 !important;
+            }
+
+            .calendar-day {
+                box-shadow: none !important;
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+                min-height: 60px !important;
+                padding: 4px 2px !important;
+                margin: 0 !important;
+                display: flex !important;
+                flex-direction: column !important;
+                align-items: center !important;
+                justify-content: flex-start !important;
+                gap: 2px !important;
+                visibility: visible !important;
+                opacity: 1 !important;
+                border: 1px solid var(--text-light) !important;
+                border-radius: 4px !important;
+                overflow: visible !important;
+            }
+
+            .calendar-day.other-month {
+                opacity: 0.3 !important;
+            }
+
+            .calendar-day.rest-day {
+                background: var(--rest-day-bg) !important;
+                border-color: var(--border-mid) !important;
+            }
+
+            /* Early, Late, Spare and RDW wear their own edge on paper too (owner, 10 Nov 2026), so every
+               printed cell matches its swatch in the printed key. Their fills need no rule — the screen's
+               prints as it is (the `*` rule above) — but the edge does: the shorthand above repaints every
+               cell's edge grey, and these four had nothing putting theirs back. */
+            .calendar-day.early-shift { border-color: var(--early-cell-border) !important; }
+            .calendar-day.late-shift  { border-color: var(--blue-sky) !important; }
+            .calendar-day.spare-day   { border-color: var(--purple) !important; }
+            .calendar-day.rdw-day     { border-color: var(--rdw) !important; }
+
+            .calendar-day.night-shift {
+                background: var(--night-cell-bg) !important;
+                border-color: var(--night-cell-border) !important;
+            }
+
+            .calendar-day.al-day {
+                background: var(--al-light) !important;
+                border-color: var(--al) !important;
+            }
+
+            .calendar-day.sick-day {
+                background: var(--absence-light) !important;
+                border-color: var(--absence) !important;
+            }
+
+            .calendar-day.other-day {
+                background: var(--other-light) !important;
+                border-color: var(--other) !important;
+            }
+
+            /* today must come after shift rules — same specificity, last wins */
+            .calendar-day.today {
+                border-color: var(--primary-blue) !important;
+                border-width: 2px !important;
+                background: var(--today-print) !important;
+                transform: none !important;
+                box-shadow: none !important;
+            }
+
+            .day-number {
+                font-size: var(--type-body) !important;
+                font-weight: 700 !important;
+                display: block !important;
+                visibility: visible !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                line-height: 1 !important;
+            }
+
+            .shift-badge {
+                font-size: 9px !important;
+                padding: 2px 5px !important;
+                display: inline-block !important;
+                visibility: visible !important;
+                margin: 0 !important;
+                line-height: 1 !important;
+            }
+
+            .shift-time {
+                font-size: var(--type-badge) !important;
+                display: block !important;
+                visibility: visible !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                line-height: 1 !important;
+            }
+
+            /* The Legend: Since this is the LAST element, its bottom margin must be ZERO */
+            .legend {
+                box-shadow: none !important;
+                border: 1px solid var(--primary-blue) !important;
+                break-before: avoid !important;
+                break-inside: avoid !important;
+                page-break-before: avoid !important;
+                page-break-inside: avoid !important;
+                padding: 6px !important;
+                margin: 8px 0 0 0 !important; /* ONLY top margin - NO bottom margin */
+            }
+
+            /* A BALANCED wrap on paper, as on desktop (that rule says how): at A4 portrait the flex wrap left the
+               last key alone on line 2. Not `!important` on `display`: a hidden key or legend is an inline
+               `display: none` (calendar-legend.js), which must still win. */
+            .legend {
+                display: block;
+                text-align: center;
+                text-wrap: balance;
+                font-size: 0;
+            }
+            .legend-item {
+                display: inline-flex;
+                vertical-align: middle;
+                margin: 2px 7px !important;
+            }
+
+            .legend-color {
+                width: 12px !important;
+                height: 12px !important;
+            }
+
+            .calendar-day.bank-holiday::before { content: '⭐' !important; }
+            .calendar-day.easter-day::before { content: '🐣' !important; }
+            .calendar-day.bank-holiday::before,
+            .calendar-day.easter-day::before {
+                position: absolute !important; top: 2px !important; right: 2px !important;
+                font-size: var(--type-micro) !important;
+            }
+            .calendar-day.payday::before { content: '💷' !important; }
+            .calendar-day.cutoff::before { content: '✂️' !important; }
+            .calendar-day.payday::before,
+            .calendar-day.cutoff::before {
+                position: absolute !important; top: 2px !important; left: 2px !important;
+                font-size: 9px !important;
+            }
+
+            .calendar-day.christmas-day::after {
+                content: '🎄' !important;
+                position: absolute !important;
+                bottom: 2px !important;
+                left: 50% !important;
+                transform: translateX(-50%) !important;
+                font-size: var(--type-micro) !important;
+                line-height: 1 !important;
+            }
+
+        }
+
+        /* Print-only grade/week heading for Team View (hidden on screen) */
+        .tv-print-header { display: none; }
+
+        /* ---- Team view print layout ---- */
+        @media print {
+            /* The week row too: `.tv-print-header` states the grade and the week, so the label beneath
+               it printed the same date twice. */
+            .grade-tabs-row, .team-week-row, .tv-week-nav, .tv-scroll-hint, #tipsLightbox { display: none; }
+            .tv-print-header {
+                display: block;
+                font-size: var(--type-body);
+                font-weight: 700;
+                color: var(--primary-blue);
+                margin-bottom: 6px;
+            }
+            /* As tall as the table on paper: an A4 sheet is under 1024px wide, so the phone rule above
+               applies, and its ceiling, floor and zero basis would print a screenful of names with the
+               rest cut off, silently. */
+            .team-table-wrap { overflow: visible; max-height: none; flex: none; min-height: 0; }
+            .team-table { min-width: 0; width: 100%; }
+            .team-table thead th {
+                background: var(--primary-blue) !important;
+                position: static;
+            }
+            .team-table thead .tv-today-col { background: var(--accent-gold) !important; }
+            /* ONE LANDSCAPE SHEET FOR A WHOLE GRADE: at 5px the CEA week ran 25 rows to a 24-row sheet; 2px fits
+               about 30 under the masthead, times at the screen's size. `e2e/print.spec.js` counts the sheets. */
+            .tv-cell { white-space: normal; padding-top: 2px; padding-bottom: 2px; }
+            .team-table tbody th.tv-name-col { padding-top: 2px; padding-bottom: 2px; }
+            .team-table th.tv-name-col { position: static; }
+            /* A NAME IS NEVER ELLIPSISED ON PAPER: on screen a member can scroll or tap, on paper an
+               ellipsis is unrecoverable. A DOM check cannot see it, so the rasterised sheet in
+               e2e/print-visual.spec.js pins it. Wrap rather than widen: an auto-layout table may ignore a
+               wider `max-width`, and seven day columns should not pay for one long name. */
+            .team-table tbody th.tv-name-col {
+                white-space: normal;
+                overflow: visible;
+                text-overflow: clip;
+                max-width: none;
+            }
+        }

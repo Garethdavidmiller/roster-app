@@ -16,7 +16,7 @@
  *
  * Sheet names and their parts (through the relationships, never by guessing a file name — §6),
  * cells (values and formula text), shared strings (phonetic runs left out, as Excel shows them),
- * the threaded comments and the legacy notes of a sheet (scoped to THAT sheet through its own
+ * the threaded comments (each with `dT`, when it was written, kept as written) and the legacy notes of a sheet (scoped to THAT sheet through its own
  * relationships: reading every comment file into one map once invented a day of leave, §6), the
  * people who wrote threaded comments, and docProps/core.xml (the last save, and who made it).
  *
@@ -204,7 +204,7 @@ export function splitRef(ref) {
 /**
  * @typedef {{ v: string|number|boolean|null, f: string|null, shared: boolean }} Cell
  * @typedef {{ name: string, path: string, cells: Map<string, Cell>,
- *             threaded: Map<string, Array<{ id: string, parentId: string|null, personId: string|null, text: string }>>,
+ *             threaded: Map<string, Array<{ id: string, parentId: string|null, personId: string|null, written: string|null, text: string }>>,
  *             notes: Map<string, string> }} Sheet
  */
 
@@ -302,7 +302,7 @@ export function readXlsx(buf) {
                         const tNode = child(tc, 'text');
                         const list = threaded.get(tc.attrs.ref) ?? [];
                         list.push({ id: tc.attrs.id ?? '', parentId: tc.attrs.parentId ?? null, personId: tc.attrs.personId ?? null,
-                                    text: tNode ? unescapeExcel(tNode.text) : '' });
+                                    written: tc.attrs.dT ?? null, text: tNode ? unescapeExcel(tNode.text) : '' });
                         threaded.set(tc.attrs.ref, list);
                     }
                 } else if (/\/comments$/.test(type)) {

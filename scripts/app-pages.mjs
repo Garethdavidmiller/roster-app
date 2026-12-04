@@ -131,5 +131,27 @@ export const cardPageFiles = () => APP_PAGES.filter(p => p.cards).map(p => p.fil
 /** `{ 'admin.html': 'admin.css', … }` for every app page. @returns {Record<string, string>} */
 export const pageStylesheets = () => Object.fromEntries(APP_PAGES.map(p => [p.file, p.css]));
 
+/**
+ * THE STYLESHEETS SERVED AS SEVERAL FILES, each named here by its first file, which keeps the old name (3 Dec 2026).
+ * shared.css and index.css had reached their size caps, so every visual fix deleted reasoning to make room; each
+ * was cut, at component borders and with no rule changed, into files with caps of their own. Everywhere above,
+ * `css`, `alsoCss` and the `'shared.css'` every page loads name the WHOLE sheet; this says which files that is.
+ * A page links every file, in this order and one after another, because the order IS the cascade (checked
+ * against each page by page-contract-parity.test.mjs). A test that reads a sheet whole reads `sheetFiles(sheet)`.
+ */
+export const STYLESHEET_PARTS = Object.freeze({
+    'shared.css': Object.freeze(['shared.css', 'shared-base.css', 'shared-overlays.css', 'shared-header.css',
+        'shared-nav.css', 'shared-login.css', 'shared-cards.css']),
+    'index.css': Object.freeze(['index.css', 'index-layouts.css', 'index-team.css', 'index-print.css',
+        'index-panels.css', 'index-viewers.css', 'index-loading.css']),
+});
+
+/** Every file a stylesheet is served as, in cascade order: its parts, or the sheet alone.
+ *  @param {string} sheet @returns {readonly string[]} */
+export const sheetFiles = (sheet) => /** @type {Record<string, readonly string[]>} */ (STYLESHEET_PARTS)[sheet] ?? [sheet];
+
+/** Every app stylesheet FILE, each once: shared.css's parts, then every page's sheet's. @returns {string[]} */
+export const appStylesheetFiles = () => [...new Set(['shared.css', ...Object.values(pageStylesheets())].flatMap(sheetFiles))];
+
 /** The app page declared for a file, or undefined. @param {string} file */
 export const appPage = (file) => APP_PAGES.find(p => p.file === file);

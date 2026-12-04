@@ -20,6 +20,13 @@
  * now — and returns every file it owns with its whole new content. Most own a REGION of a
  * hand-written file, and leave everything else in that file byte-for-byte alone.
  *
+ *   mammoth-version
+ *              the Mammoth folder the firebase.json CSP `script-src` allows (`…/npm/mammoth@<version>/`),
+ *              and the URL generate-sri.mjs hashes, from the one URL huddle.js loads. A version moved in
+ *              huddle.js alone was refused by the browser, and the Word Huddle uploaded download-only
+ *              (dependency-pin-parity.test.mjs compared the three until 3 Dec 2026). Runs before
+ *              csp-meta, so every page's <meta> follows the header it writes.
+ *
  *   csp-meta   every served page's <meta http-equiv="Content-Security-Policy">, from the
  *              Content-Security-Policy HEADER in firebase.json, minus the directives a <meta> CSP
  *              cannot carry. The GitHub Pages mirror serves no headers, so the <meta> is the only
@@ -54,11 +61,31 @@
  *              the refused write was silent. The document and guide ids on the lines below it stay
  *              hand-written: firestore-contract-parity.test.mjs holds them to NAV_GUIDES and the openers.
  *
+ *   rules-other-flavours
+ *              the flavour alternation `(TRG|IND|…)( RDW)?` the firestore.rules `other` override value
+ *              must match, from `OTHER_FLAVOURS` in other-day.js — the documented single source, from
+ *              which the client builds its own grammar. A flavour added there alone composed a value
+ *              the rules refused, as a permission error (firestore-contract-parity.test.mjs compared them).
+ *
  *   guide-back
  *              `DESTINATIONS` in guide-back.js — the pages a guide's ← may return to, each page's file
  *              from scripts/app-pages.mjs and its name from the drawer (`pageName`, nav-destinations.js).
  *              Still a FIXED list in the file, because it is the allowlist that stops `?from=` naming
  *              somewhere else; written here, it can no longer fall a page behind, as it did Overtime.
+ *
+ *   page-badges
+ *              every app page's About badge (`.lightbox-badge` in #iconLightbox — the drawer pill's
+ *              emoji and words) and its header badge's emoji (`.badge-page`'s `.badge-glyph`), from the
+ *              page's pill in NAV_PAGES (nav-destinations.js): a page is one emoji and one name wherever
+ *              it is named (css-tokens.md). Not the Calendar, whose header is the logo and whose About
+ *              badge names Team Week View. page-identity-parity.test.mjs compared them until 3 Dec 2026.
+ *
+ *   playwright-ignore
+ *              `testIgnore` in playwright.config.mjs — every spec an opt-in config owns (its top-level
+ *              `testMatch`, at the root or in e2e/), so the default run, and playwright.webkit.mjs which
+ *              spreads it, never runs another lane's spec. visual-webkit.spec.js once leaked into three
+ *              lanes that way. runner-parity.test.mjs compared the two until 4 Dec 2026. Not served.
+ *
  *   welcome-emails
  *              the four ready-made welcome emails in .claude/skills/new-starter/ (one per grade a
  *              colleague signs in under), below each one's own hand-written header, from the general
@@ -75,12 +102,13 @@
  * Checked by generated-copies.test.mjs (CI) and by githooks/pre-commit (the commit, as staged).
  * Importing this module writes nothing; only running it as a script does.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { APP_PAGES, servedFiles } from './app-pages.mjs';
 import { gradeForRole } from '../roster-data.js';
 import { NAV_PAGES, pageName } from '../nav-destinations.js';
+import { OTHER_FLAVOURS } from '../other-day.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -100,6 +128,26 @@ function replaceOne(src, re, by, file, what) {
     const m = all[0];
     const at = /** @type {number} */ (m.index);
     return src.slice(0, at) + by(m) + src.slice(at + m[0].length);
+}
+
+// ── mammoth-version ─────────────────────────────────────────────────────────────────────────────
+
+/** The ONE Mammoth version huddle.js loads, from its jsdelivr URL. @param {Reader} read @returns {string} */
+export function mammothVersion(read) {
+    const found = [...read('huddle.js').matchAll(/cdn\.jsdelivr\.net\/npm\/mammoth@([^/'"\s]+)\//g)].map(m => m[1]);
+    if (found.length !== 1) throw new Error(`huddle.js names ${found.length} Mammoth CDN URLs, not one — generate-copies.mjs cannot tell which it loads`);
+    if (!/^\d+\.\d+\.\d+$/.test(found[0])) throw new Error(`huddle.js loads mammoth@${found[0]} — pin an exact version, which the CSP can name`);
+    return found[0];
+}
+
+/** @param {Reader} read @returns {Owned} */
+function mammothPins(read) {
+    const version = mammothVersion(read);
+    const csp = replaceOne(read('firebase.json'), /(https:\/\/cdn\.jsdelivr\.net\/npm\/mammoth@)[^/"\s]+\//,
+        m => `${m[1]}${version}/`, 'firebase.json', 'Mammoth folder in the CSP');
+    const sri = replaceOne(read('generate-sri.mjs'), /(url: 'https:\/\/cdn\.jsdelivr\.net\/npm\/mammoth@)[^/']+(\/mammoth\.browser\.min\.js',)/,
+        m => `${m[1]}${version}${m[2]}`, 'generate-sri.mjs', 'Mammoth CDN url');
+    return [['firebase.json', csp], ['generate-sri.mjs', sri]];
 }
 
 // ── csp-meta ────────────────────────────────────────────────────────────────────────────────────
@@ -307,6 +355,19 @@ function rulesPageIds(read) {
     return [['firestore.rules', out]];
 }
 
+// ── rules-other-flavours ────────────────────────────────────────────────────────────────────────
+
+/** @param {Reader} read @returns {Owned} */
+function rulesOtherFlavours(read) {
+    const flavours = Object.keys(OTHER_FLAVOURS);
+    // Written into a rules regex unescaped, so a key must be plain capitals, as every one is.
+    const odd = flavours.filter(f => !/^[A-Z]+$/.test(f));
+    if (odd.length) throw new Error(`OTHER_FLAVOURS has keys a firestore.rules pattern cannot carry as written: ${odd.join(', ')}`);
+    const out = replaceOne(read('firestore.rules'), /(\.matches\('\()(?:[A-Z]+\|)+[A-Z]+(\)\( RDW\)\?)/,
+        m => `${m[1]}${flavours.join('|')}${m[2]}`, 'firestore.rules', 'Other-family flavour alternation');
+    return [['firestore.rules', out]];
+}
+
 // ── guide-back ──────────────────────────────────────────────────────────────────────────────────
 
 /**
@@ -327,6 +388,92 @@ function guideBack(read) {
     const out = replaceOne(src, /(var DESTINATIONS = \{\n)[\s\S]*?(\n {4}\};)/,
         (m) => `${m[1]}${rows.join('\n')}${m[2]}`, 'guide-back.js', 'DESTINATIONS');
     return [['guide-back.js', out]];
+}
+
+// ── page-badges ─────────────────────────────────────────────────────────────────────────────────
+
+/** @param {string} s */
+const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** @param {Reader} read @returns {Owned} */
+function pageBadges(read) {
+    return APP_PAGES.filter(p => p.id !== 'calendar').map(page => {
+        const nav = NAV_PAGES.find(n => n.id === page.id);
+        if (!nav) throw new Error(`page-badges: app page '${page.id}' has no NAV_PAGES entry to take its badge from`);
+        const at = nav.label.indexOf(' ');
+        const glyph = nav.label.slice(0, at), name = nav.label.slice(at + 1).trim();
+        if (at < 1 || !name) throw new Error(`page-badges: the '${page.id}' pill label "${nav.label}" is not an emoji, a space and a name`);
+        const glyphSpan = `<span class="badge-glyph" aria-hidden="true">${escapeHtml(glyph)}</span>`;
+        let html = read(page.file);
+        const panel = html.indexOf('id="iconLightbox"');
+        if (panel < 0) throw new Error(`${page.file}: no #iconLightbox to carry the About badge`);
+        html = replaceOne(html, /<div class="lightbox-badge">[^\n]*?<\/div>/,
+            m => {
+                if (/** @type {number} */ (m.index) < panel) throw new Error(`${page.file}: its About badge is not inside #iconLightbox`);
+                return `<div class="lightbox-badge">${glyphSpan} ${escapeHtml(name)}</div>`;
+            }, page.file, 'About badge (<div class="lightbox-badge">)');
+        html = replaceOne(html, /(class="badge-page"[^>]*>\s*)<span class="badge-glyph" aria-hidden="true">[^<]*<\/span>/,
+            m => `${m[1]}${glyphSpan}`, page.file, 'header badge glyph (.badge-page .badge-glyph)');
+        return /** @type {[string, string]} */ ([page.file, html]);
+    });
+}
+
+// ── playwright-ignore ───────────────────────────────────────────────────────────────────────────
+
+/** The base Playwright config, whose `testIgnore` this writes. */
+export const PLAYWRIGHT_BASE = 'playwright.config.mjs';
+
+/** Every string in a `testMatch:` / `testIgnore:` declaration, whether it is one literal or an array
+ *  of them, or null when there is none. A regex rather than an import: the configs pull in
+ *  `@playwright/test` and the dev server, and the check runs in the lane that needs nothing installed.
+ *  @param {string} src @param {string} key @returns {string[]|null} */
+export function specList(src, key) {
+    const m = new RegExp(`${key}:\\s*(\\[[^\\]]*\\]|'[^']*')`).exec(src);
+    if (!m) return null;
+    return [...m[1].matchAll(/'([^']+\.spec\.js)'/g)].map(x => x[1]);
+}
+
+/** A LANE's own specs are the `testMatch` at its config's TOP level. One inside `projects:` only
+ *  narrows which of the lane's specs a project runs — playwright.webkit.mjs gives the Link Designer
+ *  specs projects of their own that way — and read as a lane's, it would take those specs out of the
+ *  default run, which is the DEPLOY gate's. So the read stops where the projects begin.
+ *  @param {string} src @returns {string} */
+export function laneHead(src) {
+    const at = src.search(/^\s*projects:\s*\[/m);
+    return at === -1 ? src : src.slice(0, at);
+}
+
+/** The opt-in configs: every `playwright.*.mjs` but the base, at the root or in e2e/ (where the
+ *  signed-in lane's lives, because a new ROOT file would be served). Sorted, so the list is stable.
+ *  The one listing this script makes: `read` takes a path, and a new config has no path to give it.
+ *  githooks/pre-commit copies `e2e/playwright.*.mjs` out of the index so this works on its tree too.
+ *  @param {string} [root] @returns {string[]} */
+export function optInConfigs(root = ROOT) {
+    const isConfig = (/** @type {string} */ f) => /^playwright\..*\.mjs$/.test(f);
+    return [
+        ...readdirSync(root).filter(f => isConfig(f) && f !== PLAYWRIGHT_BASE).sort(),
+        ...readdirSync(join(root, 'e2e')).filter(isConfig).sort().map(f => `e2e/${f}`),
+    ];
+}
+
+/** @param {Reader} read @returns {Owned} */
+function playwrightIgnore(read) {
+    const configs = optInConfigs();
+    const owned = configs.flatMap(file => {
+        const head = laneHead(read(file));
+        const specs = specList(head, 'testMatch');
+        // A top-level testMatch this cannot read (a constant, a glob) would leave its specs running
+        // in the default lane with this check green, so it is an error, never an empty list.
+        if (/^\s*testMatch\s*:/m.test(head) && !specs?.length) {
+            throw new Error(`${file}: its top-level testMatch is not a '….spec.js' literal or an array of them — generate-copies.mjs cannot read which specs it owns`);
+        }
+        return specs ?? [];
+    });
+    if (owned.length < 4) throw new Error(`only ${owned.length} opt-in specs read from ${configs.join(', ')} — the reading is wrong`);
+    const out = replaceOne(read(PLAYWRIGHT_BASE), /^([ \t]*)testIgnore:[^\n]*$/m,
+        m => `${m[1]}testIgnore: [${[...new Set(owned)].map(s => `'${s}'`).join(', ')}], // GENERATED by npm run generate:copies`,
+        PLAYWRIGHT_BASE, 'testIgnore line');
+    return [[PLAYWRIGHT_BASE, out]];
 }
 
 // ── welcome-emails ──────────────────────────────────────────────────────────────────────────────
@@ -440,12 +587,16 @@ function welcomeEmails(read) {
 
 /** Every generated fact: its name, and the function that writes it. */
 export const COPIES = Object.freeze(/** @type {Array<[string, (read: Reader) => Owned]>} */ ([
+    ['mammoth-version', mammothPins],   // before csp-meta, which copies the header it writes
     ['csp-meta', cspMeta],
     ['module-preloads', modulePreloads],
     ['sdk-version', sdkVersion],
     ['sw-app-files', swAppFiles],
     ['rules-page-ids', rulesPageIds],
+    ['rules-other-flavours', rulesOtherFlavours],
     ['guide-back', guideBack],
+    ['page-badges', pageBadges],
+    ['playwright-ignore', playwrightIgnore],
     ['welcome-emails', welcomeEmails],
 ]));
 

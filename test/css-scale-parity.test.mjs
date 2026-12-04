@@ -26,15 +26,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { pageStylesheets, APP_PAGES } from '../scripts/app-pages.mjs';
+import { APP_PAGES, appStylesheetFiles } from '../scripts/app-pages.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
 
-/** shared.css and every app page's own stylesheet, from scripts/app-pages.mjs. */
-const APP_CSS = [...new Set(['shared.css', ...Object.values(pageStylesheets())])];
+/** shared.css and every app page's own stylesheet, every file of each, from scripts/app-pages.mjs. */
+const APP_CSS = appStylesheetFiles();
 
 /** Every stylesheet at the root: the app's and the guides'. */
 const ALL_CSS = readdirSync(new URL('.', REPO_ROOT_URL)).filter(f => f.endsWith('.css')).sort();

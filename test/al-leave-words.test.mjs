@@ -193,6 +193,18 @@ test('a corrected sheet figure says which way each day moved it — a counted Su
         'Corrected, the sheet says 13 left, not 12 left: it counts 1 Sunday, and a Sunday is never annual leave.');
     assert.equal(corrected([day({ foundIn: 'grid-misspelt', kind: 'leave' }), day({ foundIn: 'grid', kind: 'sunday-counted', state: 'sunday' })], 13, 12),
         'Corrected, the sheet says 12 left, not 13 left: its total misses 1 day under another spelling; it counts 1 Sunday, and a Sunday is never annual leave.');
+    // The owner's rulings on the sheet's own defects (al-leave-file.js → `rulings`): a typed Used, and one
+    // name in two slots. Each moves the figure, so each is named — never a sentence that ends in nothing.
+    const ruled = (/** @type {any} */ more, remaining, correctedTo) =>
+        personNotes(person({ days: [], sheet: { ...person().sheet, remaining, corrected: correctedTo, ...more } }), 2026)[0];
+    assert.equal(ruled({ typedUsed: { typed: 24, counted: 21 } }, 0, 3),
+        'Corrected, the sheet says 3 left, not 0 left: its Used is typed in as 24 instead of being counted, and the grid holds 21 days under that name.');
+    assert.equal(ruled({ doubleSlots: ['2026-12-04'] }, 6, 7),
+        'Corrected, the sheet says 7 left, not 6 left: it counts 1 day twice, where the same name fills two slots on Fri 4 December 2026, which is one day of leave.');
+    assert.equal(ruled({ doubleSlots: ['2026-12-03', '2026-12-04'] }, 6, 8),
+        'Corrected, the sheet says 8 left, not 6 left: it counts 2 days twice, where the same name fills two slots on Thu 3 December 2026 and Fri 4 December 2026, each one day of leave.');
+    // A typed figure the grid agrees with moves nothing, and says nothing.
+    assert.deepEqual(personNotes(person({ sheet: { ...person().sheet, typedUsed: { typed: 5, counted: 5 } } }), 2026), []);
     // One of each cancels out: the figure does not move, so there is nothing to explain.
     assert.deepEqual(personNotes(person({ days: [day({ foundIn: 'grid-misspelt', kind: 'leave' }), day({ foundIn: 'grid', kind: 'sunday-counted', state: 'sunday' })] }), 2026), []);
 });

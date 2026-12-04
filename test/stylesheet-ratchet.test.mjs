@@ -63,7 +63,16 @@ const CAPS = {
     // 3609 → 3573 (29 Nov 2026, at 3,572), MOVED out: the phone sheet's recipe (`.lb-sheet` — shape, handle, dim, slide)
     // went to shared.css when the pickers became sheets too, and shared.css's cap went up by the same 36 lines.
     // 3573 → 3550 (29 Nov 2026): reset after a comment trim (3,496 measured), measured + 50, rounded up.
-    'index.css':      3550,   // the Calendar: grid, day panel, Team Week View, lock cards, notices
+    // 3550 → 900 (3 Dec 2026, at 835), SPLIT, not cut: at 3,549 of 3,550 every fix cost a comment, so the sheet was
+    // cut at its component borders, with no rule changed, into the seven files below, each capped by the rule
+    // (measured + 50, rounded up). A page links all seven in order (STYLESHEET_PARTS, scripts/app-pages.mjs).
+    'index.css':          900,   // the Calendar's chrome, controls, prompt strips, month grid and legend
+    'index-layouts.css':  500,   // desktop, tablet, short-window and phone-on-its-side layouts
+    'index-team.css':     650,   // Team Week View and its "On with" card
+    'index-print.css':    450,   // paper: the month and Team View
+    'index-panels.css':   700,   // the splash, About's Tips, the day panel and the leave panel
+    'index-viewers.css':  450,   // the Huddle viewer, the Circular/Newsletter viewer and the month jump
+    'index-loading.css':  450,   // loading, withheld and stored-copy states, lock cards, boot skeleton, workspace gate
     // 3950 → 3850 (Nov 2026, at 3,781): comments that had become a changelog went back to the reason they
     // left, stale claims were corrected, and the drawer pills' nine colour pairs and the sheet's four ✕
     // colours became one block each.
@@ -101,7 +110,17 @@ const CAPS = {
     // 3870 → 3885 (2 Dec 2026, at 3,881), a RAISE of fifteen: the history notice's 📜 History section (its sepia token,
     // its on-navy twin, the badge and the App Notices colour) and the notice photo, its credit and a link in a notice's
     // prose (`.notice-photo`, `.notice-main a`) — notices and the drawer's archive, so nowhere else.
-    'shared.css':     3885,   // every page's tokens, controls, overlays, pickers, the drawn checkbox, and December's festive background (temporary)
+    // 3885 → 600 (3 Dec 2026, at 526), SPLIT, not cut: at 3,881 of 3,885 every fix cost a comment, so the sheet was
+    // cut at its component borders, with no rule changed, into the seven files below, each capped by the rule
+    // (measured + 50, rounded up). Every page links all seven in order (STYLESHEET_PARTS, scripts/app-pages.mjs).
+    // A rule moving between two of them moves its lines from one cap to the other, as between any two sheets.
+    'shared.css':          600,   // the tokens: every page's colours, type, corners, motion, sizes, layers
+    'shared-base.css':     500,   // the reset, the app-drawn controls and OS surfaces, December's background (temporary), utilities
+    'shared-overlays.css': 1200,  // lightbox base, bottom sheets, dialog, About, pickers, date picker, page badge, notices
+    'shared-header.css':   300,   // the sub-pages' header and the shift-type badges
+    'shared-nav.css':      850,   // the nav drawer
+    'shared-login.css':    450,   // the sign-in card and the boot placeholder
+    'shared-cards.css':    500,   // the card components: header system, buttons, Tips, notes
     // 3776 → 3786 (27 Nov 2026): the Pages mirror's desktop line, a new surface on every page and the sign-in card.
     // 2700 → 2650 (Nov 2026, at 2,574): the week grid's five-column template and the two blocks that
     // restated the stacked one over it became one rule; dead and inert rules out (css-admin-ops-15).

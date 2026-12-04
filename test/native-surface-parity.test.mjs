@@ -110,6 +110,8 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const ROOT = new URL('./', REPO_ROOT_URL);
 const read = (/** @type {string} */ f) => readFileSync(new URL(f, ROOT), 'utf8');
+// The app-drawn controls and the OS surfaces below are shared.css's, in its file shared-base.css (STYLESHEET_PARTS,
+// scripts/app-pages.mjs): where this file says "shared.css", the rule is read from there.
 const strip = (/** @type {string} */ s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
 const HTML = readdirSync(ROOT).filter(f => f.endsWith('.html'));
@@ -193,7 +195,7 @@ test('no page sets a checkbox or radio\'s size or colour — one recipe, in shar
     const { own, wrap } = checkboxHandles();
     const offenders = [];
     for (const f of CSS) {
-        if (f === 'shared.css') continue;
+        if (f === 'shared-base.css') continue;
         for (const o of boxRestatements(read(f), own, wrap)) offenders.push(`${f}: ${o}`);
     }
     assert.deepEqual(offenders, [],
@@ -215,7 +217,7 @@ test('the checkbox scan finds the boxes it checks — guard the guard', () => {
 });
 
 test('shared.css draws the checkbox and the radio', () => {
-    const src = strip(read('shared.css'));
+    const src = strip(read('shared-base.css'));
     const rule = [...src.matchAll(/([^{}]+)\{([^}]*)\}/g)].find(m =>
         /input\[type="checkbox"\]/.test(m[1]) && /input\[type="radio"\]/.test(m[1])
         && /(^|[\s;])appearance\s*:\s*none/.test(m[2]));
@@ -226,7 +228,7 @@ test('shared.css draws the checkbox and the radio', () => {
 
 // ── 13. the forced-colours contract ─────────────────────────────────────────────────────────────
 test('the checkbox/radio recipe states itself in the user\'s forced-colours palette', () => {
-    const src = strip(read('shared.css'));
+    const src = strip(read('shared-base.css'));
     const at = src.indexOf('@media (forced-colors: active)');
     assert.notEqual(at, -1, 'shared.css must carry a @media (forced-colors: active) block for the drawn controls');
 
@@ -291,7 +293,7 @@ test('every forced-colours block uses the theme\'s colours, and shared.css rings
             }
             // guide-shell.css is the guides' shared.css: they load none of the app's stylesheets, so the rule
             // above cannot reach a guide's chip — the shell states it for them, and is held to it below.
-            if (f !== 'shared.css' && f !== 'guide-shell.css' && /\[aria-(?:pressed|selected|checked|current)\b/.test(block)) restated.push(f);
+            if (f !== 'shared-base.css' && f !== 'guide-shell.css' && /\[aria-(?:pressed|selected|checked|current)\b/.test(block)) restated.push(f);
         }
     }
     assert.deepEqual(offenders, [], 'under forced colours only the reader\'s own palette may be painted');
@@ -299,7 +301,7 @@ test('every forced-colours block uses the theme\'s colours, and shared.css rings
         'a page restates the chosen-control rule in its own forced-colours block — shared.css states it for every page, '
         + 'and a page\'s copy is the shape that lost to a later rule on Trains');
 
-    const shared = blocks(strip(read('shared.css'))).join('\n');
+    const shared = blocks(strip(read('shared-base.css'))).join('\n');
     const ring = /([^{}]+)\{[^{}]*outline:\s*2px\s+solid\s+Highlight\b[^{}]*\}/.exec(shared);
     assert.ok(ring, 'shared.css must ring a chosen control in Highlight under forced colours');
     for (const state of ['aria-pressed="true"', 'aria-selected="true"', 'aria-checked="true"', 'aria-current="true"', 'aria-current="page"']) {
@@ -459,7 +461,7 @@ test('a rule that styles bare `input` by element excludes the checkbox and radio
 
 // ── 9. the password field's own OS buttons ──────────────────────────────────────────────────────
 test('the OS password reveal and credentials buttons are suppressed', () => {
-    const shared = strip(read('shared.css'));
+    const shared = strip(read('shared-base.css'));
     const missing = [];
     for (const sel of ['::-ms-reveal', '::-ms-clear', '::-webkit-credentials-auto-fill-button', '::-webkit-contacts-auto-fill-button']) {
         if (!shared.includes(sel)) missing.push(sel);
@@ -475,7 +477,7 @@ test('the OS password reveal and credentials buttons are suppressed', () => {
 
 // ── 10. autofill may not repaint the field, and may not eat the focus ring ───────────────────────
 test('autofill is pinned to --field-bg, and its focus state keeps the ring', () => {
-    const shared = strip(read('shared.css'));
+    const shared = strip(read('shared-base.css'));
     const rules = [...shared.matchAll(/([^{}]*:-webkit-autofill[^{}]*)\{([^}]*)\}/g)];
     assert.ok(rules.length >= 2, 'expected a resting autofill rule and a focus-visible one');
 
@@ -496,7 +498,7 @@ test('::selection, ::placeholder and caret-color are declared for the app AND th
     // The guides deliberately load no app stylesheet, so shared.css reaches 7 of the 12 served
     // pages. Both files, or the other five keep the platform's colours.
     const missing = [];
-    for (const f of ['shared.css', 'guide-shell.css']) {
+    for (const f of ['shared-base.css', 'guide-shell.css']) {
         const css = strip(read(f));
         for (const decl of ['::selection', '::placeholder', 'caret-color']) {
             if (!css.includes(decl)) missing.push(`${f}: ${decl}`);
@@ -506,7 +508,7 @@ test('::selection, ::placeholder and caret-color are declared for the app AND th
 
     // ::selection sets a background and NOT a colour: one rule serves the light cards and the navy
     // drawer, and naming a text colour would force one of the two to be unreadable.
-    for (const f of ['shared.css', 'guide-shell.css']) {
+    for (const f of ['shared-base.css', 'guide-shell.css']) {
         const m = strip(read(f)).match(/::selection\s*\{([^}]*)\}/);
         assert.ok(m, `${f}: no ::selection rule`);
         assert.ok(!/(?:^|[\s;])color\s*:/.test(m[1]),

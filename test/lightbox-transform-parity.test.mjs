@@ -137,8 +137,9 @@ describe('lightbox panels keep the shared entry animation', () => {
 
     test('the shared rule the guard depends on is still there', () => {
         // If shared.css stops driving the animation this way, the rule above is guarding nothing —
-        // and would keep passing, which is the failure mode a parity test has to rule out.
-        const shared = strip(readFileSync('shared.css', 'utf8'));
+        // and would keep passing, which is the failure mode a parity test has to rule out. The lightbox base is
+        // shared-overlays.css, one of shared.css's files (STYLESHEET_PARTS, scripts/app-pages.mjs).
+        const shared = strip(readFileSync('shared-overlays.css', 'utf8'));
         assert.match(shared, /\.lb-content\s*\{[^}]*transform:\s*scale\(0?\.\d+\)/,
             '.lb-content no longer sets a resting scale — the entry animation has moved and this '
             + 'guard now protects nothing');

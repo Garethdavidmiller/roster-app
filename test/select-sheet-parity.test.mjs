@@ -54,7 +54,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { pageStylesheets, GUIDE_PAGES, REDIRECT_PAGES, APP_PAGES as APP_PAGE_LIST } from '../scripts/app-pages.mjs';
+import { pageStylesheets, GUIDE_PAGES, REDIRECT_PAGES, APP_PAGES as APP_PAGE_LIST, appStylesheetFiles, sheetFiles } from '../scripts/app-pages.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -93,7 +93,7 @@ const MODULES = readdirSync(ROOT)
  *  12 and 13 (test audit, 7 Nov 2026). They each held their own, hand-written, and the three
  *  disagreed with one another and with the registry: none read trains.css or newlink.css, and
  *  contract 12 did not read overtime.css either. */
-const APP_STYLESHEETS = ['shared.css', ...new Set(Object.values(pageStylesheets()))];
+const APP_STYLESHEETS = appStylesheetFiles();   // every FILE, a split sheet's parts included (STYLESHEET_PARTS)
 
 /**
  * The selects that stay native, and WHY. A key is `<file>#<id>` or `<file>.<first-class>` — whatever
@@ -368,8 +368,8 @@ test('a page whose enhanced selects carry no class of their own names .fieldpick
             .map(m => m[0].match(/\bid=["']([^"']+)["']/)?.[1] ?? '')
             .filter(id => id && ids.has(id));
         // A page's declared second sheet counts (`alsoCss`): the Links Selector's pickers are the Calendar's, styled by index.css.
-        const also = (APP_PAGE_LIST.find(p => p.file === page)?.alsoCss ?? []).map(c => read(c)).join('\n');
-        if (classless.length && !(read(css) + also).includes('.fieldpick')) {
+        const also = (APP_PAGE_LIST.find(p => p.file === page)?.alsoCss ?? []).flatMap(sheetFiles).map(read).join('\n');
+        if (classless.length && !(sheetFiles(css).map(read).join('\n') + also).includes('.fieldpick')) {
             missing.push(`${page}: ${classless.join(', ')} carry no class, and ${css} never names .fieldpick`);
         }
     }
@@ -848,7 +848,7 @@ test('a trigger with a display rule still honours `hidden`', () => {
         }
     }
     assert.ok(setters.length > 0, 'no display rule on a trigger found — this contract is checking nothing');
-    const shared = read('shared.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const shared = read('shared-overlays.css').replace(/\/\*[\s\S]*?\*\//g, '');   // shared.css's picker sheet file
     assert.match(shared, /\.fieldpick\[hidden\]\s*\{[^}]*display:\s*none\s*!important/,
         'these rules set `display` on the picker trigger, which beats the UA `[hidden]` rule, so\n'
         + '`btn.hidden = select.hidden` in select-sheet.js hides nothing. Add to shared.css:\n'

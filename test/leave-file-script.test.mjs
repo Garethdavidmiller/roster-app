@@ -59,7 +59,13 @@
  *     (never matched — it may be a first name); a surname with an accent or a curly apostrophe (a
  *     name); a commented row that counts no name (asked); what is discarded anyway — a no-row name on
  *     a Sunday, a leaver's comment — (noted, never refused); a save time with an offset (converted);
- *     and, on the command line, a hard-linked output and a previous file with a byte-order mark.
+ *     and, on the command line, a hard-linked output and a previous file with a byte-order mark;
+ *   · and the owner's rulings (3 Dec 2026): a Used typed over its COUNTIF and one name in two slots
+ *     of a block (§8 defects 10, 13) are ASKED, answered, recorded on the person in the file, carried
+ *     by `--previous` while the situation holds and asked again when it changes; and an early-January
+ *     date settled by when its comment entry was written (`dT`, §5), with the date beside it still
+ *     settling it and a disagreement between the two asked. Threads here have no `dT` unless a test
+ *     gives one (`written`), so every older case reads as it did.
  */
 import { test, describe, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -70,7 +76,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { buildXlsx, isoToSerial, zip, legacyThreadNote, THREAD_NOTE_PLACEHOLDER } from '../test-fixtures/xlsx-write.mjs';
 import { readXlsx, readZip, serialToIso, parseXml } from '../scripts/xlsx-read.mjs';
-import { buildLeaveFile, normaliseKey } from '../scripts/make-leave-file.mjs';
+import { buildLeaveFile, normaliseKey, carriedFrom, TYPED_USED_ANSWER, DOUBLE_SLOT_ANSWER } from '../scripts/make-leave-file.mjs';
 import { validateLeaveFile, sealLeaveFile, readLeaveFile, canonicalJson, isSundayIso } from '../al-leave-file.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -191,7 +197,8 @@ const ANSWERS = {
 /**
  * Build the workbook. Options change one thing each, for the tests that need a variant.
  * @param {{ cachedUsed?: Record<number, number>, lastModifiedBy?: string|null, extraPlaced?: Array<[string, string, string]>,
- *           secondCalendar?: boolean, modified?: string|null, extraThreads?: Record<string, string[]>,
+ *           secondCalendar?: boolean, modified?: string|null,
+ *           extraThreads?: Record<string, Array<string|{ text: string, written?: string, reply?: boolean }>>,
  *           columnE?: Record<number, number>, extraTotals?: TotalsRow[], totalsCells?: Record<string, any>,
  *           calendarCells?: Record<string, any>, legacyOnly?: number[] }} [o]
  *   `extraTotals` adds rows (and `totalsCells` then writes over any cell of the totals sheet, `null`
@@ -238,7 +245,9 @@ function leaveWorkbook(o = {}) {
         if (t.note) notes[`E${t.row}`] = t.note;
     }
     threads.D5 = [{ text: 'START DATE 28/09', person: 'Clerk One' }];   // a comment outside column E
-    for (const [ref, texts] of Object.entries(o.extraThreads ?? {})) threads[ref] = texts.map(text => ({ text, person: 'Clerk One' }));
+    for (const [ref, texts] of Object.entries(o.extraThreads ?? {})) {
+        threads[ref] = texts.map(t => (typeof t === 'string' ? { text: t, person: 'Clerk One' } : { person: 'Clerk One', ...t }));
+    }
     Object.assign(tot, o.totalsCells ?? {});
 
     /** A small calendar + totals pair for a decoy sheet. @param {string} calName @param {string} first */
@@ -625,7 +634,8 @@ describe('the method: where it once guessed, it now asks or refuses', () => {
         for (const [what, G21, more, row] of /** @type {Array<[string, any, Record<string, any>, TotalsRow]>} */ ([
             ['two counts added', { f: `COUNTIF(${cal},"Broken . T")+COUNTIF(${cal},"Brokn . T")`, v: 1 }, {}, BROKEN_ROW],
             ['a criterion that is a cell', { f: `COUNTIF(${cal},B21)`, v: 1 }, {}, BROKEN_ROW],
-            ['a figure typed over the formula', 1, {}, BROKEN_ROW],
+            // (A whole number typed over the formula, on a row with a grade and a name, is not refused:
+            // it is the owner's ruling to answer — 'the owner's rulings', below.)
             ['another calendar’s count', { f: 'COUNTIF(\'Marylebone Calendar\'!$C$2:$F$9,"Broken . T")', v: 0 }, {}, BROKEN_ROW],
             // Each mark of a person's row is enough on its own: a role…
             ['a role, nothing else', 1, { B21: 'Vacancy', E21: null }, silent],
@@ -1073,6 +1083,214 @@ describe('the method: a name it could not read, and what is discarded anyway', (
             ['2026-11-06T14:07Z', '2026-11-06T14:07:00Z'], ['2026-02-30T10:00:00Z', null], ['yesterday', null]])) {
             assert.equal(build(leaveWorkbook({ modified })).file?.source.clerksLastSaved, instant, modified);
         }
+    });
+});
+
+// ── The owner's rulings: a typed Used, one name in two slots, and when a comment was written ─────
+
+/** @param {any} f @param {string} name */
+const personIn = (f, name) => f.people.find((/** @type {any} */ p) => p.name === name);
+/** What a made file carries into the next run, read back as the command line reads `--previous`. @param {any} file */
+const carriedOf = async file => carriedFrom(JSON.stringify(await sealLeaveFile(file)));
+/** The answers a re-run of the same workbook is asked again (they are keyed by row, so never carried). */
+const PER_COPY = { duplicates: ANSWERS.duplicates, commentDates: ANSWERS.commentDates };
+
+describe('the owner’s rulings: answered, carried, and asked again when the situation changes', () => {
+    // §8 defect 10: T. Broken's Used is TYPED as 3 where the grid holds one day under the row's spelling.
+    const TYPED_KEY = 'CEA|broken . t';
+    /** @param {number} typed */
+    const typedBook = (typed = 3) => brokenBook({ G21: typed, H21: { f: 'F21-(G21+E21)', v: 32 - (typed + 1) } });
+    const withBroken = { members: [...MEMBERS, T_BROKEN] };
+
+    test('a Used typed over its COUNTIF is ASKED, keyed by its block and spelling — no longer refused', () => {
+        const { file, questions } = build(typedBook(), withBroken);
+        assert.equal(file, null);
+        assert.deepEqual(refusals(questions), []);
+        assert.deepEqual(questions, [{ kind: 'typed-used', key: TYPED_KEY, row: 21, grade: 'CEA', spelt: 'Broken . T',
+                                       typed: 3, counted: 1, answer: TYPED_USED_ANSWER }]);
+    });
+
+    test('answered, its days are counted from the grid as if the COUNTIF were there, and the file records the ruling', () => {
+        const { file, questions, notes } = build(typedBook(), { ...withBroken, answers: { ...ANSWERS, typedUsed: { [TYPED_KEY]: TYPED_USED_ANSWER } } });
+        assert.deepEqual(questions, []);
+        assert.deepEqual(daysFor(file, 'T. Broken'), [['T. Broken', '2026-03-24', 'leave', 'column-e'], ['T. Broken', '2026-03-25', 'leave', 'grid']]);
+        const p = personIn(file, 'T. Broken');
+        assert.deepEqual(p.rulings, [{ kind: 'typed-used', key: TYPED_KEY, spelt: 'Broken . T', row: 21, typed: 3, counted: 1 }]);
+        // The sheet prints 28 left (32 − 3 − 1); counted, it is 30, and the file says why.
+        assert.deepEqual(p.sheetRows[0].printed, pr([0, 32, 3, 1, 28]));
+        assert.deepEqual(p.corrected, { remaining: 30, because: ['used-typed'] });
+        assert.deepEqual(validateLeaveFile(file), []);
+        assert.ok(notes.includes('totals row 21: its Used is typed (3); counted from the grid instead (1), by the owner\'s ruling'));
+        // Every other person is untouched, and carries no ruling.
+        assert.ok(file.people.filter((/** @type {any} */ x) => x.name !== 'T. Broken').every((/** @type {any} */ x) => x.rulings === undefined));
+        // A ruling makes it a version 2 file; with none, it stays version 1, which an app not yet reloaded still reads.
+        assert.equal(file.version, 2);
+        assert.equal(build(leaveWorkbook(), { answers: ANSWERS }).file.version, 1);
+    });
+
+    test('an answer that is not the ruling is not used: asked again, with a note', () => {
+        const { file, questions, notes } = build(typedBook(), { ...withBroken, answers: { ...ANSWERS, typedUsed: { [TYPED_KEY]: 'yes' } } });
+        assert.equal(file, null);
+        assert.deepEqual(asked(questions), [`typed-used ${TYPED_KEY}`]);
+        assert.ok(notes.includes(`typed-used "${TYPED_KEY}": the answer is not "${TYPED_USED_ANSWER}", so it is asked again`));
+    });
+
+    test('carried into the next run it asks nothing — and is asked again when the typed figure changes', async () => {
+        const made = build(typedBook(), { ...withBroken, answers: { ...ANSWERS, typedUsed: { [TYPED_KEY]: TYPED_USED_ANSWER } } }).file;
+        const carried = await carriedOf(made);
+        assert.deepEqual(carried.rulings, made.people.flatMap((/** @type {any} */ p) => p.rulings ?? []));
+        const again = build(typedBook(), { ...withBroken, previousMap: carried.nameMap, previousRulings: carried.rulings, answers: PER_COPY });
+        assert.deepEqual(again.questions, []);
+        assert.equal(canonicalJson(again.file), canonicalJson(made));
+        // The clerks type another figure: not the situation that was ruled on.
+        const moved = build(typedBook(4), { ...withBroken, previousMap: carried.nameMap, previousRulings: carried.rulings, answers: PER_COPY });
+        assert.equal(moved.file, null);
+        assert.deepEqual(asked(moved.questions), [`typed-used ${TYPED_KEY}`]);
+        assert.equal(moved.questions[0].carried.typed, 3);
+        assert.ok(moved.notes.includes(`typed-used "${TYPED_KEY}": was ruled on when its Used read 3 and now reads 4, so it is asked again`));
+    });
+
+    test('once the row counts again the ruling is not applied and not carried on, with a note', async () => {
+        const made = build(typedBook(), { ...withBroken, answers: { ...ANSWERS, typedUsed: { [TYPED_KEY]: TYPED_USED_ANSWER } } }).file;
+        const carried = await carriedOf(made);
+        const counted = build(brokenBook(), { ...withBroken, previousMap: carried.nameMap, previousRulings: carried.rulings, answers: PER_COPY });
+        assert.deepEqual(counted.questions, []);
+        assert.equal(personIn(counted.file, 'T. Broken').rulings, undefined);
+        assert.deepEqual(personIn(counted.file, 'T. Broken').corrected, { remaining: 30, because: [] });
+        assert.ok(counted.notes.includes(`typed-used "${TYPED_KEY}": the previous file's ruling no longer applies to this copy, so it is not carried`));
+    });
+
+    test('a typed Used is still refused where the ruling cannot be applied: no counted row of its grade to give its block', () => {
+        // Both Dispatcher rows typed: nothing says which columns are the Dispatchers'.
+        const { file, questions } = build(leaveWorkbook({ totalsCells: { G19: 1, G20: 1 } }));
+        assert.equal(file, null);
+        assert.deepEqual(refusals(questions), [
+            'totals row 19: its Used is typed, and no counted row of its grade says where its block is',
+            'totals row 20: its Used is typed, and no counted row of its grade says where its block is']);
+    });
+
+    test('somebody whose days are not imported is not asked: nothing reads their Used', () => {
+        // J. Boss is a manager (row 13), counted once in the grid; their Used typed as 5.
+        const { file, questions, notes } = build(leaveWorkbook({ totalsCells: { G13: 5, H13: 27 } }));
+        assert.deepEqual(questions, []);
+        assert.ok(file);
+        assert.ok(notes.includes('totals row 13: its Used is typed, not counted, and it is not imported (manager), so it is not asked about'));
+    });
+
+    // §8 defect 13: C. Joiner is in BOTH CES slots on Tue 20 Oct, so the sheet's Used counts that day twice.
+    const DOUBLE_KEY = 'CES|joiner . c|2026-10-20';
+    const doubleBook = () => leaveWorkbook({ extraPlaced: [['2026-10-20', 'H', 'Joiner . C']] });
+
+    test('one name in two slots of a block on one date is ASKED, keyed by block, spelling and date — no longer refused', () => {
+        const { file, questions } = build(doubleBook());
+        assert.equal(file, null);
+        assert.deepEqual(questions, [{ kind: 'double-slot', key: DOUBLE_KEY, row: 5, grade: 'CES', spelt: 'Joiner . C',
+                                       date: '2026-10-20', slots: ['G', 'H'], answer: DOUBLE_SLOT_ANSWER }]);
+    });
+
+    test('answered, it is one day of leave, and the sums accept the sheet’s one extra — exactly one', () => {
+        const { file, questions } = build(doubleBook(), { answers: { ...ANSWERS, doubleSlots: { [DOUBLE_KEY]: DOUBLE_SLOT_ANSWER } } });
+        assert.deepEqual(questions, []);
+        // The same days as the workbook without the second slot: one grid day, not two.
+        assert.deepEqual(daysFor(file, 'C. Joiner'), daysFor(build(leaveWorkbook()).file, 'C. Joiner'));
+        const p = personIn(file, 'C. Joiner');
+        assert.deepEqual(p.rulings, [{ kind: 'double-slot', key: DOUBLE_KEY, spelt: 'Joiner . C', row: 5, date: '2026-10-20' }]);
+        // The sheet prints Used 2 and 5 left; corrected, 6 — what it says with one slot.
+        assert.deepEqual(p.sheetRows[0].printed, pr([0, 34, 2, 27, 5]));
+        assert.deepEqual(p.corrected, { remaining: 6, because: ['double-slot'] });
+        assert.deepEqual(validateLeaveFile(file), []);
+    });
+
+    test('carried, it asks nothing; once the second slot is cleared it is not carried on', async () => {
+        const made = build(doubleBook(), { answers: { ...ANSWERS, doubleSlots: { [DOUBLE_KEY]: DOUBLE_SLOT_ANSWER } } }).file;
+        const carried = await carriedOf(made);
+        const again = build(doubleBook(), { previousMap: carried.nameMap, previousRulings: carried.rulings, answers: PER_COPY });
+        assert.deepEqual(again.questions, []);
+        assert.equal(canonicalJson(again.file), canonicalJson(made));
+        const cleared = build(leaveWorkbook(), { previousMap: carried.nameMap, previousRulings: carried.rulings, answers: PER_COPY });
+        assert.equal(personIn(cleared.file, 'C. Joiner').rulings, undefined);
+        assert.ok(cleared.notes.includes(`double-slot "${DOUBLE_KEY}": the previous file's ruling no longer applies to this copy, so it is not carried`));
+        // The same person doubled on ANOTHER date is another situation: asked, never answered by the old ruling.
+        const elsewhere = build(leaveWorkbook({ extraPlaced: [['2026-10-20', 'H', 'Joiner . C'], ['2026-10-12', 'G', 'Joiner . C'], ['2026-10-12', 'H', 'Joiner . C']] }),
+            { previousMap: carried.nameMap, previousRulings: carried.rulings, answers: PER_COPY });
+        assert.deepEqual(asked(elsewhere.questions), ['double-slot CES|joiner . c|2026-10-12']);
+        // And an answer that is not the ruling is asked again.
+        const wrong = build(doubleBook(), { answers: { ...ANSWERS, doubleSlots: { [DOUBLE_KEY]: 'two-days' } } });
+        assert.deepEqual(asked(wrong.questions), [`double-slot ${DOUBLE_KEY}`]);
+    });
+
+    test('three slots is not what was ruled on, and a leaver’s double needs no ruling', () => {
+        const three = build(leaveWorkbook({ extraPlaced: [['2026-02-06', 'D', 'Example . A'], ['2026-02-06', 'E', 'Example . A']] }));
+        assert.equal(three.file, null);
+        assert.deepEqual(refusals(three.questions), ['a person is in the grid 3 times on 2026-02-06']);
+        const leaver = build(leaveWorkbook({ extraPlaced: [['2026-01-13', 'D', 'Leaver . F']] }));
+        assert.deepEqual(leaver.questions, []);
+        assert.ok(leaver.notes.includes('2026-01-13: one name in two slots of the CEA columns, not imported (leaver), so it is not asked about'));
+    });
+
+    test('a version 1 previous file — made before rulings — still carries its names, and no ruling', async () => {
+        const { file } = build(leaveWorkbook());
+        const v1 = await carriedFrom(JSON.stringify(await sealLeaveFile({ ...file, version: 1 })));
+        assert.deepEqual(v1.nameMap, file.nameMap);
+        assert.deepEqual(v1.rulings, []);
+    });
+});
+
+describe('an early-January date settled by WHEN its comment was written (`dT`, §5)', () => {
+    const noAnswer = { ...ANSWERS, commentDates: {} };
+    /** @param {Array<string|{ text: string, written?: string, reply?: boolean }>} thread @param {any} [answers] @param {number} [e] */
+    const lone = (thread, answers = noAnswer, e = 1) => build(leaveWorkbook({ extraThreads: { E17: thread }, columnE: { 17: e } }), { answers });
+    const dates = (/** @type {any} */ r) => daysFor(r.file, 'P. Lone').map(d => d[1]);
+
+    test('written ahead of THIS January, it is this January; ahead of next, next — the twelve months after it settle it', () => {
+        assert.deepEqual(dates(lone([{ text: '02/01', written: '2025-10-03T09:15:42.31' }])), ['2026-01-02']);
+        const next = lone([{ text: '02/01', written: '2026-09-14T11:00:00.00' }]);
+        assert.deepEqual(dates(next), ['2027-01-02']);
+        assert.equal(next.file.days.find((/** @type {any} */ d) => d.name === 'P. Lone').leaveYear, 2026);
+        // Written on the day itself still settles it: the window opens on the day it was written.
+        assert.deepEqual(dates(lone([{ text: '02/01', written: '2026-01-02T08:00:00.00' }])), ['2026-01-02']);
+    });
+
+    test('written up just AFTER it happened: both readings could be meant, so the time settles nothing alone', () => {
+        // The real sheet: `02/01` written on 7 January. The twelve months after it alone read NEXT January.
+        const after = lone([{ text: '02/01', written: '2026-01-07T10:00:00.00' }]);
+        assert.equal(after.file, null);
+        assert.deepEqual(asked(after.questions), ['comment-date 17|02/01']);
+        // The date beside it settles it then, with no disagreement to ask about.
+        const beside = lone([{ text: '02/01 05/01', written: '2026-01-07T10:00:00.00' }], noAnswer, 2);
+        assert.deepEqual(dates(beside), ['2026-01-02', '2026-01-05']);
+        assert.ok(!beside.notes.some((/** @type {string} */ n) => n.includes('by when it was written')));
+        // A month after the NEXT January's day, that is the only reading it could mean; a day more, none.
+        assert.deepEqual(dates(lone([{ text: '02/01', written: '2027-02-02T09:00:00.00' }])), ['2027-01-02']);
+    });
+
+    test('each entry by its OWN time: a reply is read by when the reply was written', () => {
+        const r = lone([{ text: '24/12' }, { text: '02/01', reply: true, written: '2025-10-03T09:15:42.31' }], noAnswer, 2);
+        assert.deepEqual(dates(r), ['2026-01-02', '2026-12-24']);
+    });
+
+    test('no reading it could mean, or no time at all, is asked as before — with the time as evidence', () => {
+        const late = lone([{ text: '02/01', written: '2027-02-03T09:00:00.00' }]);
+        assert.equal(late.file, null);
+        assert.deepEqual(asked(late.questions), ['comment-date 17|02/01']);
+        assert.equal(late.questions[0].written, '2027-02-03');
+        const none = lone(['02/01']);
+        assert.deepEqual(asked(none.questions), ['comment-date 17|02/01']);
+        assert.equal(none.questions[0].written, undefined);
+        // A time that is not one settles nothing.
+        assert.deepEqual(asked(lone([{ text: '02/01', written: 'yesterday' }]).questions), ['comment-date 17|02/01']);
+    });
+
+    test('the date beside it still settles it; where it and the time disagree, it is asked', () => {
+        // `31/12 02/01` is next January by the date beside it; written in Sep 2026, so is the time.
+        assert.deepEqual(dates(lone([{ text: '31/12 02/01', written: '2026-09-01T09:00:00.00' }], noAnswer, 2)), ['2026-12-31', '2027-01-02']);
+        const clash = lone([{ text: '31/12 02/01', written: '2025-10-03T09:00:00.00' }], noAnswer, 2);
+        assert.equal(clash.file, null);
+        assert.deepEqual(asked(clash.questions), ['comment-date 17|02/01']);
+        assert.ok(clash.notes.includes('totals row 17: 02/01 reads 2027-01-02 by the date beside it and 2026-01-02 by when it was written, so it is asked'));
+        // An answer still wins over both.
+        const answered = lone([{ text: '31/12 02/01', written: '2025-10-03T09:00:00.00' }], { ...ANSWERS, commentDates: { '17|02/01': '2026-01-02' } }, 2);
+        assert.deepEqual(dates(answered), ['2026-01-02', '2026-12-31']);
     });
 });
 
