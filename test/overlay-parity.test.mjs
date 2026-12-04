@@ -88,8 +88,15 @@ function handsToCreateLightbox(src, id) {
         if (expr && resolves(expr, m.index)) return true;
     }
     // The injected factory: the overlay and createLightbox written together, on one line.
-    return src.split('\n').some(line => /\bcreateLightbox\b/.test(line)
-        && literal.test(line.match(/[{,\s]overlay\s*:\s*([^,}\n]+)/)?.[1] ?? ''));
+    if (src.split('\n').some(line => /\bcreateLightbox\b/.test(line)
+        && literal.test(line.match(/[{,\s]overlay\s*:\s*([^,}\n]+)/)?.[1] ?? ''))) return true;
+    // A BUILDER (calendar-notices.js `_historyLightbox`, Dec 2026): a function of this module whose first parameter
+    // is `overlay` and whose body hands THAT to createLightbox, called with this id's element as its first argument.
+    for (const f of src.matchAll(/\bfunction (\w+)\(overlay\b[^)]*\)\s*\{([\s\S]*?)\n\}/g)) {
+        if (!/\bcreateLightbox\(\s*\{\s*overlay\s*[,}]/.test(f[2])) continue;
+        if (new RegExp(`\\b${f[1]}\\(\\s*document\\.getElementById\\(['"]${id}['"]\\)`).test(src)) return true;
+    }
+    return false;
 }
 
 test('every .lb-overlay in a served page is built with createLightbox', () => {

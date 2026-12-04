@@ -1618,7 +1618,10 @@ describe('13 · every notice\'s link replaces the notice\'s history entry — or
     });
     for (const id of links) {
         test(`#${id} is wired through _wireNoticeLink, with its own notice`, () => {
-            assert.match(SOURCE, new RegExp(`_wireNoticeLink\\('${id}', lb, \\w+\\);`), `#${id} is not wired through the one helper`);
+            // By hand, or among a history notice's links, which `_historyLightbox` hands to the same helper (block 24).
+            const byHand = new RegExp(`_wireNoticeLink\\('${id}', lb, \\w+\\);`).test(SOURCE);
+            const asHistory = new RegExp(`_historyLightbox\\([^;]*\\[[^\\]]*'${id}'[^\\]]*\\]\\);`).test(SOURCE);
+            assert.ok(byHand || asHistory, `#${id} is not wired through the one helper`);
         });
     }
     test('no notice wires its link by hand', () => {
@@ -2577,16 +2580,22 @@ describe('21 · App Notices shows a notice again in full — through the one gat
 
     test('the list the drawer reads is exactly the notices this page can open again — each by its own record', () => {
         assert.deepEqual([...READ_AGAIN].sort(), Object.keys(BY_ID).sort());
-        const registered = [...SOURCE.matchAll(/_readAgain\.set\((\w+)_RECORD\.id, lb\)/g)].map(m => m[1]);
+        // Two ways to register: by hand (`_readAgain.set(X_RECORD.id, lb)`), or a history notice's
+        // `_historyLightbox(…, X_RECORD, …)`, which registers what it builds (block 24 holds that it does).
+        const BY_HAND = /_readAgain\.set\((\w+_RECORD)\.id, lb\)/;
+        const AS_HISTORY = /_historyLightbox\(document\.getElementById\('\w+'\), '\w+', (\w+_RECORD), DONE_KEY,/;
+        const registered = [...SOURCE.matchAll(new RegExp(`${BY_HAND.source}|${AS_HISTORY.source}`, 'g'))].map(m => m[1] ?? m[2]);
         assert.equal(registered.length, READ_AGAIN.length, `one registration per id: ${registered}`);
         for (const [id, overlay] of Object.entries(BY_ID)) {
             const iife = IIFE_OF(overlay);
-            const rec = /_readAgain\.set\((\w+_RECORD)\.id, lb\)/.exec(iife)?.[1];
+            const rec = (BY_HAND.exec(iife) ?? AS_HISTORY.exec(iife))?.[1];
             assert.ok(rec, `${overlay} registers itself`);
             assert.match(SOURCE, new RegExp(`const ${rec} = \\{\\s*id: '${id}'`), `${overlay} registers under its own record's id, ${id}`);
             // BUILT BEFORE "already answered" — or a notice once seen could never be shown again.
-            assert.ok(iife.indexOf('createLightbox(') < iife.indexOf('if (lsGet(DONE_KEY)) return;'), `${overlay}: built before the done check`);
-            assert.ok(iife.indexOf('_readAgain.set(') < iife.indexOf('if (lsGet(DONE_KEY)) return;'), `${overlay}: registered before the done check`);
+            const built = Math.max(iife.indexOf('createLightbox('), iife.indexOf('_historyLightbox('));
+            const done = iife.indexOf('if (lsGet(DONE_KEY)) return;');
+            assert.ok(built >= 0 && done > built, `${overlay}: built before the done check`);
+            assert.ok(BY_HAND.test(iife) ? iife.indexOf('_readAgain.set(') < done : true, `${overlay}: registered before the done check`);
         }
         for (const left of ['installNoticeLb', 'moveNoticeLb', 'timetableSoonNoticeLb', 'newlinkNoticeLb']) {
             assert.doesNotMatch(IIFE_OF(left), /_readAgain/, `${left} dates or acts: never shown again`);
@@ -2803,5 +2812,34 @@ describe('23 · Wembley’s tower that never was: the fourth history notice, las
         assert.doesNotMatch(text, /\b(?:358|366|1,?175|1,?200)\b|\b(?:in|from) 1904\b|!/, 'no disputed height or demolition year, no exclamation marks');
         assert.match(block, /href="https:\/\/en\.wikipedia\.org\/wiki\/Watkin%27s_Tower" id="watkinNoticeGo" class="notice-cta" target="_blank" rel="noopener">Read the full story &rarr;</);
         assert.match(block, /<figcaption class="notice-photo-credit">Wembley Tower, about 1900 · <a /, 'the photo says what and when');
+    });
+});
+
+describe('24 · every 📜 History notice is built by the one builder, `_historyLightbox` (Dec 2026)', () => {
+    // What a wrong answer costs: a history notice built by hand drifts from the rest — a link that does not answer it,
+    // a close that does not retire it, a notice App Notices cannot show again. The builder's duties are proved through
+    // each notice's own block (18–23); this holds that every history notice goes through it.
+    const html = readFileSync(new URL('./index.html', REPO_ROOT_URL), 'utf8');
+    const history = [...html.matchAll(/<div id="(\w+NoticeLb)"[\s\S]*?\n {4}<\/div>\n/g)]
+        .filter(m => m[0].includes('notice-badge--history')).map(m => m[1]);
+
+    test('premise: the page carries history notices', () => {
+        assert.ok(history.length >= 4, `found ${history.length}`);
+    });
+    for (const overlay of history) {
+        test(`${overlay} is built by _historyLightbox, with its own ids, before its checks`, () => {
+            const iife = IIFE_OF(overlay);
+            const prefix = overlay.replace(/Lb$/, '');
+            assert.match(iife, new RegExp(`_historyLightbox\\(document\\.getElementById\\('${overlay}'\\), '${prefix}', \\w+_RECORD, DONE_KEY,`));
+            assert.doesNotMatch(iife, /createLightbox\(/, 'never by hand');
+            assert.match(html, new RegExp(`id="${prefix}Content"[\\s\\S]*?id="${prefix}Close"`), 'its content and ✕ carry the ids the builder reads');
+        });
+    }
+    test('the builder does all four: archived on open, retired on any close, links answer it, shown again', () => {
+        const body = /function _historyLightbox\([\s\S]*?\n\}/.exec(SOURCE)?.[0] ?? '';
+        assert.match(body, /onOpen\(\) \{ archiveNotice\(record\); \}/);
+        assert.match(body, /onClose\(\) \{ markDone\(\); \}/);
+        assert.match(body, /for \(const id of linkIds\) _wireNoticeLink\(id, lb, markDone\);/);
+        assert.match(body, /_readAgain\.set\(record\.id, lb\);/);
     });
 });
