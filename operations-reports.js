@@ -164,7 +164,7 @@ function _usageMonthLabel(/** @type {string} */ ym) {
 }
 
 /** Format a relative time string with the exact time appended, e.g. "3h ago · 22 Jun, 14:23".
- *  EXPORTED so the Password Reset Requests card in operations-app.js reads identically to the
+ *  EXPORTED so the Password Reset Requests card in operations-accounts.js reads identically to the
  *  Error Log rows beside it — a second formatter would have drifted. */
 function _relativeTime(/** @type {Date} */ date) {
     const secs = Math.floor((Date.now() - date.getTime()) / 1000);

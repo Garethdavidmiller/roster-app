@@ -1705,12 +1705,13 @@ describe('14 · where storage will not keep a flag, no notice opens — and arch
         await settleAccess();
         assert.ok(_openedViaHelper.length > 0, 'a notice opened');
     });
-    test('every load corrects the three records whose words went out of date — with or without storage', async () => {
+    test('every load corrects the four records whose words went out of date — with or without storage', async () => {
         for (const storageWorks of [true, false]) {
             await wire({ accessType: 'named', storageWorks, store: { myb_notice_timetable_soon_2026_done: '1', myb_notice_newlink_vote_2026_done: '1' } });
-            assert.deepEqual(_revised.map(r => r.id).sort(), ['newlink-2026', 'newlink-vote-2026', 'timetable-soon-2026']);
+            assert.deepEqual(_revised.map(r => r.id).sort(), ['great-central-2026', 'newlink-2026', 'newlink-vote-2026', 'timetable-soon-2026']);
             for (const r of _revised) {
-                assert.doesNotMatch(r.title + r.body, /\bstarts on Sunday|Nothing is decided/, `${r.id} still says what will stop being true`);
+                // "built in 1899": the Great Central record's first day; the notice itself says Marylebone OPENED then.
+                assert.doesNotMatch(r.title + r.body, /\bstarts on Sunday|Nothing is decided|built in 1899/, `${r.id} still says what will stop being true`);
             }
         }
     });

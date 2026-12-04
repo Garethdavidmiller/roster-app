@@ -32,23 +32,48 @@ function fakeEl(/** @type {string} */ name) {
 /** @type {{ active: any }} */
 const page = { active: null };
 
-function setUp({ busy = false } = {}) {
+/** The document the bar hears Escape on: records each keydown listener WITH its phase. */
+function fakeDoc() {
+    /** @type {{ fn: Function, capture: boolean }[]} */ const keys = [];
+    return {
+        keys,
+        addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn, /** @type {any} */ capture) => {
+            if (t === 'keydown') keys.push({ fn, capture: capture === true || capture?.capture === true });
+        },
+        /** One key press, as the browser delivers it to the document's listeners. @param {string} key */
+        press(key) {
+            const e = { key, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+            for (const k of keys) k.fn(e);
+            return e;
+        },
+    };
+}
+
+/**
+ * @param {{ busy?: boolean, saveBatch?: (...a: any[]) => any }} [o]
+ */
+function setUp({ busy = false, saveBatch } = {}) {
     page.active = null;
     const els = { bar: fakeEl('bar'), msg: fakeEl('msg'), sub: fakeEl('sub'), anyway: fakeEl('anyway'), cancel: fakeEl('cancel'),
-                  weekSave: fakeEl('weekSave'), alSave: fakeEl('alSave'), sickSave: fakeEl('sickSave'), body: fakeEl('body') };
+                  weekSave: fakeEl('weekSave'), alSave: fakeEl('alSave'), sickSave: fakeEl('sickSave'), body: fakeEl('body'),
+                  receipt: fakeEl('receipt') };
     /** @type {any[][]} */ const saved = [];
     /** @type {string[]} */ const said = [];
     let defaultResumes = 0, cancels = 0;
+    const doc = fakeDoc();
+    const above = { escape: false };
     const bar = createConfirmBar({
         bar: els.bar, msgEl: els.msg, subEl: els.sub, saveAnywayBtn: els.anyway, cancelBtn: els.cancel,
         activeElement: () => page.active, body: els.body,
         fallbackOpener: ({ batch, resume }) => batch ? els.weekSave : resume ? els.sickSave : els.alSave,
         isSaveInFlight: () => busy, onBusy: (m) => { said.push(m); },
-        saveBatch: async (...a) => { saved.push(a); },
+        saveBatch: async (...a) => { saved.push(a); await saveBatch?.(...a); },
         resumeDefault: () => { defaultResumes++; },
         afterCancel: () => { cancels++; },
+        keyTarget: /** @type {any} */ (doc), escapeTakenElsewhere: () => above.escape,
+        receipt: () => els.receipt,
     });
-    return { bar, els, saved, said, get defaultResumes() { return defaultResumes; }, get cancels() { return cancels; } };
+    return { bar, els, saved, said, doc, above, get defaultResumes() { return defaultResumes; }, get cancels() { return cancels; } };
 }
 const visible = (/** @type {any} */ els) => els.bar.classList.contains('visible');
 
@@ -191,5 +216,89 @@ describe('a question asked on figures the page had not got is asked again when t
         t.bar.show({ msg: 'Over', sub: 'by 1', owner: 'sick' });
         t.bar.recheck();
         assert.equal(t.els.msg.textContent, 'Over', 'a card with no re-check keeps its words');
+    });
+});
+
+// 4 Dec 2026: the unsaved banner tells a keyboard user that Escape declines every question, and this one
+// ignored it — a keyboard user had to Tab to Cancel, and the question looked stuck.
+describe('Escape is Cancel while the bar is the topmost question', () => {
+    it('ends the question as Cancel does, focus back on the Save that asked', () => {
+        const t = setUp();
+        page.active = t.els.alSave;
+        t.bar.show({ msg: 'Over', sub: '' });
+        t.doc.press('Escape');
+        assert.ok(!visible(t.els), 'Escape left the question up');
+        assert.equal(t.bar.owner(), null);
+        assert.equal(t.cancels, 1, 'it runs what Cancel runs');
+        assert.equal(page.active, t.els.alSave);
+        assert.equal(t.els.anyway.disabled, true, 'and Save anyway is disarmed through the slide-out');
+    });
+
+    it('leaves the key to whatever is above the bar: a dialog, the drawer or the unsaved banner', () => {
+        const t = setUp();
+        t.bar.show({ msg: 'Over', sub: '', batch: { toSave: [1], toDelete: [] } });
+        t.above.escape = true;
+        t.doc.press('Escape');
+        assert.ok(visible(t.els), 'one Escape answered two questions');
+        assert.equal(t.cancels, 0);
+    });
+
+    it('is heard in the capture phase, before the drawer or the banner can close on the same key', () => {
+        const t = setUp();
+        assert.equal(t.doc.keys.length, 1);
+        assert.equal(t.doc.keys[0].capture, true,
+            'heard after them, the bar would find nothing above it and cancel too');
+    });
+
+    it('does nothing with the bar down, or for another key', () => {
+        const t = setUp();
+        t.doc.press('Escape');
+        assert.equal(t.cancels, 0, 'a bar that is down has no question to cancel');
+        t.bar.show({ msg: 'Over', sub: '' });
+        t.doc.press('Enter');
+        assert.ok(visible(t.els));
+        assert.equal(t.cancels, 0);
+    });
+});
+
+// 4 Dec 2026: "Save anyway" disables and hides itself, and focus was left on it — so the next Tab began
+// from the bar's place in the document, near the top of the page. The delete paths already moved focus on.
+describe('after Save anyway the keyboard is not left on the hidden button', () => {
+    it('a range card: focus is back on the Record button that asked BEFORE its save runs', async () => {
+        const t = setUp();
+        page.active = t.els.sickSave;
+        /** @type {any} */ let focusedAtResume = null;
+        t.bar.show({ msg: 'Over', sub: '', resume: () => { focusedAtResume = page.active; }, owner: 'sick' });
+        assert.equal(page.active, t.els.anyway, 'premise: the question took focus');
+        await t.els.anyway.press();
+        assert.equal(focusedAtResume, t.els.sickSave,
+            'the card\'s save ran with focus on the hidden, disabled Save anyway');
+        assert.equal(page.active, t.els.sickSave);
+    });
+
+    it('the week grid: its save disabled the Save that asked, so the receipt takes the keyboard', async () => {
+        const t = setUp({ saveBatch: () => { t.els.weekSave.disabled = true; t.els.receipt.textContent = '✓ Saved 5 changes'; } });
+        page.active = t.els.weekSave;
+        t.bar.show({ msg: 'Over', sub: '', batch: { toSave: [1], toDelete: [] } });
+        await t.els.anyway.press();
+        assert.equal(page.active, t.els.receipt, 'focus was left on a disabled button');
+    });
+
+    it('…but not where the save already put it somewhere real (the sticky bar hands on to the receipt itself)', async () => {
+        const elsewhere = fakeEl('weekNavLabel');
+        const t = setUp({ saveBatch: () => { t.els.weekSave.disabled = true; t.els.receipt.textContent = '✓ Saved'; elsewhere.focus(); } });
+        page.active = t.els.weekSave;
+        t.bar.show({ msg: 'Over', sub: '', batch: { toSave: [1], toDelete: [] } });
+        await t.els.anyway.press();
+        assert.equal(page.active, elsewhere);
+    });
+
+    it('…and a receipt with nothing in it is not a place to send anybody', async () => {
+        const t = setUp({ saveBatch: () => { t.els.weekSave.disabled = true; } });
+        page.active = t.els.weekSave;
+        t.bar.show({ msg: 'Over', sub: '', batch: { toSave: [1], toDelete: [] } });
+        await t.els.anyway.press();
+        assert.notEqual(page.active, t.els.receipt);
+        assert.notEqual(page.active, t.els.anyway, 'and never back on the hidden button');
     });
 });

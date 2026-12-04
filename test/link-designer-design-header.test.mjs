@@ -639,3 +639,40 @@ describe('render — a built-in proposal', () => {
         assert.equal(els.eyebrow.textContent, 'Editing');
     });
 });
+
+// ─── THE PICKER STAYS SHUT WHILE THE DESIGNS' READ IS LOADING OR HAS FAILED (check 140, Dec 2026) ───
+//
+// The coordinator shut the face in `renderDesignPicker`, and then `_renderAll` ended in `updateSaveBtn` →
+// `render`, which decided the face again from the list alone: with the shortlist present that is "open", so
+// after every FAILED load the face was live, a proposal opened over the failed card, and Try again went with
+// it. The lock is now part of the state `render` is given, so no later render can undo it. Driven through the
+// real `render`, with the button shut first exactly as the coordinator used to leave it.
+describe('the picker face while the designs have not loaded', () => {
+    const PROPOSALS = [
+        { id: 'proposal:a', name: 'Alpha', ref: 'A · 1' },
+        { id: 'proposal:b', name: 'Bravo', ref: 'B · 2' },
+        { id: 'proposal:c', name: 'Charlie', ref: 'C · 3' },
+    ];
+    /** The failed-load state: nothing listed, nothing open, the shortlist present. */
+    const failed = { designs: [], activeId: null, design: null, dirty: false, currentUser: ME, now: NOW, proposals: PROPOSALS, proposalId: null };
+
+    test('after a FAILED load every render leaves the face disabled — the Save buttons\' refresh included', () => {
+        const { els, h } = harness();
+        els.pickerButton.disabled = true;   // what the coordinator's own guard set before this render
+        h.render({ ...failed, pickerLocked: true });
+        assert.equal(els.pickerButton.disabled, true, 'the face reopened over the failed card');
+        // `updateSaveBtn` renders again on its own; the lock must hold through that too.
+        h.render({ ...failed, pickerLocked: true });
+        assert.equal(els.pickerButton.disabled, true);
+    });
+    test('while the first read is still LOADING the face is disabled too', () => {
+        const { els, h } = harness();
+        h.render({ ...failed, pickerLocked: true });
+        assert.equal(els.pickerButton.disabled, true);
+    });
+    test('once the read has answered, the same state opens the shortlist — the lock is the only difference', () => {
+        const { els, h } = harness();
+        h.render({ ...failed, pickerLocked: false });
+        assert.equal(els.pickerButton.disabled, false, 'a loaded page with only the shortlist must still offer it');
+    });
+});

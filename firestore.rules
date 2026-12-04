@@ -17,9 +17,10 @@ rules_version = '2';
 //
 // Whenever a rule changes, re-read the file against its comments, collection by collection, and
 // restamp the line below with the release that carries the change.
-// Last swept 1 Dec 2026 (on v27.78): `overrides.changedBy` and `alAllowances.setBy` must be strings, so
-// an admin token with no bound name can no longer write either as null (memberName() is null for it,
-// and null == null). Every client writer already sends a string. No other rule changed.
+// Last swept 4 Dec 2026 (on v28.19), against every change since the 1 Dec sweep: v28.03 made a carried
+// Link Designer save pair cover no new content (`patterns` and `window` unmoved), and v28.16 removed
+// `overtimeWindows` and the `overtime` page id with the archived Overtime page. This release changes
+// only this comment.
 // (This file is NOT covered by the 0.10 doc-stamp sweep — update this line by hand when rules change.
 // firestore-contract-parity.test.mjs refuses a sweep line older than any version the file cites, so
 // label a change with its version and the check can see it. The rules' history is `git log -- firestore.rules`.)

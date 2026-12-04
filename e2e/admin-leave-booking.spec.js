@@ -1186,6 +1186,116 @@ test('admin: leave over a worked Boxing Day names the day in lieu it takes back,
     await expect(page.locator('#alSaveBtn')).toBeFocused();
 });
 
+/**
+ * The leave card's over-allowance question, raised from the keyboard: the member's records leave one day of
+ * the year's allowance, then a two-day booking (24 December and a worked Boxing Day) takes them over. The same
+ * records as the test above; the bar is up with "Save anyway" focused when this returns.
+ * @param {import('@playwright/test').Page} page
+ */
+async function askOverAllowanceFromKeyboard(page) {
+    await page.clock.setFixedTime(new Date('2026-11-03T09:00:00Z'));
+    const me = /** @type {any} */ (teamMembers.find(m => m.name === 'G. Miller'));
+    const iso = (/** @type {Date} */ d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    /** @type {string[]} */ const leave = [];
+    for (let d = new Date(2026, 0, 5); leave.length < 32; d.setDate(d.getDate() + 1)) {
+        if (d.getDay() !== 0 && /^\d\d:\d\d-/.test(getBaseShift(me, d))) leave.push(iso(d));
+    }
+    const docs = [
+        ...leave.map((date, i) => ({ id: 'al' + i, memberName: 'G. Miller', date, type: 'annual_leave', value: 'AL', note: '', source: 'manual' })),
+        { id: 'bx', memberName: 'G. Miller', date: '2026-12-26', type: 'rdw', value: '13:30-21:00', note: '', source: 'manual' },
+    ];
+    await seedMemberSession(page, 'G. Miller');   // a real user, so "Save anyway" is not refused
+    await page.addInitScript((d) => { const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {}; w.__E2E.docs = d; }, docs);
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#alToggleHeader').click();
+    await expect(page.locator('#alRangePicker')).toBeVisible();
+    await page.locator('#alRpNext').click();
+    await page.locator('#alRpGrid .rp-day[data-iso="2026-12-24"]').click();
+    await page.locator('#alRpGrid .rp-day[data-iso="2026-12-26"]').click();
+    await expect(page.locator('#alSaveBtn')).toBeEnabled({ timeout: 8_000 });
+    await page.locator('#alSaveBtn').focus();
+    await page.keyboard.press('Enter');
+    const bar = page.locator('#alConfirmBar');
+    await expect(bar, 'premise: the booking ends a day over, so the question is asked').toHaveClass(/visible/);
+    await expect(page.locator('#alConfirmSaveBtn'), 'premise: the question has the keyboard').toBeFocused();
+    return bar;
+}
+
+// ESCAPE DECLINES THIS QUESTION TOO (4 Dec 2026). The unsaved banner tells a keyboard user that Escape
+// declines every question; the over-allowance bar ignored it, so the question looked stuck until Tab reached Cancel.
+test('admin: Escape answers the over-allowance question as Cancel does, and hands focus back to Record', async ({ page }) => {
+    test.setTimeout(40_000);
+    const bar = await askOverAllowanceFromKeyboard(page);
+    await page.keyboard.press('Escape');
+    await expect(bar, 'Escape left the question up').not.toHaveClass(/visible/);
+    await expect(page.locator('#alSaveBtn'), 'back to the control that asked').toBeFocused();
+    await expect(page.locator('#alFeedback'), 'and nothing was recorded').not.toContainText('Recorded');
+    await expect(page.locator('#alSaveBtn'), 'the range is kept, to change or record').toBeEnabled();
+});
+
+// …BUT ONE ESCAPE ANSWERS ONE QUESTION: with the drawer open over the bar, the key is the drawer's.
+test('admin: with the drawer open over the over-allowance question, Escape closes the drawer and leaves the question', async ({ page }) => {
+    test.setTimeout(40_000);
+    const bar = await askOverAllowanceFromKeyboard(page);
+    await page.locator('#navMenuBtn').click();
+    await expect(page.locator('#navPanel')).toHaveClass(/open/);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#navPanel'), 'premise: Escape closed the drawer').not.toHaveClass(/open/);
+    await expect(bar, 'one Escape answered two questions').toHaveClass(/visible/);
+});
+
+// THE KEYBOARD IS NOT LEFT ON THE HIDDEN "SAVE ANYWAY" (4 Dec 2026): its press disables and hides it,
+// and the next Tab began from the bar's place near the top of the page. It goes back to Record, and — the save
+// having cleared the range and disabled Record — on to the receipt, as the week grid's sticky Save does.
+test('admin: after "Save anyway" on the leave card, focus is on the receipt, not the hidden button', async ({ page }) => {
+    test.setTimeout(40_000);
+    const bar = await askOverAllowanceFromKeyboard(page);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#alFeedback')).toContainText('Recorded');
+    await expect(bar).not.toHaveClass(/visible/);
+    await expect(page.locator('#alFeedback'), 'the line saying what happened has the keyboard').toBeFocused();
+    expect(await page.evaluate(() => !!document.activeElement?.closest('#alConfirmBar')),
+        'focus was left inside the hidden bar').toBe(false);
+});
+
+test('admin: after "Save anyway" on the week grid, focus is on the receipt, not the hidden button', async ({ page }) => {
+    test.setTimeout(45_000);
+    const TAKEN = [];
+    for (const m of ['06', '07']) for (let d = 1; d <= 28; d++) TAKEN.push(`2026-${m}-${String(d).padStart(2, '0')}`);
+    await page.clock.setFixedTime(new Date('2026-08-27T09:00:00Z'));
+    await seedMemberSession(page, 'G. Miller');   // a real user, so the save is not refused
+    await page.addInitScript((dates) => {
+        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
+        w.__E2E.docs = dates.map((date, i) => ({ id: `al-${i}`, memberName: 'G. Miller', date,
+            type: 'annual_leave', value: 'AL', note: '', source: 'manual' }));
+    }, TAKEN);
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#fieldDate').evaluate((el) => {
+        /** @type {HTMLInputElement} */ (el).value = '2026-11-16';
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await expect(page.locator('#weekNavLabel')).toContainText(/Nov(?: 2026)?$/);
+    await page.locator('#bulkSelAll').click();
+    await page.locator('#bulkTypePills .pill-annual_leave').click();
+    await page.locator('#bulkApplyBtn').click();
+    for (const btn of await page.locator('.day-row .al-swap-btn').all()) {   // rest days: the warning, accepted
+        if (await btn.isVisible()) await clickInView(btn);
+    }
+    await page.locator('#saveBtn').focus();
+    await page.keyboard.press('Enter');
+    const bar = page.locator('#alConfirmBar');
+    await expect(bar).toHaveClass(/visible/);
+    await expect(page.locator('#alConfirmSaveBtn'), 'premise: the question has the keyboard').toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#formFeedback')).toContainText('✓');
+    await expect(bar).not.toHaveClass(/visible/);
+    await expect(page.locator('#formFeedback'), 'the receipt, once Save and the bar have gone').toBeFocused();
+});
+
 // THE ABSENCE TIP SAYS WHAT A SUNDAY IN THE RANGE BECOMES (whole-app check, Nov 2026; admin-2-4). "Skipped"
 // alone was half of it: a Sunday rostered as work inside the range is written as a rest day, so its shift goes.
 test('admin: the Record Absence tips say a Sunday rostered as work is set as a rest day', async ({ page }) => {

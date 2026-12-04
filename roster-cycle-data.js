@@ -111,7 +111,7 @@ export const cesRoster = {
 // Sunday (uncontracted overtime — shown as worked, same as CEA/CES).
 // Row 9 Mon-Fri: Dia SP (Spare diagram) — shown as SPARE, same rule as CES.
 // Sunday and Saturday in row 9 have fixed times so are shown as worked shifts.
-// Overnight shifts (e.g. 22:30-07:00) labelled by start day per Howard.
+// Overnight shifts (e.g. 22:30-07:00) labelled by the day they start on.
 export const dispatcherRoster = {
     1:  { sun: '22:00-07:00', mon: '22:30-07:00', tue: '22:30-07:00', wed: '22:30-07:00', thu: '22:30-07:00', fri: '22:30-07:00', sat: '22:30-09:00' },
     2:  { sun: 'RD',          mon: 'RD',          tue: 'RD',          wed: 'RD',          thu: 'RD',          fri: 'RD',          sat: 'RD'          },

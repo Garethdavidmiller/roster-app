@@ -170,6 +170,31 @@ describe('the length is never STATED — not in code, not in prose', () => {
         assert.match(app, /getElementById\('genSpareLines'\)\?\.setAttribute\('max'/);
         assert.match(app, /getElementById\('objLongTarget'\)\?\.setAttribute\('max'/);
     });
+
+    // The stamp above was the only half checked, so `max="25"` and `max="26"` sat in the markup beside it (check
+    // 140, Dec 2026): right today because init() overwrites them, and wrong on the next change of length wherever
+    // init() does not run — the paused page never does. STATED reads "N lines", never an attribute, so this does.
+    test('the stamped inputs carry no static max, and no input in the markup has the length as its max', () => {
+        const tagOf = (/** @type {string} */ html, /** @type {string} */ id) => {
+            const m = html.match(new RegExp(`<input\\b[^>]*\\bid="${id}"[^>]*>`));
+            assert.ok(m, `link-designer.html no longer has #${id} — update this guard to the control that replaced it`);
+            return m[0];
+        };
+        const html = stripHtmlComments(read('link-designer.html'));
+        for (const id of ['genSpareLines', 'objLongTarget']) {
+            assert.doesNotMatch(tagOf(html, id), /\bmax\s*=/,
+                `#${id} states its ceiling in the markup; link-designer-app.js stamps it from TOTAL_POS, so leave it out`);
+        }
+        /** @type {string[]} */ const offenders = [];
+        for (const f of LINKS_HTML) {
+            for (const m of stripHtmlComments(read(f)).matchAll(/<input\b[^>]*\bmax\s*=\s*"(\d+)"[^>]*>/g)) {
+                // The length and one below it are the two ceilings the rotation sets (a cover week leaves a line to work).
+                if ([ROTATING_LINES, ROTATING_LINES - 1].includes(Number(m[1]))) offenders.push(`${f}: ${m[0]}`);
+            }
+        }
+        assert.deepEqual(offenders, [],
+            `a max attribute restates the rotation length — stamp it from TOTAL_POS at init instead:\n  ${offenders.join('\n  ')}`);
+    });
 });
 
 describe('the length is never USED as a bare number in code', () => {

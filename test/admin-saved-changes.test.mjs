@@ -688,6 +688,30 @@ describe('5. claiming a completeness the cache does not have', () => {
         assert.equal(el('listCount').textContent, '5 saved changes (all staff)');
         assert.equal(el('showAllOverridesBtn').textContent, 'This member only');
     });
+
+    test('after the all-staff read failed, ONE tap on "All staff" asks again — never a dead first tap (4 Dec 2026)', async () => {
+        // The toggle flipped the FLAG, which the failed read left on under an "All staff" label: the first
+        // tap turned it off and redrew the same one-member list, so nothing visible happened until a second.
+        setup({ isAdmin: true });
+        selectMember('G. Miller');
+        _rows = [...MINE];
+        _coversAll = false;
+        renderTable();
+        await fire('showAllOverridesBtn', 'click');      // on: the read starts...
+        renderTable();                                   // ...fails, and the store redraws the member's list
+        assert.equal(el('showAllOverridesBtn').textContent, 'All staff', 'the label still offers all staff');
+
+        await fire('showAllOverridesBtn', 'click');      // ONE tap, as the label invites
+        assert.deepEqual(_loads, [{ everyone: true }, { everyone: true }],
+            'the tap the label invited did nothing: it switched off a list that was never shown');
+
+        _rows = [...MINE, ...THEIRS]; _coversAll = true; // this time the read lands
+        renderTable();
+        assert.equal(el('listCount').textContent, '5 saved changes (all staff)');
+        await fire('showAllOverridesBtn', 'click');      // and ONE tap on "This member only" goes back
+        assert.equal(el('listCount').textContent, '2 saved changes');
+        assert.equal(el('showAllOverridesBtn').textContent, 'All staff');
+    });
 });
 
 
@@ -904,12 +928,17 @@ describe('9. an empty list for a member whose records were never read says so', 
         assert.deepEqual(_loads, [{ everyone: false, member: 'S. Silva' }]);
     });
 
-    test('the lasting case: All staff turned back off after both reads failed keeps the failure and its Retry', async () => {
+    test('the lasting case: All staff tapped again after both reads failed keeps the failure and its Retry', async () => {
+        // The second tap ASKS AGAIN (block 5: it once turned the list "off" instead), and every redraw while
+        // the reads fail is still the member's failure with its Retry, never "No recorded changes".
         setup({ isAdmin: true });
         selectMember('S. Silva');
         _authority = false; _loadFailed = true; _coversAll = false;
         await fire('showAllOverridesBtn', 'click');    // on: starts a collection read (which fails)
-        await fire('showAllOverridesBtn', 'click');    // off again: the member's list is drawn
+        renderTable();                                 // the store redraws on its failure
+        await fire('showAllOverridesBtn', 'click');    // the label still says All staff: read again
+        renderTable();                                 // which fails too
+        assert.deepEqual(_loads, [{ everyone: true }, { everyone: true }]);
         assert.doesNotMatch(el('overrideTableBody').innerHTML, /No recorded changes/);
         assert.match(el('overrideTableBody').innerHTML, /↻ Try again/);
     });
