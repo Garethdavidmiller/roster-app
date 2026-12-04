@@ -8,7 +8,10 @@
  */
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession, seedMemberSession, pickFirstMemberAndPassword, isTouchProject } from './helpers.js';
-import { JOINER, PROMOTED, LONG_SERVING, openReturning } from './paycalc-helpers.js';
+import { JOINER, PROMOTED, LONG_SERVING, openReturning, PAY_2026_27_DAY, poundsOf } from './paycalc-helpers.js';
+import { calcProRateFactor } from '../paycalc-calc.js';
+import { periodByNum } from '../paycalc-periods.js';
+import { memberSlug } from '../paycalc-migrations.js';
 
 // ── THE REAL ROWS THESE TESTS SIGN IN AS ARE CHOSEN BY SHAPE, NEVER WRITTEN DOWN ────────────────
 // A pay test prices a payslip for whoever it signs in as, and the GitHub Pages mirror serves this file,
@@ -385,4 +388,41 @@ test('paycalc: every payslip picker calls its search box "Search pay periods"', 
         await page.keyboard.press('Escape');
         await expect(page.locator('.picker-sheet-overlay')).toBeHidden();
     }
+});
+
+// ── A JOINER'S FIRST PAYSLIP PAYS THEIR SHARE OF IT, ON THE PAGE ─────────────────────────────────
+// paycalc.test.mjs prices a joiner through `payslipGross` with the factor handed in, and checks by
+// pattern that calculate() hands over the page's own lookups. Neither runs the real one: the factor
+// read from the SIGNED-IN member's start date (`getProRateFactor`, paycalc-settings.js). This does,
+// through the page — the joining payslip's basic and London Allowance are their share of it, and the
+// next payslip pays both in full (test audit, 4 Dec 2026).
+test('paycalc: a joiner\'s first payslip pays their share of the basic and the London Allowance; the next pays both in full', async ({ page }) => {
+    const pc = `myb_pc_${memberSlug(JOINER)}_`;
+    await page.clock.setFixedTime(PAY_2026_27_DAY);
+    await seedSession(page, JOINER);
+    await page.addInitScript((k) => {
+        localStorage.setItem('myb_pc_ns_migrated', '1');
+        localStorage.setItem(`${k}grade`, 'cea');
+        localStorage.setItem(`${k}setup`, '1');
+    }, pc);
+    await page.goto('/paycalc.html');
+    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+    /** The breakdown row's £, by its label's start. @param {string} label */
+    const row = async (label) => poundsOf(await page.locator('#bdRows .bd-row', { hasText: label }).first().locator('.b-val').textContent());
+    const JOINING = 52, NEXT = 53;   // paid 5 June 2026, holding the 5 May start; paid 3 July 2026
+    const p = /** @type {any} */ (periodByNum(JOINING));
+    const share = calcProRateFactor(new Date(2026, 4, 5), p.start, p.cutoff);
+    expect(share > 0 && share < 1, `premise: the start falls inside that payslip (share ${share})`).toBe(true);
+
+    await page.locator('#periodSelect').selectOption(String(NEXT));
+    await expect(page.locator('#bdRows')).toContainText('London Allowance');
+    const fullLondon = await row('London Allowance'), fullBasic = await row('Basic pay — Mon–Fri');
+    expect(fullLondon, 'premise: a whole payslip pays a London Allowance').toBeGreaterThan(0);
+
+    await page.locator('#periodSelect').selectOption(String(JOINING));
+    await expect.poll(() => row('London Allowance'), 'the joining payslip\'s allowance is their share of it')
+        .toBeCloseTo(fullLondon * share, 1);
+    const basic = await row('Basic pay — Mon–Fri');
+    expect(basic, 'and its basic pay is for fewer than the full contracted hours').toBeLessThan(fullBasic);
+    expect(basic, 'but not nothing').toBeGreaterThan(0);
 });
