@@ -1150,3 +1150,42 @@ describe('overlay.js is the one door to the overlay layer (the split of 25 Nov 2
         }
     });
 });
+
+// ── ONE ESCAPE CLOSES ONE OVERLAY: the topmost (overlay.js `onKey`) ───────────────────────────────
+// Every open lightbox listens for keys on the document, so one Escape reaches all of them. The guard in
+// `onKey` lets only the topmost act — without it one Escape closed every overlay at once, and a buried one's
+// focus trap dragged Tab into a dialog nobody could see. Only a browser test reached that line; this drives
+// two real lightboxes and dispatches one key to every listener, as the document does.
+describe('createLightbox — one Escape closes only the topmost overlay', () => {
+    /** @type {Function[]} */ let keydown = [];
+    const realAdd = global.document.addEventListener;
+    const realRemove = global.document.removeEventListener;
+    beforeEach(() => {
+        _drainLock(); _bodyClasses.clear(); global.document.activeElement = null;
+        keydown = [];
+        global.document.addEventListener = (type, fn) => { if (type === 'keydown') keydown.push(fn); };
+        global.document.removeEventListener = (type, fn) => { if (type === 'keydown') keydown = keydown.filter(f => f !== fn); };
+    });
+    const restore = () => { global.document.addEventListener = realAdd; global.document.removeEventListener = realRemove; };
+    const press = (/** @type {string} */ key) => keydown.slice().forEach(fn => fn({ key, preventDefault() {}, shiftKey: false }));
+
+    test('the buried overlay stays open; the next Escape closes it', () => {
+        try {
+            const under = makeEl({ classes: [] }), over = makeEl({ classes: [] });
+            const lbUnder = createLightbox({ overlay: under, content: makeEl({}), closeBtn: null });
+            const lbOver  = createLightbox({ overlay: over,  content: makeEl({}), closeBtn: null });
+            lbUnder.open(); lbOver.open();
+            assert.equal(keydown.length, 2, 'premise: both overlays listen for keys on the document');
+
+            press('Escape');
+            assert.equal(over.classList.contains('open'), false, 'the topmost overlay closed');
+            assert.equal(under.classList.contains('open'), true, 'the overlay beneath it did NOT close on the same key');
+
+            over._trigger('transitionend');
+            press('Escape');
+            assert.equal(under.classList.contains('open'), false, 'the next Escape closes the one now on top');
+            under._trigger('transitionend');
+            void lbUnder; void lbOver;
+        } finally { restore(); }
+    });
+});

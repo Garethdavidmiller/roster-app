@@ -37,10 +37,16 @@ const sweep = (/** @type {string[]} */ ...args) =>
 describe('the real manifest', async () => {
     const { MUTATIONS } = await import('../scripts/mutation-manifest.mjs');
     const { LANES: LANE_SCRIPTS, filesInLane } = await import('../scripts/test-lanes.mjs');
-    /** The test files an npm script runs — its lane's (scripts/test-lanes.mjs). @param {string} name */
+    /** The test files an npm script runs — its lane's (scripts/test-lanes.mjs). Each lane is read once: a read
+     *  opens every test file, and asking it afresh for every manifest entry made this the slowest test here.
+     *  @param {string} name */
+    const _laneFiles = new Map();
     const filesOf = (name) => {
-        const lane = Object.entries(LANE_SCRIPTS).find(([, script]) => script === name)?.[0];
-        return new Set(lane ? filesInLane(ROOT, lane) : []);
+        if (!_laneFiles.has(name)) {
+            const lane = Object.entries(LANE_SCRIPTS).find(([, script]) => script === name)?.[0];
+            _laneFiles.set(name, new Set(lane ? filesInLane(ROOT, lane) : []));
+        }
+        return _laneFiles.get(name);
     };
     const LANES = /** @type {const} */ ([
         ['test:unit', ['--experimental-test-module-mocks']],

@@ -1260,23 +1260,6 @@ describe('what may not be recorded on a Sunday', () => {
         }
     });
 
-    it('the single-row SAVE answers for every forbidden type — it keeps its own copy too', () => {
-        // The write path for the "Change a Shift" week grid, and the one this list matters most to:
-        // the pills only decide what can be PRESSED, and the bulk bar only what a sweep touches.
-        // This is where a manual row actually becomes a Firestore document.
-        //
-        // It cannot consume the list directly, because the four types get three different answers —
-        // `shift` is promoted to `rdw`, `other` is refused unless the flavour is Spare, leave and
-        // absence are refused outright. So this asserts each type is ANSWERED here at all. Without
-        // it, a fifth forbidden type would be blocked by the pills, skipped by the bulk bar and
-        // normalised by the import, and then written anyway by the one path that does the writing.
-        const scope = blockAfter(readSrc('./admin-week-collect.js'),
-            'Sunday write guard — the list is `SUNDAY_FORBIDDEN_TYPES`', 'const typeMeta');
-        for (const t of SUNDAY_FORBIDDEN_TYPES) {
-            assert.ok(scope.includes(`type === '${t}'`),
-                `the single-row save has no Sunday answer for ${t} — it would be written`);
-        }
-    });
 
     // ── LAYER 6, EXECUTED: what the save actually WRITES on a Sunday ───────────────────────────
     //
@@ -1325,6 +1308,20 @@ describe('what may not be recorded on a Sunday', () => {
 
         const SUNDAY = '2026-09-06';
         const MONDAY = '2026-09-07';
+
+        // EVERY FORBIDDEN TYPE, EXECUTED. The four types get three different answers — `shift` is promoted to `rdw`,
+        // `other` is refused unless it is Spare, leave and absence are refused — so what holds for all of them is
+        // the outcome: none is ever SAVED as itself on a Sunday. Read from the list, so a fifth type is tried the
+        // day it is added (this replaced a test that searched admin-week-collect.js's source for each type).
+        it('no type the list forbids on a Sunday is ever saved as that type, by the single-row save', () => {
+            assert.ok(SUNDAY_FORBIDDEN_TYPES.length >= 4, 'premise: the forbidden list is read');
+            for (const type of SUNDAY_FORBIDDEN_TYPES) {
+                const row = makeRow({ date: SUNDAY, type, start: '09:00', end: '17:00', flavour: 'TRG' });
+                const { toSave } = save([row]);
+                const asItself = toSave.filter((/** @type {any} */ w) => w.type === type);
+                assert.deepEqual(asItself, [], `a Sunday ${type} was saved as ${type}`);
+            }
+        });
 
         // The rest of the collector, now that it can be imported (review, 21 Nov 2026).
         it('a timed day: both times needed, a real clock, never equal — the same rule as an Other day\'s', () => {

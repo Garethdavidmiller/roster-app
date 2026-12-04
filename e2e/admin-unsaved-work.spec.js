@@ -443,7 +443,12 @@ test('admin: a tap outside the offer, Escape or Back answers nothing — the kep
     for (const [how, dismiss] of /** @type {Array<[string, () => Promise<unknown>]>} */ ([
         ['a tap on the backdrop', () => offer.click({ position: { x: 4, y: 4 } })],
         ['Escape', () => page.keyboard.press('Escape')],
-        ['Android Back', () => page.evaluate(() => history.back())],
+        // Back only once the question owns its history entry: it is added a frame after the words show (later
+        // still on a WebKit shard), and a Back before it left the page instead — a pass only on a retry in CI.
+        ['Android Back', async () => {
+            await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null)).toBe(true);
+            await page.evaluate(() => history.back());
+        }],
     ])) {
         await expect(offer, `asked again before ${how}`).toContainText(`Restore your unsaved changes from ${clock}?`);
         await dismiss();

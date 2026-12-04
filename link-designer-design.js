@@ -246,16 +246,29 @@ export function normalisePatterns(patterns) {
 
 const TIME_PAIR = /^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)$/;   // read WHOLE: real times at both ends, nothing between; midnight is `00:00`
 
+/** Each shift string's [start, end] in minutes, or null — a design holds a few dozen distinct strings, and the generator and
+ *  the checks ask about them millions of times. Bounded, so a stream of odd cells cannot grow it without end. */
+const _pairs = /** @type {Map<string, [number, number] | null>} */ (new Map());
+/** @param {unknown} shift @returns {[number, number] | null} */
+function timePair(shift) {
+    if (typeof shift !== 'string') return null;
+    let v = _pairs.get(shift);
+    if (v === undefined) {
+        const m = shift.match(TIME_PAIR);
+        v = m ? [(+m[1]) * 60 + (+m[2]), (+m[3]) * 60 + (+m[4])] : null;
+        if (_pairs.size < 4096) _pairs.set(shift, v);
+    }
+    return v;
+}
+
 /** Start of a timed shift in minutes since midnight, or null for anything that is not one (RD, SPARE, a malformed cell). */
 export function startMinutes(/** @type {unknown} */ shift) {
-    const m = typeof shift === 'string' && shift.match(TIME_PAIR);
-    return m ? (+m[1]) * 60 + (+m[2]) : null;
+    return timePair(shift)?.[0] ?? null;
 }
 
 /** End of a timed shift in minutes since midnight, or null for anything that is not one. */
 export function endMinutes(/** @type {unknown} */ shift) {
-    const m = typeof shift === 'string' && shift.match(TIME_PAIR);
-    return m ? (+m[3]) * 60 + (+m[4]) : null;
+    return timePair(shift)?.[1] ?? null;
 }
 
 /**

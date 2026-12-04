@@ -3896,7 +3896,8 @@ test('operations: an absence entered on a rest day and answered "Rest day" is an
     const me = teamMembers.find(m => m.name === 'G. Miller');
     const base = (/** @type {string} */ d) => getBaseShift(me, new Date(d + 'T12:00:00'));
     const rest = ROSTER_REVIEW_DATES.slice(1).find(d => base(d) === 'RD');
-    test.skip(!rest, 'G. Miller has no weekday rest day in the fixture week');
+    // A premise, not a skip: a roster edit that took the rest day away would otherwise stop this test for good, unnoticed.
+    expect(rest, 'premise: G. Miller has a weekday rest day in the fixture week').toBeTruthy();
     const shifts = Object.fromEntries(ROSTER_REVIEW_DATES.map(d => [d, base(d)]));
     shifts[/** @type {string} */ (rest)] = 'UNKNOWN|SEE CEM';
     await openRosterReview(page, { weekEnding: '2026-08-08', rosterType: 'cea', dates: ROSTER_REVIEW_DATES,
@@ -4364,10 +4365,13 @@ test('operations: confirming the leaver disable keeps the first run\'s report', 
         body: JSON.stringify({ setUp: [], leavers: ['B. Khalil'] }),
     }));
     let calls = 0;
+    /** @type {any[]} what the page sent, call by call: the disable is irreversible, so its request is checked */
+    const sent = [];
     await page.route('**/setupRosterAuth', route => {
+        if (route.request().method() === 'POST') sent.push(route.request().postDataJSON());
         calls++;
         const body = calls === 1
-            ? { skipped: ['G. Miller'], reclaimed: ['S. Silva'], orphanDryRun: true, orphansToDisable: ['B. Khalil'] }
+            ? { skipped: ['G. Miller'], reclaimed: ['S. Silva'], orphanDryRun: true, orphansToDisable: ['B. Khalil'], orphanUids: ['uid_bk'] }
             : { skipped: ['G. Miller', 'S. Silva'], disabled: ['B. Khalil'] };
         return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
     });
@@ -4384,6 +4388,11 @@ test('operations: confirming the leaver disable keeps the first run\'s report', 
     await expect(result, 'the names only the admin can act on must survive the confirm').toContainText('S. Silva — tell them their password is their surname');
     await expect(result.locator('text=Already existed'), 'the re-run lists the whole roster again; it is not appended').toHaveCount(1);
     await expect(page.locator('#authConfirmOrphans')).toHaveCount(0);
+    // The preview asks, and only the confirm disables — exactly the accounts the admin was shown.
+    expect(sent, 'a preview that asks to disable nothing, then a confirm naming the previewed account').toEqual([
+        { removeOrphans: true },
+        { removeOrphans: true, confirmOrphanRemoval: true, confirmUids: ['uid_bk'] },
+    ]);
 });
 
 // A TIER TAKEN AWAY, AND A DISABLED LEAVER'S NOTIFICATIONS, ARE REPORTED (sign-in audit D3 and D2, 13 Nov 2026). The

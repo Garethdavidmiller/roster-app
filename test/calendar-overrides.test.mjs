@@ -323,6 +323,16 @@ describe('getShiftTypesInMonth', () => {
         assert.equal(getShiftTypesInMonth({ name: 'Xmas2025' }, 2025, 11).has('AL'), false);
     });
 
+    test('a Spare turn saved on Boxing Day does not light Spare — the grid never draws one at Christmas', () => {
+        // The legend passes "is this Christmas or Boxing Day" to the shared ladder; dropped, a Spare turn the
+        // grid suppresses lit the key anyway. The only Spare in the month is the suppressed one.
+        rosterOverridesCache.set('BoxingSpare|2026-12-26', { type: 'spare_shift', value: 'SPARE', source: 'manual' });
+        assert.equal(getShiftTypesInMonth({ name: 'BoxingSpare' }, 2026, 11).has('SPARE'), false);
+        // …and the same record on an ordinary day does light it, so the case above is about the date.
+        rosterOverridesCache.set('OrdinarySpare|2026-12-22', { type: 'spare_shift', value: 'SPARE', source: 'manual' });
+        assert.equal(getShiftTypesInMonth({ name: 'OrdinarySpare' }, 2026, 11).has('SPARE'), true);
+    });
+
     test('returns empty set when all days are RD with no overrides', () => {
         const types = getShiftTypesInMonth({ name: 'NoOverride' }, 2025, 1);
         assert.equal(types.size, 0);

@@ -113,7 +113,7 @@ jobs:
   #     tested ─► (each gate job below but `safari` stands aside when it proves the tree; its comment says how)
   #     check ──────────────────────────┐
   #     smoke (chromium, 1/3 … 3/3) ────┤
-  #     smoke (mobile-chrome, 1/3 … 3/3) ┼──► deploy ──► the Pages mirror (deploy-mirror.yml)
+  #     smoke (mobile-chrome, 1/2 … 2/2) ┼──► deploy ──► the Pages mirror (deploy-mirror.yml)
   #     csp ────────────────────────────┤
   #     signed-in ──────────────────────┤   (since 12 Nov 2026; Android Chrome — its own comment says why)
   #     safari ─────────────────────────┘   (since 17 Nov 2026; the iPhone's engine — its own comment says what)

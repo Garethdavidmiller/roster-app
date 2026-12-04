@@ -404,10 +404,12 @@ test('day detail: states the roster week under the date', async ({ page }) => {
     // a fixed-line member must get no row at all (weekContext, unit-tested against the real table).
     await expect(week).toHaveText(/^[A-Za-z]+ Week \d+$/);
 
-    // Under the date, above the shift — it is context FOR the date, not a third headline.
-    const box = async (sel) => await page.locator(sel).boundingBox();
-    const [date, wk, shift] = await Promise.all(
-        ['#dayDetailDate', '#dayDetailWeek', '#dayDetailShift'].map(box));
+    // Under the date, above the shift — it is context FOR the date, not a third headline. Measured once the panel
+    // has finished opening (its scale(0.88) → 1, polled as the test above does), and all three in ONE read: three
+    // separate reads mid-transition each saw a different frame, which passed only on a retry in CI.
+    await expect(page.locator('#dayDetailContent')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+    const [date, wk, shift] = await page.evaluate(() => ['#dayDetailDate', '#dayDetailWeek', '#dayDetailShift']
+        .map((sel) => { const r = /** @type {Element} */ (document.querySelector(sel)).getBoundingClientRect(); return { y: r.y, height: r.height }; }));
     expect(wk.y, 'the week sits below the date').toBeGreaterThanOrEqual(date.y + date.height - 2);
     expect(shift.y, 'and above the shift').toBeGreaterThanOrEqual(wk.y + wk.height - 2);
 });
