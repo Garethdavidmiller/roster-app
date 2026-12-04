@@ -11,7 +11,7 @@
  * (`DAY_NAMES`) and the overview's Christmas line (`renderFurtherChanges`), so each is still written once.
  */
 
-import { escapeHtml as esc } from './roster-data.js';
+import { escapeHtml as esc, isBankHoliday } from './roster-data.js';
 import { JOURNEY_PLANNER_URL, dateWords, serviceMinutes, viaWords, railwayToday } from './trains-change.js';
 import { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, BANK_HOLIDAYS } from './trains-data.js';
 import { questionText, NAMED_DAYS } from './trains-question.js';
@@ -20,12 +20,19 @@ import { DAY_NAMES, renderFurtherChanges } from './trains-render.js';
 
 /**
  * The day a date is when the books hold an ordinary day's trains for it that may not run: 'Christmas Day',
- * 'Boxing Day', or a bank holiday the timetable data names (`BANK_HOLIDAYS`), else null (`renderJourney`'s header).
+ * 'Boxing Day', 'New Year’s Day', a bank holiday the timetable data names (`BANK_HOLIDAYS`), or a SUBSTITUTE bank
+ * holiday in the Christmas weeks, else null (`renderJourney`'s header). The substitutes come from the roster's own
+ * bank-holiday list (`isBankHoliday`, roster-data.js): when Boxing Day 2026 fell on a Saturday its bank holiday was
+ * Monday 28 December, and that Monday's answer had read as an ordinary Monday's "Scheduled" trains.
  * @param {Date} date @returns {string|null}
  */
 export const holidayOf = (date) => date.getMonth() === 11 && date.getDate() === 25 ? 'Christmas Day'
     : date.getMonth() === 11 && date.getDate() === 26 ? 'Boxing Day'
-    : /** @type {Record<string, string>} */ (BANK_HOLIDAYS)[isoDate(date)] ?? null;
+    : date.getMonth() === 0 && date.getDate() === 1 ? 'New Year’s Day'
+    : /** @type {Record<string, string>} */ (BANK_HOLIDAYS)[isoDate(date)]
+        ?? (date.getMonth() === 11 && date.getDate() > 26 && isBankHoliday(date) ? 'the Christmas bank holiday'
+        : date.getMonth() === 0 && date.getDate() <= 4 && isBankHoliday(date) ? 'the New Year bank holiday'
+        : null);
 
 /** What Find a train says of Christmas Day, when no Chiltern train runs (owner, 28 Nov 2026; `renderJourney`). */
 export const NO_TRAINS_CHRISTMAS = 'No Chiltern trains run on Christmas Day.';

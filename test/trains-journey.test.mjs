@@ -381,6 +381,21 @@ describe('renderJourney — 25 and 26 December are an ordinary day\'s trains, ne
         assert.equal(holidayOf(day(12, 25)), 'Christmas Day');
         assert.equal(holidayOf(day(1, 25, 2027)), null);
     });
+    test('the Christmas weeks\' other bank holidays: Monday 28 December (Boxing Day\'s, which fell on a Saturday) and New Year\'s Day', () => {
+        // Both were answered as an ordinary weekday's "Scheduled" trains until v28.17: holidayOf knew only the 25th and 26th,
+        // and BANK_HOLIDAYS starts after the Christmas changes. The substitute comes from the roster's own bank-holiday list.
+        assert.match(words(html(day(12, 28))), /The Christmas bank holiday’s trains are not on this page — these are an ordinary Monday’s\./);
+        assert.match(words(html(day(1, 1, 2027))), /New Year’s Day’s trains are not on this page — these are an ordinary Friday’s\./);
+        for (const d of [day(12, 28), day(1, 1, 2027)]) assert.doesNotMatch(html(d), /Scheduled/, isoDate(d));
+        for (const d of [day(12, 29), day(12, 31), day(1, 2, 2027), day(1, 4, 2027)]) {
+            assert.equal(holidayOf(d), null, `${isoDate(d)} is an ordinary day`);
+            assert.match(html(d), /<span class="tr-jr-sched">Scheduled<\/span>/, isoDate(d));
+        }
+        // A year whose New Year's Day falls on a Saturday has its bank holiday on Monday 3 January.
+        assert.equal(holidayOf(day(1, 3, 2028)), 'the New Year bank holiday');
+        assert.equal(holidayOf(day(12, 27, 2027)), 'the Christmas bank holiday', 'Christmas Day 2027 is a Saturday');
+        assert.equal(holidayOf(day(12, 28, 2027)), 'the Christmas bank holiday', 'and Boxing Day a Sunday');
+    });
     test('a bank holiday is an ordinary day\'s trains too: no "Scheduled", and the journey planner (BANK_HOLIDAYS)', () => {
         // Good Friday, Easter Monday and the early May bank holiday 2027 fall inside December's books, after the
         // Christmas changes, and the books hold an ordinary weekday's trains for each. The day before keeps "Scheduled".

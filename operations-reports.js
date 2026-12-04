@@ -43,9 +43,12 @@ const PRIVACY_FOOTER = 'Your own opens while signed in as admin are excluded. An
  * `page-contract-parity.test.mjs` still fails when a served page has no entry.
  * @type {Record<string, { emoji: string, label: string }>}
  */
-const PAGE_META = Object.fromEntries(NAV_PAGES.map((page) => [page.id, {
-    emoji: page.label.slice(0, page.label.indexOf(' ')), label: pageName(page),
-}]));
+const PAGE_META = Object.fromEntries([
+    // A page taken out of the drawer still has counts in the months it was open, which the "Last month" view reads
+    // for a while after — so it keeps its name here, marked, rather than coming back as a raw id with a 📄.
+    ['overtime', { emoji: '⏱️', label: 'Overtime (archived)' }],   // archived 4 Dec 2026; remove once December 2026 has rolled off
+    ...NAV_PAGES.map((page) => [page.id, { emoji: page.label.slice(0, page.label.indexOf(' ')), label: pageName(page) }]),
+]);
 
 /**
  * The pages OPEN TO STAFF, whose row the Usage card shows even at 0 (owner, 28 Nov 2026: "Links Selector
