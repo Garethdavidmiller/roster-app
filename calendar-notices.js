@@ -207,8 +207,8 @@ const BEATLES_RECORD = {
 const WATKIN_RECORD = {
     id: 'watkins-tower-2026', section: 'History', date: '8 Dec 2026',
     title: 'Wembley’s tower that never was',
-    body: 'Sir Edward Watkin, the railway chairman who planned the line into Marylebone, began a tower at Wembley Park to '
-        + 'outdo the Eiffel Tower. Only its first stage was built; it was gone by 1907, and Wembley Stadium stands on the site.',
+    body: 'Sir Edward Watkin, the railway chairman behind the line into Marylebone, began a tower at Wembley Park to outdo '
+        + 'the Eiffel Tower. Only its first stage was built; it was blown up by 1907, and Wembley Stadium stands on the site.',
 };
 
 /** What every notice waits for after access — set once by `initCalendarNotices`. @type {Promise<any>} */
