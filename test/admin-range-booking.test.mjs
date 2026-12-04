@@ -462,6 +462,46 @@ describe('a control that never comes back', () => {
         assert.equal(el('alSaveBtn').textContent, 'Record Annual Leave');
         assert.equal(_pickerResets, 0, 'a no-op save must not clear the range');
     });
+
+    // 4 Dec 2026: "Save anyway" hands focus back to this Record button (admin-confirm-bar.js), and a
+    // save that clears the range then disables it — leaving the keyboard on a disabled control, as a press of
+    // Record from the keyboard always had. The week grid's rule: the line saying what happened takes it.
+    describe('the keyboard is handed on when the save disables the button it was on', () => {
+        /** Focus as the page holds it, on the fake document. @param {any} node */
+        const focusOn = (node) => { /** @type {any} */ (fakeDocument).activeElement = node; };
+        afterEach(() => { delete (/** @type {any} */ (fakeDocument)).activeElement; });
+        /** Give the feedback line the platform's `focus()`. */
+        const focusable = () => { el('alFeedback').focus = () => focusOn(el('alFeedback')); };
+
+        test('a save from Record, focused, ends with focus on the receipt', async () => {
+            const { section } = wire();
+            setRange(section, '2026-10-05', '2026-10-06');
+            focusable();
+            focusOn(el('alSaveBtn'));
+            await save();
+            assert.equal(el('alSaveBtn').disabled, true, 'premise: the range cleared, so Record is disabled');
+            assert.match(el('alFeedback').textContent, /Recorded/);
+            assert.equal(/** @type {any} */ (fakeDocument).activeElement, el('alFeedback'),
+                'focus was left on the disabled Record button');
+        });
+
+        test('a press that did not hold focus moves nobody, and a Record still live keeps it', async () => {
+            const { section } = wire();
+            setRange(section, '2026-10-05', '2026-10-06');
+            focusable();
+            const elsewhere = { id: 'elsewhere' };
+            focusOn(elsewhere);
+            await save();
+            assert.equal(/** @type {any} */ (fakeDocument).activeElement, elsewhere, 'a tap from elsewhere was pulled away');
+
+            setRange(section, '2026-10-05', '2026-10-06');
+            _record = async () => { throw new Error('nope'); };
+            focusOn(el('alSaveBtn'));
+            await save();
+            assert.equal(el('alSaveBtn').disabled, false, 'premise: a failed save leaves Record live');
+            assert.equal(/** @type {any} */ (fakeDocument).activeElement, el('alSaveBtn'), 'a live Record keeps the keyboard');
+        });
+    });
 });
 
 // ════════════════════════════════════════════════════════════════════════════════════════════════

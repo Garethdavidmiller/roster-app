@@ -236,7 +236,7 @@ export function init() {
         let holdsPayFigures = false;
         wireCard('pay-data', () => {
             const me = teamMembers.find(m => m.name === currentUser) ?? null, shown = payCalculatorPrices(me, { periods: payslipsShownTo(me) });
-            document.getElementById('payDataCard')?.toggleAttribute('hidden', !shown);   // the Pay page's own rule; its label follows (settings.css)
+            document.getElementById('payDataCard')?.toggleAttribute('hidden', !shown);   // the Pay page's own rule; its label follows (shared-cards.css, `.group-label:has(+ .card[hidden])`)
             if (!shown) return reportSetting('pay-data', 'n/a');
             _cardHandles['pay-data'] = initCardCollapse('payDataToggleHeader', 'payDataBody', 'payDataChevron');
             holdsPayFigures = initPayDataCard();
@@ -412,6 +412,9 @@ export function init() {
             }
         }).catch(err => {
             console.warn('[staffContact] Load failed:', err);
+            // The `.then`'s rule holds here too: a save made while this read was out is newer than its
+            // failure, so "✓ Saved" and its chip stay (4 Dec 2026).
+            if (userSaved) return;
             setFeedback('Couldn’t check your saved email — check your connection.', 'err');
             // NOT 'action': nothing was learnt, so the summary must not count it as a to-do and
             // must not count it as done either. `error` opens the card and holds back "all set".

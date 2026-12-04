@@ -1362,6 +1362,23 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
 // the line kept asking and the 23 Oct payslip — straight after the old source — counted its own pay
 // twice (£628.80 of tax for £435.00). On 16 Nov 2026 the 20 Nov payslip is next and 23 Oct is paid.
 describe('ytdSourceAfterRetype — where re-typed Year to Date figures are anchored', () => {
+    // A YEAR THAT HAS ENDED (bug check, 4 Dec 2026). The premium notice sends members to copy 2025/26's last payslip.
+    // Typed over figures recorded from November 2025, the source stayed there, and the premium estimate counted
+    // every later payslip's basic pay as premium pay.
+    test('in a year that has ended, figures typed again over an older source become the last payslip\'s', () => {
+        const LAST_YEAR = /** @type {any} */ (PC_CONFIG.TAX_YEARS.find((/** @type {any} */ t) => t.label === '2025/26'));
+        const at = (/** @type {number} */ n) => /** @type {any} */ (getPeriods().find((/** @type {any} */ p) => p.num === n));
+        const last = at(48 + LAST_YEAR.last), older = at(48 + LAST_YEAR.last - 4);
+        const DEC4 = new Date(2026, 11, 4, 10), floor = 48 + PC_CONFIG.FIRST_OFFSET;
+        const move = (/** @type {string} */ raw, /** @type {any} */ p) => ytdSourceAfterRetype(raw, { p, ty: LAST_YEAR, now: DEC4, firstPNum: floor });
+        assert.equal(move(String(older.num), last), last.num, 'viewing the last payslip');
+        assert.equal(move(String(older.num), older), last.num, 'or any payslip of that year');
+        assert.equal(move(String(last.num), older), null, 'already the last payslip');
+        assert.equal(move('0', last), null, 'a member who detached the figures meant it');
+        assert.equal(ytdSourceAfterRetype(String(older.num), { p: last, ty: LAST_YEAR, now: DEC4, firstPNum: last.num + 1 }), null,
+            'never a payslip from before the member started');
+    });
+
     const TY = /** @type {any} */ (PC_CONFIG.TAX_YEARS.find((/** @type {any} */ t) => t.label === '2026/27'));
     const byNum = (/** @type {number} */ n) => /** @type {any} */ (getPeriods().find((/** @type {any} */ p) => p.num === n));
     const sep25 = byNum(56), oct23 = byNum(57), nov20 = byNum(58), dec18 = byNum(59);
@@ -1397,7 +1414,10 @@ describe('ytdSourceAfterRetype — where re-typed Year to Date figures are ancho
                 const src = 48 + TY.first;
                 const named = ytdUpdateFrom({ p, ty: TY, src, inUse: false, taxCode: '1257L', now: day, firstPNum: FLOOR });
                 const moved = ytdSourceAfterRetype(String(src), { p, ty: TY, now: day, firstPNum: FLOOR });
-                assert.equal(moved, named && src < named.num ? named.num : null, `${p.payday.toDateString()} on ${day.toDateString()}`);
+                // Nothing named, and the year's last payslip in hand: the year has ended, and figures typed again are its.
+                const last = byNum(48 + TY.last);
+                const ended = !named && payslipMayBeInHand(last, day) && src < last.num ? last.num : null;
+                assert.equal(moved, named ? (src < named.num ? named.num : null) : ended, `${p.payday.toDateString()} on ${day.toDateString()}`);
             }
         }
     });

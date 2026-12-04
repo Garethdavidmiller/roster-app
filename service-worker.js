@@ -6,7 +6,7 @@
 //   Anything under docs/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '28.17';
+const APP_VERSION = '28.19';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -484,9 +484,11 @@ const SUPPLEMENTARY_ASSETS = [
     "./railcard-guide.html",
     "./rangers-guide.html",
     // The legacy URLs (two guides, since v27.10 the old address of the Link Designer, and since v28.16 the
-    // archived Overtime page): ~3 KB redirect stubs, cached because the Pages mirror serves no redirect rules,
-    // so an old bookmark lands offline. The Overtime one also stops an update falling back to the previous
-    // release's cached page, whose modules no longer link against this release's.
+    // archived Overtime page), cached so an old bookmark lands offline. WHAT is cached differs by origin: on
+    // the Pages mirror, which serves no redirect rules, it is the ~3 KB stub itself; on Firebase Hosting the
+    // fetch follows the 301, so it is the DESTINATION page, re-wrapped (unredirect) under the old address —
+    // the right page, shown at the old URL. The Overtime one also stops an update falling back to the
+    // previous release's cached page, whose modules no longer link against this release's.
     // Do NOT write a quoted string in a comment here: the ghost-entry check parses quoted paths.
     "./guide.html",
     "./fip.html",

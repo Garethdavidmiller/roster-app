@@ -26,9 +26,10 @@ import { isRdwEncoded, stripRdw, isUnknownEncoded } from './roster-cell-rules.js
  * The roster is normally uploaded on a Thursday or a Friday for the FOLLOWING week — the final roster for the
  * week ending Sat 21 Nov is released on Thu 12 Nov. So from Thursday the default is the Saturday after next,
  * Sunday to Wednesday it is the week in progress, and a Saturday keeps the next Saturday: Thursday to the
- * following Wednesday all offer the same week. Nothing downstream can catch a wrong default: a whole week out
- * is not one of the ±1 offsets `detectShiftedRow` compares, so next week's sheet read against this week's
- * dates would land every row seven days early. The day of the week is LONDON's, whatever the device's own
+ * following Wednesday all offer the same week. A whole week out is not one of the ±1 offsets `detectShiftedRow`
+ * compares: the server refuses a week whose printed heading disagrees, but a PDF with no text layer has no heading
+ * to read, and next week's sheet read against this week's dates would land every row seven days early. So the
+ * page asks this again while the week is untouched (operations-roster-upload.js). The day of the week is LONDON's, whatever the device's own
  * zone says.
  * @param {number|Date} now
  * @returns {string} ISO `YYYY-MM-DD`, always a Saturday

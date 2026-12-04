@@ -222,6 +222,10 @@ export function proposeNewDesignName(currentUser, existing = [], now = new Date(
  * @property {DesignEntry[]} [proposals]  built-in proposals (link-designer-proposals.js), listed in their own group
  * @property {string|null} [proposalId]   the proposal whose working copy is open, while it has not been saved
  * @property {boolean} [queued]  the open design's last write is only in this browser's queue (`statusCopy`)
+ * @property {boolean} [pickerLocked]  the designs' read is LOADING or has FAILED: the picker face stays shut whatever
+ *   else is true (`LOAD_FAILED_NO_MAKE`). It is part of the state, not a caller's afterthought, because `render` runs
+ *   after every edit and once re-enabled the face the coordinator had shut — a proposal then opened over the failed
+ *   card and took its Try again with it.
  */
 
 /**
@@ -318,7 +322,7 @@ export function createDesignHeader(els, handlers, extra = {}) {
     /** @param {HeaderState} state */
     function render(state) {
         const { designs, activeId, design, dirty, currentUser, saving = false, now = new Date(),
-                proposals = [], proposalId = null, queued = false } = state;
+                proposals = [], proposalId = null, queued = false, pickerLocked = false } = state;
         const saved = !!activeId;
         const open  = !!design;
         const isProposal = !saved && open && !!proposalId;
@@ -391,7 +395,7 @@ export function createDesignHeader(els, handlers, extra = {}) {
         // With the shortlist above them, "0 saved designs" over rows you can open reads as wrong.
         if (els.pickerSub) els.pickerSub.textContent = (proposals.length ? `${proposals.length} shortlisted · ` : '')
             + (designs.length === 1 ? '1 saved design' : `${designs.length} saved designs`);
-        if (els.pickerButton) els.pickerButton.disabled = designs.length === 0 && !open && !proposals.length;
+        if (els.pickerButton) els.pickerButton.disabled = pickerLocked || (designs.length === 0 && !open && !proposals.length);
 
         // ── the face ──
         const name = open ? (design?.name || '').trim() || 'Untitled design' : 'No design open';

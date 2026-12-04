@@ -185,7 +185,7 @@ const HISTORY_RECORD = {
 const GREAT_CENTRAL_RECORD = {
     id: 'great-central-2026', section: 'History', date: '4 Dec 2026',
     title: 'When Marylebone ran to Manchester',
-    body: 'Marylebone was built in 1899 as the London end of the Great Central main line, with trains to Leicester, '
+    body: 'Marylebone opened in 1899 as the London end of the Great Central main line, with trains to Leicester, '
         + 'Nottingham, Sheffield and Manchester. The line beyond Aylesbury closed to passengers on 3\u00a0September 1966.',
 };
 
@@ -427,8 +427,9 @@ function _reviseMoveRecordForReader() {
 export function initCalendarNotices({ after } = {}) {
     // Words corrected since a device archived them, put on its record whether or not the notice is still
     // offered — the record outlives the notice by months (`reviseArchivedNotice`).
-    // The two New link records name the pill as it has been labelled since v27.15 ("🔁 New CEA Link").
-    for (const record of [TIMETABLE_SOON_RECORD, NEWLINK_RECORD, NEWLINK_VOTE_RECORD]) reviseArchivedNotice(record);
+    // The two New link records name the pill as it has been labelled since v27.15 ("🔁 New CEA Link"); the
+    // Great Central record says Marylebone OPENED in 1899, as its notice does (its first day said "built").
+    for (const record of [TIMETABLE_SOON_RECORD, NEWLINK_RECORD, NEWLINK_VOTE_RECORD, GREAT_CENTRAL_RECORD]) reviseArchivedNotice(record);
     if (!lsAvailable()) return;
     if (after) _after = Promise.resolve(after).catch(() => {});
     // Asked for by address ("Read in full" on another page) — after the IIFEs below have built each lightbox, which

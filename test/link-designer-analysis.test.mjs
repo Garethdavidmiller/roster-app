@@ -1224,3 +1224,24 @@ test('FF2 states the opening from the design\'s window, and claims "unavoidable"
     assert.doesNotMatch(late, /Unavoidable on this link/);
     assert.match(render({ monSat: { start: '06:00', end: '23:55' }, sun: { start: '07:15', end: '23:25' } }), /opens at 06:00 Monday/);
 });
+
+// ── A PARTIAL FIGURE ON THE CONTRACT IS NOT A SURPLUS (check 140, Dec 2026) ─────────────────────
+// Within the half-hour tolerance the tick is withheld because the figure is PARTIAL, not because of the gap. The
+// row took the `off < 0` test anyway, so exactly 35h read "0h 00m a week over contract … remove or shorten duties",
+// and the triage block listed "0h 00m a week over the 35-hour contract" under Worth discussing. Through the real
+// renderer, with readable duties landing on 35h exactly and one Saturday nobody can read.
+test('a partial figure of exactly 35h says it is partial — never "over contract", in the row or the triage', () => {
+    const good = { sun: 'RD', mon: '09:00-16:00', tue: '09:00-16:00', wed: '09:00-16:00', thu: '09:00-16:00', fri: '09:00-16:00', sat: 'RD' };
+    const patterns = /** @type {Record<string, any>} */ ({});
+    for (let i = 1; i <= ROTATING_LINES; i++) patterns[String(i)] = good;
+    patterns['1'] = { ...good, sat: '7am-3pm' };
+    resetDom();
+    initLinksAnalysis({ getDesign: () => ({ patterns }) }).renderDesignChecks();
+    const html = els.checksContent.innerHTML;
+    assert.match(html, /Hours a week<\/strong> — 35h 00m [^<]*<strong>\(partial\)<\/strong>/, 'premise: the readable duties land on the contract, partially');
+    const words = html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+    assert.doesNotMatch(words, /over contract|over the 35-hour contract|remove or shorten/, 'a zero gap is stated as a surplus');
+    assert.doesNotMatch(words, /short of contract|short of the 35-hour contract/, 'a zero gap is stated as a shortfall');
+    assert.match(words, /On contract as far as it can be measured, but the figure is partial\./, 'the row does not say why the tick is withheld');
+    assert.match(words, /Hours a week is partial — some Monday to Saturday days added no hours yet/, 'the triage block lost the partial hours line');
+});

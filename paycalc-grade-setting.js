@@ -441,8 +441,8 @@ export function saveGradeSetting(pNum) {
 }
 
 /**
- * Load the setting and paint everything that shows it — called by loadSettings, after the payslip selector is
- * built. A device that saved a grade before grades had dates is converted ONCE (settingFromLegacy): a grade
+ * Load the setting and paint everything that shows it — called by loadSettings, which start-up runs BEFORE the
+ * payslip selector is built (paycalc-app.js), so no payslip is on screen yet: read none here. A device that saved a grade before grades had dates is converted ONCE (settingFromLegacy): a grade
  * the roster itself gives them hands over to the roster, dates and all; a grade they kept over the roster's,
  * or one the roster never gives them, stays exactly as it was. Nothing saved is the roster's too — a first
  * visit never writes down whichever grade happened to be current, which would re-price a promoted member's

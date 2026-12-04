@@ -18,14 +18,14 @@ import { lsGet, lsSet } from './ls.js';
 import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, LEAF_FALL } from './trains-data.js';
 import { daysUntil, timetablePhase, dateWords, railwayToday, londonNow, serviceMinutes, JOURNEY_PLANNER_URL } from './trains-change.js';
 import { parseQuestion, questionText, findStation } from './trains-question.js';
-import { journeyDateAt, journey, isoDate, dayDate, dayWord, dayKindAsked, dayKindOf, timetableOn, railwayDateAsked, addDays, nightEnd } from './trains-journey.js';
+import { journeyDateAt, journey, isoDate, dayDate, dayWord, dayKindAsked, dayKindOf, timetableOn, railwayDateAsked, addDays, nightEnd, christmasTrain } from './trains-journey.js';
 import { stationView, stoppingGrid, stopsKnown, stationBands, lastTrains } from './trains-stations.js';
 import { busiestStations, matchStations, searchOrder } from './trains-station-search.js';
 import { headlineChanges } from './trains-headlines.js';
 import { sayLookup } from './trains-status.js';
 import { renderHeadlines, renderStation, renderGrid, renderLookup as lookupHtml, renderTotals, renderPicks, renderLastTrains, DAYTIME, DAY_NAMES,
     leadWords, renderFurtherChanges, partialStopsNote } from './trains-render.js';
-import { renderJourney, renderChoice, renderNoStation, renderWhichStation, timeHint, holidayOf, CHRISTMAS_ANSWER, holidayNote } from './trains-render-journey.js';
+import { renderJourney, renderChoice, renderNoStation, renderWhichStation, timeHint, holidayOf, CHRISTMAS_ANSWER, holidayNote, unreadNote } from './trains-render-journey.js';
 /** The overview's first words on Christmas Day, when no Chiltern train runs. */
 const NO_TRAINS_TODAY = 'No Chiltern trains run today, Christmas Day.';
 
@@ -283,18 +283,27 @@ function answerLookup(state, submit) {
         // No day typed, with today's kind of day chosen, on the RAILWAY day's Christmas or Boxing Day: today's question too
         // — the books hold an ordinary day's trains, and on Christmas Day none run (00:00–03:00 on the 26th included).
         // Which date that is, as a station's question reads it (`journeyDateAt`): at 01:00 on the 26th, "17:30" is Boxing Day's.
+        // And a time after midnight on Christmas Eve's railway day, which is Christmas Day's (`christmasTrain`; check 140,
+        // 4 Dec 2026: "00:05" was the 00:05 to Banbury, which leaves on Christmas Day). An earlier time keeps the kind of
+        // day's trains, undated, as on any other day.
         const bare = at ? journeyDateAt(now, kind, at) : today;
-        const holidayToday = !named && !todayWord && kind === dayKindOf(today) && !!holidayOf(bare);
+        const holidayToday = !named && !todayWord && kind === dayKindOf(today) && (!!holidayOf(bare) || (!!at && christmasTrain(bare, at)));
         const on = named ?? (todayWord && at ? journeyDateAt(now, dayKindOf(today), at) : holidayToday ? bare : null);
         const onKind = on ? dayKindOf(on) : kind;
         // The calendar date the time falls on: after midnight, the day after the railway day (`renderLookup`, `askedOn`).
         const fallsOn = on && at && Number(at.slice(0, 2)) < 3 ? addDays(on, 1) : on;
         const started = on ? timetableOn(on, DATES).side === 'dec' : p.started;
-        setHTML(result, !at ? timeHint(ask.timeText, typed)
-            : on && holidayOf(on) === 'Christmas Day' ? CHRISTMAS_ANSWER
-            : (on ? holidayNote(on) : '') + lookupHtml({ at, day: onKind, nowRows: TIMETABLES.now[onKind].dep, decRows: TIMETABLES.dec[onKind].dep,
+        // A date's trains are those that run: none that leaves on Christmas Day (`christmasTrain`), so "today 23:55" on
+        // Christmas Eve lists none after midnight.
+        const runs = (/** @type {import('./trains-change.js').TrainRow[]} */ rows) => on ? rows.filter(r => !christmasTrain(on, r[0])) : rows;
+        // A date typed is not read (trains-question.js → `takeDates`): said first, with how to ask for another day — never
+        // "Type a time like 17:15" when a time was typed with it (check 140, 4 Dec 2026).
+        const dateSaid = unreadNote(ask.dateText);
+        setHTML(result, !at ? dateSaid || timeHint(ask.timeText, typed)
+            : dateSaid + (on && christmasTrain(on, at) ? CHRISTMAS_ANSWER
+            : (on ? holidayNote(on) : '') + lookupHtml({ at, day: onKind, nowRows: runs(TIMETABLES.now[onKind].dep), decRows: runs(TIMETABLES.dec[onKind].dep),
                 started, ended: on ? timetableOn(on, DATES).ended : p.phase === 'ended', labels: { old: p.oldLabel, new: p.newLabel }, change: CHANGE_DATE,
-                stations: STATIONS, date: on, askedOn: fallsOn }));
+                stations: STATIONS, date: on, askedOn: fallsOn })));
         return;
     }
     // Equal matches in the Stations tab's search order, on the timetable running (`searchOrder`); a town with two
@@ -302,7 +311,7 @@ function answerLookup(state, submit) {
     const found = findStation(ask.place, STATIONS, searchOrder(TIMETABLES, p.started));
     if (found.which) { setHTML(result, renderWhichStation(ask.place, found.which, STATIONS, [found.unused, ask.unread].filter(Boolean).join(' '))); return; }
     if (!found.crs) { setHTML(result, renderNoStation(ask.place, found.closest, STATIONS)); return; }
-    if (ask.timeText && !ask.time) { setHTML(result, timeHint(ask.timeText, typed)); return; }
+    if (ask.timeText && !ask.time) { setHTML(result, unreadNote(ask.dateText) + timeHint(ask.timeText, typed)); return; }
     // A small-hours time to leave at, gone tonight: answered from now, and said so — tonight's trains after it have left, and
     // the coming day's first follows (`journeyDateAt`; external review, 2 Dec 2026).
     const gone = !!ask.time && !by && !ask.last && isToday && now.getHours() < 3 && Number(ask.time.slice(0, 2)) < 3 && ask.time < hhmm(now);

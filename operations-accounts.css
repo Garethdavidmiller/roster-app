@@ -23,7 +23,7 @@
     background-color: white;
 }
 /* Green "all done" confirmation line — the Error Log's empty state ("✓ No errors recorded.",
-   operations-errors.js) and the reset queue's ("✓ No outstanding requests.", operations-app.js).
+   operations-errors.js) and the reset queue's ("✓ No outstanding requests.", operations-accounts.js).
    (Kept when the work-email chip CSS was removed at the v18.65 card merge; the name is older than
    both of its users.) */
 .email-count-done {

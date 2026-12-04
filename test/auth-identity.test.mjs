@@ -398,3 +398,32 @@ describe('isRestThrottled', () => {
         assert.equal(isRestThrottled(400, null), false);
     });
 });
+
+// ── A PASSWORD IS TRIMMED THE SAME WAY WHERE IT IS SET AND WHERE IT IS SENT (4 Dec 2026) ────────
+// A review found the NEW password trimmed before it is set (Settings → Password and the forced change) and
+// proposed setting it as typed. That would lock a member out: every sign-in, and Settings' re-authentication,
+// sends the typed value TRIMMED (`credentialCandidatesFor`). Trimmed on both sides, a pasted trailing space —
+// which the password manager keeps — reaches Firebase as the password that was set. One side changed alone
+// breaks it, so both halves are pinned here, together.
+describe('a password is trimmed alike where it is set and where it is sent', () => {
+    test('sign-in sends what a password manager fills, trimmed: the value the set paths stored', () => {
+        assert.deepEqual(credentialCandidatesFor('G. Miller', 'Abcdefgh1 '), ['Abcdefgh1']);
+        assert.deepEqual(credentialCandidatesFor('G. Miller', '  Abcdefgh1'), ['Abcdefgh1']);
+    });
+
+    test('a new password and its confirmation are compared as they will be stored', () => {
+        assert.equal(validateNewPassword('G. Miller', 'Abcdefgh1 ', 'Abcdefgh1'), null,
+            'a trailing space the store drops cannot make two passwords differ');
+        assert.match(String(validateNewPassword('G. Miller', '        ', '        ')), /at least/,
+            'a password of spaces is no password');
+    });
+
+    test('both set paths store the new password trimmed, as sign-in sends it', async () => {
+        const { readFileSync } = await import('node:fs');
+        for (const file of ['settings-password-card.js', 'password-force.js']) {
+            const src = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+            assert.match(src, /const next\s+=\s+newEl\.value\.trim\(\);/,
+                `${file} stores the new password untrimmed, while sign-in trims what it sends: a pasted trailing space locks the member out`);
+        }
+    });
+});

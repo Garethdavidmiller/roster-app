@@ -60,7 +60,7 @@ import { initErrorReporter } from './error-reporter.js';
 import { initPasswordForce } from './password-force.js';
 import { recordUsage } from './usage-reporter.js';
 import { recordPageLatency, markPageReady, clearLoginStart } from './perf-reporter.js';
-import { SK, pcPrefix, periodKey, runMigrations, parseSavedPeriod } from './paycalc-migrations.js';
+import { SK, pcPrefix, periodKey, runMigrations, parseSavedPeriod, ytdPayKey, ytdTaxKey, ytdSrcKey } from './paycalc-migrations.js';
 import { initPaycalcLightboxes, initPaycalcAbout } from './paycalc-lightboxes.js';
 import { minutesFieldText } from './paycalc-format.js';
 import { paintPayslipHeader, buildTyTabs, stampPaycalcPrintLine } from './paycalc-payslip-header.js';
@@ -455,6 +455,19 @@ export function init() {
       runCalcBackPay();
       calculate();
       updateRosterHint();
+    });
+    // Another tab changed a SETTING, or this year's Year to Date figures or their payslip: read them again, as Try
+    // again does (bug check, 4 Dec 2026). Every settings save writes EVERY setting from this tab's screen
+    // (`saveSettings`), so a tab left open since the morning wrote its old tax code and old figures over the new ones
+    // at its next keystroke in any setting, and every payslip was priced on them. Settings save as they are typed, so
+    // this tab holds nothing unsaved for the read to lose.
+    window.addEventListener('storage', (e) => {
+      const p = periodByNum(currentPeriodNum());
+      const ty = p ? taxYearForPeriod(p) : null;
+      const watched = [...Object.values(SK), ...(ty ? [ytdPayKey(ty), ytdTaxKey(ty), ytdSrcKey(ty)] : [])];
+      if (_asking || (e.key !== null && !watched.includes(e.key))) return;
+      if (loadSettings()) for (const repaint of Object.values(_sheets)) repaint();
+      onPeriodChange();
     });
     /** A SETTING changed: carry only `fields` into this payslip's saved entries, then re-price (`autosave`
      *  would save the calendar's suggestion too). A CHECKED read, as `_savePeriod`'s. A write that reads back

@@ -14,7 +14,7 @@
 import { escapeHtml as esc, isBankHoliday } from './roster-data.js';
 import { JOURNEY_PLANNER_URL, dateWords, serviceMinutes, viaWords, railwayToday } from './trains-change.js';
 import { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, BANK_HOLIDAYS } from './trains-data.js';
-import { questionText, NAMED_DAYS } from './trains-question.js';
+import { questionText, NAMED_DAYS, DATE_TYPED } from './trains-question.js';
 import { isoDate, dayWord } from './trains-journey.js';
 import { DAY_NAMES, renderFurtherChanges } from './trains-render.js';
 
@@ -58,8 +58,28 @@ export const holidayNote = (date) => {
 };
 
 /** Words that name a day — "tomorrow", "Monday", "sat", "weekend" — for which the day tabs are the way to ask: the words the
- *  box reads (trains-question.js → `NAMED_DAYS`), and the ones it does not. */
-export const DAY_WORDS = new RegExp(`\\b(?:${[...Object.keys(NAMED_DAYS), 'yesterday', 'weekends?', 'weekdays?', 'christmas', 'boxing'].join('|')})\\b`, 'i');
+ *  box reads (trains-question.js → `NAMED_DAYS`), and the ones it does not — "new year's day" and a date typed ("24 December",
+ *  `DATE_TYPED`) among them: each was answered for today with no word of how to ask for another day (check 140, 4 Dec 2026). */
+export const DAY_WORDS = new RegExp(`\\b(?:${[...Object.keys(NAMED_DAYS), 'yesterday', 'weekends?', 'weekdays?', 'christmas', 'boxing',
+    'new\\s*years?', 'nye'].join('|')})\\b|${DATE_TYPED.source}`, 'i');
+
+/**
+ * What the box says of words it did not read (`unused`): that they are not part of the answer — and, when they name a day
+ * (`DAY_WORDS`), how to ask for another day, and that any other date is the journey planner's. A date typed with a time alone
+ * ("24/12 17:00") is said with the same words (trains-cards.js).
+ * @param {string} unused  as typed
+ * @param {boolean} [via]  the answer names each train's route, so "via Amersham" is said to be answered that way
+ * @returns {string} HTML, '' for no words
+ */
+export function unreadNote(unused, via = false) {
+    if (!unused) return '';
+    return `<p class="card-explainer tr-note tr-unread">This box reads a station and a time, so “${esc(unused)}” is not part of this answer.`
+        + (DAY_WORDS.test(unused) ? ` For another day, type “tomorrow” or the day, such as “Saturday”, or press ${esc(Object.values(DAY_NAMES).join(', ').replace(/, (?=[^,]*$)/, ' or '))}. `
+            + 'Weekdays answers for today, or the next weekday at a weekend; Saturdays and Sundays for the next one. '
+            + `For any other date, check ${PLANNER}.` : '')
+        + (/\bvia\b/i.test(unused) && via ? ' This answer takes trains by either route, and each one says which it takes.' : '')
+        + '</p>';
+}
 
 /**
  * What the box says of a time it cannot read (trains-cards.js → `renderLookup`). A bare hour — "Gerrards
@@ -196,12 +216,7 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
     // The day sentences only for words that name a day; the route sentence only where the answer names each train's
     // route (`via`) — of Gerrards Cross no train here says one.
     const shownVia = j.trains.length ? j.via : !!j.next?.via;
-    const unread = unused ? `<p class="card-explainer tr-note tr-unread">This box reads a station and a time, so “${esc(unused)}” is not part of this answer.`
-        + (DAY_WORDS.test(unused) ? ` For another day, type “tomorrow” or the day, such as “Saturday”, or press ${esc(Object.values(DAY_NAMES).join(', ').replace(/, (?=[^,]*$)/, ' or '))}. `
-            + 'Weekdays answers for today, or the next weekday at a weekend; Saturdays and Sundays for the next one. '
-            + `For any other date, check ${planner}.` : '')
-        + (/\bvia\b/i.test(unused) && shownVia ? ' This answer takes trains by either route, and each one says which it takes.' : '')
-        + '</p>' : '';
+    const unread = unreadNote(unused, shownVia);
     // A time after midnight on today's railway day is tonight's, never "today after 02:30" (the Trains page check, 2 Dec 2026).
     const small = asked === 'time' && !!j.at && Number(j.at.slice(0, 2)) < 3;
     // Only of the night still running: the night after it is named by its date (`railwayToday`).
@@ -323,7 +338,7 @@ export function renderChoice({ unclear, crs, stations, dir, at, leaveBy = false,
         // Ruislip with South Ruislip never offered).
         + (others.length ? `<div class="tr-picks tr-jr-others"><p class="tr-picks-label">Or did you mean</p>${others.map(c =>
             `<button type="button" class="tr-pick" data-journey="${esc(c)}">${esc(stations[c] ?? c)}</button>`).join('')}</div>` : '')
-        + (unused ? `<p class="card-explainer tr-note tr-unread">This box reads a station and a time, so “${esc(unused)}” is not part of this answer.</p>` : '');
+        + unreadNote(unused);
 }
 
 /**
@@ -344,7 +359,7 @@ export function renderWhichStation(place, which, stations, unused = '') {
     return `<p class="card-explainer tr-lead">${esc(`${town} has ${count} stations. Which one?`)}</p>`
         + `<div class="tr-picks tr-jr-others"><p class="tr-picks-label">Choose the station</p>${which.map(c =>
             `<button type="button" class="tr-pick" data-journey="${esc(c)}">${esc(stations[c] ?? c)}</button>`).join('')}</div>`
-        + (unused ? `<p class="card-explainer tr-note tr-unread">This box reads a station and a time, so “${esc(unused)}” is not part of this answer.</p>` : '');
+        + unreadNote(unused);
 }
 
 /**

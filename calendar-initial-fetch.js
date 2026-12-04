@@ -513,7 +513,10 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
   // Team View RE-READS here rather than repainting: `renderTeamView` is a cache repaint, so released months
   // were never asked for again and invariant 18 held for the month grid only. The month grid's own render
   // already re-reads what it is missing.
+  // ONLY WHILE THE CALENDAR HOLDS ACCESS, for all three callers: a locked page has nothing to draw, and a return
+  // to view or a Back restore redrew the emptied grid behind the lock card (bug check, 4 Dec 2026).
   const refreshIfStale = (maxAgeMs = STALE_MONTH_MS) => {
+    if (!hasOverrideAccess()) return;
     if (releaseStaleMonths(maxAgeMs).length) { if (isTeamViewMode()) refetchTeamView(); else renderCalendar(); }
   };
   document.addEventListener('visibilitychange', () => {

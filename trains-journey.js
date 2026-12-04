@@ -116,6 +116,23 @@ export function journeyDate(today, kind) {
     return addDays(today, 0);
 }
 
+/**
+ * Whether a train the books hold for the railway day `date`, leaving at `dep`, is one that does not run because NO CHILTERN
+ * TRAIN RUNS ON CHRISTMAS DAY (owner, 28 Nov 2026): it leaves on Christmas Day's CALENDAR date (from 00:00 on 25 December),
+ * or its railway day is Christmas Day's (whose small hours, on the 26th, the page already answers as Christmas Day). The
+ * books file the 00:01 to Oxford, the 00:05 to Banbury and the 00:10 to Aylesbury under the evening before, so on Christmas
+ * Eve's railway day they leave on Christmas Day — and were offered as "Scheduled": "Last train to Oxford" on 24 December
+ * was the 00:01 (check 140, 4 Dec 2026). A time from 00:00 to 02:59 is the calendar day after its railway day
+ * (`serviceMinutes`); a time not known (`null`, coming back) is taken as the railway day's own.
+ * @param {Date} date  the railway day
+ * @param {string|null} dep  'HH:MM'
+ * @returns {boolean}
+ */
+export function christmasTrain(date, dep) {
+    const christmas = (/** @type {Date} */ d) => d.getMonth() === 11 && d.getDate() === 25;
+    return christmas(date) || (!!dep && Number(dep.slice(0, 2)) < 3 && christmas(addDays(date, 1)));
+}
+
 /** A clock time as 'HH:MM'. @param {Date} d */
 const clockOf = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
@@ -266,7 +283,8 @@ export const JOURNEY_TRAINS = 3;
  * `next`, with none left that day: the next day's first (with `last`, its last) from its own timetable; with
  * none by the time, the day's first (or with `leaving`, the next to leave); else null.
  * EVERY TRAIN OFFERED IS ON A DATE THE BOOKS COVER (the train's date, not just the question's): past the end
- * is `beyond`, with no trains.
+ * is `beyond`, with no trains. AND NONE LEAVES ON CHRISTMAS DAY (`christmasTrain`): Christmas Eve's after-midnight
+ * trains are not offered.
  * NEVER ANOTHER QUESTION'S ANSWER: books without trains the way asked, or the times the question turns on,
  * are `missing`.
  * @param {{ crs: string, at: string|null, date: Date,
@@ -292,7 +310,9 @@ export function journey({ crs, at, date, timetables, dates, count = JOURNEY_TRAI
         const rows = timetables[timetable.side][dayKindOf(d)][dir === 'out' ? 'dep' : 'arr'];
         const base = { date: d, timetable, beyond: timetable.ended };
         if (!rows?.length) return { ...base, trains: [], total: 0, via: false, missing: 'direction', leafFall: null };
-        const all = legs(rows, crs, d, dir);
+        // No train that leaves on Christmas Day is offered, nor counted (`christmasTrain`): on Christmas Eve the last train
+        // is the last before midnight, and with none left the next day is Christmas Day's sentence (`renderJourney`).
+        const all = legs(rows, crs, d, dir).filter(t => !christmasTrain(d, t.dep));
         // The time the question turns on, for every train that stops there: when it leaves, coming back; when it gets
         // there, for a deadline to arrive by. One not known, and the answer could be a train this page cannot see.
         const missing = all.some(t => !t.dep || ((until && !leaves) || reach) && !t.arrives) ? 'times' : null;

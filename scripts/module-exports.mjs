@@ -26,16 +26,21 @@ export const EXPORTS_END = '<!-- exports:end -->';
 export const EXPORT_LINE = /^- `(?:functions\/)?[A-Za-z0-9_.-]+\.m?js` — .+$/;
 
 /**
- * The names an ES module exports, in source order: `export function|const|let|var|class NAME` and
- * `export { a, b as c }` (re-exports included — they are part of the surface the page imports).
+ * The names an ES module exports, in source order: `export function|const|let|var|class NAME`,
+ * `export { a, b as c }` (re-exports included — they are part of the surface the page imports), and
+ * `export * from './x.js'`, listed as `* from ./x.js` because the names it carries are that module's own
+ * line (`export * as ns from` is the one name `ns`). Without it a module that forwards a whole module
+ * read as exporting none of it, and adding or dropping the forward changed nothing here.
  * @param {string} src
  * @returns {string[]}
  */
 export function esmExports(src) {
     const found = [];
-    const re = /^export\s+(?:async\s+)?(?:function\*?|const|let|var|class)\s+([A-Za-z0-9_$]+)|^export\s*\{([^}]*)\}/gm;
+    const re = /^export\s+(?:async\s+)?(?:function\*?|const|let|var|class)\s+([A-Za-z0-9_$]+)|^export\s*\{([^}]*)\}|^export\s*\*\s*(?:as\s+([A-Za-z0-9_$]+)\s+)?from\s*['"]([^'"]+)['"]/gm;
     for (const m of src.matchAll(re)) {
         if (m[1]) { found.push(m[1]); continue; }
+        if (m[3]) { found.push(m[3]); continue; }
+        if (m[4]) { found.push(`* from ${m[4]}`); continue; }
         for (const part of m[2].replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '').split(',')) {
             const seg = part.trim();
             if (!seg) continue;

@@ -218,6 +218,8 @@ export function init() {
         designs, activeId: ws.designId, design: ws.design, dirty: ws.dirty, currentUser, saving: savingHere(),
         proposals: PROPOSAL_ENTRIES, proposalId: ws.proposalId,
         queued: !!ws.designId && queuedIds.has(ws.designId),
+        // Nothing opens a design until the read has answered, and not at all once it has failed (LOAD_FAILED_NO_MAKE).
+        pickerLocked: listLoading || loadFailed,
     });
 
     /** Wire the masthead + its two sheets (picker, ··· More), once. The More rows keep their ids. */
@@ -281,14 +283,14 @@ export function init() {
         }
 
         header?.render(_headerState());
-        // Shut until the designs are in (`listLoading`); otherwise the face's `disabled` is the masthead's decision.
+        // Shut until the designs are in (`listLoading`).
         const moreBtn   = /** @type {HTMLButtonElement|null} */ (document.getElementById('designMoreBtn'));
-        const pickerBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('designPickerBtn'));
         if (moreBtn) moreBtn.disabled = listLoading;
         // After a FAILED read nothing may make or open a design (LOAD_FAILED_NO_MAKE): one open takes the empty card's
         // Try again away, and a new one is named against a list that is not there. The ··· rows that make one are off,
-        // and so is the picker, whose proposals would open over the card (as the failed card offers none).
-        if (pickerBtn && (listLoading || loadFailed)) pickerBtn.disabled = true;
+        // and so is the picker, whose proposals would open over the card (as the failed card offers none). The picker's
+        // lock is the masthead's (`pickerLocked` in `_headerState`), NOT set here: every later `header.render` — the
+        // Save buttons' refresh after each edit, the end of `_renderAll` — re-decided the face and switched it back on.
         for (const id of ['newDesignBtn', 'importDesignBtn']) {
             const b = /** @type {HTMLButtonElement|null} */ (document.getElementById(id));
             if (b) b.disabled = loadFailed;
@@ -483,6 +485,22 @@ export function init() {
         }
     }
 
+    /**
+     * Rename or Delete pressed for a design that is no longer in `designs`: a list refresh (`mergeListAnswer`) drops a
+     * row a colleague binned or removed, while the open working copy keeps its id, so ✎ and Delete stay live — and both
+     * once returned without a word (check 140, Dec 2026). The same sentences as a rename or delete that found it gone
+     * itself: binned (its row is in the bin the same refresh read) or removed for good. While it is still on screen,
+     * the way to keep it is said too: Save a copy as… takes the working copy. @param {string} id @param {'rename'|'delete'} action
+     */
+    function _goneFromList(id, action) {
+        const binned = _bin().find((/** @type {{ id: string, name?: string, deletedBy?: string }} */ b) => b.id === id) ?? null;
+        const open = id === ws.designId;
+        const name = String(binned?.name || (open ? ws.design?.name : '') || '').trim() || 'Untitled design';
+        const line = action === 'rename' ? renameRefusedLine(name, binned)
+            : deleteOutcomeLine(binned ? 'already-deleted' : 'gone', name, binned);
+        _designActionStatus(open ? `${line} What is on screen is still here — Save a copy as… keeps it.` : line);
+    }
+
     /** The list's one order (`byDesignName`), so a create, copy or rename lands where a load would put it. */
     function _sortDesigns() {
         designs.sort(byDesignName);
@@ -491,7 +509,7 @@ export function init() {
     /** @param {any} id */
     async function renameDesign(id) {
         const d = designs.find(x => x.id === id);
-        if (!d) return;
+        if (!d) { _goneFromList(id, 'rename'); return; }
         const name = (await promptDialog({ title: 'Rename design', message: 'New name:', defaultValue: d.name, maxLength: MAX_DESIGN_NAME, confirmLabel: 'Rename' }))?.trim();
         if (!name || name === d.name) return;
         if (_designNameRejected(name, d.id)) return;
@@ -542,7 +560,7 @@ export function init() {
     async function deleteDesign(id) {
         if (deleting.has(id)) return;
         const d = designs.find(x => x.id === id);
-        if (!d) return;
+        if (!d) { _goneFromList(id, 'delete'); return; }
         deleting.add(id);
         try { await _deleteDesign(id, d); } finally { deleting.delete(id); }
     }
@@ -619,6 +637,9 @@ export function init() {
     /** Switch design, asking first if dirty. @param {any} id */
     async function selectDesign(id) {
         if (id === ws.designId || (id === ws.proposalId && !ws.designId)) return;
+        // The list is not in: an open design (a proposal included) would hide the failed card's Try again, and is
+        // refused here as well as by the shut picker face (`pickerLocked`), so the rule never rests on a button alone.
+        if (loadFailed) { renderDesignPicker(); _designActionStatus(LOAD_FAILED_NO_MAKE); return; }
         // Not while its save is in flight, and before anything is asked: its entry still holds the version from BEFORE
         // the save, and the next save met that save as somebody else's — "This design changed", in your own name (Nov 2026).
         const saving = savingKeys.has(id) ? designs.find(x => x.id === id) : null;
@@ -801,6 +822,9 @@ export function init() {
     async function saveChanges() {
         const btns   = _saveBtns();
         if (!ws.design || savingHere()) return;
+        // Nothing is saved against a list that never loaded: a first save's name is checked against `designs`, which
+        // is empty, and every write's outcome is recorded on an entry that is not there (LOAD_FAILED_NO_MAKE).
+        if (loadFailed) { _designActionStatus(LOAD_FAILED_NO_MAKE); return; }
         // A design gets its name at its FIRST save (header rule 3), asked before "Saving…": a cancel is not a failure.
         /** The name an unsaved design had before this press named it — a proposal's own, or none — so a first save
          *  that fails can put it back. `undefined` while this press named nothing. @type {string|undefined} */
