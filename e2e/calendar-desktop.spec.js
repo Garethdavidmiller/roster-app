@@ -9,6 +9,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { seedSession, seedCalendarMember, seedMemberSession, isTouchProject } from './helpers.js';
+import { sheetFiles } from '../scripts/app-pages.mjs';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
 // The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
@@ -495,10 +496,11 @@ test('the Calendar\'s header logo opens no image menu when held', async ({ page 
     await expect(logo).toBeVisible();
     expect(await logo.evaluate(el => getComputedStyle(el).userSelect), 'holding the logo starts a text selection')
         .toBe('none');
-    const rule = await page.evaluate(async () => {
-        const css = await (await fetch('./index.css')).text();
+    // The whole sheet, every file of it (STYLESHEET_PARTS): the rule may move between its parts.
+    const rule = await page.evaluate(async (files) => {
+        const css = (await Promise.all(files.map(async f => (await fetch('./' + f)).text()))).join('\n');
         return css.replace(/\/\*[\s\S]*?\*\//g, '').match(/\.title-icon\s*\{([^}]*)\}/)?.[1] ?? '';
-    });
+    }, [...sheetFiles('index.css')]);
     expect(rule, 'the header-logo rule was not found in index.css, so this checks nothing').toContain('height: 32px');
     expect(rule, 'holding the logo opens iOS\'s image menu').toMatch(/-webkit-touch-callout:\s*none/);
 });

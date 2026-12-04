@@ -515,7 +515,6 @@ describe('the reset request tells the ADMIN, and only the admin', () => {
         assert.equal(out.code, 200);
         assert.equal(sends.length, 1, 'exactly one push');
         assert.deepEqual(sends[0].uids, [ADMIN_UID], 'the resolved admin uid, and nothing else');
-        assert.notEqual(sends[0].uids, 'EVERYONE');
         // The body names the member who asked — which is precisely why it must not be broadcast.
         assert.match(String(sends[0].payload.body), new RegExp(MEMBER));
     });
@@ -541,6 +540,19 @@ describe('the reset request tells the ADMIN, and only the admin', () => {
         const out = await call(eps.requestPasswordReset, reqFor(MEMBER));
         assert.equal(sends.length, 0, 'an account Set up accounts never made an admin is not the admin');
         assert.equal(out.code, 200, 'and the request is still recorded');
+    });
+
+    test('a member whose account still carries an admin claim is NOT told — the admin is a NAME, not a claim', async () => {
+        // The two gates are the server's list of admin names AND the claim on that account. Here a
+        // colleague's account carries a stale admin claim: only the claim filter would let it through,
+        // so the name list alone must keep a locked-out colleague's name off their lock screen.
+        const staleUid = `uid_${emailFor(MEMBER2).split('@')[0]}`;
+        const { eps, sends } = build({ existingUsers: [{ uid: staleUid, email: emailFor(MEMBER2),
+            customClaims: { admin: true, name: MEMBER2, member: MEMBER2 } }] });
+        const out = await call(eps.requestPasswordReset, reqFor(MEMBER));
+        assert.equal(out.code, 200);
+        assert.equal(sends.length, 1, 'exactly one push');
+        assert.deepEqual(sends[0].uids, [ADMIN_UID], 'the admin by name, and not the colleague with a stale claim');
     });
 
     test('a DISABLED admin account is not told either', async () => {
@@ -2291,10 +2303,9 @@ describe('resetMemberPassword tells the member, and only the member', () => {
 
         assert.equal(out.code, 200);
         assert.equal(sends.length, 1, 'exactly one send');
+        // An exact list: the account being reset and nothing else — so neither the admin, about their
+        // own action, nor a broadcast, which would put "your password was reset" on fifty lock screens.
         assert.deepEqual(sends[0].uids, [memberUid], 'the account being reset, and nothing else');
-        assert.ok(!sends[0].uids.includes(ADMIN_UID), 'the admin is not told about their own action');
-        assert.notEqual(sends[0].uids, 'EVERYONE',
-            'a broadcast would put "your password was reset" on fifty lock screens');
     });
 
     test('the payload NEVER carries the new password', async () => {

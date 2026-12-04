@@ -623,7 +623,10 @@ test('the review reminder names a row in the month before it falls due, and in i
     assert.deepEqual(reviewReminder([{ ID: 'jan', Next: '2027-01' }], new Date(2026, 11, 31)).due.map(r => r.ID), ['jan']);
 });
 
-test('review-cadence reminder (never fails; logs due and overdue high-risk rows)', () => {
+// THE REVIEW-CADENCE REMINDER is a notice, not a test: it logs due and overdue high-risk rows and can never
+// fail, so it is not counted among the tests (it was one, ending `assert.ok(true)`). The rule it reads is
+// tested above against a fixed date; this only says what is due today.
+{
     const { overdue, due } = reviewReminder(rows, new Date());
     if (overdue.length) {
         console.warn(`\n⏰ GUIDE_SOURCES review overdue for ${overdue.length} row(s) — re-check against source and re-stamp:`);
@@ -633,8 +636,7 @@ test('review-cadence reminder (never fails; logs due and overdue high-risk rows)
         console.warn(`\n📅 GUIDE_SOURCES review due this month or next for ${due.length} row(s):`);
         for (const r of due) console.warn(`   • ${r.ID} (${r.Guide}) — Next ${r.Next}`);
     }
-    assert.ok(true); // always passes — this is a reminder, not a gate
-});
+}
 
 // ── A DRAFT ROW MUST BE VISIBLE ON THE PAGE IT CERTIFIES (v20.05) ───────────────────────────────
 //

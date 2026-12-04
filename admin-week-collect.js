@@ -87,8 +87,8 @@ export function collectWeekRows({ rows, memberName, formatDate }) {
 
         // ── Sunday write guard — the list is `SUNDAY_FORBIDDEN_TYPES` (override-utils.js) ──
         // A bespoke copy on purpose: each of the four types gets a DIFFERENT answer here, so this cannot be a
-        // loop over the declaration. `override-utils.test.mjs` pins it to that list instead, so a fifth
-        // forbidden type fails there rather than being silently written by this path.
+        // loop over the declaration. `override-utils.test.mjs` runs every type on that list through this save
+        // on a Sunday, so a fifth forbidden type fails there rather than being silently written by this path.
         //
         // A worked Sunday is always RDW, never a plain shift (Sundays are uncontracted). The Shift pill is
         // disabled on Sunday rows, but promote defensively here too — matching the roster-upload path — so a

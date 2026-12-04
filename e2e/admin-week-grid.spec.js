@@ -915,9 +915,13 @@ test('admin: selecting a pill with hours causes no horizontal blowout (touch lay
     // Also reveal the per-row "Other" sub-controls (flavour chips + optional times) on a
     // weekday row — the most width-hungry revealed control set, now reached only per-row.
     // Not a Sunday row: there Other offers Spare alone, which hides the times (admin-day-pills.js).
+    // Asserted, never `if (count)`: a selector that stopped matching would measure the page WITHOUT the
+    // control set this test exists for, and pass. And the reveal is awaited, not slept through.
     const otherPill = page.locator('.day-row:not([data-spare-only="1"]) .pill-other:not([disabled])').first();
-    if (await otherPill.count()) await otherPill.click();
-    await page.waitForTimeout(200);
+    await expect(otherPill, 'premise: a weekday row offers Other').toHaveCount(1);
+    const otherRow = page.locator('.day-row', { has: otherPill });
+    await otherPill.click();
+    await expect(otherRow.locator('.other-flavour-group'), 'the Other controls are revealed').toBeVisible();
 
     const m = await page.evaluate(() => {
         let max = 0, worst = '';
@@ -954,9 +958,9 @@ test('admin: a day\'s start and finish share one line on a 320px phone, and keep
     expect(end.top, `the finish box is on the start box's line at 320px (${start.top} vs ${end.top})`).toBe(start.top);
     expect(start.width, 'each box still holds a time').toBeGreaterThanOrEqual(64);
     await page.setViewportSize({ width: 375, height: 800 });
-    await page.waitForTimeout(100);
-    const wide = await page.locator('.week-panel .day-row.active .col-time input.time-input').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().width)));
-    expect(wide.slice(0, 2), 'at 375px the boxes are their full 105px, as before').toEqual([105, 105]);
+    await expect.poll(() => page.locator('.week-panel .day-row.active .col-time input.time-input')
+        .evaluateAll(els => els.slice(0, 2).map(e => Math.round(e.getBoundingClientRect().width))),
+        'at 375px the boxes are their full 105px, as before').toEqual([105, 105]);
 });
 
 // The Other submenu opens only on demand, so the all-pages tap-target gate (which scans pages as they

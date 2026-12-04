@@ -175,3 +175,13 @@ test('an absence on Christmas Day or Boxing Day for a member due at work says th
     // Not due at work, the day is the closure's rest day, and is said as one.
     assert.equal(hiddenAbsenceWords('RD', 'RD', '2026-12-25'), 'Rest day; the absence is saved, but the Calendar doesn’t show an absence on a rest day');
 });
+
+test('what a day shows NOW is what the Calendar draws: a Spare turn saved on Boxing Day is not shown', () => {
+    // `nowShows` hands the shared ladder whether the date is Christmas or Boxing Day. Dropped, the "before"
+    // half of a staged change named a Spare turn the Calendar never draws.
+    const spare = { type: 'spare_shift', value: 'SPARE' };
+    assert.equal(nowShows(spare, 'RD', '2026-12-26', false), 'RD', 'Boxing Day: the Spare turn is not drawn');
+    assert.equal(nowShows(spare, 'RD', '2026-12-22', false), 'SPARE', 'an ordinary day: it is');
+    // …and leave due at Christmas with nothing saved shows as leave, as the Calendar draws it.
+    assert.equal(nowShows(null, 'RD', '2026-12-25', true), 'AL');
+});

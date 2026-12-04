@@ -2834,8 +2834,9 @@ describe('analytics', () => {
         await assertSucceeds(getDoc(doc(adminDb(), 'analytics', pvId())));
     });
 
-    test('staff (non-admin) cannot read', async () => {
+    test('staff (non-admin) cannot read — a member, and a manager, whose claim is for leave and shifts', async () => {
         await assertFails(getDoc(doc(memberDb(), 'analytics', pvId())));
+        await assertFails(getDoc(doc(managerDb('S. Boyle'), 'analytics', pvId())));
     });
 
     test('anon cannot read', async () => {
@@ -3494,12 +3495,15 @@ describe('a name claim is believed only from the member\'s own account (v24.23)'
         'anonymous + self-set name': { name: 'G. Miller', firebase: { sign_in_provider: 'anonymous' } },
         // The shared PIN account: a custom-token session. Its display name must never count.
         'PIN session + a name': { name: 'G. Miller', calendarViewer: true, firebase: { sign_in_provider: 'custom' } },
+        // The next three carry a `member` claim for the name they use, so each is refused by the ONE
+        // clause its label names. Without it, the `member` clause refused all three first, and deleting
+        // the provider or the email clause from isMember() left every test here green.
         // A password account somebody registered for themselves, renamed to a member.
-        'password account, wrong email': { name: 'G. Miller', email: 'attacker@myb-roster.local', firebase: { sign_in_provider: 'password' } },
+        'password account, wrong email': { name: 'G. Miller', member: 'G. Miller', email: 'attacker@myb-roster.local', firebase: { sign_in_provider: 'password' } },
         // The right email but not a password sign-in (e.g. a federated provider, were one enabled).
-        'right email, wrong provider': { name: 'G. Miller', email: nameToEmail('G. Miller'), firebase: { sign_in_provider: 'google.com' } },
+        'right email, wrong provider': { name: 'G. Miller', member: 'G. Miller', email: nameToEmail('G. Miller'), firebase: { sign_in_provider: 'google.com' } },
         // A name with no email at all.
-        'no email': { name: 'G. Miller', firebase: { sign_in_provider: 'password' } },
+        'no email': { name: 'G. Miller', member: 'G. Miller', firebase: { sign_in_provider: 'password' } },
         // v24.27 — the door the binding alone left open. Somebody registered the member's DERIVED
         // email before Set up accounts reached it: right email, password sign-in, a self-set name —
         // everything v24.23 checked. Only the server-set `member` claim tells them apart.

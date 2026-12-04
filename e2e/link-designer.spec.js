@@ -16,6 +16,21 @@ import { PROPOSALS, proposalDisplayName } from '../link-designer-proposals.js';
 import { describeSetList } from '../link-designer-target-sets.js';
 
 /**
+ * Confirm a dialog that MAY follow a press, or see the press's outcome — whichever comes first. A bare
+ * `if (await ok.count())` is a snapshot taken the instant after the press: a dialog arriving a frame later was
+ * skipped, and the outcome it was holding back never came. This waits for one or the other, then confirms
+ * through the shared helper, which presses the open dialog's button once it has settled.
+ * @param {import('@playwright/test').Page} page
+ * @param {import('@playwright/test').Locator} outcome  what the press shows when no dialog is needed
+ */
+async function confirmIfAsked(page, outcome) {
+    const asked = page.locator('.dialog-overlay.open .dialog-btn-confirm');
+    await expect(asked.or(outcome).first()).toBeVisible({ timeout: 10_000 });
+    // Only when the dialog is what arrived: the outcome shows only once nothing is waiting on a question.
+    if (await asked.count()) await clickDialogConfirm(page);
+}
+
+/**
  * THE LINKS PAGE HAS FINISHED OPENING — waited for, not slept past (test audit, 7 Nov 2026).
  *
  * Ten tests here slept 600–700ms after `goto` before force-pressing Generate or reading a card, as a
@@ -842,8 +857,7 @@ test('links: the line-order switches change the design, and say what each one co
         await page.evaluate(() => { document.getElementById('generatorBody')?.classList.add('open'); });
         for (const id of off) await page.locator('#' + id).uncheck();
         await page.locator('#genApplyBtn').click({ force: true });
-        const ok = page.locator('.dialog-btn-confirm');
-        if (await ok.count()) await ok.first().click();
+        await confirmIfAsked(page, page.locator('#linksSaveStatus', { hasText: 'Link built' }));
         await expect(page.locator('#linksSaveStatus')).toContainText('Link built');
         return (await page.locator('#linksSaveStatus').textContent()).trim();
     }
@@ -3466,20 +3480,19 @@ test('links: pressing Generate again produces a different, named design', async 
     await openLinks(page);
     await page.locator('#generatorToggleHeader').click();
 
-    const gen = async () => {
+    const gen = async (/** @type {string} */ said) => {
         await page.locator('#genApplyBtn').click();
-        const ok = page.locator('.dialog-btn-confirm');
-        if (await ok.count()) await ok.first().click();
+        await confirmIfAsked(page, page.locator('#linksSaveStatus', { hasText: said }));
         await expect(page.locator('.dialog-overlay')).toHaveCount(0);
     };
     const gridText = () => page.evaluate(() =>
         /** @type {HTMLElement} */ (document.getElementById('linksGridBodyRows')).innerText);
 
-    await gen();
+    await gen('Press Build again');
     await expect(page.locator('#linksSaveStatus')).toContainText('Press Build again');
     const first = await gridText();
 
-    await gen();
+    await gen('Design 2');
     await expect(page.locator('#linksSaveStatus')).toContainText('Design 2');
     // The grid itself must change — a status line claiming "Design 2" over an identical grid is the
     // tool pretending to explore. (Attempt 1 differs from attempt 0 on the live seed; pinned by the
@@ -4159,8 +4172,7 @@ test('links: the variety switch is what keeps you off one shift type for months'
         // generate runs a beat after the click, and a read taken at the click saw an empty line.
         await page.evaluate(() => { const s = document.getElementById('linksSaveStatus'); if (s) s.textContent = ''; });
         await page.locator('#genApplyBtn').click({ force: true });
-        const ok = page.locator('.dialog-btn-confirm');
-        if (await ok.count()) await ok.first().click();
+        await confirmIfAsked(page, page.locator('#linksSaveStatus', { hasText: /same shift type in a row/ }));
         await expect(page.locator('#linksSaveStatus')).toContainText(/same shift type in a row/, { timeout: 10_000 });
         const txt = await page.locator('#linksSaveStatus').innerText();
         const m = txt.match(/same shift type in a row (\d+) → (\d+) weeks/);

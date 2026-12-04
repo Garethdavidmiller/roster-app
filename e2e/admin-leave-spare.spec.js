@@ -212,12 +212,14 @@ test('admin: booking one day of a Spare week whose four are booked says it costs
 // and one in 2027. The total is unchanged, and the preview and the receipt both said the Monday was "at no cost".
 test('admin: a December day that moves a charge out of January says so per year, never "at no cost"', async ({ page }) => {
     const NY = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'];
-    test.skip(new Date() >= new Date('2026-12-28T00:00:00'), 'the 2026/27 New Year week is no longer ahead, so the range picker cannot book it');
+    // The page's clock is pinned before New Year, so the week stays ahead of "today" on any run date. It used
+    // to skip itself from 28 December 2026 — for ever, with nothing to say this case had stopped being tested.
+    const TODAY = new Date('2026-12-01T09:00:00Z');
+    await page.clock.setFixedTime(TODAY);
     const m = teamMembers.find(t => !t.hidden && !t.managerOnly && (t.role === 'CEA' || t.role === 'CES')
         && NY.every(d => getBaseShift(t, new Date(`${d}T12:00:00`)) === 'SPARE'));
     expect(m, 'premise: a CEA or CES member is Spare over New Year 2026/27').toBeTruthy();
-    const today = new Date();
-    const p = { name: /** @type {any} */ (m).name, week: NY, monthsAhead: (2026 - today.getFullYear()) * 12 + (11 - today.getMonth()) };
+    const p = { name: /** @type {any} */ (m).name, week: NY, monthsAhead: (2026 - TODAY.getUTCFullYear()) * 12 + (11 - TODAY.getUTCMonth()) };
     const docs = NY.slice(2).map((date, i) => ({ id: `ny${i}`, memberName: p.name, date, type: 'annual_leave', value: 'AL', note: '', source: 'manual' }));
     await bookInSpareWeek(page, p, docs, NY[0], NY[0]);
 

@@ -210,8 +210,8 @@ export function createLightbox({ overlay, content, closeBtn, initialFocus, onOpe
     /** @param {KeyboardEvent} e */
     function onKey(e) {
         // Only the TOPMOST overlay reacts, or one Escape closes them all and a BURIED overlay's trap drags Tab
-        // into a dialog nobody can see. Fails open (`_isTopOverlay`). Only e2e/link-designer.spec.js proves this
-        // wiring: delete the guard and every unit test stays green.
+        // into a dialog nobody can see. Fails open (`_isTopOverlay`). overlay.test.mjs drives two lightboxes and
+        // one Escape through this line.
         if (!_isTopOverlay(close)) return;
         if (e.key === 'Escape') { close(); return; }
         trapFocus(content ?? overlay, e);

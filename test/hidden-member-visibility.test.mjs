@@ -407,3 +407,67 @@ describe('the copies agree', () => {
             + 'offer them as staff with no roster of their own:\n  ' + leaky.join('\n  '));
     });
 });
+
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+// THE TEAM WEEK DRAWS A DAY AS THE CALENDAR DOES — overrides, Sundays and Christmas, through the real grid
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+// Team View works out every cell through its own `effectiveDay` → `resolveDayShift`, with four inputs: the saved
+// change, and whether the date is a Sunday, a Christmas-leave day for that member, or Christmas or Boxing Day.
+// Nothing ran that line with a change in the cache, so any of the four could be dropped and every test stayed
+// green. This draws the 2026 Christmas week (Sunday 20 to Saturday 26 December) through the real grid, with a
+// change in the cache for each input, and reads the cells.
+
+describe('the Team Week View resolves each day as every other surface does', () => {
+    const WEEK = ['2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26'];
+    const monthKey = (/** @type {number} */ y, /** @type {number} */ m) => `${y}-${String(m + 1).padStart(2, '0')}`;
+
+    /**
+     * Draw the week with `changes` in the shared cache and return each named member's seven cells, as markup.
+     * @param {string} grade @param {Record<string, any>} changes  "name|iso" → the saved change
+     */
+    async function drawChristmasWeek(grade, changes) {
+        noteKnowledge(['2026-12'], 'authoritative');
+        _display.innerHTML = '';
+        const idx = teamMembers.findIndex(m => !m.hidden && m.role === grade);
+        const tv = initTeamView({
+            rosterOverridesCache: new Map(Object.entries(changes)),
+            ensureOverridesCached() {}, monthKey, clearFetchedMonth() {},
+            getSelectedMemberIndex: () => idx, isFirstRun: () => false, renderCalendar() {},
+            _pushOverlayState() {}, _clearOverlayHistory() {},
+        });
+        tv.showWhoIsOn({ name: teamMembers[idx].name, iso: '2026-12-23' });
+        assert.ok(tv.isGridShown(), 'the Christmas week was withheld — the harness, not the rule, is wrong');
+        return (/** @type {string} */ name) => {
+            const row = _display.innerHTML.match(new RegExp(`<th scope="row" class="tv-name-col">${name.replace('.', '\\.')}</th>(.*?)</tr>`))?.[1];
+            assert.ok(row, `${name} has no row in the drawn week`);
+            return [...row.matchAll(/<td class="tv-cell[^"]*"[^>]*>(.*?)<\/td>/g)].map(m => m[0]);
+        };
+    }
+
+    test('a change in the cache is drawn: an absence on a weekday shows as the absence', async () => {
+        const m = /** @type {any} */ (teamMembers.find(t => !t.hidden && t.role === 'CEA'));
+        const cells = await drawChristmasWeek('CEA', { [`${m.name}|2026-12-22`]: { type: 'sick', value: 'SICK', memberName: m.name, date: '2026-12-22' } });
+        assert.match(cells(m.name)[WEEK.indexOf('2026-12-22')], /🪑/, 'the absence saved for Tuesday is not drawn');
+    });
+
+    test('leave saved on a SUNDAY is not drawn — Sundays are uncontracted, as on the Calendar', async () => {
+        const m = /** @type {any} */ (teamMembers.find(t => !t.hidden && t.role === 'CEA'));
+        const cells = await drawChristmasWeek('CEA', { [`${m.name}|2026-12-20`]: { type: 'annual_leave', value: 'AL', memberName: m.name, date: '2026-12-20' } });
+        assert.doesNotMatch(cells(m.name)[WEEK.indexOf('2026-12-20')], /🏖️/, 'leave on a Sunday was drawn as leave');
+    });
+
+    test('a member Christmas leave is due to, with nothing saved, is drawn on leave on Christmas Day', async () => {
+        const { isChristmasLeaveDay: due } = await import('../christmas-leave.js');
+        const xmas = new Date('2026-12-25T12:00:00');
+        const m = teamMembers.find(t => !t.hidden && TEAM_GRADES.includes(t.role) && due(t, xmas));
+        assert.ok(m, 'premise: somebody on a Team View grade is due Christmas leave in 2026');
+        const cells = await drawChristmasWeek(m.role, {});
+        assert.match(cells(m.name)[WEEK.indexOf('2026-12-25')], /🏖️/, 'Christmas leave due with nothing saved is not drawn');
+    });
+
+    test('a Spare turn saved on BOXING DAY is not drawn — Spare is never recorded at Christmas', async () => {
+        const m = /** @type {any} */ (teamMembers.find(t => !t.hidden && t.role === 'CEA'));
+        const cells = await drawChristmasWeek('CEA', { [`${m.name}|2026-12-26`]: { type: 'spare_shift', value: 'SPARE', memberName: m.name, date: '2026-12-26' } });
+        assert.doesNotMatch(cells(m.name)[WEEK.indexOf('2026-12-26')], /📋/, 'a Spare turn on Boxing Day was drawn');
+    });
+});

@@ -24,6 +24,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { ref, uploadBytes, getBytes, deleteObject } from 'firebase/storage';
+import { nameToEmail } from '../auth-identity.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -74,9 +75,22 @@ function anonStorage() {
 function staffStorage(uid = 'uid_staff') {
     return testEnv.authenticatedContext(uid).storage();
 }
-/** A named member (the `name` claim) — the ordinary signed-in staff session. */
+/**
+ * The claims a REAL member's token carries, as firestore.rules.test.mjs builds them: the name, the server's
+ * `member` stamp, the email that name derives to, and a password sign-in. A test with a bare `{ name }` token
+ * tests a token production never issues.
+ * @param {string} name @param {Record<string, any>} [extra]
+ */
+function memberClaims(name, extra = {}) {
+    return { name, member: name, email: nameToEmail(name), firebase: { sign_in_provider: 'password' }, ...extra };
+}
+/** A named member — the ordinary signed-in staff session. */
 function memberStorage() {
-    return testEnv.authenticatedContext('uid_member', { name: 'G. Miller' }).storage();
+    return testEnv.authenticatedContext('uid_member', memberClaims('G. Miller')).storage();
+}
+/** A manager: a named member with the `manager` claim, who writes leave and shifts on anyone's behalf — never documents. */
+function managerStorage() {
+    return testEnv.authenticatedContext('uid_manager', memberClaims('S. Boyle', { manager: true })).storage();
 }
 /** The shared Calendar PIN session. */
 function viewerStorage() {
@@ -366,4 +380,36 @@ describe('catch-all', () => {
             uploadBytes(ref(anonStorage(), 'other/new.pdf'), PDF_BYTES, { contentType: 'application/pdf' })
         );
     });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// the documents are the ADMIN's alone — a member and a manager are refused every write
+// ─────────────────────────────────────────────────────────────────────────────
+// The tests above refuse a claimless token. These refuse the two tokens production DOES issue to
+// staff: a member's, and a manager's, who writes leave and shifts on anyone's behalf. An overwrite
+// matters most: getDocumentUrl signs whatever object sits at the stored path, so a write here
+// would replace the file every member opens.
+
+describe('a member and a manager cannot write any document', () => {
+    for (const col of ['huddles', 'circulars', 'newsletters']) {
+        for (const [who, storage] of [['a named member', memberStorage], ['a manager', managerStorage]]) {
+            test(`${col}: ${who} cannot create`, async () => {
+                await assertFails(
+                    uploadBytes(ref(storage(), upath(col)), PDF_BYTES, { contentType: 'application/pdf' })
+                );
+            });
+
+            test(`${col}: ${who} cannot overwrite an existing file`, async () => {
+                const p = upath(col);
+                await seedFile(p);
+                await assertFails(uploadBytes(ref(storage(), p), PDF_BYTES, { contentType: 'application/pdf' }));
+            });
+
+            test(`${col}: ${who} cannot delete`, async () => {
+                const p = upath(col);
+                await seedFile(p);
+                await assertFails(deleteObject(ref(storage(), p)));
+            });
+        }
+    }
 });
