@@ -618,3 +618,34 @@ test('admin: with staged rows, coming back reads nothing and leaves the edit alo
     await expect(thursday.locator('.type-pill-btn[data-type="sick"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.day-row[data-date="2026-08-25"]')).not.toHaveClass(/has-override/);
 });
+
+// "READ IN FULL" ASKS FIRST TOO (bug check, 4 Dec 2026). App Notices' "Read in full" is a button that leaves for the
+// Calendar, and the page's question heard only a drawer LINK's click, so a half-made change went without a word.
+// It now leaves through a link in the drawer (nav-panel.js → `_readNoticeAgain`), which the question intercepts.
+test('admin: "Read in full" in App Notices asks before leaving unsaved edits, and leaves once answered', async ({ page }) => {
+    await page.addInitScript(() => {
+        localStorage.setItem('myb_app_notices', JSON.stringify([{ id: 'great-central-2026', section: 'History', date: '4 Dec 2026',
+            title: 'When Marylebone ran to Manchester', body: 'The Great Central.', archivedAt: new Date().toISOString() }]));
+    });
+    await openAdminOnDecember(page);
+    const row = page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="shift"]:not([disabled])') }).first();
+    await clickInView(row.locator('.type-pill-btn[data-type="shift"]'));
+    await row.locator('.day-start').fill('06:00');
+    await row.locator('.day-end').fill('14:00');
+    await page.locator('#navMenuBtn').click();
+    await page.locator('.nav-panel-link--notices').first().click();
+    await expect(page.locator('#navNoticesLightbox')).toHaveClass(/\bopen\b/);
+    const readInFull = page.locator('#navNoticesList .notices-item-more').first();
+    await readInFull.click();
+    const question = page.getByText('Your unsaved changes on this page will be lost.', { exact: true });
+    await expect(question).toBeVisible();
+    await page.locator('.dialog-overlay').last().locator('.dialog-btn-cancel').click();
+    await expect(question).toBeHidden();
+    await expect(page, '"Keep editing" stays on the page').toHaveURL(/admin\.html/);
+    await expect(row.locator('.day-start')).toHaveValue('06:00');
+    await expect(page.locator('.dialog-overlay'), 'the closed dialog has left the page').toHaveCount(0);
+    await readInFull.click();
+    await expect(question).toBeVisible();
+    await page.locator('.dialog-overlay').last().locator('.dialog-btn-confirm').click();
+    await expect.poll(() => new URL(page.url()).pathname, { message: 'answered, it leaves for the Calendar' }).toBe('/');
+});

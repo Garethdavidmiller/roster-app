@@ -294,6 +294,11 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
      * left under it, the drawer's entry would be the step a Back from the notice's own link landed on. From any other
      * page the Calendar holds it, so App Notices' entry is REPLACED with the Calendar asked to open it, as a pill
      * replaces it with its page.
+     *
+     * That leave goes through a LINK in the drawer, clicked here, never a bare `location.replace`: a page with
+     * unsaved work asks before a drawer link leaves (`askBeforeLeavingByDrawer`, page-session.js), and it hears only
+     * a link's click — so a button that navigated itself took half-finished leave answers on Operations without a
+     * word (bug check, 4 Dec 2026). The panel's own click handler then leaves, below (`.nav-panel-read-again`).
      * @param {string} id  the record's id — one `noticeReadsAgain` names
      */
     function _readNoticeAgain(id) {
@@ -303,7 +308,22 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
             noticesLb.close(() => whenHistorySettled(() => { onReadNotice(id); }));
             return;
         }
-        const href = new URL(readAgainHref(id), location.href).href;
+        // One link, kept in the panel: the question clicks it again once answered, and a link no longer in the
+        // page is one a click does not follow.
+        let link = /** @type {HTMLAnchorElement|null} */ (panel.querySelector('a.nav-panel-read-again'));
+        if (!link) {
+            link = document.createElement('a');
+            link.className = 'nav-panel-read-again';
+            link.hidden = true;
+            link.tabIndex = -1;
+            panel.appendChild(link);
+        }
+        link.href = readAgainHref(id);
+        link.click();
+    }
+
+    /** Leave for the Calendar asked to open a notice — the link `_readNoticeAgain` clicked, once nothing stops it. @param {string} href */
+    function _leaveToReadAgain(href) {
         _noticesOpen = false;
         if (_historyPushed) { _historyPushed = false; location.replace(href); }   // overwrite the drawer's same-URL entry
         else location.assign(href);
@@ -318,6 +338,8 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
     // Close the panel before navigating so it doesn't flash behind the new page. The document rows and "App
     // Notices" are buttons: they open the latest issue or a lightbox instead.
     panel.addEventListener('click', e => {
+        const readAgainLink = /** @type {HTMLAnchorElement|null} */ (/** @type {Element} */ (e.target).closest('a.nav-panel-read-again'));
+        if (readAgainLink) { e.preventDefault(); _leaveToReadAgain(readAgainLink.href); return; }
         const circular = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.nav-panel-link--circular'));
         if (circular) { _openLatestDoc(circular, getLatestCircular, 'circular'); return; }
         const newsletter = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.nav-panel-link--newsletter'));

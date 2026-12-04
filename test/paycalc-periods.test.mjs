@@ -1180,6 +1180,24 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
             + `is worked out from this payslip alone. To sharpen this one, copy the figures from your <strong>20 Nov payslip</strong> (P${payslipPeriodNum(nov20)}).`);
     });
 
+    // ── FROM THE YEAR'S LAST PAYSLIP THEY SHARPEN NONE (bug check, 4 Dec 2026) ──────────────────
+    // The January premium notice sends members to copy the 13 March 2026 payslip's Year to Date figures. The note
+    // then said they "only sharpen your 10 Apr payslip" — 2026/27's first, where Year to Date starts again.
+    test('figures from the year\'s last payslip are said to change no payslip\'s tax, and what they are still for', () => {
+        const LAST_YEAR = /** @type {any} */ (PC_CONFIG.TAX_YEARS.find((/** @type {any} */ t) => t.label === '2025/26'));
+        const mar13 = byNum(48 + LAST_YEAR.last), feb13 = byNum(48 + LAST_YEAR.last - 1);   // `last` is an offset from internal 48
+        assert.equal(mar13.payday.getMonth(), 2, 'premise: the year\'s last payslip is paid in March');
+        const fromMar = `your <strong>${mar13.payday.getDate()} Mar payslip</strong> (P${payslipPeriodNum(mar13)})`;
+        const said = ytdAnchorStatus({ p: feb13, ty: LAST_YEAR, src: mar13.num, hasFigures: true, inUse: false, now: NOV7 });
+        assert.equal(said.note, `Your Year to Date figures are from ${fromMar}, the last payslip of 2025/26. Year to Date starts again in April, `
+            + 'so they change no payslip\'s tax — the Holiday Pay Premium card can still use your <strong>Taxable Pay</strong> for its rough estimate.');
+        assert.doesNotMatch(said.note, /Apr payslip/, 'never April\'s payslip, which is the next tax year\'s');
+        assert.equal(said.chip, 'not in use');
+        // One before the last still names the payslip it sharpens, which is in the same year.
+        assert.match(ytdAnchorStatus({ p: byNum(48 + LAST_YEAR.last - 3), ty: LAST_YEAR, src: feb13.num, hasFigures: true, now: NOV7 }).note,
+            /so they only sharpen your <strong>\d+ Mar payslip<\/strong>/);
+    });
+
     // ── NEVER AN OLDER PAYSLIP THAN THE SOURCE (17 Nov 2026) ──────────────────────────────────────
     // On the source payslip, or one before it, "the payslip before this one" is OLDER than the figures
     // held. The note told a member with 23 Oct figures, looking back at 23 Oct, to update them from

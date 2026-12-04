@@ -537,7 +537,11 @@ export function ytdSourceAfterRetype(raw, { p, ty, now = new Date(), firstPNum =
  *  - Otherwise it names the source payslip, date first. Straight after it, figures not in use say why (an
  *    each-payslip-alone code, a misfit — `ytdMisfit` — or an incomplete pair); elsewhere it offers the
  *    payslip before this one once paid, only if newer than the source and not before the member started.
- * @param {{ p: Period, ty: { label: string, first: number }, src: number, hasFigures: boolean,
+ *  - From the year's LAST payslip they sharpen no payslip at all: the next is April's, where Year to Date starts
+ *    again, and the take-home reads only this year's source. The note says so, and what they are still for —
+ *    the Holiday Pay Premium's rough estimate, which the January notice sends members to copy them for. It named
+ *    April's payslip as the one they sharpen (bug check, 4 Dec 2026).
+ * @param {{ p: Period, ty: { label: string, first: number, last?: number }, src: number, hasFigures: boolean,
  *           inUse?: boolean, taxCode?: string, misfit?: boolean, now?: Date, firstPNum?: number }} a
  * @returns {{ note: string, noteLive: boolean, chip: string, chipLive: boolean }}
  */
@@ -567,6 +571,10 @@ export function ytdAnchorStatus({ p, ty, src, hasFigures, inUse = false, taxCode
   const upd = copyP && copyP.num > src
     ? ` To sharpen this one, copy the figures from your <strong>${fdShort(copyP.payday)} payslip</strong> (P${payslipPeriodNum(copyP)}).`
     : '';
+  // The year's last payslip: April starts Year to Date again, so no payslip takes them.
+  if (ty.last !== undefined && periodInTaxYear(srcP, ty) >= ty.last - ty.first + 1) {
+    return { ...out, note: `Your Year to Date figures are from ${from}, the last payslip of ${ty.label}. Year to Date starts again in April, so they change no payslip's tax — the Holiday Pay Premium card can still use your <strong>Taxable Pay</strong> for its rough estimate.` };
+  }
   // The payslip they DO sharpen is named, not "it".
   const nextP = periodByNum(src + 1);
   const sharpens = nextP ? `your <strong>${fdShort(nextP.payday)} payslip</strong>` : 'the payslip straight after it';
