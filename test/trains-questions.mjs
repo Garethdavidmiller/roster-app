@@ -2,7 +2,7 @@
 /**
  * trains-questions.mjs — the questions people type into Trains → Find a train, and what each one means.
  * DATA ONLY: test/trains-questions.test.mjs reads every line through the page's own reader (`parseQuestion` in
- * trains-journey.js) and fails, with a table, on any line it reads differently.
+ * trains-question.js) and fails, with a table, on any line it reads differently.
  *
  * ── WHY THIS FILE EXISTS ───────────────────────────────────────────────────────────────────────
  *
@@ -35,7 +35,8 @@
  * And, only where they apply:
  *   either: true    a bare "before", "until" or "till": answered as arriving by, with "leave by" offered as well.
  *   unclear: '…'    two readings that may give different trains, so the box ASKS which: 'firstOrBy' ("first train to
- *                   Aylesbury by 9am") or 'leaveOrArrive' ("get to Aylesbury from 5pm"). `cue` is the reading kept.
+ *                   Aylesbury by 9am"), 'leaveOrArrive' ("get to Aylesbury from 5pm") or 'leaveOrBy' ("get to
+ *                   Aylesbury from London 5pm"). `cue` is the reading kept.
  *   last: true      "last train to …": the day's last train, then the ones before it.
  *   day: 'tomorrow' the day the question names — 'today', 'tonight', 'tomorrow' or a weekday ('saturday') — answered
  *                   for that date (Monday 30 November's tomorrow is Tuesday 1 December, its Saturday the 5th).
@@ -66,7 +67,7 @@
  * @property {'after'|'arriveAfter'|'by'|'leaveBy'|'guess'|''} cue
  * @property {string|null} time
  * @property {true} [either]
- * @property {'firstOrBy'|'leaveOrArrive'} [unclear]
+ * @property {'firstOrBy'|'leaveOrArrive'|'leaveOrBy'} [unclear]
  * @property {true} [last]
  * @property {string} [day]
  * @property {string} [asked]

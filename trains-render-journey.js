@@ -14,7 +14,8 @@
 import { escapeHtml as esc } from './roster-data.js';
 import { JOURNEY_PLANNER_URL, dateWords, serviceMinutes, viaWords, railwayToday } from './trains-change.js';
 import { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, BANK_HOLIDAYS } from './trains-data.js';
-import { isoDate, dayWord, questionText, NAMED_DAYS } from './trains-journey.js';
+import { questionText, NAMED_DAYS } from './trains-question.js';
+import { isoDate, dayWord } from './trains-journey.js';
 import { DAY_NAMES, renderFurtherChanges } from './trains-render.js';
 
 /**
@@ -50,7 +51,7 @@ export const holidayNote = (date) => {
 };
 
 /** Words that name a day — "tomorrow", "Monday", "sat", "weekend" — for which the day tabs are the way to ask: the words the
- *  box reads (trains-journey.js → `NAMED_DAYS`), and the ones it does not. */
+ *  box reads (trains-question.js → `NAMED_DAYS`), and the ones it does not. */
 export const DAY_WORDS = new RegExp(`\\b(?:${[...Object.keys(NAMED_DAYS), 'yesterday', 'weekends?', 'weekdays?', 'christmas', 'boxing'].join('|')})\\b`, 'i');
 
 /**
@@ -284,7 +285,7 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
 }
 
 /**
- * The journey box's answer to an UNCLEAR question (trains-journey.js → `Question.unclear`): two readings that give different
+ * The journey box's answer to an UNCLEAR question (trains-question.js → `Question.unclear`): two readings that give different
  * trains, so no train is offered — the box ASKS which, each reading a chip that puts it in the box (owner, 4 Dec 2026:
  * an unclear question is never answered with a guess). The chips are the two readings written back (`questionText`), so
  * the box then says plainly what it answers.
@@ -319,7 +320,7 @@ export function renderChoice({ unclear, crs, stations, dir, at, leaveBy = false,
 }
 
 /**
- * The journey box's answer for a town with more than one station (trains-journey.js → `findStation`, `which`): no train,
+ * The journey box's answer for a town with more than one station (trains-question.js → `findStation`, `which`): no train,
  * but each station as a chip that puts it in the box with the question kept — never one chosen for the colleague
  * (owner, 1 December 2026). Words after the town that the box does not read are said, as a station's are.
  * @param {string} place  as typed
@@ -341,7 +342,7 @@ export function renderWhichStation(place, which, stations, unused = '') {
 
 /**
  * The journey box's answer for a place it cannot find: said, with the closest stations the search knows
- * (trains-journey.js → `findStation`) to choose from, and how to ask.
+ * (trains-question.js → `findStation`) to choose from, and how to ask.
  * @param {string} place  as typed
  * @param {string[]} closest
  * @param {Readonly<Record<string, string>>} stations

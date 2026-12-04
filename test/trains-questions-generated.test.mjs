@@ -48,7 +48,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseQuestion, questionText, findStation } from '../trains-journey.js';
+import { parseQuestion, questionText, findStation } from '../trains-question.js';
 import { searchOrder } from '../trains-stations.js';
 import { TIMETABLES, STATIONS } from '../trains-data.js';
 
@@ -262,7 +262,7 @@ const TAILS = ['please'];
 const CLOCKS = ['04:00', '12:00', '19:40'];
 
 /**
- * A 12-hour time with no a.m. or p.m., as the box should read it (trains-journey.js → `readTime`, the owner's rule of 30
+ * A 12-hour time with no a.m. or p.m., as the box should read it (trains-question.js → `readTime`, the owner's rule of 30
  * Nov 2026): the part of the day said decides first; "tonight" makes 5:00–12:59 the evening; another day, or 8:00–12:59,
  * is as typed; else the next to come from the clock.
  * @param {number} h @param {number} m @param {string} day @param {string} half @param {string} clock
