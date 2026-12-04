@@ -1,8 +1,14 @@
 <!DOCTYPE html>
-<!-- MYB Roster — Overtime availability -->
-<!-- ONE PAGE, BOTH SURFACES, deliberately: a member's own form and the reviewer workspace are one
-     subject seen from two sides, and a second page would double every page contract. That is not
-     a reason for one coordinator to hold both — overtime-app.js says why. -->
+<!-- Marylebone Roster — the old address of the Overtime page, which was archived on 4 December 2026 (v28.16).
+
+     Without this an installed device updating across the archive could open the PREVIOUS release's cached
+     overtime.html (the service worker falls back to an older cache when the network answers 404), whose
+     modules no longer link against this release's: a page with no drawer and, on an iPhone, no way back.
+     So the address answers with the Calendar. firebase.json 301s it on the canonical origin; the GitHub
+     Pages mirror serves no redirects, so the redirect is also written here, as links.html, guide.html and
+     fip.html do (REDIRECT_PAGES in scripts/app-pages.mjs). Restoring Overtime replaces this file and
+     removes both redirect entries (docs/archive/OVERTIME_AVAILABILITY.md).
+-->
 <html lang="en-GB">
 <head>
   <meta charset="UTF-8">
@@ -14,223 +20,19 @@
          firebase.json, and is the ONLY noindex signal the GitHub Pages mirror gets (it cannot serve
          headers). Rationale in robots.txt; enforced by sw-asset-check.test.mjs. -->
     <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#001e3c">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="MYB Roster">
-  <title>Overtime availability — Marylebone Roster</title>
-  <link rel="manifest" href="./manifest.json">
-  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
-  <link rel="apple-touch-icon" sizes="167x167" href="./icon-167.png">
-  <link rel="apple-touch-icon" sizes="152x152" href="./icon-152.png">
-  <link rel="apple-touch-icon" sizes="120x120" href="./icon-120.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
-  <link rel="preload" href="./fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
-  <!-- Firebase Auth endpoints — overlap TLS with HTML parse so the first sign-in / token restore isn't cold. -->
-  <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
-  <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
-  <!-- The Overtime endpoints are the page's first data call, so overlap the TLS handshake too. -->
-  <link rel="preconnect" href="https://europe-west2-myb-roster.cloudfunctions.net" crossorigin>
-  <!-- ── The Firebase SDK, fetched from the moment the HTML is parsed (v21.76) ──────────────
-       ES modules are discovered in a WATERFALL: the browser parses a file, THEN fetches its
-       imports. The SDK sits five levels down (boot → app → … → firebase-client → gstatic), so
-       without this hint it does not START downloading for 1.4-2.4s — measured on this page and
-       the three others that lacked it, against ~85ms on the pages that carry the hints. Nothing
-       on the page can finish before the SDK does, so DOMContentLoaded moves with it, one for one.
-       The preconnects above only warm DNS/TLS; the connection then sits idle waiting to be told
-       what to ask for. Deliberately the SDK modules and NOT this page's local graph: when this was
-       decided, the local list was one hand-maintained entry per module, for a further 60ms measured
-       (it would be generated now — `preloads` in scripts/app-pages.mjs). modulepreload only fetches
-       and compiles — execution order is unchanged. The tags are written by npm run generate:copies. -->
-  <!-- GENERATED module preloads: npm run generate:copies writes every line down to the END marker, from firebase-client.js and this page's imports. Never edit them by hand. -->
-  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js" crossorigin>
-  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js" crossorigin>
-  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js" crossorigin>
-  <!-- END GENERATED module preloads -->
-  <link rel="stylesheet" href="./shared.css">
-  <link rel="stylesheet" href="./shared-base.css">
-  <link rel="stylesheet" href="./shared-overlays.css">
-  <link rel="stylesheet" href="./shared-header.css">
-  <link rel="stylesheet" href="./shared-nav.css">
-  <link rel="stylesheet" href="./shared-login.css">
-  <link rel="stylesheet" href="./shared-cards.css">
-  <link rel="stylesheet" href="./overtime.css">
+  <meta http-equiv="refresh" content="0; url=./">
+  <link rel="canonical" href="./">
+  <script src="./legacy-redirect.js"></script>
+  <title>Overtime — archived</title>
+  <style>
+    /* The brand navy and gold (.claude/rules/css-tokens.md → Brand colours) and the app's font stack, held to
+       both by guide-colour-parity.test.mjs. No @font-face: the page shows for an instant. */
+    body { margin: 0; padding: 2rem; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+           background: #001e3c; color: #fff; }
+    a    { color: #f5c800; }
+  </style>
 </head>
-<body spellcheck="false">
-
-<!-- Login overlay is injected by login-overlay.js (shared in-place sign-in) when not signed in. -->
-
-<!-- Tips lightbox -->
-<div id="tipsLightbox" class="lb-overlay" role="dialog" aria-label="Tips" aria-modal="true">
-    <div id="tipsLightboxContent" class="lb-content">
-        <div class="tips-lb-top">
-            <button id="tipsLightboxClose" class="lb-close" type="button" aria-label="Close">✕</button>
-            <div class="tips-lb-title" id="tipsLbTitle"></div>
-        </div>
-        <div id="tipsLbBody"></div>
-    </div>
-</div>
-
-<!-- Icon lightbox -->
-<div id="iconLightbox" class="lb-overlay" role="dialog" aria-label="About Marylebone Roster" aria-modal="true">
-    <div id="iconLightboxContent" class="lb-content">
-        <button id="iconLightboxClose" class="lb-close" type="button" aria-label="Close">✕</button>
-        <img src="icon-192.png" id="lightboxAppIcon" alt="Chiltern Railways app icon">
-        <div class="lightbox-app-name">Marylebone Roster</div>
-        <div class="lightbox-version">Version <span id="lightboxVersion"></span></div>
-        <div id="lightboxUpdateStatus" class="lightbox-status"></div>
-        <div class="lightbox-badge"><span class="badge-glyph" aria-hidden="true">⏱️</span> Overtime</div>
-        <a href="./" class="lightbox-bug-link"><span aria-hidden="true">📅</span> Calendar</a>
-        <a id="bugReportLink" class="lightbox-bug-link" href="#"><span aria-hidden="true">🐛</span> Report a bug</a>
-    </div>
-</div>
-
-<!-- Header -->
-<header class="app-header">
-    <button type="button" class="btn-burger" id="navMenuBtn"
-            aria-label="Open navigation menu" aria-expanded="false">☰</button>
-    <div class="app-header-brand">
-        <img src="icon-192.png" class="app-icon" id="appIcon" alt="Back to calendar" loading="eager">
-        <h1>Marylebone Roster</h1>
-    </div>
-    <span class="badge-page" id="overtimeBadge"><span class="badge-glyph" aria-hidden="true">⏱️</span> Overtime</span>
-</header>
-
-<main class="app">
-
-    <!-- No page title here. The header two lines above already names the page, with this same
-         emoji, in the chip every other page uses — a second title is not emphasis, it is a page
-         that has not decided where its name lives. No other app page has one. -->
-
-    <!-- Tabs. Shown to a reviewer who also has a form of their own (a rostered Master Admin), or
-         whose own form FAILED to load, so the error and the workspace are both reachable
-         (`loadEverything`). Anyone else sees one panel and no strip, rather than a tab that leads
-         nowhere. -->
-    <div class="ot-tabs" id="otTabs" role="tablist" aria-label="Overtime views" hidden>
-        <button type="button" class="ot-tab" id="otTabMine" role="tab"
-                aria-selected="true" aria-controls="otMinePanel">My availability</button>
-        <button type="button" class="ot-tab" id="otTabAll" role="tab"
-                aria-selected="false" aria-controls="otAllPanel" tabindex="-1">Everyone</button>
-    </div>
-
-    <!-- ── MY AVAILABILITY ───────────────────────────────────────────────────────────────────── -->
-    <!-- The two panels become tabpanels, named by their tabs and each a Tab stop, only while the strip
-         above is shown (`setTabStrip`). With the strip hidden — most visitors, and the paused page —
-         a tabpanel was an empty Tab stop titled by a tab nobody could see (desktop audit, Nov 2026). -->
-    <section id="otMinePanel">
-        <!-- WHOSE answers these are, in ADMIN'S OWN BAR (v21.57; v21.58 copied that bar verbatim
-             INTO the card and the owner called it "very weird"; v21.59 restyled it as an in-card
-             field; v23.84 moves it OUT). The v21.59 note had the diagnosis right: admin's bar earns
-             its navy by sitting on the navy page, and inside a light card it read as a bolted-on
-             lozenge. So it now sits where admin's does — on the page, above the card — which is the
-             one placement the owner has seen and liked. Filled by the coordinator by id; outside
-             the repainted content host so a refresh can never lose it. -->
-        <div class="member-context-bar" id="otMineIdentity" hidden>
-            <label for="otIdentityMember">Staff member</label>
-            <select id="otIdentityMember" disabled></select>
-        </div>
-        <div class="card" id="otMineCard">
-            <div class="card-header card-header-toggle" id="otMineToggleHeader">
-                <div>
-                    <h2 id="otMineTitle"><span aria-hidden="true">📝</span> My availability</h2>
-                    <span class="hint">Tell the roster team when you can work overtime</span>
-                </div>
-                <div class="card-header-actions">
-                    <button type="button" class="btn-card-tips" data-card="my-availability"
-                            aria-label="Tips for my availability">?</button>
-                    <span class="collapse-chevron open" id="otMineChevron">▾</span>
-                </div>
-            </div>
-            <div class="card-collapsible-body open" id="otMineBody">
-                <div class="card-body">
-                    <!-- NOT a live region (overtime-ui-13): the form inside is rebuilt on every answer, so
-                         a polite card handed a screen reader the whole week each time. What is worth
-                         hearing announces itself — the form's feedback line, and an error card (an alert). -->
-                    <div id="otMineContent"></div>
-                    <!-- The identical phrasing to the ? panel's line — one fact, one sentence,
-                         wherever it is stated. "Your submitted overtime availability" was the
-                         mouthful version of "what you submit". -->
-                    <!-- The two things this form is NOT, together at the foot (v23.84). "It is not
-                         a booking" opened the card from v20.84, as a two-line paragraph above the
-                         member's own name — the first thing read, on every visit, by people who
-                         have filled this in for months. It is a caveat about what happens
-                         afterwards, so it sits with the other one, where a member looks once. The
-                         card's hint still says what the form IS. -->
-                    <p class="ot-explainer">This doesn't book overtime — anything you're actually
-                    given will appear on the released roster.</p>
-                    <p class="ot-privacy">Managers and the admin can see what you submit. Forms are
-                    kept for around 13 weeks, then deleted.</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ── ALL AVAILABILITY (reviewers) ─────────────────────────────────────────────────────── -->
-    <section id="otAllPanel" hidden>
-
-        <!-- The planning horizon. FIRST on the page, above the week detail, because the failure it
-             catches is invisible everywhere else: a week nobody created has no participants, so
-             nobody is outstanding and no reminder can fire. -->
-        <div class="card" id="otHorizonCard">
-            <div class="card-header card-header-toggle" id="otHorizonToggleHeader">
-                <div>
-                    <h2><span aria-hidden="true">🗓️</span> Upcoming weeks</h2>
-                    <span class="hint">Every week staff can answer for, and the ones just closed</span>
-                </div>
-                <div class="card-header-actions">
-                    <span class="card-year-chip" id="otHorizonChip"></span>
-                    <button type="button" class="btn-card-tips" data-card="upcoming-weeks"
-                            aria-label="Tips for upcoming weeks">?</button>
-                    <span class="collapse-chevron open" id="otHorizonChevron">▾</span>
-                </div>
-            </div>
-            <div class="card-collapsible-body open" id="otHorizonBody">
-                <div class="card-body">
-                    <div id="otHorizonContent"></div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Selected week detail. Populated in the Manager workspace step. -->
-        <div class="card" id="otWeekCard" hidden>
-            <div class="card-header card-header-toggle" id="otWeekToggleHeader">
-                <div>
-                    <h2><span aria-hidden="true">👥</span> Who is available</h2>
-                    <span class="hint" id="otWeekHint">Select a week above</span>
-                </div>
-                <div class="card-header-actions">
-                    <span class="card-year-chip" id="otWeekChip"></span>
-                    <button type="button" class="btn-card-tips" data-card="who-is-available"
-                            aria-label="Tips for who is available">?</button>
-                    <span class="collapse-chevron open" id="otWeekChevron">▾</span>
-                </div>
-            </div>
-            <div class="card-collapsible-body open" id="otWeekBody">
-                <div class="card-body">
-                    <div id="otWeekContent"></div>
-                </div>
-            </div>
-        </div>
-
-    </section>
-
-</main>
-
-<!-- Window creation confirm bar — appears when a reviewer previews a week. -->
-<div class="ot-confirm-bar" id="otConfirmBar" hidden role="region" aria-label="Confirm opening the form">
-    <div class="ot-confirm-text" id="otConfirmText"></div>
-    <div class="ot-confirm-actions">
-        <button type="button" class="btn-action btn-secondary" id="otConfirmCancel">Cancel</button>
-        <button type="button" class="btn-action btn-primary" id="otConfirmCreate">Open the form</button>
-    </div>
-</div>
-<!-- The bar's words, said aloud. Always rendered, unlike the bar: a live region inside an element
-     that was hidden when its words changed is announced unreliably (overtime-ui-12). -->
-<div id="otConfirmLive" class="visually-hidden" role="status"></div>
-
-<script type="module" src="./overtime-boot.js"></script>
+<body>
+  <p>The Overtime page has been archived. <a href="./">Open the calendar</a>.</p>
 </body>
 </html>

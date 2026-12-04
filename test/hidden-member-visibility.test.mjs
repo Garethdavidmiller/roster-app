@@ -3,8 +3,8 @@
 /**
  * hidden-member-visibility.test.mjs — a leaver is off the roster everywhere it is LISTED.
  *
- * `hidden: true` is how this app retires somebody. Nothing is deleted — their overrides, their pay
- * namespace and their Overtime answers all stay on record — so the flag is the only thing standing
+ * `hidden: true` is how this app retires somebody. Nothing is deleted — their overrides and their pay
+ * namespace stay on record — so the flag is the only thing standing
  * between a person who has left and every surface that lists staff.
  *
  * THE EXPENSIVE DIRECTION IS SHOWING THEM, and it is silent. The non-Management hidden rows in the

@@ -25,7 +25,7 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const require = createRequire(REPO_ROOT_URL);
 
-// The twenty-three deployed functions. Order-insensitive; names are what `firebase deploy` sees.
+// The sixteen deployed functions. Order-insensitive; names are what `firebase deploy` sees.
 const DEPLOY_SURFACE = [
     'ingestHuddle',
     // v24.16 — the short-lived document URL (owner decision, AUTH_AND_SESSIONS.md → "The document files (E6)"). A DEPLOYED function,
@@ -51,31 +51,12 @@ const DEPLOY_SURFACE = [
     'getAccountSetupGaps',
     // NOT 'unlockCalendarViewer' — the retired staff PIN's exchange, deleted in the PIN's server release
     // (Nov 2026). The Functions deploy runs `--force`, so leaving the list deletes it from production.
-    // Overtime Availability (v20.56). Two of these fail SILENTLY if they are ever lost in a
-    // refactor, which is why they are called out rather than just listed:
-    // getOvertimeManagerOverview is the ONLY thing that shows a week nobody created, so its
-    // absence looks like "no overtime needed" rather than like a missing function; and
-    // autoCreateOvertimeWindows (v20.61) is a SCHEDULED job, so nothing user-facing calls it —
-    // losing it means windows quietly stop being made, which the horizon would then report as a
-    // human forgetting.
-    'createOvertimeWindow',
-    'autoCreateOvertimeWindows',
-    'getOvertimeManagerOverview',
-    'getMyOvertimeState',
-    'submitOvertimeAvailability',
-    'withdrawOvertimeParticipant',
+    // Overtime ARCHIVED (owner, 4 Dec 2026; docs/archive/OVERTIME_AVAILABILITY.md): its six endpoints were
+    // deleted from production by the deploy that dropped them. The retention purge STAYS until the last
+    // stored week has aged out (about mid-March 2027) — a SCHEDULED job, so nothing calls it, and losing it
+    // in a refactor would leave members' answers in the database past the date they were promised gone.
     'purgeExpiredOvertimeWindows',
 ];
-
-// OVERTIME IS PAUSED (owner, Nov 2026) while the GENERATED roster says `overtimeEnabled: false`. Then
-// index.js exports only the purge, so a deploy removes these six and the weeks already made still age
-// out; switching it back on brings all seven back. This is the one sanctioned way for the list above to
-// shrink, and it is pinned as its own fact: the pause takes exactly these six, never the purge, and
-// never anything outside Overtime.
-const PAUSED_OUT = ['createOvertimeWindow', 'autoCreateOvertimeWindows', 'getOvertimeManagerOverview',
-    'getMyOvertimeState', 'submitOvertimeAvailability', 'withdrawOvertimeParticipant'];
-const OVERTIME_PAUSED = require('./functions/roster-members.json').overtimeEnabled === false;
-const EXPECTED = OVERTIME_PAUSED ? DEPLOY_SURFACE.filter(n => !PAUSED_OUT.includes(n)) : DEPLOY_SURFACE;
 
 test('functions/index.js exports exactly the deployed function surface', () => {
     // FUNCTIONS_EMULATOR silences the SDK's production-credential probing at load; the module's
@@ -83,7 +64,7 @@ test('functions/index.js exports exactly the deployed function surface', () => {
     process.env.FUNCTIONS_EMULATOR = 'true';
     const index = require('./functions/index.js');
     const got = Object.keys(index).sort();
-    assert.deepEqual(got, [...EXPECTED].sort(),
+    assert.deepEqual(got, [...DEPLOY_SURFACE].sort(),
         'functions/index.js exports drifted from the deploy contract. A missing name here is a ' +
         'function DELETED on the next deploy; an extra one is a new deployment nobody reviewed. ' +
         'If the change is intentional, update DEPLOY_SURFACE in the same commit.');
@@ -93,36 +74,9 @@ test('every exported endpoint is a defined function value, not undefined wiring'
     // Object.assign(exports, buildX(deps)) with a builder that returned undefined for a key would
     // still put the KEY on exports — the name check above would pass while the deploy broke.
     const index = require('./functions/index.js');
-    for (const name of EXPECTED) {
+    for (const name of DEPLOY_SURFACE) {
         assert.ok(index[name], `exports.${name} is ${String(index[name])} — the factory wiring lost it`);
     }
-});
-
-/**
- * The real index.js, loaded fresh with the generated roster's `overtimeEnabled` set — so a test can see
- * the deploy surface either side of the pause, whichever way the committed switch happens to sit.
- * @param {boolean} overtimeEnabled
- */
-function indexWith(overtimeEnabled) {
-    process.env.FUNCTIONS_EMULATOR = 'true';
-    const rosterPath = require.resolve('./functions/roster-members.json');
-    const indexPath = require.resolve('./functions/index.js');
-    const real = require(rosterPath);
-    const put = (/** @type {any} */ exports) => { require.cache[rosterPath] = /** @type {any} */ ({ id: rosterPath, filename: rosterPath, loaded: true, exports }); };
-    delete require.cache[indexPath];
-    put({ ...real, overtimeEnabled });
-    try { return require(indexPath); }
-    finally { put(real); delete require.cache[indexPath]; }
-}
-
-test('the Overtime pause takes the six it names and nothing else, and follows the switch both ways', () => {
-    // Both directions, against the real index.js: a switch that stopped being read — or a pause that
-    // took the purge with it, leaving made weeks in the database for as long as it lasts — fails here
-    // rather than on a deploy.
-    assert.deepEqual(Object.keys(indexWith(true)).sort(), [...DEPLOY_SURFACE].sort(),
-        'switched on, all seven Overtime functions are deployed');
-    assert.deepEqual(Object.keys(indexWith(false)).sort(), DEPLOY_SURFACE.filter(n => !PAUSED_OUT.includes(n)).sort(),
-        'paused, only the purge of the seven remains');
 });
 
 // ── EVERY HANDLER THAT CAN PUSH DECLARES THE VAPID SECRET (Sep 2026 review) ─────────────────────
@@ -136,9 +90,8 @@ test('the Overtime pause takes the six it names and nothing else, and follows th
 // metadata the SDK attaches — the thing `firebase deploy` actually reads.
 test('every handler that reaches setupWebPush declares the VAPID_PRIVATE_KEY secret', async () => {
     const { readFileSync, readdirSync } = await import('node:fs');
-    // Switched ON whatever the committed switch says: the two Overtime pushers are not exported while
-    // it is paused, and this guard must go on holding them for the day they return.
-    const index = indexWith(true);
+    process.env.FUNCTIONS_EMULATOR = 'true';
+    const index = require('./functions/index.js');
     // A definition starts at the head of a line indented 0 or 4 (a builder's handlers sit at 4), and
     // runs to the next head indented no deeper than itself — so a column-0 helper keeps the
     // statements its own body declares at 4.
@@ -162,7 +115,7 @@ test('every handler that reaches setupWebPush declares the VAPID_PRIVATE_KEY sec
             if (/=\s*on(?:Request|Schedule|Document\w+)\(/.test(d.body.slice(0, 120)) && calls(d.body)) pushers.push(d.name);
         }
     }
-    assert.ok(pushers.length >= 8, `found only ${pushers.length} pushing handlers — the scan is checking nothing: ${pushers}`);
+    assert.ok(pushers.length >= 6, `found only ${pushers.length} pushing handlers — the scan is checking nothing: ${pushers}`);
     for (const name of pushers) {
         assert.ok(index[name], `${name} reaches setupWebPush but is not an exported function`);
         const keys = ((index[name].__endpoint || {}).secretEnvironmentVariables || []).map((/** @type {any} */ s) => s.key);
@@ -176,10 +129,8 @@ test('every handler that reaches setupWebPush declares the VAPID_PRIVATE_KEY sec
 // The browser reaches a function by NAME, through `functionUrl(name)` (function-url.js) — the one
 // address that was hand-written nine times. A function renamed or dropped on the server leaves the
 // client calling an address that 404s, and nothing else fails until somebody presses that button. So
-// every name is found statically: each `functionUrl('…')` literal in the app's own modules, and, for
-// overtime-data.js — whose one `post(name, …)` wrapper passes a variable on — each `post('…')` literal.
-// A non-literal call anywhere else fails, because a name this scan cannot see is a name it cannot check.
-// Checked against DEPLOY_SURFACE, not the paused list: Overtime's client is kept for the day it returns.
+// every name is found statically: each `functionUrl('…')` literal in the app's own modules. A non-literal
+// call fails, because a name this scan cannot see is a name it cannot check.
 test('function-url-parity: every function the browser calls by name is in the deploy surface', async () => {
     const { readFileSync, readdirSync } = await import('node:fs');
     const strip = (/** @type {string} */ s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
@@ -192,17 +143,13 @@ test('function-url-parity: every function the browser calls by name is in the de
         for (const m of src.matchAll(/(?<![\w.$])functionUrl\(\s*([^)]*?)\s*\)/g)) {
             const lit = m[1].match(/^'(\w+)'$/);
             if (lit) { note(lit[1], f); continue; }
-            assert.ok(f === 'overtime-data.js' && m[1] === 'name',
-                `${f} calls functionUrl(${m[1]}) — pass the function's name as a string literal, so this test can check it is deployed`);
-        }
-        if (f === 'overtime-data.js') {
-            for (const m of src.matchAll(/(?<![\w.$])post\(\s*'(\w+)'/g)) note(m[1], f);
+            assert.fail(`${f} calls functionUrl(${m[1]}) — pass the function's name as a string literal, so this test can check it is deployed`);
         }
     }
     // The scan must be seeing the calls, or it checks nothing: every caller function-url.js's header names.
     const files = new Set([...called.values()].flat());
     for (const f of ['account-calls.js', 'operations-account-setup.js', 'document-url.js', 'firebase-client.js',
-        'operations-app.js', 'operations-doc-links.js', 'overtime-data.js']) {
+        'operations-app.js', 'operations-doc-links.js']) {
         assert.ok(files.has(f), `no function name found in ${f} — the scan has gone blind there`);
     }
     const unknown = [...called].filter(([name]) => !DEPLOY_SURFACE.includes(name))
@@ -223,7 +170,8 @@ test('function-url-parity: the address is written once, and names the region the
     assert.equal(FUNCTIONS_BASE, `https://${REGION}-myb-roster.cloudfunctions.net`,
         'function-url.js and functions/region.js name different regions — the browser would call where nothing is deployed');
     // And every function is deployed there — read from the deploy metadata `firebase deploy` reads.
-    const index = indexWith(true);
+    process.env.FUNCTIONS_EMULATOR = 'true';
+    const index = require('./functions/index.js');
     for (const name of DEPLOY_SURFACE) {
         assert.deepEqual(index[name].__endpoint.region, [REGION], `${name} is not deployed to REGION`);
     }

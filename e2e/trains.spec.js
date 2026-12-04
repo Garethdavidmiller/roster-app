@@ -695,7 +695,7 @@ test.describe('trains', () => {
         }
     });
 
-    // "A TAB is a button" (css-tokens.md → Corners): Overtime's and New link's tabs are 12px; every strip
+    // "A TAB is a button" (css-tokens.md → Corners): New link's tabs are 12px; every strip
     // here — the views, the days, a station's direction, the grid's timetable — was on the 16px card-like
     // corner. Read from every tab on the page, shown or not, against the token as this page resolves it.
     test('every tab on the page wears the button corner', async ({ page }) => {
@@ -716,7 +716,7 @@ test.describe('trains', () => {
 
     // And every show-more button (v26.24): the dashed reveal — "Show N more", "Show the N that stay the same" — was on
     // --radius-sm, 8px under the page's 12px tabs and buttons. The two that ACT rather than reveal, "Change station"
-    // and the grid's "Show every station", are Overtime's small outlined pill by design, and are left out.
+    // and the grid's "Show every station", are the small outlined pill by design, and are left out.
     test('every show-more button on the page wears the button corner too', async ({ page }) => {
         // A WEEKDAY, pinned (21 Nov 2026): the page opens on today's timetable, and a Saturday has five
         // big changes or fewer, so on a weekend there was no "Show N more" to measure and this failed.

@@ -10,7 +10,7 @@
  * grades `gradeForRole` (roster-data.js) knows; as a broadcast every Dispatcher's and manager's tap
  * landed on the card saying it does not cover their pay, and .claude/rules/paycalc.md invariant 13
  * says nothing sends such a member there (the Calendar's payday notice asks the same question,
- * `payCalcIsTheirs`). So it is a TARGETED send, by owner uid, like the Overtime notices.
+ * `payCalcIsTheirs`). So it is a TARGETED send, by owner uid.
  *
  * The audience comes from the SERVER-owned roster — `cea` and `ces` in roster-members.json, each
  * grade's visible members, the same lists `getMembersForGrade` gives the client — never a request.
@@ -47,7 +47,7 @@ function payReminderMembers(roster) {
 
 /**
  * A member's Auth uid, from the account their name derives to — the derivation setupRosterAuth
- * provisions with, and the one the Overtime notices resolve through. Any failure is `null`, and that
+ * provisions with. Any failure is `null`, and that
  * member is skipped. Only the member's own enabled account counts (`isMembersOwnAccount`): an account
  * at the member's address that does not carry their `member` claim is refused.
  * @param {string} name

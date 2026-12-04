@@ -252,13 +252,11 @@
 
 /* Pill colour variants — each page's own colour, the one its badges wear (css-tokens.md → "A page is one
    colour and one emoji wherever it is named"), so the drawer works as a map. Admin is a raised chip with gold
-   text, as navy would vanish on the drawer; Overtime wears `--ot` (sky-blue read as a lighter patch of
-   drawer); New link the leave teal and Trains raspberry. "Work pages first" holds by POSITION. */
+   text, as navy would vanish on the drawer; New link the leave teal and Trains raspberry. "Work pages first" holds by POSITION. */
 .nav-panel-pill--calendar   { background: var(--accent-gold); color: var(--primary-blue); }
 .nav-panel-pill--admin      { background: var(--nav-raised);  color: var(--accent-gold); }
 .nav-panel-pill--pay        { background: var(--green);       color: white; }
 .nav-panel-pill--operations { background: var(--orange);      color: var(--primary-blue); }
-.nav-panel-pill--overtime   { background: var(--ot);          color: white; }
 .nav-panel-pill--trains     { background: var(--raspberry);   color: white; }
 .nav-panel-pill--newlink    { background: var(--al);          color: white; }
 .nav-panel-pill--selector   { background: var(--blue-sky);    color: white; }
@@ -274,7 +272,6 @@
     .nav-panel-pill--selector:hover   { background: color-mix(in oklch, var(--blue-sky) 91%, black); }
     .nav-panel-pill--links:hover      { background: color-mix(in oklch, var(--purple) 91%, black); }
     .nav-panel-pill--settings:hover   { background: var(--indigo-hover); }
-    .nav-panel-pill--overtime:hover   { background: color-mix(in oklch, var(--ot) 91%, black); }
 }
 
 /* The collapsed Reference count — quiet-status tier (600), the weight css-tokens.md

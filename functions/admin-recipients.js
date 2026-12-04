@@ -29,7 +29,7 @@ const { fieldsOf } = require('./caught');
 /**
  * Is this the member's OWN account — enabled, and carrying the `member`
  * claim Set up accounts stamps with their roster name? The same strictness as `enabledAdminUids`, for
- * the notices addressed to a member (the pay reminder, both Overtime notices): an account that merely
+ * the notices addressed to a member (the pay reminder): an account that merely
  * sits at the derived address is not the member.
  * @param {import('firebase-admin/auth').UserRecord|null|undefined} user  an Auth user record, or null
  * @param {string} name  the roster name the notice is for

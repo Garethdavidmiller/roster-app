@@ -114,8 +114,8 @@ describe('a notification tap never takes away unsaved work', () => {
 
 describe('the url is the worker\'s, not the payload\'s', () => {
     test('no open window → a new one, re-based onto this scope', async () => {
-        const { opened } = await tap({ windows: [], url: 'https://elsewhere.example/overtime.html' });
-        assert.deepEqual(opened, [`${SCOPE}overtime.html`]);
+        const { opened } = await tap({ windows: [], url: 'https://elsewhere.example/paycalc.html' });
+        assert.deepEqual(opened, [`${SCOPE}paycalc.html`]);
         // The timetable push (v24.94) names the main address; a mirror install lands on ITS trains page.
         const { opened: trains } = await tap({ windows: [], url: 'https://myb-roster.web.app/trains.html' });
         assert.deepEqual(trains, [`${SCOPE}trains.html`]);

@@ -64,7 +64,7 @@ const { isWorkedShift: realIsWorkedShift } = await import('../roster-data.js?rea
 //   · `OTHER_FLAVOURS` listed three flavours. The shipped table has six — Team Day, Union course
 //     and Meeting were added between v15.51 and v18.61 and never reached the copy, so every
 //     renderer test involving one was asserting against a table the app stopped having.
-//   · `resolveEffectiveShift` reaches the Calendar, Team Week View AND the Overtime roster context
+//   · `resolveEffectiveShift` reaches the Calendar, Team Week View AND Admin
 //     (CLAUDE.md's change-impact table). A copy here made this suite blind to all three.
 const realOverrideUtils = await import('../override-utils.js?real');
 const realRosterData = await import('../roster-data.js?real');

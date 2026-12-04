@@ -314,32 +314,6 @@ chooses (the trigger, the page opening to staff, was met on 20 Oct 2026).
 
 ## NEXT — likely, but a trigger is required
 
-### Overtime full launch — the three things the beta must answer first
-**Status:** Blocked on the launch decision — Overtime is PAUSED, closed to everyone, the admin included (`OVERTIME_AVAILABILITY.md` → Paused) · **Owner:** Gareth (the launch decision) · **Trigger:** each item names its own, below
-
-The feature ran as a restricted beta (`CONFIG.OVERTIME_BETA` + the reviewers; the beta list has been
-empty since 7 Oct 2026) until it was paused, and the design record is `OVERTIME_AVAILABILITY.md`. Three items were flagged in the Aug 2026 external review of
-v21.53 as *pre-full-launch* considerations rather than defects — recorded here so the launch
-decision is made against them rather than rediscovering them:
-
-- **Revision-2+ history reads off the Manager's first render.** The revision read is already
-  skipped for anyone at revision 1 (most people, most weeks), but every reviser still costs a
-  subcollection read that is awaited before the workspace paints. **Trigger:** a measured slow
-  Manager load with real full-team data — not the theory. The shape if it fires: render current
-  availability from the heads first, enrich the change/freshness markers afterwards.
-- **Retry on a failed reminder send.** `reminderSentAt` is CLAIMED before the send, so a transient
-  push failure gets no automatic second try: the scheduler is eligible only in the 24 hours before
-  the initial deadline. What each attempt reached is recorded beside the claim
-  (`reminderOutstanding`, `reminderAccepted`), and the reviewer's week card states it, so a broken
-  push setup no longer reads as everyone reminded. Fine during a beta the admin is watching; at full
-  launch, if reminders become operationally relied on, run the check more than once on the deadline
-  morning. **Trigger:** full launch, if reminders matter operationally by then.
-- **A second reminder before the FINAL deadline — a decision, not a feature.** Today the only
-  reminder is on the initial deadline's morning. If the beta shows people missing the initial
-  Tuesday and *still* not submitting despite the extra week, a final-Monday reminder is justified;
-  if not, fewer notifications is better and the answer is no. **Trigger:** observed repeat
-  non-response in real beta weeks.
-
 ### Address migration campaign
 **Status:** Planned, sequenced after the password work · **Owner:** Gareth · **Trigger:** password migration substantially complete
 
@@ -486,8 +460,7 @@ and **learnability** separately (CLAUDE.md → *"Plain English that TEACHES"*); 
 numbers and this app needs both. Beyond the candidate subjects below, the surfaces worth that read are
 Pay (HPP · back pay · Year to Date · pension · payslip line names), FIP (Card vs coupons vs operator
 vs reservations), Railcards (the railcard's discount vs the ticket's validity vs what staff actually
-do), Rangers & Rovers (valid at Marylebone vs valid elsewhere), Overtime (what submitting
-availability does and does not commit you to), Admin (base roster vs recorded change) and Settings
+do), Rangers & Rovers (valid at Marylebone vs valid elsewhere), Admin (base roster vs recorded change) and Settings
 (password, work email, install, notifications).
 
 **Candidate next subjects**, for the owner to order: a FIP coupon (what one is, how you get one,
@@ -606,11 +579,11 @@ re-verified in both themes), low risk (additive, behind the toggle).
 ### Approval workflows (shift swaps)
 **Status:** Conditional · **Trigger:** demonstrated request volume · **Also gated by:** the governance gate
 
-**Overtime availability came out of this entry** — as a DECLARATION rather than
+**Overtime availability came out of this entry** (archived on 4 December 2026) — as a DECLARATION rather than
 a request, which is why it cleared the governance gate this entry is still waiting on. Nobody
 approves or declines anything: staff state when they are free, a reviewer reads it, and the roster is
 planned from it. No outcome is recorded against a person, so there is nothing for the company to
-recognise or fail to recognise. Design: `OVERTIME_AVAILABILITY.md`.
+recognise or fail to recognise. Design: `docs/archive/OVERTIME_AVAILABILITY.md`.
 
 What remains here is the genuinely approval-shaped case — **shift swaps**: staff submit a request, a
 supervisor approves or declines, and the outcome is recorded. The current auth model is sufficient

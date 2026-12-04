@@ -56,7 +56,7 @@ export const LEAVE_YEAR_FROM = 2026;
 const JANUARY_RE = /^(\d{4})-01-(0[1-9]|[12]\d|3[01])$/;
 
 /**
- * Is the choice switched on? `__E2E.leaveYearChoice` is a TEST SEAM, as `overtimeEnabled` in auth-policy.js:
+ * Is the choice switched on? `__E2E.leaveYearChoice` is a TEST SEAM, as `linkDesignerEnabled` in auth-policy.js:
  * the browser suites pin either state. Nothing in production sets `__E2E`.
  * @returns {boolean}
  */

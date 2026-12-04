@@ -1213,7 +1213,6 @@ describe('push-copy — every notification the app sends fits the design languag
     const { PASSWORD_RESET_BODY, buildPushPayload } = require('./functions/push-notices.js');
     const { buildResetRequestNotice } = require('./functions/reset-request-rules.js');
     const { noticeWords, summariseNewEntries, NOTICE_SCAN_LIMIT } = require('./functions/error-log-notice.js');
-    const { askedNotice, reminderNotice } = require('./functions/overtime-core.js');
     const snap = (/** @type {string} */ date) => ({ params: { date }, data: { data: () => ({ date }) } });
     const LONGEST_NAME = [...ROSTER.activeMembers].sort((a, b) => b.length - a.length)[0];
 
@@ -1261,13 +1260,6 @@ describe('push-copy — every notification the app sends fits the design languag
             }
             out.push({ kind: `error-log (${label})`, payload: buildPushPayload({ feature: 'errorLog', ...words, url: `${SITE}/operations.html#error-log` }) });
         }
-        const initial = Date.UTC(2026, 8, 30, 11);   // Wed 30 Sep 2026, 12:00 London — the longest date a deadline label writes
-        for (const [label, words] of /** @type {Array<[string, any]>} */ ([
-            ['overtime asked', askedNotice({ initialDeadlineAt: initial, finalDeadlineAt: initial + 86_400_000 }, initial - 86_400_000)],
-            ['overtime reminder', reminderNotice({ weekEnding: '2026-09-26', initialDeadlineAt: initial })],
-        ])) {
-            out.push({ kind: label, payload: buildPushPayload({ feature: 'overtime', ...words, url: `${SITE}/overtime.html` }) });
-        }
         return out;
     }
 
@@ -1289,9 +1281,9 @@ describe('push-copy — every notification the app sends fits the design languag
         }
     });
 
-    test('every body is one sentence of fact, then a "Tap to …" action — except the password reset, the reset request and the paused Overtime notices, left as they were (owner, 26 Nov 2026)', async () => {
+    test('every body is one sentence of fact, then a "Tap to …" action — except the password reset and the reset request, left as they were (owner, 26 Nov 2026)', async () => {
         for (const { kind, payload: { body } } of await everyNotification()) {
-            if (/^(password-reset|reset-request|overtime)/.test(kind)) continue;
+            if (/^(password-reset|reset-request)/.test(kind)) continue;
             assert.match(body, /\. Tap to [^.]+\.$/, `${kind}: "${body}"`);
         }
     });

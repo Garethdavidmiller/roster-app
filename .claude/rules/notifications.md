@@ -8,7 +8,6 @@ paths:
   - "functions/error-log-*.js"
   - "functions/documents.js"
   - "functions/pay-reminder.js"
-  - "functions/overtime*.js"
   - "functions/auth-endpoints.js"
   - "functions/reset-request.js"
   - "functions/admin-recipients.js"
@@ -34,7 +33,7 @@ The one app surface rendered by the **OS**, not by our CSS — so it cannot inhe
 and needs its own explicit rules, which every Web Push notification staff receive must follow. They
 are enforced by a single builder, `buildPushPayload` in `functions/push-notices.js`, which the senders
 import (`functions/documents.js`,
-`functions/pay-reminder.js`, `functions/overtime.js`, `functions/auth-endpoints.js`,
+`functions/pay-reminder.js`, `functions/auth-endpoints.js`,
 `functions/reset-request.js`, `functions/error-log-notify.js`); the
 service worker renders the result.
 
@@ -51,7 +50,6 @@ change, and reliably on Android and iOS (emoji render inline). The icon is alway
 | Weekly Retail Circular | 📰 | Operations card + nav "Weekly Retail Circular" | `circular` | document |
 | Marylebone Newsletter | 🗞️ | Operations card + nav "Marylebone Newsletter" | `newsletter` | document |
 | Pay reminder | 💷 | Pay nav pill / paycalc | `pay-reminder` | event |
-| Overtime availability (paused, so nothing sends — OVERTIME_AVAILABILITY.md → Paused) | ⏱️ | Overtime nav pill / page badge | `overtime` | event |
 | Password reset request | 🙋 | Operations "Password Reset Requests" card | `reset-request` | event |
 | Password was reset | 🔑 | Settings "Password" card | `password-reset` | event |
 | Timetable change (one-off) | 🚆 | Trains nav pill / page badge | `timetable` | event |
@@ -74,18 +72,16 @@ the Huddle is sent the **evening before** for the next day's plan, so **never** 
 | Circular | `📰 Latest Weekly Retail Circular` | `The latest retail update. Tap to read it.` |
 | Newsletter | `🗞️ Latest Marylebone Newsletter` | `News from around Marylebone. Tap to read it.` |
 
-**2. Event reminder** (pay, overtime, the reset queue, a password reset, the timetable) — a
+**2. Event reminder** (pay, the reset queue, a password reset, the timetable) — a
 time-sensitive event. "Latest" does not apply; lead with the event and its urgency:
 
 - Title: **`<emoji> <Event> — <urgency>`**
 - Body: one plain sentence of fact, then a "Tap to …" action (owner, 26 Nov 2026) — the reset queue,
-  the password reset and the paused Overtime notices keep their words, which carry no tap clause.
+  and the password reset keep their words, which carry no tap clause.
 
 | | Title | Body |
 |---|-------|------|
 | Pay | `💷 Pay cut-off today — payday Friday` | `Shifts up to today are paid on 11 December. Tap to open the Pay Calculator.` |
-| Overtime asked | `⏱️ Overtime — availability form open` | `Tell the roster team when you can work. Answer by Tue 18 Aug · 12:00.` |
-| Overtime reminder | `⏱️ Overtime — answers due today` | `Initial answers for week ending Sat 5 Sep are due by 12:00 today.` |
 | Reset request | `🙋 Reset requests — 2 waiting` | `N. Surname asked for a password reset. 1 other waiting.` |
 | Password was reset | `🔑 Password reset — set a new one` | `The admin reset your password. Sign in again, then choose your own.` |
 | Timetable change | `🚆 Timetable — new times from Sunday` | `Chiltern’s times change on 13 December. Tap to see what changes at Marylebone.` |
@@ -119,10 +115,6 @@ to CEA and CES members only, the grades the Pay Calculator prices (owner, 10 Nov
   the phone cannot save its record again: the rules refuse a push record from a sign-in older than
   the member's last `resetAt` (`signedInSinceLastReset`, `firestore.rules`); the member's own devices
   save theirs at their next sign-in.
-- **Both Overtime notices** go to member uids resolved from the account email — the asked notice to
-  whoever a window newly asked (one per member per scheduler run, naming their soonest deadline), the
-  reminder only to participants who have submitted NOTHING on the deadline's morning. Deadlines are worded in LONDON time by the pure builders in `functions/overtime-core.js`
-  (`askedNotice`/`reminderNotice`), never composed inline.
 
 **`sendTargetedPush` fails closed at every step**: no target uids → send nothing; a subscription
 doc with no `owner` → skipped, never assumed; no matches → log
@@ -228,7 +220,7 @@ hope — but write to fit; a clipped deadline is worse than none.
 
 A push service holds a notice for a phone that is off, and web-push's default is FOUR WEEKS — long
 enough for "Pay cut-off today" to arrive days late. Every send passes a TTL from `PUSH_TTL_BY_TAG`
-(`functions/push.js`, via `pushSendOptions`): documents 36–72 h, pay and overtime 12 h, the reset
+(`functions/push.js`, via `pushSendOptions`): documents 36–72 h, pay 12 h, the reset
 queue 6 h, password-reset 7 days, the timetable reminder 30 h (not 24 h), the Error Log notice 24 h,
 anything unlisted one day — each value's reason is its comment there. **A new
 notification feature adds its tag there**, or it gets a day; `push-transport.test.mjs` fails on a
@@ -274,7 +266,6 @@ round.
 - Timetable change → `trains.html`. A BROADCAST by design, sent ONCE by `sendTimetableReminder`
   (`functions/documents.js`, whose comment says why it is a date-guarded daily run and passes the
   "all 50 staff" test); the next change moves the one constant, `TIMETABLE_CHANGE`.
-- Overtime → `overtime.html` (both the asked notice and the deadline reminder).
 - New link → `newlink.html`. No sender today: the one push to it, before the vote (26 Nov 2026), was removed once
   it had gone (27 Nov 2026). The page stays allowed, so a tap on that notification still lands there, and the next
   push to the page needs no change here.

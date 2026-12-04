@@ -271,10 +271,6 @@ test('the fixes that prompted this guard are still in place', () => {
     // Each rule is read from the file of its split sheet it now lives in (STYLESHEET_PARTS, scripts/app-pages.mjs).
     assert.match(stripCss(read('./index-loading.css')), /#calendarControls\[hidden\]/,
         'the calendar controls fix (nav.controls rendered in full behind display:flex)');
-    assert.match(stripCss(read('./overtime.css')), /\.ot-tabs\[hidden\]/,
-        'the Overtime tab strip fix');
-    assert.match(stripCss(read('./overtime.css')), /\.ot-confirm-bar\[hidden\]/,
-        'the Overtime confirm bar fix — a FIXED bottom bar, so it covered content on every page view');
 });
 
 

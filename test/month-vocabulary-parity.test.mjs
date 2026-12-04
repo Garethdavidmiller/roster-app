@@ -65,9 +65,8 @@ const MODULES = readdirSync(new URL('.', REPO_ROOT_URL))
 
 /**
  * `functions/` is deliberately OUT of scope: Cloud Functions are CommonJS and cannot import a
- * browser ES module, so `functions/overtime-core.js` carries its own `MONTH_ABB_EN` — the same
- * documented duplication as `normaliseSurname`. It is already correct, and `overtime-core`'s own
- * suite pins its output. Listing it here would demand an import it cannot make.
+ * browser ES module, so a server module that names a month carries its own — the same documented
+ * duplication as `normaliseSurname`. Listing one here would demand an import it cannot make.
  */
 
 /**

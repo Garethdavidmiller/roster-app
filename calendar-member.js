@@ -324,7 +324,7 @@ export function validateTeamMembers() {
             if (!isOtherStaff(member)) errors.push(`${who}: role "Other Staff" needs otherStaff: true`);
             else if (member.role !== 'Other Staff') errors.push(`${who}: otherStaff needs role "Other Staff"`);
             if (member.hidden !== true) errors.push(`${who}: otherStaff needs hidden: true`);
-            const lists = ['ADMIN_NAMES', 'MANAGER_NAMES', 'LINKS_DESIGNERS', 'OVERTIME_BETA', 'NEWLINK_PREVIEW'];
+            const lists = ['ADMIN_NAMES', 'MANAGER_NAMES', 'LINKS_DESIGNERS', 'NEWLINK_PREVIEW'];
             for (const list of lists) {
                 if ((/** @type {any} */ (CONFIG)[list] || []).includes(member.name)) errors.push(`${who}: Other Staff cannot be on CONFIG.${list}`);
             }

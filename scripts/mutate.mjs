@@ -31,11 +31,10 @@
 //
 // ── USE ────────────────────────────────────────────────────────────────────────────────────────
 //
-//   node scripts/mutate.mjs --file overtime.css \
-//     --in '.ot-form-when--lead .ot-form-when-value {' \
-//     --find 'font-size: var(--type-medium);' \
-//     --replace '' \
-//     -- npx playwright test e2e/overtime.spec.js --project=chromium -g 'names BOTH deadlines'
+//   node scripts/mutate.mjs --file functions/london-clock.js \
+//     --find 'londonOffsetMinutes(firstPass)' \
+//     --replace 'londonOffsetMinutes(guess)' \
+//     -- node --test test/london-clock.test.mjs
 //
 // It runs the command twice — unchanged, then mutated — and prints whether the MUTATED run FAILED
 // (the guard bit — what you want) or PASSED (it did not). The file is put back however the run ends:

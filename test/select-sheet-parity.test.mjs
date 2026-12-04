@@ -114,10 +114,6 @@ const NATIVE_BY_DECISION = {
     'links-selector.html#monthJumpYear':
         'The other half of the Links Selector\'s month-jump pair, native for the same reason.',
 
-    'overtime.html#otIdentityMember':
-        'DISABLED with a single option — it states who you are, it does not ask. There is nobody '
-        + 'else to pick, so a popup of any kind would be a control that cannot be used. DECISIONS.md.',
-
     // `login-overlay.js#loginGrade` / `#loginName` were held here as an OPEN OWNER DECISION rather
     // than an approval. The decision was taken on 9 Sep 2026 (external review) and they are now
     // ENHANCED, so the exemptions are gone rather than reworded — an exemption that outlives its

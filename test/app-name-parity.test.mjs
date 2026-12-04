@@ -51,8 +51,8 @@ const PRODUCT_WORDS = ['Roster', 'Calendar', 'Pay Calculator', 'pay calculator',
     'App', 'app', 'member', 'Member'];
 // Case is the point for two of these (test audit, 7 Nov 2026, which found lowercase "MYB roster"
 // passing). "Roster" and "Calendar" capitalised are this software's name; lowercase they are the
-// STATION's — overtime-form.js tells a member it "couldn't confirm your current MYB roster", meaning
-// their rota at Marylebone, which is the station sense and correct. So those two stay case-sensitive
+// STATION's — "your current MYB roster" (the archived Overtime form's words) means their rota at
+// Marylebone, which is the station sense and correct. So those two stay case-sensitive
 // and the case is pinned by the station-code test below. "pay calculator" names nothing but the tool.
 
 const RE = new RegExp(`\\bMYB\\s+(?:${PRODUCT_WORDS.map(w => w.replace(/ /g, '\\s+')).join('|')})\\b`, 'g');

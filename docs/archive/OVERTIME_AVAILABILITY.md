@@ -1,6 +1,45 @@
 # Overtime Availability — feature design
 
-*Not version-stamped; not a runtime asset.*
+*Not version-stamped; not a runtime asset. Archived: nothing here describes the app as it is.*
+
+## ARCHIVED (owner, 4 December 2026)
+
+The page was paused from 1 November 2026 and archived on 4 December 2026 (v28.16). Everything below is the
+design as it stood, kept so the feature can come back.
+
+**What is still running.** One scheduled Cloud Function, `purgeExpiredOvertimeWindows`
+(`functions/overtime-purge.js`, moved verbatim from the endpoints file), so the answers the beta stored still
+delete themselves 91 days after their week's Saturday ([Retention](#retention)). The last should go by about
+mid-March 2027; then the purge, its export in `functions/index.js` and its test go too
+(`docs/MAINTENANCE_CALENDAR.md`). No Firestore rule matches `overtimeWindows` any more, so no client can read
+or write it, the admin and managers included.
+
+**The last commit that held it all is `974c517c`** (v28.14). The archive itself is ONE commit on `main` (v28.16,
+squash-merged), and the way back is its reverse — it restores the files, the wiring, the tests and the generated
+copies together, and takes the redirect stub at `overtime.html` back out:
+
+    git revert --no-commit "$(git log --diff-filter=D -1 --format=%H origin/main -- overtime-app.js)"
+
+Where later work has moved the code around it, that conflicts: settle each conflict towards the restored
+feature. Then, in the same change:
+
+- **Delete the purge's interim home.** The revert brings the purge back inside `functions/overtime.js` and
+  `purgeArmedAt` inside `functions/overtime-core.js`, so remove `functions/overtime-purge.js` and its two lines
+  in `functions/index.js`, or the function is defined twice. Move its tests in `test/index-endpoints.test.mjs`
+  ("WHAT AN ARMED RUN DOES") back beside the endpoint suite, or keep them pointing at the restored module.
+- **Run the generators**: `npm run generate:copies`, `generate:file-index` and `generate:roster-members`.
+- **Then the whole suite**, the rules emulator (`npm run test:rules`) and the e2e spec, which runs in the
+  `chromium-paused` project while the page is switched off (`playwright.config.mjs`), before anything is
+  switched on. [Deploy ordering](#deploy-ordering--including-the-release-that-switches-it-back-on)
+  below still applies: the rules first, in their own push.
+
+Kept on purpose while it is archived, because the page used them and a restore needs them: `page-start.js`'s
+`inPlace` context, `recordLatency: false` and `beforeSignInAgain`; `isFetchAborted` (`fetch-timeout.js`); and
+`londonTimestamp` / `londonOffsetMinutes` (`functions/london-clock.js`). Do not prune them as dead code while
+this note stands. The longer it stays archived, the more the code around it will have moved, so expect to adapt
+it rather than paste it back.
+
+---
 
 **PAUSED (owner, 1 Nov 2026).** Nobody can open it, the admin included, and nothing runs but the
 retention purge. Everything below is the design it returns with; [Paused](#paused-owner-nov-2026) says what is off and how to switch it back on.

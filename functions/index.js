@@ -8,7 +8,7 @@
  * roster-prompt-parity.test.mjs reads its PDF-path prompt (`buildPdfPrompt`) from this file. Contract:
  * .claude/rules/roster-import.md.
  *
- * Every other endpoint comes from a domain builder (documents.js, auth-endpoints.js, overtime.js) given the
+ * Every other endpoint comes from a domain builder (documents.js, auth-endpoints.js, overtime-purge.js) given the
  * shared infrastructure here, so no domain owns a second copy of a guarded literal.
  *
  * Secrets (Secret Manager): HUDDLE_SECRET, ANTHROPIC_API_KEY, VAPID_PRIVATE_KEY. Deploy: push to main; GitHub
@@ -41,8 +41,7 @@ const { requireAdmin, headerText, readRawBody: readCappedBody } = require('./req
 const { londonIsoDate }          = require('./london-clock');
 const { buildDocumentEndpoints } = require('./documents');
 const { buildAuthEndpoints }     = require('./auth-endpoints');
-const { buildOvertimeEndpoints } = require('./overtime');
-const { purgeArmedAt }           = require('./overtime-core');   // the retention purge's arming DATE
+const { buildOvertimePurge, purgeArmedAt } = require('./overtime-purge');   // all that is left of Overtime
 const { fieldsOf } = require('./caught');
 const { REGION } = require('./region');
 const rosterMembers = require('./roster-members.json');
@@ -67,7 +66,7 @@ const VAPID_PUBLIC_KEY = 'BDycpNlvciF7kfUv3yxSQ0iRzWdi3BDZipNf-vk7QYaOSsbbIgb5FR
 const STAFF_SITE_URL = 'https://myb-roster.web.app';
 
 // The browser origins this app is served from — the CORS allowlist of EVERY endpoint a browser calls
-// (the admin endpoints, the document links, the public reset-request doorbell, Overtime), despite the
+// (the admin endpoints, the document links, the public reset-request doorbell), despite the
 // name. Each endpoint's own check is the real control (an ID token and claim, or the doorbell's own
 // limits); this is defence-in-depth against an arbitrary origin trying a call.
 // Add any new hosting domain here, with the API key's referrer allowlist (CLAUDE.md → Project identity).
@@ -527,20 +526,9 @@ Object.assign(exports, buildAuthEndpoints({
 }));
 
 
-// ── Overtime Availability ── ./overtime.js, its RULES in ./overtime-core.js. It is handed the
-// GENERATED `overtimeRoster` and `maxRosterYear` — never from a request body; WHO IS ASKED is
-// `selectParticipants`'.
-// PAUSED (owner, Nov 2026): with `overtimeEnabled: false` only the purge is exported, so a deploy removes the
-// five endpoints and the creator (OVERTIME_AVAILABILITY.md → "Paused").
-const overtime = buildOvertimeEndpoints({
-    ADMIN_FUNCTION_ORIGINS, rosterMembers,
-    // The two Overtime notices go through sendTargetedPush to resolved member uids, never fanOutPush.
-    VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, STAFF_SITE_URL,
-    // The retention purge ARMS ITSELF ON A DATE (owner, 19 Sep 2026): it logs what it would remove and
-    // DELETES NOTHING UNTIL 1 DECEMBER 2026 (`purgeArmedAt`, ./overtime-core.js, which says why that date).
-    // A FUNCTION, not a value read at module load: a warm instance outlives the date (`overtime.js`
-    // resolves it per invocation).
-    purgeArmed: purgeArmedAt,
-});
-Object.assign(exports, rosterMembers.overtimeEnabled === false ? { purgeExpiredOvertimeWindows: overtime.purgeExpiredOvertimeWindows } : overtime);
+// ── Overtime Availability: ARCHIVED (owner, 4 Dec 2026) ── Only the retention purge is left
+// (./overtime-purge.js, which says why and until when), so the beta's stored answers still delete themselves
+// 91 days after their week. It ARMED ITSELF on 1 December 2026 (`purgeArmedAt`), asked on every run: a warm
+// instance outlives the date. The page, endpoints and creator: docs/archive/OVERTIME_AVAILABILITY.md.
+Object.assign(exports, buildOvertimePurge({ purgeArmed: purgeArmedAt }));
 

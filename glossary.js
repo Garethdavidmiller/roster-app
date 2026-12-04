@@ -102,7 +102,7 @@ export const GLOSSARY_TITLE = 'Glossary';
  * Day Working", "bank holiday" and "Holiday Pay Premium" the long forms of AL, RDW, BH and HPP. A link is
  * "the link" or "today’s link", never a bare "link": "a new link" to a file is a web address
  * (operations-tips.js). A Sunday is the rule ("Sundays", "on a Sunday"), never a date ("Sunday 13 December").
- * "Pay cut-off", not "cut-off": Overtime's cut-off is its deadline. Early, Late, Night and Other are not
+ * "Pay cut-off", not "cut-off". Early, Late, Night and Other are not
  * looked for: each is an ordinary word at the start of a sentence.
  */
 

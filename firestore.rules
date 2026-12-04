@@ -1100,43 +1100,10 @@ service cloud.firestore {
         request.resource.data.setBy == memberName();
     }
 
-    // ── overtimeWindows — Overtime Availability (OVERTIME_AVAILABILITY.md) ─────────────────────
-    //
-    // DELIBERATELY THE SMALLEST RULESET IN THIS FILE, and the smallness is the design.
-    //
-    // Ordinary members never read Overtime data through Firestore at all — their one read path is
-    // the `getMyOvertimeState` Cloud Function, which returns only the windows holding a frozen
-    // participant record for the caller's canonical identity. Every mutation is likewise
-    // server-owned (Admin SDK, bypassing these rules), because deadline, revision and identity
-    // decisions cannot be expressed as a client write rule and must not be attempted here.
-    //
-    // So there are exactly two facts to encode: reviewers may read, and nobody may write.
-    //
-    // WHAT IS DELIBERATELY ABSENT, and why:
-    //
-    //  · A participant-based member-read rule. It was in an earlier draft "for defence in depth",
-    //    and a rule no production client exercises is a rule that rots — written once, verified
-    //    against a synthetic test, then quietly wrong. Add it only when a real client consumer
-    //    needs it, and test it through that consumer.
-    //
-    //  · A `request.time < retentionUntil` retention filter. Two reasons. Rules are NOT filters:
-    //    a condition on `resource.data` does not exclude a document from a list, it fails the whole
-    //    query — so one unpurged expired window would blank a Manager's live view of a current one.
-    //    And it could only ever constrain the reviewer, who is the one party entitled to the data;
-    //    it protects it from nobody. Retention is enforced where it is visible and testable: both
-    //    endpoints omit expired windows, so behaviour never depends on when the purge last ran.
-    //
-    // The recursive wildcard covers participants/, submissions/ and submissions/*/revisions/ — one
-    // posture for the whole tree, which is correct here precisely because no sub-path has a
-    // different reader. A leftover staff-PIN token gets nothing: it holds no `name`, `admin` or
-    // `manager` claim, so it fails this rule the same way an anonymous session does.
-    match /overtimeWindows/{weekEnding}/{document=**} {
-      allow read: if request.auth != null && (
-        request.auth.token.admin == true ||
-        request.auth.token.manager == true
-      );
-      allow write: if false;   // Admin SDK only — functions/overtime.js
-    }
+    // ── overtimeWindows — ARCHIVED with the Overtime page (owner, 4 Dec 2026) ───────────────────
+    // No rule, so no client reads or writes it: the default is deny. Only the server's retention purge
+    // (functions/overtime-purge.js, Admin SDK, which rules do not bind) touches what the beta stored, until
+    // the last week has gone. docs/archive/OVERTIME_AVAILABILITY.md holds the rule that was here.
 
     match /analytics/{docId} {
       // Anonymous aggregate usage counters only — NO member identity is ever stored.
@@ -1176,7 +1143,7 @@ service cloud.firestore {
       // NAV_GUIDES entry — firestore-contract-parity.test.mjs checks it both ways, so a guide added
       // without an id here fails rather than counting nothing.
       function pvCountIds() {
-        return ['calendar', 'admin', 'paycalc', 'operations', 'settings', 'links', 'overtime', 'trains', 'newlink', 'selector',
+        return ['calendar', 'admin', 'paycalc', 'operations', 'settings', 'links', 'trains', 'newlink', 'selector',
                 'huddle', 'circular', 'newsletter',
                 'guide-staff', 'guide-paycalc', 'guide-railcard', 'guide-fip', 'guide-rangers'];
       }
@@ -1214,7 +1181,6 @@ service cloud.firestore {
            (!('operations' in request.resource.data.counts) || request.resource.data.counts.operations is int) &&
            (!('settings'   in request.resource.data.counts) || request.resource.data.counts.settings   is int) &&
            (!('links'      in request.resource.data.counts) || request.resource.data.counts.links      is int) &&
-           (!('overtime'   in request.resource.data.counts) || request.resource.data.counts.overtime   is int) &&
            (!('trains'     in request.resource.data.counts) || request.resource.data.counts.trains     is int) &&
            (!('newlink'    in request.resource.data.counts) || request.resource.data.counts.newlink    is int) &&
            (!('selector'   in request.resource.data.counts) || request.resource.data.counts.selector   is int) &&

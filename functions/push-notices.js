@@ -29,11 +29,6 @@ const NOTIFICATION_FEATURES = {
     newsletter: { emoji: '🗞️', tag: 'newsletter',   defaultHeadline: 'Latest Marylebone Newsletter',   hashPath: '/#newsletter' },
     // Event reminder — title "<emoji> <Event> — <urgency>"; caller passes headline + url.
     pay:        { emoji: '💷',  tag: 'pay-reminder' },
-    // Targeted-only — sendTargetedPush to the members a window actually ASKED, or the participants
-    // still silent on the deadline's morning. Never fanOutPush: in the restricted beta a broadcast
-    // would ping ~50 staff, and at full launch "targeted to participants" IS everyone eligible.
-    // Headline + url come from overtime-core's pure notice builders.
-    overtime:   { emoji: '⏱️', tag: 'overtime' },
     // Admin-only. The ONE stable tag is load-bearing: a second request REPLACES the first in the
     // Notification Centre, so the headline carries the queue DEPTH ("2 waiting").
     resetRequest: { emoji: '🙋', tag: 'reset-request' },

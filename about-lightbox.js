@@ -171,8 +171,8 @@ function fitHeaderBadge() {
  * The sub-page header logo is a BACK-TO-CALENDAR control (About lives on the drawer logo).
  *
  * ONE copy, because the copies were the bug: two later pages shipped the `#appIcon` labelled "Back to
- * calendar" with nobody wiring it. Idempotent (`data-wired`) because Overtime's start() re-runs on an
- * in-place sign-in. The only module allowed to wire `#appIcon`: page-contract-parity.test.mjs refuses any other.
+ * calendar" with nobody wiring it. Idempotent (`data-wired`): Overtime's start(), archived 4 Dec 2026, re-ran
+ * on an in-place sign-in; no page wires it twice today, and the guard is cheap insurance. The only module allowed to wire `#appIcon`: page-contract-parity.test.mjs refuses any other.
  * @param {() => void} [onActivate] - What a tap does. Default: go to the app root. A page with
  *   unsaved work passes its own confirm-then-go here, exactly as its other exits do.
  */

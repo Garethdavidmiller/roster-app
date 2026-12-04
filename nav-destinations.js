@@ -28,7 +28,7 @@
  * and Settings; drawn for everyone else, signed out included. auth-policy.js refuses the same pages. Its
  * gate, `isNotOtherStaff`, is the one `initNavPanel` defaults to TRUE: a page that passes no gates (signed out) keeps
  * Admin and Pay as it always has, and every page that knows its member spreads `navGatesFor`.
- * @type {ReadonlyArray<{ id: string, label: string, name?: string, url: string, colorClass: string, adminOnly?: boolean, linksDesignerOnly?: boolean, overtimeAudienceOnly?: boolean, newlinkAudienceOnly?: boolean, selectorAudienceOnly?: boolean, otherStaffHidden?: boolean }>}
+ * @type {ReadonlyArray<{ id: string, label: string, name?: string, url: string, colorClass: string, adminOnly?: boolean, linksDesignerOnly?: boolean, newlinkAudienceOnly?: boolean, selectorAudienceOnly?: boolean, otherStaffHidden?: boolean }>}
  */
 export const NAV_PAGES = Object.freeze([
     { id: 'calendar',   label: '📅 Calendar',   url: './',      colorClass: 'nav-panel-pill--calendar'   },
@@ -37,9 +37,6 @@ export const NAV_PAGES = Object.freeze([
     { id: 'operations', label: '🔧 Operations',   url: './operations.html', colorClass: 'nav-panel-pill--operations', adminOnly: true },
     // PAUSED (owner, 27 Nov 2026): `isLinksDesigner` is false for everyone while CONFIG.LINK_DESIGNER_ENABLED is off.
     { id: 'links',      label: '📐 Link Designer', url: './link-designer.html',      colorClass: 'nav-panel-pill--links',      linksDesignerOnly: true },
-    // Overtime's audience only (filtered, not the boundary — the page and server gate themselves).
-    // PAUSED (owner, Nov 2026): `canOpenOvertime` is false for everyone while CONFIG.OVERTIME_ENABLED is off.
-    { id: 'overtime',   label: '⏱️ Overtime',      url: './overtime.html',   colorClass: 'nav-panel-pill--overtime',   overtimeAudienceOnly: true },
     // Trains is every member's (owner, 20 Oct 2026). A gate here and the auth-policy role always move
     // together — nav-gates.test.mjs checks it.
     { id: 'trains',     label: '🚆 Trains',        url: './trains.html',     colorClass: 'nav-panel-pill--trains'     },
@@ -118,18 +115,17 @@ export const SECTION_MODS = Object.freeze({ Pay: 'pay', 'Link Designer': 'links'
 /**
  * Each flag a `NAV_PAGES` entry may carry, and the gate (an `initNavPanel` option, from `navGatesFor`)
  * that must be true for the pill to be drawn. A new gate is one entry here and one in `navGatesFor`.
- * @type {Readonly<Record<'adminOnly'|'linksDesignerOnly'|'overtimeAudienceOnly'|'newlinkAudienceOnly'|'selectorAudienceOnly'|'otherStaffHidden', 'isAdmin'|'isLinksDesigner'|'canOpenOvertime'|'canOpenNewlink'|'canOpenSelector'|'isNotOtherStaff'>>}
+ * @type {Readonly<Record<'adminOnly'|'linksDesignerOnly'|'newlinkAudienceOnly'|'selectorAudienceOnly'|'otherStaffHidden', 'isAdmin'|'isLinksDesigner'|'canOpenNewlink'|'canOpenSelector'|'isNotOtherStaff'>>}
  */
 export const PILL_GATES = Object.freeze({
     adminOnly:            'isAdmin',
     linksDesignerOnly:    'isLinksDesigner',
-    overtimeAudienceOnly: 'canOpenOvertime',
     newlinkAudienceOnly:  'canOpenNewlink',
     selectorAudienceOnly: 'canOpenSelector',
     otherStaffHidden:     'isNotOtherStaff',
 });
 
-/** @typedef {{ isAdmin?: boolean, isLinksDesigner?: boolean, canOpenOvertime?: boolean, canOpenNewlink?: boolean, canOpenSelector?: boolean, isNotOtherStaff?: boolean }} NavGates */
+/** @typedef {{ isAdmin?: boolean, isLinksDesigner?: boolean, canOpenNewlink?: boolean, canOpenSelector?: boolean, isNotOtherStaff?: boolean }} NavGates */
 
 /**
  * The pills a person sees, in menu order, each marked `current` when it is the page they are on. A

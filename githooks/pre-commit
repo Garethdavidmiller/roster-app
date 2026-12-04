@@ -264,8 +264,8 @@ fi
 # ADDED without documentation passed cleanly, every time. Audited at v21.62: 73 of 847
 # root exports (8.6%) had ZERO mention anywhere in AI_MAP.md, and every single defect
 # pointed the same way — nothing documented had been deleted, so the asymmetry was not
-# luck, it was this line. `auth-policy.js`'s `canOpenOvertime`/`isOvertimeReviewer` (the
-# Overtime permission gates) and ten of `paycalc-calc.js`'s pay constants were among
+# luck, it was this line. Two of `auth-policy.js`'s permission gates and ten of
+# `paycalc-calc.js`'s pay constants were among
 # them. Adding to a documented API is the COMMON case; leaving it unchecked meant the
 # gate fired on the rare direction and slept through the frequent one.
 if [[ -n "$HAVE_NODE" ]]; then

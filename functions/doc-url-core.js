@@ -105,7 +105,7 @@ function kindFromBody(body, rawBody) {
  * The expiry instant for a URL minted at `nowMs`.
  *
  * Takes the clock rather than reading one, so the window can be tested at its boundaries without
- * waiting fifteen minutes — the same discipline `overtime-core.js` uses for every deadline.
+ * waiting fifteen minutes.
  *
  * @param {number} nowMs
  * @returns {number} epoch ms

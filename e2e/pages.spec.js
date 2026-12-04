@@ -11,7 +11,7 @@
 import { test, expect, forcePasswordSet, freshBrowser } from './fixtures.js';
 import { seedSession, seedMember, seedMemberSession, isTouchProject, scaleText, tooWide, waitForPageSettled, signInThroughOverlay,
     openRosterReview, stubUsageReads, stubPerfReads, clickInView } from './helpers.js';
-import { teamMembers, CONFIG } from '../roster-data.js';
+import { teamMembers } from '../roster-data.js';
 import { APP_PAGES as APP_PAGES_LIST, GUIDE_PAGES, sheetFiles } from '../scripts/app-pages.mjs';
 
 test('a card title\'s emoji sits inside its title, on its first line, and a wrapped title hangs from it', async ({ page }) => {
@@ -658,7 +658,7 @@ test('below 1024px the app\'s name keeps to the room between ☰ and the badge, 
         w.__E2E = Object.assign(w.__E2E || {}, { authUser: true });
     });
     // The narrowest headers at this width, and the widest badge: where a centred name met the badge.
-    for (const file of ['settings.html', 'overtime.html', 'operations.html']) {
+    for (const file of ['settings.html', 'newlink.html', 'operations.html']) {
         await page.goto(`/${file}`);
         await waitForPageSettled(page);
         await scaleText(page, 1.6);
@@ -843,7 +843,7 @@ test('the sign-in and set-password screens never scroll sideways, on any page', 
     await forcePasswordSet(page);
     await page.setViewportSize({ width: 375, height: 800 });
     const sideways = (/** @type {string} */ id) => page.locator(id).evaluate(el => el.scrollWidth - el.clientWidth);
-    for (const p of APP_PAGES_LIST.filter(x => x.cards && (x.file !== 'overtime.html' || CONFIG.OVERTIME_ENABLED === true))) {
+    for (const p of APP_PAGES_LIST.filter(x => x.cards)) {
         await page.goto(p.url);
         await page.locator('#loginOverlay.visible').waitFor();
         expect(await sideways('#loginOverlay'), `${p.file}: the sign-in screen scrolls sideways`).toBeLessThanOrEqual(0);
@@ -1503,8 +1503,7 @@ const APP_URLS = APP_PAGES_LIST.map(p => p.url);
  * The drawer and the header are left out of both counts because they are on every page — the
  * drawer's guide-search box alone would otherwise meet the floor on a page that had drawn nothing of
  * its own. So is anything the page hides ON PURPOSE, which has no box by design: a closed dialog's
- * contents, a `[hidden]` block, and anything under a `display: none` of the page's own (the paused
- * Overtime page hides its cards' header actions that way). The one `display: none` that is NOT on
+ * contents, a `[hidden]` block, and anything under a `display: none` of the page's own. The one `display: none` that is NOT on
  * purpose is `.container`'s: Admin, Operations and Link Designer hide the whole page under it until
  * `body.auth-ready` (shared.css), and a page in that state is exactly the one that was not laid out.
  * @param {import('@playwright/test').Page} page @param {string} selector

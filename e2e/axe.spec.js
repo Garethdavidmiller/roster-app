@@ -850,101 +850,6 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(v.length, report(v)).toBe(0);
     });
 
-    test('overtime — member form (signed in)', async ({ page }) => {
-        // Scanned with the FORM RENDERED, not the empty shell: seven day groups of mode buttons is
-        // the only state on this page with any structure to get wrong.
-        const NOW = Date.parse('2026-08-17T09:00:00Z');
-        await seedSession(page, 'G. Miller');
-        // Switched on through the seam: Overtime is paused for everyone else (auth-policy.js `overtimeEnabled`).
-        await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true, overtimeEnabled: true }; });
-        await page.route('**/getMyOvertimeState', r => r.fulfill({
-            status: 200, contentType: 'application/json',
-            body: JSON.stringify({ ok: true, serverNow: NOW, windows: [{
-                weekEnding: '2026-09-05', weekStart: '2026-08-30',
-                initialDeadlineAt: Date.parse('2026-08-18T11:00:00Z'), draftRosterDate: '2026-08-20',
-                finalDeadlineAt: Date.parse('2026-08-25T11:00:00Z'), finalRosterDate: '2026-08-27',
-                retentionUntil: Date.parse('2026-12-05T00:00:00Z'), policyVersion: 1,
-                audience: 'restricted', phase: 'INITIAL_OPEN',
-                participant: { grade: 'CEA', rosterOrder: 2 }, submission: null,
-            }] }),
-        }));
-        await page.route('**/getOvertimeManagerOverview', r => r.fulfill({
-            status: 200, contentType: 'application/json',
-            body: JSON.stringify({ ok: true, serverNow: NOW, planningWeeks: [], retained: [] }),
-        }));
-        await page.goto('/overtime.html');
-        await expect(page.locator('.ot-day')).toHaveCount(7);
-        const v = await scan(page);
-        expect(v.length, report(v)).toBe(0);
-    });
-
-    test('overtime — reviewer workspace (signed in)', async ({ page }) => {
-        // THE OTHER HALF OF THIS PAGE, and until v21.51 it was never scanned at all.
-        //
-        // "One rendered state per page" is the right rule almost everywhere, but this page carries
-        // two surfaces for two audiences, and the member's form is the one that shares its idioms
-        // with the rest of the app. Everything unique to the reviewer — the navy day-panel headers,
-        // the grade and glance strips, the answer chips, the counts — lived outside every gate.
-        // The colour-contrast failure that motivated this scan (a light-surface grey used on a navy
-        // header, 3.75:1) sat in a shipped release with a green a11y gate above it.
-        const NOW = Date.parse('2026-08-17T09:00:00Z');
-        const W = {
-            weekEnding: '2026-09-05', weekStart: '2026-08-30',
-            initialDeadlineAt: Date.parse('2026-08-18T11:00:00Z'), draftRosterDate: '2026-08-20',
-            finalDeadlineAt: Date.parse('2026-08-25T11:00:00Z'), finalRosterDate: '2026-08-27',
-            retentionUntil: Date.parse('2026-12-05T00:00:00Z'), policyVersion: 1,
-            audience: 'restricted',
-        };
-        const dates = Array.from({ length: 7 }, (_, i) =>
-            new Date(Date.UTC(2026, 7, 30 + i)).toISOString().slice(0, 10));
-        const rest = Object.fromEntries(dates.map(d => [d, { mode: 'unavailable' }]));
-        const at = Date.parse('2026-08-16T08:00:00Z');
-        await seedSession(page, 'H. Croft');
-        await page.addInitScript(({ rest, at, dates }) => {
-            window.__E2E = { ...(window.__E2E || {}), authUser: true, overtimeEnabled: true, docsByPath: {
-                // TWO grades and a mixed answer set on purpose: it is what makes the grade strip,
-                // all three day sections and both answer tones render at once. A single-grade week
-                // draws no grade strip, and an all-answered week draws no "No response".
-                participants: [
-                    { id: 'T. Bibi', grade: 'CEA', rosterOrder: 2, createdAt: at },
-                    { id: 'J. Sumaili', grade: 'CES', rosterOrder: 18, createdAt: at }],
-                submissions: [{ id: 'T. Bibi', currentRevision: 1, firstAcceptedAt: at,
-                    updatedAt: at, days: { ...rest, [dates[0]]: { mode: 'all_day' } } }],
-            } };
-        }, { rest, at, dates });
-        await page.route('**/getMyOvertimeState', r => r.fulfill({
-            status: 200, contentType: 'application/json',
-            body: JSON.stringify({ ok: true, serverNow: NOW, windows: [] }),
-        }));
-        await page.route('**/getOvertimeManagerOverview', r => r.fulfill({
-            status: 200, contentType: 'application/json',
-            // A RETAINED week too (whole-app fix, 10 Nov 2026), so the scan reaches a past row — the one the
-            // horizon recesses — and the fade check below can see it.
-            body: JSON.stringify({ ok: true, serverNow: NOW, retained: [
-                { ...W, weekEnding: '2026-08-08', finalDeadlineAt: Date.parse('2026-07-28T11:00:00Z') }], planningWeeks: [
-                { ...W, exists: true, state: 'created', canCreate: false,
-                  expected: 2, received: 1, noResponse: 1 },
-                { ...W, weekEnding: '2026-09-12', exists: false, state: 'not-created', canCreate: true },
-            ] }),
-        }));
-        await page.goto('/overtime.html');
-        // Both the horizon and the week detail, so the scan covers the whole reviewer surface.
-        await expect(page.locator('#otWeekContent')).toContainText('T. Bibi');
-        await expect(page.locator('.ot-day-panel--muted')).not.toHaveCount(0);
-        await expect(page.locator('.ot-week-row--past')).toHaveCount(1);
-        const v = await scan(page);
-        expect(v.length, report(v)).toBe(0);
-        // The muted panels recede by their HEADER colour, never by fading the panel (polish round 2).
-        // A 0.9 group fade left the grey rows at 4.55:1 — passing, by 0.05 — and axe is no witness
-        // for a fade (see `faded` above), so the mechanism is checked directly. A past week's row
-        // recedes by its sunken surface the same way (its 0.86 fade took a chosen View to 4.32:1).
-        const fadedMuted = await page.locator('.ot-day-panel--muted, .ot-week-row--past').evaluateAll(panels =>
-            panels.flatMap(p => [p, ...p.querySelectorAll('*')])
-                .filter(el => Number(getComputedStyle(el).opacity) < 1 && !(/** @type {any} */ (el).disabled))
-                .map(el => `${el.className} @${getComputedStyle(el).opacity}`));
-        expect(fadedMuted, 'a muted Overtime panel or a past week must not fade what the reviewer reads').toEqual([]);
-    });
-
     test('links (designer, signed in)', async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.addInitScript(() => localStorage.setItem('myb_links_welcome_seen', '1'));
@@ -1153,19 +1058,12 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     // View — so the badge every other page shows in that panel had never been scanned, and two of
     // them were unreadable: brand gold on its own pale tint (Admin, 1.49:1) and bright orange on its
     // own (Operations, 1.93:1). Each is opened the way a member opens it, from the drawer's logo.
-    // Overtime IS here, paused (test audit, 7 Nov 2026 — OT-12). This line said nobody could reach its
-    // panel while OVERTIME_ENABLED is off, which is not so: the paused page still wires the drawer and
-    // the About panel (overtime.spec.js opens it from the drawer's logo), and overtime.html carries the
-    // badge — so its contrast was never scanned. Its `ready` is the pause notice, which is all it shows.
-    //
-    // AND THE SCAN HAS TO BE ABLE TO SEE IT, which on that page it could not. axe treats text lying
-    // outside the box of an `overflow: hidden` ancestor as clipped, and skips it as INAPPLICABLE — no
-    // violation, no pass, nothing. The open panel's scroll lock puts `overflow: hidden` on `body`, and
-    // the paused page is so short that its body box ended at y=299 while the badge sat at y=416
-    // (measured), so the badge was skipped whatever its colours: a 1.1:1 badge passed. A body as tall
-    // as the viewport is what the reader is looking at, and it changes no colour, so this case gives
-    // it one; and every case now asks axe whether it ASSESSED the badge, so a page short enough to
-    // hide one again fails here rather than passing on nothing.
+    // AND THE SCAN HAS TO BE ABLE TO SEE IT. axe treats text lying outside the box of an `overflow: hidden`
+    // ancestor as clipped, and skips it as INAPPLICABLE — no violation, no pass, nothing. The open panel's
+    // scroll lock puts `overflow: hidden` on `body`, so on a page short enough that its body box ends above
+    // the badge (a paused page once did: 299px against a badge at 416px), a 1.1:1 badge passed. So every
+    // case asks axe whether it ASSESSED the badge, and a page short enough to hide one fails here rather
+    // than passing on nothing.
     // Each `ready` must be on screen whatever the DATE: the Trains page's used to be its changes list,
     // which the page stops opening on from 11 Jan 2027 (it opens on Stations, v24.96), so the scan
     // timed out there. The totals render in every phase, after the drawer is wired.
@@ -1178,8 +1076,6 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         ['trains', '/trains.html', '#trTotals .tr-total'],
         ['newlink', '/newlink.html', '[data-persona="all"]'],
         ['selector', '/links-selector.html', '.calendar-grid', () => localStorage.setItem('myb_links_selector_welcome_seen', '1')],
-        ['overtime, paused', '/overtime.html', '#otMineContent .ot-state',
-            () => document.addEventListener('DOMContentLoaded', () => { document.body.style.minHeight = '100vh'; })],
     ])) {
         test(`About lightbox open (${name}) — the page's badge is readable on the panel`, async ({ page }) => {
             await seedSession(page, 'G. Miller');

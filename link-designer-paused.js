@@ -29,7 +29,7 @@ export function renderPaused() {
     // The drawer's logo opens About here too, as on every page: without it the paused page's logo did nothing.
     const about = initAboutLightbox({ appLabel: 'Marylebone Roster — Link Designer', getUserName: () => member });
     initNavPanel({ authReady: sessionReady, currentPage: 'links', memberName: member, ...navGatesFor(member),
-        // The footer (sign-out, the bell) is a member's only, as on Overtime's paused page: signed out, none.
+        // The footer (sign-out, the bell) is a member's only: signed out, none.
         onLogoClick: () => about?.open(), onSignOut: member ? () => signOutAndLeave({ to: './' }) : null });
     wireHeaderLogo(() => { window.location.href = './'; });
     const main = document.querySelector('main');

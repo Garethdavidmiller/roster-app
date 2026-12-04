@@ -154,7 +154,7 @@ The server-side Firestore security rules, and the authority on access (what the 
 ### `storage.rules`
 The Firebase Storage rules for the three document folders — `huddles/`, `circulars/`, `newsletters/` — admin-only to read, write and delete, at most 20 MB (`MAX_FILE_BYTES` in `functions/index.js` must match) and PDF or Word only; every other path is denied. Staff never open a file through these rules: the short-lived signed url and the stored url both bypass them. Verify with `npm run test:rules`.
 
-### `index.css` / `admin.css` / `paycalc.css` / `operations.css` / `settings.css` / `link-designer.css` / `overtime.css` / `trains.css` / `newlink.css` / `links-selector.css`
+### `index.css` / `admin.css` / `paycalc.css` / `operations.css` / `settings.css` / `link-designer.css` / `trains.css` / `newlink.css` / `links-selector.css`
 Each app page's own stylesheet, linked after `shared.css`: a visual change specific to one page goes here, and anything two pages share goes in `shared.css`. The Links Selector also loads `index.css`, so a change to the Calendar's grid reaches it too. `index.css` and `admin.css` are seven files each, and `operations.css` and `paycalc.css` six (`index-*.css`, `admin-*.css`, `operations-*.css` and `paycalc-*.css`, the same list).
 
 ### `guide-shell.css`
@@ -296,9 +296,6 @@ roster-app/
 ├── admin-week-collect.js ← what one press of the week grid's Save asks to write (Sunday rule layer 6). Its header. Tested by override-utils.test.mjs
 ├── admin-week-save-flow.js ← one press of the week grid's Save: collect, refuse, wait, plan, commit. Tested by admin-week-save-flow.test.mjs; see also admin-saves.spec.js
 ├── admin-al-week-save.js ← what one week-grid save does about its annual leave, and the same for a Saved Changes delete. Its header. Pure; tested by admin-al-week-save.test.mjs
-├── overtime-sunday-release.js ← asking to be taken off a rostered Sunday: a request that grants nothing. Pure; tested by overtime-sunday-release.test.mjs
-├── overtime-phase.js ← where the Overtime week stands, in the member's terms (words for TIME), imported from here alone. Pinned by overtime-format.test.mjs. See also OVERTIME_AVAILABILITY.md.
-├── overtime-answer.js ← the one place a day's answer is edited on the Overtime form. Its header. Pure; tested by overtime-answer.test.mjs. See also overtime.spec.js.
 ├── al-swapped-days.js ← which rest days a leave booking must settle, and which an absence range leaves alone. Pure; tested by al-swapped-days.test.mjs
 ├── admin-al-spare-note.js ← the one sentence the AL booking preview says about Spare days. Pure; tested by admin-al-spare-note.test.mjs and e2e/admin-leave-spare.spec.js
 ├── admin-period-dates.js ← what a run of booked dates is and how it reads. **A gap is not a day off.** Pure; tested by admin-period-dates.test.mjs
@@ -440,18 +437,6 @@ roster-app/
 ├── admin-bulk.css / admin-grid.css / admin-saved.css / admin-leave.css / admin-layouts.css / admin-staged.css ← the rest of admin.css, linked after it in this order
 ├── operations-roster.css / operations-review.css / operations-accounts.css / operations-leave.css / operations-reports.css ← the rest of operations.css, linked after it in this order
 ├── paycalc-result.css / paycalc-hours.css / paycalc-layouts.css / paycalc-panels.css / paycalc-fields.css ← the rest of paycalc.css, linked after it in this order
-├── overtime.html           ← Overtime availability: one page for the member's form and the reviewer workspace (its header says why) — closed while `CONFIG.OVERTIME_ENABLED` is false (OVERTIME_AVAILABILITY.md → Paused)
-├── overtime.css            ← CSS for overtime.html, built around the week row
-├── overtime-app.js         ← coordinator for overtime.html: access gate, login, tabs and the planning horizon; body is `init()`, run by overtime-boot.js. See also overtime.spec.js.
-├── overtime-boot.js        ← 2-line bootstrap for overtime.html (CSP blocks inline module scripts)
-├── overtime-data.js        ← every call the Overtime page makes to the server, with timeouts and the reconcilable submission id
-├── overtime-format.js      ← the PURE client side of Overtime in words. Tested by overtime-format.test.mjs
-├── overtime-clock.js ← WHETHER an Overtime action is still allowed; the client never refuses what the server would accept. Tested by overtime-clock.test.mjs
-├── overtime-form.js        ← the member's seven-day form: render, collect, submit, reconcile. Its header says what must not be "tidied". See also overtime-form.test.mjs, overtime-roster.test.mjs, overtime.spec.js, OVERTIME_AVAILABILITY.md.
-├── overtime-review-controller.js ← the REVIEWER's side of overtime.html. Its header. See also OVERTIME_AVAILABILITY.md, overtime-review-controller.test.mjs.
-├── overtime-manager.js     ← the reviewer's workspace for one week, rendered from data it is handed. **Available, Not available and No response never merge.**
-├── overtime-roster.js      ← what people are actually rostered to do across an Overtime window, in one bounded read (not the Calendar's fetcher — its header)
-├── overtime-tips.js        ← CARD_TIPS for overtime.html's `?` panels. Pure data
 ├── trains.html             ← Trains: what changes at Marylebone with the December 2026 timetable, for signed-in members. Reads no network — the timetables are a generated module
 ├── trains.css              ← CSS for trains.html; the grid's scroll box must stay `position: relative`
 ├── trains-app.js           ← coordinator for trains.html: the gate, session wiring and page state; body is `init()`, run by trains-boot.js
@@ -583,7 +568,6 @@ roster-app/
 │   ├── PAYCALC_REFERENCE.md ← the Pay Calculator in full: the pay FIGURES (their one home), the payroll mechanics, state and layout. The invariants are `.claude/rules/paycalc.md`
 │   ├── PAYCALC_BACKPAY.md ← how a pay award reaches the Pay Calculator: the back-pay card, the mid-year rate step, the back-pay assembly. The figures stay in PAYCALC_REFERENCE.md
 │   ├── BRASS_PLAN.md ← modelling BRASS (the RPS pension top-up) in the pay calculator; nothing ships until its owner questions are answered
-│   ├── OVERTIME_AVAILABILITY.md ← the design record for Overtime Availability, holding only what no module header owns
 │   ├── OTHER_DAYS.md            ← the "Other" day family: the numbered design decisions cited from code, and the Phase B checklist
 │   ├── GUIDE_SOURCES.md         ← the source register for the operational guides; enforced by guide-sources.test.mjs
 │   ├── A11Y_BASELINE.md         ← the accessibility gate's record (e2e/axe.spec.js): fixes, waivers and known items
@@ -839,20 +823,11 @@ roster-app/
 │   ├── push-transport.test.mjs ← the two push senders: **too wide is a leak, miscounted is a lie**
 │   ├── error-log-notify.test.mjs ← the Error Log notification's sender executed: the admin's devices only, once an hour
 │   ├── index-endpoints.test.mjs ← the composition root's handler executed: `parseRosterPDF`'s admin guard, its request and its answer
-│   ├── overtime-endpoints.test.mjs ← the Overtime endpoints executed against fakes
 │   ├── page-visibility-parity.test.mjs ← **`hidden` must actually hide** (an author `display:` out-specifies it)
 │   ├── pre-commit-parity.test.mjs ← the pre-commit hook can READ what it checks
 │   ├── page-start.test.mjs   ← the start-up's ORDER: Back guard before any decision, the re-decision after an in-place sign-in, the reload with no session
 │   ├── page-session.test.mjs ← the shared sign-out and session-loss routines, asserted as an ORDER, and the back/forward-cache guard
 │   ├── page-contract-parity.test.mjs ← **a new app page joins EVERY contract, or fails here**
-│   ├── overtime-data.test.mjs ← the Overtime clock and what a call says when it does not come back (--experimental-test-module-mocks)
-│   ├── overtime-roster.test.mjs ← whose roster reached the member's device, and whether it was read at all (--experimental-test-module-mocks)
-│   ├── overtime-form.test.mjs ← the member's Overtime form after a submission it cannot see (--experimental-test-module-mocks)
-│   ├── overtime-review-controller.test.mjs ← which Overtime week is on screen when reads resolve out of order (--experimental-test-module-mocks)
-│   ├── overtime-manager.test.mjs ← the reviewer's by-day view: **no response and not available never merge**
-│   ├── overtime-parity.test.mjs ← the two copies of `deriveHistory` agree by behaviour
-│   ├── overtime-format.test.mjs ← the Overtime client's words and its deadline clock
-│   ├── overtime-clock.test.mjs ← overtime-clock.js: one door to the clock, no imports
 │   ├── trains-assemble.test.mjs ← the timetable builder (`assemble.py`) joins a continued train only to its ONE continuation, run on synthetic books. Skipped without python3
 │   ├── trains-change.test.mjs ← what the Trains page says changes, against hand-checked facts from the printed books
 │   ├── trains-journey.test.mjs ← the Trains lookup box: the reader, the station found, the trains that answer, on the real timetables
@@ -870,7 +845,6 @@ roster-app/
 │   ├── doc-link-rotation.test.mjs ← the document link rotation against write-logging fakes
 │   ├── error-log-notice.test.mjs ← the Error Log notification's rules and words
 │   ├── london-clock.test.mjs ← london-clock.js's extraction
-│   ├── overtime-core.test.mjs ← the Overtime rules by the way each can be wrong unnoticed
 │   ├── text-scale.test.mjs ← the compact-row decision both ways, and the probe's fallbacks
 │   ├── calendar-controls-parity.test.mjs ← four static contracts on index.css's control rows
 │   ├── day-detail-explains.test.mjs ← **if a symbol can appear in a CELL, the day panel explains it in FULL WORDS**
@@ -958,7 +932,6 @@ roster-app/
 │   ├── settings.spec.js    ← Settings in a real browser
 │   ├── guides.spec.js      ← the guide pages in a real browser
 │   ├── glossary.spec.js    ← the glossary from the drawer and from a `?` panel's foot, in the page's own panel
-│   ├── overtime.spec.js ← the Overtime page in a real browser: it boots, a reviewer gets no personal form, and the member form's three rules through the real submit path
 │   ├── trains.spec.js ← the Trains page through its real coordinator — the wiring half of the trains-change and trains-stations tests
 │   ├── newlink.spec.js ← the new link page through its real coordinator, including who is sent back
 │   ├── links-selector.spec.js ← the Links Selector through its real coordinator: the month, the pickers, the address and device memory, Next/Prev/swipe, the day panel, Christmas, and who is refused
@@ -1048,7 +1021,7 @@ roster-app/
     ├── account-rules.js           ← the pure ACCOUNT rules: claim tiers, leaver orphans, the provisioning audit, the sign-in counts. Its header. Tested by roster-parse-helpers.test.mjs and auth-endpoints.test.mjs
     ├── reset-request.js           ← `requestPasswordReset`, the public doorbell a locked-out member rings: records a request, pushes to the admin's devices only. Tested by auth-endpoints.test.mjs
     ├── reset-request-rules.js     ← the reset-request queue's RULES: the throttle, the one-push-per-burst window, the notice's words. Pure. Tested by roster-parse-helpers.test.mjs and auth-endpoints.test.mjs
-    ├── admin-recipients.js        ← WHO a notice for the admin may reach — one rule for every admin notice. See also auth-endpoints.test.mjs, documents-endpoints.test.mjs, overtime-endpoints.test.mjs.
+    ├── admin-recipients.js        ← WHO a notice for the admin may reach — one rule for every admin notice. See also auth-endpoints.test.mjs, documents-endpoints.test.mjs.
     ├── push.js                    ← the web-push TRANSPORT: `fanOutPush` and `sendTargetedPush` (**fails closed, never falls back to everyone**); never what a payload says. See also push-transport.test.mjs.
     ├── push-guards.js             ← the push TRANSPORT guards: only to a real push service, and delete only a dead subscription. Pure. Tested by roster-parse-helpers.test.mjs and push-transport.test.mjs
     ├── push-notices.js            ← the push DESIGN LANGUAGE and `buildPushPayload`, the one builder (`.claude/rules/notifications.md`). Pure
@@ -1059,7 +1032,6 @@ roster-app/
     ├── roster-prompt.js          ← the two roster-parse prompts and the ONE code table they share. Its header. Tested by roster-cell-read.test.mjs + roster-prompt-parity.test.mjs
     ├── cell-day-rules.js   ← what a roster cell means given WHICH DAY it is in, one function per rule. See also roster-parse-helpers.test.mjs, index-endpoints.test.mjs.
     ├── roster-other-days.js   ← what a roster cell reads as when it names an Other-family day. Tested by roster-parse-helpers.test.mjs + index-endpoints.test.mjs
-    ├── overtime.js                ← the OVERTIME domain's endpoints; retention is filtered here, not in the rules. Design: OVERTIME_AVAILABILITY.md
     ├── member-identity.js         ← which member a verified ID token speaks for, or none — the server twin of `isMember()`. Its header. See also member-identity.test.mjs.
     ├── request-helpers.js         ← the request plumbing every endpoint shares, in one copy. See also doc-url-core.test.mjs.
     ├── caught.js                  ← the fields a `catch` reads off a thrown value, typed for the `unknown` it is (`fieldsOf`). Requires nothing
@@ -1068,8 +1040,8 @@ roster-app/
     ├── jsconfig.json              ← the Functions' own strict type-check (`npm run typecheck` runs it beside the root one)
     ├── doc-url-core.js            ← who may be handed a document URL, for which document and for how long — a door that MIRRORS firestore.rules, taking a KIND, never a path. Design: AUTH_AND_SESSIONS.md → "The document files (E6)"
     ├── doc-link-rotation.js       ← a new key for the permanent link of every stored document file, so old copies stop opening it (ARCHITECTURE.md EXC-007). Its header. See also doc-link-rotation.test.mjs.
-    ├── london-clock.js            ← an ISO date and the instant it names in London. **Requires nothing**, which keeps overtime-core.test.mjs in the every-branch lane
-    ├── overtime-core.js           ← every RULE Overtime Availability has, with no I/O. **The deadline hours are the highest-risk thing in the feature.** Design: OVERTIME_AVAILABILITY.md
+    ├── london-clock.js            ← an ISO date and the instant it names in London. **Requires nothing**. Tested by london-clock.test.mjs
+    ├── overtime-purge.js          ← the one part of the archived Overtime Availability page still deployed (archived 4 December 2026): the retention purge of `overtimeWindows`, removed once the last stored week has gone, about mid-March 2027. Tested by index-endpoints.test.mjs
     ├── roster-members.json       ← generated from roster-data.js — do NOT hand-edit; `npm run generate:roster-members`. The server-owned name and role lists. CI-locked by sw-asset-check.test.mjs
     └── package.json
 ```
@@ -1136,7 +1108,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `al-swapped-days.js` — `swapDecisionDates` · `restDayLeaveDates` · `replacedTypeForSwap` · `replacedTypeOnWrite` · `absenceHiddenDates` · `rangeWriteDates`
 - `analytics-client.js` — `refuseCachedRead` · `buildAnalyticsClient`
 - `auth-identity.js` — `normaliseSurname` · `nameToEmail` · `surnamePassword` · `credentialCandidatesFor` · `isPasswordMigrated` · `MIN_PASSWORD_LENGTH` · `validateNewPassword` · `newPasswordProblemField` · `passwordChangeFailure` · `isCredentialRejection` · `sessionPredatesReset` · `resetAtFromRestDoc` · `isRestThrottled` · `isRestCredentialRejection`
-- `auth-policy.js` — `DECISIONS` · `selectorRoles` · `PAGE_POLICIES` · `requirePageAuth` · `rolesFor` · `isOvertimeReviewer` · `canOpenOvertime` · `canOpenNewlink` · `canOpenSelector` · `navGatesFor` · `overtimeEnabled` · `linkDesignerEnabled` · `requirePage`
+- `auth-policy.js` — `DECISIONS` · `selectorRoles` · `PAGE_POLICIES` · `requirePageAuth` · `rolesFor` · `canOpenNewlink` · `canOpenSelector` · `navGatesFor` · `linkDesignerEnabled` · `requirePage`
 - `auth-state-core.js` — `AUTH_STATUSES` · `INITIAL_STATE` · `reduceAuthState`
 - `auth-state.js` — `getAuthSnapshot` · `dispatchAuth` · `_resetAuthStateForTest`
 - `calendar-about.js` — `calendarShownLine` · `initCalendarAbout` · `initTeamTips`
@@ -1309,19 +1281,6 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `override-compare.js` — `sameOverrideRecord` · `keptRecord` · `sameKeptRecord` · `overrideFromSnapshot`
 - `override-id.js` — `manualOverrideId`
 - `override-utils.js` — `nextLeaveYear` · `isRestShift` · `OTHER_FLAVOURS` · `OTHER_RDW_DEFAULT_MINS` · `isOtherValue` · `parseOtherValue` · `composeOtherValue` · `resolveOtherPay` · `LEGACY_OVERRIDE_TYPES` · `CONTRACTED_WORK_TYPES` · `VOLUNTARY_WORK_TYPES` · `isContractedWorkOverride` · `contractEvidence` · `isOverrideDisplaySuppressed` · `isChristmasOrBoxingDay` · `mergeBookedPeriods` · `tsToMillis` · `isBeforeMemberStart` · `toOverrideRecord` · `collectOverrideRecords` · `buildOverrideWrite` · `buildOverrideCacheRecord` · `nextReplacedType` · `shouldReplaceOverride` · `winnersByDate` · `withOutrankedManualCopies` · `reconcileRangeIntoCache` · `computePeriodDeleteIds` · `resolveEffectiveShift` · `hoursSlotTime` · `SUNDAY_FORBIDDEN_TYPES` · `isForbiddenOnSunday` · `manualCellValue` · `sundaySafeValue` · `chunkByWrites`
-- `overtime-answer.js` — `withMode` · `withFullTwelve` · `withRelease`
-- `overtime-app.js` — `init`
-- `overtime-boot.js` — none
-- `overtime-clock.js` — `SUBMIT_GRACE_MS` · `DEADLINE_SYNC_WINDOW_MS` · `clockOffset` · `submitDisposition` · `shouldResyncClock` · `canRestoreNow`
-- `overtime-data.js` — `correctedNow` · `myStateReadAt` · `getMyOvertimeState` · `getOvertimeManagerOverview` · `createOvertimeWindow` · `withdrawOvertimeParticipant` · `submitOvertimeAvailability` · `loadWeekDetail`
-- `overtime-form.js` — `renderWeekForm`
-- `overtime-format.js` — `dayUnfinished` · `unfinishedDates` · `reconcileVerdict` · `writeOutcomeUnknown` · `conflictIsOurs` · `shiftSpanMinutes` · `sameAnswer` · `shortDate` · `longDate` · `weekLabel` · `weekSpan` · `weekDates` · `printedLabel` · `asAtLine` · `declaredAgo` · `receiptLine` · `rowStateCopy` · `countsCopy` · `modesFor` · `offersFullTwelve` · `submitFailureCopy` · `answerCopy` · `isWithdrawn` · `withdrawnLine` · `putBackWindow` · `isUnavailable` · `isAvailableAnswer` · `rosterBadge` · `answerAnchorStale` · `answerTone` · `deriveHistory` · `gradeScopeLabel` · `weekAvailabilitySummary` · `reminderLine`
-- `overtime-manager.js` — `renderWeekDetail` · `refocus` · `focusLost` · `stampPrinted`
-- `overtime-phase.js` — `deadlineLabel` · `phaseAt` · `phaseCopy` · `phaseChip` · `phaseTone` · `deadlineLines`
-- `overtime-review-controller.js` — `createReviewController`
-- `overtime-roster.js` — `loadRosterContext` · `loadRosterForMembers`
-- `overtime-sunday-release.js` — `offersSundayRelease` · `SUNDAY_RELEASE_ASKED` · `SUNDAY_RELEASE_LABEL` · `releaseRequestLine`
-- `overtime-tips.js` — `CARD_TIPS`
 - `own-password.js` — `buildPasswordClient` · `SAVE_TIMEOUT_MS` · `withTimeout` · `settleOrTimeout` · `runPasswordSave`
 - `own-writes.js` — `OWN_WRITES_WAIT_MS` · `ownWritesSent` · `recordsClearOfOwnWrites` · `ownWritesSentFor` · `watchOwnWritesWaits`
 - `page-session.js` — `LEAVE_QUESTION` · `DISCARD_QUESTION` · `warnOnUnload` · `askBeforeLeavingByDrawer` · `leaveAfterAsking` · `LEAVE_ANSWERED` · `keepDraftWhenHidden` · `onReturnToPage` · `askBeforeSignOut` · `signOutAndLeave` · `reloadIfRestoredForSomeoneElse` · `rebaseRestoreGuard` · `lateReloadAllowed` · `LATE_IDENTITY_NOTICE` · `LATE_RELOAD_GAP_MS` · `SIGNED_OUT_NOTICE` · `guardNamedSession`
@@ -1446,11 +1405,10 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/error-log-notify.js` — `notifyAdminOfErrorLog`
 - `functions/huddle-ingest.js` — `buildIngestHuddle`
 - `functions/huddle-retention.js` — `pruneOldHuddles` · `sweepHuddleOrphans` · `HUDDLE_ORPHAN_MIN_AGE_MS`
-- `functions/index.js` — `parseRosterPDF` · and every endpoint `buildDocumentEndpoints`, `buildAuthEndpoints` returns
+- `functions/index.js` — `parseRosterPDF` · and every endpoint `buildDocumentEndpoints`, `buildAuthEndpoints`, `buildOvertimePurge` returns
 - `functions/london-clock.js` — `londonOffsetMinutes` · `londonTimestamp` · `londonIsoDate` · `isValidIsoDate` · `isoDayOfWeek` · `addDays`
 - `functions/member-identity.js` — `memberNameFromClaims` · `mustReclaim` · `claimedByAnotherMember` · `unlinkOtherProviders`
-- `functions/overtime-core.js` — `POLICY_VERSION` · `DEADLINE_HOUR_LONDON` · `SCHEDULER_HOUR_LONDON` · `lastSchedulerRun` · `ANSWERABLE_WEEKS` · `PLANNING_WEEKS` · `MAX_PARTICIPANTS_PER_WINDOW` · `AUDIENCES` · `AVAILABILITY_MODES` · `OPTIONAL_DAY_FIELDS` · `londonOffsetMinutes` · `londonTimestamp` · `londonNoonTimestamp` · `londonMidnightTimestamp` · `londonIsoDate` · `isValidIsoDate` · `isoDayOfWeek` · `addDays` · `isSaturday` · `weekDates` · `weekEndingFor` · `deriveMilestones` · `storedMilestones` · `toMillis` · `phaseFor` · `isOpenPhase` · `canChangeParticipation` · `canRestoreParticipant` · `isWithdrawn` · `validateWeekEnding` · `planningWeekEndings` · `weeksNeedingWindows` · `windowRowState` · `selectParticipants` · `isSafeDocId` · `normaliseDay` · `normaliseDays` · `daysEqual` · `revisionId` · `decideSubmission` · `publicHead` · `deriveHistory` · `REMINDER_LOOKAHEAD_MS` · `reminderDue` · `londonDeadlineLabel` · `askedNotice` · `reminderNotice` · `PURGE_ARMS_AT` · `purgeArmedAt`
-- `functions/overtime.js` — `buildOvertimeEndpoints`
+- `functions/overtime-purge.js` — `buildOvertimePurge` · `purgeArmedAt` · `PURGE_ARMS_AT`
 - `functions/pay-reminder.js` — `PAY_REMINDER_GRADES` · `sendPayReminder`
 - `functions/push-guards.js` — `shouldDeleteSubscription` · `isAllowedPushEndpoint`
 - `functions/push-notices.js` — `NOTIFICATION_FEATURES` · `PASSWORD_RESET_BODY` · `buildPushPayload`
