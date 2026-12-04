@@ -17,7 +17,7 @@ import { escapeHtml as esc } from './roster-data.js';
 import { changeLabel, daysLabel, PATTERN_HOURS, compareRoutes, trainsNear, routeName, routeKey, LINES, lineDepth, dateWords, NEAR_WINDOW_MIN, serviceMinutes, holidaysWithin,
     JOURNEY_PLANNER_URL, minsWords, monthWords } from './trains-change.js';
 import { pairColumns, lineOf, orderStations, stopChanges, parseStops } from './trains-stations.js';
-import { aRealDay, weekdayGroups, weekdayWords, WEEKDAYS, runsOn } from './trains-weekdays.js';
+import { aRealDay, weekdayGroups, weekdayWords, onWeekdayWords, WEEKDAYS, runsOn } from './trains-weekdays.js';
 import { rowsOn, isoDate } from './trains-journey.js';
 import { minutesWords, hourNote, hourWords, andList } from './trains-verdict.js';
 import { CHANGE_DATE } from './trains-data.js';
@@ -530,7 +530,9 @@ export function renderLookup({ at, day, nowRows: allNow, decRows: allDec, starte
         // A December train new on every day is one pair with no days, which runs on all of them.
         const its = pairs.filter(({ t: p }) => p.dec === t.dec && p.decTo === t.decTo);
         const missing = WEEKDAYS.filter(w => (!date || w === WEEKDAYS[date.getDay() - 1]) && !its.some(({ t: p }) => runsOn(p.days, w)));
-        return missing.length ? ` On ${weekdayWords(missing)} ${subject} a new train.` : '';
+        if (!missing.length) return '';
+        const on = onWeekdayWords(missing);
+        return ` ${on[0].toUpperCase()}${on.slice(1)} ${subject} a new train.`;
     };
     const answer = exact.map(({ r, t }) => {
         const n = rowOf(nowRows, t.now, t.nowTo, t.days), d = rowOf(decRows, t.dec, t.decTo);
@@ -553,8 +555,9 @@ export function renderLookup({ at, day, nowRows: allNow, decRows: allDec, starte
                 + `${esc(head)}${esc(when)}.${esc(stops)}</p>`;
         }
         // From the change, the same pairing read the other way: what the running train used to be. The days
-        // in the cards' own words (trains-weekdays.js), never typed here.
-        const on = days ? ` on ${weekdayWords(WEEKDAYS.filter(w => runsOn(t.days, w)))}` : '';
+        // in the cards' own words (trains-weekdays.js), never typed here — "from Tuesday to Thursday",
+        // "on Mondays and Fridays": a bare "on" before a range read "on Tuesday to Thursday".
+        const on = days ? ` ${onWeekdayWords(WEEKDAYS.filter(w => runsOn(t.days, w)))}` : '';
         const o = t.other;
         // A new end that came with a new time keeps the old time too, as the before-change answer
         // does — "it ended at Birmingham Moor Street" of a train that was the 17:07 (v24.89).

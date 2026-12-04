@@ -19,7 +19,7 @@ import {
     stationView, busiestStations, matchStations, stoppingGrid, orderStations, pairColumns,
     boardingTime, stationTrains, stopChanges, stationBands,
 } from '../trains-stations.js';
-import { aRealDay, runsOn, onWeekday, weekdayGroups, weekdayWords, daysCode, WEEKDAYS, REAL_DAY } from '../trains-weekdays.js';
+import { aRealDay, runsOn, onWeekday, weekdayGroups, weekdayWords, onWeekdayWords, daysCode, WEEKDAYS, REAL_DAY } from '../trains-weekdays.js';
 import { verdictFor, minutesWords, hourWords, hourNote, rateWords, balanceFacts, EDGE_SHIFT_MIN, JOURNEY_SHIFT_MIN } from '../trains-verdict.js';
 import { headlineChanges } from '../trains-headlines.js';
 import { renderHeadlines, renderStation, renderGrid, endWords, renderLookup, renderTotals, renderLastTrains, renderPicks,
@@ -476,6 +476,36 @@ describe('the stopping-pattern grid', () => {
         assert.deepEqual(pairColumns(now, [{ minute: 8, end: 'OXF' }, { minute: 7, end: 'OXF' }, { minute: 38, end: 'OXF' }, { minute: 2, end: 'BMO' }]).map(p => p?.minute ?? null), [6, null, 40, null]);
         // A different end is a different train, however close the minute: no false "no longer stops".
         assert.deepEqual(pairColumns([{ minute: 2, end: 'BMO', calls: [] }], [{ minute: 3, end: 'OXF' }]), [null]);
+    });
+
+    test('pairColumns never pairs across Aylesbury\'s two routes, though both end at AYS (as `uncross` refuses to swap them)', () => {
+        // Today's :27 via Amersham; December's :29 via High Wycombe is two minutes away and ends at AYS too.
+        const now = [{ minute: 27, end: 'AYS', via: 'A', calls: [] }];
+        assert.deepEqual(pairColumns(now, [{ minute: 29, end: 'AYS', via: 'H' }]), [null], 'a different route is a different train');
+        assert.deepEqual(pairColumns(now, [{ minute: 29, end: 'AYS', via: 'A' }]).map(p => p?.minute ?? null), [27], 'the same route still pairs');
+        // The nearer column on the wrong route is passed over for the right one further away.
+        const two = [{ minute: 28, end: 'AYS', via: 'H', calls: [] }, { minute: 33, end: 'AYS', via: 'A', calls: [] }];
+        assert.deepEqual(pairColumns(two, [{ minute: 29, end: 'AYS', via: 'A' }]).map(p => p?.minute ?? null), [33]);
+        // Aylesbury Vale Parkway's trains carry no route letter and are the Amersham line's (LINES.AYSA).
+        assert.deepEqual(pairColumns([{ minute: 57, end: 'AVP', via: '', calls: [] }], [{ minute: 55, end: 'AVP', via: 'A' }]).map(p => p?.minute ?? null), [57]);
+    });
+
+    test('pairColumns: every real column pairs exactly as it did before the route guard, on all three days', () => {
+        /** @type {Record<string, string>} */
+        const want = {
+            SX: ':02 BMO :02 · :06 OXF :06 · :10 HWY :10 · :27 AYS/A :27 · :36 BSW :36 · :40 OXF :40 · :57 AVP :57',
+            SO: ':02 BMO :02 · :07 OXF :07 · :27 AVP :27 · :32 BMO – · :37 OXF :37 · :52 AYS/H :52',
+            SU: ':00 BMO :00 · :12 OXF :12 · :42 OXF :42 · :53 AYS/H :53 · :57 AVP :57',
+        };
+        const mm = (/** @type {number} */ m) => `:${String(m).padStart(2, '0')}`;
+        for (const day of /** @type {const} */ (['SX', 'SO', 'SU'])) {
+            const n = stoppingGrid(TIMETABLES.now[day].dep), d = stoppingGrid(TIMETABLES.dec[day].dep);
+            const got = pairColumns(n.columns, d.columns).map((p, i) => {
+                const c = d.columns[i];
+                return `${mm(c.minute)} ${c.end}${c.via ? `/${c.via}` : ''} ${p ? mm(p.minute) : '–'}`;
+            }).join(' · ');
+            assert.equal(got, want[day], day);
+        }
     });
 
     test('the real weekday basic hour today', () => {
@@ -1316,6 +1346,16 @@ describe('the days a figure is true of, and the rest of what changed (external r
         assert.deepEqual(both(['Mon', 'Tue', 'Thu', 'Fri']), ['Mondays, Tuesdays, Thursdays and Fridays', 'Mon, Tue, Thu and Fri']);
     });
 
+    test('onWeekdayWords: a range takes "from", everything else "on" — every form weekdayWords returns', () => {
+        assert.equal(onWeekdayWords(['Mon', 'Tue', 'Wed', 'Thu', 'Fri']), 'on weekdays');
+        assert.equal(onWeekdayWords(['Tue', 'Wed', 'Thu']), 'from Tuesday to Thursday');
+        assert.equal(onWeekdayWords(['Mon', 'Tue', 'Wed', 'Thu']), 'from Monday to Thursday');
+        assert.equal(onWeekdayWords(['Mon', 'Fri']), 'on Mondays and Fridays');
+        assert.equal(onWeekdayWords(['Wed']), 'on Wednesdays');
+        assert.equal(onWeekdayWords(['Mon', 'Tue']), 'on Mondays and Tuesdays');
+        assert.equal(onWeekdayWords(['Mon', 'Tue', 'Thu', 'Fri']), 'on Mondays, Tuesdays, Thursdays and Fridays');
+    });
+
     test('balanceFacts: the rest of what changed, each only past its bar, the sentence\'s way first', () => {
         const more = { tone: 'more', kind: 'daily' };
         assert.deepEqual([EDGE_SHIFT_MIN, JOURNEY_SHIFT_MIN], [10, 2]);
@@ -1749,7 +1789,7 @@ describe('the lookup and the cards as the words review read them (Nov 2026)', ()
     // Review of v26.60: after the change, the 17:41 to Princes Risborough was described by its Tuesday-to-Thursday
     // history alone, where the station cards list it as new on a Monday and Friday.
     test('a December train that was today\'s on only some weekdays says it is new on the others', () => {
-        assert.match(look('SX', '17:41', true), /<strong>The 17:41 to Princes Risborough:<\/strong> Until 12 December it left at 17:37 on Tuesday to Thursday\.[^<]* On Mondays and Fridays it is a new train\.<\/p>/);
+        assert.match(look('SX', '17:41', true), /<strong>The 17:41 to Princes Risborough:<\/strong> Until 12 December it left at 17:37 from Tuesday to Thursday\.[^<]* On Mondays and Fridays it is a new train\.<\/p>/);
         // Both versions became it: nothing is new on any weekday, and the sentence is not said.
         assert.doesNotMatch(look('SX', '17:33', true), /is a new train/);
         assert.match(look('SX', '17:33', true), /Until 12 December it left at 17:37 on Mondays and Fridays\./);
@@ -1766,10 +1806,14 @@ describe('the lookup and the cards as the words review read them (Nov 2026)', ()
     // The days a train runs, in the cards' words: the lookup typed its own, "Tuesdays to Thursdays".
     test('after the change, a train\'s days are named as the cards name them', () => {
         const html = look('SX', '17:33', true);
-        assert.match(html, /Same time as before 13 December on Tuesday to Thursday\./);
+        assert.match(html, /Same time as before 13 December from Tuesday to Thursday\./);
+        assert.doesNotMatch(html, / on Tuesday to Thursday/, 'a range after a bare "on" does not read');
         assert.match(html, /Until 12 December it left at 17:37 on Mondays and Fridays\./);
         assert.doesNotMatch(html, /Tuesdays to Thursdays/);
         assert.match(look('SX', '07:00', true, [row('07:00', 'OXF', '', 'WO')], [row('07:00', 'OXF')]), /Same time as before 13 December on Wednesdays\./);
+        // A train that was today's only on a Monday and Friday is new on the days between: a range opens the sentence.
+        const mf = look('SX', '17:41', true, [row('17:37', 'PRR', '', 'MFO', 'HWY1807 PRR1818')], [row('17:41', 'PRR', '', '', 'HWY1809 PRR1822')]);
+        assert.match(mf, /Until 12 December it left at 17:37 on Mondays and Fridays\. From Tuesday to Thursday it is a new train\.<\/p>/);
     });
 
     // The bar beside a train in one list only was explained to a screen reader alone.

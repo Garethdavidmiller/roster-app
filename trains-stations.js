@@ -683,18 +683,23 @@ export function orderStations(lists, canonical = STATION_ORDER) {
 }
 
 /**
- * Pair the December grid's columns with today's, so a dot can say what changed: the same end, the
- * nearest minute within MAX_SHIFT_MIN. Returns, per December column index, today's column or null.
- * @param {{ minute: number, end: string }[]} now
- * @param {{ minute: number, end: string }[]} dec
+ * Pair the December grid's columns with today's, so a dot can say what changed: the same end on the same
+ * route, the nearest minute within MAX_SHIFT_MIN. Returns, per December column index, today's column or null.
+ * THE ROUTE IS PART OF WHERE A TRAIN GOES: both Aylesbury routes end at AYS, and `uncross` never swaps a
+ * train via Amersham onto one via High Wycombe, so a column is never paired across them either.
+ * @param {{ minute: number, end: string, via?: string }[]} now
+ * @param {{ minute: number, end: string, via?: string }[]} dec
  * @returns {({ minute: number, end: string, calls: string[] }|null)[]}
  */
 export function pairColumns(now, dec) {
     const used = new Set();
+    // The route as `uncross` reads it: a line's onward station carries its line's route (AVP is via Amersham).
+    const route = (/** @type {{ end: string, via?: string }} */ c) =>
+        LINES[routeKey(['', c.end, c.via ?? '', '', ''])]?.via ?? c.via ?? '';
     return dec.map((d) => {
         const best = now
             .map((n, i) => ({ n, i, gap: Math.min(Math.abs(n.minute - d.minute), 60 - Math.abs(n.minute - d.minute)) }))
-            .filter(x => !used.has(x.i) && x.n.end === d.end && x.gap <= MAX_SHIFT_MIN)
+            .filter(x => !used.has(x.i) && x.n.end === d.end && route(x.n) === route(d) && x.gap <= MAX_SHIFT_MIN)
             .sort((a, b) => a.gap - b.gap)[0];
         if (!best) return null;
         used.add(best.i);

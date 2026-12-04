@@ -1409,7 +1409,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `trains-status.js` — `sayLookup` · `lookupLine` · `announce` · `statusLine` · `matchesLine`
 - `trains-tips.js` — `CARD_TIPS` · `tipsOn`
 - `trains-verdict.js` — `EDGE_SHIFT_MIN` · `JOURNEY_SHIFT_MIN` · `verdictFor` · `balanceFacts` · `hourChanged` · `rateWords` · `sameRegularity` · `hourWords` · `hourNote` · `minutesWords` · `andList`
-- `trains-weekdays.js` — `WEEKDAYS` · `REAL_DAY` · `runsOn` · `daysCode` · `aRealDay` · `onWeekday` · `weekdayGroups` · `weekdayWords`
+- `trains-weekdays.js` — `WEEKDAYS` · `REAL_DAY` · `runsOn` · `daysCode` · `aRealDay` · `onWeekday` · `weekdayGroups` · `weekdayWords` · `onWeekdayWords`
 - `two-tap.js` — `TWO_TAP_MIN_MS` · `twoTap` · `disarmConfirm`
 - `unsaved-draft.js` — `DRAFT_PREFIX` · `DRAFT_MAX_AGE_MS` · `draftKey` · `encodeDraft` · `decodeDraft` · `restoreQuestion` · `draftBaseline` · `weekRestoredLine` · `createDraftSlot`
 - `upload-commit.js` — `resolveUploadCommit`
