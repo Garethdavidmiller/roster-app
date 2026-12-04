@@ -549,7 +549,7 @@ function callSites(/** @type {string} */ code, /** @type {string} */ name) {
 /**
  * Where a page's after-auth writer is called: the coordinator itself, or — for a page that starts through
  * page-start.js with its session step on — the start-up, which calls all three for it (the latency sample
- * stays the page's when it passes `recordLatency: false`, as Overtime does: its content needs two round trips).
+ * stays the page's when it passes `recordLatency: false`; no page has since Overtime, archived 4 Dec 2026).
  * @param {string} file the coordinator @param {string} fn @returns {{ file: string, barrier: string }}
  */
 function writerHome(file, fn, /** @type {string} */ barrier) {
@@ -1334,7 +1334,9 @@ test('every served page has an offline fallback in the service worker: itself, o
     const body = (codeOf('service-worker.js').match(/const PAGE_FALLBACKS = \[([\s\S]*?)\n\s*\];/) || [])[1];
     assert.ok(body, 'service-worker.js: PAGE_FALLBACKS is not found');
     const fallbacks = Object.fromEntries([...body.matchAll(/\['([\w-]+)',\s*'([^']+)'/g)].map(m => [m[1], m[2]]));
-    const stubs = Object.fromEntries(REDIRECT_PAGES.map(p => [p.file, p.to]));
+    // A stub to the app root ('./', overtime.html since the archive) falls back to the Calendar's cached copy,
+    // which the service worker holds as './index.html' — the address a redirect avoids, the key a cache uses.
+    const stubs = Object.fromEntries(REDIRECT_PAGES.map(p => [p.file, p.to === './' ? './index.html' : p.to]));
     for (const file of servedFiles().filter(f => f !== 'index.html')) {
         const seg = file.replace(/\.html$/, '');
         assert.ok(seg in fallbacks, `service-worker.js: ${file} has no PAGE_FALLBACKS entry, so offline it is answered with the Calendar`);

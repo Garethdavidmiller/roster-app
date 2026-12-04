@@ -70,15 +70,14 @@ function buildOvertimePurge({ purgeArmed = false } = {}) {
     const MAX_PURGE_WINDOWS_PER_RUN = 5;
 
     /**
-     * Delete windows past their retention. Daily, 04:00 Europe/London — an hour before the creator,
-     * so the two never contend and the day's log reads in the order things happened.
+     * Delete windows past their retention. Daily, 04:00 Europe/London (the hour it ran beside the daily
+     * creator, archived with the page).
      *
-     * FIRESTORE DOES NOT CASCADE (invariant 10): a parent removed alone orphans every participant,
-     * submission and revision beneath it. So it descends: revisions → submission heads →
-     * participants → the parent LAST. An interrupted run leaves a window still expired and still
-     * selected by tomorrow's run.
-     *
-     * Retention itself is enforced in the read endpoints, not here, so arming it changes nothing seen.
+     * FIRESTORE DOES NOT CASCADE: a parent removed alone orphans every participant, submission and revision
+     * beneath it. So it descends: revisions → submission heads → participants → the parent LAST. An
+     * interrupted run leaves a window still expired and still selected by tomorrow's run. Since the archive
+     * no client or endpoint reads these documents, so this is the only thing that ever touches them.
+     * Tested through the real export in test/index-endpoints.test.mjs.
      */
     const purgeExpiredOvertimeWindows = onSchedule(
         { schedule: '0 4 * * *', timeZone: 'Europe/London', region: REGION },

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!-- Marylebone Roster — the old address of the Overtime page, which was archived on 4 December 2026 (v28.16).
+
+     Without this an installed device updating across the archive could open the PREVIOUS release's cached
+     overtime.html (the service worker falls back to an older cache when the network answers 404), whose
+     modules no longer link against this release's: a page with no drawer and, on an iPhone, no way back.
+     So the address answers with the Calendar. firebase.json 301s it on the canonical origin; the GitHub
+     Pages mirror serves no redirects, so the redirect is also written here, as links.html, guide.html and
+     fip.html do (REDIRECT_PAGES in scripts/app-pages.mjs). Restoring Overtime replaces this file and
+     removes both redirect entries (docs/archive/OVERTIME_AVAILABILITY.md).
+-->
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+    <!-- CSP mirrors the firebase.json header so the GitHub Pages mirror (which cannot serve HTTP headers) gets the same policy, and the CSP travels with the HTML through the SW cache. GENERATED: edit the header in firebase.json and run npm run generate:copies, never this line. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/mammoth@1.13.0/; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://firebasestorage.googleapis.com https://europe-west2-myb-roster.cloudfunctions.net https://garethdavidmiller.github.io; img-src 'self' data: https://firebasestorage.googleapis.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="only light">
+    <!-- Staff-only app: nothing here has a public audience. Mirrors the X-Robots-Tag header in
+         firebase.json, and is the ONLY noindex signal the GitHub Pages mirror gets (it cannot serve
+         headers). Rationale in robots.txt; enforced by sw-asset-check.test.mjs. -->
+    <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="refresh" content="0; url=./">
+  <link rel="canonical" href="./">
+  <script src="./legacy-redirect.js"></script>
+  <title>Overtime — archived</title>
+  <style>
+    /* The brand navy and gold (.claude/rules/css-tokens.md → Brand colours) and the app's font stack, held to
+       both by guide-colour-parity.test.mjs. No @font-face: the page shows for an instant. */
+    body { margin: 0; padding: 2rem; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+           background: #001e3c; color: #fff; }
+    a    { color: #f5c800; }
+  </style>
+</head>
+<body>
+  <p>The Overtime page has been archived. <a href="./">Open the calendar</a>.</p>
+</body>
+</html>

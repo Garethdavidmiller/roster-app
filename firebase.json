@@ -82,6 +82,11 @@
         "source": "/links.html",
         "destination": "/link-designer.html",
         "type": 301
+      },
+      {
+        "source": "/overtime.html",
+        "destination": "/",
+        "type": 301
       }
     ],
     "headers": [

@@ -119,6 +119,9 @@ export const REDIRECT_PAGES = Object.freeze([
     { file: 'guide.html', kind: 'redirect', to: './staff-guide.html' },
     { file: 'fip.html', kind: 'redirect', to: './fip-guide.html' },
     { file: 'links.html', kind: 'redirect', to: './link-designer.html' },
+    // Overtime, archived 4 Dec 2026: an installed device mid-update fell back to the PREVIOUS release's cached page,
+    // whose modules no longer link, so the old address answers with the Calendar instead.
+    { file: 'overtime.html', kind: 'redirect', to: './' },
 ]);
 
 /** Every served HTML file, all three kinds. @returns {string[]} */

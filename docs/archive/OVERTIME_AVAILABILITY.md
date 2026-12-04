@@ -4,7 +4,7 @@
 
 ## ARCHIVED (owner, 4 December 2026)
 
-The page was paused from 1 November 2026 and archived on 4 December 2026 (v28.15). Everything below is the
+The page was paused from 1 November 2026 and archived on 4 December 2026 (v28.16). Everything below is the
 design as it stood, kept so the feature can come back.
 
 **What is still running.** One scheduled Cloud Function, `purgeExpiredOvertimeWindows`
@@ -14,24 +14,30 @@ mid-March 2027; then the purge, its export in `functions/index.js` and its test 
 (`docs/MAINTENANCE_CALENDAR.md`). No Firestore rule matches `overtimeWindows` any more, so no client can read
 or write it, the admin and managers included.
 
-**The last commit that held it all is `974c517c`** (v28.14). To bring the feature back, restore its files from
-that commit and reconnect what was unwired:
+**The last commit that held it all is `974c517c`** (v28.14). The archive itself is ONE commit on `main` (v28.16,
+squash-merged), and the way back is its reverse — it restores the files, the wiring, the tests and the generated
+copies together, and takes the redirect stub at `overtime.html` back out:
 
-    git checkout 974c517c -- overtime.html overtime.css overtime-*.js functions/overtime.js \
-        functions/overtime-core.js test/overtime-*.test.mjs e2e/overtime.spec.js
+    git revert --no-commit "$(git log --diff-filter=D -1 --format=%H origin/main -- overtime-app.js)"
 
-Then put back, from the same commit: `CONFIG.OVERTIME_ENABLED` and `OVERTIME_BETA` (`roster-data.js`); the
-`overtime` page policy, `isOvertimeReviewer`, `canOpenOvertime` and `overtimeEnabled` (`auth-policy.js`); the
-drawer pill and its `overtimeAudienceOnly` gate (`nav-destinations.js`, `nav-panel.js`, `shared-nav.css`); the
-page in `scripts/app-pages.mjs`; the server roster's four Overtime fields (`scripts/generate-roster-members.mjs`);
-the endpoint wiring in `functions/index.js`; the `overtime` push feature and its time-to-live
-(`functions/push-notices.js`, `functions/push.js`); the notification page and the offline row
-(`service-worker.js`); the `overtimeWindows` rule (`firestore.rules`); and the paused-page test projects
-(`playwright.config.mjs`). Run `npm run generate:copies`, `generate:file-index` and `generate:roster-members`,
-then the whole suite: the tests that held the wiring before (`nav-gates`, `auth-policy`, the rules suite)
-name what is still missing. [Deploy ordering](#deploy-ordering--including-the-release-that-switches-it-back-on)
-below still applies. The longer it stays archived, the more the code around it will have moved, so expect to
-adapt it rather than paste it back.
+Where later work has moved the code around it, that conflicts: settle each conflict towards the restored
+feature. Then, in the same change:
+
+- **Delete the purge's interim home.** The revert brings the purge back inside `functions/overtime.js` and
+  `purgeArmedAt` inside `functions/overtime-core.js`, so remove `functions/overtime-purge.js` and its two lines
+  in `functions/index.js`, or the function is defined twice. Move its tests in `test/index-endpoints.test.mjs`
+  ("WHAT AN ARMED RUN DOES") back beside the endpoint suite, or keep them pointing at the restored module.
+- **Run the generators**: `npm run generate:copies`, `generate:file-index` and `generate:roster-members`.
+- **Then the whole suite**, the rules emulator (`npm run test:rules`) and the e2e spec, which runs in the
+  `chromium-paused` project while the page is switched off (`playwright.config.mjs`), before anything is
+  switched on. [Deploy ordering](#deploy-ordering--including-the-release-that-switches-it-back-on)
+  below still applies: the rules first, in their own push.
+
+Kept on purpose while it is archived, because the page used them and a restore needs them: `page-start.js`'s
+`inPlace` context, `recordLatency: false` and `beforeSignInAgain`; `isFetchAborted` (`fetch-timeout.js`); and
+`londonTimestamp` / `londonOffsetMinutes` (`functions/london-clock.js`). Do not prune them as dead code while
+this note stands. The longer it stays archived, the more the code around it will have moved, so expect to adapt
+it rather than paste it back.
 
 ---
 

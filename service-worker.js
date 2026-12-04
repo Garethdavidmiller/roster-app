@@ -483,12 +483,15 @@ const SUPPLEMENTARY_ASSETS = [
     "./staff-guide.html",
     "./railcard-guide.html",
     "./rangers-guide.html",
-    // The legacy URLs (two guides, and since v27.10 the old address of the Link Designer): ~3 KB redirect
-    // stubs, cached because the Pages mirror serves no redirect rules, so an old bookmark lands offline.
+    // The legacy URLs (two guides, since v27.10 the old address of the Link Designer, and since v28.16 the
+    // archived Overtime page): ~3 KB redirect stubs, cached because the Pages mirror serves no redirect rules,
+    // so an old bookmark lands offline. The Overtime one also stops an update falling back to the previous
+    // release's cached page, whose modules no longer link against this release's.
     // Do NOT write a quoted string in a comment here: the ghost-entry check parses quoted paths.
     "./guide.html",
     "./fip.html",
     "./links.html",
+    "./overtime.html",
     "./legacy-redirect.js",
     "./guide-chips.js",
     "./guide-print.js",
@@ -763,6 +766,7 @@ self.addEventListener("fetch", event => {
             ['guide',          './staff-guide.html',    'The Staff &amp; Admin Guide is not available offline. Please reconnect and reload.'],
             ['fip',            './fip-guide.html',      'The FIP Travel Guide is not available offline. Please reconnect and reload.'],
             ['links',          './link-designer.html',  'The Link Designer is not available offline. Please reconnect and reload.'],
+            ['overtime',       './index.html',          'The roster is not available offline. Please reconnect and reload.'],
         ];
         // Match the page by its exact path segment, not a substring — path.includes('admin') would mis-route
         // a future '/admin-report.html' to the wrong fallback (the class of the historical /admin-app.js MIME bug).

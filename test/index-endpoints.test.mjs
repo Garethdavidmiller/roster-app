@@ -1212,15 +1212,16 @@ describe('CORS: only the app\'s own origins are granted', () => {
 
 // ── THE RETENTION PURGE, AS index.js WIRES IT (test audit, 7 Nov 2026) ─────────────────────────────
 //
-// While Overtime is paused the purge is the ONE Overtime function still deployed, and it is the only
-// irreversible thing the feature does. Whether a run DELETES is decided by a single line in the
+// Since Overtime was archived (4 Dec 2026) the purge is the ONE Overtime function still deployed, and it is the
+// only irreversible thing the feature does. Whether a run DELETES is decided by a single line in the
 // composition root — `purgeArmed: purgeArmedAt` — and nothing ran that line: `true` (deleting from
 // the first expiry on 21 Nov, before a single dry run had named a real week), `false` (staff
 // availability kept past its 91-day retention for ever) and `purgeArmedAt()` (the date read ONCE, at
 // load, so a warm instance that booted before 1 Dec goes on dry-running after it) all left every
-// Functions suite green. overtime-endpoints.test.mjs drives the handler with a flag it picks itself
-// and overtime-core.test.mjs pins the date; this drives the flag production passes, through the
-// export Cloud Scheduler calls, from one instance that stays warm across the arming date.
+// Functions suite green. This block drives the flag production passes, through the export Cloud Scheduler
+// calls, from one instance that stays warm across the arming date — and, since the suites that drove the
+// handler went with the archive, what an ARMED run selects, the order it deletes in, its bound and its
+// failure, each of which leaves the 30 Nov / 1 Dec test green when broken.
 describe('the retention purge as index.js wires it: armed on 1 December, decided per run', () => {
     // The first week the scheduler made, ending Sat 22 Aug 2026: expired from 21 Nov, so the 30 Nov
     // run has a real window to report and the 1 Dec run a real window to delete.
@@ -1318,6 +1319,96 @@ describe('the retention purge as index.js wires it: armed on 1 December, decided
             Date.now = realNow;
             console.log = realLog;
         }
+    });
+    // ── WHAT AN ARMED RUN DOES (moved here when Overtime was archived, 4 Dec 2026) ──────────────────
+    /** One window, with `retention` as its retentionUntil (undefined: the field absent), and a small tree. */
+    const windowAt = (/** @type {string} */ week, /** @type {any} */ retention) => ({
+        [`overtimeWindows/${week}`]: retention === undefined ? { weekEnding: week }
+            : { weekEnding: week, retentionUntil: { toMillis: () => retention } },
+        [`overtimeWindows/${week}/participants/A. Member`]: { memberName: 'A. Member' },
+        [`overtimeWindows/${week}/submissions/A. Member`]: { currentRevision: 1 },
+        [`overtimeWindows/${week}/submissions/A. Member/revisions/0001`]: { revision: 1 },
+    });
+
+    /** One armed run of the real export against `db`, with console.log captured. @returns {Promise<string[]>} */
+    async function armedRun(/** @type {any} */ db) {
+        W = { auth: null, db };
+        const warm = bootIndexAt(FIRST_ARMED);
+        const realNow = Date.now;
+        const realLog = console.log;
+        const realErr = console.error;
+        const logs = [];
+        console.log = (...a) => { logs.push(a.join(' ')); };
+        console.error = (...a) => { logs.push(a.map(String).join(' ')); };
+        try {
+            Date.now = () => FIRST_ARMED;
+            await warm.purgeExpiredOvertimeWindows.run({});
+        } finally {
+            Date.now = realNow;
+            console.log = realLog;
+            console.error = realErr;
+        }
+        return logs;
+    }
+
+    test('armed, a window still inside its retention — or with none recorded — is never selected', async () => {
+        const LIVE = '2026-11-28';
+        const db = makeWindowsDb({ ...tree(), ...windowAt(LIVE, FIRST_ARMED + 30 * 86_400_000), ...windowAt('2026-12-05', undefined) });
+        await armedRun(db);
+        const left = [...db.store.keys()];
+        assert.equal(left.filter((k) => k.startsWith(`overtimeWindows/${WEEK}`)).length, 0, 'the expired week survived');
+        assert.equal(left.filter((k) => k.startsWith(`overtimeWindows/${LIVE}`)).length, 4,
+            'a week inside its retention was purged — members\' answers deleted before the date they were promised');
+        assert.equal(left.filter((k) => k.startsWith('overtimeWindows/2026-12-05')).length, 4,
+            'a week with no retention date was purged — a missing field must never read as expired');
+    });
+
+    test('armed, the window is deleted LAST and a revision before its submission head, so an interrupted run orphans nothing', async () => {
+        const db = makeWindowsDb(tree());
+        /** @type {string[]} */
+        const order = [];
+        const realBatch = db.batch;
+        db.batch = () => {
+            const b = realBatch();
+            const realDelete = b.delete;
+            b.delete = (/** @type {any} */ ref) => { order.push(ref.path); return realDelete(ref); };
+            return b;
+        };
+        await armedRun(db);
+        assert.equal(order.length, 4, `expected the whole tree deleted, got ${order.join(', ')}`);
+        assert.equal(order.at(-1), `overtimeWindows/${WEEK}`, 'the window parent must go last');
+        assert.ok(order.indexOf(`overtimeWindows/${WEEK}/submissions/A. Member/revisions/0001`)
+            < order.indexOf(`overtimeWindows/${WEEK}/submissions/A. Member`), 'a revision must go before its submission head');
+    });
+
+    test('armed, one run clears at most five weeks and says how many it left for the next', async () => {
+        const seed = {};
+        for (let i = 0; i < 6; i++) Object.assign(seed, windowAt(`2026-07-${String(4 + i).padStart(2, '0')}`, RETENTION));
+        const db = makeWindowsDb(seed);
+        const logs = await armedRun(db);
+        const windowsLeft = [...db.store.keys()].filter((k) => k.split('/').length === 2);
+        assert.deepEqual(windowsLeft, ['overtimeWindows/2026-07-09'], 'the five OLDEST go first, and only five');
+        assert.ok(logs.some((l) => /1 more expired window left for the next run/.test(l)),
+            `the arrears were not reported: ${logs.join(' | ')}`);
+    });
+
+    test('a failed listing stands the run down: nothing deleted, and nothing thrown out of the scheduled run', async () => {
+        const db = makeWindowsDb(tree());
+        db.collection = () => ({ get: async () => { throw new Error('unavailable'); } });
+        const logs = await armedRun(db);
+        assert.equal(db.store.size, 4, 'nothing should have been deleted');
+        assert.ok(logs.some((l) => l.includes('could not list windows — standing down')), `no stand-down logged: ${logs.join(' | ')}`);
+    });
+
+    test('purgeArmedAt: armed from 00:00 UTC on 1 December 2026, and closed on a clock it cannot read', () => {
+        const { purgeArmedAt, PURGE_ARMS_AT } = require('./functions/overtime-purge.js');
+        assert.equal(PURGE_ARMS_AT, Date.UTC(2026, 11, 1));
+        assert.equal(purgeArmedAt(Date.UTC(2026, 10, 30, 23, 59)), false);
+        assert.equal(purgeArmedAt(Date.UTC(2026, 11, 1)), true);
+        assert.equal(purgeArmedAt(Date.UTC(2027, 2, 15)), true);
+        assert.equal(purgeArmedAt(NaN), false, 'an unreadable clock must fail closed');
+        assert.equal(purgeArmedAt(Number.NEGATIVE_INFINITY), false);
+        assert.equal(purgeArmedAt(Number.POSITIVE_INFINITY), false, 'an infinite clock is not a date past the arming');
     });
 });
 
