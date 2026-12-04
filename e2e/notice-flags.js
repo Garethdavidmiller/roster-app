@@ -19,7 +19,8 @@ export const CALENDAR_NOTICE_FLAGS = Object.freeze([
     'myb_notice_ytd_figures_2026_done',
     'myb_notice_install_app_2026_done',
     'myb_notice_timetable_soon_2026_done',    // 16 Nov – 12 Dec 2026
-    'myb_notice_newlink_vote_2026_done',      // the New link vote notice, 26 Nov – 5 Dec 2026
+    'myb_notice_newlink_vote_2026_done',      // the New link "starts soon" notice, 26 Nov – 4 Dec 2026 (retired)
+    'myb_notice_newlink_vote_open_2026_done', // the New link "vote now" notice, 4 Dec – 18:00 on 7 Dec 2026
     'myb_notice_move_to_main_2026_done',      // the move-to-the-main-address notice, GitHub Pages only, to 31 Dec 2026
     'myb_notice_team_view_2026_done',         // the Team View notice, from 27 Nov 2026 for 90 days
     'myb_notice_links_selector_2026_done',    // the Links Selector notice, 28 Nov – 11 Dec 2026

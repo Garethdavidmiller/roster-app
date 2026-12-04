@@ -338,21 +338,22 @@
         </div>
     </div>
 
-    <!-- One-time notice: the vote on the new link is coming, so see the three proposals now (v26.90; calendar-notices.js).
-         It REPLACES the first New link notice, on a new key. Offered 26 November to 5 December 2026, only
-         to the members who can open that page. Its words say what the page says and no more, and nothing about how the
-         vote is run, which is not settled (owner, 26 Nov 2026) — calendar-notices.test.mjs holds the two together. -->
-    <div id="newlinkNoticeLb" class="lb-overlay" role="dialog" aria-label="Voting on the new link starts soon" aria-modal="true">
+    <!-- One-time notice: voting on the new link has started and closes soon — vote now (owner, 4 Dec 2026;
+         calendar-notices.js). It REPLACES "Voting on the new link starts soon", on a new key, in the same place in the
+         queue. Offered from 4 December until 18:00 on Monday 7 December 2026 (owner), only to the members who can open
+         the New CEA Link page. How to vote is in Nathan's email (owner: "For voting see Nathan's email"); the app says
+         nothing more about how the vote is run. No date in the words: the closing date was not given (owner). -->
+    <div id="newlinkNoticeLb" class="lb-overlay" role="dialog" aria-label="Vote now on the new CEA link" aria-modal="true">
         <div id="newlinkNoticeContent" class="lb-content notice-lb-content">
             <button id="newlinkNoticeClose" class="lb-close" type="button" aria-label="Close">✕</button>
             <div class="notice-head">
                 <div class="notice-badge notice-badge--newlink">🔁 New CEA Link</div>
-                <div class="lightbox-app-name">Voting on the new link starts soon</div>
-                <div class="notice-date">Posted 26 November 2026</div>
+                <div class="lightbox-app-name">Vote now on the new CEA link</div>
+                <div class="notice-date">Posted 4 December 2026</div>
             </div>
             <div class="notice-main">
-                <p class="notice-body">Which of the three proposals goes forward will be decided by a vote. The new link starts in <strong>January&nbsp;2027</strong>.</p>
-                <p class="notice-body">Take a look at all three now: the <strong>New CEA Link</strong> page shows each one week by week, and what it would mean for you against today’s link. Open it any time from the menu: ☰&nbsp;then 🔁&nbsp;New&nbsp;CEA&nbsp;Link.</p>
+                <p class="notice-body">Voting has started on which of the three proposals becomes the new link, and it <strong>closes soon</strong>. For how to vote, see Nathan’s email.</p>
+                <p class="notice-body">Before you vote, the <strong>New CEA Link</strong> page shows each proposal week by week, and what it would mean for you against today’s link. Open it any time from the menu: ☰&nbsp;then 🔁&nbsp;New&nbsp;CEA&nbsp;Link.</p>
             </div>
             <div class="notice-actions">
                 <a href="./newlink.html" id="newlinkNoticeGo" class="notice-cta">See the three proposals &rarr;</a>

@@ -106,14 +106,28 @@ const NEWLINK_RECORD = {
 };
 
 /**
- * What App Notices keeps of the vote notice. The record is listed for 180 days, long after voting has
- * begun, so it never says "starts soon" (the notice's title does): it says what to do BEFORE the vote, which stays true.
+ * What App Notices keeps of the "starts soon" vote notice (26 Nov 2026; RETIRED 4 Dec 2026, replaced by "vote now"). Its
+ * code is gone; this record stays because a device that archived it keeps it for 180 days, and it is corrected on every
+ * load. It never said "starts soon" (the notice's title did): it says what to do BEFORE the vote, which stays true.
  */
 const NEWLINK_VOTE_RECORD = {
     id: 'newlink-vote-2026', section: 'New CEA Link', date: '26 Nov 2026',
     title: 'Before the vote on the new link',
     body: 'Before the vote on which of the three proposals goes forward, each one is on the New CEA Link page — open it '
         + 'from the menu: ☰\u00a0then 🔁\u00a0New\u00a0CEA\u00a0Link.',
+};
+
+/**
+ * What App Notices keeps of the "vote now" notice (owner, 4 Dec 2026). Listed for 180 days, long after the vote has
+ * closed, so it never says "now" or "soon" (the notice's words do): it says when voting opened and where to look, which
+ * stay true.
+ */
+const NEWLINK_VOTE_OPEN_RECORD = {
+    id: 'newlink-vote-open-2026', section: 'New CEA Link', date: '4 Dec 2026',
+    title: 'Voting on the new CEA link',
+    body: 'Voting on which of the three proposals becomes the new link opened on 4\u00a0December 2026 — for how to vote, '
+        + 'see Nathan’s email. Each proposal is on the New CEA Link page — open it from the menu: '
+        + '☰\u00a0then 🔁\u00a0New\u00a0CEA\u00a0Link.',
 };
 
 /**
@@ -236,7 +250,7 @@ const FOLLOWED_ENDS = {
     myb_notice_timetable_2026_done:   [OCTOBER_LAST_DAY, 1],
     myb_notice_ytd_figures_2026_done: [OCTOBER_LAST_DAY, 1],
     myb_notice_install_app_2026_done: ['22 Oct 2026', 90],
-    myb_notice_newlink_vote_2026_done: ['5 Dec 2026', 1],
+    myb_notice_newlink_vote_open_2026_done: ['7 Dec 2026', 0.75],   // 18:00 on Monday 7 December
     myb_notice_timetable_soon_2026_done: ['12 Dec 2026', 1],
     myb_notice_team_view_2026_done: ['27 Nov 2026', 90],
     myb_notice_links_selector_2026_done: ['11 Dec 2026', 1],
@@ -370,7 +384,7 @@ export function initCalendarNotices({ after } = {}) {
         const FINAL_WEEK      = new Date(2026, 11, 6);     // local midnight, Sunday 6 December — from then it waits for nobody
         const CHANGE_EVE      = '12 Dec 2026';             // offered through the whole of the Saturday; gone on the day itself
         const FOLLOWS_INSTALL = 'myb_notice_install_app_2026_done';   // …where that notice is this device's
-        const FOLLOWS_NEWLINK = 'myb_notice_newlink_vote_2026_done';  // …where that notice is the member's (the vote notice since 26 Nov)
+        const FOLLOWS_NEWLINK = 'myb_notice_newlink_vote_open_2026_done';  // …where that notice is the member's (the "vote now" notice since 4 Dec)
 
         const overlay = document.getElementById('timetableSoonNoticeLb');
         if (!overlay) return;
@@ -530,27 +544,30 @@ export function initCalendarNotices({ after } = {}) {
         _openWhenAudienceAllows(lb, 'members', () => onPagesMirror() && (installNoticeDone || !installRoute()));
     }());
 
-    // ── Voting on the new link starts soon (owner, 26 Nov 2026) ── REPLACES the first New link notice in the
-    // queue, on a NEW key so a member who closed that one still gets this. Nothing about how the vote is run
-    // (not settled, owner). A ONE-OFF; its body names the menu route, so "Not now" loses nothing.
-    // ONLY WHERE THE PAGE WOULD LET THEM IN: the drawer pill's own `canOpenNewlink` (newlink-config.test.mjs
-    // holds it to the page's door), asked at OPEN time; refused → unflagged. Not newlink-config.js:
-    // newlink-boundary.test.mjs keeps the proposals' modules out of the Calendar.
-    // IN SEQUENCE: waits for the install notice only where that is this device's (a desktop never gets it,
-    // and the managers this is for are mostly on desktops). Flag read at WIRING time; wired LAST.
-    // From `STARTS` (before it, unflagged) to the end of Saturday 5 December (`LAST_DAY`; owner, 26 Nov
-    // 2026), gone before the timetable notice's final week. Says what the page says and no more; names no
-    // person. Archived on OPEN.
+    // ── Vote now on the new CEA link (owner, 4 Dec 2026) ── REPLACES "Voting on the new link starts soon" (26 Nov) in
+    // the same place in the queue, on a NEW key, so a member who closed that one still gets this. Voting has started and
+    // closes soon; how to vote is in Nathan's email (owner) — the app says nothing more of how the vote is run. A ONE-OFF;
+    // its body names the menu route, so "Not now" loses nothing.
+    // ONLY WHERE THE PAGE WOULD LET THEM IN: the drawer pill's own `canOpenNewlink` (newlink-config.test.mjs holds it
+    // to the page's door), asked at OPEN time; refused → unflagged. Not newlink-config.js: newlink-boundary.test.mjs
+    // keeps the proposals' modules out of the Calendar.
+    // IN SEQUENCE: waits for the install notice only where that is this device's (a desktop never gets it, and the
+    // managers this is for are mostly on desktops); the timetable notice, and so every notice after it, waits for this
+    // one until the timetable notice's final week (`FOLLOWS_NEWLINK`). Flag read at WIRING time.
+    // From `STARTS` (before it, unflagged) until 18:00 on Monday 7 December (owner: "expire on Monday evening at 6pm"):
+    // `LAST_DAY` plus three quarters of a day, asked at wiring AND again once access is decided, so a Calendar loaded
+    // before six whose sign-in lands after it does not offer it then. Its end is in `FOLLOWED_ENDS`. Archived on OPEN.
     (function () {
-        const DONE_KEY        = 'myb_notice_newlink_vote_2026_done';   // NOT the first notice's key: it would hide this from all who closed that
-        const STARTS          = new Date(2026, 10, 26);    // local midnight, Thursday 26 November — its posting day
-        const LAST_DAY        = '5 Dec 2026';              // offered through the whole of the Saturday
+        const DONE_KEY        = 'myb_notice_newlink_vote_open_2026_done';   // NOT the "starts soon" key: it would hide this from all who closed that
+        const STARTS          = new Date(2026, 11, 4);     // local midnight, Friday 4 December — its posting day
+        const LAST_DAY        = '7 Dec 2026';              // Monday 7 December…
+        const UNTIL_18_00     = 0.75;                      // …until 18:00: three quarters of the day, as `isNoticeExpired` counts
         const FOLLOWS_INSTALL = 'myb_notice_install_app_2026_done';   // …where that notice is this device's
 
         const overlay = document.getElementById('newlinkNoticeLb');
         if (!overlay) return;
         if (lsGet(DONE_KEY)) return;
-        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (isNoticeExpired(LAST_DAY, UNTIL_18_00)) { lsSet(DONE_KEY, '1'); return; }
         if (Date.now() < STARTS.getTime()) return;
         const installNoticeDone = followedDone(FOLLOWS_INSTALL);
 
@@ -560,7 +577,7 @@ export function initCalendarNotices({ after } = {}) {
             overlay,
             content:  /** @type {HTMLElement} */ (document.getElementById('newlinkNoticeContent')),
             closeBtn: /** @type {HTMLElement} */ (document.getElementById('newlinkNoticeClose')),
-            onOpen() { archiveNotice(NEWLINK_VOTE_RECORD); },
+            onOpen() { archiveNotice(NEWLINK_VOTE_OPEN_RECORD); },
             onClose() { markDone(); },
         });
 
@@ -569,7 +586,7 @@ export function initCalendarNotices({ after } = {}) {
 
         // 'members' — the page is signed-in only (owner, 2 Nov 2026), as every notice now is.
         _openWhenAudienceAllows(lb, 'members',
-            () => canOpenNewlink(getSession()?.name) && (installNoticeDone || !installRoute()));
+            () => !isNoticeExpired(LAST_DAY, UNTIL_18_00) && canOpenNewlink(getSession()?.name) && (installNoticeDone || !installRoute()));
     }());
 
     // ── See who you're on duty with: Team Week View (owner, 27 Nov 2026) ── Team View answers two questions
