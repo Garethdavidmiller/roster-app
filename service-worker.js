@@ -6,7 +6,7 @@
 //   Anything under docs/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '28.09';
+const APP_VERSION = '28.10';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -521,6 +521,15 @@ const FONT_ASSETS = [
     "./fonts/inter-latin.woff2",
 ];
 
+// The photos a page shows, from `images/`, so a notice opened for the first time offline still shows its picture (owner,
+// 4 Dec 2026). Warmed like app code, not like an icon: `.webp` is not immutable in firebase.json, so the HTTP cache may be
+// stale. A notice's photo goes when its notice does — the ghost-entry check fails on a listed file that has gone, and
+// sw-asset-check.test.mjs on a page showing an `images/` file that is not listed.
+const IMAGE_ASSETS = [
+    "./images/notices/balcombe-street-full.webp",
+    "./images/notices/great-central-1961.webp",
+];
+
 const ICON_ASSETS = [
     "./icon-120.png",
     "./icon-152.png",
@@ -587,6 +596,7 @@ function ctSafe(assetPath, res) {
     if (ends('.json'))                             return ct.includes('json');   // application/json | manifest+json
     if (ends('.woff2'))                            return ct.includes('woff') || ct.includes('font');
     if (ends('.png'))                              return ct.includes('image/png');
+    if (ends('.webp'))                             return ct.includes('image/webp');
     if (ends('.svg'))                              return ct.includes('svg') || ct.includes('xml');
     return !ct.includes('text/html');   // unknown extension — keep the original lenient reject-html rule
 }
@@ -619,6 +629,7 @@ async function warmCacheAndSweepOld() {
     })().catch(err => { allOk = false; console.warn(`[SW ${APP_VERSION}] Asset cache skipped (${asset}):`, err); });
     await fetchInBatches(CORE_ASSETS, a => precache(a, true));
     await fetchInBatches(SUPPLEMENTARY_ASSETS, a => precache(a, true));
+    await fetchInBatches(IMAGE_ASSETS, a => precache(a, true));
     await fetchInBatches([...FONT_ASSETS, ...ICON_ASSETS], a => precache(a, false));
     // The SDK too, its failures tracked SEPARATELY (sdkOk) so the CDN can never hold the app sweep
     // hostage. Default cache mode: the URLs are immutable.

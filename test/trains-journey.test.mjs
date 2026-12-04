@@ -712,6 +712,23 @@ describe('Find a train, as a member asks it (Trains audit, 4 Dec 2026)', () => {
     });
 });
 
+describe('"get to Aylesbury from London 5pm" asks: leaving London from 17:00, or there by 17:00 (4 Dec 2026)', () => {
+    const now = new Date(2026, 10, 30, 12, 0);
+    test('read as unclear only where nothing says which', () => {
+        assert.equal(parseQuestion('get to Aylesbury from London 5pm', now).unclear, 'leaveOrBy');
+        for (const q of ['get to Aylesbury from London by 5pm', 'get to Aylesbury 5pm', 'get to Aylesbury from London 5pm latest',
+            'Aylesbury from London at 5pm']) assert.equal(parseQuestion(q, now).unclear, '', q);
+    });
+    test('the page asks, and each button asks the reading it names', async (t) => {
+        const { html, text } = await onPage(t, 'get to Aylesbury from London 5pm', '2026-11-30T12:00:00Z');
+        assert.match(text, /could mean trains leaving London Marylebone from 17:00, or the last one that gets to Aylesbury by 17:00/);
+        const asks = [...html.matchAll(/data-ask="([^"]+)">([^<]+)</g)].map(m => [m[2], m[1]]);
+        assert.deepEqual(asks.map(a => a[0]), ['Leaving from 17:00', 'Arriving by 17:00']);
+        assert.match((await onPage(t, asks[0][1], '2026-11-30T12:00:00Z')).text, /leaving after 17:00 17:11 /, asks[0][1]);
+        assert.match((await onPage(t, asks[1][1], '2026-11-30T12:00:00Z')).text, /arriving by 17:00 15:57 /, asks[1][1]);
+    });
+});
+
 describe('which way a trip back, or a train leaving FOR a place, goes (4 Dec 2026)', () => {
     const now = new Date(2026, 10, 30, 17, 0);
     const dir = (/** @type {string} */ typed) => parseQuestion(typed, now).dir;

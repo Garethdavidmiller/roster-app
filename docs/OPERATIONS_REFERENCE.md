@@ -1,6 +1,6 @@
 # Operations Reference — Marylebone Roster
 
-*Last updated: December 2026 — v28.00 · Updated every 0.10 version*
+*Last updated: December 2026 — v28.10 · Updated every 0.10 version*
 
 How the app is run day to day: the steps and facts an operator or an editor needs. Referenced from
 `CLAUDE.md`. What changed at which version is in git, not here.
@@ -742,8 +742,9 @@ hourly currency check knows the gated mirror trails Hosting.
    `visual-webkit` (report-only by design). Whether the iPhone's `webkit (mobile-safari…)` entries gate
    merging is your call: the deploy runs a few Safari tests, not that lane (DECISIONS.md → "A few Safari
    tests gate the release"). **Never add the desktop `webkit (webkit, n/5)` or `webkit (webkit-links, n/2)`
-   checks**: they run only nightly on `main` (`webkit-nightly.yml`), never on a pull request, so a required
-   one would never report and would block every merge.
+   checks**, nor, while the Link Designer is paused, `webkit (mobile-safari-links, n/2)`: they run only nightly
+   on `main` (`webkit-nightly.yml`), never on a pull request, so a required one would never report and would
+   block every merge. The same goes for the `-paused` smoke checks (`paused-nightly.yml`).
 2. **Require approval for outside contributors — made 10 Nov 2026.** Settings → Actions → General →
    "Approval for running fork pull request workflows from contributors" → **Require approval for all
    external contributors**.
