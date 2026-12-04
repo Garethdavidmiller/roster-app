@@ -1326,6 +1326,9 @@ test('Stations: a name that matches nothing says how to find one, and does not p
 });
 
 test('no view of the page runs off a phone\'s screen with larger text', async ({ page }) => {
+    // Fifteen page loads and more: three views at five sizes, then the Day control's steps. WebKit takes over a
+    // minute for them, the default timeout.
+    test.setTimeout(150_000);
     await page.clock.setFixedTime(new Date('2026-10-21T09:00:00Z'));
     await seedSession(page, 'G. Miller');
     /** Anything past the screen's edge, or past the edge of a box that clips it — never inside a frame that scrolls. */
