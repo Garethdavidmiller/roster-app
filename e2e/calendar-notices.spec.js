@@ -942,6 +942,20 @@ test('Read in full: from another page it leads to the Calendar, which opens the 
     expect(errors).toHaveLength(0);
 });
 
+test('Read in full: not offered where storage will not keep a write, since the Calendar would open nothing', async ({ page }) => {
+    // A full quota reads but refuses writes; the Calendar then wires no notice (`initCalendarNotices`), so the
+    // button would close App Notices and open nothing (bug check, 4 Dec 2026). The list itself still reads.
+    await page.clock.setFixedTime(GREAT_CENTRAL_DAY);
+    await seedArchive(page);
+    await page.goto('/settings.html');
+    await page.evaluate(() => {
+        Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); };
+    });
+    await openAppNotices(page);
+    await expect(page.locator('#navNoticesList .notices-item')).toHaveCount(3);
+    await expect(page.locator('#navNoticesList .notices-item-more'), 'no record offers what the Calendar cannot show').toHaveCount(0);
+});
+
 test('App Notices with nothing on this device says where notices appear, not that there were none', async ({ page }) => {
     // The archive is this device's own storage, and Safari wipes it, and the installed app keeps a
     // separate one — so an empty list says nothing about whether notices were posted.

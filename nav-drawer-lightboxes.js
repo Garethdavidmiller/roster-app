@@ -16,6 +16,7 @@
 import { lockBodyScroll, unlockBodyScroll, suppressNextPop, watchScrollFade, closeOnBackdropTap, pinCloseButton } from './overlay.js';
 import { readArchivedNotices, noticeDateInFull, noticeReadsAgain } from './notice-archive.js';
 import { SECTION_MODS } from './nav-destinations.js';
+import { lsAvailable } from './ls.js';
 
 /** How long after an open the drawer and its two lightboxes move focus to their ✕: long enough for the CSS
  *  transition to have started, so a screen reader announces the dialog rather than the button alone. */
@@ -191,6 +192,10 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
         if (!noticesLightbox) return;
         // Render the archive (notice-archive.js reads it, and an unreadable one reads as empty).
         const notices = readArchivedNotices();
+        // Offered only where the Calendar can show it: with storage that reads but will not write (a full quota) the
+        // Calendar wires no notice at all (`initCalendarNotices`), and a tap closed App Notices and opened nothing.
+        // Asked at each open, since storage can fill mid-session.
+        const canReadAgain = !!readAgain && lsAvailable();
         if (noticesList) {
             noticesList.innerHTML = '';
             notices.forEach(/** @param {any} n */ n => {
@@ -220,7 +225,7 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
                 // in gold at its foot, and the WHOLE card takes the tap, as the prototype the owner chose did. The
                 // button is what a keyboard and a screen reader reach (a Tab stop below), named with its notice, since
                 // several cards carry the same words.
-                if (readAgain && noticeReadsAgain(n.id)) {
+                if (canReadAgain && readAgain && noticeReadsAgain(n.id)) {
                     item.classList.add('notices-item--reread');
                     const more = document.createElement('button');
                     more.type = 'button';

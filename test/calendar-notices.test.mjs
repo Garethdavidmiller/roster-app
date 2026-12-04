@@ -354,9 +354,9 @@ afterEach(() => { mock.timers.reset(); });
 
 
 describe('1 · a notice reaching somebody it is not addressed to', () => {
-    /** @param {'named'|'viewer'|'none'} accessType @param {Record<string, string>} [store] */
-    async function shownTo(accessType, store = {}) {
-        await wire({ accessType, store });
+    /** @param {'named'|'viewer'|'none'} accessType @param {Record<string, string>} [store] @param {boolean} [mirror] */
+    async function shownTo(accessType, store = {}, mirror = false) {
+        await wire({ accessType, store, mirror });
         await settleAccess();
         return _openedViaHelper.map(lb => lb._cfg.overlay.id).sort();
     }
@@ -411,14 +411,25 @@ describe('1 · a notice reaching somebody it is not addressed to', () => {
     test('at least one live notice follows another — or the rows below prove nothing', () => {
         assert.ok(NOTICES.some(n => n.follows), 'no live notice follows another');
     });
-    for (const f of NOTICES.filter(n => n.follows || n.followsInstall || n.followsNewlink || n.followsTeam || n.followsSelector)) {
+    // AND ON ITS OWN FIRST MORNING (bug check, 4 Dec 2026). The clock above is 22 October, before most of these start,
+    // so for a notice not yet due the last assertion only ever proved "not shown before its start" — whatever the
+    // access type. Each row now runs at 09:00 on the day its notice starts (or 22 October, if that is later), and says so.
+    for (const f of NOTICES.filter(n => n.follows || n.followsInstall || n.followsNewlink || n.followsTeam || n.followsSelector
+            || (n.starts !== null && n.starts > PINNED_NOW.getTime()))) {
         for (const accessType of /** @type {const} */ (['named', 'viewer', 'none'])) {
-            test(`${accessType}: ${f.overlay}, once the notices it waits for are done`, async () => {
+            test(`${accessType}: ${f.overlay}, once the notices it waits for are done, on its first morning`, async () => {
+                // Moved, the whole-set comparison is left to the blocks that own that date (`expectedFor` models
+                // 22 October's rules, not December's mirror or end dates); the follower's own answer is this row's.
+                const moved = f.starts !== null && f.starts > Date.now();
+                if (moved) mock.timers.setTime(/** @type {number} */ (f.starts) + 9 * 3_600_000);
+                assert.ok(due(f), `premise: ${f.overlay} has started, so this row is about whether it opens`);
                 const store = Object.fromEntries([f.follows, f.followsPay, f.followsInstall, f.followsNewlink, f.followsTeam, f.followsSelector].filter(Boolean)
                     .map(k => [/** @type {string} */ (k), '1']));
-                const shown = await shownTo(accessType, store);
-                assert.deepEqual(shown, expectedFor(accessType, store));
-                assert.equal(shown.includes(f.overlay), due(f) && noticeAudienceAllows(f.audience, accessType),
+                // A notice only the GitHub Pages copy shows (`onPagesMirror()` in its own gate) is asked there (block 15).
+                const mirrorOnly = /onPagesMirror\(\)/.test(IIFE_OF(f.overlay));
+                const shown = await shownTo(accessType, store, mirrorOnly);
+                if (!moved) assert.deepEqual(shown, expectedFor(accessType, store));
+                assert.equal(shown.includes(f.overlay), noticeAudienceAllows(f.audience, accessType),
                     'the follower itself opens exactly where its audience allows');
             });
         }
@@ -2547,6 +2558,9 @@ describe('20 · every notice photo: the whole file, small, credited, a button th
             assert.ok(credits.includes(`## ${img[2]}`), `CREDITS.md has a section for ${img[2]}`);
             assert.match(fig, /<button type="button" class="notice-photo-open"><span class="visually-hidden">Show the whole photo: <\/span><img /, 'the photo is the button, and says what it does');
             assert.match(fig, /<span class="notice-photo-expand" aria-hidden="true"><svg /, 'the ⤢ mark is drawn, and silent');
+            // Six photos, ~313 KB, in overlays nobody may open on this load: a hidden overlay's image is still fetched
+            // unless it waits to be shown (bug check, 4 Dec 2026). The viewer reads `currentSrc || src`, so one never drawn still opens.
+            assert.match(fig, /<img src="[^"]+" width="\d+" height="\d+" loading="lazy" /, 'the photo waits to be shown before it downloads');
             // Three credits, by licence: CC BY-SA and CC BY name the author (linked to the source) and the licence
             // (linked), and "BY‑SA" never breaks at its hyphen; a public-domain photo of an unknown author links "public
             // domain" to its source, so a reader can still find where it came from.
