@@ -39,6 +39,7 @@ import { formatDayMonthYear } from './date-format.js';
 import { parseDesignImport, summariseImport } from './link-designer-import.js';
 import { deletedLabel } from './link-designer-deletion.js';
 import { unconfirmedWriteLine } from './claim-retry.js';
+import { LOAD_FAILED_NO_MAKE } from './link-designer-action-words.js';
 
 /**
  * @typedef {object} LibraryContext
@@ -62,6 +63,7 @@ import { unconfirmedWriteLine } from './claim-retry.js';
  * @property {(id: string, settled?: Promise<string>) => void} markQueued  this design's last write is only in THIS BROWSER's queue
  *   (a create the store returned `queued`) — the coordinator's record, which the masthead's pill reads;
  *   `settled` says how that write ended (link-designer-design-store.js rule 6)
+ * @property {() => boolean} [loadFailed]  the designs' last read FAILED: an import is refused until Try again answers
  * @property {() => (string|null)} [activeId]  the open SAVED design's id — null for a proposal's copy
  *   or an unsaved design. Without it, Keep only the shortlist cannot tell whether the open design is
  *   among those moving, and warns about unsaved work whenever there is any
@@ -134,6 +136,9 @@ export function createDesignLibrary(ctx) {
     }
 
     async function openImport() {
+        // Not while the designs' last read FAILED: an import opens a design, which takes the grid card's Try again away,
+        // and its name would be checked against a list that is not there (LOAD_FAILED_NO_MAKE).
+        if (ctx.loadFailed?.()) { ctx.actionStatus(LOAD_FAILED_NO_MAKE); return; }
         // An import ends in `_activateDesign`, so it replaces the working copy like the other paths
         // that ask first — and asks here, before any typing, as `createDesign` does.
         if (ctx.isDirty() && !await confirmDialog({ message: 'You have unsaved changes in the current design. Import a new one anyway? Your changes will be lost.', confirmLabel: 'Import', danger: true })) return;

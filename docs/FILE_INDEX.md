@@ -1194,7 +1194,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `install-prompt.js` — `onPagesMirror` · `installRoute` · `promptInstall` · `yieldToInstallNotice` · `releaseInstallNoticeYield` · `retireInstallStrip` · `installNoticeHasTheVisit` · `initInstallPrompt`
 - `leave-year.js` — `LEAVE_YEAR_CHOICE` · `LEAVE_YEAR_FROM` · `leaveYearChoiceEnabled` · `isValidLeaveYear` · `carriedFrom` · `leaveYearOf` · `nextLeaveYear` · `canChooseLeaveYear` · `offeredJanuaries` · `carryLine`
 - `legacy-redirect.js` — none
-- `link-designer-action-words.js` — `QUEUED_SAVE` · `REFUSED_SAVE` · `stillMakingLine` · `madeNotOpenedLine` · `proposalInPlaceLine` · `oldLengthBinLine` · `overwriteQuestion` · `deletedElsewhereQuestion` · `keepBothQuestion`
+- `link-designer-action-words.js` — `QUEUED_SAVE` · `REFUSED_SAVE` · `LOAD_FAILED_NO_MAKE` · `stillMakingLine` · `madeNotOpenedLine` · `proposalInPlaceLine` · `oldLengthBinLine` · `overwriteQuestion` · `deletedElsewhereQuestion` · `keepBothQuestion`
 - `link-designer-adjacency.js` — `OBJECTIVES` · `GENTLE_THRESHOLD_MINUTES` · `DEFAULT_BLOCK_TARGET` · `lineStartProfile` · `weekStep` · `breakLength` · `boundaryRest` · `blockRuns` · `blockExcess` · `spareSpread` · `longestRunFor` · `runExcess` · `scoreOrder` · `cost` · `reorderLines` · `applyOrder`
 - `link-designer-analyse.js` — `readAgainstService` · `analyse`
 - `link-designer-analysis.js` — `initLinksAnalysis`

@@ -1145,6 +1145,25 @@ test('a lone SPARE day marks the hours row and the strip partial, and says why',
     assert.match(els.linksSummary.innerHTML, /a week \(partial\)/, 'the strip does not say the figure is partial');
 });
 
+// ── ONE UNREADABLE CELL ON A READABLE LINE (Dec 2026) ───────────────────────────────────────────
+// `complete` counted only whole unreadable lines, so one bad cell beside readable times left the row ticking green
+// over its own line "the real figure is higher". Through the real renderers, as the lone spare day above.
+test('one unreadable cell on a readable line takes the tick away in the row and the strip, and says why', () => {
+    const good = { sun: 'RD', mon: '09:00-16:00', tue: '09:00-16:00', wed: '09:00-16:00', thu: '09:00-16:00', fri: '09:00-16:00', sat: 'RD' };
+    const patterns = /** @type {Record<string, any>} */ ({});
+    for (let i = 1; i <= ROTATING_LINES; i++) patterns[String(i)] = good;
+    patterns['1'] = { ...good, sat: '7am-3pm' };   // readable times all week, and one Saturday nobody can read
+    resetDom();
+    const a = initLinksAnalysis({ getDesign: () => ({ patterns }) });
+    a.renderDesignChecks();
+    const html = els.checksContent.innerHTML;
+    assert.match(html, /Hours a week<\/strong> — 35h 00m [^<]*<strong>\(partial\)<\/strong>/, 'premise: the readable duties land on the contract');
+    assert.doesNotMatch(html.split('Hours a week')[0].slice(-260), /check-good/, 'the row still ticks over a figure it calls too low');
+    assert.match(html, /1 worked cell could not be read as a time and added no hours — the real figure is higher/);
+    a.renderSummary();
+    assert.match(els.linksSummary.innerHTML, /a week \(partial\)/, 'the strip does not say the figure is partial');
+});
+
 // ── THE SHORT CLEAN COVER CHIP (owner, Nov 2026) ────────────────────────────────────────────────
 // "No staffed hours with trains and nobody on" wrapped the phone save bar to four rows. The short
 // "Every staffed hour covered" is used only when it is true of BOTH counts: no staffed hour with

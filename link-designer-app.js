@@ -63,7 +63,7 @@ import { initLinksAbout, initLinksWelcome } from './link-designer-orientation.js
 import { printMastheadHtml } from './link-designer-print-masthead.js';
 import { saveRowStatus as _saveRowStatus, emptyStateStatus, paintLastSaved as updateLastSaved } from './link-designer-save-row.js';
 import {
-    QUEUED_SAVE, REFUSED_SAVE, stillMakingLine, madeNotOpenedLine, proposalInPlaceLine, oldLengthBinLine,
+    QUEUED_SAVE, REFUSED_SAVE, LOAD_FAILED_NO_MAKE, stillMakingLine, madeNotOpenedLine, proposalInPlaceLine, oldLengthBinLine,
     overwriteQuestion, deletedElsewhereQuestion, keepBothQuestion,
 } from './link-designer-action-words.js';
 
@@ -285,7 +285,14 @@ export function init() {
         const moreBtn   = /** @type {HTMLButtonElement|null} */ (document.getElementById('designMoreBtn'));
         const pickerBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('designPickerBtn'));
         if (moreBtn) moreBtn.disabled = listLoading;
-        if (pickerBtn && listLoading) pickerBtn.disabled = true;
+        // After a FAILED read nothing may make or open a design (LOAD_FAILED_NO_MAKE): one open takes the empty card's
+        // Try again away, and a new one is named against a list that is not there. The ··· rows that make one are off,
+        // and so is the picker, whose proposals would open over the card (as the failed card offers none).
+        if (pickerBtn && (listLoading || loadFailed)) pickerBtn.disabled = true;
+        for (const id of ['newDesignBtn', 'importDesignBtn']) {
+            const b = /** @type {HTMLButtonElement|null} */ (document.getElementById(id));
+            if (b) b.disabled = loadFailed;
+        }
 
         _renderPrintMasthead();   // which version of the design a printed sheet is — the save row is hidden on paper
         if (dupBtn) dupBtn.disabled = !ws.designId;
@@ -406,6 +413,7 @@ export function init() {
 
     /** Create a new blank design. */
     async function createDesign() {
+        if (loadFailed) { _designActionStatus(LOAD_FAILED_NO_MAKE); return; }   // the list is not in (renderDesignPicker)
         if (making !== null) { if (making) _designActionStatus(stillMakingLine(making), ''); return; }
         making = '';
         try {
@@ -736,6 +744,7 @@ export function init() {
     initBuildButton({
         targets,
         isLoading: () => listLoading,
+        loadFailed: () => loadFailed,
         getDesign: () => ws.design,
         getProposalId: () => ws.proposalId,
         isDirty: () => ws.dirty,
@@ -977,6 +986,7 @@ export function init() {
         addDesign: (d) => { designs.push(d); _sortDesigns(); },
         activate: _activateDesign,
         isDirty: () => ws.dirty,
+        loadFailed: () => loadFailed,
         activeId: () => ws.designId,   // Keep only the shortlist warns only when the open design moves (links-design-10)
         markQueued: (id, settled) => { queuedIds.add(id); _whenQueuedEnds(id, settled); },   // an import queued in this browser
         hasOpenDesign: () => !!ws.design,

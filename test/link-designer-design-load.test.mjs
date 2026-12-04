@@ -234,4 +234,26 @@ describe('the coordinator keeps no second copy', () => {
         assert.deepEqual(lines(/localeCompare\(/), [], 'sort designs with byDesignName (link-designer-design-load.js)');
         assert.deepEqual(lines(/\bisDeleted\(|\bLEGACY_DOC_ID\b/), [], 'split a read with splitDesignDocs (link-designer-design-load.js)');
     });
+
+    // The failed card offers nothing (above), and that was the only thing shut: ··· → New blank design, Import and
+    // Build the link all still made a design, whose opening took the card's Try again away, and whose name was checked
+    // against a list that never arrived. The press and the import are driven in their own tests
+    // (link-designer-build-button.test.mjs, link-designer-design-library.test.mjs); this pins that the coordinator
+    // hands them the state, and shuts its own two — static, because the coordinator has no harness.
+    test('after a FAILED read, every way of making or opening a design is shut, and Try again stays', () => {
+        assert.match(body('createDesign'), /^\s*async function createDesign\(\) \{\s*if \(loadFailed\) \{ _designActionStatus\(LOAD_FAILED_NO_MAKE\); return; \}/,
+            'createDesign must refuse first while loadFailed');
+        const picker = body('renderDesignPicker');
+        assert.match(picker, /pickerBtn && \(listLoading \|\| loadFailed\)\) pickerBtn\.disabled = true/,
+            'the picker would open a proposal over the failed card, and its Try again with it');
+        assert.match(picker, /\['newDesignBtn', 'importDesignBtn'\]\)[\s\S]*?b\.disabled = loadFailed;/,
+            'the ··· rows that make a design are off while the read has failed');
+        const handed = (/** @type {string} */ call) => {
+            const at = src.indexOf(`${call}({`);
+            assert.ok(at >= 0, `link-designer-app.js no longer calls ${call}`);
+            return src.slice(at, src.indexOf('\n    });', at));
+        };
+        assert.match(handed('initBuildButton'), /loadFailed: \(\) => loadFailed,/);
+        assert.match(handed('createDesignLibrary'), /loadFailed: \(\) => loadFailed,/);
+    });
 });

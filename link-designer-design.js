@@ -300,7 +300,7 @@ export function hmFromHours(hours) {
 }
 
 /**
- * A `weeklyHours` average as every surface states it: `hm`, `partial` (fewer lines than the design), `text`
+ * A `weeklyHours` average as every surface states it: `hm`, `partial` (not all of the design could be measured), `text`
  * ("35h 00m (partial)" or "—"). One decision, so no surface omits "partial".
  * @param {{ exSunday: number|null, all?: number|null, complete: boolean }} wh @param {'exSunday'|'all'} [which]
  */
@@ -369,9 +369,10 @@ export function weeklyHours(patterns, rotatingLines = ROTATING_LINES) {
         workingLines, coverLines, lines: rotatingLines,
         duties, sundayDuties, unreadable, unreadableLines, loneSpareDays,
         // The figure covers only the lines and days it could measure. `false` is what lets the
-        // renderer show a number without endorsing it — see the notes beside `unreadableLines` and
-        // `loneSpareDays` above.
-        complete: unreadableLines === 0 && loneSpareDays === 0,
+        // renderer show a number without endorsing it — see the notes beside `unreadable`, `unreadableLines`
+        // and `loneSpareDays` above. ANY unreadable worked cell, not only a whole line of them: one beside a
+        // readable time left the figure low under a green tick whose own line said the real one is higher.
+        complete: unreadable === 0 && loneSpareDays === 0,
         target: CONTRACTED_HOURS_PER_WEEK,
     };
 }

@@ -483,9 +483,9 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
             // guidance, so short IS short. Half an hour of slack absorbs the rounding that comes
             // from duties measured to the minute; the live main roster lands on 35.00 exactly.
             const off = wh.exSunday - CONTRACTED_HOURS_PER_WEEK;
-            // `complete` gates the TICK, not the number. A design with a whole line nobody could
-            // read still deserves its figure — what it must not get is the green tick, because the
-            // figure was computed over a smaller rotation than the one on screen.
+            // `complete` gates the TICK, not the number. A design with a cell nobody could read still
+            // deserves its figure — what it must not get is the green tick, because the figure is a
+            // floor: computed without that duty, or over a smaller rotation than the one on screen.
             const onTarget = Math.abs(off) <= 0.5 && wh.complete;
             // Read by the triage block below. Assigned from the row's OWN verdict, never recomputed
             // there — a second copy of `Math.abs(off) <= 0.5` is how a summary and its evidence

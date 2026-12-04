@@ -12,7 +12,8 @@
  * ── RULES AN EDIT CAN BREAK ─────────────────────────────────────────────────────────────────────
  *
  * 1. **Nothing is built until the designs are in**: the load replaces the working copy when it lands, so a design built
- *    before would vanish unasked (`STILL_LOADING`).
+ *    before would vanish unasked (`STILL_LOADING`). **Nor after the read FAILED** (`LOAD_FAILED_NO_MAKE`): a link built
+ *    then opens as a design, which takes the grid card's Try again away and saves against a list that is not there.
  * 2. **The app never opts out of a generator gate** — neither the contract gate's opt-out nor the minimum-rest gate's
  *    is ever passed here (link-designer-contract.test.mjs reads this file for both names).
  * 3. **Say it, then do it**: the line-order search runs on the main thread after the confirm (0.2–0.7 s on a desktop,
@@ -39,6 +40,7 @@ import { generateLink } from './link-designer-generate.js';
 import { assessTargetHours } from './link-designer-target-hours.js';
 import { overCapacityLine, refusalLine, buildConfirm, createBuildCounter, builtStatusLine } from './link-designer-build-press.js';
 import { reorderLines, applyOrder, cost, DEFAULT_BLOCK_TARGET } from './link-designer-adjacency.js';
+import { LOAD_FAILED_NO_MAKE } from './link-designer-action-words.js';
 
 const TOTAL_POS = ROTATING_LINES;   // the one declaration is link-designer-design.js's: every line rotates
 
@@ -59,6 +61,7 @@ export function boxFigure(value, dflt, min = 0) {
  * @param {object} deps
  * @param {{ getTable: () => { slots: any[], spareLines: number }, totals: () => Record<string, number> }} deps.targets  link-designer-generator-targets.js
  * @param {() => boolean} deps.isLoading  the designs' read has not answered yet
+ * @param {() => boolean} deps.loadFailed  the designs' last read FAILED, and Try again has not yet answered
  * @param {() => ({ name?: string, patterns: Record<string, any>, window?: any } | null)} deps.getDesign
  * @param {() => string|null} deps.getProposalId  the proposal whose unsaved copy is open, or null
  * @param {() => boolean} deps.isDirty
@@ -66,7 +69,7 @@ export function boxFigure(value, dflt, min = 0) {
  * @param {(patterns: Record<string, any>, asNew: boolean) => void} deps.applyBuilt  the working copy becomes the
  *   built patterns — a NEW unsaved design when `asNew` — dirty, with compare reset, the brush disarmed and all redrawn
  */
-export function initBuildButton({ targets, isLoading, getDesign, getProposalId, isDirty, actionStatus, applyBuilt }) {
+export function initBuildButton({ targets, isLoading, loadFailed, getDesign, getProposalId, isDirty, actionStatus, applyBuilt }) {
     if (!document.getElementById('genSlotRows')) return;
     // Which build of these inputs this is (link-designer-build-press.js rule 5): one per page life.
     const builds = createBuildCounter();
@@ -79,6 +82,7 @@ export function initBuildButton({ targets, isLoading, getDesign, getProposalId, 
         if (_mirrorEl) { _mirrorEl.hidden = true; _mirrorEl.textContent = ''; }
         // Not until the designs are in (links-app-1): the load replaces the working copy when it lands.
         if (isLoading()) { if (errEl) errEl.textContent = STILL_LOADING; return; }
+        if (loadFailed()) { if (errEl) errEl.textContent = LOAD_FAILED_NO_MAKE; return; }   // …nor after it failed (rule 1)
 
         const { slots: genSlots, spareLines: genSpareLines } = targets.getTable();
         if (genSlots.length === 0) { if (errEl) errEl.textContent = 'Add at least one shift row first.'; return; }
