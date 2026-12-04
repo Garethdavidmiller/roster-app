@@ -90,8 +90,10 @@ export { isWorkingDate } from './al-entitlement.js';
  * @param {() => void} opts.onAfterSave       Called after any write; refreshes AL/sick banners
  * @param {() => void} opts.markChanged       Marks the week grid as having unsaved changes
  * @param {(e: MouseEvent) => void} opts.onEditRow   handleEdit from admin-app.js - jumps to edit an override
- * @param {(msg: string, sub: string, pendingSave: null, pendingDelete: string[], resume: () => void) => void} [opts.showALConfirm]
- *        the over-allowance bar, which a Saved Changes delete raises when it lowers an allowance (admin-saved-changes.js)
+ * @param {(msg: string, sub: string, pendingSave: null, pendingDelete: string[], resume: () => void,
+ *          recheck: () => ({ headline: string, detail: string }|null)) => void} [opts.showALConfirm]
+ *        the over-allowance bar, which a Saved Changes delete raises when it lowers an allowance (admin-saved-changes.js);
+ *        its last argument is the question asked again when the clerks' figures arrive
  */
 export function initOverrides({ currentUser, currentIsAdmin, currentIsManager = false, showSuccess, showError,
                                  onAfterSave, markChanged, onEditRow, showALConfirm }) {
