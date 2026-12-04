@@ -1145,6 +1145,21 @@ describe('linkDesigns — designer-write enforcement (H2)', () => {
             await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), { ...DESIGN(), revision: 1 }));
             await assertSucceeds(setDoc(doc(M(), 'linkDesigns', id), { name: 'Renamed', revision: 2 }, { merge: true }));
         });
+        test('a carried pair never covers new content — the patterns or window moved under a colleague\'s name', async () => {
+            // The "unchanged" half was there for the soft delete and the stale rename; it also let a crafted
+            // write change what the design SAYS while it still read "saved by" the colleague.
+            const id = uid();
+            await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), { ...DESIGN(), revision: 1 }));
+            await assertFails(setDoc(doc(M(), 'linkDesigns', id),
+                { patterns: { 1: { sun: 'RD' } }, revision: 2 }, { merge: true }));
+            await assertFails(setDoc(doc(M(), 'linkDesigns', id),
+                { window: { monSat: { start: '05:00', end: '23:00' } }, revision: 2 }, { merge: true }));
+            await assertFails(setDoc(doc(M(), 'linkDesigns', id),
+                { name: 'Renamed', patterns: { 1: { sun: 'RD' } }, revision: 2 }, { merge: true }));
+            // …the same content change, stamped by its writer now, is an ordinary save.
+            await assertSucceeds(setDoc(doc(M(), 'linkDesigns', id),
+                { patterns: { 1: { sun: 'RD' } }, revision: 2, updatedAt: serverTimestamp(), updatedBy: 'M. Robson' }, { merge: true }));
+        });
         test('a write that keeps the old time but swaps in another name is refused', async () => {
             const id = uid();
             await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), DESIGN()));

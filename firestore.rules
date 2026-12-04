@@ -129,6 +129,12 @@ service cloud.firestore {
     // restore). The admin may stamp without a bound name (a break-glass token), never another time.
     // Every client writer already complies (`serverTimestamp()` and the session's own name), so
     // this tightens nothing the app does; the one-off legacy migration was changed to stamp now.
+    // A CARRIED SAVE PAIR NEVER COVERS NEW CONTENT (Dec 2026): kept unchanged, it let a crafted write
+    // change the `patterns` or `window` under a colleague's "saved by". So the unchanged pair is
+    // accepted only when neither moved — the soft delete, the automatic move to the bin, and a
+    // rename. A RENAME IS LEFT OUT ON PURPOSE: on a stale baseline or offline the store writes only
+    // `{ name, revision }`, so the content under it, which is a colleague's, is not signed as ours
+    // (link-designer-design-store.js `rename`). Every content write stamps now: create, save, restore.
     function linkStampIsWriters(by, at) {
       return (by == memberName() || request.auth.token.get('admin', false) == true)
         && at == request.time;
@@ -138,7 +144,8 @@ service cloud.firestore {
       return linkStampIsWriters(d.updatedBy, d.updatedAt)
         || (resource != null
             && d.updatedBy == resource.data.get('updatedBy', null)
-            && d.updatedAt == resource.data.get('updatedAt', null));
+            && d.updatedAt == resource.data.get('updatedAt', null)
+            && !d.diff(resource.data).affectedKeys().hasAny(['patterns', 'window']));
     }
     function linkBinStampOk() {
       let d = request.resource.data;
