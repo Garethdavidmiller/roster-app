@@ -3019,9 +3019,9 @@ describe('27 · the interchange that never was (16 Dec): history notice eight, W
     test('its words: through without stopping, the 2001 and 2003 proposals, the benefits, 2007, and Network Rail\'s 2011 reasons', () => {
         assert.ok(block.includes('<div class="lightbox-app-name">The interchange that never was</div>'));
         assert.ok(block.includes('<div class="notice-date">Posted 16 December 2026</div>'));
-        assert.match(text, /Our trains pass West Hampstead’s Jubilee line, Thameslink and Overground stations without stopping\./);
+        assert.match(text, /Our trains pass West Hampstead’s Jubilee, Thameslink and Overground stations without stopping\./);
         assert.match(text, /In 2001 and 2003 Chiltern proposed platforms there, putting Canary Wharf, the City, Gatwick and Luton one change away, avoiding central London\./);
-        assert.match(text, /It was deferred in 2007\. In 2011 Network Rail said it could ease crowding at Marylebone, but with its high cost and a busy Jubilee station, nobody was found to fund it\./);
+        assert.match(text, /It was deferred in 2007\. In 2011 Network Rail said it could relieve Marylebone, but given its cost, and more crowding at an already busy Jubilee line station, no backer was found\./);
         // No source says Baker Street or the Metropolitan line would have been relieved; no passenger forecast exists;
         // Chiltern's commercial motive is unsourced; nothing says the idea is dead for good.
         assert.doesNotMatch(text, /Baker Street|Metropolitan|passengers a (day|year)|profit|never will|!/);
