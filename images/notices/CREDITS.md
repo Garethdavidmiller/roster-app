@@ -68,5 +68,33 @@ per photo, so the pop-out never downloads a second copy.
 - **Why this one:** the other photographs of the tower on Commons are of a similar size or a less certain date and
   source; this is the clearest of the structure itself.
 
+## marylebone-1981.webp
+
+- **What:** Marylebone station, the evening of 13 June 1981: an empty platform under the old train shed, the 19.25 diesel
+  railcar to High Wycombe in the distance, vans parked alongside.
+- **Author:** Barry Lewis
+- **Source:** <https://commons.wikimedia.org/wiki/File:Marylebone_Station.jpg>, from Flickr
+  (<https://www.flickr.com/photos/16179216@N07/6892580533/>) — a 960 × 639 copy of the 3,377 × 2,247 original, fetched
+  4 December 2026. The date is the photographer's own caption; Flickr's "date taken" is the 2012 upload.
+- **Licence:** Creative Commons Attribution 2.0 Generic (CC BY 2.0), <https://creativecommons.org/licenses/by/2.0/>
+- **Changes:** scaled to 800 × 532, metadata removed and re-encoded as WebP (quality 68); not cropped.
+- **Credited in the app:** the notice's caption, "Marylebone, 1981 · Barry Lewis, CC BY 2.0", links the author's name to
+  the source and the licence name to the licence.
+
+## marylebone-1992.webp
+
+- **What:** Marylebone station, 10 January 1992, after its refurbishment: a new Class 165 "Turbo" and an old Class 115
+  diesel either side of the platform (before platforms 5 and 6 were added).
+- **Author:** Ben Brooksbank
+- **Source:** <https://www.geograph.org.uk/photo/3784357> ("Marylebone Station, 1992"), also
+  <https://commons.wikimedia.org/wiki/File:Marylebone_Station,_1992_geograph-3784357-by-Ben-Brooksbank.jpg> — a 960 × 632
+  copy of the 2,266 × 1,491 original, fetched 4 December 2026.
+- **Licence:** Creative Commons Attribution-ShareAlike 2.0 Generic (CC BY-SA 2.0),
+  <https://creativecommons.org/licenses/by-sa/2.0/>
+- **Changes:** scaled to 800 × 527, metadata removed and re-encoded as WebP (quality 66); not cropped. This adaptation is
+  shared under the same licence, CC BY-SA 2.0.
+- **Credited in the app:** the notice's caption, "Marylebone, 1992 · Ben Brooksbank, CC BY-SA 2.0", links the author's
+  name to the source and the licence name to the licence.
+
 A new version of a photo goes under a NEW file name: the service worker keeps an unprecached image by its address,
 so new bytes under an old name could be served the old picture from an older cache.

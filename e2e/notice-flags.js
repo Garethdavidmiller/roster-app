@@ -28,6 +28,8 @@ export const CALENDAR_NOTICE_FLAGS = Object.freeze([
     'myb_notice_great_central_2026_done',     // the Great Central history notice, 4 Dec 2026 – 31 Jan 2027
     'myb_notice_beatles_2026_done',           // the Beatles history notice, 6 Dec 2026 – 31 Jan 2027
     'myb_notice_watkins_tower_2026_done',     // the Watkin's Tower history notice, 8 Dec 2026 – 31 Jan 2027
+    'myb_notice_marylebone_closure_2026_done', // the closure-and-reprieve history notice, 10 Dec 2026 – 31 Jan 2027
+    'myb_notice_marylebone_revamp_2026_done',  // the rebuilding history notice, 12 Dec 2026 – 31 Jan 2027
 ]);
 
 /** The other pages' notices and the panels that open by themselves on a first visit. */
