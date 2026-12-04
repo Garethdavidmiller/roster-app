@@ -1144,7 +1144,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-lock-cards.js` — `initLockCards` · `hideLockPanel` · `signInInFlight` · `afterSignInSettles` · `dismissSignInForm` · `showSignInPanel` · `SIGN_IN_UNAVAILABLE_LINE` · `showMemberPanel`
 - `calendar-lock-slot.js` — `mountLockCard` · `unmountLockCard` · `lockCardId` · `armSkeleton` · `showBootSkeleton` · `setWorkspaceHidden`
 - `calendar-member-messages.js` — `staleMemberLine` · `showStaleMemberBanner` · `showFirstRunPrompt`
-- `calendar-member.js` — `takeStaleMemberName` · `getDefaultMemberIndex` · `isFirstRun` · `getSelectedMemberIndex` · `_resetSelectionFallbackForTest` · `saveSelectedMember` · `populateTeamMemberDropdown` · `getCurrentMember` · `validateTeamMembers`
+- `calendar-member.js` — `takeStaleMemberName` · `getDefaultMemberIndex` · `isFirstRun` · `getSelectedMemberIndex` · `rebaseSelectionOnSignIn` · `_resetSelectionFallbackForTest` · `saveSelectedMember` · `populateTeamMemberDropdown` · `getCurrentMember` · `validateTeamMembers`
 - `calendar-month-jump.js` — `initMonthJump`
 - `calendar-month-nav.js` — `monthAtBoundary` · `adminDateFor` · `updateNavButtonState` · `pulseToday` · `announceMonthChange`
 - `calendar-notices.js` — `initCalendarNotices`

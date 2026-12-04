@@ -4,7 +4,7 @@
  *
  * Owns: validateTeamMembers, getDefaultMemberIndex, getSelectedMemberIndex,
  *   saveSelectedMember, populateTeamMemberDropdown, getCurrentMember,
- *   takeStaleMemberName.
+ *   takeStaleMemberName, rebaseSelectionOnSignIn.
  * Does NOT own: display state (calendar-app.js), override cache (calendar-overrides.js).
  * Edit here for: member dropdown logic, stale-name handling.
  */
@@ -31,6 +31,12 @@ let _staleMemberName = null;
 // is never held on a first run — nobody has chosen it, and holding it would end the prompt.
 /** @type {number|null} */
 let _selectedIndexFallback = null;
+
+// Whether the held selection is the DEFAULT nobody chose — held for a page with nobody signed in, whose saved
+// pick named a member since removed. It is a fallback for THAT reader only: a sign-in on the lock card grants
+// in place, with no reload to resolve the selection again for the person now signed in, so
+// `rebaseSelectionOnSignIn` lets it go. A pick, or a saved pick still on the roster, is a choice and stays.
+let _heldUnchosenDefault = false;
 
 /**
  * Consume and clear the stale member name (if any).
@@ -121,8 +127,22 @@ export function getSelectedMemberIndex() {
  *  chosen it. @returns {number} */
 function _defaultSelection() {
     const idx = getDefaultMemberIndex();
-    if (!isFirstRun()) _selectedIndexFallback = idx;
+    if (!isFirstRun()) { _selectedIndexFallback = idx; _heldUnchosenDefault = true; }
     return idx;
+}
+
+/**
+ * A sign-in on a lock card, granted IN PLACE (`calendar-access.js` → `finishSignIn`, through the page's
+ * `onSignedInInPlace`): forget a DEFAULT this page held for nobody, so the next ask resolves the selection as
+ * the reload this replaced would have — to the signed-in member's own calendar, or, for a login with no
+ * visible roster row, the "Choose your name" prompt. The selection was resolved at module load (the print
+ * stamp asks for it) for a page with nobody signed in; held, it showed the newly signed-in member the
+ * default member's calendar and withheld their own personal actions. A selection somebody CHOSE is kept.
+ */
+export function rebaseSelectionOnSignIn() {
+    if (!_heldUnchosenDefault) return;
+    _selectedIndexFallback = null;
+    _heldUnchosenDefault = false;
 }
 
 /**
@@ -131,12 +151,14 @@ function _defaultSelection() {
  */
 export function _resetSelectionFallbackForTest() {
     _selectedIndexFallback = null;
+    _heldUnchosenDefault = false;
 }
 
 /** @param {number} index */
 export function saveSelectedMember(index) {
     if (index >= 0 && index < teamMembers.length) {
         _selectedIndexFallback = index;
+        _heldUnchosenDefault = false;
         lsSet(SELECTED_MEMBER, teamMembers[index].name);
     }
 }

@@ -596,6 +596,18 @@ describe('a settled month is re-read once it is old (Oct 2026 review)', () => {
         assert.ok(!releaseStaleMonths(HOUR, Date.now() + 60_000).includes('2042-03'));
     });
 
+    // What a back/forward-cache restore asks for (calendar-initial-fetch.js): every settled month,
+    // however fresh, because the page it came back from may have just written one.
+    test('an age limit of 0 releases a month read a moment ago, and the next render reads it again', async () => {
+        let renders = 0;
+        await ensureOverridesCached(2045, 2, () => { renders++; });
+        const readAt = Date.now();
+        assert.ok(!releaseStaleMonths(10 * 60_000, readAt + 3 * 60_000).includes('2045-03'), 'premise: three minutes on, the ten-minute rule keeps it');
+        assert.ok(releaseStaleMonths(0, readAt).includes('2045-03'), 'a month settled this instant was kept');
+        await ensureOverridesCached(2045, 2, () => { renders++; });
+        assert.equal(renders, 2, 'released, so the render after the restore re-reads it');
+    });
+
     test('a month still being read is never released under its own read', async () => {
         _deferGetDocs = true;
         const pending = ensureOverridesCached(2043, 2, () => {});

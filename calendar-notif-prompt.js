@@ -146,7 +146,9 @@ export function initNotifPrompt({ authReady, getAccessType }) {
             // round trip, iOS/WebKit silently rejects it and Chrome demotes it to the quiet UI, so the tap does nothing.
             const perm = await Notification.requestPermission();
             if (perm !== 'granted') {
-                lsSet(NOTIF_PROMPT_DONE, '1');   // asked and declined — don't re-prompt
+                // Only a NO retires the offer. Closing the system's prompt without answering resolves
+                // 'default': the member has not said no, so the strip is offered again on a later visit.
+                if (perm === 'denied') lsSet(NOTIF_PROMPT_DONE, '1');   // asked and declined — don't re-prompt
                 return;
             }
             // GRANTED: the done flag is notif.js's to set, once the subscription is SAVED (`subscribe`), so a

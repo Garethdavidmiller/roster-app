@@ -501,15 +501,20 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
   // If the tab is suspended on iOS during the initial fetch and restored, re-render from whatever is cached
   // so the calendar is not blank.
   // And once settled, coming back into view RE-READS what has gone stale: a month older than STALE_MONTH_MS
-  // is released and the re-render fetches it again behind the grid on screen. Also on a back/forward-cache
-  // restore, which fires no visibilitychange on every engine. releaseStaleMonths says why a failed re-read
-  // cannot blank a good grid.
+  // is released and the re-render fetches it again behind the grid on screen. releaseStaleMonths says why a
+  // failed re-read cannot blank a good grid.
+  // A BACK/FORWARD-CACHE RESTORE releases EVERY settled month, whatever its age (it fires no
+  // visibilitychange on every engine, so it is listened for below). It is almost always a return from
+  // another page of this app — Admin, where a shift may have just been changed — and this page's in-memory
+  // copy cannot see a write made there. Released only past ten minutes, a shift changed at 09:02 and Back at
+  // 09:03 drew the old shift, called "As rostered", until 09:10. In-flight months and the initial fetch's
+  // keep releaseStaleMonths's protection.
   const STALE_MONTH_MS = 10 * 60_000;
   // Team View RE-READS here rather than repainting: `renderTeamView` is a cache repaint, so released months
   // were never asked for again and invariant 18 held for the month grid only. The month grid's own render
   // already re-reads what it is missing.
-  const refreshIfStale = () => {
-    if (releaseStaleMonths(STALE_MONTH_MS).length) { if (isTeamViewMode()) refetchTeamView(); else renderCalendar(); }
+  const refreshIfStale = (maxAgeMs = STALE_MONTH_MS) => {
+    if (releaseStaleMonths(maxAgeMs).length) { if (isTeamViewMode()) refetchTeamView(); else renderCalendar(); }
   };
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
@@ -518,7 +523,7 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
     if (_initialFetchInProgress) { if (hasOverrideAccess()) { if (isTeamViewMode()) renderTeamView(); else renderCalendar(); } return; }
     refreshIfStale();
   });
-  globalThis.addEventListener?.('pageshow', (/** @type {any} */ e) => { if (e.persisted) refreshIfStale(); });   // globalThis: the Node suites have no window
+  globalThis.addEventListener?.('pageshow', (/** @type {any} */ e) => { if (e.persisted) refreshIfStale(0); });   // globalThis: the Node suites have no window
   // …AND WHILE IT STAYS IN VIEW (cal-data-8, 10 Nov 2026). A page never hidden — a window beside Admin, a
   // station PC left on Team View — never came BACK into view, so it showed each month as first read, as
   // current, for as long as it was open: the shared-PC case the release exists for. The same check every

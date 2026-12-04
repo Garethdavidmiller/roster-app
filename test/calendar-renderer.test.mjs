@@ -477,6 +477,44 @@ describe('buildCalendarContainer — withheld grid', () => {
     });
 });
 
+// ── ON PAPER: THE SAVED COPY'S LABEL, NEVER THE SYNC CHIP'S WORDS (CALENDAR_DATA.md 18) ─────────
+//
+// On screen the sync chip stands in for the stale note, one message at a time (index-loading.css hides
+// the note wherever a chip is). No print rule undid that, so a saved-copy month printed while the chip
+// showed carried "⚠ Couldn't update — try again" — a tap a sheet cannot take — instead of "Saved copy —
+// couldn't check for changes". Paper keeps the label's words and leaves off only Try again. The sheets
+// are read, not rendered: e2e/print.spec.js is the browser half.
+describe('a printed saved copy keeps its label, and the sync chip stays off the sheet', () => {
+    const css = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    /** The bodies of every `@media print { … }` in a sheet, braces matched. @param {string} sheet */
+    const printBlocks = (sheet) => {
+        const out = [];
+        for (let at = sheet.indexOf('@media print'); at !== -1; at = sheet.indexOf('@media print', at + 1)) {
+            const open = sheet.indexOf('{', at);
+            let depth = 0, i = open;
+            for (; i < sheet.length; i++) { if (sheet[i] === '{') depth++; else if (sheet[i] === '}' && --depth === 0) break; }
+            out.push(sheet.slice(open + 1, i));
+        }
+        return out.join('\n');
+    };
+    const loading = css('index-loading.css');
+    const paper = printBlocks(css('index-print.css')) + '\n' + printBlocks(loading);
+
+    test('premise: on screen a chip hides the note', () => {
+        assert.match(loading, /\.calendar-container:has\(\.sync-chip\) \.calendar-stale-note \{ display: none; \}/);
+    });
+
+    test('paper drops the chip — the rule outranks the chip\'s own, which a later part declares', () => {
+        assert.match(paper, /(^|[\s,}])\.sync-chip\s*\{\s*display:\s*none\s*!important;\s*\}/m,
+            'the sync chip prints its words, a control a sheet cannot take');
+    });
+
+    test('paper brings the note back where a chip stood in for it', () => {
+        assert.match(paper, /\.calendar-container:has\(\.sync-chip\) \.calendar-stale-note\s*\{\s*display:\s*(?!none)[a-z-]+\s*!important;\s*\}/,
+            'a saved copy printed beside the chip carries no label to say it may be out of date');
+    });
+});
+
 // ── monthOnScreen — what a month shows, asked by the grid AND the legend (25 Nov 2026) ───────────
 //
 // The legend asked this in calendar-app.js in two hand-written copies of the grid's rule. One rule

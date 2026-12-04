@@ -257,6 +257,17 @@ describe('Enable is answered, not just acted on (cal-docs-5, whole-app review 10
         assert.equal(enables, 0, 'a declined permission must not try to subscribe');
     });
 
+    // The system's prompt CLOSED without an answer resolves 'default'. That is not a no, so it must not
+    // retire the offer for good — the next visit offers the strip again.
+    test('the system prompt closed unanswered: nothing is recorded, so a later visit asks again', async () => {
+        initNotifPrompt({ authReady: Promise.resolve(), getAccessType: () => 'named' });
+        await settle();
+        permissionAnswer = 'default';
+        await els.notifPromptEnable.on.click();
+        assert.equal(store[NOTIF_PROMPT_DONE], undefined, 'closing the system prompt retired the offer for good');
+        assert.equal(enables, 0, 'an unanswered permission must not try to subscribe');
+    });
+
     test('granted but the subscription failed: nothing here records the answer', async () => {
         enableResult = 'off-lapsed';
         await tapEnable();
