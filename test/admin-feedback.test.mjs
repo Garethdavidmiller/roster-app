@@ -1,0 +1,86 @@
+// @ts-check
+// @lane hygiene
+/**
+ * admin-feedback.test.mjs — Change a Shift's feedback line and toast (admin-feedback.js), on a fake page and
+ * Node's mock timers: when each line fades, and what clearing it clears.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createFeedback } from '../admin-feedback.js';
+
+/** A fake element: enough of one for setStatus, receiptListNode and the toast. @returns {any} */
+function el(/** @type {any} */ doc, tag = 'div') {
+    /** @type {any[]} */ const kids = [];
+    const classes = new Set();
+    const node = {
+        tagName: tag, className: '', ownerDocument: doc, children: kids, scrolled: 0,
+        get textContent() { return node._text ?? kids.map(k => k.textContent).join(''); },
+        set textContent(t) { node._text = t === '' ? undefined : t; kids.length = 0; },
+        appendChild(/** @type {any} */ k) { kids.push(k); return k; },
+        setAttribute() {},
+        scrollIntoView() { node.scrolled++; },
+        classList: { add: (/** @type {string} */ c) => classes.add(c), remove: (/** @type {string} */ c) => classes.delete(c),
+            contains: (/** @type {string} */ c) => classes.has(c) },
+    };
+    return node;
+}
+function page() {
+    /** @type {any} */ const doc = {};
+    doc.createElement = (/** @type {string} */ tag) => el(doc, tag);
+    doc.createTextNode = (/** @type {string} */ t) => ({ textContent: t });
+    const toast = el(doc);
+    doc.getElementById = (/** @type {string} */ id) => (id === 'saveToast' ? toast : null);
+    const line = el(doc);
+    let hidden = 0;
+    const fb = createFeedback({ doc, line, onHide: () => { hidden++; } });
+    return { fb, line, toast, hides: () => hidden };
+}
+
+test('a success fades after 7 seconds and clearing it takes the week card\'s question down too', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { fb, line, toast, hides } = page();
+    fb.showSuccess('Saved');
+    assert.equal(line.className, 'feedback success');
+    assert.equal(line.textContent, '✓ Saved');
+    assert.ok(toast.classList.contains('visible'), 'and the toast shows it at the foot of the page');
+    t.mock.timers.tick(4000);
+    assert.ok(!toast.classList.contains('visible'), 'the toast goes after 4 seconds');
+    t.mock.timers.tick(2999);
+    assert.equal(line.className, 'feedback success');
+    t.mock.timers.tick(1);
+    assert.equal(line.className, 'feedback');
+    assert.equal(hides(), 1);
+});
+
+test('a receipt never times out: its fold is a control', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { fb, line } = page();
+    fb.showSuccess('Saved 2 days', ['Mon 1 Dec: AL', 'Tue 2 Dec: AL']);
+    assert.equal(line.children.at(-1).tagName, 'details');
+    assert.equal(line.children.at(-1).children[0].textContent, 'Show the 2 days');
+    t.mock.timers.tick(60_000);
+    assert.equal(line.className, 'feedback success');
+});
+
+test('holdLine stops a pending fade, so an earlier success cannot take the question down', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { fb, line, hides } = page();
+    fb.showSuccess('Saved', [], { toast: false });
+    fb.holdLine();
+    t.mock.timers.tick(10_000);
+    assert.equal(line.className, 'feedback success');
+    assert.equal(hides(), 0);
+});
+
+test('an error replaces a fading success, stays, and scrolls into view; staged days show no toast', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { fb, line, toast } = page();
+    fb.showSuccess('Staged', undefined, { toast: false });
+    assert.ok(!toast.classList.contains('visible'));
+    fb.showError('Could not save');
+    assert.equal(line.className, 'feedback error');
+    assert.equal(line.textContent, '⚠ Could not save');
+    assert.equal(line.scrolled, 1);
+    t.mock.timers.tick(10_000);
+    assert.equal(line.className, 'feedback error', 'the earlier success\'s fade did not clear the error');
+});

@@ -23,11 +23,11 @@
  * warns that the sheet could not be checked), and asked again when they arrive (`recheck`, admin-confirm-bar.js).
  */
 
-import { escapeHtml, teamMembers } from './roster-data.js';
+import { teamMembers } from './roster-data.js';
 import { auth, writeWithClaimRetry } from './firebase-client.js';
 import { planAlDelete } from './admin-al-week-save.js';
-import { TYPES, rowValueText } from './admin-shift-types.js';
-import { keepWholeHtml, retryButtonHtml } from './admin-period-dates.js';
+import { TYPES } from './admin-shift-types.js';
+import { savedChangeCardHtml, unreadListHtml, emptyListHtml, listCountText, monthLabel } from './admin-saved-changes-render.js';
 import { getAllOverrides, removeFromCache, isTruncated, coversAllStaff, OVERRIDES_QUERY_CAP, loadOverrides, withManualDuplicates,
          asShown, deleteIfUnchanged, deleteChunks, staleDeleteVerdict, DELETE_REFUSED, deleteFailureLine, hasOverrideAuthorityFor, loadFailedFor,
          allowanceFiguresState, allowanceFiguresHeld } from './admin-override-store.js';
@@ -145,12 +145,7 @@ export function renderTable() {
         const failed = loadFailedFor(memberFilter);
         if (listCount) listCount.textContent = failed ? 'Error' : 'Loading…';
         if (countChip) countChip.textContent = '';
-        if (tableBody) tableBody.innerHTML = failed
-            ? `<div class="override-state">${globalThis.navigator?.onLine === false
-                ? 'You\'re offline — saved changes can\'t be checked until you reconnect.' : 'Couldn\'t load saved changes.'}`
-              + `<br>${retryButtonHtml('data-retry-member')}</div>`
-            : '<div role="status"><span class="visually-hidden">Loading saved changes…</span></div>'
-              + '<div class="skeleton-row" aria-hidden="true"></div>'.repeat(3);
+        if (tableBody) tableBody.innerHTML = unreadListHtml(failed, globalThis.navigator?.onLine === false);
         return;
     }
 
@@ -166,11 +161,9 @@ export function renderTable() {
         overridesMonthFilter.dataset.initialized = '1';
         overridesMonthFilter.innerHTML = '<option value="">All months</option>';
         months.forEach(ym => {
-            const [y, m] = ym.split('-');
-            const label  = `${new Date(+y, +m - 1, 1).toLocaleString('en-GB', { month: 'long' })} ${y}`;
             const opt    = document.createElement('option');
             opt.value    = ym;
-            opt.textContent = label;
+            opt.textContent = monthLabel(ym);
             if (ym === prevValue) opt.selected = true;
             overridesMonthFilter.appendChild(opt);
         });
@@ -180,52 +173,22 @@ export function renderTable() {
     const rows = monthFilter
         ? memberRows.filter(o => (o.date || '').startsWith(monthFilter))
         : memberRows;
-    if (listCount) {
-        const label   = `${rows.length} saved change${rows.length !== 1 ? 's' : ''}`;
-        const context = showAll ? ' (all staff)' : '';
-        // No silent caps: a capped load says it lists only the most recent.
-        const capped  = isTruncated() ? ` — showing the ${OVERRIDES_QUERY_CAP} most recent; older changes aren't listed` : '';
-        listCount.textContent = label + context + capped;
-    }
+    if (listCount) listCount.textContent = listCountText(rows.length, showAll, isTruncated() ? OVERRIDES_QUERY_CAP : 0);
     // Header chip: the count while collapsed, empty at zero (:empty hides it), "+" when capped.
     if (countChip) countChip.textContent = rows.length
         ? String(rows.length) + (isTruncated() ? '+' : '') : '';
 
     if (!rows.length) {
-        const who = memberFilter ? ` for ${escapeHtml(memberFilter)}` : '';
-        // Month-aware: a month filter narrowing the view is not "nothing saved".
-        const msg = monthFilter
-            ? `No changes in the selected month${who}. Choose “All months” above to see other dates.`
-            : `No recorded changes yet${who}. Any shifts you record will appear here.`;
-        if (tableBody) tableBody.innerHTML = `<div class="override-state">${msg}</div>`;
+        if (tableBody) tableBody.innerHTML = emptyListHtml(memberFilter, !!monthFilter);
         return;
     }
 
     if (tableBody) tableBody.innerHTML = '';
 
     rows.forEach(o => {
-        const typeMeta     = TYPES[o.type];
-        const eid   = escapeHtml(o.id   || '');
-        const edate = escapeHtml(o.date || '');
-        const etype = escapeHtml(o.type || '');
-        const ename = escapeHtml(o.memberName || '');
-        // A control's name says the date in words, as the row shows it, never the stored ISO (whole-app review, 24 Nov 2026).
-        const eday  = escapeHtml(formatDisplay(o.date));
         const card = document.createElement('div');
         card.className = 'override-card';
-        // The shown date is escaped too: the rules pin `date`, but an Admin-SDK write passes no rule.
-        // The tick sits in a label that is the 44px a thumb needs (admin.css → `.oc-select`); the box stays the
-        // app's drawn 22px, and its own aria-label stays its name.
-        card.innerHTML = `
-            <label class="oc-select"><input type="checkbox" class="row-select" data-id="${eid}" aria-label="Select ${ename} ${eday}"></label>
-            <div class="oc-body">
-                <div class="oc-head"><span class="oc-date">${escapeHtml(formatDisplay(o.date))}</span><span class="oc-member">${ename}</span></div>
-                <div class="oc-detail"><span class="list-type-pill lpill-${etype}">${typeMeta ? typeMeta.label : etype}</span>${o.source === 'roster_import' ? '<span class="source-pill">PDF upload</span>' : ''}${rowValueText(etype, o.value) ? `<span class="oc-value">${keepWholeHtml(rowValueText(etype, o.value))}</span>` : ''}</div>
-            </div>
-            <div class="oc-actions">
-                <button type="button" class="btn-edit" data-member="${ename}" data-date="${edate}" aria-label="Edit ${ename} ${eday}">✎</button>
-                <button type="button" class="btn-delete" data-id="${eid}" aria-label="Delete ${ename} ${eday}">✕</button>
-            </div>`;
+        card.innerHTML = savedChangeCardHtml(o, formatDisplay);
         if (tableBody) tableBody.appendChild(card);
     });
 }

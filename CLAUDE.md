@@ -71,10 +71,9 @@ FINISHED** — not at the merge, which reads the previous release (README.md →
 
 ## Version bumping (MANDATORY on every change)
 
-**Every change a user can see or experience is bumped, with `npm run bump <version>` (e.g.
-`npm run bump 13.48`) — never by hand-editing.** That means logic, data, UI text, CSS, security rules,
-HTTP headers, the manifest and service-worker caching. Pure `.md` edits, tests, CI and dev scripts do
-not bump. **A comment-only change to a served file does** — any `.js`, `.css` or `.html` the app serves,
+**Every change a user can see or experience is bumped, with `npm run bump <version>` — never by
+hand.** That means logic, data, UI text, CSS, security rules, HTTP headers, the manifest and
+service-worker caching. Pure `.md` edits, tests, CI and dev scripts do not bump. **A comment-only change to a served file does** — any `.js`, `.css` or `.html` the app serves,
 or anything under `functions/` — because CI's `version` job (`e2e.yml`) cannot tell a comment from
 code. **If in doubt, bump**: a missed bump serves staff a stale cached asset. **Before every `git
 commit`, ask: did this touch anything a user can see or experience?**
@@ -83,8 +82,9 @@ The rules; the incident behind each is DECISIONS.md → "Version bumping and mer
 behind the rules".
 
 - **Bump against `main`, NOT the branch you started from** — re-check main's `APP_VERSION` just before
-  merging. Two branches on one number ship a byte-identical `service-worker.js`, and no device updates;
-  `npm run bump` and CI each refuse a number another branch holds.
+  merging. Two branches on one number ship one service worker, and no device updates;
+  `npm run bump` and CI each refuse a number another branch holds. Mid-merge, it settles a
+  version-only conflict.
 - **A gap in the version space is the rule working** — never reuse a number to close it up.
 - **The increment is exactly 0.01 per change — never 0.10**, and never a value ≤ `main`'s: the version
   names the SW cache. The "every 0.10" rule below is only when to re-stamp docs.

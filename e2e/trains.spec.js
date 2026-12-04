@@ -11,7 +11,7 @@
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession, seedMemberSession, seedMember, clearNoticeFlags, isTouchProject, scaleText, pickFirstMemberAndPassword } from './helpers.js';
 import { TIMETABLES, STATIONS } from '../trains-data.js';
-import { busiestStations, matchStations } from '../trains-stations.js';
+import { busiestStations, matchStations } from '../trains-station-search.js';
 
 /**
  * Type into the station box. Under a chosen station the box and the chips have folded away (v24.92),

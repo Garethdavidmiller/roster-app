@@ -14,7 +14,7 @@
  */
 
 import { CONFIG, teamMembers, MONTH_ABB, formatISO, isSunday, parseISODate } from './roster-data.js';
-import { addDays, isRestGap, fmtPeriodDate, fmtPeriodRange, receiptListNode } from './admin-period-dates.js';
+import { addDays, isRestGap, fmtPeriodDate, fmtPeriodRange } from './admin-period-dates.js';
 import { auth, writeWithClaimRetry } from './firebase-client.js';
 import { askBeforeSignOut, askBeforeLeavingByDrawer, signOutAndLeave, warnOnUnload, keepDraftWhenHidden, onReturnToPage, leaveAfterAsking, DISCARD_QUESTION } from './page-session.js';
 import { startPage } from './page-start.js';
@@ -55,7 +55,7 @@ import { registerServiceWorker, reloadWhenNotBusy } from './sw-register.js';
 import { markPageReady } from './perf-reporter.js';
 
 
-import { setStatus } from './status-text.js';
+import { createFeedback } from './admin-feedback.js';
 import { initAdminWeekSwipe } from './admin-week-swipe.js';
 import { resolveDeepLink, createDeepLinkLanding } from './admin-deep-link.js';
 import { withSlowSaveNotice, writesInFlight } from './slow-save.js';
@@ -146,6 +146,11 @@ export function init() {
     const weekGrid     = /** @type {HTMLElement} */ (document.getElementById('weekGrid'));
     const saveBtn      = /** @type {HTMLButtonElement} */ (document.getElementById('saveBtn'));
     const formFeedback = /** @type {HTMLElement} */ (document.getElementById('formFeedback'));
+    // Its success and error lines and the bottom toast (admin-feedback.js). Clearing the line takes the week card's
+    // over-allowance question down too. Made here, before anything in init() can report.
+    const { showSuccess, showToast, showError, hideFeedback, holdLine } = createFeedback({
+        doc: document, line: formFeedback, onHide: () => hideALConfirm('week'),
+    });
 
     // THE MEMBER BAR STAYS WHERE THE DOCUMENT PUTS IT — straight after the header, an early Tab stop —
     // and admin.css places it. What CSS cannot know is three heights it lays out round: this bar's,
@@ -564,66 +569,6 @@ export function init() {
     }
 
 
-
-
-    /** @type {any} */ let _toastTimer = null;
-    /** @type {any} */ let _feedbackTimer = null;
-    /**
-     * @param {string} msg
-     * @param {string[]} [lines] one per changed DAY — rendered as an expandable receipt. Built with DOM
-     *   nodes rather than markup: the lines carry member-entered times and notes, and textContent
-     *   cannot be made to mean anything but text.
-     * @param {{ toast?: boolean }} [o] `toast: false` for STAGED days (Apply): the toast confirms a SAVE, and it covered the Unsaved bar.
-     */
-    function showSuccess(msg, lines, { toast = true } = {}) {
-        clearTimeout(_feedbackTimer);
-        formFeedback.className = 'feedback success';
-        setStatus(formFeedback, '✓ ' + msg);
-        if (lines?.length) {
-            const details = document.createElement('details');
-            details.className = 'save-receipt';
-            const summary = document.createElement('summary');
-            summary.textContent = `Show the ${lines.length === 1 ? 'day' : lines.length + ' days'}`;
-            details.appendChild(summary);
-            details.appendChild(receiptListNode(document, lines));
-            formFeedback.appendChild(details);
-        }
-        // A RECEIPT DOES NOT TIME OUT: the fold is an interactive control, and a timer would drop focus
-        // on <body> mid-check. It stays until the next save, error or member change replaces it.
-        if (!lines?.length) _feedbackTimer = setTimeout(hideFeedback, 7000);
-
-        // Also show a bottom-anchored toast so confirmation is visible regardless of scroll position
-        if (toast) showToast('✓ ' + msg);
-    }
-
-    /**
-     * The bottom-anchored confirmation, visible wherever the page is scrolled: the inline lines sit at
-     * the TOP of their cards, a screen's height above the control used. Save and a recorded-dates delete.
-     * @param {string} msg
-     */
-    function showToast(msg) {
-        const toast = document.getElementById('saveToast');
-        if (!toast) return;
-        clearTimeout(_toastTimer);
-        setStatus(toast, msg);
-        toast.classList.add('visible');
-        _toastTimer = setTimeout(() => toast.classList.remove('visible'), 4000);
-    }
-
-    /** Shows an error message in the week editor feedback area.  @param {string} msg */
-    function showError(msg) {
-        clearTimeout(_feedbackTimer);
-        formFeedback.className = 'feedback error';
-        setStatus(formFeedback, '⚠ ' + msg);
-        formFeedback.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-
-    /** Clears the week editor feedback area. */
-    function hideFeedback() {
-        formFeedback.className = 'feedback';
-        hideALConfirm('week');
-    }
-
     // ---- AL over-limit confirm bar (admin-confirm-bar.js) ----
     const _confirmBar = createConfirmBar({
         bar:           /** @type {HTMLElement} */ (document.getElementById('alConfirmBar')),
@@ -633,7 +578,7 @@ export function init() {
         cancelBtn:     /** @type {HTMLElement} */ (document.getElementById('alConfirmCancelBtn')),
         activeElement: () => document.activeElement, body: document.body,
         fallbackOpener: ({ batch, resume }) => batch ? saveBtn : document.getElementById(resume ? 'sickSaveBtn' : 'alSaveBtn'),
-        beforeShow:    () => clearTimeout(_feedbackTimer),   // an earlier success line's fade must not take the question down
+        beforeShow:    holdLine,   // an earlier success line's fade must not take the question down
         isSaveInFlight, onBusy: showError,
         saveBatch:     executeSave,
         resumeDefault: triggerConfirmedALSave,

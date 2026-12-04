@@ -19,7 +19,8 @@ import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNT
 import { daysUntil, timetablePhase, dateWords, railwayToday, londonNow, serviceMinutes, JOURNEY_PLANNER_URL } from './trains-change.js';
 import { parseQuestion, questionText, findStation } from './trains-question.js';
 import { journeyDateAt, journey, isoDate, dayDate, dayWord, dayKindAsked, dayKindOf, timetableOn, railwayDateAsked, addDays, nightEnd } from './trains-journey.js';
-import { stationView, busiestStations, matchStations, stoppingGrid, stopsKnown, stationBands, lastTrains, searchOrder } from './trains-stations.js';
+import { stationView, stoppingGrid, stopsKnown, stationBands, lastTrains } from './trains-stations.js';
+import { busiestStations, matchStations, searchOrder } from './trains-station-search.js';
 import { headlineChanges } from './trains-headlines.js';
 import { sayLookup } from './trains-status.js';
 import { renderHeadlines, renderStation, renderGrid, renderLookup as lookupHtml, renderTotals, renderPicks, renderLastTrains, DAYTIME, DAY_NAMES,

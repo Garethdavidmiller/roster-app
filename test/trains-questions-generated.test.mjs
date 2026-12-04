@@ -49,7 +49,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseQuestion, questionText, findStation } from '../trains-question.js';
-import { searchOrder } from '../trains-stations.js';
+import { searchOrder } from '../trains-station-search.js';
 import { TIMETABLES, STATIONS } from '../trains-data.js';
 
 /** The seeds CI asks: fixed, so every run asks the same questions. */

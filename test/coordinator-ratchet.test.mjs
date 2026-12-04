@@ -260,7 +260,9 @@ const CAPS = {
     // admin-day-change.js (`gridPreviewHtml`), 800 measured lines to 582. Measured + ~30, so the room is not banked.
     'admin-week-editor.js':    610,
     // 460 → 450 on 16 Nov 2026 (tidy-up): changelog comments cut to their reasons, 457 measured lines to 397.
-    'admin-saved-changes.js':  450,
+    // 450 → 440 on 4 Dec 2026, a SPLIT at 447 of 450: the list's words and markup left for admin-saved-changes-render.js
+    // (pure, tested on its own), 447 measured lines to 409. Measured + ~30.
+    'admin-saved-changes.js':  440,
     // 1800 → 1700 at v21.89. The week-grid swipe left for admin-week-swipe.js — 1,783 down to
     // 1,638 — taking a pointer state machine with no business rule in it. What a week change MEANS
     // to Admin stayed here, as two callbacks. The e2e covering it was written BEFORE the move and
@@ -297,7 +299,9 @@ const CAPS = {
     // 1200 → 1015 on 30 Nov 2026, brought DOWN (1,166 measured lines to 986), a SPLIT: the allowance banner left for
     // admin-al-banner.js and the Save button's handler for admin-week-save-flow.js, each moved verbatim with its handles
     // handed in. Measured + ~30, so the saving is not banked as headroom.
-    'admin-app.js':            1015,
+    // 1015 → 970 on 4 Dec 2026, a SPLIT at 996 of 1,015: the feedback line and the toast left for admin-feedback.js,
+    // moved verbatim with its handles handed in, 996 measured lines to 940. Measured + 30.
+    'admin-app.js':            970,
     // 1500 → 1503 in the second whole-app check (Nov 2026), a RAISE, said so: two RULES grew where rules belong — the rest
     // repair tries the earlier duty of a short turnaround when no swap of the later one works, and the shift balance counts a
     // cover week as its duties — each pinned in link-designer-design.test.mjs. Nothing in it is coordination. At the measured size.
@@ -559,7 +563,10 @@ const CAPS = {
     // changed (external review), took the file to 986 with two RULES, and both left. Which weekdays a figure is true
     // of went to trains-weekdays.js; the verdict, its balance and the phrases it shares with the figures table went to
     // trains-verdict.js. 664 measured, plus 50, to the next 50.
-    'trains-stations.js':       750,
+    // 750 → 700 on 4 Dec 2026, an EXTRACT at 736 of 750: finding a station from what is typed (`matchStations`,
+    // `townStations`, `busiestStations`, `searchOrder`) left for trains-station-search.js, which Find a train's reader
+    // and the station box share. 601 measured, plus 50, to the next 50.
+    'trains-stations.js':       700,
     // NEW at v21.93, and the ratchet asking for a decision is exactly why it is here rather than
     // discovered later. The member form's three rules — completeness, the timed-out-submit verdict,
     // and whose write a 409 refuses — moved out of `overtime-form.js`, where they sat inside a

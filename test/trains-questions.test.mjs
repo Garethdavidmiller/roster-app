@@ -31,7 +31,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseQuestion, questionText, findStation } from '../trains-question.js';
 import { journey, journeyDateAt, dayDate } from '../trains-journey.js';
-import { searchOrder } from '../trains-stations.js';
+import { searchOrder } from '../trains-station-search.js';
 import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from '../trains-data.js';
 import { QUESTIONS } from './trains-questions.mjs';
 
