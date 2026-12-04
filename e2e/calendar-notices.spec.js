@@ -506,14 +506,16 @@ test('from 16 November the timetable notice comes after the install and New link
 });
 
 test('in its final week the timetable notice goes first — the install notice, still running, comes the load after (v26.21)', async ({ page }, info) => {
-    // A week before the change, the reminder cannot wait behind a notice that runs to January. The "vote now" notice
-    // stays answered by the seeders here (its own tests are above), so it never appears.
+    // A week before the change, the reminder cannot wait behind a notice that runs to January. On Monday 7 December the
+    // "vote now" notice is still running (to 18:00), so it comes the load after the install notice it waits for, and
+    // ahead of Team View: wired first, it asks for the screen first.
     test.skip(!isTouchProject(info), 'the install notice is offered only on a touch screen');
-    test.setTimeout(60_000);
+    test.setTimeout(75_000);
     const errors = collectFatalErrors(page);
     await colleagueWithNoNoticesAnswered(page, TIMETABLE_FINAL_WEEK);
     await answerInOrder(page, [['#timetableSoonNoticeLb', '#timetableSoonNoticeLater'],
                                ['#installNoticeLb', '#installNoticeClose'],
+                               ['#newlinkNoticeLb', '#newlinkNoticeLater'],
                                ['#teamNoticeLb', '#teamNoticeLater'],
                                ['#selectorNoticeLb', '#selectorNoticeLater']]);   // last in the queue (owner, 28 Nov 2026)
     expect(errors).toHaveLength(0);
