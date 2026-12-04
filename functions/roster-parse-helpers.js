@@ -24,7 +24,7 @@ const {
     isBlankReading, isPhysicallyBlank, isNotAvailable, isNotAvailableSunday, blankCellMeaning,
     DAY_LABELS, valuesByDayKey,
 } = require('./cell-day-rules');
-const { readOtherDayCell, namesMeeting } = require('./roster-other-days');
+const { readOtherDayCell, namesOtherDay } = require('./roster-other-days');
 const { isValidIsoDate, addDays } = require('./london-clock');
 const { fieldsOf } = require('./caught');
 
@@ -133,9 +133,11 @@ function normaliseShift(raw, { quiet = false } = {}) {
     // over a base RD would MATCH and silently drop the shift. ACCEPTED TRADE-OFF: a negating
     // annotation ("06:00-12:00 CANCELLED") would also be extracted; if such annotations ever appear,
     // gate the extraction on the trailing text instead of removing it.
-    // NEVER WHEN THE CELL NAMES A MEETING: one the reader above could not take whole goes to review.
+    // NEVER WHEN THE CELL NAMES AN OTHER-FAMILY DAY: a meeting the reader above could not take whole, and
+    // any timed Training, Induction, Assessment, Team Day or Union course ("06:00-14:00 TRG"), goes to
+    // review, as the code-first form does — never a plain shift with the day's code thrown away.
     const lead = s.match(/^(\d{1,2})[:.]?(\d{2})[\s\-–]+(\d{1,2})[:.]?(\d{2})\b/);
-    if (lead && workedRange(lead[1], lead[2], lead[3], lead[4]) && !namesMeeting(s)) {
+    if (lead && workedRange(lead[1], lead[2], lead[3], lead[4]) && !namesOtherDay(s)) {
         // …BUT NEVER WHEN THE REST IS A SECOND TIME RANGE ("06:00-10:00 / 14:00-18:00"): two more clock times send the
         // WHOLE cell to review — a shift that looks complete and is not is the failure. The app has no split shift.
         if ((s.slice(lead[0].length).match(CLOCK_TIME) || []).length >= 2) {

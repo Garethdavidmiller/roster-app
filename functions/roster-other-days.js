@@ -30,9 +30,10 @@
  * review — never saved as a plain SHIFT with the meeting silently gone: `namesMeeting` is how
  * `normaliseShift` refuses to keep the time and drop the code.
  *
- * The other five keep the rule they had: no times on the roster. A timed one written code first
- * ("TRG 08:00-16:00") goes to review; written time first it still imports as a plain shift, a known
- * gap nobody has asked to close.
+ * The other five keep the rule they had: no times on the roster. A timed one goes to review in
+ * EITHER order — code first ("TRG 08:00-16:00") and, since Dec 2026, time first ("08:00-16:00 TRG"),
+ * which until then imported as a plain shift with the training day silently gone. `namesOtherDay` is
+ * how `normaliseShift` refuses to keep the time and drop any Other-family code.
  */
 
 /** The roster's words → the app's sentinel. Explicit, never first-letter dispatch, which would map
@@ -99,4 +100,18 @@ function readOtherDayCell(s, workedRange) {
  */
 function namesMeeting(s) { return MEETING_WORD.test(s); }
 
-module.exports = { OTHER_DAY_ALIASES, readOtherDayCell, namesMeeting };
+/** Every single word that begins one of the roster's Other-family labels (`TEAM DAY` → `TEAM`), as whole
+ *  words — read from the alias table, so an alias added there is recognised here without a second list. */
+const OTHER_DAY_WORD = new RegExp(`\\b(?:${[...new Set(Object.keys(OTHER_DAY_ALIASES).map(k => k.split(' ')[0]))].join('|')})\\b`);
+
+/**
+ * Does the cell NAME any Other-family day anywhere — Training, Induction, Assessment, Team Day, Union
+ * course or Meeting? `normaliseShift`'s trailing-content path asks, so that "06:00-14:00 TRG" goes to
+ * review, as "TRG 06:00-14:00" does, rather than losing its code to leave a plain shift. A meeting it
+ * could read whole has already been read (`readOtherDayCell`) before that path is reached.
+ * @param {string} s  upper-cased
+ * @returns {boolean}
+ */
+function namesOtherDay(s) { return OTHER_DAY_WORD.test(s); }
+
+module.exports = { OTHER_DAY_ALIASES, readOtherDayCell, namesMeeting, namesOtherDay };
