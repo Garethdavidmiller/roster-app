@@ -230,7 +230,7 @@ export default {
     // See the sharding note above: this is what stops one 143-test file owning a whole shard.
     fullyParallel: true,
     // Each device twice: everything but the Link Designer specs, then the Link Designer specs alone (the note above
-    // LINKS_SPECS). A project's testMatch only narrows this lane — runner-parity.test.mjs reads a
+    // LINKS_SPECS). A project's testMatch only narrows this lane — generate-copies.mjs (playwright-ignore) reads a
     // lane's own specs from the TOP level, so these are not mistaken for an opt-in lane's.
     projects: [
         { name: 'webkit', testMatch: NOT_LINKS_SPECS, use: { ...devices['Desktop Safari'] } },

@@ -975,7 +975,7 @@ roster-app/
 │   ├── helpers.js          ← shared spec helpers, the session seeders among them
 │   ├── notice-flags.js     ← every one-time notice the seeders mark done, in ONE list (calendar-notices.test.mjs checks it against the notices)
 │   └── fixtures.js         ← hermetic Firebase: serves test-fixtures/e2e-firebase-stub.js for the SDK, plus the suite's routes and CONFIG overrides
-├── playwright.config.mjs   ← Playwright config: the chromium and mobile-chrome smoke projects; its `testIgnore` is checked by runner-parity.test.mjs
+├── playwright.config.mjs   ← Playwright config: the chromium and mobile-chrome smoke projects; its `testIgnore` is written by `npm run generate:copies` from the opt-in configs
 ├── playwright.csp.mjs      ← config for the deployed-CSP proof against the Hosting emulator
 ├── playwright.visual.mjs   ← config for the Chromium visual baselines (the report-only `visual` job)
 ├── playwright.visual-webkit.mjs ← config for the WebKit baseline set
