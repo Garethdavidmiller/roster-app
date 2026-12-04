@@ -1147,7 +1147,9 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
         .map(d => (d.kind === 'leave' && d.date.startsWith(`${year + 1}-`) ? { ...d, leaveYear: year } : d)))
         .sort((a, b) => byCodeUnit(a.name, b.name) || byCodeUnit(a.date, b.date));
     const file = {
-        format: LEAVE_FILE_FORMAT, version: LEAVE_FILE_VERSION, year,
+        // Version 1 where nobody carries a ruling: an app copy not yet reloaded reads it, and refuses only a
+        // file that needs the newer reading (review, 4 Dec 2026).
+        format: LEAVE_FILE_FORMAT, version: people.some(p => p.rulings?.length) ? LEAVE_FILE_VERSION : 1, year,
         source: { sha256, ...wbr.source },
         made: { on: today, script, appVersion },
         nameMap,

@@ -37,6 +37,8 @@ export const dayLabel = iso => formatWeekdayDate(parseISODate(iso), true);
 
 /** @param {number} n @param {string} one @param {string} many */
 const plural = (n, one, many) => (n === 1 ? one : many);
+/** "a, b and c". @param {string[]} xs */
+const andList = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
 /**
  * What the SHEET says about a day.
@@ -173,7 +175,7 @@ function correctionWords(p) {
     const twice = s.doubleSlots ?? [];
     if (twice.length) {
         parts.push(`it counts ${twice.length} ${plural(twice.length, 'day', 'days')} twice, where the same name fills two slots on `
-            + `${twice.map(dayLabel).join(', ')}, ${plural(twice.length, 'which is one day', 'each one day')} of leave`);
+            + `${andList(twice.map(dayLabel))}, ${plural(twice.length, 'which is one day', 'each one day')} of leave`);
     }
     // In the Admin banner's words, as the figures line above it is: a bare "-1" read as a typo (review, 15 Nov 2026).
     return `Corrected, the sheet says ${leftWords(s.corrected)}, not ${leftWords(s.remaining)}: ${parts.join('; ')}.`;

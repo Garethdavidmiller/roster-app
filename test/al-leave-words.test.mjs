@@ -202,7 +202,7 @@ test('a corrected sheet figure says which way each day moved it — a counted Su
     assert.equal(ruled({ doubleSlots: ['2026-12-04'] }, 6, 7),
         'Corrected, the sheet says 7 left, not 6 left: it counts 1 day twice, where the same name fills two slots on Fri 4 December 2026, which is one day of leave.');
     assert.equal(ruled({ doubleSlots: ['2026-12-03', '2026-12-04'] }, 6, 8),
-        'Corrected, the sheet says 8 left, not 6 left: it counts 2 days twice, where the same name fills two slots on Thu 3 December 2026, Fri 4 December 2026, each one day of leave.');
+        'Corrected, the sheet says 8 left, not 6 left: it counts 2 days twice, where the same name fills two slots on Thu 3 December 2026 and Fri 4 December 2026, each one day of leave.');
     // A typed figure the grid agrees with moves nothing, and says nothing.
     assert.deepEqual(personNotes(person({ sheet: { ...person().sheet, typedUsed: { typed: 5, counted: 5 } } }), 2026), []);
     // One of each cancels out: the figure does not move, so there is nothing to explain.

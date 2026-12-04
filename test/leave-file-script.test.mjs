@@ -1123,6 +1123,9 @@ describe('the owner’s rulings: answered, carried, and asked again when the sit
         assert.ok(notes.includes('totals row 21: its Used is typed (3); counted from the grid instead (1), by the owner\'s ruling'));
         // Every other person is untouched, and carries no ruling.
         assert.ok(file.people.filter((/** @type {any} */ x) => x.name !== 'T. Broken').every((/** @type {any} */ x) => x.rulings === undefined));
+        // A ruling makes it a version 2 file; with none, it stays version 1, which an app not yet reloaded still reads.
+        assert.equal(file.version, 2);
+        assert.equal(build(leaveWorkbook(), { answers: ANSWERS }).file.version, 1);
     });
 
     test('an answer that is not the ruling is not used: asked again, with a note', () => {
