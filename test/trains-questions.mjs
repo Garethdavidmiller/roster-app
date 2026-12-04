@@ -34,6 +34,8 @@
  *
  * And, only where they apply:
  *   either: true    a bare "before", "until" or "till": answered as arriving by, with "leave by" offered as well.
+ *   unclear: '…'    two readings that may give different trains, so the box ASKS which: 'firstOrBy' ("first train to
+ *                   Aylesbury by 9am") or 'leaveOrArrive' ("get to Aylesbury from 5pm"). `cue` is the reading kept.
  *   last: true      "last train to …": the day's last train, then the ones before it.
  *   day: 'tomorrow' the day the question names — 'today', 'tonight', 'tomorrow' or a weekday ('saturday') — answered
  *                   for that date (Monday 30 November's tomorrow is Tuesday 1 December, its Saturday the 5th).
@@ -64,6 +66,7 @@
  * @property {'after'|'arriveAfter'|'by'|'leaveBy'|'guess'|''} cue
  * @property {string|null} time
  * @property {true} [either]
+ * @property {'firstOrBy'|'leaveOrArrive'} [unclear]
  * @property {true} [last]
  * @property {string} [day]
  * @property {string} [asked]
@@ -649,5 +652,27 @@ export const QUESTIONS = Object.freeze([
     { ask: 'I need to leave London 5pm or later to get to Aylesbury', place: 'AYS', dir: 'out', cue: 'after', time: '17:00' },
     { ask: 'get to Aylesbury, leaving London 5pm or later', place: 'AYS', dir: 'out', cue: 'after', time: '17:00' },
     { ask: 'get to Aylesbury leaving Marylebone 17:00 onwards', place: 'AYS', dir: 'out', cue: 'after', time: '17:00' },
+
+    // ── Unclear: two readings that give different trains, so the box ASKS which (owner, 4 Dec 2026) ──
+    { ask: 'first train to Aylesbury by 9am', place: 'AYS', dir: 'out', cue: 'by', time: '09:00', unclear: 'firstOrBy', note: 'was the last train by 09:00, "first" dropped' },
+    { ask: 'first train from Aylesbury leaving by 9am', place: 'AYS', dir: 'in', cue: 'leaveBy', time: '09:00', unclear: 'firstOrBy' },
+    { ask: 'the first train to Aylesbury before 9am', place: 'AYS', dir: 'out', cue: 'by', time: '09:00', either: true, unclear: 'firstOrBy' },
+    { ask: 'get to Aylesbury from 5pm', place: 'AYS', dir: 'out', cue: 'after', time: '17:00', unclear: 'leaveOrArrive', note: 'was leaving Marylebone from 17:00' },
+    { ask: 'how do I get to Aylesbury from 5pm', place: 'AYS', dir: 'out', cue: 'after', time: '17:00', unclear: 'leaveOrArrive', unused: 'how do', note: '"get to" after words not read: was leaving from 17:00' },
+    { ask: 'get to Aylesbury from London 5pm or later', place: 'AYS', dir: 'out', cue: 'arriveAfter', time: '17:00', unclear: 'leaveOrArrive', note: 'was arriving after 17:00' },
+    { ask: 'get to Aylesbury from London after 5pm', place: 'AYS', dir: 'out', cue: 'arriveAfter', time: '17:00', unclear: 'leaveOrArrive' },
+    { ask: 'get to London from Aylesbury from 9am', place: 'AYS', dir: 'in', cue: 'after', time: '09:00', unclear: 'leaveOrArrive' },
+    // …and clear, so answered: a word says which, or "first"/"last" sits with a time that does not fight it.
+    { ask: 'first train to Aylesbury after 9am', place: 'AYS', dir: 'out', cue: 'after', time: '09:00' },
+    { ask: 'first train to Aylesbury arriving after 9am', place: 'AYS', dir: 'out', cue: 'arriveAfter', time: '09:00' },
+    { ask: 'last train to Aylesbury arriving after 22:00', place: 'AYS', dir: 'out', cue: 'arriveAfter', time: '22:00', last: true, first: '00:10', note: 'was the FIRST trains arriving after 22:00' },
+    { ask: 'arriving Aylesbury from 5pm', place: 'AYS', dir: 'out', cue: 'arriveAfter', time: '17:00', note: 'was leaving Marylebone from 17:00' },
+    { ask: 'from Aylesbury arriving Marylebone from 9am', place: 'AYS', dir: 'in', cue: 'arriveAfter', time: '09:00' },
+    { ask: 'get to Aylesbury from London by 5pm', place: 'AYS', dir: 'out', cue: 'by', time: '17:00' },
+    { ask: 'Aylesbury from London after 5pm', place: 'AYS', dir: 'out', cue: 'after', time: '17:00' },
+    { ask: 'get to Aylesbury from 5pm leaving', place: 'AYS', dir: 'out', cue: 'after', time: '17:00', note: 'a leaving word after the time says which' },
+    { ask: 'get to Aylesbury from London 5pm or later arriving', place: 'AYS', dir: 'out', cue: 'arriveAfter', time: '17:00' },
+    { ask: 'need to be in Aylesbury from 5pm', place: 'AYS', dir: 'out', cue: 'by', time: '17:00', note: 'to BE there from 17:00 is to arrive by it' },
+    { ask: 'be in London from Aylesbury from 9am', place: 'AYS', dir: 'in', cue: 'by', time: '09:00' },
 
 ]);

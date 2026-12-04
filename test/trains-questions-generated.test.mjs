@@ -21,16 +21,20 @@
  * failure names its seed and its question. To explore, run with TRAINS_FUZZ_SEEDS=101,102,… (a new seed's failure is
  * then a line for test/trains-questions.mjs, with the reading it should have).
  *
+ * UNCLEAR QUESTIONS ARE ASKED ON PURPOSE (owner, 4 Dec 2026: an unclear question is never answered with a guess). Each
+ * must come back `unclear`, so the page asks which reading was meant (trains-cards.js), and a confident single reading
+ * of one fails here:
+ *   - "first train" with a DEADLINE ("first train to Aylesbury by 9am"): the day's first, or the last there by 09:00
+ *     (`firstOrBy`);
+ *   - "from" before the time after a way that says the train GETS there ("get to Aylesbury from 5pm", "how do I get to …"),
+ *     or "get to Aylesbury from London" with an after-time ("… 5pm or later"): leaving then, or arriving then
+ *     (`leaveOrArrive`). But "need to be in Aylesbury from 5pm" is to be there by then: arriving by 17:00.
+ * And two that read clearly: "first train … arriving after 9am" is the first to get there after 09:00, and "last train …
+ * arriving after 22:00" the last to (`journey` once dropped `last` there).
+ *
  * WHAT IS NOT GENERATED, AND WHY — each a judgement call left to the owner, never a parser change (3 Dec 2026):
- *   - "first train" with a DEADLINE or "arriving after" ("first train to Aylesbury by 9am"): the box answers the LAST
- *     train there by 9am and "first" is not read. Whether a customer means the day's first train or the last that makes
- *     it is genuinely open.
- *   - "last train" with "arriving after" ("last train to Aylesbury arriving after 22:00"): read as last, but the answer
- *     is the first trains to arrive after 22:00 (`journey` ignores `last` with an arrival time). The English is open.
  *   - a part of the day ("in the evening") with a time that already says it ("5pm", "17:15") or with "tonight".
  *   - "tonight" with a morning time on the 24-hour clock ("tonight 08:00"): contradictory.
- *   - "from" before a time after a way that says ARRIVING ("get to Aylesbury from 5pm"): read as leaving Marylebone from
- *     17:00. It may mean arriving from 17:00 on; rare, and open.
  *   - "for" before a time after a way that says LEAVING ("leaving Aylesbury for 9am"): read as arriving by 09:00. "For 9am"
  *     may be the time to leave or the time to be there.
  *
@@ -91,8 +95,11 @@ const LONDON_NAMES = ['Marylebone', 'London', 'London Marylebone', 'MYB'];
 /**
  * The way: a template with {S} for the station and {L} for the London end. `says` — the way itself says the time is when
  * the train gets there ("get to Aylesbury") or leaves ("leaving Aylesbury"), which the cue then reads by (`CUES`);
- * `simple` — a time may come before it ("after 17:15 to Aylesbury"); `train` — "first train" or "last train" may open it.
- * @typedef {{ t: string, dir: 'out'|'in', says?: 'arrive'|'leave', simple?: boolean, train?: boolean }} Way
+ * `simple` — a time may come before it ("after 17:15 to Aylesbury"); `train` — "first train" or "last train" may open it;
+ * `gets` — it says the train gets there with no arriving WORD ("get to", "be in"), so "from 5pm" after it is unclear;
+ * `fromLondon` — "from London" names when it leaves too ("get to Aylesbury from London"), so an after-time is unclear;
+ * `be` — "be in": to be THERE from a time, so "from 5pm" after it is arriving by 17:00.
+ * @typedef {{ t: string, dir: 'out'|'in', says?: 'arrive'|'leave', simple?: boolean, train?: boolean, gets?: boolean, fromLondon?: boolean, be?: boolean }} Way
  * @type {Way[]}
  */
 const WAYS = [
@@ -120,12 +127,14 @@ const WAYS = [
     { t: '{L} from {S}', dir: 'in' },
     { t: '{S} - {L}', dir: 'in' },
     { t: 'arriving {S}', dir: 'out', says: 'arrive' },
-    { t: 'get to {S}', dir: 'out', says: 'arrive' },
-    { t: 'need to be in {S}', dir: 'out', says: 'arrive' },
+    { t: 'get to {S}', dir: 'out', says: 'arrive', gets: true },
+    { t: 'need to be in {S}', dir: 'out', says: 'arrive', gets: true, be: true },
+    { t: 'how do I get to {S}', dir: 'out', says: 'arrive', gets: true },
+    { t: 'get to {S} from {L}', dir: 'out', says: 'arrive', gets: true, fromLondon: true },
     { t: '{S} arriving {L}', dir: 'in', says: 'arrive' },
     { t: 'from {S} arriving {L}', dir: 'in', says: 'arrive' },
-    { t: 'get to {L} from {S}', dir: 'in', says: 'arrive' },
-    { t: 'be in {L} from {S}', dir: 'in', says: 'arrive' },
+    { t: 'get to {L} from {S}', dir: 'in', says: 'arrive', gets: true },
+    { t: 'be in {L} from {S}', dir: 'in', says: 'arrive', gets: true, be: true },
     { t: 'leaving {S}', dir: 'in', says: 'leave', train: true },
     { t: 'departing {S}', dir: 'in', says: 'leave' },
 ];
@@ -134,8 +143,8 @@ const WAYS = [
  * What the time is: the words before it (`pre`) and after it (`post`), and the reading they mean — `cue` and `either`
  * alone, `arrive` after a way that says the train gets there, `leave` after one that says it leaves. A way a cue's
  * reading is the owner's to decide is `skip`ped (the header).
- * @typedef {{ cue: 'after'|'arriveAfter'|'by'|'leaveBy'|'guess', either?: string }} Reading
- * @typedef {Reading & { pre: string, post?: string, arrive?: Reading, leave?: Reading, skip?: ('arrive'|'leave')[] }} Cue
+ * @typedef {{ cue: 'after'|'arriveAfter'|'by'|'leaveBy'|'guess', either?: string, unclear?: string }} Reading
+ * @typedef {Reading & { pre: string, post?: string, arrive?: Reading, gets?: Reading, leave?: Reading, skip?: ('arrive'|'leave')[] }} Cue
  * @type {Cue[]}
  */
 const CUES = [
@@ -143,7 +152,7 @@ const CUES = [
     { pre: 'at', cue: 'guess', arrive: { cue: 'by' } },
     { pre: 'around', cue: 'guess', arrive: { cue: 'by' } },
     { pre: 'after', cue: 'after', arrive: { cue: 'arriveAfter' } },
-    { pre: 'from', cue: 'after', skip: ['arrive'] },
+    { pre: 'from', cue: 'after', arrive: { cue: 'arriveAfter' }, gets: { cue: 'after', unclear: 'leaveOrArrive' } },
     { pre: 'leaving', cue: 'after' },
     { pre: 'departing', cue: 'after' },
     { pre: 'not before', cue: 'after', arrive: { cue: 'arriveAfter' } },
@@ -264,6 +273,7 @@ function twelveHour(h, m, day, half, clock) {
  * @property {string} cue
  * @property {string|null} time
  * @property {string} either
+ * @property {string} unclear
  * @property {boolean} last
  * @property {boolean} first
  * @property {string} day
@@ -287,16 +297,18 @@ function generate(rnd) {
     let cue = timed ? pick(CUES) : null;
     if (cue && way.says && cue.skip?.includes(way.says)) cue = CUES[0];
     /** The reading the cue means after this way. @type {Reading|null} */
-    let meant = !cue ? null : (way.says === 'arrive' ? cue.arrive : way.says === 'leave' ? cue.leave : null) ?? cue;
+    let meant = !cue ? null : (way.says === 'arrive' ? (way.gets ? cue.gets : null) ?? cue.arrive : way.says === 'leave' ? cue.leave : null) ?? cue;
+    // "Need to be in Aylesbury from 5pm": to be there from 17:00, so arriving by it.
+    if (cue?.pre === 'from' && way.be) meant = { cue: 'by' };
+    // "Get to Aylesbury from London after 5pm": leaving London then, or getting there then — unless a word says which.
+    if (cue && meant && way.fromLondon && ['after', 'arriveAfter'].includes(meant.cue) && !/^(?:arr|reach|leav|depart)/.test(cue.pre)) meant = { ...meant, unclear: 'leaveOrArrive' };
     // "the 17:15 to Aylesbury": a train named by the time it leaves.
     const named = timed && cue?.pre === '' && !cue.post && way.t === 'to {S}' && maybe(0.3);
     if (named) meant = { cue: 'after' };
-    // First or last train: only opening a way that allows it, and never in a combination the header leaves to the owner.
-    const deadline = !!meant && ['by', 'leaveBy', 'arriveAfter'].includes(meant.cue);
+    // First or last train: only opening a way that allows it. "First" with a deadline is unclear, and asked (the header).
     let train = way.train && maybe(0.3) ? pick(TRAINS) : null;
-    if (train?.first && deadline) train = null;
-    if (train?.last && meant?.cue === 'arriveAfter') train = null;
     if (named) train = null;
+    if (train?.first && meant && ['by', 'leaveBy'].includes(meant.cue)) meant = { ...meant, unclear: 'firstOrBy' };
     // A part of the day: only after a 12-hour time that does not say it already.
     const half = time && time.h !== undefined && maybe(0.25) ? pick(HALVES) : null;
     let dayPart = maybe(0.35) ? pick(DAYS) : null;
@@ -332,7 +344,7 @@ function generate(rnd) {
     const last = !!train?.last && !(meant && (meant.cue === 'by' || meant.cue === 'leaveBy'));
     /** @type {Expected} */
     const want = {
-        crs: place.crs, which: place.which, dir: way.dir, cue: meant?.cue ?? '', time: timeWant, either: meant?.either ?? '',
+        crs: place.crs, which: place.which, dir: way.dir, cue: meant?.cue ?? '', time: timeWant, either: meant?.either ?? '', unclear: meant?.unclear ?? '',
         last, first: !!train?.first && !timed && !last, day, half: halfWant,
     };
     return { ask, clock, want, timeKey: time ? `${time.text}|${clock}|${day}|${halfWant}` : '' };
@@ -356,7 +368,7 @@ function read(ask, clock) {
 /** A reading as one line, less the words it says it did not read (`said`). @param {ReturnType<typeof read>} r */
 const core = ({ q, found }) => [
     found?.crs ?? (found?.which ? `which ${found.which.join(' ')}` : `“${q.place}”`), q.dir, q.cue || "''", q.time ?? 'null',
-    q.either ? `either ${q.either}` : '', q.last ? 'last' : '', q.first ? 'first' : '', q.day ? `day ${q.day}` : '',
+    q.either ? `either ${q.either}` : '', q.unclear ? `unclear ${q.unclear}` : '', q.last ? 'last' : '', q.first ? 'first' : '', q.day ? `day ${q.day}` : '',
     q.half ? `half ${q.half}` : '',
 ].filter(Boolean).join(' ');
 /** The words a reading says it did not read: the answer says them. @param {ReturnType<typeof read>} r */
@@ -366,7 +378,7 @@ const shown = (r) => [core(r), said(r)].filter(Boolean).join(' ');
 
 /** The expected reading as the same line, less what it cannot know (unused words). @param {Expected} w */
 const shownWant = (w) => [
-    w.crs ?? `which ${w.which?.join(' ')}`, w.dir, w.cue || "''", w.time ?? 'null', w.either ? `either ${w.either}` : '',
+    w.crs ?? `which ${w.which?.join(' ')}`, w.dir, w.cue || "''", w.time ?? 'null', w.either ? `either ${w.either}` : '', w.unclear ? `unclear ${w.unclear}` : '',
     w.last ? 'last' : '', w.first ? 'first' : '', w.day ? `day ${w.day}` : '', w.half ? `half ${w.half}` : '',
 ].filter(Boolean).join(' ');
 
@@ -404,12 +416,20 @@ test(`generated questions (${SEEDS.length} seeds × ${PER_SEED}): the reading is
             // never with a DIFFERENT time ("six forty five)" was 18:40, "five" said not to be read) or the other way ("what time
             // is the next train from Chorleywood" went OUT, "what time is" said): a wrong train all the same.
             : !!(r.found?.unused || r.q.unread || (r.q.time === null && r.q.timeText)) && (r.q.time === null || r.q.time === g.want.time)
-                && r.q.dir === g.want.dir;
+                && r.q.dir === g.want.dir
+                // …and never an unclear question answered as one reading, nor a clear one asked about (owner, 4 Dec 2026).
+                && r.q.unclear === g.want.unclear;
         // …but only where the station is the one asked: a word said unread is no excuse for another station.
         const right = (r.found?.crs ?? null) === g.want.crs || (r.found?.which ?? []).join(' ') === (g.want.which ?? []).join(' ');
         if (!ok || !right) wrong.push([String(g.seed), g.clock, `“${g.ask}”`, shownWant(g.want), got]);
         else if (core(r) !== shownWant(g.want)) excused.push(`seed ${g.seed} “${g.ask}”: ${got}`);
     });
+    // The unclear questions are really asked, every run: a generator that stopped making them would test nothing.
+    for (const kind of ['firstOrBy', 'leaveOrArrive']) {
+        const n = ASKED.filter(g => g.want.unclear === kind).length;
+        t.diagnostic(`${n} asked are unclear (${kind})`);
+        assert.ok(n >= 10, `only ${n} generated questions are unclear (${kind})`);
+    }
     // Said on every run: each reading that differs, excused only because the answer says what it did not read.
     t.diagnostic(`${excused.length} read differently, each saying what it did not read`);
     for (const line of excused.slice(0, 20)) t.diagnostic(line);
@@ -458,7 +478,7 @@ test('generated questions: a time read is a real HH:MM, and the same words on th
 
 test('generated questions: asked again through a station chip, the reading is kept', () => {
     /** @param {ReturnType<typeof read>} r */
-    const key = ({ q }) => [q.time, q.cue === 'guess' ? 'after' : q.cue, q.dir, q.day, q.last, q.first, q.either, q.half].join(' | ');
+    const key = ({ q }) => [q.time, q.cue === 'guess' ? 'after' : q.cue, q.dir, q.day, q.last, q.first, q.either, q.unclear, q.half].join(' | ');
     /** @type {string[][]} */
     const wrong = [];
     ASKED.forEach((g, i) => {

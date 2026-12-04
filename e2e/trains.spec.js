@@ -2394,6 +2394,91 @@ test.describe('trains — Find a train', () => {
         expect(errors, errors.join('\n')).toEqual([]);
     });
 
+    // An unclear question is never answered with a guess (owner, 4 Dec 2026): where its two readings give different trains,
+    // the box asks which, each a chip that asks again that way; where they give the same train, that train is the answer.
+    test('an unclear question asks which reading was meant, and each chip answers that way', async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        await open(page, '2026-11-30T05:00:00Z');   // Monday 30 November, 05:00
+        const box = page.locator('#trLookupInput'), result = page.locator('#trLookupResult'), first = result.locator('.tr-jr-first');
+        const ways = result.locator('.tr-jr-ways');
+        await ask(page, 'first train to Aylesbury by 9am');
+        await expect(result.locator('.tr-lead')).toHaveText('This could mean the day’s first train to Aylesbury, or the last one that gets there by 09:00. They are different trains.');
+        await expect(ways.locator('.tr-picks-label')).toHaveText('Which did you mean?');
+        await expect(ways.locator('.tr-pick')).toHaveText(['The day’s first train', 'Arriving by 09:00']);
+        await expect(result.locator('.tr-jr-ask, .tr-jr-first')).toHaveCount(0);   // no train offered: not a guess
+        await ways.locator('.tr-pick', { hasText: 'The day’s first train' }).click();
+        await expect(box).toHaveValue('first train to Aylesbury');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Aylesbury');
+        await expect(first.locator('.tr-jr-time')).toHaveText('06:35');
+
+        await ask(page, 'first train to Aylesbury by 9am');
+        await ways.locator('.tr-pick', { hasText: 'Arriving by 09:00' }).click();
+        await expect(box).toHaveValue('Aylesbury, arriving by 9am');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('Last train to Aylesbury arriving by 09:00');
+        await expect(first.locator('.tr-jr-time')).toHaveText('07:57');
+
+        // Both readings the same train (only the 06:35 gets there by 07:40): answered, not asked.
+        await ask(page, 'first train to Aylesbury by 7.40am');
+        await expect(ways).toHaveCount(0);
+        await expect(first.locator('.tr-jr-time')).toHaveText('06:35');
+
+        // Leaving from 17:00, or getting there from it: the 17:11, or the 16:11 that gets there at 17:10.
+        await page.clock.setFixedTime(new Date('2026-11-30T12:00:00Z'));
+        await ask(page, 'get to Aylesbury from 5pm');
+        await expect(result.locator('.tr-lead')).toHaveText('This could mean trains leaving London Marylebone from 17:00, or trains getting to Aylesbury from 17:00. They are different trains.');
+        await expect(ways.locator('.tr-pick')).toHaveText(['Leaving from 17:00', 'Arriving from 17:00']);
+        await ways.locator('.tr-pick', { hasText: 'Arriving from 17:00' }).click();
+        await expect(box).toHaveValue('Aylesbury, arriving after 5pm');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Aylesbury arriving after 17:00');
+        await expect(first.locator('.tr-jr-time')).toHaveText('16:11');
+        expect(errors, errors.join('\n')).toEqual([]);
+    });
+
+    // The review of 4 Dec 2026: the box asked where it should not, and asked without saying which day.
+    test('an unclear question is answered when both readings lead to one train, on Christmas Day, and asks with the day it means', async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        await open(page, '2026-11-30T12:00:00Z');   // Monday 30 November, noon
+        const box = page.locator('#trLookupInput'), result = page.locator('#trLookupResult'), ways = result.locator('.tr-jr-ways');
+        // No train gets there by 07:00 on Sunday, and that day's first is the 07:53: one train either way, so answered.
+        await ask(page, 'first train to Aylesbury by 7am on Sunday');
+        await expect(result).toContainText('07:53');
+        await expect(ways).toHaveCount(0);
+
+        // Asked at noon, "by 9am" is tomorrow's: the box says so, and the day's first train is tomorrow's too.
+        await ask(page, 'first train to Aylesbury by 9am');
+        await expect(result.locator('.tr-lead')).toHaveText(/^For Tuesday 1 December, this could mean the day’s first train to Aylesbury/);
+        await ways.locator('.tr-pick', { hasText: 'The day’s first train' }).click();
+        await expect(box).toHaveValue('first train to Aylesbury, tomorrow');
+        await expect(result.locator('.tr-jr-first .tr-jr-time')).toHaveText('06:35');
+
+        // No train LEAVES after 00:20 that night, but the 23:16 GETS THERE after it: the readings differ, so the box asks —
+        // answered "leaving after", it would have said there was no train.
+        await ask(page, 'get to Aylesbury from 00:20');
+        await expect(ways.locator('.tr-pick')).toHaveText(['Leaving from 00:20', 'Arriving from 00:20']);
+
+        // "Or did you mean" stays: Ruislip is West Ruislip first, with South Ruislip offered.
+        await ask(page, 'get to Ruislip from 5pm');
+        await expect(ways).toHaveCount(1);
+        await expect(result.locator('.tr-jr-others .tr-pick')).toHaveText(['South Ruislip']);
+
+        // Christmas Day: no train runs, said as it always is — never a question about trains that do not run.
+        await page.clock.setFixedTime(new Date('2026-12-24T12:00:00Z'));
+        await ask(page, 'first train to Aylesbury by 9am tomorrow');
+        await expect(result.locator('.tr-answer')).toContainText('No Chiltern trains run');
+        await expect(ways).toHaveCount(0);
+        expect(errors, errors.join('\n')).toEqual([]);
+    });
+
+    // "Last train … arriving after 22:00" reads both words: the last to get there after 22:00, not the first (4 Dec 2026).
+    test('"last train to Aylesbury arriving after 22:00" is the LAST train to get there after then', async ({ page }) => {
+        await open(page, '2026-11-30T12:00:00Z');
+        const result = page.locator('#trLookupResult');
+        await ask(page, 'last train to Aylesbury arriving after 22:00');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('Last train to Aylesbury arriving after 22:00');
+        await expect(result.locator('.tr-jr-first .tr-jr-time')).toHaveText('00:10');
+        await expect(result.locator('.tr-jr-then')).toHaveText('Earlier trains');
+    });
+
     // External review, v27.61: "Banbury 5.15 " typed over "Aylesbury" and Entered kept Aylesbury's 17:30 — the box waits for
     // an a.m. or p.m. after "5.15 ", and the answer it kept was another question's.
     test('Enter answers the box as it stands, and another question\'s answer is never left under a time still being typed', async ({ page }) => {

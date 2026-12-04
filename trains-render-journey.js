@@ -236,7 +236,7 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
             + `earlier than these times: Chiltern’s autumn changes for leaves on the line are not in this timetable. To be safe, be on the platform ${day.leafFall.minutes} minutes early.</p>` : '';
     if (j.trains.length) {
         const ask = j.by ? `Last train ${toWhere} arriving by ${at}` : j.leaveBy ? `Last train ${toWhere} leaving by ${at}`
-            : j.arriveAfter ? `First train ${toWhere} arriving after ${at}`
+            : j.arriveAfter ? `${j.last ? 'Last' : 'First'} train ${toWhere} arriving after ${at}`
             // Every heading says whether its time is when the train LEAVES or ARRIVES (external review, 3 Dec 2026: "after
             // 17:15" read as either, and "arriving after" was answered by when it left).
             : j.last ? `Last train ${toWhere}${asked === 'time' ? ` leaving after ${at}` : ''}`
@@ -265,6 +265,38 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
         ? `<p class="tr-jr-ask">${j.leaving && isoDate(j.next.date) === isoDate(j.date) ? `Next train ${toWhere}` : `${j.last ? 'Last' : 'First'} train ${nextWord}`}</p>` + nextMeta(j.next) + first(j.next) + leaf(j.next) + sched(j.next)
         : `<p class="card-explainer tr-lead">None ${nextWord} either. For a journey with a change of train, check ${planner}.</p>`;
     return unread + readas + reading + ways + meta(j) + festive(j) + `<p class="tr-answer"><strong>${esc(none)}</strong></p>` + next + card + choose;
+}
+
+/**
+ * The journey box's answer to an UNCLEAR question (trains-journey.js → `Question.unclear`): two readings that give different
+ * trains, so no train is offered — the box ASKS which, each reading a chip that puts it in the box (owner, 4 Dec 2026:
+ * an unclear question is never answered with a guess). The chips are the two readings written back (`questionText`), so
+ * the box then says plainly what it answers.
+ * @param {{ unclear: 'firstOrBy'|'leaveOrArrive', crs: string, stations: Readonly<Record<string, string>>, dir: 'out'|'in',
+ *   at: string, leaveBy?: boolean, either?: boolean, date?: Date|null, others?: string[], asks: [string, string], unused?: string }} o
+ *   asks — the two readings, as questions · either — a bare "before", whose reading stays bare · date — the day compared,
+ *   when not today · others — the other stations the name could be ("Or did you mean")
+ * @returns {string}
+ */
+export function renderChoice({ unclear, crs, stations, dir, at, leaveBy = false, either = false, date = null, others = [], asks, unused = '' }) {
+    const name = stations[crs] ?? crs;
+    const london = stations.MYB ?? 'London Marylebone', out = dir !== 'in';
+    const from = out ? london : name, to = out ? name : london;
+    // Another day than today is said: asked at noon, "by 9am" is tomorrow's (review, 4 Dec 2026).
+    const on = date ? `For ${dateWords(isoDate(date), 0, { weekday: true })}, this` : 'This';
+    const [lead, labels] = unclear === 'firstOrBy'
+        ? [`${on} could mean the day’s first train ${out ? `to ${name}` : `from ${name}`}, or the last one that ${either ? 'is there before' : leaveBy ? `leaves ${from} by` : out ? 'gets there by' : `gets to ${to} by`} ${at}. They are different trains.`,
+            ['The day’s first train', `${either ? 'Before' : leaveBy ? 'Leaving by' : 'Arriving by'} ${at}`]]
+        : [`${on} could mean trains leaving ${from} from ${at}, or trains getting to ${to} from ${at}. They are different trains.`,
+            [`Leaving from ${at}`, `Arriving from ${at}`]];
+    return `<p class="card-explainer tr-lead">${esc(lead)}</p>`
+        + `<div class="tr-picks tr-jr-ways"><p class="tr-picks-label">Which did you mean?</p>${asks.map((ask, i) =>
+            `<button type="button" class="tr-pick" data-ask="${esc(ask)}">${esc(labels[i])}</button>`).join('')}</div>`
+        // Another station the name could be, as the answer offers (review, 4 Dec 2026: "get to Ruislip from 5pm" chose West
+        // Ruislip with South Ruislip never offered).
+        + (others.length ? `<div class="tr-picks tr-jr-others"><p class="tr-picks-label">Or did you mean</p>${others.map(c =>
+            `<button type="button" class="tr-pick" data-journey="${esc(c)}">${esc(stations[c] ?? c)}</button>`).join('')}</div>` : '')
+        + (unused ? `<p class="card-explainer tr-note tr-unread">This box reads a station and a time, so “${esc(unused)}” is not part of this answer.</p>` : '');
 }
 
 /**

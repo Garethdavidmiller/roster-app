@@ -88,6 +88,8 @@ const EITHER = new Set(['before', 'until', 'till']);
 const getsTo = (a, b) => (is(a, 'get') && (b === 'to' || b === 'into' || b === 'in')) || (a === 'be' && (b === 'in' || b === 'at'));
 /** Whether a run of words holds an arrival said in two words (`getsTo`). @param {readonly string[]} words */
 const saysGetTo = (words) => words.some((w, i) => getsTo(w, words[i + 1] ?? ''));
+/** Whether a run of words says "be in" or "be at": to be THERE at a time, so arriving by it. @param {readonly string[]} words */
+const saysBeIn = (words) => words.some((w, i) => w === 'be' && ['in', 'at'].includes(words[i + 1] ?? ''));
 /** The part of the day each word says, for a 12-hour time (`readTime`). @type {Readonly<Record<string, 'am'|'pm'|'night'>>} */
 const HALF_WORDS = Object.freeze({ morning: 'am', afternoon: 'pm', evening: 'pm', night: 'night' });
 /** The London end, by name: "Marylebone", "London Marylebone", "London", "MYB". */
@@ -252,8 +254,12 @@ function readTime(time, twelve, day, now, half = '') {
  *   'after' and the answer says so; '' — no time
  * @property {''|'before'|'until'|'till'} either  the deadline word, when it stood alone: "Aylesbury before 17:15" may mean
  *   leaving by 17:15 or arriving by it, so it is read as arriving (`cue: 'by'`) and the answer offers both; '' otherwise
+ * @property {''|'firstOrBy'|'leaveOrArrive'} unclear  a question with two readings that may give different trains: the
+ *   page ASKS which (trains-cards.js), never picks one (owner, 4 Dec 2026) — 'firstOrBy': "first train to Aylesbury by 9am",
+ *   the day's first train or the last there by 09:00; 'leaveOrArrive': "get to Aylesbury from 5pm", leaving from 17:00 or
+ *   arriving from it. `cue` stays the reading the box would otherwise take; '' when the question is clear
  * @property {boolean} last      "last train to Aylesbury": the day's last train, the way asked (never with a deadline,
- *   whose answer is already the last that makes it)
+ *   whose answer is already the last that makes it); with "arriving after", the last trains to get there after it
  * @property {boolean} first     "first train to Aylesbury" with no time: the day's FIRST train, not the next from now (external
  *   review, 3 Dec 2026: "first" was dropped, and today's answer was the next train)
  * @property {string} day        the day named: 'today', 'tonight', 'tomorrow', a weekday ('saturday'), or '' (`dayDate`)
@@ -347,6 +353,8 @@ export function parseQuestion(text, now = null) {
     let london = /** @type {'to'|'from'|null} */ (null);
     let arriveLondon = false;   // "arriving Marylebone", "get to London": the time is when the train gets there
     let leaveLondon = false;    // "leaving Marylebone": with a deadline word alone, the time is when the train leaves
+    let arriveWordLondon = false;   // "arriving Marylebone" — said with an arriving WORD, not "get to London"
+    let beLondon = false;           // "be in London": to be there at the time
     const at = tokens.findIndex(t => LONDON.has(lc(t)));
     if (at >= 0) {
         const end = lc(tokens[at]) === 'london' && lc(tokens[at + 1]) === 'marylebone' ? at + 2 : at + 1;
@@ -373,6 +381,8 @@ export function parseQuestion(text, now = null) {
         if (span && rest.some(t => !WORDS.has(lc(t)) && !/\d/.test(t) && !namedTime(t))) {
             london = span[0];
             arriveLondon = span[0] === 'to' && (is(before, 'arrive') || is(before, 'limit') || gets);
+            arriveWordLondon = span[0] === 'to' && is(before, 'arrive');
+            beLondon = span[0] === 'to' && lc(tokens[at - 2]) === 'be' && (before === 'in' || before === 'at');
             leaveLondon = span[0] === 'from' && is(before, 'leave');
             tokens = rest;
         }
@@ -439,6 +449,8 @@ export function parseQuestion(text, now = null) {
     let cue = '';
     /** @type {Question['either']} */
     let either = '';
+    /** @type {Question['unclear']} */
+    let unclear = '';
     if (timeText) {
         const near = sides[0].place.length ? sides[0].tail : sides[0].lead;   // the words between the place and the time
         let k = near.length - 1;
@@ -486,6 +498,9 @@ export function parseQuestion(text, now = null) {
             // "Leaving 17:15 latest", "leaving Aylesbury 9am at the latest": a deadline to LEAVE by, as "leaving before" is —
             // read as leaving at 17:15 or later (the opposite), or as arriving by (generated questions, 3 Dec 2026).
             cue = 'leaveBy';
+        } else if (said === 'from' && arrives && (lead.some(w => is(w, 'arrive')) || near.slice(0, k).some(w => is(w, 'arrive')) || arriveWordLondon)) {
+            // "Arriving Aylesbury from 5pm": an arriving WORD says the time is when the train gets there (4 Dec 2026).
+            cue = 'arriveAfter';
         } else {
             cue = said ? (is(said, 'arrive') ? 'by' : 'after')
                 : is(near[near.length - 1] ?? '', 'due') ? 'by'
@@ -496,10 +511,25 @@ export function parseQuestion(text, now = null) {
                 : !sides[0].place.length && next[0] === 'to' ? 'after'
                 : 'guess';
         }
+        // Two readings, and nothing to choose between them: the page ASKS (`unclear`; owner, 4 Dec 2026). "Get to Aylesbury from
+        // 5pm" and "get to Aylesbury from London 5pm or later" say the train gets there, but "from 5pm" and "from London 5pm"
+        // say when it leaves. Not where a word says which, before the time or after it: "arriving … from 5pm", "leaving …
+        // after 5pm", "… from 5pm leaving". "Get to" after words the box does not read counts ("how do I get to Aylesbury
+        // from 5pm"; review, 4 Dec 2026). And "BE in Aylesbury from 5pm" is to be there by then: arriving by 17:00.
+        const leaveWord = near.some(w => is(w, 'leave')) || leaveLondon || lead.some(x => is(x, 'leave'));
+        const arriveWord = lead.some(w => is(w, 'arrive')) || near.some(w => is(w, 'arrive')) || arriveWordLondon;
+        if ((cue === 'after' || cue === 'arriveAfter') && (arrives || saysGetTo(inner)) && !leaveWord && !arriveWord && (said === 'from' || london === 'from')) {
+            if (said === 'from' && (beLondon || saysBeIn(lead) || saysBeIn(near) || saysBeIn(inner))) cue = 'by';
+            else if (next.some(w => is(w, 'arrive'))) cue = 'arriveAfter';
+            else if (next.some(w => is(w, 'leave'))) cue = 'after';
+            else unclear = 'leaveOrArrive';
+        }
     }
+    // "First train to Aylesbury by 9am": the day's first train, or the last that gets there by 09:00? Asked (`unclear`).
+    if (firstAt >= 0 && (cue === 'by' || cue === 'leaveBy')) unclear = 'firstOrBy';
     const last = lastTrain && cue !== 'by' && cue !== 'leaveBy';
     const first = firstAt >= 0 && !timeText && !last;
-    return { place, timeText, time, dir, cue, either, last, first, day, dayText, readAs: read.said ? timeText : '', clock: read.clock,
+    return { place, timeText, time, dir, cue, either, unclear, last, first, day, dayText, readAs: read.said ? timeText : '', clock: read.clock,
         half, halfText: halfSaid ?? '', unread };
 }
 
@@ -507,17 +537,22 @@ export function parseQuestion(text, now = null) {
  * The question written back as the box reads it best, for a station chip ("Or did you mean"): station,
  * direction, time and cue.
  * @param {string} name  the station's name
- * @param {Pick<Question, 'dir'|'cue'|'timeText'> & Partial<Pick<Question, 'either'|'last'|'first'|'dayText'|'halfText'>>} q
+ * An UNCLEAR question stays unclear (`unclear`): written back as one the box asks about again, never as one reading of it.
+ * @param {Pick<Question, 'dir'|'cue'|'timeText'> & Partial<Pick<Question, 'either'|'unclear'|'last'|'first'|'dayText'|'halfText'>>} q
  * @returns {string}
  */
 export function questionText(name, q) {
     const way = `${q.dir === 'in' ? 'from' : 'to'} ${name}`;
-    const where = q.last ? `last train ${way}` : q.first ? `first train ${way}` : q.dir === 'in' ? `from ${name}` : name;
-    // A bare "before 17:15" stays bare, so the answer still offers both readings (`either`).
-    const how = q.either || (q.cue === 'by' ? 'arriving by' : q.cue === 'leaveBy' ? 'leaving by' : q.cue === 'arriveAfter' ? 'arriving after' : 'after');
     const day = q.dayText ? `, ${q.dayText}` : '';
     // The part of the day said, kept: "Bicester North, after 7.30 in the evening" — dropped, a station chip made it 07:30.
     const half = q.halfText ? ` in the ${q.halfText}` : '';
+    if (q.unclear === 'leaveOrArrive' && q.timeText) {
+        return q.dir !== 'in' && q.cue === 'arriveAfter' ? `get to ${name} from London ${q.timeText}${half} or later${day}`
+            : `get to ${q.dir === 'in' ? `London from ${name}` : name} from ${q.timeText}${half}${day}`;
+    }
+    const where = q.last ? `last train ${way}` : q.first || q.unclear === 'firstOrBy' ? `first train ${way}` : q.dir === 'in' ? `from ${name}` : name;
+    // A bare "before 17:15" stays bare, so the answer still offers both readings (`either`).
+    const how = q.either || (q.cue === 'by' ? 'arriving by' : q.cue === 'leaveBy' ? 'leaving by' : q.cue === 'arriveAfter' ? 'arriving after' : 'after');
     return q.timeText ? `${where}, ${how} ${q.timeText}${half}${day}` : `${where}${day}`;
 }
 
@@ -774,7 +809,8 @@ export const JOURNEY_TRAINS = 3;
  * "Aylesbury, after 17:15": the first train at or after `at` stopping at `crs` on `date`, then the next —
  * leaving Marylebone (`out`) or leaving `crs` for Marylebone (`in`).
  * `by`: the trains that GET THERE by `at`, last first. `leaveBy`: those that LEAVE by `at`, last first.
- * `arriveAfter`: those that GET THERE at or after `at`, the earliest there first (today, only those still to leave).
+ * `arriveAfter`: those that GET THERE at or after `at`, the earliest there first (today, only those still to leave);
+ * with `last`, the last there first ("last train to Aylesbury arriving after 22:00" — `last` was dropped, 4 Dec 2026).
  * `last`: the day's last trains (at or after `at` if given).
  * A DEADLINE OFFERS NO TRAIN THAT HAS GONE: on today's railway day the page passes the clock as `leaving`
  * (trains already gone were once offered as "Scheduled").
@@ -791,7 +827,7 @@ export const JOURNEY_TRAINS = 3;
  *   at — 'HH:MM', or null for the whole day · by — `at` is when the train must get there (ignored with no `at`) ·
  *   leaveBy — `at` is when the train must leave by (ignored with no `at`, and with `by`) ·
  *   arriveAfter — `at` is when the train gets there, at the earliest (ignored with no `at`, and with a deadline) ·
- *   last — the day's last trains (ignored with a deadline) ·
+ *   last — the day's last trains (ignored with a deadline; with `arriveAfter`, the last to get there after `at`) ·
  *   leaving — 'HH:MM', with a deadline or `last`: the earliest a train may leave, the clock now on today's railway day; null on another day
  * @returns {JourneyDay & { at: string|null, dir: 'out'|'in', by: boolean, leaveBy: boolean, arriveAfter: boolean, last: boolean, leaving: string|null, next: JourneyDay|null }}
  */
@@ -799,7 +835,7 @@ export function journey({ crs, at, date, timetables, dates, count = JOURNEY_TRAI
     const deadline = (by || leaveBy) && at ? at : null;
     const leaves = !by && leaveBy;   // the deadline is when the train leaves, not when it gets there
     const arrival = !deadline && arriveAfter && at ? at : null;   // the earliest it may get there
-    const latest = last && !deadline && !arrival;   // the day's last trains: the last first
+    const latest = last && !deadline;   // the day's last trains: the last first
     const start = (deadline || latest || arrival) && leaving ? leaving : '03:00';
     /** @returns {JourneyDay} */
     const on = (/** @type {Date} */ d, /** @type {string} */ from, /** @type {number} */ n, /** @type {string|null} */ until, desc = false, /** @type {string|null} */ reach = null) => {
@@ -815,7 +851,7 @@ export function journey({ crs, at, date, timetables, dates, count = JOURNEY_TRAI
         const done = (/** @type {Departure} */ t) => mins(leaves ? t.dep : t.arrives) <= (mins(until) || 1440);
         const trains = missing || timetable.ended ? []
             : reach ? all.filter(t => mins(t.dep) >= serviceMinutes(from) && serviceMinutes(t.arrives ?? '') >= serviceMinutes(reach))
-                .sort((a, b) => serviceMinutes(a.arrives ?? '') - serviceMinutes(b.arrives ?? '')).slice(0, n)
+                .sort((a, b) => (desc ? -1 : 1) * (serviceMinutes(a.arrives ?? '') - serviceMinutes(b.arrives ?? ''))).slice(0, n)
             : until || desc ? all.filter(t => mins(t.dep) >= serviceMinutes(from) && (!until || done(t))).sort((a, b) => mins(b.dep) - mins(a.dep)).slice(0, n)
             : all.filter(t => mins(t.dep) >= serviceMinutes(from)).sort((a, b) => mins(a.dep) - mins(b.dep)).slice(0, n);
         const leaf = leafFall && dir === 'in' && timetable.side === 'dec' && leafFall.stations.includes(crs)
