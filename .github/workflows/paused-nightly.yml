@@ -2,15 +2,15 @@ name: Paused pages (nightly)
 
 # ── WHY THIS EXISTS (owner, 4 Dec 2026) ───────────────────────────────────────────────────────
 #
-# The Link Designer and Overtime are paused (`CONFIG.LINK_DESIGNER_ENABLED`, `OVERTIME_ENABLED`): nobody can
-# open either. Their specs were a sixth of every Chromium run on every pull request and every deploy, so they
+# The Link Designer is paused (`CONFIG.LINK_DESIGNER_ENABLED`): nobody can open it. Its specs (with the
+# archived Overtime page's) were a sixth of every Chromium run on every pull request and every deploy, so they
 # run here instead, once a night on main, in the `-paused` projects of playwright.config.mjs. They are kept
-# working so either page can be switched back on; a fault they find is found the next morning, not before
+# working so the page can be switched back on; a fault they find is found the next morning, not before
 # the merge. The iPhone's Link Designer project moved to webkit-nightly.yml for the same reason.
 #
 # A failed scheduled run is emailed by GitHub to the account that last changed this file's schedule.
-# workflow-hygiene.test.mjs lets these projects stay out of e2e.yml and deploy-hosting.yml only while both
-# pages are switched off: switch one back on and it fails until they run on every push again.
+# workflow-hygiene.test.mjs lets these projects stay out of e2e.yml and deploy-hosting.yml only while the
+# page is switched off: switch it back on and it fails until they run on every push again.
 
 on:
   schedule:

@@ -34,14 +34,12 @@ test.describe('the glossary', () => {
     });
 
     // A page that refuses its reader never builds its own `?` panels, so the glossary builds the panel itself on the
-    // first tap (tips-lightbox.js → openGlossary). Pay's refusal and paused Overtime are the two such pages a member reaches.
+    // first tap (tips-lightbox.js → openGlossary). Pay's refusal is the one such page a member reaches.
     for (const [label, who, url, ready] of /** @type {const} */ ([
         ['the Pay Calculator, refusing a Dispatcher', 'D. Minto', '/paycalc.html', '#unsupportedGradeBanner'],
-        ['Overtime, paused', 'G. Miller', '/overtime.html', '#otMineContent'],
     ])) {
         test(`it opens on ${label}`, async ({ page }) => {
             const errors = collectFatalErrors(page);
-            await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { .../** @type {any} */ (window).__E2E, overtimeEnabled: false }; });
             await seedSession(page, who);
             await page.goto(url);
             await expect(page.locator(ready)).toBeVisible();

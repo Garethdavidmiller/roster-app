@@ -49,7 +49,7 @@ describe('the switch', () => {
     test('every app page loads it at start-up: sw-register.js imports it, and every coordinator imports sw-register.js', async () => {
         assert.match(readFileSync(new URL('../sw-register.js', import.meta.url), 'utf8'), /^import '\.\/festive\.js';$/m);
         const { APP_PAGES } = await import('../scripts/app-pages.mjs');
-        assert.ok(APP_PAGES.length >= 10, 'premise: the app pages are listed');
+        assert.ok(APP_PAGES.length >= 9, 'premise: the app pages are listed');   // nine since Overtime was archived (4 Dec 2026)
         for (const page of /** @type {any[]} */ (APP_PAGES)) {
             const src = readFileSync(new URL(`../${page.coordinator}`, import.meta.url), 'utf8');
             assert.match(src, /^import [^;]*from '\.\/sw-register\.js';/m, `${page.file}: ${page.coordinator} imports sw-register.js statically`);

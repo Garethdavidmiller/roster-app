@@ -483,7 +483,7 @@ read its header before relying on this summary:
 1. Staff tap ☰ → **Weekly Retail Circular** or **Marylebone Newsletter** (the Newsletter only while its
    latest issue is under six weeks old).
 2. A visitor without access (`canReadDocuments()`) is asked to sign in, and no tab opens. The Calendar,
-   Overtime, Pay and Trains pass their own check; every other page takes `initNavPanel`'s default, a
+   Pay and Trains pass their own check; every other page takes `initNavPanel`'s default, a
    named member.
 3. A blank tab is opened **synchronously** in the click (`window.open('', '_blank')`) — required for
    Safari/iOS to allow it.
@@ -772,7 +772,7 @@ stands down. The root `.nojekyll` file is what the branch build needs, so it sta
 
 For somebody who needs the roster but has none of their own and no manager rights (owner, 23 Nov 2026).
 They sign in under their own name and see everyone's roster read-only, Trains, and the Huddle, Circular
-and Newsletter, plus their own Settings (password, notifications). No Admin, Pay Calculator, Overtime,
+and Newsletter, plus their own Settings (password, notifications). No Admin, Pay Calculator,
 Link Designer, New CEA Link or Links Selector: the drawer hides those pills, and Admin and the Pay Calculator each show a card saying
 why if reached another way (owner, 24 Nov 2026).
 
@@ -797,7 +797,7 @@ PAGES on the client (`auth-policy.js`, `otherStaff`), the UX layer, not the boun
 
 ## Removing a staff member
 
-Six steps, and **the order matters** — step 2 changes what the roster parser can read, and steps 5 and 6
+Five steps, numbered 1 to 6 (4 is no longer used), and **the order matters** — step 2 changes what the roster parser can read, and steps 5 and 6
 read only what step 3 has DEPLOYED. **This is the long form and the only home of the reasoning**; the
 `/leaver` skill is the executable checklist, numbered as here.
 
@@ -832,10 +832,8 @@ leaver accounts to disable", "Everyone on the roster has a login, and no leaver 
 login goes on working. The leaver gone from the pages proves nothing: Hosting and Functions deploy in
 parallel, in no fixed order.
 
-**4. Overtime: every already-open week.** A week's population is frozen when it opens, so a leaver stays
-outstanding in every open week. Use **Stop asking** on their row in *Who is being asked*, once per open
-week ("Somebody who has left, and is being chased every week", below); a closed week refuses it by design.
-Nothing to do while Overtime is paused.
+**4. No longer a step.** It withdrew a leaver from open Overtime weeks; the Overtime page was archived
+on 4 December 2026 (`docs/archive/OVERTIME_AVAILABILITY.md`). The later steps keep their numbers.
 
 **5. Operations → Staff Login Accounts: tick "Disable accounts for anyone no longer on the roster
 (leavers)", press Set up accounts, read the dry-run preview, then press Confirm.** Nothing is disabled
@@ -850,7 +848,7 @@ older than owner-stamping cannot be attributed and goes when the push service re
 *"Everyone on the roster has a login, and no leaver still has one."* A leaver still enabled is named ("1
 leaver can still sign in"), and **Needs attention** at the top of the page carries *Leavers still active*
 until it is fixed. This step exists because **every failure before it is silent**. It checks logins only,
-so 2b's lists and step 4's weeks are checked where those steps say. **"Couldn't check"** (the connection,
+so 2b's lists are checked where that step says. **"Couldn't check"** (the connection,
 an account list the server could not see, an unreadable answer) is not a pass — retry it.
 
 **What the Set up accounts result lines mean:**
@@ -1141,145 +1139,14 @@ of the PIN from coming back. **Never write the PIN's value anywhere** — not in
 
 ---
 
-## Overtime Availability — PAUSED
+## Overtime Availability — ARCHIVED
 
-**PAUSED (owner, Nov 2026)** — closed to everyone, the admin included, and nothing runs but the retention
-purge. `CONFIG.OVERTIME_ENABLED` in `roster-data.js` is the switch; `OVERTIME_AVAILABILITY.md` → Paused
-has what it does and the way back. The rest of this section is the operating guide for its return.
-
-Staff declare, per day, when they are available for overtime in a future roster week; a Manager or the
-Master Admin reads the answers by day and plans cover. Full design: `OVERTIME_AVAILABILITY.md`.
-
-### The weekly rhythm
-
-Windows are named by their **week-ending Saturday**. Counting back (`MILESTONE_OFFSETS` in
-`functions/overtime-core.js` is the authority):
-
-| When | What happens |
-|---|---|
-| Sat −18d, 12:00 | **Initial deadline.** Everyone should have answered. |
-| Sat −16d | Draft roster published. |
-| Sat −11d, 12:00 | **Final deadline.** Forms close; answers are final. |
-| Sat −9d | Final roster published. |
-| Sat +91d | The window expires and stops appearing anywhere. |
-
-### Weeks open by themselves — there is nothing to remember
-
-**A scheduled job creates every missing horizon week at 05:00 London, daily** (daily, so a missed run
-heals within a day). *Upcoming weeks* is the **monitor over that job**: computed from the calendar, it
-shows every horizon week whether or not a form exists, and its collapsed chip counts the weeks
-**without** one — glance at that.
-
-| Row says | Meaning |
-|---|---|
-| **Form open** | Staff can answer. The page opens on the earliest of these — the week being planned. |
-| **Form closed** | Created, and past its final deadline. Still readable; that is the record the roster was planned from. |
-| **Opens automatically overnight** | No form yet, and none needed by hand — tonight's run will make it. |
-| **Did not open overnight · create it here** | The last nightly run was due to open this week and did not. Press **Open now** on the row; that fixes the week whether or not the run itself is ever diagnosed. Investigate only if it repeats — the Functions log for `autoCreateOvertimeWindows` says what happened. |
-| **No form yet · first deadline has passed** | Still opens automatically, but late enough to be worth a look: anyone answering now misses the draft roster. |
-| **Missed · no form was opened, so nobody was asked** | The final deadline went by with no window. It cannot be recovered, and the row stays until its Saturday passes. |
-
-### Nobody is asked silently any more
-
-Two push notices go out by themselves, **only to the people they concern**:
-
-| Notice | Who gets it | When |
-|---|---|---|
-| ⏱️ *Overtime — availability form open* | each member a window has just started asking | the run that adds them, naming their soonest deadline **still ahead** — a week opened late names the final deadline, never one already passed |
-| ⏱️ *Overtime — answers due today* | participants who have submitted **nothing** | the morning of the initial deadline |
-
-One notice per member per run, however many weeks; nobody who has answered is reminded, and a withdrawn
-participant is not asked. So a remaining "No response" from somebody with a subscribed device is likely a
-real answer — worth a call rather than a nudge. **It can fail quietly, by design:** a member with no
-account or no notifications is skipped, so a missing notice is not evidence — the page is the record.
-The Functions log lines are `[overtimeAsked …]` and `[overtimeReminder …]`, each stating how many targets
-it resolved.
-
-### Opening a week early, by hand
-
-Rarely needed. Overtime → **Upcoming weeks** → **Open now** on the row (deliberately secondary). A confirm
-bar previews the week, the initial deadline, the audience and the expected participant count, produced
-by the same server code that commits; press **Open the form**. A row with no button is past its final
-deadline — that week is missed.
-
-### During and after the window
-
-**Who is available** opens on the week being planned; *View* switches to any other, including **Previous
-weeks** (every week within the 13-week retention).
-
-- **Three sections that never merge:** Available, Not available, and **No response** — not a soft "no",
-  and the list a phone call works from, with *Awaiting a form*. A strip of seven chips counts who offered
-  **some** availability each day; only **zero** is marked (red), because the app does not know which
-  shift you are short of. Tap a chip for that day, *All week* to return.
-- **Each row states the person's current roster** (the Calendar's shift chip for that date). Where an
-  answer was anchored to a shift that has since moved, **Roster changed since this answer**.
-- **Submitted after initial deadline** — nothing arrived until planning had started. **Changed after
-  initial deadline · was …** — shown only on the days that moved.
-- **Viewing by grade:** one chip per grade in the week (none when there is only one). Picking one
-  recomputes everything — a CEA gap is not filled by an available CES. The grade choice follows you
-  between weeks; the day filter does not.
-
-### "Asked to come off this Sunday"
-
-A member ROSTERED to work a Sunday can tick **Ask to be taken off this Sunday**, and their row carries the
-request — the place for "I am away for my Sunday duty", since leave and absence cannot be recorded on an
-uncontracted Sunday.
-
-- **It is a REQUEST and the app grants nothing** — no override, no roster change, no leave. You decide
-  outside the app, which records nothing of your decision, so the Calendar shows the Sunday duty until the
-  week's PDF is imported or the shift is changed in Admin.
-- **It is NOT an answer about overtime.** A member can ask and still have that day in **No response**. Do
-  not read a request as either answer.
-- **It only appears on a Sunday** (the server refuses it on any other day), so one under a Monday means a
-  client that should not exist.
-
-### Somebody who has left, and is being chased every week
-
-A week's population is frozen when it opens, so **a leaver stays outstanding in every open week**.
-**Stop asking** on their row in **Who is being asked** removes them from that week's counts, day panels and
-title chip, and adds a **Not being asked** footnote naming them, who stopped asking and when; their form
-and answers are kept. **Ask again** on the footnote reverses it (until the first deadline for somebody
-stopped before it; while the week is open otherwise). The member's own page stops showing the week. Do it
-on each open week; a **closed** week refuses it by design — it is the record the roster was planned from.
-Withdrawing does not replace `hidden: true` (Removing a staff member), which keeps them out of later weeks.
-
-**On the member's side**, the page opens on the soonest form **not yet answered**; the form names both
-deadlines, and a submitted one says "Submitted · updated …". After the final deadline it goes read-only.
-Confirm directly with the person before arranging short-notice cover.
-
-### Printing it
-
-**Only *Who is available* prints**, from the **Everyone** tab, as a call sheet: the week, when it was read,
-forms in, every day's three sections, *Awaiting a form*, and the *Not being asked* footnote. It prints the
-whole week whatever day chip is selected; a **grade** filter IS carried onto paper, and the sheet states
-its scope under the title — check that line. The **as at** line says how old the sheet is: anything
-printed before the final deadline is a snapshot. Printing *My availability* gives a short notice instead.
-
-### Who can see it
-
-- **Reviewers** (Manager or Master Admin claim): the nav pill, the planning horizon and the by-day
-  workspace. A reviewer who is not a participant has no form.
-- **Participants:** their own form only. During the restricted beta the audience is server-owned
-  (`CONFIG.OVERTIME_BETA`, regenerated into the server copy); widening it is a code change and a deploy.
-- **A new invitee** is added overnight to every week whose **first deadline is still ahead** — so expect
-  their first form a week or two out, not the current one.
-- **Everyone else** sees a short "not open to everyone yet" panel and no pill.
-
-### Diagnosing a problem
-
-- **"Couldn't load overtime availability"** → the Overtime Functions or rules have not finished deploying
-  (the three workflows run in parallel); it recovers by itself once they land.
-- **A whole week never opened** → the `autoCreateOvertimeWindows` logs say what it did and did NOT create,
-  and it stands down rather than proceed if it cannot list existing weeks. **Open now** fixes it while the
-  final deadline is ahead.
-- **"The form offers the wrong time"** → their shift changed after they answered; the stored answer keeps
-  its time and the day carries a note. Nothing to do unless they want to change it.
-- **`no-participants` (409) on Create** → the audience selected nobody; it fails closed, because a window
-  reading "0 of 0 received" looks complete.
-- **A new starter never gets a form** → regenerate (`npm run generate:roster-members`) and redeploy
-  Functions; open weeks gain them overnight while their first deadline is ahead.
-- **"My submission vanished"** → it did not: submissions are append-only. Check the week's *Who is
-  available* first.
+The Overtime Availability page was archived on 4 December 2026: the page, its endpoints and its switches
+are gone, and its design record and the way back are `docs/archive/OVERTIME_AVAILABILITY.md`. One piece
+still runs: the scheduled retention purge (`functions/overtime-purge.js`), which deletes the beta's stored
+`overtimeWindows` answers 91 days after each week's Saturday. Clients have no access to that collection
+(it has no rule). The purge is removed once the last stored week has gone, about mid-March 2027
+(`MAINTENANCE_CALENDAR.md`).
 
 ---
 

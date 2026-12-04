@@ -123,7 +123,7 @@ export async function routeAppPage(page) {
         // `forcePasswordSet(page)`.
         body = body.replace(/FORCE_PASSWORD_SET:\s*(?:true|false)/, 'FORCE_PASSWORD_SET: false');
         // DEFAULT ON for the whole suite: the Link Designer is PAUSED for staff (CONFIG.LINK_DESIGNER_ENABLED, owner,
-        // 27 Nov 2026), Overtime's way, and its tests go on driving the real page so it is ready to come back. The paused
+        // 27 Nov 2026), and its tests go on driving the real page so it is ready to come back. The paused
         // page's own tests opt out with `pauseLinkDesigner(page)`.
         body = body.replace(/LINK_DESIGNER_ENABLED:\s*(?:true|false)/, 'LINK_DESIGNER_ENABLED: true');
         for (const [pattern, value] of Object.values(_configOverrides.get(page) || {})) {
@@ -183,19 +183,6 @@ export async function withLinksDesigners(page, names) {
 export async function pauseLinkDesigner(page) {
     _setConfigOverride(page, 'LINK_DESIGNER_ENABLED',
         /LINK_DESIGNER_ENABLED:\s*(?:true|false)/, 'LINK_DESIGNER_ENABLED: false');
-}
-
-/**
- * Give one test its own Overtime beta participants (CONFIG.OVERTIME_BETA). Through the shared roster-data.js
- * route, so the suite's defaults — the forced set-password step OFF among them — still apply: a spec that
- * routed the file itself replaced that route, and once the step asked on an ordinary open (26 Nov 2026) its
- * seeded member met the overlay. Call BEFORE page.goto().
- * @param {import('@playwright/test').Page} page
- * @param {string[]} names
- */
-export async function withOvertimeBeta(page, names) {
-    _setConfigOverride(page, 'OVERTIME_BETA',
-        /OVERTIME_BETA:\s*(\/\*\*[^*]*\*\/\s*)?\(?\[[^\]]*\]\)?/, `OVERTIME_BETA: ${JSON.stringify(names)}`);
 }
 
 /** The invented roster rows recorded for each page, served by ONE route (`withRosterRows`). @type {WeakMap<import('@playwright/test').Page, string[]>} */

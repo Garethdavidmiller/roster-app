@@ -63,7 +63,7 @@
   .ty-tab {
     flex: 1; padding: 7px 8px;
     background: transparent; color: var(--text-mid);
-    /* A tab is a button, so it wears the button corner; Overtime's `.ot-tab` is sized to match. */
+    /* A tab is a button, so it wears the button corner. */
     border: 1.5px solid var(--border-mid); border-radius: var(--radius-button);
     font-size: var(--type-small); font-weight: 700;
     cursor: pointer; touch-action: manipulation;

@@ -9,7 +9,7 @@
  * function, renders the result and arranges persistence. The RULE — the thing that would be wrong
  * if it were wrong — belongs in a module of its own, where it can be tested without a DOM.
  *
- * The app is already good at this: `link-designer-design.js`, `overtime-core.js`, `paycalc-calc.js`,
+ * The app is already good at this: `link-designer-design.js`, `london-clock.js`, `paycalc-calc.js`,
  * `calendar-data-state.js` and a dozen others exist because reasoning was pulled out of a
  * coordinator. But extraction has been an ACT OF WILL each time, and nothing stopped the next
  * feature going straight back into the big file. `link-designer-app.js` stood at 3,200 lines when this was
@@ -220,13 +220,6 @@ const CAPS = {
     // 1727 → 486 (v21.38): the store, the week editor, the Saved Changes list and the shift-type
     // table all moved out. Re-set to its new size plus the usual room — a cap left at 1800 over a
     // 486-line file is the "quietly generous" case this suite's own last check refuses.
-    // NEW TO THE TABLE at v23.81, which is the deliberate act this suite asks for rather than a
-    // silent crossing. The member's availability form reached 922 lines when it gained the
-    // Sunday-release control; the RULE that control needs went into `overtime-sunday-release.js`
-    // (which is where its reasoning lives too), so what grew here is wiring — a render branch, a
-    // change handler and a focus helper — and there is no second rule left to pull out. Bring this
-    // down the moment anything else leaves the file.
-    'overtime-form.js':        900,
     // 560 → 550 on 16 Nov 2026 (tidy-up), brought DOWN: changelog comments cut to their reasons (559 measured lines to 480).
     'admin-overrides.js':      550,
     // NEW TO THE TABLE on 24 Nov 2026 (external review of v26.67), at 922 — the deliberate act this suite asks for. The
@@ -523,18 +516,6 @@ const CAPS = {
     // creates it and feeds it from the loads the cards already run. Capped as the ratchet asks
     // (a decision, not a discovery), with the standard fix-sized headroom. The next real feature
     // on this page should extract a card, not raise this number.
-    // 1250 → 750 at v21.88. The REVIEWER's workspace left for overtime-review-controller.js —
-    // 1,246 measured lines down to 698 — and it took all eight pieces of reviewer state with it.
-    // A cap left at 1250 would bank 550 lines as headroom on the file the note below calls the one
-    // that matters most, which is the ratchet loosening in the place it was tightest.
-    //
-    // The page still holds BOTH surfaces deliberately (overtime.html). What is left here is the
-    // member's side plus the page's own chrome, and if it grows again the next seam is the member
-    // controller — but only once the member path warrants one, not to make a number smaller.
-    // 750 → 762 on 7 Nov 2026 (desktop audit), a deliberate RAISE: the tab strip is this file's own declared subject, and the
-    // growth is its WIRING — the panels are tabpanels and Tab stops only while the strip shows — which no Node test could hold
-    // (e2e/overtime.spec.js does), plus the paused card's own title.
-    'overtime-app.js':          700,   // the young one — this is the cap that matters most
     // NEW at v24.71 with the page, at its measured size plus the standard fix-sized headroom. Every
     // judgement about the timetables is trains-change.js; growth here should be rendering only.
     // 330 → 400 at v24.84, a deliberate RAISE: the station PIN reads the page now, and what that
@@ -567,30 +548,6 @@ const CAPS = {
     // `townStations`, `busiestStations`, `searchOrder`) left for trains-station-search.js, which Find a train's reader
     // and the station box share. 601 measured, plus 50, to the next 50.
     'trains-stations.js':       700,
-    // NEW at v21.93, and the ratchet asking for a decision is exactly why it is here rather than
-    // discovered later. The member form's three rules — completeness, the timed-out-submit verdict,
-    // and whose write a 409 refuses — moved out of `overtime-form.js`, where they sat inside a
-    // closure that no Node test can reach (the form needs a real DOM, and adding a DOM library to
-    // this repo is a dependency decision, not a testing one).
-    //
-    // They landed HERE rather than in a fourth Overtime module because ownership, not line count,
-    // is the split rule: `submitDisposition` and `clockOffset` already live in this file and are
-    // the same kind of statement — a pure decision the client makes about a submission. A new
-    // 100-line module that every consumer imports alongside this one would be a split for the sake
-    // of a number, which the note at the top of this file says the ratchet must not become.
-    //
-    // The cap is 1050 against 955 measured. If this file needs raising again, the seam to take
-    // first is the WORDS — `phaseCopy`, `rowStateCopy`, `countsCopy`, `submitFailureCopy` and the
-    // rest are a coherent subject and the largest single one in here.
-    // +20 at v23.31 for `printedLabel`. The note below said the WORDS are the seam if this ever
-    // needs raising, and this raise is the words: a printed availability sheet needed its own
-    // timestamp shape (with a year, which a deadline must not carry), and a module whose whole job
-    // is putting Overtime into words is where that belongs. Twelve lines of room, no bank.
-    // 1030 → 950 at the v24.28 review: measured 888, so the old ceiling had banked 142 lines of
-    // headroom the file never needed — the loosening the v21.87 note above refuses.
-    // 950 → 800 (26 Nov 2026): comments trimmed; measured 747, plus 50, rounded up to the next 50.
-    'overtime-format.js':       700,   // ← 1070 until v23.69, when the CLOCK left for overtime-clock.js.
-                                       //   The words are the seam if this needs raising again
     // 1200 → 1250 at v21.54, and this one is a RAISE rather than an extraction, which the note
     // above says must be argued rather than assumed. The growth is the same-week read guard from
     // the external review — a generation ticket around one `await`, so that a slow earlier read
@@ -735,24 +692,6 @@ const CAPS = {
     'functions/roster-parse-helpers.js':  800,   // ← 1,351 when capped (1,312 in Nov 2026), named "helpers", and the
                                                  //   day-drift defence is among them. The clearest
                                                  //   candidate in this block for a rule to leave.
-    // 1400 → 1250 (26 Nov 2026): comments trimmed; measured 1,199, plus 50, rounded up to the next 50.
-    'functions/overtime.js':             1250,   // the Overtime endpoints + Firestore orchestration
-    // SPLIT at v24.14, at 1,150 of 1,150 — the ZERO-HEADROOM state this file's own header names as
-    // the point where a guard stops being read and starts being raised. The London clock and the
-    // ISO-date algebra left for functions/london-clock.js: 1,150 measured lines down to 1,076.
-    //
-    // The classification is SPLIT, not EXTRACT. No new rule came out — the file was doing two
-    // unrelated jobs, and only one of them is Overtime's. "What is the UTC offset in London at this
-    // instant" is the same answer for anybody who asks and would still be true if this feature were
-    // deleted. What stayed is every hour this depot CHOSE: noon for a deadline, midnight for
-    // retention, 05:00 for the scheduler, and the Sunday→Saturday roster week.
-    //
-    // THE CAP DOES NOT MOVE, and that is the formula rather than an oversight: measured + 50 rounded
-    // up to the next 50 is 1,150 for a 1,076-line file. The point of the split was never the number.
-    // It was the headroom, which goes from 0 to 74 — back inside the 50–99 band this file's header
-    // says every capped module is owed, so the next one-line Overtime fix no longer fails here.
-    // 1150 → 1000 (26 Nov 2026): comments trimmed; measured 950, plus 50, rounded up to the next 50.
-    'functions/overtime-core.js':        900,   // every Overtime RULE, already pure and tested
     // Stays at 1100 in Nov 2026 (review fixes), measured 1,048 from 1,097: the throttle sweep left for
     // functions/pin-lockout.js with the PIN lockout's alert, and the streamed body reader for
     // request-helpers.js, so the alert's hook landed with headroom to spare rather than a raise.

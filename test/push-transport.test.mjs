@@ -150,7 +150,7 @@ describe('sendTargetedPush fails CLOSED — an addressed notice never widens', (
 });
 
 describe('one failed owner lookup costs that owner only — never the whole send', () => {
-    // The pay reminder addresses every CEA and CES member (~34 lookups) and Overtime every participant.
+    // The pay reminder addresses every CEA and CES member (~34 lookups).
     // With the lookups gathered by Promise.all, one transient Firestore error rejected the whole call:
     // nobody was reached, though the comment above the query promised the opposite.
     test('the other targets are still sent, and only their acceptances are counted', async () => {

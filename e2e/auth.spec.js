@@ -1,6 +1,5 @@
 import { test, expect, forcePasswordSet, withOtherStaff } from './fixtures.js';
 import { APP_PAGES } from '../scripts/app-pages.mjs';
-import { CONFIG } from '../roster-data.js';
 import { collectFatalErrors, seedSession, seedMember, seedMemberSession, pickFirstMemberAndPassword, DESKTOP_WIDTHS, armEnforcementWithFailingSignIn, signInThroughOverlay } from './helpers.js';
 
 // ── ADMIN (admin.html) ────────────────────────────────────────────────────
@@ -222,16 +221,6 @@ test('B1: links clears the session and shows the in-place login on a failed name
     await armEnforcementWithFailingSignIn(page);
     await page.goto('/link-designer.html');
     // B1 re-auth now shows the in-place login (clears the session, no redirect to admin).
-    await expect(page.locator('#loginOverlay')).toBeVisible();
-});
-
-test('B1: overtime clears the session and shows the in-place login on a failed named session', async ({ page }) => {
-    // The one named page that had no follow-up at all: a failed sign-in left the page up under a
-    // session the endpoints would refuse, with nothing asking the member to sign in again.
-    await armEnforcementWithFailingSignIn(page);
-    // Switched on through the seam: Overtime is paused for everyone else (auth-policy.js `overtimeEnabled`).
-    await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), overtimeEnabled: true }; });
-    await page.goto('/overtime.html');
     await expect(page.locator('#loginOverlay')).toBeVisible();
 });
 
@@ -543,9 +532,8 @@ for (const p of APP_PAGES.filter(pg => !['index.html', 'paycalc.html'].includes(
         await seedSession(page, 'G. Miller');
         await page.addInitScript((key) => {
             localStorage.setItem(key, '1');
-            // Overtime is paused for everyone; its test seam opens it, so the step it runs is reached (overtime.spec.js).
             const w = /** @type {any} */ (window);
-            w.__E2E = Object.assign(w.__E2E || {}, { authRestoreDelayMs: 15_000, overtimeEnabled: true });
+            w.__E2E = Object.assign(w.__E2E || {}, { authRestoreDelayMs: 15_000 });
         }, marker);
         await page.goto(p.url);
         await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), marker),
@@ -962,10 +950,8 @@ test('login overlay: Show is a plain button that names what it will do — never
 // through. The explanation's own placement is `e2e/paycalc-page.spec.js`'s to check.
 test('login overlay geometry is identical across every page that shows it', async ({ page }) => {
     // Every page that puts up the shared sign-in, from scripts/app-pages.mjs (v25.21: this list was five
-    // by hand and had missed Trains and New link). Not the Calendar, which opens on its own front door,
-    // nor Overtime while it is paused — it shows its closed page and offers no sign-in.
-    const PAGES = APP_PAGES.filter(p => p.file !== 'index.html'
-        && (p.file !== 'overtime.html' || CONFIG.OVERTIME_ENABLED === true)).map(p => p.url);
+    // by hand and had missed Trains and New link). Not the Calendar, which opens on its own front door.
+    const PAGES = APP_PAGES.filter(p => p.file !== 'index.html').map(p => p.url);
     /** Measure the parts a page stylesheet could plausibly reach into. */
     const measure = async (/** @type {string} */ url) => {
         await page.goto(url);
@@ -1009,8 +995,7 @@ test('login overlay geometry is identical across every page that shows it', asyn
 // also said the PIN does not open them, and Trains' card was the way in FOR the PIN. No card mentions it now.)
 test('every page\'s sign-in card says what the page is, and none mentions the retired staff PIN', async ({ page }) => {
     const SAYS_SIGN_IN_AS_YOURSELF = ['/admin.html', '/paycalc.html', '/settings.html', '/operations.html', '/link-designer.html'];
-    const PAGES = APP_PAGES.filter(p => p.file !== 'index.html'
-        && (p.file !== 'overtime.html' || CONFIG.OVERTIME_ENABLED === true)).map(p => p.url);
+    const PAGES = APP_PAGES.filter(p => p.file !== 'index.html').map(p => p.url);
     for (const url of PAGES) {
         await page.goto(url);
         await page.locator('#loginOverlay.visible').waitFor();
@@ -1039,8 +1024,7 @@ test('the sign-in screens never scroll sideways, whatever a page styles its fiel
     // card to measure (10 Nov 2026). The loop below never signs in, so the setting changes nothing there.
     await forcePasswordSet(page);
     const BY_ELEMENT = 'input, input[type="text"] { width: 100%; min-height: 44px; padding: 8px 10px; border: 2px solid; }';
-    const PAGES = APP_PAGES.filter(p => p.file !== 'index.html'
-        && (p.file !== 'overtime.html' || CONFIG.OVERTIME_ENABLED === true)).map(p => p.url);
+    const PAGES = APP_PAGES.filter(p => p.file !== 'index.html').map(p => p.url);
     /** @param {string} sheet */
     const measure = (sheet) => page.evaluate((sel) => {
         const ov = /** @type {HTMLElement} */ (document.querySelector(sel));
@@ -1071,8 +1055,7 @@ test('the sign-in screens never scroll sideways, whatever a page styles its fiel
 // Admin and Operations, borrowed from those pages' own field rules, and none on the other seven. A focus
 // state is in no screenshot, so it is read off the focused field, on every page that shows the card.
 test('a focused sign-in field, and the picker\'s search box, wear the field ring on every page', async ({ page }) => {
-    const PAGES = APP_PAGES.filter(p => p.file !== 'index.html'
-        && (p.file !== 'overtime.html' || CONFIG.OVERTIME_ENABLED === true)).map(p => p.url);
+    const PAGES = APP_PAGES.filter(p => p.file !== 'index.html').map(p => p.url);
     const ringOf = () => page.evaluate(() => {
         const probe = document.createElement('div');
         probe.style.boxShadow = 'var(--focus-ring)';
@@ -1398,7 +1381,6 @@ for (const [name, url, ready, init] of /** @type {Array<[string, string, string,
     ['paycalc', '/paycalc.html', '#settingsCard', () => localStorage.setItem('myb_pc_ns_migrated', '1')],
     ['settings', '/settings.html', '#contactToggleHeader'],
     ['links', '/link-designer.html', '#generatorToggleHeader', () => localStorage.setItem('myb_links_welcome_seen', '1')],
-    ['overtime', '/overtime.html', 'body[data-ot-paused]'],
     ['trains', '/trains.html', '#trTotals .tr-total'],
     ['newlink', '/newlink.html', '[data-persona="all"]'],
 ])) {

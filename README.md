@@ -1,7 +1,7 @@
 # Marylebone Roster
 
-A staff roster app for Chiltern Railways' Marylebone station: shifts, annual leave, overtime
-availability (built, and paused for now), a pay estimator, and the daily operational documents. It is an offline-first
+A staff roster app for Chiltern Railways' Marylebone station: shifts, annual leave, a pay
+estimator, and the daily operational documents. It is an offline-first
 Progressive Web App — **vanilla JavaScript with no framework and no build step** — served as static
 files, with Firebase (Auth, Firestore, Storage, Cloud Functions) behind it.
 
@@ -224,6 +224,6 @@ found serves this checkout's files, and stops if not (`e2e/server-identity.mjs`)
 | `docs/OWNER_GUIDE.md` | **start here if you run the app** — the plain-English guide to the routine, the problems and the dates |
 | `docs/RECOVERY_RUNBOOK.md` | backup, rollback and incident playbooks |
 
-Feature behaviour is stated as numbered invariants in `docs/CALENDAR_DATA.md`, `docs/AUTH_AND_SESSIONS.md`,
-`docs/OVERTIME_AVAILABILITY.md` and the rule files under `.claude/rules/`. Design reasoning lives in each
+Feature behaviour is stated as numbered invariants in `docs/CALENDAR_DATA.md`, `docs/AUTH_AND_SESSIONS.md`
+and the rule files under `.claude/rules/`. Design reasoning lives in each
 module's own header, next to the code it constrains, rather than being copied into these documents.

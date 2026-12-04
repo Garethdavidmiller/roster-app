@@ -168,8 +168,6 @@ const CAPS = {
     'paycalc-layouts.css':     350,   // the widths, paper, the Year to Date notice, reduced motion
     'paycalc-panels.css':      400,   // converter, collapsibles, tax-year tabs, ticks, take-home bar, roster suggestion
     'paycalc-fields.css':      350,   // field utilities, Back up, refusals, Fill the year, the comparison
-    // 1900 → 1850 (29 Nov 2026): reset after a comment trim (1,788 measured), measured + 50, rounded up.
-    'overtime.css':   1850,   // paused since v25.05, kept (owner, 3 Nov 2026); see KNOWN_LIMITATIONS
     // NEW on 18 Nov 2026, at 913, a deliberate RAISE: a phone's larger text — container queries in em that keep
     // the Day control, the weekday totals and a station's card on the screen (css-tokens.md → "Larger text"). The
     // surface is this sheet's alone. A dead-rule sweep found nothing to delete first: every class the sheet styles

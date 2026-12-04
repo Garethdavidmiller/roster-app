@@ -1166,8 +1166,9 @@ test('the CLAUDE.md architecture table states decisions, not retrospectives', ()
     const end = lines.findIndex((l, i) => i > start + 3 && l.startsWith('## '));
     const rows = lines.slice(start, end).filter(l => l.startsWith('|'));
     // 40 -> 25 (7 Nov 2026): the rows that bind one area left for their `.claude/rules/` files, and
-    // 28 stayed. This floor proves the table was READ; it is not a quota for rows to stay.
-    assert.ok(rows.length > 25, `expected the full table, found ${rows.length} rows`);
+    // 28 stayed (and 25 once the Overtime row went, 4 Dec 2026). This floor proves the table was READ; it is
+    // not a quota for rows to stay.
+    assert.ok(rows.length > 20, `expected the full table, found ${rows.length} rows`);
 
     const tooLong = rows
         .filter(l => l.length > ARCH_ROW_CAP)
@@ -1421,7 +1422,7 @@ test('every VAL-* and EXC-* id cited anywhere resolves to a declared row', () =>
 
     const docs = [...LIVE_DOCS, './docs/VALIDATION_REGISTER.md', './docs/ARCHITECTURE.md',
         './docs/MAINTENANCE_CALENDAR.md', './docs/AUTH_AND_SESSIONS.md', './docs/CALENDAR_DATA.md',
-        './docs/OVERTIME_AVAILABILITY.md', './.claude/rules/paycalc.md'];
+        './.claude/rules/paycalc.md'];
 
     /** @type {string[]} */ const dangling = [];
     for (const doc of docs) {

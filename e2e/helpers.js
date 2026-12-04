@@ -784,12 +784,10 @@ export async function switchToDesign(page, name) {
  * once the page marked itself ready. What this waits for instead:
  *
  *  - the `myb-page-ready` mark (perf-reporter.js), which a coordinator stamps once its own content is
- *    on screen — seven of the nine app pages in this harness;
+ *    on screen — every app page in this harness but the Calendar;
  *  - the CALENDAR, which this harness gives no Firebase identity, so it never marks itself usable: it
  *    asks to be signed in again, and that card (`#calLockWhy`, written by calendar-lock-cards.js) is
- *    its settled state;
- *  - a PAUSED Overtime page, which answers at once with its pause notice and has nothing to make
- *    usable (overtime-app.js returns before `markPageReady` while `OVERTIME_ENABLED` is off).
+ *    its settled state.
  *
  * Two pages mark themselves usable a beat BEFORE content a sweep measures, and are waited for too:
  * Link Designer stamps the mark at auth-ready and loads its designs after (the masthead's name is written
@@ -806,9 +804,8 @@ export async function waitForPageSettled(page) {
     await expect.poll(() => page.evaluate(() => {
         const d = document;
         const ready = performance.getEntriesByName('myb-page-ready').length > 0
-            || !!d.querySelector('#calLockWhy:not(:empty)')
-            || (d.body.dataset.otPaused !== undefined && !!d.querySelector('#otMineContent .ot-state'));
-        if (!ready) return 'no myb-page-ready mark, no Calendar sign-in card, no Overtime pause notice';
+            || !!d.querySelector('#calLockWhy:not(:empty)');
+        if (!ready) return 'no myb-page-ready mark, no Calendar sign-in card';
         const face = d.getElementById('designFaceName');
         if (face && !(face.textContent || '').trim()) return 'Link Designer: the designs have not loaded';
         const grid = d.getElementById('weekGrid');

@@ -327,7 +327,7 @@ describe('every caller reports what the box held', () => {
         const root = new URL('../', import.meta.url);
         const callers = readdirSync(root).filter(f => f.endsWith('.js') && f !== 'clock-input.js')
             .filter(f => /\bshapeClockBoxInPlace\(/.test(readFileSync(new URL(f, root), 'utf8')));
-        assert.ok(callers.length >= 4, `only ${callers.length} callers found — this test is reading nothing`);
+        assert.ok(callers.length >= 3, `only ${callers.length} callers found — this test is reading nothing`);
         for (const f of callers) {
             const src = readFileSync(new URL(f, root), 'utf8');
             assert.match(src, /addEventListener\('beforeinput'[\s\S]{0,200}noteClockBoxBefore\(/, `${f} shapes a clock box but never reports beforeinput`);
@@ -375,7 +375,7 @@ describe('every screen asks readClockBox, and none judges a settled box for itse
         const settles = files.filter(f => /\bsettleClockBox\(/.test(readFileSync(new URL(f, root), 'utf8')));
         assert.deepEqual(settles, [], 'these read a settled box their own way — ask readClockBox instead');
         const shapers = files.filter(f => /\bshapeClockBoxInPlace\(/.test(readFileSync(new URL(f, root), 'utf8')));
-        assert.ok(shapers.length >= 4, `only ${shapers.length} screens found — this test is reading nothing`);
+        assert.ok(shapers.length >= 3, `only ${shapers.length} screens found — this test is reading nothing`);
         for (const f of shapers) assert.match(readFileSync(new URL(f, root), 'utf8'), /\breadClockBox\(/, `${f} shapes a clock box but never reads it with readClockBox`);
     });
 });

@@ -307,7 +307,7 @@ test('the scan reads what it claims to', () => {
     assert.ok(C.anyWord.has('registration') && !C.written.has('registration'), 'a code identifier must not count as a written name');
     assert.equal(emittedAs(C, 'a-class-nothing-emits'), null);
     // Rule 2: names the JS only builds, each from a different shape.
-    assert.match(String(emittedAs(REACH['overtime.css'], 'ot-week-row--warn')), /^built/, 'a `${…}` modifier is not being read');
+    assert.match(String(emittedAs(REACH['admin-saved.css'], 'lpill-shift')), /^built/, 'a `${…}` modifier is not being read');
     assert.match(String(emittedAs(REACH['admin.css'], 'fieldMemberTrigger')), /^built onto 'Trigger'/, 'a built suffix is not being read');
     assert.ok(!C.prefixes.includes('') && !C.suffixes.includes('') && !C.infixes.includes('-'), 'an affix that matches every name');
     // A selector list, a pseudo-class argument and a media query are read as a browser reads them.

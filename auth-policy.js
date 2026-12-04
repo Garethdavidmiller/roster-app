@@ -73,11 +73,6 @@ export const PAGE_POLICIES = Object.freeze({
     admin:      { requireNamed: true,  role: null },
     operations: { requireNamed: true,  role: ['admin'] },
     links:      { requireNamed: true,  role: ['designer'] },
-    // Overtime during the restricted live beta: reviewers, plus invited beta PARTICIPANTS. `manager` is
-    // first-class here — the page's PRIMARY audience. `overtimeBeta` is not a claim: it names members the
-    // server intends to ASK, who would otherwise be refused by this policy while their form waited. At full
-    // launch the role list drops away and participation decides what is shown.
-    overtime:   { requireNamed: true,  role: ['admin', 'manager', 'overtimeBeta'] },
     // Trains: every named member's since v24.81 (owner, 20 Oct 2026) — an admin preview from v24.71.
     // Public data, so the sign-in is the app's ordinary front door rather than a protection. (The station
     // PIN read it too from v24.84 until the PIN was retired, 23 Nov 2026.)
@@ -104,7 +99,7 @@ function decide(/** @type {AuthDecision['decision']} */ decision, /** @type {str
  *
  * @param {{ status?: string, member?: string|null }} snapshot - from getAuthSnapshot()
  * @param {PagePolicy} policy
- * @param {{ admin?: boolean, manager?: boolean, designer?: boolean, overtimeBeta?: boolean, newlinkPreview?: boolean, newlinkAudience?: boolean, otherStaff?: boolean }} [roles]
+ * @param {{ admin?: boolean, manager?: boolean, designer?: boolean, newlinkPreview?: boolean, newlinkAudience?: boolean, otherStaff?: boolean }} [roles]
  * @returns {AuthDecision}
  */
 export function requirePageAuth(snapshot, policy, roles = {}) {
@@ -162,7 +157,7 @@ export function requirePageAuth(snapshot, policy, roles = {}) {
  * Glue: derive a member's role flags from CONFIG (the role source of truth). Impure only in that
  * it reads CONFIG — deterministic and side-effect-free.
  * @param {string|null|undefined} member
- * @returns {{ admin: boolean, manager: boolean, designer: boolean, overtimeBeta: boolean, newlinkPreview: boolean, newlinkAudience: boolean, otherStaff: boolean }}
+ * @returns {{ admin: boolean, manager: boolean, designer: boolean, newlinkPreview: boolean, newlinkAudience: boolean, otherStaff: boolean }}
  */
 export function rolesFor(member) {
     const m = member || null;
@@ -178,10 +173,6 @@ export function rolesFor(member) {
         // page's modules out of this one, which every roster page loads. newlink-config.test.mjs holds the
         // two to one answer for every name on the roster.
         newlinkAudience: !!m && (isNormalCeaContract(m) || (CONFIG.MANAGER_NAMES || []).includes(m)),
-        // NOT a claim, unlike the three below — an invitation to submit one's own availability
-        // during the restricted beta. It grants no read of anybody else's, which is why it is a
-        // separate flag rather than a widening of `manager`.
-        overtimeBeta: !!m && (CONFIG.OVERTIME_BETA || []).includes(m),
         // Not a claim either: who besides the admin may see the New link page while it is a preview.
         // The page reads nothing from the server, so there is nothing for a claim to protect.
         newlinkPreview: !!m && (CONFIG.NEWLINK_PREVIEW || []).includes(m),
@@ -198,37 +189,6 @@ export function rolesFor(member) {
 }
 
 /**
- * Is this member a reviewer for Overtime Availability — i.e. manager or admin?
- *
- * ONE declaration, because the drawer's Overtime pill is gated on it and the drawer is drawn by every
- * coordinator; written in one of them only, the pill appeared only on the Overtime page itself.
- *
- * CLIENT UX only. The page gates itself and every endpoint re-checks the claim; this decides whether a
- * destination is offered, never whether it is permitted.
- * @param {string|null|undefined} member
- */
-export function isOvertimeReviewer(member) {
-    const r = rolesFor(member);
-    return r.admin || r.manager;
-}
-
-/**
- * May this member REACH the Overtime page at all — as a reviewer, or as an invited beta participant with a
- * form of their own?
- *
- * Two audiences, one destination. Reviewing is the `admin`/`manager` claim; PARTICIPATING is
- * `CONFIG.OVERTIME_BETA`, an invitation to fill in your own availability and nothing more.
- *
- * Keep the two predicates separate rather than widening `isOvertimeReviewer`. Everything that decides whether
- * somebody may SEE COLLEAGUES' declarations reads that one, and a beta invitation must never drift into
- * meaning that.
- * @param {string|null|undefined} member
- */
-export function canOpenOvertime(member) {
-    return overtimeEnabled() && (isOvertimeReviewer(member) || rolesFor(member).overtimeBeta);
-}
-
-/**
  * Is this member, by the roster, on a normal CEA contract — the colleagues the new link is for? A current member (not a
  * leaver, not a manager's row) whose role is CEA and whose contract is not the bilingual one.
  * @param {string} member
@@ -240,7 +200,7 @@ function isNormalCeaContract(member) {
  * May this member open the New link page — the admin, a named previewer (CONFIG.NEWLINK_PREVIEW), or, since it opened
  * a colleague on a normal CEA contract or a manager?
  *
- * ONE declaration, like `canOpenOvertime`, for the same reason: every page draws the drawer, and the
+ * ONE declaration, like `canOpenSelector`, for the same reason: every page draws the drawer, and the
  * pill must be offered from all of them (page-contract-parity fails a page that does not pass it). It
  * says the same as `PAGE_POLICIES.newlink`, which newlink-config.test.mjs holds it to for every name
  * on the roster. UX only, like everything here.
@@ -263,20 +223,19 @@ export function canOpenSelector(member) {
 }
 
 /**
- * The drawer's pill gates for this member — the six `initNavPanel` options `PILL_GATES` (nav-destinations.js)
- * reads. EVERY page spreads this rather than building its own (one hand-built `canOpenOvertime: !!member`
- * drew the paused Overtime pill for every member). `nav-gates.test.mjs` holds the pills it draws to what
+ * The drawer's pill gates for this member — the five `initNavPanel` options `PILL_GATES` (nav-destinations.js)
+ * reads. EVERY page spreads this rather than building its own (one hand-built gate once drew a paused page's
+ * pill for every member). `nav-gates.test.mjs` holds the pills it draws to what
  * `requirePage` admits, for every member and both directions. `null` (signed out) gets every gate false but
  * `isNotOtherStaff`. UX only.
  * @param {string|null|undefined} member
- * @returns {{ isAdmin: boolean, isLinksDesigner: boolean, canOpenOvertime: boolean, canOpenNewlink: boolean, canOpenSelector: boolean, isNotOtherStaff: boolean }}
+ * @returns {{ isAdmin: boolean, isLinksDesigner: boolean, canOpenNewlink: boolean, canOpenSelector: boolean, isNotOtherStaff: boolean }}
  */
 export function navGatesFor(member) {
     const r = rolesFor(member);
     return {
         isAdmin:         r.admin,
         isLinksDesigner: r.designer && linkDesignerEnabled(),   // paused, the pill leaves every menu (the switch, below)
-        canOpenOvertime: canOpenOvertime(member),
         canOpenNewlink:  canOpenNewlink(member),
         canOpenSelector: canOpenSelector(member),
         // TRUE for nobody signed in, deliberately: their drawer keeps every ungated pill
@@ -286,32 +245,15 @@ export function navGatesFor(member) {
 }
 
 /**
- * Is Overtime switched on at all? `CONFIG.OVERTIME_ENABLED` (paused, owner, Nov 2026).
- *
- * The ONE reading of the switch on the client: `canOpenOvertime` consults it, so the pill leaves every menu,
- * and overtime.html consults it before its own gate, so the page says it is paused — to everyone, the admin
- * included. UX: while paused the server does not deploy the Overtime endpoints at all (functions/index.js
- * exports only the retention purge, from the generated copy of the same switch), so every call answers 404.
- *
- * `__E2E.overtimeEnabled` is a TEST SEAM (as text-scale.js's): the browser suites keep driving the real page
- * while it is paused, which keeps the feature ready to return. Nothing in production sets __E2E, and setting
- * it by hand switches on only a page whose every call the server refuses.
- * @returns {boolean}
- */
-export function overtimeEnabled() {
-    const seam = /** @type {any} */ (globalThis).__E2E?.overtimeEnabled;
-    return typeof seam === 'boolean' ? seam : CONFIG.OVERTIME_ENABLED === true;
-}
-
-/**
  * Is the Link Designer switched on at all? `CONFIG.LINK_DESIGNER_ENABLED` (paused, owner, 27 Nov 2026).
  *
- * The Overtime pause's shape: the ONE reading of the switch on the client. `navGatesFor` consults it, so the
+ * The ONE reading of the switch on the client. `navGatesFor` consults it, so the
  * pill leaves every menu, and link-designer.html consults it before its own gate, so the page says it is
  * paused, to everyone. Paused, never deleted: every saved design and target set stays in Firestore, and the
  * rules still admit a designer, so switching it back on loses nothing.
  *
- * `__E2E.linkDesignerEnabled` is a TEST SEAM, as `overtimeEnabled`'s. Nothing in production sets __E2E.
+ * `__E2E.linkDesignerEnabled` is a TEST SEAM (as text-scale.js's): the browser suites keep driving the real page
+ * while it is paused, which keeps the feature ready to return. Nothing in production sets __E2E.
  * @returns {boolean}
  */
 export function linkDesignerEnabled() {

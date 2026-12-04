@@ -72,7 +72,7 @@ const CAPS = {
     '.claude/rules/guide-pages.md':          52_000,
     '.claude/rules/link-designer.md':         21_000,
     '.claude/rules/nav-drawer.md':           12_000,
-    '.claude/rules/notifications.md':        24_000,
+    '.claude/rules/notifications.md':        22_000,
     '.claude/rules/operations.md':            6_000,
     '.claude/rules/paycalc.md':              26_000,
     '.claude/rules/pwa.md':                   9_000,
@@ -92,7 +92,7 @@ const CAPS = {
     'docs/AUTH_AND_SESSIONS.md':             62_000,
     'docs/BRASS_PLAN.md':                    14_000,
     'docs/CALENDAR_DATA.md':                 16_000,
-    'docs/DATA_MODEL.md':                    60_700,   // 30 Nov 2026: the alAllowances collection and alUploads.allowances
+    'docs/DATA_MODEL.md':                    59_000,   // 30 Nov 2026: the alAllowances collection and alUploads.allowances
     'docs/DECISIONS.md':                    36_000,   // 1 Dec 2026: lowered, the settled history moved to docs/archive/
     'docs/FILE_INDEX.md':                   210_000,   // 2 Dec 2026: the ONE catalogue — AI_MAP.md's task table, group notes and generated export lines merged in (the two caps were 124,500 + 89,000)
     'docs/GUIDE_SOURCES.md':                127_000,
@@ -108,9 +108,8 @@ const CAPS = {
     'docs/links-bilingual/RULES.md':           6_000,
     'docs/LINK_DESIGNER_REFERENCE.md':              4_000,   // 1 Dec 2026: a stub while the Link Designer is paused; the reference is docs/archive/
     'docs/MAINTENANCE_CALENDAR.md':          24_000,
-    'docs/OPERATIONS_REFERENCE.md':         108_500,   // 30 Nov 2026: the leave sheet's newer-record, carried-answer and stale-Undo rules
+    'docs/OPERATIONS_REFERENCE.md':         101_000,   // 30 Nov 2026: the leave sheet's newer-record, carried-answer and stale-Undo rules
     'docs/OTHER_DAYS.md':                    11_000,
-    'docs/OVERTIME_AVAILABILITY.md':         55_000,
     'docs/OWNER_GUIDE.md':                    8_000,
     'docs/PAYCALC_BACKPAY.md':               16_000,   // 29 Nov 2026: split out of PAYCALC_REFERENCE.md, so the next award has room
     'docs/PAYCALC_REFERENCE.md':             57_000,   // 29 Nov 2026: lowered, back pay moved to PAYCALC_BACKPAY.md

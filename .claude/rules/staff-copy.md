@@ -10,7 +10,6 @@ paths:
   - "functions/push-notices.js"
   - "functions/documents.js"
   - "functions/pay-reminder.js"
-  - "functions/overtime-core.js"
   - "functions/reset-request-rules.js"
   - "functions/error-log-notice.js"
   - "functions/auth-endpoints.js"
@@ -94,5 +93,5 @@ Applies to **all user-visible copy** (cards, hints, tips, lightboxes, error bann
 - **App name "Marylebone Roster"** — the on-screen name everywhere (incl. bug-report `appLabel` as "Marylebone Roster — <Page>"). **Never "MYB" for the APP or one of its tools** — not "MYB Roster", not "MYB Pay Calculator", not "MYB member". As the app name it survives only in the iOS home-screen `apple-mobile-web-app-title` meta, the manifest's `short_name` (exempt by key in `app-name-parity.test.mjs`) and comments.
   **But MYB as the STATION CODE is correct and stays** — it is Marylebone's three-letter code, staff use it daily, and the guides carry "Chiltern Railways · MYB Station" and "MYB mornings" correctly. The test is what the letters NAME: the station, fine; the software, never. Enforced by `app-name-parity.test.mjs`.
 - **Documents:** "Daily Huddle" (proper noun), "Weekly Retail Circular", "Marylebone Newsletter".
-- **Never name an internal document in staff-facing copy.** "The draft roster has been planned" was date-accurate and still read as untrue, because the draft is the roster office's own artefact and "the roster" to staff means the one released on the Thursday. Describe the reader's own position instead. The **reviewer's** surfaces and OPERATIONS_REFERENCE may name it freely; it is their document. Pinned by `overtime-format.test.mjs`.
+- **Never name an internal document in staff-facing copy.** "The draft roster has been planned" was date-accurate and still read as untrue, because the draft is the roster office's own artefact and "the roster" to staff means the one released on the Thursday. Describe the reader's own position instead. OPERATIONS_REFERENCE may name it freely; it is the roster office's document.
 - **Tone:** calm and factual — no exclamation marks, no marketing voice (mirrors `.claude/rules/notifications.md`).

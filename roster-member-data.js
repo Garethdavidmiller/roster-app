@@ -29,8 +29,8 @@
 //                            LAST day (midnight, inclusive). Read through roleOn/rolesInRange
 //                            (roster-roles.js); a year's leave through allowanceRole (al-contract.js).
 //   hidden         {boolean} Optional. true = vacancy/removed; excluded from dropdown, data preserved.
-//                            A hidden roster row is KEPT, so its past shifts, overrides and any frozen
-//                            Overtime week still resolve (the offboarding skill). Two rows may share one
+//                            A hidden roster row is KEPT, so its past shifts and overrides
+//                            still resolve (the offboarding skill). Two rows may share one
 //                            anchor when one of them is hidden: never "fix" either.
 //   managerOnly    {boolean} Optional. true = management/clerk login; hidden from staff selector; appears in login dropdown under "Management" group
 //   otherStaff     {boolean} Optional. true = an "Other Staff" login: somebody with no roster of their

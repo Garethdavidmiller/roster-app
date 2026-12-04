@@ -62,9 +62,9 @@ const PAGES = readdirSync(REPO_ROOT_URL).filter(f => /-tips\.js$/.test(f)).sort(
 
 describe('every tips module is checked', () => {
     test('the list is found from the repository, and every module in it is a page\'s, with the file its buttons are in', () => {
-        // A filter that found nothing would check nothing and pass: these nine are the ones there were when the list was found.
+        // A filter that found nothing would check nothing and pass: these eight are the ones there were when the list was found.
         for (const js of ['admin-tips.js', 'calendar-tips.js', 'link-designer-tips.js', 'links-selector-tips.js', 'newlink-tips.js',
-            'operations-tips.js', 'overtime-tips.js', 'settings-tips.js', 'trains-tips.js']) {
+            'operations-tips.js', 'settings-tips.js', 'trains-tips.js']) {
             assert.ok(PAGES.some(p => p.js === js), `${js} is not checked`);
         }
         for (const { js, html } of PAGES) assert.ok(existsSync(new URL(html, REPO_ROOT_URL)), `${js}: no ${html} to read its ? buttons from — name it in WHERE_BUTTONS_ARE`);

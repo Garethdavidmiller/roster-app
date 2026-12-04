@@ -18,7 +18,7 @@
 | | `ingestHuddle` (Power Automate, server to server, bearer `HUDDLE_SECRET`) · `parseRosterPDF` (`.claude/rules/roster-import.md`) · `setupRosterAuth` (accounts and claim tiers from `functions/roster-members.json`) · `rotateDocumentLinks` (admin, EXC-007) · `getSignInStats` (admin READ, four integers, no identity) · `getAccountSetupGaps` (admin READ; it returns NAMES, so it stays apart from `getSignInStats`) |
 | | `resetMemberPassword` — admin break-glass to the surname default, and `requestPasswordReset` — the only public unauthenticated endpoint, which records a request and resets nothing. **Both push through `sendTargetedPush`, never `fanOutPush`, and never carry a password** (a push renders on a lock screen); a reset for a lost or stolen phone sends no notice and deletes its push records. `.claude/rules/notifications.md` |
 | | `getDocumentUrl` — a SHORT-LIVED URL for the latest Huddle / Circular / Newsletter; the caller names a KIND, never a path. **It needs `roles/iam.serviceAccountTokenCreator` on the runtime service account, granted to ITSELF**, or every call 503s (RECOVERY_RUNBOOK.md). AUTH_AND_SESSIONS.md → E6 |
-| | The five Overtime endpoints — not deployed while Overtime is paused (OVERTIME_AVAILABILITY.md) |
+| | `purgeExpiredOvertimeWindows` — all that is left of Overtime, archived on 4 Dec 2026: it deletes the beta's stored answers on their retention date, until about mid-March 2027 (`docs/archive/OVERTIME_AVAILABILITY.md`) |
 | Development branch convention | `claude/<description>-<sessionId>` — always push to this branch, never directly to `main` |
 
 **Secrets** (Firebase Secret Manager; no workflow reads any of them — deploys authenticate by Workload
@@ -167,14 +167,13 @@ discussion" decisions that bind only that area. A decision that binds more than 
 > deployed where that differs from what the documents describe** (the `EXC-*` table), and what the four
 > status words mean.
 
-Five documents state, as numbered invariants, what each feature must never stop doing — routing
+Four documents state, as numbered invariants, what each feature must never stop doing — routing
 tables, each row pointing at the module header that argues it:
 
 | Feature | Contract | What it protects |
 |---|---|---|
 | Calendar data | `CALENDAR_DATA.md` | what may be SHOWN, and when — knowledge states, the access gate, cache ordering |
 | Authentication | `AUTH_AND_SESSIONS.md` | session ↔ identity ↔ claim, the three ways they disagree, and a write whose account has gone |
-| Overtime | `OVERTIME_AVAILABILITY.md` → Invariants | the frozen population, the deadline clock, no-response ≠ not-available |
 | Pay calculator | `.claude/rules/paycalc.md` → Invariants | round trips, per-member keys, and never guessing a figure |
 | Link Designer | `.claude/rules/link-designer.md` → Invariants | advisory vs hard limits, co-editing, refusing rather than half-loading |
 
@@ -188,7 +187,7 @@ regression somewhere the author was not looking.
 
 | Change this | And you have changed | Verify with |
 |---|---|---|
-| `resolveEffectiveShift` (`override-utils.js`) | Calendar · Team Week View · Admin · Overtime roster context | `override-utils.test.mjs` · `e2e/overtime.spec.js` |
+| `resolveEffectiveShift` (`override-utils.js`) | Calendar · Team Week View · Admin | `override-utils.test.mjs` |
 | `calendar-renderer/-swipe/-keyboard/-legend.js`, `index-*.css` | the Links Selector | `e2e/links-selector.spec.js` |
 | the day-detail panel (`calendar-al-lightbox.js` + `index-panels.css`) | the ONLY place a member reads what a day is on touch — its two shipped defects were invisible to behaviour | `e2e/calendar-day-detail.spec.js` · `lightbox-transform-parity.test.mjs` · `day-detail-explains.test.mjs` |
 | `getBaseShift` / `resolveMemberRoster` (`roster-data.js`) | every shift the app displays, on every page, plus roster PDF import | `roster-data.test.mjs` · `operations-roster-upload.test.mjs` |
@@ -202,7 +201,7 @@ regression somewhere the author was not looking.
 | any `overlay.js` lifecycle | every lightbox in the app, including the one-time notices | `overlay.test.mjs` · `overlay-history.test.mjs` |
 | adding a PAGE | ONE entry in `scripts/app-pages.mjs`, a `PAGE_POLICIES` entry and a nav pill (whose name the Operations reports read), then `npm run generate:copies`, which writes the SW, rules analytics id and guide back-arrow lists | `page-contract-parity.test.mjs` names each list the page has not joined |
 | adding a MODULE or changing its exports | `npm run generate:file-index` and `npm run generate:copies`, same commit | `githooks/pre-commit` · `doc-parity.test.mjs` |
-| `CONFIG.ADMIN_NAMES` / `MANAGER_NAMES` / `LINKS_DESIGNERS` / `OVERTIME_BETA` / `OVERTIME_ENABLED` / `MAX_YEAR` / `FIRST_PAYDAY` / `PAYDAY_INTERVAL_DAYS`, or any `teamMembers` row | the SERVER's copy — run `npm run generate:roster-members` in the same commit | `sw-asset-check.test.mjs` |
+| `CONFIG.ADMIN_NAMES` / `MANAGER_NAMES` / `LINKS_DESIGNERS` / `FIRST_PAYDAY` / `PAYDAY_INTERVAL_DAYS`, or any `teamMembers` row | the SERVER's copy — run `npm run generate:roster-members` in the same commit | `sw-asset-check.test.mjs` |
 | a Firebase SDK bump (`firebase-client.js`) | `FIREBASE_SDK_VERSION` in `service-worker.js` and every page's SDK preloads — run `npm run generate:copies`, which writes both | `generated-copies.test.mjs` |
 | the VAPID key | `functions/index.js` **and** `notif.js` — a mismatch is silent AND permanent | `sw-asset-check.test.mjs` |
 
@@ -294,7 +293,6 @@ These bind more than one area. A decision that binds only one area is in that ar
 | `cors: ADMIN_FUNCTION_ORIGINS` on every endpoint the browser calls | The explicit origin allowlist in `functions/index.js` — defence-in-depth on top of each endpoint's own check. Add any new hosting domain to it with the API key allowlist (Project identity). `ingestHuddle` keeps `cors: false` (server-to-server). |
 | Canonical lightbox lifecycle | Every `.lb-overlay` lightbox is built with **`createLightbox` in `overlay.js`** — never a hand-written lifecycle (focus, scroll lock, Android Back, Escape, the Tab trap, the `transitionend` fallback). Close controls are `<button class="lb-close">`. **A one-time notice opens through `openNoticeIfClear(lightbox)`**, and **a link out of a lightbox goes through `followLinkOutOf(lightbox, click)`**. The three exceptions: `createLightbox`'s JSDoc. `.claude/rules/nav-drawer.md`. |
 | Page chrome — the header and the drawer | Every app page has the burger `#navMenuBtn` and the shared drawer (`initNavPanel`, its pill gates from `navGatesFor`). Sign-out lives only in the drawer footer; a sub-page's header logo goes back to the calendar (`wireHeaderLogo`), and the Calendar's opens About. `.claude/rules/nav-drawer.md`. |
-| Overtime page — the two audiences | **PAUSED** (`CONFIG.OVERTIME_ENABLED`). **Reviewing** (`isOvertimeReviewer`, the `admin`/`manager` claim) sees everybody's declarations; **participating** (`CONFIG.OVERTIME_BETA`) answers only for oneself. **Never widen `isOvertimeReviewer` to make the pill work** — AUTH_AND_SESSIONS.md 14. |
 | Huddle notification → `#huddle` hash pattern | The documents' viewers open **only** via their hash (`#huddle`, `#circular`, `#newsletter`). `.claude/rules/calendar.md` → "The document viewers open by hash". |
 | `initErrorReporter()` call pattern | It writes `clientErrors`, so it needs an auth context. **Never call it bare** — every write is silently rejected and the error log looks HEALTHY because it is broken. The three canonical call sites: the header of **`error-reporter.js`**; AUTH_AND_SESSIONS.md 13. |
 
@@ -426,7 +424,7 @@ not to code identifiers, data values, or comments. The reason behind each: `.cla
 - **"account recovery"** is what a saved work email is FOR (owner decision). Today's copy: "Self-service recovery isn't available yet. For now, ask the admin if you forget your password." Never "coming soon"; and never say a password reset is flatly unavailable — the admin can reset one today ("To reset a password today, contact the admin").
 - **App name "Marylebone Roster"** everywhere (bug reports: "Marylebone Roster — <Page>"). **Never "MYB" for the APP or one of its tools** — not "MYB Roster", not "MYB Pay Calculator". As the app name it survives only in the iOS home-screen title meta and the manifest's `short_name`, by decision. **MYB as the STATION CODE is correct and stays.** `app-name-parity.test.mjs`.
 - **Documents:** "Daily Huddle" (proper noun), "Weekly Retail Circular", "Marylebone Newsletter".
-- **Never name an internal document in staff-facing copy** — describe the reader's own position instead (`overtime-format.test.mjs`).
+- **Never name an internal document in staff-facing copy** — describe the reader's own position instead.
 - **Tone:** calm and factual — no exclamation marks, no marketing voice.
 
 **Plain English that TEACHES — write for the colleague who has never heard the term** (owner, 3 Sep

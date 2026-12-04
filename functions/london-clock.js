@@ -5,27 +5,24 @@
  *
  * ── WHY THIS IS ITS OWN MODULE ──────────────────────────────────────────────────────────────────
  *
- * Overtime USES the London clock; it does not own it. A deadline, a frozen population and a purge
- * date are policy this depot chose. "What is the UTC offset in London at this instant" is not — it is
- * the same answer for anybody who asks, and would be the same if the Overtime feature were deleted.
+ * A feature USES the London clock; it does not own it. A deadline or a purge date is policy this depot
+ * chose. "What is the UTC offset in London at this instant" is not — it is the same answer for anybody
+ * who asks. (Overtime, its first user, was archived on 4 December 2026, and the clock stayed.)
  *
  * ── THE PROPERTY THAT MAKES THIS TESTABLE, AND HOW IT DECAYS ────────────────────────────────────
  *
  * **This module requires nothing.** Not Firebase, not a date library, not a sibling. That is what
  * lets the DST pathologies be tested at the minute either side of a transition with no fixtures and
- * no emulator — and it is why `overtime-core.test.mjs` runs in `test:hygiene` (every branch) rather
+ * no emulator — and it is why `london-clock.test.mjs` runs in `test:hygiene` (every branch) rather
  * than `test:functions` (which needs `functions/node_modules`). It is asserted, not hoped for, in
  * `london-clock.test.mjs`, because the first time somebody wants a helper in here the property goes
  * without anything visibly breaking.
  *
  * ── WHAT IS DELIBERATELY NOT HERE ───────────────────────────────────────────────────────────────
  *
- * The HOURS that matter to a feature stay with the feature. `londonNoonTimestamp` (the availability
- * deadline), `londonMidnightTimestamp` (the retention boundary) and `lastSchedulerRun` (which has
- * to agree with a cron expression) all remain in `overtime-core.js`, because each encodes a choice
- * this depot made rather than a fact about the timezone. `isSaturday`, `weekDates` and
- * `weekEndingFor` stay for the same reason: they encode the Sunday→Saturday ROSTER week, which is
- * this railway's shape, not the calendar's.
+ * The HOURS that matter to a feature stay with the feature: a deadline, a retention boundary or a
+ * scheduler's run each encodes a choice this depot made rather than a fact about the timezone, and so
+ * does the Sunday→Saturday ROSTER week, which is this railway's shape, not the calendar's.
  *
  * The line to hold: if changing it would change what the app PROMISES somebody, it is not clock
  * code. If it would only change whether the app is telling the truth about the time, it is.
@@ -74,14 +71,14 @@ function londonOffsetMinutes(utcMs) {
  * pathological — 01:00 on spring-forward, which does not exist — and there it resolves forward
  * (01:00 → 02:00 BST) instead of backwards into the previous day. That is the conventional
  * resolution and the one a reader expects. It is one extra `Intl` read, it is pinned by
- * `overtime-core.test.mjs`, and it is what stops a future deadline time from shipping an hour out.
+ * `london-clock.test.mjs`, and it is what stops a future deadline time from shipping an hour out.
  *
  * ⚠️ 00:00, 05:00 and 12:00 are all safe from the two pathologies of local-time arithmetic. **If you
  * add an hour between 01:00 and 02:00, decide first** what a non-existent time (spring gap) and a
  * doubled time (autumn overlap) should mean for a DEADLINE — "which 01:30 was I supposed to submit
  * by" is not a question to answer at the keyboard.
  * @param {string} isoDate "YYYY-MM-DD"
- * @param {number} hour    0–23; in production 0, 5 or 12 — see above
+ * @param {number} hour    0–23
  * @returns {number} epoch ms
  */
 function londonTimestamp(isoDate, hour) {

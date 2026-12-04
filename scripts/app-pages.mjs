@@ -85,7 +85,6 @@ export const APP_PAGES = Object.freeze([
     // The id stays 'links' (analytics counters, the auth policy, the draft slot); the files took the page's
     // name, Link Designer, in v27.10.
     app('link-designer.html', 'links', { coordinator: 'link-designer-app.js', boot: 'link-designer-boot.js', preloads: true }),
-    app('overtime.html', 'overtime'),
     app('trains.html', 'trains'),
     // The new link (the December link until v25.10): the three shortlisted proposals, for the colleagues who will work the new link. An admin
     // preview from v25.06; open to the normal CEA contract and the managers since v25.60 (newlink-config.js → PHASE).
@@ -120,6 +119,9 @@ export const REDIRECT_PAGES = Object.freeze([
     { file: 'guide.html', kind: 'redirect', to: './staff-guide.html' },
     { file: 'fip.html', kind: 'redirect', to: './fip-guide.html' },
     { file: 'links.html', kind: 'redirect', to: './link-designer.html' },
+    // Overtime, archived 4 Dec 2026: an installed device mid-update fell back to the PREVIOUS release's cached page,
+    // whose modules no longer link, so the old address answers with the Calendar instead.
+    { file: 'overtime.html', kind: 'redirect', to: './' },
 ]);
 
 /** Every served HTML file, all three kinds. @returns {string[]} */

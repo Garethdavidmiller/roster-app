@@ -54,12 +54,6 @@
  *      save wrote until the server confirms it (link-designer-design-store.js rule 6) and takes out a draft
  *      the design now holds exactly (`_draftStillUnsaved`, link-designer-app.js).
  *
- * ── WHAT IT IS NOT ──────────────────────────────────────────────────────────────────────────────
- *
- * Not for Overtime: its availability form deliberately keeps no copy (`confirmDiscard`, overtime-app.js) — a
- * declaration about somebody's own availability, kept where the server cannot see it, is a different trade
- * from a staged roster edit or a shared link design.
- *
  * Storage goes through ls.js, so a browser whose storage throws (Safari's Block All Cookies) loses only this
  * safety net and never the page. Pure apart from that (and date-format.js, which imports nothing);
  * unit-tested in page-session.test.mjs, beside the trigger that writes it.

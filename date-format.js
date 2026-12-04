@@ -78,9 +78,9 @@ export const formatWeekdayDate = (d, withYear = false) => (usable(d)
 
 /**
  * "Printed Fri 18 September 2026 · 14:23" — the provenance line every printable surface closes on; ONE SHAPE
- * across the five. Two printouts of the same week are ordered only by the time, and the YEAR matters because
- * a printout goes in a folder. The TIME is passed in, not read off `date`: the Overtime sheet states LONDON
- * wall-clock, the rest the device's — no default zone to inherit.
+ * across the four. Two printouts of the same week are ordered only by the time, and the YEAR matters because
+ * a printout goes in a folder. The TIME is passed in, not read off `date` — no default zone to inherit. Every
+ * caller passes the device's today; the Overtime sheet, archived 4 Dec 2026, stated LONDON wall-clock.
  * @param {Date} date   the calendar date to name
  * @param {string} clock  the time to name, already in that same calendar
  */

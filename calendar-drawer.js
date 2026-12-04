@@ -8,7 +8,7 @@
  * open, the footer's name and initials, Sign out, the bell, and which opens the usage counters leave out — is
  * fixed at that moment by `initNavPanel`. A sign-in WITHOUT a reload (`finishSignIn`, calendar-access.js)
  * therefore rebuilds it in place, with the pair the rest of the app uses (`resetNavPanel()` then
- * `initNavPanel()` — Overtime after its in-place sign-in, `page-session.js` when a session is lost):
+ * `initNavPanel()` — `page-session.js` when a session is lost):
  *   · `calendarDrawerOptions(session, deps)` — PURE: which drawer this session gets. Tested without a
  *     browser.
  *   · `wireCalendarDrawer(deps)` — builds it for the session saved now; called once, at load.

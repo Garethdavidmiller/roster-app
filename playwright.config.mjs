@@ -12,8 +12,8 @@ import { devServer } from './e2e/dev-server.mjs';
 const DEV = devServer(4001);
 
 /** The paused pages' specs, and everything else (the note above `projects`). */
-const PAUSED_SPECS = ['link-designer*.spec.js', 'overtime.spec.js'];
-const NOT_PAUSED_SPECS = '!(link-designer*|overtime).spec.js';
+const PAUSED_SPECS = ['link-designer*.spec.js'];
+const NOT_PAUSED_SPECS = '!(link-designer*).spec.js';
 
 export default defineConfig({
     testDir: './e2e',
@@ -109,12 +109,12 @@ export default defineConfig({
         trace: 'retain-on-failure',
     },
 
-    // THE PAUSED PAGES' SPECS ARE PROJECTS OF THEIR OWN (owner, 4 Dec 2026). The Link Designer and Overtime are
-    // switched off (`CONFIG.LINK_DESIGNER_ENABLED`, `OVERTIME_ENABLED`), and their specs were a sixth of every pull
+    // THE PAUSED PAGE'S SPECS ARE PROJECTS OF THEIR OWN (owner, 4 Dec 2026). The Link Designer is switched off
+    // (`CONFIG.LINK_DESIGNER_ENABLED`), and its specs (with the archived Overtime's) were a sixth of every pull
     // request's run, so `chromium` and `mobile-chrome` leave them out and the `-paused` twins run them nightly
     // (paused-nightly.yml). They are chosen by PATTERN, as playwright.webkit.mjs's links projects are, never by a
     // project `testIgnore`, which would replace the opt-in list above. workflow-hygiene.test.mjs lets the twins be
-    // missing from the pull request and deploy lanes only while BOTH pages are switched off: switch one back on
+    // missing from the pull request and deploy lanes only while the page is switched off: switch it back on
     // and it fails until they run on every push again. `npm run test:e2e` still runs all four.
     projects: [
         // Desktop Chromium — catches JS/module bugs at ≥768px

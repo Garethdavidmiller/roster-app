@@ -1,41 +1,24 @@
 // @lane hygiene
 /**
- * london-clock.test.mjs — WHAT THE SPLIT PUT AT RISK.
+ * london-clock.test.mjs — functions/london-clock.js: an ISO date, and the instant it names in London.
  * Run with: node scripts/run-tests.mjs test/london-clock.test.mjs   (no mocks; part of test:hygiene)
  *
- * ── WHY THIS FILE IS SHORT, AND DELIBERATELY NOT A SECOND CLOCK SUITE ───────────────────────────
+ * ── WHY THE DAYLIGHT-SAVING CASES ARE HERE ─────────────────────────────────────────────────────
  *
- * These six functions did not arrive with this module. They were exercised before the split and are
- * exercised after it, by `overtime-core.test.mjs`'s clock block — every DST pathology, both
- * transition days, the en-CA date read — which still passes untouched, because it reaches them
- * through `overtime-core.js`'s re-export. Restating those cases here would not add a guard; it
- * would add a second copy of one, and a second copy of a rule is the thing this repo has most
- * reliably got wrong.
+ * Until 4 December 2026 they were exercised through Overtime's rules module, which re-exported this clock;
+ * when Overtime was archived they moved here, unchanged in substance, asked of the clock directly. The roster
+ * import (`isValidIsoDate`, `addDays`, `isoDayOfWeek`) and the pay reminder (`londonIsoDate`, index.js) still
+ * use it, and an hour wrong twice a year is the failure nothing else would see.
  *
- * This mirrors `overtime-clock.test.mjs`, which does the same job for the CLIENT-side split. Same
- * shape, same reasoning, deliberately.
+ * And two structural claims the module header makes, each of which fails silently:
  *
- * What DID arrive with the split is three structural claims the module header makes, none of which
- * any existing test can see, and each of which fails silently:
+ *   1. THIS MODULE REQUIRES NOTHING. That is what lets this suite run in `test:hygiene`, on every branch,
+ *      rather than only in `test:functions`, which needs `functions/node_modules`. The property decays the
+ *      first moment somebody wants a helper in here, and nothing visibly breaks when it does.
  *
- *   1. THE RE-EXPORT IS COMPLETE AND IDENTICAL. Eight call sites reach these names as `OT.x`. If
- *      the re-export were ever "tidied" into a re-DECLARATION, every call site would still resolve,
- *      every consumer would still run, and two London clocks would exist in one process with
- *      nothing to say so — the failure being an hour wide and twice a year. Identity is the
- *      assertion, not presence.
- *
- *   2. THIS MODULE REQUIRES NOTHING. That is what lets `overtime-core.test.mjs` run in
- *      `test:hygiene` — on every branch, gating the Hosting deploy — rather than only in
- *      `test:functions`, which needs `functions/node_modules` and fires on a push to main. The
- *      deadline arithmetic is too load-bearing to be checked at the wrong end of a merge. The
- *      property decays the first moment somebody wants a helper in here, and nothing visibly
- *      breaks when it does.
- *
- *   3. THIS MODULE NAMES NO HOUR OF ITS OWN. The line the header draws is: if changing it would
- *      change what the app PROMISES somebody, it is not clock code. A deadline hour, the retention
- *      boundary and the scheduler hour are all policy, and all three stay in `overtime-core.js`.
- *      Moving one in here "because it is a time" would quietly undo the split while leaving every
- *      test green — this is the only thing that would notice.
+ *   2. THIS MODULE NAMES NO HOUR OF ITS OWN. If changing it would change what the app PROMISES somebody — a
+ *      deadline, a retention boundary, a scheduler's hour — it is not clock code, and it stays with the
+ *      feature that made the choice.
  */
 
 import { test, describe } from 'node:test';
@@ -48,84 +31,120 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const require = createRequire(REPO_ROOT_URL);
 const clock = require('./functions/london-clock.js');
-const core = require('./functions/overtime-core.js');
 
 const SRC = readFileSync(new URL('./functions/london-clock.js', REPO_ROOT_URL), 'utf8');
 
 /**
- * The same source with every comment blanked, keeping byte count and newlines.
- *
- * The scans below ask what the module DOES, and a comment does nothing. Without this, claim 3
- * failed on this module's own header — which names `londonNoonTimestamp` in the course of
- * explaining that it deliberately stays in `overtime-core.js`. A guard that fires on the sentence
- * documenting the rule it enforces is a guard that gets deleted.
+ * The same source with every comment blanked, keeping byte count and newlines. The scans below ask what the
+ * module DOES, and a comment does nothing: a guard that fires on the sentence documenting its own rule gets
+ * deleted.
  */
 const CODE = SRC
     .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
     .split('\n').map(l => l.replace(/\/\/.*$/, '')).join('\n');
 
-/** The names `overtime-core.js` re-exports from here. Every one is reached as `OT.x` in production. */
-const RE_EXPORTED = [
-    'londonOffsetMinutes',
-    'londonTimestamp',
-    'londonIsoDate',
-    'isValidIsoDate',
-    'isoDayOfWeek',
-    'addDays',
-];
+/** The names the module exports, each checked below. */
+const EXPORTED = ['londonOffsetMinutes', 'londonTimestamp', 'londonIsoDate', 'isValidIsoDate', 'isoDayOfWeek', 'addDays'];
 
-describe('the split holds', () => {
+/** An instant as a person in London reads it: "18/08/2026, 12:00". @param {number} ms */
+function londonWallClock(ms) {
+    return new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Europe/London', dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23',
+    }).format(new Date(ms));
+}
 
-    test('overtime-core re-exports every clock name, and re-exports the SAME function', () => {
-        for (const name of RE_EXPORTED) {
-            assert.equal(typeof clock[name], 'function', `london-clock.js no longer exports ${name}`);
-            // Identity, not presence. A re-declaration would satisfy `typeof` and every call site
-            // while running a second clock — see claim 1 in this file's header.
-            assert.equal(core[name], clock[name],
-                `overtime-core.js's ${name} is no longer THE london-clock.js function. If it was `
-                + 'copied back in to "tidy" the require, there are now two clocks: delete the copy '
-                + 'and re-export instead.');
-        }
+describe('the London clock — an hour wrong twice a year', () => {
+    test('12:00 is 12:00 as a person in London reads it, in both halves of the year', () => {
+        assert.equal(londonWallClock(clock.londonTimestamp('2026-08-18', 12)), '18/08/2026, 12:00');
+        assert.equal(londonWallClock(clock.londonTimestamp('2026-12-22', 12)), '22/12/2026, 12:00');
     });
 
+    test('and it is a DIFFERENT instant in BST than in GMT', () => {
+        // The wall-clock assertion passes even for a build that ignores timezones, because a naive UTC
+        // implementation also reads "12:00" in winter. The absolute instant is what catches it.
+        assert.equal(new Date(clock.londonTimestamp('2026-08-18', 12)).toISOString(), '2026-08-18T11:00:00.000Z');
+        assert.equal(new Date(clock.londonTimestamp('2026-12-22', 12)).toISOString(), '2026-12-22T12:00:00.000Z');
+    });
+
+    test('a week apart, either side of a change, each date takes its own offset', () => {
+        // Spring 2026: the clocks went forward on 29 March, between these two Tuesdays. An offset worked out
+        // once and reused for both — the obvious optimisation — puts one of them an hour out.
+        assert.equal(new Date(clock.londonTimestamp('2026-03-24', 12)).toISOString(), '2026-03-24T12:00:00.000Z', 'GMT side');
+        assert.equal(new Date(clock.londonTimestamp('2026-03-31', 12)).toISOString(), '2026-03-31T11:00:00.000Z', 'BST side');
+        // Autumn 2026: back on 25 October.
+        assert.equal(new Date(clock.londonTimestamp('2026-10-20', 12)).toISOString(), '2026-10-20T11:00:00.000Z', 'BST side');
+        assert.equal(new Date(clock.londonTimestamp('2026-10-27', 12)).toISOString(), '2026-10-27T12:00:00.000Z', 'GMT side');
+    });
+
+    test('the offset helper reports the real GMT/BST values, not a guess', () => {
+        assert.equal(clock.londonOffsetMinutes(Date.UTC(2026, 0, 15, 12)), 0,  'January is GMT');
+        assert.equal(clock.londonOffsetMinutes(Date.UTC(2026, 6, 15, 12)), 60, 'July is BST');
+    });
+
+    test('noon on the transition SUNDAYS themselves resolves cleanly', () => {
+        assert.equal(new Date(clock.londonTimestamp('2026-03-29', 12)).toISOString(), '2026-03-29T11:00:00.000Z');
+        assert.equal(new Date(clock.londonTimestamp('2026-10-25', 12)).toISOString(), '2026-10-25T12:00:00.000Z');
+    });
+
+    test('the two-pass solve is load-bearing at the hours a caller may add', () => {
+        // For 00:00 and 12:00 a single pass is already right everywhere. The guard is for the next hour somebody
+        // adds: 01:00 on spring-forward does not exist (01:00 → 02:00), and one pass lands an hour EARLIER, in
+        // the previous local hour, while two resolve forward to 02:00 BST, which is what a reader expects.
+        assert.equal(new Date(clock.londonTimestamp('2026-03-29', 1)).toISOString(), '2026-03-29T01:00:00.000Z');
+        assert.equal(londonWallClock(clock.londonTimestamp('2026-03-29', 1)), '29/03/2026, 02:00',
+            'a gap time resolves FORWARD, not backwards into the previous day');
+        // The autumn overlap (01:00 happens twice) resolves to the second, GMT occurrence.
+        assert.equal(new Date(clock.londonTimestamp('2026-10-25', 1)).toISOString(), '2026-10-25T01:00:00.000Z');
+    });
+
+    test('midnight is correct in both halves', () => {
+        assert.equal(new Date(clock.londonTimestamp('2026-12-05', 0)).toISOString(), '2026-12-05T00:00:00.000Z');
+        assert.equal(new Date(clock.londonTimestamp('2026-07-10', 0)).toISOString(), '2026-07-09T23:00:00.000Z');
+    });
+
+    test('londonIsoDate names the LONDON day, not the UTC one', () => {
+        // 23:30Z on 4 July is already 5 July in London.
+        assert.equal(clock.londonIsoDate(Date.parse('2026-07-04T23:30:00Z')), '2026-07-05');
+        assert.equal(clock.londonIsoDate(Date.parse('2026-01-04T23:30:00Z')), '2026-01-04');
+    });
+
+    test('the calendar helpers: a real date, its weekday, and days added across a month and a clock change', () => {
+        assert.equal(clock.isValidIsoDate('2026-02-29'), false, '2026 is not a leap year');
+        assert.equal(clock.isValidIsoDate('2028-02-29'), true);
+        assert.equal(clock.isoDayOfWeek('2026-12-06'), 0, '6 December 2026 is a Sunday');
+        assert.equal(clock.addDays('2026-03-28', 2), '2026-03-30', 'across the spring change, still whole days');
+        assert.equal(clock.addDays('2026-12-31', 1), '2027-01-01');
+    });
+});
+
+describe('the module holds its shape', () => {
     test('london-clock.js requires nothing', () => {
-        // Not a style rule. It is what keeps overtime-core.js loadable with no functions/node_modules,
-        // which is what keeps the deadline arithmetic in the lane that runs on every branch.
+        // Not a style rule: it is what keeps this suite in the lane that runs on every branch.
         const requires = [...CODE.matchAll(/\brequire\s*\(/g)];
         assert.deepEqual(requires.map(m => m[0]), [],
-            'london-clock.js has gained a require. That moves overtime-core.test.mjs out of the '
-            + 'no-dependency lane, so the London clock would only be checked in the Functions '
-            + 'deploy workflow — after a merge, not before one. Inline what you need, or put the '
-            + 'new code in the module that needs it.');
+            'london-clock.js has gained a require, so the London clock would only be checked in the Functions '
+            + 'deploy workflow — after a merge, not before one. Inline what you need, or put the new code in '
+            + 'the module that needs it.');
         assert.doesNotMatch(CODE, /^\s*import\s/m, 'london-clock.js is CommonJS and imports nothing');
     });
 
-    test('london-clock.js names no hour of its own — the policy hours stay with the feature', () => {
-        // The three that must NOT migrate here, each with the promise it encodes.
+    test('london-clock.js names no hour of its own — a policy hour stays with its feature', () => {
         for (const name of ['DEADLINE_HOUR_LONDON', 'SCHEDULER_HOUR_LONDON', 'londonNoonTimestamp',
             'londonMidnightTimestamp', 'lastSchedulerRun']) {
             assert.doesNotMatch(CODE, new RegExp(`\\b${name}\\b`),
-                `${name} has moved into london-clock.js. It is a choice this depot made — a `
-                + 'deadline, a retention boundary, a cron hour — not a fact about the timezone, '
-                + 'and it belongs in overtime-core.js beside the rule it serves.');
+                `${name} has moved into london-clock.js. It is a choice this depot made — a deadline, a `
+                + 'retention boundary, a cron hour — not a fact about the timezone.');
         }
-        // And the feature still owns them, so the move was not made in the other direction either.
-        for (const name of ['londonNoonTimestamp', 'londonMidnightTimestamp', 'lastSchedulerRun']) {
-            assert.equal(typeof core[name], 'function', `overtime-core.js no longer exports ${name}`);
-        }
-        assert.equal(core.DEADLINE_HOUR_LONDON, 12, 'the availability deadline is noon London');
     });
 
     // ── Guard the guard ────────────────────────────────────────────────────────────────────────
-    // Every assertion above passes if the extractor reads an empty file, and two of them are
-    // doesNotMatch, which is the direction that fails open. This pins the machinery to text that IS
-    // there, so a bad path or a renamed module fails loudly instead of reporting a clean split.
-    test('the source under test is really the module', () => {
+    // Every scan above passes if the extractor reads an empty file, and two are doesNotMatch, the direction
+    // that fails open. This pins the machinery to text that IS there.
+    test('the source under test is really the module, and every export is checked here', () => {
         assert.ok(SRC.length > 2000, `london-clock.js read as ${SRC.length} chars — wrong path?`);
         assert.match(CODE, /function londonOffsetMinutes/, 'the clock is not in the file being scanned');
         assert.match(CODE, /\bmodule\.exports\b/, 'no export block — the require-scan would pass on anything');
-        assert.equal(RE_EXPORTED.length, Object.keys(clock).length,
-            'london-clock.js exports a name this suite does not know about — add it to RE_EXPORTED '
-            + 'so its re-export identity is checked too, or it is a name nothing is guarding.');
+        assert.deepEqual(Object.keys(clock).sort(), [...EXPORTED].sort(),
+            'london-clock.js exports a name this suite does not know about — test it here, or nothing guards it.');
     });
 });

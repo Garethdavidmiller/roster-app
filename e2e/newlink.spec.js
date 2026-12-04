@@ -130,7 +130,7 @@ test.describe('new link', () => {
         }
     });
 
-    // CHOSEN is one line in newlink-config.js; the browser is served a copy with it set, as overtime.spec.js serves a
+    // CHOSEN is one line in newlink-config.js; the browser is served a copy with it set, as the suite's shared route serves a
     // participant in roster-data.js, so the decided page is driven through the real coordinator.
     test('once a design is chosen the page says so, says when the link starts, and asks for no views', async ({ page }) => {
         await page.route('**/newlink-config.js', async (route) => {

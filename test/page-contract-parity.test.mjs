@@ -235,8 +235,10 @@ test('every app page has at least one visual-regression baseline', () => {
     // Guard the guard: a baseline named in the spec but never generated fails silently on a fresh
     // clone (Playwright writes it and passes), so the committed PNGs are checked too.
     const shots = readdirSync(new URL('./e2e/visual-baselines/', REPO_ROOT_URL));
-    assert.ok(shots.some(f => f.startsWith('overtime-')),
-        'no committed Overtime baseline — the spec references one that does not exist on disk');
+    const named = [...suite.matchAll(/toHaveScreenshot\(\s*'([^']+)'/g)].map(m => m[1]);
+    assert.ok(named.length > 20, `only ${named.length} screenshots named in e2e/visual.spec.js — has the pattern drifted?`);
+    assert.deepEqual(named.filter(n => !shots.includes(n)), [],
+        'screenshots the spec names with no committed baseline on disk');
 });
 
 test('every guide has a visual-regression baseline too', () => {
@@ -547,7 +549,7 @@ function callSites(/** @type {string} */ code, /** @type {string} */ name) {
 /**
  * Where a page's after-auth writer is called: the coordinator itself, or — for a page that starts through
  * page-start.js with its session step on — the start-up, which calls all three for it (the latency sample
- * stays the page's when it passes `recordLatency: false`, as Overtime does: its content needs two round trips).
+ * stays the page's when it passes `recordLatency: false`; no page has since Overtime, archived 4 Dec 2026).
  * @param {string} file the coordinator @param {string} fn @returns {{ file: string, barrier: string }}
  */
 function writerHome(file, fn, /** @type {string} */ barrier) {
@@ -1226,9 +1228,8 @@ test('only about-lightbox.js wires the sub-page header logo', () => {
 // So: a page whose service-worker registration declares a busy check (`isBusy` — it has work a reload
 // could cost) must consult the unconfirmed state in that check AND in its reload decision —
 // `writesInFlight()` (which counts it) or `hasUnconfirmedWrite()`. A const it names is read too.
-const RELOAD_HOLD_EXEMPT = {
-    'overtime-app.js': 'its writes are Cloud Function calls with their own reconciliation (OVERTIME_AVAILABILITY invariant 4), never runGatedWrite',
-};
+/** @type {Record<string, string>} A page with a busy check that need not consult the unconfirmed state, and why. None today. */
+const RELOAD_HOLD_EXEMPT = {};
 /** The top-level properties of the object passed to `registerServiceWorker({ … })`, comments skipped. */
 function swRegistrationProps(/** @type {string} */ src) {
     const at = src.indexOf('registerServiceWorker({');
@@ -1333,7 +1334,9 @@ test('every served page has an offline fallback in the service worker: itself, o
     const body = (codeOf('service-worker.js').match(/const PAGE_FALLBACKS = \[([\s\S]*?)\n\s*\];/) || [])[1];
     assert.ok(body, 'service-worker.js: PAGE_FALLBACKS is not found');
     const fallbacks = Object.fromEntries([...body.matchAll(/\['([\w-]+)',\s*'([^']+)'/g)].map(m => [m[1], m[2]]));
-    const stubs = Object.fromEntries(REDIRECT_PAGES.map(p => [p.file, p.to]));
+    // A stub to the app root ('./', overtime.html since the archive) falls back to the Calendar's cached copy,
+    // which the service worker holds as './index.html' — the address a redirect avoids, the key a cache uses.
+    const stubs = Object.fromEntries(REDIRECT_PAGES.map(p => [p.file, p.to === './' ? './index.html' : p.to]));
     for (const file of servedFiles().filter(f => f !== 'index.html')) {
         const seg = file.replace(/\.html$/, '');
         assert.ok(seg in fallbacks, `service-worker.js: ${file} has no PAGE_FALLBACKS entry, so offline it is answered with the Calendar`);

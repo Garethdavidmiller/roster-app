@@ -12,7 +12,7 @@ and check each section you rely on against the code before believing it.
 ## Paused (owner, 27 Nov 2026)
 
 The Link Designer has done its job for now: the shortlist is drawn and the New link page shows it. So it is paused, the
-way Overtime is (`OVERTIME_AVAILABILITY.md` → Paused), and not deleted: a feature taken out of an app moving this fast
+way Overtime was before it was archived (`docs/archive/OVERTIME_AVAILABILITY.md` → Paused), and not deleted: a feature taken out of an app moving this fast
 rarely goes back in cleanly, and left in with its tests running, every change to what it shares has to keep it working.
 
 **The switch is `CONFIG.LINK_DESIGNER_ENABLED` in `roster-data.js`, now `false`.** With it off:

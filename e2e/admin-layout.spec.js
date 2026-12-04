@@ -800,10 +800,10 @@ test('admin: the staff picker\'s focus ring stands out from the member bar behin
     }
 });
 
-// ONE BAR, ONE LABEL COLOUR (whole-app fix, 10 Nov 2026). Overtime's copy of this bar ("a member arriving from admin
-// sees the same first line", overtime.css) took its label from the on-navy token; Admin's kept a white-alpha literal,
-// so the two bars that should match did not (7.6:1 against 8.7:1). Read off the navy bar a phone draws.
-test('admin: the member bar\'s label is the app\'s on-navy secondary text, as on Overtime\'s copy of the bar', async ({ page }) => {
+// ONE BAR, ONE LABEL COLOUR (whole-app fix, 10 Nov 2026). The member bar's label takes the on-navy token, as every
+// navy surface does; it once kept a white-alpha literal, and a copy of the bar elsewhere read 7.6:1 against its 8.7:1.
+// Read off the navy bar a phone draws.
+test('admin: the member bar\'s label is the app\'s on-navy secondary text', async ({ page }) => {
     await deskAdmin(page, { width: 390, height: 844 });
     const label = page.locator('.member-context-bar label').first();
     await expect(label).toBeVisible();

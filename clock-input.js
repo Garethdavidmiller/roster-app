@@ -4,8 +4,8 @@
  * typed, and what it holds once left. Pure and import-free; the one fact a string cannot carry — whether an
  * entry EDITS a time the box held — is remembered per box (`shapeClockBox`, `settleClockBox`).
  *
- * Four screens type times into text boxes rather than `<input type="time">` (the roster review's entry
- * control, the Admin week grid via admin-time-inputs.js, Overtime's custom row, the Link Designer window
+ * Three screens type times into text boxes rather than `<input type="time">` (the roster review's entry
+ * control, the Admin week grid via admin-time-inputs.js, the Link Designer window
  * editor), because Chromium renders the native control from OS settings (`06:00 AM` beside 24-hour badges).
  * That loses validation and typing help; both are paid back here, once.
  *

@@ -259,7 +259,7 @@ export function init() {
         if (!banner || !discardBtn || !keepBtn) return;
         // THE IN-PAGE QUESTION'S OWN WORDS. Every banner question is a move WITHIN the page — another
         // week, This week, another member, the date field, a jump to a booking — so it is
-        // `DISCARD_QUESTION`, Overtime's in-page wording too; leaving the page asks `LEAVE_QUESTION`, in a dialog.
+        // `DISCARD_QUESTION`; leaving the page asks `LEAVE_QUESTION`, in a dialog.
         banner.setAttribute('aria-label', DISCARD_QUESTION.title);
         const bannerMsg = document.getElementById('unsavedBannerMsg');
         if (bannerMsg) bannerMsg.textContent = `${DISCARD_QUESTION.title} ${DISCARD_QUESTION.message}`;

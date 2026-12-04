@@ -6,7 +6,7 @@
 // Cache-Control: no-cache (firebase.json), and the service worker's cache name embeds APP_VERSION.
 
 /** Single source of truth for the app version. Update this on every commit that touches app behaviour. */
-export const APP_VERSION = '28.15';
+export const APP_VERSION = '28.16';
 
 // PERFORMANCE CACHES — at the top, above everything that reads them: a `const` read before its line has run
 // throws (the temporal dead zone) while this module is still loading.
@@ -37,15 +37,6 @@ export const CONFIG = {
     // generate:roster-members`) with any change, and run Operations → Set up accounts after the deploy: the
     // server's `linksDesigner` claim is what lets a design be SAVED.
     LINKS_DESIGNERS:                  ['G. Miller'],
-    // OVERTIME_BETA (below): members invited into the Overtime beta — they SUBMIT availability and review
-    // nothing. Reviewing is the `admin`/`manager` claim and stays separate on purpose: this list must never
-    // become a way to see colleagues' declarations. Run `npm run generate:roster-members` in the same commit
-    // — `selectParticipants` reads the generated server copy.
-    // OVERTIME IS PAUSED (owner, Nov 2026). This is the whole switch: `false` takes the pill off every menu,
-    // makes overtime.html a "paused" note and — through the generated server copy, so regenerate in the same
-    // commit — leaves the five Overtime endpoints and the daily creator unexported (404). The retention purge
-    // keeps running; OVERTIME_AVAILABILITY.md → "Paused" is the way back.
-    OVERTIME_ENABLED:                 false,
     // THE LINK DESIGNER IS PAUSED (owner, 27 Nov 2026) — paused, never deleted. `false` takes the pill off
     // every menu and makes link-designer.html (and links.html) a "paused" note for everyone, the admin
     // included; saved designs and target sets stay in Firestore and the tests switch it back on. Client only
@@ -59,7 +50,6 @@ export const CONFIG = {
     // colleague who leads the change (owner, 4 Nov 2026). Page access only (public files), so no claim and no
     // server copy; `canOpenNewlink` reads it.
     NEWLINK_PREVIEW:                  ['S. Silva'],
-    OVERTIME_BETA:                    /** @type {string[]} */ ([]),                           // CEA beta participants (none since 7 Oct 2026, owner request) — availability only, no reviewer access
     MANAGER_NAMES:                    ['D. Watts', 'D. Harris', 'S. Gumbo', 'N. Bedingfield', 'H. Croft', 'N. Sobers', 'W. Cummings'], // Managers & clerks — can view/edit all staff data but cannot access master admin features (upload, auth setup)
     GRADE_ORDER:                      ['CEA', 'CES', 'Dispatcher', 'Management', 'Other Staff'], // Grade grouping order — single source for the login dropdown optgroups (login-overlay.js), the admin member-selector optgroups (admin-app.js) AND the Calendar's name picker (calendar-member.js), so they can't drift
     WORK_EMAIL_DOMAIN:               'chilternrailways.co.uk',                   // Authoritative Chiltern work-email domain — single source for the auto-append + the staffContact domain validation (settings/operations/admin + firestore.rules)

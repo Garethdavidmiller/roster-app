@@ -39,7 +39,6 @@ const PUSH_TTL_BY_TAG = Object.freeze({
     'circular':       72 * 3600,   // weekly documents: still the latest for days
     'newsletter':     72 * 3600,
     'pay-reminder':   12 * 3600,   // "Pay cut-off today"
-    'overtime':       12 * 3600,   // "answers due today" / "form open — answer by …"
     'reset-request':   6 * 3600,   // "N waiting" — a queue depth that is stale within hours
     'password-reset':  7 * 24 * 3600,   // tells the member something lasting about their account
     'timetable':      30 * 3600,   // "from Sunday": sent at 18:00 on the Saturday — 30 h reaches a phone that is off until Sunday night (24 h expired at 18:00 Sunday)

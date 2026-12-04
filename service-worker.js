@@ -6,7 +6,7 @@
 //   Anything under docs/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '28.15';
+const APP_VERSION = '28.16';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -81,7 +81,6 @@ const APP_FILES = [
     'operations.html',
     'settings.html',
     'link-designer.html',
-    'overtime.html',
     'trains.html',
     'newlink.html',
     'links-selector.html',
@@ -108,7 +107,6 @@ const APP_FILES = [
     'operations-review.css',
     'operations-roster.css',
     'operations.css',
-    'overtime.css',
     'paycalc-fields.css',
     'paycalc-hours.css',
     'paycalc-layouts.css',
@@ -347,19 +345,6 @@ const APP_FILES = [
     'override-compare.js',
     'override-id.js',
     'override-utils.js',
-    'overtime-answer.js',
-    'overtime-app.js',
-    'overtime-boot.js',
-    'overtime-clock.js',
-    'overtime-data.js',
-    'overtime-form.js',
-    'overtime-format.js',
-    'overtime-manager.js',
-    'overtime-phase.js',
-    'overtime-review-controller.js',
-    'overtime-roster.js',
-    'overtime-sunday-release.js',
-    'overtime-tips.js',
     'own-password.js',
     'own-writes.js',
     'page-session.js',
@@ -498,12 +483,15 @@ const SUPPLEMENTARY_ASSETS = [
     "./staff-guide.html",
     "./railcard-guide.html",
     "./rangers-guide.html",
-    // The legacy URLs (two guides, and since v27.10 the old address of the Link Designer): ~3 KB redirect
-    // stubs, cached because the Pages mirror serves no redirect rules, so an old bookmark lands offline.
+    // The legacy URLs (two guides, since v27.10 the old address of the Link Designer, and since v28.16 the
+    // archived Overtime page): ~3 KB redirect stubs, cached because the Pages mirror serves no redirect rules,
+    // so an old bookmark lands offline. The Overtime one also stops an update falling back to the previous
+    // release's cached page, whose modules no longer link against this release's.
     // Do NOT write a quoted string in a comment here: the ghost-entry check parses quoted paths.
     "./guide.html",
     "./fip.html",
     "./links.html",
+    "./overtime.html",
     "./legacy-redirect.js",
     "./guide-chips.js",
     "./guide-print.js",
@@ -764,7 +752,6 @@ self.addEventListener("fetch", event => {
             ['operations', './operations.html', 'Operations is not available offline. Please reconnect and reload.'],
             ['settings',   './settings.html',   'Settings is not available offline. Please reconnect and reload.'],
             ['link-designer', './link-designer.html', 'The Link Designer is not available offline. Please reconnect and reload.'],
-            ['overtime',   './overtime.html',   'Overtime is not available offline. Please reconnect and reload.'],
             ['trains',     './trains.html',     'Trains is not available offline. Please reconnect and reload.'],
             ['newlink',    './newlink.html',    'New CEA Link is not available offline. Please reconnect and reload.'],
             ['links-selector', './links-selector.html', 'The Links Selector is not available offline. Please reconnect and reload.'],
@@ -779,6 +766,7 @@ self.addEventListener("fetch", event => {
             ['guide',          './staff-guide.html',    'The Staff &amp; Admin Guide is not available offline. Please reconnect and reload.'],
             ['fip',            './fip-guide.html',      'The FIP Travel Guide is not available offline. Please reconnect and reload.'],
             ['links',          './link-designer.html',  'The Link Designer is not available offline. Please reconnect and reload.'],
+            ['overtime',       './index.html',          'The roster is not available offline. Please reconnect and reload.'],
         ];
         // Match the page by its exact path segment, not a substring — path.includes('admin') would mis-route
         // a future '/admin-report.html' to the wrong fallback (the class of the historical /admin-app.js MIME bug).
@@ -1012,7 +1000,7 @@ const APP_SCOPE = self.registration.scope;
 // and each page runs its own gate (operations.html, the admin's reset-request queue, is only ever
 // SENT to the admin's own devices). It matches notifications.md → "Deep link" entry for entry
 // (sw-asset-check.test.mjs).
-const SAFE_NOTIFICATION_PAGES = ['', 'paycalc.html', 'operations.html', 'overtime.html', 'settings.html', 'trains.html', 'newlink.html'];
+const SAFE_NOTIFICATION_PAGES = ['', 'paycalc.html', 'operations.html', 'settings.html', 'trains.html', 'newlink.html'];
 
 self.addEventListener("notificationclick", event => {
     event.notification.close();

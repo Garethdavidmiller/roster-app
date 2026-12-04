@@ -121,7 +121,7 @@ function start(member, admitted) {
         showNotForYou(member);
         markPageReady();
         // No proposals follow, so nothing will read the sign-in timer: drop it, or the next page opened within two minutes
-        // would count this visit as its sign-in time (as Pay's and Overtime's refusals do).
+        // would count this visit as its sign-in time (as Pay's refusal does).
         clearLoginStart();
         // Counted as the Pay Calculator counts its refusal — by the start-up's session step; not timed, as nothing loads.
         return;

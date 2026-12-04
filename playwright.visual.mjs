@@ -63,7 +63,7 @@ export default defineConfig({
             //
             // The ratio is a good regression alarm for a page that reflows and a poor one for a
             // small element that relocates. Where the point of a change is WHERE something sits,
-            // assert the geometry (e2e/overtime.spec.js does) and re-baseline with
+            // assert the geometry and re-baseline with
             // `--update-snapshots=all`; do not read a green lane as agreement.
             threshold: 0.15,
             maxDiffPixelRatio: 0.001,

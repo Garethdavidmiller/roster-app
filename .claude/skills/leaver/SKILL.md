@@ -25,7 +25,7 @@ cannot open their own roster on their last week.
 
 - [ ] **2 · `hidden: true`** on their `teamMembers` entry in `roster-member-data.js`. Never delete the
       entry — there is no end-date field, `hidden` is what retirement looks like, and the record
-      still has to resolve for their past shifts, overrides and any frozen Overtime week.
+      still has to resolve for their past shifts, and overrides.
       **Add no comment saying when or why they went**: the file is world-readable, comments included
       (`public-data-classification.test.mjs` fails on a date or a history note there).
       **A manager or clerk (`managerOnly`) is the exception: REMOVE their row.** Every active
@@ -50,10 +50,8 @@ cannot open their own roster on their last week.
       audit reads clean, both against the old list, while the leaver's login keeps working. The
       leaver gone from the app's pages is not the sign: Hosting deploys separately.
 
-- [ ] **4 · Overtime: every already-open week.** A window's participants are frozen when it opens,
-      so this does not happen by itself. **Stop asking** beside their name, once per open week. A
-      closed week refuses by design — that is a rule, not a fault. **Skip this step while Overtime is
-      paused** (`OVERTIME_AVAILABILITY.md` → Paused): the page is closed and no week asks anyone.
+- **4 · No longer a step** — it went with the Overtime page, archived on 4 December 2026. The steps
+      keep their numbers, matching `OPERATIONS_REFERENCE.md`.
 
 - [ ] **5 · Disable the login.** Operations → Staff Login Accounts → tick *"Disable accounts for
       anyone no longer on the roster (leavers)"* → **Set up accounts** → read the dry-run preview → **Confirm**. Until this runs

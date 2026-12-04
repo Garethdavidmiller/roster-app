@@ -45,8 +45,8 @@ keeping if an unrun check looks different from a passed one.
 
 - [ ] **Every page loads past the splash**: Calendar, Admin, Pay Calculator, Settings, Operations,
       Trains, New link (a normal CEA contract, a manager, the admin, or a name in
-      `CONFIG.NEWLINK_PREVIEW`), the Links Selector — and Overtime and the Link Designer, which are
-      paused and should each show a paused note rather than a form.
+      `CONFIG.NEWLINK_PREVIEW`), the Links Selector — and the Link Designer, which is paused and
+      should show a paused note rather than a form.
 - [ ] **A deep link works from a cold tab** — `/admin.html`, `/paycalc.html` — not just the root.
 - [ ] **No PIN anywhere** (retired 23 Nov 2026): a fresh tab's Calendar shows only the sign-in card,
       with no way to enter a code; `#staff-pin` on the address does nothing.

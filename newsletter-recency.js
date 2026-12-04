@@ -24,7 +24,7 @@
  * issue's DATE, never a yes or no. So a kept answer still ages correctly today, offline included, and the
  * button goes on its own at six weeks with no read at all. Only the Calendar asks: it is the page every
  * member opens first and the home of the documents, and a read on every page would land inside the windows
- * where the browser tests count reads exactly (e2e/overtime.spec.js expects four). The drawer re-reads this
+ * where the browser tests count reads exactly. The drawer re-reads this
  * answer every time it opens (nav-panel.js; its document row is nav-latest-doc.js), and an Operations upload
  * from this device counts as an answer at once (`noteNewsletterUploaded`).
  *

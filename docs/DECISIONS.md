@@ -114,10 +114,10 @@ only, or make them look lighter rather than hiding anything.
   `deploy-hosting.yml`'s `jobs:`. When a half outgrows 40 minutes, shard within the project.
 - **Desktop Safari runs nightly, not on every push** (owner, 29 Nov 2026; `webkit-nightly.yml`). The iPhone's
   Safari jobs stay on every push. Cost: a Mac-only fault is found the next morning.
-- **The paused pages' specs run nightly while the pages are paused** (owner, 4 Dec 2026): the Link Designer's and
-  Overtime's, a sixth of every Chromium run, in `paused-nightly.yml` (the `-paused` projects), and the iPhone's
-  `mobile-safari-links` in `webkit-nightly.yml`. `workflow-hygiene.test.mjs` fails the moment either page is
-  switched back on, until its specs run on every push again. Cost: a break in a paused page is found the next morning.
+- **The paused page's specs run nightly while the page is paused** (owner, 4 Dec 2026): the Link Designer's
+  in `paused-nightly.yml` (the `-paused` projects), and the iPhone's `mobile-safari-links` in
+  `webkit-nightly.yml`. `workflow-hygiene.test.mjs` fails the moment it is switched back on, until its specs
+  run on every push again. Cost: a break in a paused page is found the next morning.
 - **Trains' leaf-fall margin stays 3 minutes** (owner, 4 Dec 2026): Chiltern's own figure ("up to three minutes
   earlier"). December's weekend books run +6 at Aylesbury, but that is leaf fall and the new timetable together,
   and nothing separates them: 6 would call real timetable changes "may be leaf fall". `LEAF_FALL` in `build.py`.
@@ -196,11 +196,11 @@ inferred from a screenshot, a bug report or one device.
 
 ## The dropdowns that stay native (8 Sep 2026, v23.33 — completed and enforced v23.38)
 
-`#otIdentityMember` (disabled, one option), `#monthJumpMonth` / `#monthJumpYear` (inside an open lightbox;
+`#monthJumpMonth` / `#monthJumpYear` (inside an open lightbox;
 short familiar lists) and `#alMember` / `#sickMember` (hidden value holders — enhancing them made a second
 operable member picker) stay native; `.gen-slot-time` is declared native too (a dense table of times). The
 EXEMPTION TABLE in `select-sheet-parity.test.mjs` is where the decision is taken. **Trigger:** the month-jump
-selects reported as wrong on a phone, or the Overtime identity bar becoming a real choice. **A guard whose
+selects reported as wrong on a phone. **A guard whose
 unit is coarser than the thing it guards reports the thing as guarded.**
 
 ## Tooltips are removed, not rebuilt (9 Sep 2026, v23.50)
