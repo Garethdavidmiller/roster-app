@@ -26,9 +26,7 @@
  * (`serviceMinutes`), dated by `railwayToday`. With none left that day, the next day's first — from that
  * date's own timetable.
  *
- * A TIME TYPED IN THE SMALL HOURS IS THE NEXT ONE TO COME (`journeyDateAt`): between 00:00 and 03:00 every
- * time from 03:00 on the railway day has gone (it once offered Saturday's 08:27 from the old timetable at
- * 01:00 on Sunday). "Today"/"tomorrow" count from the calendar (`dayWord`), as the countdown's do.
+ * A TIME TYPED IN THE SMALL HOURS IS THE NEXT ONE TO COME (`journeyDateAt`); "today"/"tomorrow" count from the calendar.
  */
 
 import { parseTypedTime, serviceMinutes, timetablePhase, dateWords, routeKey, LINES, railwayToday } from './trains-change.js';
@@ -261,10 +259,11 @@ function readTime(time, twelve, day, now, half = '') {
  *   'after' and the answer says so; '' — no time
  * @property {''|'before'|'until'|'till'} either  the deadline word, when it stood alone: "Aylesbury before 17:15" may mean
  *   leaving by 17:15 or arriving by it, so it is read as arriving (`cue: 'by'`) and the answer offers both; '' otherwise
- * @property {''|'firstOrBy'|'leaveOrArrive'} unclear  a question with two readings that may give different trains: the
- *   page ASKS which (trains-cards.js), never picks one (owner, 4 Dec 2026) — 'firstOrBy': "first train to Aylesbury by 9am",
- *   the day's first train or the last there by 09:00; 'leaveOrArrive': "get to Aylesbury from 5pm", leaving from 17:00 or
- *   arriving from it. `cue` stays the reading the box would otherwise take; '' when the question is clear
+ * @property {''|'firstOrBy'|'leaveOrArrive'|'leaveOrBy'} unclear  a question with two readings that may give different trains:
+ *   the page ASKS which (trains-cards.js), never picks one (owner, 4 Dec 2026) — 'firstOrBy': "first train to Aylesbury by
+ *   9am", the day's first or the last there by 09:00; 'leaveOrArrive': "get to Aylesbury from 5pm", leaving from 17:00 or
+ *   arriving from it; 'leaveOrBy': "get to Aylesbury from London 5pm", leaving London from 17:00 or there by it.
+ *   `cue` stays the reading the box would otherwise take; '' when the question is clear
  * @property {boolean} last      "last train to Aylesbury": the day's last train, the way asked (never with a deadline,
  *   whose answer is already the last that makes it); with "arriving after", the last trains to get there after it
  * @property {boolean} first     "first train to Aylesbury" with no time: the day's FIRST train, not the next from now (external
@@ -435,13 +434,10 @@ export function parseQuestion(text, now = null) {
     const unread = loose < 0 ? '' : tokens.slice(lc(tokens[loose - 1]) === 'this' ? loose - 1 : loose, loose + 1).join(' ');
     const read = exact && (place || half || day === 'tonight') ? readTime(exact, twelve, day, place ? now : null, half) : { time: exact, clock: false, said: false };
     const time = read.time;
-    // Which way: a place opened by "from" is where the train comes from, as is one with "to Marylebone" after it.
-    // Words the box does not read can come first: "what time is the next train from Chorleywood", "direct train leaving Islip".
-    // The station is found after them (`findStation`, which says them), and the joining words between them and the station
-    // open the place as they would at the start of the line — "from" was dropped, and the train went OUT (generated questions,
-    // 3 Dec 2026). Only a run with a word that says the way, with words after it — and with "train" in it ("the next train
-    // from"): words AFTER a station are not a new place, and "train to Aylesbury from here", "Aylesbury coming back for the
-    // football" each turned round (review, 4 Dec 2026).
+    // Which way: a place opened by "from" is where the train comes from, as is one with "to Marylebone" after it. Unread words
+    // can come first ("what time is the next train from Chorleywood"): the joining words between them and the station open the
+    // place as at the start of the line — "from" was dropped, and the train went OUT (3 Dec 2026). Only a run with "train" in
+    // it and words after it: "train to Aylesbury from here", "Aylesbury coming back for the football" turned round (4 Dec).
     const inner = sides.find(s => s.place.length)?.place.map(lc) ?? [];
     const runAt = inner.findIndex((w, i) => i > 0 && WORDS.has(w) && !WORDS.has(inner[i - 1]));
     let runEnd = runAt;
@@ -540,6 +536,9 @@ export function parseQuestion(text, now = null) {
             else if (next.some(w => is(w, 'leave'))) cue = 'after';
             else unclear = 'leaveOrArrive';
         }
+        // "Get to Aylesbury from London 5pm": leaving London then, or there by then — a guess, asked (4 Dec 2026). Not with "by".
+        else if (cue === 'by' && !said && london === 'from' && (arrives || saysGetTo(inner)) && !leaveWord && !arriveWord && !beLondon
+            && !is(near[near.length - 1] ?? '', 'due') && !next.some(w => is(w, 'latest'))) unclear = 'leaveOrBy';
     }
     // "First train to Aylesbury by 9am": the day's first train, or the last that gets there by 09:00? Asked (`unclear`).
     if (firstAt >= 0 && (cue === 'by' || cue === 'leaveBy')) unclear = 'firstOrBy';
@@ -562,6 +561,7 @@ export function questionText(name, q) {
     const day = q.dayText ? `, ${q.dayText}` : '';
     // The part of the day said, kept: "Bicester North, after 7.30 in the evening" — dropped, a station chip made it 07:30.
     const half = q.halfText ? ` in the ${q.halfText}` : '';
+    if (q.unclear === 'leaveOrBy' && q.timeText) return `get to ${name} from London ${q.timeText}${half}${day}`;
     if (q.unclear === 'leaveOrArrive' && q.timeText) {
         return q.dir !== 'in' && q.cue === 'arriveAfter' ? `get to ${name} from London ${q.timeText}${half} or later${day}`
             : `get to ${q.dir === 'in' ? `London from ${name}` : name} from ${q.timeText}${half}${day}`;

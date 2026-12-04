@@ -1484,6 +1484,8 @@ describe('the days a figure is true of, and the rest of what changed (external r
         // The rest of what changed is a line each inside the answer's box, escaped as the answer is.
         const ays = renderStation(view('dep', 'AYS'), { stations: STATIONS, dir: 'dep', showTrains: false });
         assert.match(ays, /<p class="tr-verdict tr-verdict--more">6 more trains a day: 47, was 41\. <span class="tr-verdict-also">First train earlier: 06:01, was 06:35\.<\/span> <span class="tr-verdict-also">Fastest journey 2 minutes longer: 53 min, was 51\.<\/span><\/p>/);
+        // The table's minutes are taught under it once: ":27" is shorthand a colleague new to timetables may not read.
+        assert.match(ays, /Daytime means 10:00 to 16:00\. :27 means 27 minutes past every hour\.<\/p>/);
         const forged = { ...view('dep', 'AYS'), verdict: { tone: /** @type {const} */ ('more'), text: 'x', also: ['<b>y</b>'] } };
         assert.match(renderStation(forged, { stations: STATIONS, dir: 'dep', showTrains: false }), /<span class="tr-verdict-also">&lt;b&gt;y&lt;\/b&gt;<\/span>/);
     });

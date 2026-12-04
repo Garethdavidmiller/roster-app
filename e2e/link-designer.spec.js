@@ -3641,7 +3641,8 @@ test('links: Build the link says it is building, and holds the button until it h
 // Probes with `elementFromPoint` for the reason the sweep's own header gives: several targets here
 // are expanded by a pseudo-element and a box measurement cannot see it.
 test('links: the 30px control families keep their target @a11y', async ({ page }, info) => {
-    test.skip(info.project.name !== 'mobile-chrome', 'a thumb, not a mouse');
+    // The Pixel, in either of its projects: this spec runs in `mobile-chrome-paused` while the page is paused.
+    test.skip(!['mobile-chrome', 'mobile-chrome-paused'].includes(info.project.name), 'a thumb, not a mouse');
     await page.setViewportSize({ width: 360, height: 900 });   // the reported device width
     await seedContractTargets(page);
     await seedSession(page, 'G. Miller');

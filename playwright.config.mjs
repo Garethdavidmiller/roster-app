@@ -11,6 +11,10 @@ import { devServer } from './e2e/dev-server.mjs';
 // e2e/dev-server.mjs — a fixed port let one worktree's run adopt another's server.
 const DEV = devServer(4001);
 
+/** The paused pages' specs, and everything else (the note above `projects`). */
+const PAUSED_SPECS = ['link-designer*.spec.js', 'overtime.spec.js'];
+const NOT_PAUSED_SPECS = '!(link-designer*|overtime).spec.js';
+
 export default defineConfig({
     testDir: './e2e',
     // These specs are excluded from the smoke run, each because another config owns it:
@@ -105,12 +109,24 @@ export default defineConfig({
         trace: 'retain-on-failure',
     },
 
+    // THE PAUSED PAGES' SPECS ARE PROJECTS OF THEIR OWN (owner, 4 Dec 2026). The Link Designer and Overtime are
+    // switched off (`CONFIG.LINK_DESIGNER_ENABLED`, `OVERTIME_ENABLED`), and their specs were a sixth of every pull
+    // request's run, so `chromium` and `mobile-chrome` leave them out and the `-paused` twins run them nightly
+    // (paused-nightly.yml). They are chosen by PATTERN, as playwright.webkit.mjs's links projects are, never by a
+    // project `testIgnore`, which would replace the opt-in list above. workflow-hygiene.test.mjs lets the twins be
+    // missing from the pull request and deploy lanes only while BOTH pages are switched off: switch one back on
+    // and it fails until they run on every push again. `npm run test:e2e` still runs all four.
     projects: [
         // Desktop Chromium — catches JS/module bugs at ≥768px
-        { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+        { name: 'chromium', testMatch: NOT_PAUSED_SPECS, use: { ...devices['Desktop Chrome'] } },
 
         // Pixel 5 (Android, 393px wide) — catches mobile-only CSS/layout on Chromium
-        { name: 'mobile-chrome', use: { ...devices['Pixel 5'] } },
+        { name: 'mobile-chrome', testMatch: NOT_PAUSED_SPECS, use: { ...devices['Pixel 5'] } },
+
+        // The same two, the paused pages' specs alone. `mobile-…`, so the touch helpers know it for a phone
+        // (e2e/touch-projects.js).
+        { name: 'chromium-paused', testMatch: PAUSED_SPECS, use: { ...devices['Desktop Chrome'] } },
+        { name: 'mobile-chrome-paused', testMatch: PAUSED_SPECS, use: { ...devices['Pixel 5'] } },
     ],
 
     // Start a local static file server before the tests, stop it after.

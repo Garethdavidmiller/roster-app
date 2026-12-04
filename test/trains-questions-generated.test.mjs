@@ -29,6 +29,8 @@
  *   - "from" before the time after a way that says the train GETS there ("get to Aylesbury from 5pm", "how do I get to …"),
  *     or "get to Aylesbury from London" with an after-time ("… 5pm or later"): leaving then, or arriving then
  *     (`leaveOrArrive`). But "need to be in Aylesbury from 5pm" is to be there by then: arriving by 17:00.
+ *   - a bare time after "get to Aylesbury from London" ("… 5pm", "… at 5pm"): leaving London then, or there by then
+ *     (`leaveOrBy`; owner, 4 Dec 2026).
  * And two that read clearly: "first train … arriving after 9am" is the first to get there after 09:00, and "last train …
  * arriving after 22:00" the last to (`journey` once dropped `last` there).
  *
@@ -302,6 +304,8 @@ function generate(rnd) {
     if (cue?.pre === 'from' && way.be) meant = { cue: 'by' };
     // "Get to Aylesbury from London after 5pm": leaving London then, or getting there then — unless a word says which.
     if (cue && meant && way.fromLondon && ['after', 'arriveAfter'].includes(meant.cue) && !/^(?:arr|reach|leav|depart)/.test(cue.pre)) meant = { ...meant, unclear: 'leaveOrArrive' };
+    // "Get to Aylesbury from London 5pm", "… at 5pm", "… around 5pm": leaving London then, or there by then (owner, 4 Dec 2026).
+    if (cue && meant && way.fromLondon && meant.cue === 'by' && ['', 'at', 'around'].includes(cue.pre) && !cue.post) meant = { ...meant, unclear: 'leaveOrBy' };
     // "the 17:15 to Aylesbury": a train named by the time it leaves.
     const named = timed && cue?.pre === '' && !cue.post && way.t === 'to {S}' && maybe(0.3);
     if (named) meant = { cue: 'after' };
@@ -425,7 +429,7 @@ test(`generated questions (${SEEDS.length} seeds × ${PER_SEED}): the reading is
         else if (core(r) !== shownWant(g.want)) excused.push(`seed ${g.seed} “${g.ask}”: ${got}`);
     });
     // The unclear questions are really asked, every run: a generator that stopped making them would test nothing.
-    for (const kind of ['firstOrBy', 'leaveOrArrive']) {
+    for (const kind of ['firstOrBy', 'leaveOrArrive', 'leaveOrBy']) {
         const n = ASKED.filter(g => g.want.unclear === kind).length;
         t.diagnostic(`${n} asked are unclear (${kind})`);
         assert.ok(n >= 10, `only ${n} generated questions are unclear (${kind})`);

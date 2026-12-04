@@ -1,4 +1,4 @@
-name: Desktop Safari (nightly)
+name: Safari (nightly)
 
 # ── WHY THIS EXISTS (owner, 29 Nov 2026) ───────────────────────────────────────────────────────
 #
@@ -6,7 +6,8 @@ name: Desktop Safari (nightly)
 # app's users run least. Its seven jobs used to run on every push in e2e.yml, where they took seven of
 # the account's twenty runner slots and left other jobs queueing 2 to 5 minutes on every run. They run
 # here instead, once a night on main, with the same steps and the same cut as before. The iPhone's
-# Safari jobs stay in e2e.yml, on every push.
+# Safari jobs stay in e2e.yml, on every push — all but the Link Designer's, which run here while that page is
+# paused (owner, 4 Dec 2026).
 #
 # What that trades: a fault only a Mac's Safari shows is found the next morning rather than before the
 # merge. A failed scheduled run is emailed by GitHub to the account that last changed this file's
@@ -39,6 +40,9 @@ jobs:
           - { project: webkit, shard: 5, shards: 5, weights: '290:316:365:305:423' }
           - { project: webkit-links, shard: 1, shards: 2, weights: '127:84' }
           - { project: webkit-links, shard: 2, shards: 2, weights: '127:84' }
+          # The iPhone's Link Designer specs, here only while the page is paused (e2e.yml says why).
+          - { project: mobile-safari-links, shard: 1, shards: 2, weights: '127:84' }
+          - { project: mobile-safari-links, shard: 2, shards: 2, weights: '127:84' }
     # The test step carries the budget; this is the backstop against a hung runner (e2e.yml's webkit job).
     timeout-minutes: 35
     permissions:

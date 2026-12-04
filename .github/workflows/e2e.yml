@@ -809,6 +809,9 @@ jobs:
   # Windows. The seven desktop jobs (`webkit` in five, `webkit-links` in two) moved to webkit-nightly.yml, which
   # runs them on main every night: here they took seven of the account's twenty slots, so other jobs queued 2 to 5
   # minutes on every run. A fault only a Mac's Safari shows is now found the next morning, not before merging.
+  # THE IPHONE'S LINK DESIGNER PROJECT RUNS THERE TOO WHILE THE PAGE IS PAUSED (owner, 4 Dec 2026; playwright.config.mjs
+  # → the paused projects): `mobile-safari-links` is two of these jobs for a page nobody can open. workflow-hygiene
+  # fails if it stays there once `CONFIG.LINK_DESIGNER_ENABLED` is true again.
   # workflow-hygiene.test.mjs holds the two lists, together, to playwright.webkit.mjs's projects.
   #
   # THE COST, STATED: eight jobs (fifteen until 29 Nov 2026) pay the ~1m18s setup instead of two, so total runner minutes go up
@@ -830,8 +833,6 @@ jobs:
           - { project: mobile-safari, shard: 4, shards: 6, weights: '166:402:399:134:280:317' }
           - { project: mobile-safari, shard: 5, shards: 6, weights: '166:402:399:134:280:317' }
           - { project: mobile-safari, shard: 6, shards: 6, weights: '166:402:399:134:280:317' }
-          - { project: mobile-safari-links, shard: 1, shards: 2, weights: '127:84' }
-          - { project: mobile-safari-links, shard: 2, shards: 2, weights: '127:84' }
     # Each job carries ONE engine and a share of its tests. The TEST STEP carries the budget (25 minutes,
     # below); this job cap is only the backstop against a hung runner, and it is wider than the
     # step's on purpose. On 7 Oct 2026 the WebKit apt install took 9 minutes three times in one

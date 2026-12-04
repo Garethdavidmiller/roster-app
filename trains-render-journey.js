@@ -288,7 +288,7 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
  * trains, so no train is offered — the box ASKS which, each reading a chip that puts it in the box (owner, 4 Dec 2026:
  * an unclear question is never answered with a guess). The chips are the two readings written back (`questionText`), so
  * the box then says plainly what it answers.
- * @param {{ unclear: 'firstOrBy'|'leaveOrArrive', crs: string, stations: Readonly<Record<string, string>>, dir: 'out'|'in',
+ * @param {{ unclear: 'firstOrBy'|'leaveOrArrive'|'leaveOrBy', crs: string, stations: Readonly<Record<string, string>>, dir: 'out'|'in',
  *   at: string, leaveBy?: boolean, either?: boolean, date?: Date|null, others?: string[], asks: [string, string], unused?: string }} o
  *   asks — the two readings, as questions · either — a bare "before", whose reading stays bare · date — the day compared,
  *   when not today · others — the other stations the name could be ("Or did you mean")
@@ -303,6 +303,9 @@ export function renderChoice({ unclear, crs, stations, dir, at, leaveBy = false,
     const [lead, labels] = unclear === 'firstOrBy'
         ? [`${on} could mean the day’s first train ${out ? `to ${name}` : `from ${name}`}, or the last one that ${either ? 'is there before' : leaveBy ? `leaves ${from} by` : out ? 'gets there by' : `gets to ${to} by`} ${at}. They are different trains.`,
             ['The day’s first train', `${either ? 'Before' : leaveBy ? 'Leaving by' : 'Arriving by'} ${at}`]]
+        : unclear === 'leaveOrBy'
+        ? [`${on} could mean trains leaving ${from} from ${at}, or the last one that gets to ${to} by ${at}. They are different trains.`,
+            [`Leaving from ${at}`, `Arriving by ${at}`]]
         : [`${on} could mean trains leaving ${from} from ${at}, or trains getting to ${to} from ${at}. They are different trains.`,
             [`Leaving from ${at}`, `Arriving from ${at}`]];
     return `<p class="card-explainer tr-lead">${esc(lead)}</p>`

@@ -736,14 +736,63 @@ function smokeJob(/** @type {string} */ file) {
     const command = /^\s*run:\s*(npm run test:e2e\b.*)$/m.exec(block)?.[1]?.trim() ?? null;
     return { start, block, entries, command };
 }
+// ── THE PAUSED PAGES' PROJECTS RUN NIGHTLY, ONLY WHILE THE PAGES ARE PAUSED (owner, 4 Dec 2026) ──────────
+// playwright.config.mjs gives the Link Designer's and Overtime's specs projects of their own (`-paused`), which run in
+// paused-nightly.yml instead of on every push; playwright.webkit.mjs's iPhone `mobile-safari-links` runs in
+// webkit-nightly.yml. Both are allowed out of the push lanes only while the switches read false — read from
+// roster-data.js's SOURCE, as this suite reads every file, so it needs nothing installed.
+const ROSTER_CONFIG = readFileSync('roster-data.js', 'utf8');
+/** Whether `CONFIG.<key>` is `true` in roster-data.js; null when the line is not found. @param {string} key */
+const configSwitch = (key) => {
+    const m = new RegExp(`^\\s*${key}:\\s*(true|false)\\s*,`, 'm').exec(ROSTER_CONFIG);
+    return m ? m[1] === 'true' : null;
+};
+const LINK_DESIGNER_ON = configSwitch('LINK_DESIGNER_ENABLED');
+const OVERTIME_ON = configSwitch('OVERTIME_ENABLED');
+test('the two pause switches are found in roster-data.js', () => {
+    assert.notEqual(LINK_DESIGNER_ON, null, 'CONFIG.LINK_DESIGNER_ENABLED not found: the nightly lanes below cannot be checked');
+    assert.notEqual(OVERTIME_ON, null, 'CONFIG.OVERTIME_ENABLED not found: the nightly lanes below cannot be checked');
+});
+/** The Chromium projects that run nightly rather than on every push. */
+const PAUSED_PROJECT = /-paused$/;
+
+describe('the paused pages\' Chromium projects run nightly, and only while both pages are paused', () => {
+    const nightly = smokeJob('paused-nightly.yml');
+    weightTests('paused-nightly.yml', nightly.entries);
+    const cfg = readFileSync('playwright.config.mjs', 'utf8');
+    const projectsBlock = cfg.slice(cfg.search(/^\s*projects:\s*\[/m));
+    const paused = [...projectsBlock.slice(0, projectsBlock.search(/^\s*\],?\s*$/m)).matchAll(/name:\s*'([^']+)'/g)]
+        .map(m => m[1]).filter(p => PAUSED_PROJECT.test(p));
+
+    test('every paused project runs every shard nightly, as its own job', () => {
+        assert.ok(paused.length >= 2, `expected the -paused projects in playwright.config.mjs, found ${paused.join(', ') || 'none'}`);
+        assert.deepEqual([...new Set(nightly.entries.map(e => e.project))].sort(), [...paused].sort(),
+            'paused-nightly.yml must run exactly the -paused projects, or one of the paused pages goes untested');
+        for (const project of paused) {
+            const mine = nightly.entries.filter(e => e.project === project);
+            assert.deepEqual(mine.map(e => e.shard).sort((a, b) => a - b), Array.from({ length: mine[0]?.shards ?? 0 }, (_, i) => i + 1),
+                `${project}: a shard missing from paused-nightly.yml never runs`);
+        }
+        assert.match(nightly.block, /--project=\$\{\{ matrix\.project \}\} --shard=\$\{\{ matrix\.shard \}\}\/\$\{\{ matrix\.shards \}\}/,
+            'the nightly job must pass its project and shard to Playwright, read from the entry');
+    });
+
+    test('a page switched back on brings its specs back to every push', () => {
+        assert.equal(LINK_DESIGNER_ON || OVERTIME_ON, false,
+            'the Link Designer or Overtime is switched on again, but its specs still run only at night. Drop the -paused '
+            + 'projects (playwright.config.mjs, paused-nightly.yml) so chromium and mobile-chrome run every spec again.');
+    });
+});
+
 for (const file of ['e2e.yml', 'deploy-hosting.yml']) {
     describe(`${file}: the Chromium suite runs every project and every shard of each, and nothing is left out`, () => {
         const { start, block: smoke, entries } = smokeJob(file);
 
         const cfg = readFileSync('playwright.config.mjs', 'utf8');
         const projectsBlock = cfg.slice(cfg.search(/^\s*projects:\s*\[/m));
+        // The -paused projects run nightly instead (above), which that block allows only while both pages are paused.
         const configProjects = [...projectsBlock.slice(0, projectsBlock.search(/^\s*\],?\s*$/m))
-            .matchAll(/name:\s*'([^']+)'/g)].map(m => m[1]);
+            .matchAll(/name:\s*'([^']+)'/g)].map(m => m[1]).filter(p => !PAUSED_PROJECT.test(p));
 
         weightTests(file, entries);
 
@@ -1218,6 +1267,11 @@ describe('the WebKit lane runs every project, and every shard of each', () => {
     test('the iPhone runs on every push; desktop Safari runs nightly (owner, 29 Nov 2026)', () => {
         const where = (/** @type {string} */ p) => lanes.find(l => l.entries.some(e => e.project === p))?.file;
         for (const p of configProjects.filter(n => n.startsWith('mobile-safari'))) {
+            // The iPhone's Link Designer specs run nightly while that page is paused (owner, 4 Dec 2026), and no longer.
+            if (p === 'mobile-safari-links' && LINK_DESIGNER_ON === false) {
+                assert.equal(where(p), 'webkit-nightly.yml', `${p}: while the Link Designer is paused it runs nightly`);
+                continue;
+            }
             assert.equal(where(p), 'e2e.yml', `${p} is the iPhone, which staff use: it must run on every push, in e2e.yml`);
         }
     });

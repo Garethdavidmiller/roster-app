@@ -251,9 +251,13 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
         + row('First train', nowCell(s => s.first), decCell(d => d.first))
         + row('Last train', nowCell(s => s.last), decCell(d => d.last))
         + '</tbody></table>';
+    /** ":27 means 27 minutes past every hour", or nothing with no minute. @param {number|undefined} m */
+    const minuteMeaning = (m) => m === undefined ? '' : ` :${String(m).padStart(2, '0')} means ${m ? `${m} minute${m === 1 ? '' : 's'} past` : 'on'} every hour.`;
     const minutesNote = '<p class="card-explainer tr-note">'
         + (leaving ? 'Times are when trains leave Marylebone.' : `Times are when trains leave ${esc(name)}; the small time under each is when it gets into Marylebone.`)
         + ` Daytime means ${DAYTIME}.`
+        // What a minute in the table means, said once: ":27" is shorthand a colleague new to timetables may not read (4 Dec 2026).
+        + minuteMeaning((dec?.minutes.length ? dec : now).minutes[0])
         + (dec && dec.total && dec.fastest === null && now.fastest !== null ? ` ${monthWords(CHANGE_DATE)} journey times arrive with Chiltern’s published timetable.` : '') + '</p>';
     // Today's Amersham-line book is Chiltern's leaf-fall timetable and December's is not (trains-data.js,
     // LEAF_FALL): a few minutes' difference coming back may be the season, not the new timetable.

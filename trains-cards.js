@@ -325,6 +325,7 @@ function answerLookup(state, submit) {
         const dayFirst = journey({ ...ask0, by: false, leaveBy: false, at: null });
         const firstGone = isToday && !!dayFirst.trains[0]?.dep && serviceMinutes(dayFirst.trains[0].dep) < serviceMinutes(hhmm(now));
         const other = ask.unclear === 'firstOrBy' ? (firstGone ? journey({ ...ask0, by: false, leaveBy: false, at: hhmm(now) }) : dayFirst)
+            : ask.unclear === 'leaveOrBy' ? journey({ ...ask0, by: false, at })   // leaving London from the time
             : journey({ ...ask0, arriveAfter: ask.cue !== 'arriveAfter', at });
         const firstOf = (/** @type {typeof j0} */ x) => {
             const day = x.trains.length ? x : x.next?.trains.length ? x.next : null;
@@ -339,7 +340,7 @@ function answerLookup(state, submit) {
             const reading = (/** @type {Partial<import('./trains-journey.js').Question>} */ q) => questionText(STATIONS[crs],
                 { dir: ask.dir, cue: '', timeText: ask.timeText, dayText, halfText: ask.halfText, ...q });
             const asks = /** @type {[string, string]} */ (ask.unclear === 'firstOrBy' ? [reading({ first: true, timeText: '' }), reading({ cue: ask.cue, either: ask.either })]
-                : [reading({ cue: 'after' }), reading({ cue: 'arriveAfter' })]);
+                : [reading({ cue: 'after' }), reading({ cue: ask.unclear === 'leaveOrBy' ? 'by' : 'arriveAfter' })]);
             setHTML(result, renderChoice({ unclear: ask.unclear, crs, stations: STATIONS, dir: ask.dir, at: ask.time, leaveBy: ask.cue === 'leaveBy',
                 either: !!ask.either, date: isoDate(j0.date) === isoDate(now) ? null : j0.date, others: found.others,
                 asks, unused: [found.unused, ask.unread].filter(Boolean).join(' ') }));
