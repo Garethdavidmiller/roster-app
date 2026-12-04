@@ -31,7 +31,7 @@ changed once.
 | **Calendar truth** | `CALENDAR_DATA.md` | What may be shown, and when — knowledge states, the access gate |
 | **Overtime availability** | `OVERTIME_AVAILABILITY.md` | Participants, deadlines, revisions, retention, audience |
 | **Pay calculator** | `.claude/rules/paycalc.md` · `PAYCALC_REFERENCE.md` · `PAYCALC_BACKPAY.md` | The rules file: the invariants, the payroll and design decisions, the payslip line names. The reference: the pay figures (their one home), the payroll mechanics, state, layout. The back-pay file: the back-pay card, the mid-year rate step, the back-pay assembly |
-| **link designer** | `.claude/rules/link-designer.md` · `LINK_DESIGNER_REFERENCE.md` | The rules file: the invariants and the decisions. The reference (grid, generator, coverage, fatigue, concurrency in full) is parked in the archive while the page is paused; the live stub says how it comes back |
+| **Link Designer** | `.claude/rules/link-designer.md` · `LINK_DESIGNER_REFERENCE.md` | The rules file: the invariants and the decisions. The reference (grid, generator, coverage, fatigue, concurrency in full) is parked in the archive while the page is paused; the live stub says how it comes back |
 | **Guide pages** | `.claude/rules/guide-pages.md` | The guides' shell, design principles, factual standards |
 | **Firestore collections** | `docs/DATA_MODEL.md` | What every collection holds and what its fields mean. Access is summarised there and OWNED by `firestore.rules` |
 | **CSS tokens & surfaces** | `.claude/rules/css-tokens.md` | Colour, type, spacing, focus, overlays |
@@ -43,7 +43,7 @@ changed once.
 | **Offline-first shell** | `.claude/rules/pwa.md` | The service worker's caching and update lifecycle, the manifest, Firestore's local cache |
 | **Sign-in mechanics** | `.claude/rules/sessions.md` | Session re-establishment, write isolation and the claim tiers — the code side of `AUTH_AND_SESSIONS.md`'s invariants |
 | **Roster PDF import** | `.claude/rules/roster-import.md` | The parse, the review states, and every defence against a week written onto the wrong days — the day-drift layers and why they are not three witnesses, the geometry gate, what a blank cell means |
-| **Operations & ingest** | `OPERATIONS_REFERENCE.md` | Huddle ingest, roster upload, account conventions, the retired staff PIN's last steps |
+| **Operations & ingest** | `OPERATIONS_REFERENCE.md` | Huddle ingest, roster upload, account conventions; the retired staff PIN's last steps are in `archive/OPERATIONS_REFERENCE.md` |
 | **Disaster recovery** | `RECOVERY_RUNBOOK.md` | Backups, rollback, incident playbooks, standing GCP prerequisites |
 | **Running the app (the owner)** | `OWNER_GUIDE.md` | The plain-English routine: after a release, when a colleague reports a problem, the weekly, monthly and dated jobs, the owner-only tasks, and where each answer lives |
 | **The depot AL workbook** | `AL_WORKBOOK.md` | The roster clerks' annual-leave quota spreadsheet — what its sheets are, how a person's figure is built, and where it and the app legitimately disagree. Not an app subject: an EXTERNAL source the owner reconciles against |
@@ -72,9 +72,9 @@ leaves a stub under each cited heading when it moves:
 
 | Plan | State | Why it stays where it is |
 |---|---|---|
-| `SECURITY_RELEASE_PLAN.md` | **Live** (C2, C5 pending; C6, F and D proposed; Track E undecided) | The canonical track-status table, and ONLY the open work: what ships moves to `AUTH_AND_SESSIONS.md`. The admin reset is INTERIM — superseded in design by C6. **C5's second route is an OPEN owner decision** and must not be actioned as though it were settled. Absorbed `AUTH_PLAN.md`, `PASSWORD_DESIGN.md` and `CREDENTIAL_LIFECYCLE.md` (26 Nov 2026; the shipped design went to `AUTH_AND_SESSIONS.md`) |
+| `SECURITY_RELEASE_PLAN.md` | **Live** (C5 an open owner decision; C6 proposed; C2 and D deferred; F declined; Track E undecided) | The canonical track-status table, and ONLY the open work: what ships moves to `AUTH_AND_SESSIONS.md`. The admin reset is INTERIM — superseded in design by C6. **C5's second route is an OPEN owner decision** and must not be actioned as though it were settled. Absorbed `AUTH_PLAN.md`, `PASSWORD_DESIGN.md` and `CREDENTIAL_LIFECYCLE.md` (26 Nov 2026; the shipped design went to `AUTH_AND_SESSIONS.md`) |
 | `OTHER_DAYS.md` | Shipped | Code comments cite "OTHER_DAYS.md decision N" |
-| `LATENCY.md` | **CLOSED 19 Sep 2026 — nothing open; the readings are in the archive.** The wall is the `accounts:lookup` round trip. The fast path built against it rarely fired, and was retired on 26 Sep 2026 and replaced by the own-roster copy (`CALENDAR_DATA.md` 17); Phase 2 closed on its own rule; Phase 3 measured and declined; Phase 4's trigger unfired. The App Speed card that carried its instruments was trimmed on 25 Oct 2026 | A stub: the verdict and the headings code cites; the readings, the decision rules and THE CLOSING READ are `archive/LATENCY.md` |
+| `LATENCY.md` | **CLOSED 19 Sep 2026 — one confirming read left (the December App Speed card); the readings are in the archive.** The wall is the `accounts:lookup` round trip. The fast path built against it rarely fired, and was retired on 26 Sep 2026 and replaced by the own-roster copy (`CALENDAR_DATA.md` 17); Phase 2 closed on its own rule; Phase 3 measured and declined; Phase 4's trigger unfired. The App Speed card that carried its instruments was trimmed on 25 Oct 2026 | A stub: the verdict and the headings code cites; the readings, the decision rules and THE CLOSING READ are `archive/LATENCY.md` |
 | `BRASS_PLAN.md` | **Gated on owner answers** | The Part 2 payslip questions decide the design; nothing ships before them |
 | `DECISIONS.md` | Historical | **The closed decisions.** Features declined, and choices recorded so they are not re-argued — each in a few lines; the full arguments are `archive/DECISIONS.md` |
 | `A11Y_BASELINE.md` | Live baseline | The axe triage the gate is measured against |
@@ -105,18 +105,19 @@ binds, then archive or delete it, naming the last commit that held it: `ROADMAP_
       │                    │                   │
       └──────────┬─────────┴─────────┬─────────┘
                  │                   │
-        the eight sign-in pages   the Calendar
+        the nine sign-in pages    the Calendar
         admin · operations ·      index.html
         settings · paycalc ·      (+ its access gate)
-        links · overtime ·
-        trains · newlink
+        link-designer ·
+        overtime · trains ·
+        newlink · selector
 ```
 
-A reading map, not the import graph — `ls.js` imports nothing, `override-utils.js` imports only two
-leaf modules (`clock-input.js`, `leave-year.js`), and `roster-data.js` itself imports `override-utils.js`.
+A reading map, not the import graph — `ls.js` imports nothing, `override-utils.js` imports only three
+leaf modules (`clock-input.js`, `leave-year.js`, `other-day.js`), and `roster-data.js` itself imports `override-utils.js`.
 
 Three edits reach further than they look, and each has a row in `CLAUDE.md` → *Change impact*:
-`resolveEffectiveShift` (every surface that shows a shift), the auth modules (all eight sign-in
+`resolveEffectiveShift` (every surface that shows a shift), the auth modules (all nine sign-in
 pages at once, and the Calendar), and `firestore.rules` (client and server together).
 
 ---
@@ -182,7 +183,7 @@ is that it is quietly wrong and nothing will say so. Neither is a to-do item, an
 5. **Known temporary exceptions** — pointing at an `EXC-*` row, never re-explaining it.
 6. **Operational lifecycle** — how it is run, deployed, retained.
 7. **Deliberately not built** — the DEFERRED list.
-8. **Link Designer to the registers** — the `VAL-*` rows that touch this feature.
+8. **Links to the registers** — the `VAL-*` rows that touch this feature.
 
 **No implementation diary, and no superseded behaviour, in the same document.** A contract that
 records what something used to do is a contract a reader can follow into the past — and they will,

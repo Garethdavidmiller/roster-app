@@ -51,8 +51,8 @@ What each project covers: `typecheck-scope.test.mjs`; the `{any}` left in each f
 
 The repository is public and holds no credentials. Deploys authenticate through Workload Identity
 Federation rather than a stored key; the Firebase API key is referrer-restricted; the retired
-staff PIN's value lives only in Secret Manager, bound by no function, until the owner destroys it
-(OPERATIONS_REFERENCE.md → "The staff PIN (retired)"). Keeping its digits out of the repository — and
+staff PIN's secret was destroyed on 26 November 2026 (`archive/OPERATIONS_REFERENCE.md` → "The staff PIN
+(retired)"). Keeping its digits out of the repository — and
 out of the record of its retirement — is a rule, not a guard.
 
 ## The test lanes
@@ -93,7 +93,7 @@ Shift", "Absent", "Year to Date").
 - **`npm run test:functions`** — the Cloud Functions handler and roster-parser suites (every suite whose
   `// @lane` line names `functions`; it needs `functions/node_modules`). It gates every branch and
   pull request as the `functions` job in `e2e.yml`, on Node 24, the runtime `functions/package.json`
-  declares — not the deploy tool's Node 20, a version the handlers never run on.
+  declares.
 - **`npm run test:rules`** — the Firestore and Storage security rules against the emulator, which
   starts automatically.
 - **`npm run test:e2e`** — the smoke suite in real headless Chromium (the dev environment's own

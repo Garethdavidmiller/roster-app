@@ -1,4 +1,4 @@
-# Operations Reference — MYB Roster App
+# Operations Reference — Marylebone Roster
 
 *Last updated: December 2026 — v28.00 · Updated every 0.10 version*
 
@@ -736,8 +736,8 @@ hourly currency check knows the gated mirror trails Hosting.
 1. **Require the checks on `main` — still open.** GitHub → the repo → Settings → Rules → Rulesets → New
    branch ruleset. Target the default branch. Turn on **Require status checks to pass** and **Require
    branches to be up to date before merging**, and add the checks from a recent pull request run:
-   `version`, `unit`, `nodeps`, `functions`, `rules`, `csp`, `signed-in` and every `smoke` entry (three per
-   screen size: `smoke (chromium, 1/3)` to `3/3`, and the same for `mobile-chrome`). `signed-in` is one
+   `version`, `unit`, `nodeps`, `functions`, `rules`, `csp`, `signed-in` and every `smoke` entry (five:
+   `smoke (chromium, 1/3)` to `3/3`, and `smoke (mobile-chrome, 1/2)` and `2/2`). `signed-in` is one
    check for both phone engines. Leave out `guard` (it decides whether the others run) and `visual` /
    `visual-webkit` (report-only by design). Whether the iPhone's `webkit (mobile-safari…)` entries gate
    merging is your call: the deploy runs a few Safari tests, not that lane (DECISIONS.md → "A few Safari
@@ -756,7 +756,7 @@ check it:** open `https://garethdavidmiller.github.io/roster-app/` in a private 
 no red console errors (CLAUDE.md → "Deployment health check").
 
 **What it means for a release.** The mirror updates after the Hosting deploy finishes. The deploy's gate
-jobs are `check`, the six `smoke` shards, `csp`, `signed-in` (Android Chrome) and `safari` (the iPhone's
+jobs are `check`, the five `smoke` shards, `csp`, `signed-in` (Android Chrome) and `safari` (the iPhone's
 engine); the slowest is a `smoke` shard, about 7 minutes. When the pull request's own run passed the
 first four on the identical tree, they stand aside and the deploy waits for `safari` alone (3m 57s on
 the first release to run it, v26.31 on 18 November 2026, whose whole deploy took 6m 29s). `safari` never stands aside. The deploy's
@@ -1431,8 +1431,8 @@ The Links Selector (`links-selector.html`) is **open** to the New CEA Link page'
 New CEA Link admits (`selectorRoles`, `auth-policy.js`). To put it back to the admin alone, set it `false`, bump and
 release, and in the same commit move the `nav-gates.test.mjs` assertion on the switch and the "who it admits" tests in
 `e2e/links-selector.spec.js`. Whoever the page refuses is told why by who they are, not by the switch
-(`refusalWords`). Nothing server-side moves either way: the page reads no Firestore of its own. When the new link's start day is agreed, set it in `links-selector-core.js` → `STARTS` and
-`newlink-config.js` → `STARTS` together; when the link is brought into the roster (above), the page stays a preview of
+(`refusalWords`). Nothing server-side moves either way: the page reads no Firestore of its own. When the new link's start day is agreed, set it in `links-selector-core.js` → `STARTS`,
+`newlink-config.js` → `STARTS` and `docs/links-26/tooling/link.mjs` → `LINK_STARTS` together; when the link is brought into the roster (above), the page stays a preview of
 the PROPOSALS, so retire it or point it at the chosen design then.
 
 ### Keep only the shortlist (Link Designer)

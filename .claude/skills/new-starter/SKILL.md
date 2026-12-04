@@ -34,7 +34,7 @@ once step 2's functions deploy has finished.
 - [ ] Run `npm run generate:roster-members` — regenerates `functions/roster-members.json` from `roster-data.js`. **In the same commit as the `roster-member-data.js` change**; the sync is verified by `sw-asset-check.test.mjs`.
 - [ ] Bump the version, push, and once it is on `main` **wait for Deploy Firebase Functions to finish green** — step 3 reads what it deploys.
 
-That file carries **two** unrelated things, which is why this step is unconditional — Management included, because skipping it for them is the direction that costs an outage:
+That file carries several things, two of which a new starter depends on, which is why this step is unconditional — Management included, because skipping it for them is the direction that costs an outage:
 
 | What | Who it affects | What breaks if you skip it |
 |---|---|---|

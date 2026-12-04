@@ -209,7 +209,7 @@ hours are an estimate on the same weighting, and the setting's shape: the header
 
 **The card's words are written for its reader** (owner, 7 Nov 2026): a Dispatcher is told their pay
 is not covered *yet* — never a date; a manager is told who it is for, with nothing promised. Each
-version, and the page's **sign-in card** (login-overlay.js → `about`), is argued in the header of `paycalc-role-card.js`. **The two are one door**: the refusal wears the sign-in card's panel (`.pc-role-card` joins the
+version, and the page's **sign-in card** (login-overlay.js → `about`), is argued in the header of `paycalc-role-card.js`. **The two are one door**: the refusal wears the sign-in card's panel (`.role-card`, `shared-login.css`, joins the
 shared do-this-first recipe), its "What it does" box and its "← Back to calendar", centred over the page on
 desktop rather than parked in the work columns — `e2e/paycalc-grades.spec.js` pins the width and the centring.
 
@@ -461,7 +461,7 @@ declare it on `main { display: grid }`. `.app` only holds max-width.
 two wide work columns (`grid-column: 1 / 3`, ~650px so forms wrap far less — the real scroll-reduction
 lever) and `.pc-side` is the **col-3 sidebar** stacking the **result card, the standalone year-so-far
 card and the occasional cards**. Putting ONLY the result in col 3 leaves the rest of that column a
-full-height navy void. The CSS half of each rule below is commented in `paycalc.css` (the ≥1024px
+full-height navy void. The CSS half of each rule below is commented in `paycalc-layouts.css` (the ≥1024px
 block) and `paycalc.html` (above `.pc-work`).
 - **`.pc-work`** wraps `[setupBanner, gradePrompt, gradeNote, privacyNoteTop, settingsCard,
   period-controls, hoursCard]` — **the notes that head the page are its first children**, so a hidden note takes no gap and a shown one is as wide as the cards beneath it. With both

@@ -126,7 +126,7 @@ life it was never scanned; scanned by hand it had 8 `color-contrast` violations 
 own all nine badges clear AA (Early is the floor at 4.65:1). Every failure came from an **ancestor
 `opacity`**, which axe composites and no colour choice can survive. Recolouring the badge would have
 changed the Calendar, the admin grid, Overtime and the guides, and would not have worked. The dims
-became cues that cost no contrast; the reasoning an editor needs is `operations.css` → the dims note.
+became cues that cost no contrast; the reasoning an editor needs is `operations-roster.css` → the dims note.
 
 **What the spec does.** Two tests drive the real upload and scan **four** states — the default
 review, one row skipped, a whole member skipped, and a read refused by the alignment breaker (reached

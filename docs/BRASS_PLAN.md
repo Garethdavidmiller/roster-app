@@ -170,7 +170,7 @@ April 2029 £2,000 NI cap will revisit it. Do not scatter the assumption.
 | `paycalc.html` | one labelled input + `?` on the Settings card |
 | `paycalc-settings.js` | load/save `SK.brass` (same shape as the pension setting) |
 | `paycalc-calc.js` | `BRASS_SACRIFICE` constant + the one-line base change per Q1 |
-| `paycalc-app.js` | read the setting in `calculate()`, pass to breakdown + year summary |
+| `paycalc-calculate.js` · `paycalc-year-card.js` | read the setting in `calculate()` and pass it to the breakdown; the year card passes it to the year summary |
 | `paycalc-breakdown.js` | the conditional row |
 | `paycalc-year-summary.js` | accept `brass` in the per-payslip re-run |
 | `paycalc-help.js` | HELP_CONTENT entry |

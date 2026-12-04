@@ -295,8 +295,10 @@ chooses (the trigger, the page opening to staff, was met on 20 Oct 2026).
   significant changes over the Christmas and New Year period", and the overview names that window
   until it ends (`FURTHER_CHANGES_UNTIL`). **Still open:** the actual festive times, which will have
   to come from Chiltern's Christmas publicity — no 2026 detail was published when checked, and last
-  year's pattern is not evidence for this one — and the bank holidays inside the books' validity
-  (Good Friday, Easter Monday, the early-May holiday).
+  year's pattern is not evidence for this one. The bank holidays inside the books' validity (Good
+  Friday, Easter Monday, the early-May holiday) are flagged on the page, which says their trains are
+  not on it and points at Chiltern's planner (`BANK_HOLIDAYS`, `holidayNote`); their actual times are
+  still open.
 - **Publish only what a passenger timetable prints.** The repository and the Pages mirror are
   public. Lengths, platforms, joins, diagrams and empty-stock moves stay out unless the owner
   decides otherwise (below). `docs/timetable-dec26/tooling/build.py` enforces this today.
@@ -382,6 +384,8 @@ is written, not guessed at afterwards.
 new address the moment they visit, but have only *moved* when they stop appearing on the old one.
 
 ### Link Designer generator — Recommended settings, with the five objectives behind Advanced
+
+**Status:** Blocked — the Link Designer is paused (`LINK_DESIGNER_REFERENCE.md` → Paused).
 
 **Raised twice by external review.** Nothing here is a defect: the card works, and the objectives
 are correctly implemented and tested (`link-designer-adjacency.js`). The problem is the order it asks

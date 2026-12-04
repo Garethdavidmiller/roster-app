@@ -182,7 +182,7 @@ expense refund does not belong in it, and the row and the guide say so.
 ## Layout decisions
 
 The mechanics and the measurements are the reference's "Layout decisions"; the CSS half of each rule
-is commented in `paycalc.css` (the ≥1024px block).
+is commented in `paycalc-layouts.css` (the ≥1024px block).
 
 - **Desktop workspace layout (owner-approved "fill column 3"): the grid is declared on `<main>`, not
   `.app`**, and the workspace is ONE grid row holding two wrappers — `.pc-work` across the two work

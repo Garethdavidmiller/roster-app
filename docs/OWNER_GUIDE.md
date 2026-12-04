@@ -102,7 +102,7 @@ These need your Google, Firebase or GitHub account, so Claude cannot do them for
 - **Closing the GitHub Pages address** once enough staff have moved — the move notice runs to
   31 December 2026. `OPERATIONS_REFERENCE.md` → "The Pages mirror — behind the Hosting gate".
 - **Backups and the restore drill:** `RECOVERY_RUNBOOK.md` → "Before you need it — set these up now".
-- **Deleting the retired staff PIN secret:** `OPERATIONS_REFERENCE.md` → "The staff PIN (retired)".
+- **The retired staff PIN:** its secret was destroyed on 26 November 2026; what is left is optional (`archive/OPERATIONS_REFERENCE.md` → "The staff PIN (retired)").
 
 ---
 

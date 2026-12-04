@@ -44,9 +44,9 @@ keeping if an unrun check looks different from a passed one.
 ## A · Chrome tab — what a work phone gets today
 
 - [ ] **Every page loads past the splash**: Calendar, Admin, Pay Calculator, Settings, Operations,
-      Link Designer, Trains, New link (a normal CEA contract, a manager, the admin, or a name in
-      `CONFIG.NEWLINK_PREVIEW`) — and Overtime, which is paused and should show its paused note
-      rather than a form.
+      Trains, New link (a normal CEA contract, a manager, the admin, or a name in
+      `CONFIG.NEWLINK_PREVIEW`), the Links Selector — and Overtime and the Link Designer, which are
+      paused and should each show a paused note rather than a form.
 - [ ] **A deep link works from a cold tab** — `/admin.html`, `/paycalc.html` — not just the root.
 - [ ] **No PIN anywhere** (retired 23 Nov 2026): a fresh tab's Calendar shows only the sign-in card,
       with no way to enter a code; `#staff-pin` on the address does nothing.
@@ -70,7 +70,7 @@ keeping if an unrun check looks different from a passed one.
       makes stop a closed app receiving anything.
 - [ ] **The install strip** on the Calendar appears for a member signed in by name, and its button
       opens Chrome's own install dialog.
-- [ ] **Unsaved Admin edits:** stage a change, then About → *View staff roster* — it asks first.
+- [ ] **Unsaved Admin edits:** stage a change, then About → *Calendar* — it asks first.
       Stage one again, press Back and return — the page offers to restore it.
 - [ ] **Sign out, then Back.** Signed in, open Admin, go to the Calendar from the drawer and sign
       out there. Press Back: Admin asks who you are, with nobody's week behind the card. A real
@@ -122,7 +122,7 @@ below a tab check. **Reinstall if the manifest changed this release**: a change 
 Settings → Display: font size and display size both at their largest (the names vary by make).
 
 - [ ] **The keyboard does not cover the field being typed into**: the sign-in password, the Pay
-      Calculator hours, the Link Designer design name.
+      Calculator hours, the Link Designer design name (once it is back).
 - [ ] **Nothing is clipped or overlapping** on the Admin week grid's day rows, the Calendar day panel
       and the Calendar month grid. These are the densest rows in the app.
 - [ ] **The nav drawer's pills are still one per row**, and the footer (name, bell, Sign out) still

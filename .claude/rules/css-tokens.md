@@ -242,9 +242,10 @@ month panels. Pinned by `e2e/picker-sheets.spec.js` (each against the day sheet,
 
 ## Spacing — `--space-*` is a card rhythm, NOT a general scale
 
-`shared.css :root` defines `--space-2/3/4/5` (8/12/16/24px). In `shared.css` they name exactly two
-things — the card-body padding and the nav-drawer gaps. `overtime.css` has adopted them throughout,
-`trains.css` widely, and `link-designer.css` and `admin.css` in a rule or two, so **changing a `--space-*`
+`shared.css :root` defines `--space-2/3/4/5` (8/12/16/24px). In `shared.css` they name three
+things — the card-body padding, the nav-drawer gaps and the mirror-move banner's margin. `overtime.css`
+has adopted them throughout, `trains.css` widely, and `link-designer.css`, `admin.css` and `paycalc.css` in a
+rule or two, so **changing a `--space-*`
 value moves those pages too**. The app has no general spacing scale.
 
 **A general spacing migration is a WON'T-DO, and the numbers are why** (measured, padding/margin/gap
@@ -390,7 +391,7 @@ Three surfaces name a page: its **header badge**, its **drawer pill**, and the b
 panel**. They must agree: the drawer is the map, and the badge is where the map says you have arrived.
 
 - **Admin is navy with gold text everywhere.** On the navy header that is the drawer's answer: the
-  raised on-navy rung, gold text and a 1.5px gold inset ring (`#adminBadge`, admin.css).
+  raised on-navy rung, gold text and a 1.5px gold inset ring (`#adminBadge`, `admin-layouts.css`).
 - **The badge glyph is the drawer pill's emoji**, character for character (variation selector
   included) — never a text symbol (£, ⚙, ⏱) in its place.
 - **About-badge text in a bright identity colour uses its `-text` token.** Brand gold on its own 15%
@@ -738,7 +739,7 @@ a row set aside, every row of a refused read — failed WCAG AA every time it wa
 Operations roster review (1.76–4.11:1 against a floor of 4.5).
 
 **It is structural, not a colour mistake:** a fade multiplies contrast, and the tightest badge, Early
-at **4.65:1**, clears AA by 0.15, so no opacity quietens it and keeps it legible (`operations.css` → the
+at **4.65:1**, clears AA by 0.15, so no opacity quietens it and keeps it legible (`operations-roster.css` → the
 dims note).
 
 **The rule.** If a reader still has to READ it, do not fade it. Say "secondary", "not chosen" or "set

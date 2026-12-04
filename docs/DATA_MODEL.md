@@ -130,7 +130,7 @@ updatedAt   Firestore server timestamp
 Read/write restricted: owner can read/write/delete their own doc; admin can read, write and delete any.
 The owner test is a bound member identity (`memberName()` — AUTH_AND_SESSIONS.md invariant 19) — anonymous sessions, and the retired PIN's, cannot write.
 Purpose: account recovery. Self-service recovery by email is not built — `SECURITY_RELEASE_PLAN.md` track C2.
-Read/written/deleted by: `getStaffContact` / `saveStaffContact` / `deleteStaffContact` in `firebase-client.js`, called from `settings-app.js` (own email) and from `operations-app.js`'s **Account status** card (admin set/edit/remove on a member's behalf, and `getAllStaffContacts` to read every doc).
+Read/written/deleted by: `getStaffContact` / `saveStaffContact` / `deleteStaffContact` in `firebase-client.js`, called from `settings-app.js` (own email) and from `operations-accounts.js`'s **Account status** card (admin set/edit/remove on a member's behalf, and `getAllStaffContacts` to read every doc).
 
 **passwordStatus** (`AUTH_AND_SESSIONS.md` → "Password migration status")
 ```
@@ -140,7 +140,7 @@ resetAt        Firestore server timestamp — the last time this member's accoun
 ```
 "Migrated" (has set their own password) = `passwordSetAt` present AND `passwordSetAt >= resetAt` (a later admin reset re-flags the account as surname-default). No password material is ever stored — only these two timestamps, which drive the Operations **Account status** table and the Settings status chip/nudge.
 Read: owner or admin. Create/update (client): only the owner, only the `passwordSetAt` key, and it must equal `request.time` (so a client can only stamp "I just set my password now" on its own doc). `resetAt` is un-writable by any client. Delete: denied for everyone.
-Written/read by: `savePasswordSetAt` / `getPasswordStatus` (owner) in `firebase-client.js` — the stamp is called by `changeOwnPassword` (`own-password.js`) once the password itself has changed, from Settings' card and the forced change (`password-force.js`) alike; `getAllPasswordStatus` (admin, reads all) from `operations-app.js` (Account status card); and the `resetMemberPassword` and `setupRosterAuth` Cloud Functions (write `resetAt`).
+Written/read by: `savePasswordSetAt` / `getPasswordStatus` (owner) in `firebase-client.js` — the stamp is called by `changeOwnPassword` (`own-password.js`) once the password itself has changed, from Settings' card and the forced change (`password-force.js`) alike; `getAllPasswordStatus` (admin, reads all) from `operations-accounts.js` (Account status card); and the `resetMemberPassword` and `setupRosterAuth` Cloud Functions (write `resetAt`).
 
 **resetRequests** (`AUTH_AND_SESSIONS.md` → "The reset-request queue")
 ```
@@ -177,7 +177,7 @@ No free text is ever stored — an unauthenticated endpoint writing caller-contr
 UI is an injection surface for no benefit; the name comes from the server-owned `activeMembers` list,
 never the request body, which is what makes it safe for the card to render.
 Written by: the `requestPasswordReset` function. Read/cleared by: `getResetRequests` / `clearResetRequest`
-in `firebase-client.js`, called from `operations-app.js`'s **Password Reset Requests** card. The member's
+in `firebase-client.js`, called from `operations-accounts.js`'s **Password Reset Requests** card. The member's
 end is the login overlay's "Can't get in?" link (`requestPasswordReset` in `firebase-client.js` — the one
 caller there that sends NO auth token).
 **Admin notification:** a genuinely-RECORDED request (never a throttled repeat — the throttle is the
@@ -587,7 +587,7 @@ lives in its own home and is linked, not restated.
   claims come from `CONFIG.ADMIN_NAMES`, `CONFIG.MANAGER_NAMES` and `CONFIG.LINKS_DESIGNERS` in
   `roster-data.js`, stamped by `setupRosterAuth` from the generated `functions/roster-members.json`.
 
-**Linked, not restated:** session lifetime, claim tiers and what a member may write — `AUTH_AND_SESSIONS.md` (invariants 2, 3, 18, 20); passwords, the surname
+**Linked, not restated:** session lifetime, claim tiers and what a member may write — `AUTH_AND_SESSIONS.md` (invariants 2, 3, 4, 19); passwords, the surname
 default, the admin reset and the forced migration — `AUTH_AND_SESSIONS.md` → "Why it is this way" and `ARCHITECTURE.md`
 EXC-005; the retired staff PIN, what its server release removed and the owner's steps after it — OPERATIONS_REFERENCE.md → "The staff PIN (retired)"; the Firebase SDK version and
 its service-worker twin — `CLAUDE.md` → Change impact; the sign-in list's grade groups (`CONFIG.GRADE_ORDER`
