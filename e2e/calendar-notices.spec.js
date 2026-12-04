@@ -734,6 +734,41 @@ for (const [width, height] of [[360, 740], [375, 667], [390, 844]]) {
     });
 }
 
+// ── The third history notice: the Beatles at Marylebone, after the Great Central one (owner, 4 Dec 2026) ──
+// Who, the order and the dates are calendar-notices.test.mjs block 22. Here: it opens once the Great Central notice is
+// answered, its photo (Boston Place) really loads from the app's own origin, the card fits, and its article opens in a
+// new page with the Calendar left where it was.
+for (const [width, height] of [[360, 740], [375, 667], [390, 844]]) {
+    test(`Beatles notice: after Great Central, fits a ${width}x${height} phone without scrolling, and the BFI's article opens in a new page`, async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        await page.context().route('https://www.bfi.org.uk/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>stub</title>' }));
+        await page.setViewportSize({ width, height });
+        await page.clock.setFixedTime(new Date('2026-12-07T09:00:00Z'));
+        await seedSession(page, NEWLINK_COLLEAGUE);
+        await seedMemberSession(page, NEWLINK_COLLEAGUE);
+        await clearNoticeFlags(page, ['myb_notice_beatles_2026_done']);   // every notice before it stays answered
+        await page.goto('/');
+        const notice = page.locator('#beatlesNoticeLb');
+        await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
+        await expect(page.locator('#beatlesNoticeContent .lightbox-app-name')).toHaveText('The Beatles at Marylebone');
+        const photo = page.locator('#beatlesNoticeContent .notice-photo img');
+        await expect.poll(() => photo.evaluate(img => /** @type {HTMLImageElement} */ (img).complete && /** @type {HTMLImageElement} */ (img).naturalWidth)).toBe(640);
+        await waitForOverlayAtRest(page.locator('#beatlesNoticeContent'));
+        const fit = await page.locator('#beatlesNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight);
+        console.log(`[beatles notice] ${width}x${height}: overflow ${fit}`);
+        expect(fit, 'the card scrolls inside itself').toBeLessThanOrEqual(0);
+
+        const here = page.url();
+        const [opened] = await Promise.all([page.context().waitForEvent('page'), page.locator('#beatlesNoticeGo').click()]);
+        await opened.waitForLoadState('domcontentloaded');
+        expect(opened.url()).toBe('https://www.bfi.org.uk/features/how-beatles-london-looks-today-60-years-hard-days-night');
+        await expect(notice).not.toHaveClass(/\bopen\b/);
+        expect(page.url(), 'the Calendar did not navigate').toBe(here);
+        expect(await page.evaluate(() => localStorage.getItem('myb_notice_beatles_2026_done'))).toBe('1');
+        expect(errors).toHaveLength(0);
+    });
+}
+
 // ── A notice's photo, whole (owner, 4 Dec 2026; notice-photo-viewer.js) ──
 // The unit test holds the fill; only a browser shows the layering: the photo opens OVER its notice, Escape and Back each
 // close the photo and leave the notice up, and the photo sits inside the screen with the app's 16px margin.

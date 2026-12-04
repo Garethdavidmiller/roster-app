@@ -189,6 +189,17 @@ const GREAT_CENTRAL_RECORD = {
         + 'Nottingham, Sheffield and Manchester. The line beyond Aylesbury closed to passengers on 3\u00a0September 1966.',
 };
 
+/**
+ * What App Notices keeps of the Beatles notice. History, so it stays true whenever it is read: what was filmed here,
+ * when and where — no "this week", no anniversary.
+ */
+const BEATLES_RECORD = {
+    id: 'beatles-2026', section: 'History', date: '6 Dec 2026',
+    title: 'The Beatles at Marylebone',
+    body: 'The opening of A Hard Day’s Night, the Beatles running from fans to catch a train, was filmed at Marylebone on '
+        + 'Sundays in April 1964; the chase beside the long brick wall is Boston Place.',
+};
+
 /** What every notice waits for after access — set once by `initCalendarNotices`. @type {Promise<any>} */
 let _after = Promise.resolve();
 
@@ -255,6 +266,7 @@ const FOLLOWED_ENDS = {
     myb_notice_team_view_2026_done: ['27 Nov 2026', 90],
     myb_notice_links_selector_2026_done: ['11 Dec 2026', 1],
     myb_notice_balcombe_street_2026_done: ['31 Jan 2027', 1],
+    myb_notice_great_central_2026_done: ['31 Jan 2027', 1],
 };
 
 /**
@@ -782,6 +794,46 @@ export function initCalendarNotices({ after } = {}) {
         _wireNoticeLink('greatCentralNoticeGo', lb, markDone);
         _wireNoticeLink('greatCentralNoticeWatch', lb, markDone);
         _readAgain.set(GREAT_CENTRAL_RECORD.id, lb);
+
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+        if (!followedDone(FOLLOWS)) return;
+
+        _openWhenAudienceAllows(lb, 'members');
+    }());
+
+    // ── The Beatles at Marylebone: the opening of A Hard Day's Night, April 1964 (owner, 4 Dec 2026) ── The third piece
+    // of the station's own history, under 📜 History, in the other two's shape: a vendored photo a tap shows whole (Boston
+    // Place, the street of the chase — every photo of the Beatles there is someone's copyright), the BFI's article in a
+    // new tab, no "Not now". The first filming day is 5 or 12 April by different sources: the words say "Sundays in April".
+    // FOR EVERY MEMBER. IN SEQUENCE, LAST: straight after the Great Central notice (`FOLLOWS`), which itself follows the
+    // Balcombe Street one — so this needs no other key. Read at WIRING time; that one's end is in `FOLLOWED_ENDS`.
+    // A ONE-OFF from `STARTS` (Sunday 6 December; before it, unflagged) through Sunday 31 January 2027 (`LAST_DAY`, as the
+    // other two). Archived on OPEN. App Notices can show it again (`_readAgain`).
+    (function () {
+        const DONE_KEY        = 'myb_notice_beatles_2026_done';
+        const STARTS          = new Date(2026, 11, 6);     // local midnight, Sunday 6 December — its posting day
+        const LAST_DAY        = '31 Jan 2027';             // offered through the whole of the Sunday
+        const FOLLOWS         = 'myb_notice_great_central_2026_done';   // every member's, and last in their queue before this
+
+        const overlay = document.getElementById('beatlesNoticeLb');
+        if (!overlay) return;
+
+        const markDone = () => lsSet(DONE_KEY, '1');
+
+        // BUILT BEFORE THE CHECKS BELOW, so App Notices can show it again once it is answered (`_readAgain`).
+        const lb = createLightbox({
+            overlay,
+            content:  /** @type {HTMLElement} */ (document.getElementById('beatlesNoticeContent')),
+            closeBtn: /** @type {HTMLElement} */ (document.getElementById('beatlesNoticeClose')),
+            onOpen() { archiveNotice(BEATLES_RECORD); },
+            onClose() { markDone(); },
+        });
+
+        // Its link leaves the app (target="_blank"): the BFI's article, the film's stills beside the places today.
+        _wireNoticeLink('beatlesNoticeGo', lb, markDone);
+        _readAgain.set(BEATLES_RECORD.id, lb);
 
         if (lsGet(DONE_KEY)) return;
         if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }

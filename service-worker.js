@@ -529,6 +529,7 @@ const FONT_ASSETS = [
 const IMAGE_ASSETS = [
     "./images/notices/balcombe-street-full.webp",
     "./images/notices/great-central-1961.webp",
+    "./images/notices/boston-place-2011.webp",
 ];
 
 const ICON_ASSETS = [
