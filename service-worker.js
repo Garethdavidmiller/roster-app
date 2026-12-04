@@ -526,6 +526,8 @@ const IMAGE_ASSETS = [
     "./images/notices/watkins-tower-1900.webp",
     "./images/notices/marylebone-1981.webp",
     "./images/notices/marylebone-1992.webp",
+    "./images/notices/marylebone-2020.webp",
+    "./images/notices/west-hampstead-2021.webp",
 ];
 
 const ICON_ASSETS = [
