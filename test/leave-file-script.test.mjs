@@ -1248,16 +1248,29 @@ describe('an early-January date settled by WHEN its comment was written (`dT`, �
         assert.deepEqual(dates(lone([{ text: '02/01', written: '2026-01-02T08:00:00.00' }])), ['2026-01-02']);
     });
 
+    test('written up just AFTER it happened: both readings could be meant, so the time settles nothing alone', () => {
+        // The real sheet: `02/01` written on 7 January. The twelve months after it alone read NEXT January.
+        const after = lone([{ text: '02/01', written: '2026-01-07T10:00:00.00' }]);
+        assert.equal(after.file, null);
+        assert.deepEqual(asked(after.questions), ['comment-date 17|02/01']);
+        // The date beside it settles it then, with no disagreement to ask about.
+        const beside = lone([{ text: '02/01 05/01', written: '2026-01-07T10:00:00.00' }], noAnswer, 2);
+        assert.deepEqual(dates(beside), ['2026-01-02', '2026-01-05']);
+        assert.ok(!beside.notes.some((/** @type {string} */ n) => n.includes('by when it was written')));
+        // A month after the NEXT January's day, that is the only reading it could mean; a day more, none.
+        assert.deepEqual(dates(lone([{ text: '02/01', written: '2027-02-02T09:00:00.00' }])), ['2027-01-02']);
+    });
+
     test('each entry by its OWN time: a reply is read by when the reply was written', () => {
         const r = lone([{ text: '24/12' }, { text: '02/01', reply: true, written: '2025-10-03T09:15:42.31' }], noAnswer, 2);
         assert.deepEqual(dates(r), ['2026-01-02', '2026-12-24']);
     });
 
-    test('no reading in the twelve months after it, or no time at all, is asked as before — with the time as evidence', () => {
-        const late = lone([{ text: '02/01', written: '2027-02-01T09:00:00.00' }]);
+    test('no reading it could mean, or no time at all, is asked as before — with the time as evidence', () => {
+        const late = lone([{ text: '02/01', written: '2027-02-03T09:00:00.00' }]);
         assert.equal(late.file, null);
         assert.deepEqual(asked(late.questions), ['comment-date 17|02/01']);
-        assert.equal(late.questions[0].written, '2027-02-01');
+        assert.equal(late.questions[0].written, '2027-02-03');
         const none = lone(['02/01']);
         assert.deepEqual(asked(none.questions), ['comment-date 17|02/01']);
         assert.equal(none.questions[0].written, undefined);

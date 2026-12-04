@@ -71,8 +71,8 @@
  * cannot settle by rule (rows with the same figures and different comments included), a comment date
  * that could be either January with neither a date beside it nor the time it was written to settle it
  * (a clerk records leave ahead of time, not a year ahead: of its two readings, the one within the twelve
- * months after the entry's `dT` is the date — and where that and the date beside it disagree, it is
- * asked; AL_WORKBOOK.md §5, owner 29 Nov 2026): each becomes a QUESTION, and
+ * months after the entry's `dT`, or the month before it, is the date — and where that and the date beside
+ * it disagree, it is asked; AL_WORKBOOK.md §5, owner 29 Nov 2026): each becomes a QUESTION, and
  * no file is written until it is answered. Every NAME answer and match goes into the file's
  * `nameMap`, and the NEXT run reads them from the previous file — so two sessions match the same names
  * from the same workbook (owner decision 2, docs/DECISIONS.md → The annual leave uploader). The other answers (which duplicate row, which January, an entry
@@ -315,7 +315,7 @@ function tokenCandidates(tk, year, first, last) {
 
 /**
  * The day a threaded comment was written, from its `dT` (`2025-10-03T14:22:10.12`), or null when it has
- * none or it is not a time. Kept as a DAY: a year is what it is set against (`withinYearAfter`).
+ * none or it is not a time. Kept as a DAY: a year is what it is set against (`couldMean`).
  * @param {unknown} dT @returns {string|null}
  */
 function writtenDay(dT) {
@@ -323,17 +323,23 @@ function writtenDay(dT) {
     return m && isRealIsoDate(m[1]) ? m[1] : null;
 }
 
+/** How many days BEFORE its comment a day may fall and still be the one it means: written up after it happened. */
+const LATE_ENTRY_DAYS = 31;
+
 /**
- * Is `iso` within the twelve months after `day` — on it, or after it and before the same date a year on?
- * A clerk records leave ahead of time, not a year ahead (owner, 29 Nov 2026; AL_WORKBOOK.md §5), so of an
- * early-January date's two readings this is the one its comment means. Half-open, so the two readings,
- * exactly a year apart, are never both in it. 29 February's year on is 1 March.
+ * Could the comment written on `day` mean `iso`? A clerk records leave ahead of time, not a year ahead
+ * (owner, 29 Nov 2026; AL_WORKBOOK.md §5): so a day from `day` up to (not including) the same date a year
+ * on. And a day written up just AFTER it happened: up to LATE_ENTRY_DAYS before. The real sheet has one —
+ * `02/01` written on 7 January, which the twelve months alone read as NEXT January. Where both readings fit
+ * (written in the first days of January), this settles nothing, and the date beside it or a question does.
+ * 29 February's year on is 1 March.
  * @param {string} iso @param {string} day
  */
-function withinYearAfter(iso, day) {
+function couldMean(iso, day) {
     const [y, m, d] = day.split('-').map(Number);
     const next = new Date(Date.UTC(y + 1, m - 1, d)).toISOString().slice(0, 10);
-    return iso >= day && iso < next;
+    const from = new Date(Date.UTC(y, m - 1, d - LATE_ENTRY_DAYS)).toISOString().slice(0, 10);
+    return iso >= from && iso < next;
 }
 
 /** A column's letters from its number (1 → A). @param {number} n */
@@ -1023,7 +1029,7 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
         // `02/01 05/01` (across a weekend) settle; `24/12 02/01` does not, though it took this year's
         // January once — the likelier reading is one block over Christmas into next, so it is asked.
         // Or by WHEN the entry was written (`dT`, §5; owner, 29 Nov 2026): a clerk records leave ahead of
-        // time, not a year ahead, so exactly one reading within the twelve months after it settles it.
+        // time, not a year ahead, so exactly one reading it could mean (`couldMean`) settles it.
         // Where both rules give a reading and the two differ, it is asked.
         const anchors = found.filter(f => f.candidates.length === 1).map(f => Date.parse(f.candidates[0]));
         const beside = (/** @type {string} */ iso) => anchors.some(a => Math.abs(Date.parse(iso) - a) <= 3 * 86_400_000);
@@ -1041,7 +1047,7 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
                     iso = given;
                 } else {
                     const near = f.candidates.filter(beside);
-                    const written = f.written ? f.candidates.filter(c => withinYearAfter(c, /** @type {string} */ (f.written))) : [];
+                    const written = f.written ? f.candidates.filter(c => couldMean(c, /** @type {string} */ (f.written))) : [];
                     const byNear = near.length === 1 ? near[0] : undefined;
                     const byWritten = written.length === 1 ? written[0] : undefined;
                     if (byNear && byWritten && byNear !== byWritten) {

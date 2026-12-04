@@ -464,9 +464,9 @@ header). Its rules, in short:
 
 **An early-January date is settled by WHEN its comment was written** [3 Dec 2026]. Each threaded
 entry's `dT` is read (§5): the one reading within the twelve months after that entry (a reply by its
-own) was written is the date. A date beside it still settles it too; where they disagree, or neither
-does, it asks. A day written up just AFTER it happened (2 January, on 3 January) reads as next
-January: check one written a day or two after a reading by hand.
+own) was written, or the 31 days before it, is the date. Written in early January, both readings fit,
+so the time settles nothing (the real sheet has `02/01` written on 7 January). A date beside it still
+settles it too; where they disagree, or neither does, it asks.
 
 **The owner's rulings on §8 defects 10 and 13 are ANSWERS, and the leave file carries them**
 [3 Dec 2026]. Each is a question of its own kind, keyed by the grade block and the row's spelling (and
