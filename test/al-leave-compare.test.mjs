@@ -710,9 +710,21 @@ describe('the figures are the app’s own', () => {
     test('the sheet’s own figures travel, with the corrected remaining and the undated days', () => {
         const res = compare(CEA, [], [], { sheet: { used: 20, columnE: 3, lump: 1, unexplained: 2, corrected: 8, rows: 2 } });
         assert.deepEqual(res.sheet, { allowance: 32, carriedForward: 0, used: 20, columnE: 3, remaining: 9, corrected: 8,
-                                      undated: 3, joinerReduction: 0 });
+                                      undated: 3, joinerReduction: 0, typedUsed: null, doubleSlots: [] });
         assert.equal(res.otherRows, 1);
         assert.deepEqual(res.otherCarry, [], 'a second row with the same figures says nothing more');
+    });
+
+    test('the owner’s rulings on the USED row travel to the card’s words — a ruling on another row does not', () => {
+        const person = sheetPerson(CEA, { used: 6, rows: 2 });
+        person.rulings = [
+            { kind: 'typed-used', key: 'CEA|example . x', spelt: 'Example . X', row: 10, typed: 6, counted: 4 },
+            { kind: 'double-slot', key: 'CEA|example . x|2026-03-04', spelt: 'Example . X', row: 10, date: '2026-03-04' },
+            { kind: 'double-slot', key: 'CEA|example . x|2026-03-03', spelt: 'Example . X', row: 10, date: '2026-03-03' },
+            { kind: 'double-slot', key: 'CEA|example . x|2026-03-05', spelt: 'Example . X', row: 11, date: '2026-03-05' },
+        ];
+        const res = compare(CEA, [], [], { person });
+        assert.deepEqual([res.sheet?.typedUsed, res.sheet?.doubleSlots], [{ typed: 6, counted: 4 }, ['2026-03-03', '2026-03-04']]);
     });
 
     test('another row carrying a different number of days forward is passed on, never resolved (review, 15 Nov 2026)', () => {

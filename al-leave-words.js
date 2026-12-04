@@ -151,7 +151,9 @@ export function figuresLine(p) {
 /**
  * Why the sheet's own figure is corrected, from the days that move it: its total misses a day under another
  * spelling, or a dated over-quota day with the count left blank (each takes one off), and it counts a Sunday,
- * which is never leave (one back) — so the words must not assume the figure only rises.
+ * which is never leave (one back) — so the words must not assume the figure only rises. And from the owner's
+ * rulings on the sheet's own defects (al-leave-file.js → `rulings`): a Used typed in place of its count, read
+ * from the grid instead, and a name in two slots on one date, which is one day the sheet counts twice.
  * @param {import('./al-leave-compare.js').PersonComparison} p
  */
 function correctionWords(p) {
@@ -164,6 +166,15 @@ function correctionWords(p) {
     if (blank) parts.push(`${blank} ${plural(blank, 'day is', 'days are')} dated over quota with the count beside ${plural(blank, 'it', 'them')} left blank`);
     if (sundays) parts.push(`it counts ${sundays} ${plural(sundays, 'Sunday', 'Sundays')}, and a Sunday is never annual leave`);
     const s = /** @type {NonNullable<typeof p.sheet>} */ (p.sheet);
+    const typed = s.typedUsed;
+    if (typed && typed.typed !== typed.counted) {
+        parts.push(`its Used is typed in as ${typed.typed} instead of being counted, and the grid holds ${typed.counted} ${plural(typed.counted, 'day', 'days')} under that name`);
+    }
+    const twice = s.doubleSlots ?? [];
+    if (twice.length) {
+        parts.push(`it counts ${twice.length} ${plural(twice.length, 'day', 'days')} twice, where the same name fills two slots on `
+            + `${twice.map(dayLabel).join(', ')}, ${plural(twice.length, 'which is one day', 'each one day')} of leave`);
+    }
     // In the Admin banner's words, as the figures line above it is: a bare "-1" read as a typo (review, 15 Nov 2026).
     return `Corrected, the sheet says ${leftWords(s.corrected)}, not ${leftWords(s.remaining)}: ${parts.join('; ')}.`;
 }

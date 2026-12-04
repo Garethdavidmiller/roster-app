@@ -180,7 +180,7 @@ describe('reading refuses by name, never by default', () => {
         assert.equal(await first('x'.repeat(2_000_001)), 'too-large');
         assert.equal(await first('[]'), 'not-a-leave-file');
         assert.equal(await first(JSON.stringify({ ...f, format: 'myb-backup' })), 'not-a-leave-file');
-        assert.equal(await first(JSON.stringify({ ...f, version: 2 })), 'newer-version');
+        assert.equal(await first(JSON.stringify({ ...f, version: LEAVE_FILE_VERSION + 1 })), 'newer-version');
         assert.equal(await first(JSON.stringify({ ...f, version: '1' })), 'unknown-version');
     });
 
@@ -341,6 +341,91 @@ describe('the sums: the file must agree with the sheet’s own printed figures',
         assert.deepEqual(after(f => { f.people[0].sheetRows[0].grade = 'DISP'; }), ['bad-field']);
         // A stale row in another grade is the cross-grade duplicate (AL_WORKBOOK.md §8 defect 1): fine.
         assert.deepEqual(after(f => { f.people[0].sheetRows[1].grade = 'CES'; }), []);
+    });
+});
+
+describe('the owner’s rulings on workbook defects (version 2, a person’s `rulings`)', () => {
+    /** @param {(f: any) => void} edit @returns {string[]} */
+    const after = edit => { const f = sample(); edit(f); return codes(f); };
+    // A. Example's used row 12 holds three grid days. TYPED: the row prints 5 where its COUNTIF would say 3.
+    const typed = () => ({ kind: 'typed-used', key: 'CEA|example . a', spelt: 'Example . A', row: 12, typed: 5, counted: 3 });
+    /** @param {any} f */
+    const typedRow = f => {
+        f.people[0].sheetRows[0].printed = printed({ used: 5, remaining: 26 });
+        f.people[0].corrected = { remaining: 28, because: ['used-typed'] };
+    };
+    // DOUBLE: Mon 9 Feb is in two slots, so the row prints 4 for three days.
+    const double = (date = '2026-02-09') => ({ kind: 'double-slot', key: `CEA|example . a|${date}`, spelt: 'Example . A', row: 12, date });
+    /** @param {any} f */
+    const doubleRow = f => {
+        f.people[0].sheetRows[0].printed = printed({ used: 4, remaining: 27 });
+        f.people[0].corrected = { remaining: 28, because: ['double-slot'] };
+    };
+
+    test('a typed Used is accepted by exactly what the ruling says, and the corrected figure gives it back', () => {
+        assert.deepEqual(after(f => { typedRow(f); f.people[0].rulings = [typed()]; }), []);
+        // No ruling: the printed Used is not the days, and nothing excuses it.
+        assert.deepEqual(after(f => { typedRow(f); }), ['sum-used', 'sum-corrected']);
+        // A ruling whose count is not the days fails the sum it excuses: it is never a free pass.
+        assert.deepEqual(after(f => { typedRow(f); f.people[0].rulings = [{ ...typed(), counted: 4 }]; f.people[0].corrected.remaining = 27; }), ['sum-used']);
+        // The corrected figure must give back exactly the difference, and say why.
+        assert.deepEqual(after(f => { typedRow(f); f.people[0].rulings = [typed()]; f.people[0].corrected = { remaining: 26, because: [] }; }), ['sum-corrected']);
+        // The typed figure must be the one the row prints.
+        assert.deepEqual(after(f => { typedRow(f); f.people[0].rulings = [{ ...typed(), typed: 6, counted: 4 }]; }), ['bad-field']);
+    });
+
+    test('a double slot lets the printed Used be ONE more than the days, on a grid day of theirs', () => {
+        assert.deepEqual(after(f => { doubleRow(f); f.people[0].rulings = [double()]; }), []);
+        assert.deepEqual(after(f => { doubleRow(f); }), ['sum-used', 'sum-corrected']);
+        // Two ruled dates for one doubled day: the sum is one out.
+        assert.deepEqual(after(f => { doubleRow(f); f.people[0].rulings = [double(), double('2026-02-06')]; }), ['sum-used', 'sum-corrected']);
+        // The date must be one of their grid days: the slot kept is the day of leave.
+        assert.deepEqual(after(f => { doubleRow(f); f.people[0].rulings = [double('2026-02-10')]; }), ['bad-field']);
+        // An over-quota day is not a grid day.
+        assert.deepEqual(after(f => { doubleRow(f); f.people[0].rulings = [double('2026-02-24')]; }), ['bad-field']);
+    });
+
+    test('a ruling on a row that is not the used one moves nothing', () => {
+        // Row 31, the unused duplicate, prints a typed 5 too, and its ruling says so.
+        const onStale = { ...typed(), row: 31 };
+        /** @param {any} f */
+        const staleTyped = f => { f.people[0].sheetRows[1].printed = printed({ used: 5, remaining: 26 }); f.people[0].rulings = [onStale]; };
+        assert.deepEqual(after(f => { staleTyped(f); }), []);
+        // The used row typed the same way is NOT excused by the other row's ruling.
+        assert.deepEqual(after(f => { staleTyped(f); typedRow(f); }), ['sum-used', 'sum-corrected']);
+    });
+
+    test('a ruling is in one form: its own row and spelling, its key made from them, once, and only from version 2', () => {
+        const refused = [
+            f => { f.people[0].rulings = []; },                                              // present means non-empty
+            f => { typedRow(f); f.people[0].rulings = [{ ...typed(), row: 99 }]; },                       // not their row
+            f => { typedRow(f); f.people[0].rulings = [{ ...typed(), key: 'CES|example . a' }]; },         // another block's key
+            f => { typedRow(f); f.people[0].rulings = [{ ...typed(), spelt: 'Exampel . A', key: 'CEA|exampel . a' }]; },   // another spelling than its row's
+            f => { f.people[0].rulings = [{ ...double(), key: 'CEA|example . a|2026-02-10' }]; },   // the key's date is not the date
+            f => { typedRow(f); f.people[0].rulings = [{ ...typed(), note: 'x' }]; },                     // a field the kind does not have
+            f => { typedRow(f); const { counted: _c, ...rest } = typed(); f.people[0].rulings = [rest]; },   // one it must have
+            f => { typedRow(f); f.people[0].rulings = [{ ...typed(), kind: 'other' }]; },
+            f => { f.people[0].rulings = [double('2027-01-03')]; },                          // outside the sheet
+            f => { doubleRow(f); f.people[0].rulings = [double(), double()]; },              // twice
+            f => { typedRow(f); f.people[0].rulings = [typed()]; f.version = 1; },           // version 1 has none
+        ];
+        // Each case is otherwise valid, so the one fault named beside it is what refuses it.
+        for (const [i, edit] of refused.entries()) assert.ok(after(edit).includes('bad-field'), `case ${i}`);
+        assert.deepEqual(after(f => { typedRow(f); f.people[0].rulings = [typed()]; }), [], 'the baseline the cases break');
+        // The spelling is matched as the key is made: case and spaces are not a difference.
+        assert.deepEqual(after(f => { typedRow(f); f.people[0].rulings = [{ ...typed(), spelt: 'EXAMPLE  .  A' }]; f.people[0].sheetRows[0].spelt = 'EXAMPLE  .  A'; }), []);
+    });
+
+    test('a version 1 file — made before rulings — still reads; a version this copy does not know is refused', async () => {
+        const v1 = await readLeaveFile(await sealedText({ ...sample(), version: 1 }));
+        assert.equal(v1.ok, true);
+        const f = sample();
+        typedRow(f);
+        f.people[0].rulings = [typed()];
+        const v2 = await readLeaveFile(await sealedText(f));
+        assert.deepEqual(v2.ok && v2.file.people[0].rulings, [typed()]);
+        const zero = await readLeaveFile(await sealedText({ ...sample(), version: 0 }));
+        assert.deepEqual(!zero.ok && zero.refusals.map(r => r.code), ['unknown-version']);
     });
 });
 

@@ -21,7 +21,7 @@
  *     never by its name alone — the 2021 sheet's name looks more canonical than the live one (§2).
  *     The totals sheet is the one whose COUNTIF formulas name that calendar.
  *   · A totals row is a row whose Used is ONE COUNTIF of the calendar, and what it COUNTS is the
- *     formula's criterion. A row relabelled "Vacancy" still counts its leaver's days (measured,
+ *     formula's criterion — or, by the owner's ruling, a whole number TYPED over it (THE RULINGS). A row relabelled "Vacancy" still counts its leaver's days (measured,
  *     14 Nov 2026), and the reader's own count must equal the sheet's cached Used on every row, or
  *     nothing is written. EVERY row of the totals sheet is looked at, not only the rows with a Used:
  *     a row that looks like a person's (a role, a `Surname . I`, a figure or a comment in column E)
@@ -69,7 +69,10 @@
  *
  * A name it cannot match mechanically (`Surname . I` against `I. Surname`), a duplicate row it
  * cannot settle by rule (rows with the same figures and different comments included), a comment date
- * that could be either January with no date beside it to settle it: each becomes a QUESTION, and
+ * that could be either January with neither a date beside it nor the time it was written to settle it
+ * (a clerk records leave ahead of time, not a year ahead: of its two readings, the one within the twelve
+ * months after the entry's `dT` is the date — and where that and the date beside it disagree, it is
+ * asked; AL_WORKBOOK.md §5, owner 29 Nov 2026): each becomes a QUESTION, and
  * no file is written until it is answered. Every NAME answer and match goes into the file's
  * `nameMap`, and the NEXT run reads them from the previous file — so two sessions match the same names
  * from the same workbook (owner decision 2, docs/DECISIONS.md → The annual leave uploader). The other answers (which duplicate row, which January, an entry
@@ -101,8 +104,37 @@
  *                                    beside a blank count are leave; [] for none
  *   unnamed-row                    → `unnamedRows`: { <key>: null } — the comment on a row that counts
  *                                    no name was read by hand, and the row is left out
+ *   typed-used                     → `typedUsed`: { "<grade>|<spelling>": "count-the-grid" } — THE RULINGS
+ *   double-slot                    → `doubleSlots`: { "<grade>|<spelling>|<YYYY-MM-DD>": "one-day" } — THE RULINGS
  *
  * An answer that is not one the question allows is not used: the question is asked again, with a note.
+ *
+ * ── THE RULINGS: TWO WORKBOOK DEFECTS THE OWNER HAS RULED ON ARE ANSWERED, AND CARRIED ──────────
+ *
+ * Each was a refusal with nothing that let it past (AL_WORKBOOK.md §8 defects 10 and 13), so a file
+ * could be made only from a hand-edited copy. Each is now a question of its own kind, keyed by what
+ * survives between copies of the workbook — the grade block and the row's spelling (`normaliseKey`),
+ * and the date for a double slot — never by a row number:
+ *
+ *   · typed-used (owner, 3 Dec 2026): a whole number typed in Used instead of the COUNTIF, on a row with
+ *     a grade and a `Surname . I` in column B. Answered `count-the-grid`, the row's days are counted from
+ *     the grid as if the COUNTIF were there: under column B's spelling, in its own grade's block, the
+ *     block the rows that DO count give (no such row: still refused). Its count is not held to the typed
+ *     figure. Anything else typed in Used is still refused.
+ *   · double-slot (owner, 29 Nov 2026): one name in two slots of the same block on one date, both
+ *     counted by that person's row. Answered `one-day`, it is one day of leave, the second slot read as
+ *     Available, and the sheet's Used is one more than the days. Three slots is not what was ruled on,
+ *     and is still refused.
+ *
+ * Nobody whose days are not imported (a leaver, a manager) is asked: nothing reads their Used. Each
+ * ruling applied is recorded on the person in the file (`rulings`, leave-file version 2), where the app's
+ * own checks accept the printed Used differing from the days by exactly what it says, on that row only,
+ * and the corrected Remaining gives the difference back (al-leave-file.js). The next run reads them from
+ * `--previous` (`carriedFrom`) and applies a carried ruling without asking WHILE THE SITUATION IS THE
+ * SAME: the same typed figure, the same name doubled on the same date. A changed typed figure is asked
+ * again, with the ruling it carried; a ruling whose situation has gone (the row counts again, the slot
+ * is cleared) is not applied and not carried on, with a note — so it is asked if it ever comes back. An
+ * answer in this run's file is taken as given, as a name is.
  *
  * ── IT NEVER WRITES INSIDE THE REPOSITORY ──────────────────────────────────────────────────────
  *
@@ -282,6 +314,41 @@ function tokenCandidates(tk, year, first, last) {
 }
 
 /**
+ * The day a threaded comment was written, from its `dT` (`2025-10-03T14:22:10.12`), or null when it has
+ * none or it is not a time. Kept as a DAY: a year is what it is set against (`withinYearAfter`).
+ * @param {unknown} dT @returns {string|null}
+ */
+function writtenDay(dT) {
+    const m = typeof dT === 'string' ? /^(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}/.exec(dT.trim()) : null;
+    return m && isRealIsoDate(m[1]) ? m[1] : null;
+}
+
+/**
+ * Is `iso` within the twelve months after `day` — on it, or after it and before the same date a year on?
+ * A clerk records leave ahead of time, not a year ahead (owner, 29 Nov 2026; AL_WORKBOOK.md §5), so of an
+ * early-January date's two readings this is the one its comment means. Half-open, so the two readings,
+ * exactly a year apart, are never both in it. 29 February's year on is 1 March.
+ * @param {string} iso @param {string} day
+ */
+function withinYearAfter(iso, day) {
+    const [y, m, d] = day.split('-').map(Number);
+    const next = new Date(Date.UTC(y + 1, m - 1, d)).toISOString().slice(0, 10);
+    return iso >= day && iso < next;
+}
+
+/** A column's letters from its number (1 → A). @param {number} n */
+function colLetters(n) {
+    let out = '';
+    for (let k = n; k > 0; k = Math.floor((k - 1) / 26)) out = String.fromCharCode(65 + ((k - 1) % 26)) + out;
+    return out;
+}
+
+/** The answer that applies the owner's ruling on a typed Used (THE RULINGS). */
+export const TYPED_USED_ANSWER = 'count-the-grid';
+/** The answer that applies the owner's ruling on one name in two slots (THE RULINGS). */
+export const DOUBLE_SLOT_ANSWER = 'one-day';
+
+/**
  * The clerks' last save (`dcterms:modified`) as the UTC instant the file records, or null. W3CDTF
  * carries its zone, and an offset is CONVERTED: `14:07:42+01:00` is 13:07:42Z, where it was relabelled
  * 14:07:42Z, an hour out, and a day out for a save just after midnight. A time with no zone is read as
@@ -321,7 +388,8 @@ function legacyNoteEntries(note) {
  * @typedef {{ rows?: Record<string, string|null>, cells?: Record<string, string|null>, tags?: Record<string, string|null>,
  *             duplicates?: Record<string, number>, commentDates?: Record<string, string>,
  *             entryDates?: Record<string, string[]>, uncounted?: Record<string, string[]>,
- *             unnamedRows?: Record<string, null> }} Answers
+ *             unnamedRows?: Record<string, null>, typedUsed?: Record<string, string>,
+ *             doubleSlots?: Record<string, string> }} Answers
  *   What each field answers: the header (IT ASKS, NEVER GUESSES).
  */
 
@@ -406,10 +474,15 @@ export function readLeaveWorkbook(wb, year, unexpected, note = () => {}) {
             continue;
         }
         // A totals row is ONE COUNTIF of this calendar, by name. Anything else in Used — two counts
-        // added, a criterion that is a cell, a figure typed over the formula, another sheet's count —
-        // is not a reading the method has, on a person's row or anywhere else.
+        // added, a criterion that is a cell, another sheet's count — is not a reading the method has,
+        // on a person's row or anywhere else. One exception, by the owner's ruling (3 Dec 2026,
+        // AL_WORKBOOK.md §8 defect 10): a whole number TYPED over the formula, on a row with a grade and
+        // a `Surname . I` in column B. Its days are counted from the grid as if the COUNTIF were there —
+        // under column B's spelling, in its own grade's block — once that is answered (THE RULINGS).
         const m = c.f ? COUNTIF.exec(c.f) : null;
-        if (!m || m[1] !== cal.name) {
+        const typedUsed = !c.f && typeof c.v === 'number' && Number.isInteger(c.v) && c.v >= 0 && gradeIn(row)
+            && !!sheetParts(String(val(`B${row}`) ?? ''));
+        if ((!m || m[1] !== cal.name) && !typedUsed) {
             if (personLike(row)) {
                 unexpected({ kind: 'unexpected', what: `totals row ${row}: its Used is not one COUNTIF of this calendar by name, so its days and its column E cannot be read` });
             } else if (c.f || typeof c.v === 'number') {
@@ -417,7 +490,8 @@ export function readLeaveWorkbook(wb, year, unexpected, note = () => {}) {
             }
             continue;
         }
-        const range = { c1: colNumber(m[2]), c2: colNumber(m[4]), r1: Number(m[3]), r2: Number(m[5]) };
+        // A typed row's range is its grade's block, set once every row is read (below).
+        const range = m && !typedUsed ? { c1: colNumber(m[2]), c2: colNumber(m[4]), r1: Number(m[3]), r2: Number(m[5]) } : null;
         const printed = { carriedForward: num(`C${row}`, true), allowance: num(`D${row}`, false), columnE: num(`E${row}`, true),
                           used: num(`G${row}`, false), remaining: num(`H${row}`, false) };
         if (Object.values(printed).some(Number.isNaN)) { unexpected({ kind: 'unexpected', what: `totals row ${row} has a figure that is not a whole number` }); continue; }
@@ -429,10 +503,28 @@ export function readLeaveWorkbook(wb, year, unexpected, note = () => {}) {
         const legacy = tot.notes.get(`E${row}`);
         const entries = thread?.length ? thread.map(t => t.text) : legacy === undefined ? [] : legacyNoteEntries(legacy);
         if (!entries) { unexpected({ kind: 'unexpected', what: `totals row ${row}: column E's comment is a copy of a thread with no Comment: in it` }); continue; }
-        totals.push({ row, role, label, criterion: m[6].replace(/""/g, '"'), range, printed, eEntries: entries,
+        // When each entry was written (`dT`), as a day — a legacy note does not say.
+        const eWritten = thread?.length ? thread.map(t => writtenDay(t.written)) : entries.map(() => null);
+        totals.push({ row, role, label, criterion: typedUsed || !m ? label : m[6].replace(/""/g, '"'), range, printed, eEntries: entries, eWritten,
+                      ...(typedUsed ? { typedUsed: true } : {}),
                       otherComments: [...tot.threaded.keys(), ...tot.notes.keys()].filter(k => k !== `E${row}` && splitRef(k).row === row).length });
     }
     totals.sort((a, b) => a.row - b.row);
+    // A typed Used's range: its grade's block as the rows that DO count give it — the columns they agree
+    // on, from their first row to their last (the off-by-one ranges of §8 defect 4 differ only there).
+    // With no counted row of its grade to say where that is, it cannot be counted as if it were there.
+    for (const t of totals.filter(x => x.typedUsed)) {
+        const grade = ROLE_GRADE[t.role];
+        const peers = totals.filter(o => !o.typedUsed && Object.hasOwn(ROLE_GRADE, o.role) && ROLE_GRADE[o.role] === grade);
+        if (!peers.length || peers.some(o => o.range.c1 !== peers[0].range.c1 || o.range.c2 !== peers[0].range.c2)) {
+            unexpected({ kind: 'unexpected', what: `totals row ${t.row}: its Used is typed, and no counted row of its grade says where its block is` });
+            t.unplaced = true;
+            continue;
+        }
+        t.range = { c1: peers[0].range.c1, c2: peers[0].range.c2,
+                    r1: Math.min(...peers.map(o => o.range.r1)), r2: Math.max(...peers.map(o => o.range.r2)) };
+    }
+    for (let i = totals.length - 1; i >= 0; i--) if (totals[i].unplaced) totals.splice(i, 1);
 
     // The grade blocks, from the ranges — a name is only ever counted in its own block (§3).
     /** @type {Map<string, { grade: string, c1: number, c2: number }>} */ const blocks = new Map();
@@ -476,10 +568,11 @@ export function readLeaveWorkbook(wb, year, unexpected, note = () => {}) {
  * The method: the workbook as read, the roster, and every answer given → the leave file, or the
  * questions that stand in its way.
  * @param {{ workbook: ReturnType<typeof readXlsx>, sha256: string, year: number, members: any[],
- *           previousMap?: any, answers?: Answers, today: string, script: string, appVersion: string }} args
+ *           previousMap?: any, previousRulings?: any[], answers?: Answers, today: string, script: string, appVersion: string }} args
+ *   `previousRulings`: every ruling the previous file records, its people's `rulings` (THE RULINGS)
  * @returns {{ file: any|null, questions: Question[], notes: string[] }}
  */
-export function buildLeaveFile({ workbook, sha256, year, members, previousMap = null, answers = {}, today, script, appVersion }) {
+export function buildLeaveFile({ workbook, sha256, year, members, previousMap = null, previousRulings = [], answers = {}, today, script, appVersion }) {
     /** @type {Question[]} */ const questions = [];
     /** @type {string[]} */ const notes = [];
     const ask = (/** @type {Question} */ q) => { if (!questions.some(x => x.kind === q.kind && x.key === q.key && x.what === q.what)) questions.push(q); };
@@ -489,6 +582,37 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
     /** @type {{ rows: Record<string, string|null>, cells: Record<string, string|null>, tags: Record<string, string|null> }} */
     const nameMap = { rows: {}, cells: {}, tags: {} };
     const prev = previousMap && typeof previousMap === 'object' ? previousMap : { rows: {}, cells: {}, tags: {} };
+    const carriedRulings = Array.isArray(previousRulings) ? previousRulings.filter(r => r && typeof r === 'object') : [];
+    /** @type {Map<string, any[]>} app name → the rulings applied to their rows, for the file */ const rulingsOf = new Map();
+    /** @type {Set<string>} `<kind>|<key>` of every ruling applied, so a carried one that no longer applies is noted */
+    const appliedRulings = new Set();
+
+    /**
+     * Apply one of the owner's rulings (THE RULINGS) — this run's answer, else the previous file's ruling
+     * while the situation is the one it was made for — or ask. An answer that is not the ruling's is not
+     * used: asked again, with a note.
+     * @param {{ kind: 'typed-used'|'double-slot', field: 'typedUsed'|'doubleSlots', answer: string, key: string,
+     *           name: string, record: Record<string, unknown>, question: Question,
+     *           stillTheSame: (carried: any) => boolean, changed: (carried: any) => string }} r
+     * @returns {boolean} applied
+     */
+    function rule({ kind, field, answer, key, name, record, question, stillTheSame, changed }) {
+        const given = answers[field] && Object.hasOwn(/** @type {object} */ (answers[field]), key)
+            ? /** @type {Record<string, unknown>} */ (answers[field])[key] : undefined;
+        if (given !== undefined && given !== answer) {
+            notes.push(`${kind} "${key}": the answer is not "${answer}", so it is asked again`);
+            ask(question);
+            return false;
+        }
+        if (given === undefined) {
+            const carried = carriedRulings.find(c => c.kind === kind && c.key === key);
+            if (!carried) { ask(question); return false; }
+            if (!stillTheSame(carried)) { notes.push(`${kind} "${key}": ${changed(carried)}, so it is asked again`); ask({ ...question, carried }); return false; }
+        }
+        rulingsOf.set(name, [...(rulingsOf.get(name) ?? []), { kind, key, ...record }]);
+        appliedRulings.add(`${kind}|${key}`);
+        return true;
+    }
 
     /**
      * Resolve one spelling: this run's answer, then the previous file's map CHECKED against the
@@ -550,7 +674,8 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
     const criterionName = new Map();
     for (const t of wbr.totals) {
         if (!t.grade) continue;
-        if (countif(t) !== t.printed.used) {
+        // A typed Used is not a count, so it is not held to one: it is the ruling's question (below).
+        if (!t.typedUsed && countif(t) !== t.printed.used) {
             ask({ kind: 'unexpected', what: `totals row ${t.row}: this reader counts ${countif(t)} where the sheet says ${t.printed.used}` });
             continue;
         }
@@ -584,6 +709,26 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
         if (name === undefined) continue;
         t.name = name;
         if (name === null) { t.notInApp = true; continue; }
+        if (t.typedUsed) {
+            // §8 defect 10: count the row's days from the grid as if the COUNTIF were there (owner,
+            // 3 Dec 2026). Somebody whose days are not imported needs no ruling: nothing reads their Used.
+            const reason = leaveRecordability(members.find(m => m.name === name), year);
+            const counted = countif(t);
+            if (reason) {
+                notes.push(`totals row ${t.row}: its Used is typed, not counted, and it is not imported (${reason}), so it is not asked about`);
+            } else {
+                const typedKey = `${t.grade}|${key}`;
+                const applied = rule({ kind: 'typed-used', field: 'typedUsed', answer: TYPED_USED_ANSWER, key: typedKey, name,
+                    record: { spelt: t.criterion.trim(), row: t.row, typed: t.printed.used, counted },
+                    question: { kind: 'typed-used', key: typedKey, row: t.row, grade: t.grade, spelt: t.criterion.trim(),
+                                typed: t.printed.used, counted, answer: TYPED_USED_ANSWER },
+                    // The same typed figure: a different one is a different situation, so it is asked again.
+                    stillTheSame: c => c.typed === t.printed.used,
+                    changed: c => `was ruled on when its Used read ${c.typed} and now reads ${t.printed.used}` });
+                if (!applied) continue;
+                notes.push(`totals row ${t.row}: its Used is typed (${t.printed.used}); counted from the grid instead (${counted}), by the owner's ruling`);
+            }
+        }
         criterionName.set(key, name);
         rowsOf.set(name, [...(rowsOf.get(name) ?? []), t]);
     }
@@ -678,6 +823,12 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
     /** @type {Array<{ date: string, row: number, col: number, grade: string, key: string }>} */ const tags = [];
     /** @type {Map<string, string>} grid-only person → block */ const gradeOf = new Map();
     /** @type {Map<string, string>} a cell's key → its spelling as written, for `notImported` */ const speltOf = new Map();
+    /**
+     * `name|date` → the slots a counted name fills that date in one block. Two is §8 defect 13 — one day
+     * of leave, the second slot read as Available (owner, 29 Nov 2026) — once that is answered.
+     * @type {Map<string, { name: string, date: string, c1: number, grade: string, used: any, cols: number[] }>}
+     */
+    const gridSlots = new Map();
     for (const row of wbr.rows) {
         const date = /** @type {string} */ (wbr.dateOfRow.get(row));
         const sunday = isSundayIso(date);
@@ -699,6 +850,11 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
                 if (!used) continue;
                 if (!counting.includes(used)) { ask({ kind: 'unexpected', what: `${date}: a day counted only by a row that is not used` }); continue; }
                 if (isChristmasIso(date)) { ask({ kind: 'unexpected', what: `a name on ${date}, which the sheet should mark closed` }); continue; }
+                // The same name in another slot of the same block that date: one day, its slots kept for
+                // the ruling's question (below), not a second day. In another block, it is still refused.
+                const slot = gridSlots.get(`${name}|${date}`);
+                if (slot && slot.c1 === b.c1) { slot.cols.push(col); continue; }
+                if (!slot) gridSlots.set(`${name}|${date}`, { name, date, c1: b.c1, grade: b.grade, used, cols: [col] });
                 addDay(name, { name, date, kind: sunday ? 'sunday-counted' : 'leave', foundIn: 'grid', countedBySheet: true });
                 continue;
             }
@@ -736,6 +892,26 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
                 gradeOf.set(name, b.grade);
             }
             addDay(name, { name, date, kind: 'leave', foundIn: used ? 'grid-misspelt' : 'no-totals-row', countedBySheet: false });
+        }
+    }
+
+    // ── One name in two slots of a block on one date (§8 defect 13) ──
+    // The sheet's Used counts both cells, so it is one more than the days; the file records the ruling,
+    // and its sums accept exactly that one (al-leave-file.js → `rulings`). Three slots is not what was
+    // ruled on, and stops the file.
+    for (const slot of gridSlots.values()) {
+        if (slot.cols.length < 2) continue;
+        if (slot.cols.length > 2) { ask({ kind: 'unexpected', what: `a person is in the grid ${slot.cols.length} times on ${slot.date}` }); continue; }
+        const reason = leaveRecordability(members.find(m => m.name === slot.name), year);
+        if (reason) { notes.push(`${slot.date}: one name in two slots of the ${slot.grade} columns, not imported (${reason}), so it is not asked about`); continue; }
+        const spelt = slot.used.criterion.trim();
+        const key = `${slot.grade}|${normaliseKey(spelt)}|${slot.date}`;
+        const slots = slot.cols.map(colLetters);
+        if (rule({ kind: 'double-slot', field: 'doubleSlots', answer: DOUBLE_SLOT_ANSWER, key, name: slot.name,
+            record: { spelt, row: slot.used.row, date: slot.date },
+            question: { kind: 'double-slot', key, row: slot.used.row, grade: slot.grade, spelt, date: slot.date, slots, answer: DOUBLE_SLOT_ANSWER },
+            stillTheSame: () => true, changed: () => '' })) {
+            notes.push(`${slot.date}: one name in two slots (${slots.join(', ')}) of the ${slot.grade} columns, one day of leave, by the owner's ruling`);
         }
     }
 
@@ -791,8 +967,8 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
         // `words`: an entry with no date at all (a lump's explanation, or a reply such as CANCELLED);
         // `wordy`: an entry with dates AND words besides them (`10/04 NOT TAKEN`).
         let joiner = false, words = false, wordy = false, mixed = false, unread = false;
-        /** @type {Array<{ token: string, candidates: string[], entry?: string }>} */ const found = [];
-        for (const text of used.eEntries) {
+        /** @type {Array<{ token: string, candidates: string[], entry?: string, written?: string|null }>} */ const found = [];
+        for (const [at, text] of used.eEntries.entries()) {
             // An entry the method cannot read is asked about, and the answer — the days of leave it
             // names, read by hand — is used in place of any reading. Its key carries the entry's own
             // text, so a changed comment on a later copy is asked again, never answered by an old reply.
@@ -827,7 +1003,10 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
             }
             if (!tokens.length) { if (text.trim()) words = true; continue; }
             if (hasWords(text)) wordy = true;
-            for (const tk of tokens) found.push({ token: tk[0], candidates: tokenCandidates(tk, year, wbr.source.firstDate, wbr.lastDate), entry: text });
+            for (const tk of tokens) {
+                found.push({ token: tk[0], candidates: tokenCandidates(tk, year, wbr.source.firstDate, wbr.lastDate), entry: text,
+                             written: used.eWritten?.[at] ?? null });
+            }
         }
         if (mixed || unread) continue;
         // A date the method reads but no leave can be — outside the sheet (a year mistyped: `24/12/25`
@@ -843,6 +1022,9 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
         // another date in the thread that has one reading of its own. `02/01 03/01` (the next day) and
         // `02/01 05/01` (across a weekend) settle; `24/12 02/01` does not, though it took this year's
         // January once — the likelier reading is one block over Christmas into next, so it is asked.
+        // Or by WHEN the entry was written (`dT`, §5; owner, 29 Nov 2026): a clerk records leave ahead of
+        // time, not a year ahead, so exactly one reading within the twelve months after it settles it.
+        // Where both rules give a reading and the two differ, it is asked.
         const anchors = found.filter(f => f.candidates.length === 1).map(f => Date.parse(f.candidates[0]));
         const beside = (/** @type {string} */ iso) => anchors.some(a => Math.abs(Date.parse(iso) - a) <= 3 * 86_400_000);
         let pending = false;   // a date of this thread is asked about, so its dates are not all known yet
@@ -855,14 +1037,23 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
                 const given = answers.commentDates && Object.hasOwn(answers.commentDates, qKey) ? answers.commentDates[qKey] : undefined;
                 if (given !== undefined && !f.candidates.includes(given)) {
                     notes.push(`totals row ${used.row}: the answer for ${f.token} is not one of its readings, so it is asked again`);
+                } else if (given !== undefined) {
+                    iso = given;
                 } else {
                     const near = f.candidates.filter(beside);
-                    iso = given ?? (near.length === 1 ? near[0] : undefined);
+                    const written = f.written ? f.candidates.filter(c => withinYearAfter(c, /** @type {string} */ (f.written))) : [];
+                    const byNear = near.length === 1 ? near[0] : undefined;
+                    const byWritten = written.length === 1 ? written[0] : undefined;
+                    if (byNear && byWritten && byNear !== byWritten) {
+                        notes.push(`totals row ${used.row}: ${f.token} reads ${byNear} by the date beside it and ${byWritten} by when it was written, so it is asked`);
+                    } else iso = byNear ?? byWritten;
                 }
             }
             if (!iso) {
-                if (f.candidates.length) ask({ kind: 'comment-date', key: qKey, row: used.row, token: f.token, candidates: f.candidates });
-                else readByHand(f, `a date outside the sheet's own dates (${f.token})`);
+                if (f.candidates.length) {
+                    ask({ kind: 'comment-date', key: qKey, row: used.row, token: f.token, candidates: f.candidates,
+                          ...(f.written ? { written: f.written } : {}) });
+                } else readByHand(f, `a date outside the sheet's own dates (${f.token})`);
                 pending = true;
                 continue;
             }
@@ -922,16 +1113,29 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
         const sundays = days.filter(d => d.kind === 'sunday-counted').length;
         const grade = used ? used.grade : gradeOf.get(name);
         if (!grade) { ask({ kind: 'unexpected', what: 'a person with neither a row nor a block' }); continue; }
+        // The rulings applied to their rows, in one order, and what those on the used row say its Used
+        // overstates the days by — which the corrected figure gives back (al-leave-file.js `personSums`).
+        const rulings = (rulingsOf.get(name) ?? []).sort((a, b) => byCodeUnit(a.kind, b.kind) || byCodeUnit(a.key, b.key) || a.row - b.row);
+        const onUsed = used ? rulings.filter(r => r.row === used.row) : [];
+        const typedOver = onUsed.reduce((n, r) => n + (r.kind === 'typed-used' ? r.typed - r.counted : 0), 0);
+        const doubles = onUsed.filter(r => r.kind === 'double-slot').length;
         people.push({
             name, grade,
             sheetRows: rows.map(r => ({ row: r.row, spelt: r.criterion.trim(), grade: r.grade, used: r === used,
                                         ...(r === used ? {} : { why: r.why ?? 'duplicate-chosen' }), printed: r.printed })),
             columnE: used ? columnEOf.get(name) : null,
-            corrected: used ? { remaining: used.printed.remaining - misspelt - blankE + sundays,
-                                because: [misspelt && 'grid-misspelt', blankE && 'column-e-blank', sundays && 'sunday-counted'].filter(Boolean) } : null,
+            corrected: used ? { remaining: used.printed.remaining - misspelt - blankE + sundays + typedOver + doubles,
+                                because: [misspelt && 'grid-misspelt', blankE && 'column-e-blank', sundays && 'sunday-counted',
+                                          typedOver && 'used-typed', doubles && 'double-slot'].filter(Boolean) } : null,
+            ...(rulings.length ? { rulings } : {}),
         });
     }
     if (questions.length) return { file: null, questions, notes };
+    // A carried ruling whose situation is gone — the typed row counts again, the second slot is cleared —
+    // is not applied and not carried on: if it comes back, it is asked again.
+    for (const c of carriedRulings) {
+        if (!appliedRulings.has(`${c.kind}|${c.key}`)) notes.push(`${c.kind} "${c.key}": the previous file's ruling no longer applies to this copy, so it is not carried`);
+    }
     const listed = new Set([...people.map(p => p.name), ...notImported.keys()]);
     const days = people.flatMap(p => [...(daysOf.get(p.name)?.values() ?? [])]
         .map(d => (d.kind === 'leave' && d.date.startsWith(`${year + 1}-`) ? { ...d, leaveYear: year } : d)))
@@ -1052,6 +1256,18 @@ function parseArgs(argv) {
     return out;
 }
 
+/**
+ * What a previous leave file carries into this run: its name map, and every ruling its people record
+ * (THE RULINGS). A version 1 file, made before rulings, carries none. Throws on a file the app would refuse.
+ * @param {string} text the previous file as read
+ * @returns {Promise<{ nameMap: any, rulings: any[] }>}
+ */
+export async function carriedFrom(text) {
+    const read = await readLeaveFile(text);
+    if (!read.ok) throw new Error(`the previous leave file is refused: ${read.refusals.map(describeRefusal).join(' ')}`);
+    return { nameMap: read.file.nameMap, rulings: read.file.people.flatMap(p => p.rulings ?? []) };
+}
+
 /** @param {string[]} argv @returns {Promise<number>} the exit code */
 export async function main(argv) {
     const args = parseArgs(argv);
@@ -1083,12 +1299,8 @@ export async function main(argv) {
     const today = typeof args.today === 'string' ? args.today : new Date().toISOString().slice(0, 10);
     if (!isRealIsoDate(today)) throw new Error('--today must be YYYY-MM-DD');
 
-    let previousMap = null;
-    if (typeof args.previous === 'string') {
-        const read = await readLeaveFile(readFileSync(args.previous, 'utf8'));
-        if (!read.ok) throw new Error(`the previous leave file is refused: ${read.refusals.map(describeRefusal).join(' ')}`);
-        previousMap = read.file.nameMap;
-    }
+    const { nameMap: previousMap, rulings: previousRulings } = typeof args.previous === 'string'
+        ? await carriedFrom(readFileSync(args.previous, 'utf8')) : { nameMap: null, rulings: [] };
     // A byte-order mark is stripped, as the card's file reader does for the leave file itself.
     const answers = typeof args.answers === 'string' ? JSON.parse(readFileSync(args.answers, 'utf8').replace(/^\uFEFF/, '')) : {};
     if (!answers || typeof answers !== 'object' || Array.isArray(answers)) throw new Error('the answers file must hold one JSON object');
@@ -1099,7 +1311,7 @@ export async function main(argv) {
     try { script = execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], { cwd: REPO, encoding: 'utf8' }).trim(); } catch { /* not a checkout */ }
 
     const { file, questions, notes } = buildLeaveFile({ workbook: readXlsx(bytes), sha256, year, members: teamMembers,
-        previousMap, answers, today, script, appVersion: APP_VERSION });
+        previousMap, previousRulings, answers, today, script, appVersion: APP_VERSION });
     for (const n of notes) process.stderr.write(`note: ${n}\n`);
     if (!file) {
         process.stdout.write(JSON.stringify({ questions }, null, 1) + '\n');

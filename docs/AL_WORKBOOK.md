@@ -378,19 +378,14 @@ them as exceptions, and none of them is one.
 > **A `DD/MM` in the first days of January can be EITHER January** — the grid runs into the next one
 > (§2) [measured, 14 Nov 2026]. The same thread opens with `02/01`, then a reply `21/12 22/12`. Read as
 > this year's because the thread's other dates are, it sits beside a grid day of the member's own on
-> 3 January; read as next year's, it sits two days after their 29–31 December. Both fit, so only a
-> person can settle it. The leave script settles such a date only by a date BESIDE it — exactly one
-> reading within three days of another date in the same thread that has one reading of its own
-> (`02/01 03/01`) — and otherwise asks.
+> 3 January; read as next year's, it sits two days after their 29–31 December. Both fit. The leave
+> script settles such a date by a date BESIDE it (`02/01 03/01`) or by when it was written (§6).
 >
 > **The thread's own timestamps can settle it** [measured, 29 Nov 2026]. Every threaded comment carries
-> `dT`, when it was written, and the author. The `02/01` above was written on **3 Oct 2025**, three
-> months before January 2026 and fifteen before January 2027; its replies (`21/12 22/12`) were written
-> in Sep 2026. A clerk records leave ahead of it, not a year ahead, so the earlier January is the
-> reading. **And the grid agrees**: 2 Jan 2026 has all four CEA slots full (the over-quota pattern),
-> while 2 Jan 2027 is `Closed` in every slot, a day nobody can be over quota on. Read `dT` before asking;
-> put the reading to the owner with that evidence rather than leaving it open. The leave script does
-> not read `dT` yet. **The owner confirmed that reading the same day: 2 January 2026.**
+> `dT`, when it was written. The `02/01` above was written on **3 Oct 2025**; a clerk records leave
+> ahead of time, not a year ahead, so the earlier January is the reading. **And the grid agrees**:
+> 2 Jan 2026 has all four CEA slots full, while 2 Jan 2027 is `Closed` in every slot. **The owner
+> confirmed it the same day: 2 January 2026.** The leave script reads `dT` since 3 Dec 2026 (§6).
 >
 > **A joiner's START DATE is a date in the same comment** (`STARTED ON 20/09`, `START DATE 19/10`). A
 > mechanical scan for `DD/MM` must drop the START date — the first date after the word — or it lists
@@ -464,18 +459,33 @@ header). Its rules, in short:
   itself**: §7 measured first names among the tags, so it is always asked, and the answer is carried.
 - It **refuses** a workbook that is not shaped the way this file describes, and a person's row whose
   Used is blank while the row still holds a name or a column-E figure or comment.
-- Its own count must equal the sheet's cached Used on **every** row.
+- Its own count must equal the sheet's cached Used on **every** row, bar a ruling below.
 - It will not write its output inside the repository.
 
-**When it stops on a defect the owner has already ruled on, build from a WORKING COPY** [3 Dec 2026].
-§8 defects 10 (a typed Used) and 13 (one name in two slots) are refusals, not questions: no answer
-lets the script past them. The clerks had not corrected either a week after the ruling. So copy the
-workbook outside the repository and change only the ruled cells. **Edit the sheet XML inside the zip,
-never re-save through `openpyxl`**: it drops every formula's cached value, and the script then
-refuses every row, because their Used is blank. Change each dependent cached value too, or the
-script's own count disagrees with the sheet's: the Used and Remaining of the row the cell counts
-for. Say in the answer which cells changed and why. The upload itself stays untouched, and is still
-the record of what the clerks wrote.
+**An early-January date is settled by WHEN its comment was written** [3 Dec 2026]. Each threaded
+entry's `dT` is read (§5): the one reading within the twelve months after that entry (a reply by its
+own) was written is the date. A date beside it still settles it too; where they disagree, or neither
+does, it asks. A day written up just AFTER it happened (2 January, on 3 January) reads as next
+January: check one written a day or two after a reading by hand.
+
+**The owner's rulings on §8 defects 10 and 13 are ANSWERS, and the leave file carries them**
+[3 Dec 2026]. Each is a question of its own kind, keyed by the grade block and the row's spelling (and
+a double slot's date), never by row:
+
+| Question | Answers-file field and answer | What it does |
+|---|---|---|
+| `typed-used` | `typedUsed: { "<grade>\|<spelling>": "count-the-grid" }` | counts the row's days from the grid under its column-B spelling, in its own block, as if the COUNTIF were there |
+| `double-slot` | `doubleSlots: { "<grade>\|<spelling>\|<YYYY-MM-DD>": "one-day" }` | one day of leave; the second slot read as Available |
+
+Other answers are asked again. Still refused: a typed Used with no grade or `Surname . I`, or no
+counted row of its grade; three slots on one date. Leavers and managers are not asked. Each ruling applied is recorded on the person in the leave file (`rulings`, file version 2;
+version 1 files still read). The file's checks accept the printed Used differing from the days by
+exactly the ruling, on that row only; the corrected Remaining gives it back, and the card says why. A later run with `--previous` applies a carried ruling without asking while
+the situation is the same (same typed figure; same name, block and date); a changed figure is asked
+again, and a ruling whose situation has gone is dropped with a note.
+
+No working copy is needed for either. For any other ruled defect, edit a copy's sheet XML inside the
+zip (**never re-save through `openpyxl`**: it drops every cached value), and say which cells changed.
 
 On the 6 Nov copy it reproduced the hand reading of 14 Nov exactly. **The output names colleagues
 against their leave, so it stays outside the repository** (§12), like the workbook itself.
@@ -757,8 +767,8 @@ Every one of these is silent, and every one has been seen. [measured]
    **And a DIFFERENT Dispatcher row has its Used TYPED, not counted** [measured, 29 Nov 2026]: row 71's
    column G holds the number 24 (the row's allowance) instead of a COUNTIF, so Remaining reads 0
    whatever the grid holds; the grid has 21 days under that row's spelling, so a counted Used leaves 3.
-   It looks exactly like a counted Used in the values view, and only the FORMULA shows it. The script
-   refuses the row by number (`unexpected`), correctly. **First written up as the no-row Dispatcher
+   It looks exactly like a counted Used in the values view, and only the FORMULA shows it. **Owner's
+   ruling [3 Dec 2026]: count it from the grid.** The script asks it (`typed-used`, §6). **First written up as the no-row Dispatcher
    having gained a row: two people.** Match a row to a defect by its criterion and days.
 11. **A column-E value its comment does not account for** [measured, 8 Nov 2026]. One Dispatcher
    row (67) has E = 5 and a comment naming a single date. Four of the five days are unexplained —
@@ -782,7 +792,7 @@ Every one of these is silent, and every one has been seen. [measured]
 13. **One person in two slots of the same block on the same date** [measured, 29 Nov 2026, file saved
    27 Nov]. Fri 4 Dec 2026 holds one CES member's name in BOTH CES slots (G and H). `COUNTIF` counts
    each cell, so that row's Used counts one day twice and its Remaining is one day low. The script
-   stops on it (`a person is in the grid twice`). Sweep every block for a name repeated on one row
+   asks it (`double-slot`, §6). Sweep every block for a name repeated on one row
    before trusting a Used figure.
    **Owner's ruling [29 Nov 2026]: the second slot should read `Available`** — one day of leave, not
    two, and nobody else's day missing. The sheet still counts two until the clerks correct it.
@@ -1081,4 +1091,5 @@ belongs above instead, where every reader gets it, and it goes in without a name
 | 29 Nov 2026 | A Dispatcher's allowance on the sheet includes the days in lieu the clerks credit; the app now reads that figure (`lieuDays`) instead of counting bank holidays worked (§9, §10 question 4; owner). |
 | 30 Nov 2026 | A Sunday tag can put the state last (`<I> <Surname> N/A`) as well as first (§7). |
 | 3 Dec 2026 | Column E can count a dated day the grid also holds, so the sheet's Remaining is a day low (§5). On the 3 Dec copy, five of six rows with undated column-E days stand at exactly 0 remaining, and three of them carry no comment at all. Why is a question for the clerks (§10). |
-| 3 Dec 2026 | A defect the owner has ruled on but the clerks have not corrected is built around with a working copy, edited in its XML, never re-saved through `openpyxl` (§6). A typed Used is counted from the grid (owner). A first-name tag's answer lives only in the leave file's `nameMap`, so a lost leave file means asking again: keep the leave file with the workbook. |
+| 3 Dec 2026 | A typed Used is counted from the grid (owner). A first-name tag's answer lives only in the leave file's `nameMap`, so a lost leave file means asking again: keep the leave file with the workbook. |
+| 3 Dec 2026 | The script answers both rulings as questions and carries them in the leave file (version 2); it settles an early-January date by its comment's `dT` (§6). A lost leave file means asking the rulings again too. |

@@ -27,6 +27,14 @@
  *     row) has no printed figure to fail against: `corrected` is worked out from those same days, so a
  *     dropped one moves both sides and still agrees. Those are checked only by Stage 1's own tests.
  *   · A person's grade is the grade of the row their figures come from, and the two must agree.
+ *   · A RULING the owner has made on a workbook defect is recorded on the person it was applied to
+ *     (`rulings`, version 2), so a reader of the file sees it and the next run carries it
+ *     (scripts/make-leave-file.mjs → THE RULINGS). Each is a difference the sums ACCEPT, by exactly its
+ *     size and only on the row it names: a Used TYPED over its COUNTIF (AL_WORKBOOK.md §8 defect 10;
+ *     owner, 3 Dec 2026) is checked against the days counted from the grid in its place, and one name
+ *     in two slots on one date (defect 13; owner, 29 Nov 2026) lets the printed Used be one more than
+ *     the days, for that date, which must be one of the person's grid days. A ruling the days do not
+ *     bear out fails the sum it excuses — it is never a free pass.
  *   · A SEAL (`digest`): SHA-256 over one canonical form of everything else, every string in Unicode
  *     NFC. A file edited by hand is refused, never half-trusted (owner's decision, 14 Nov 2026) — a
  *     correction goes back through a session, which is the only place the method lives. A copy that
@@ -46,7 +54,14 @@
  */
 
 export const LEAVE_FILE_FORMAT = 'myb-annual-leave';
-export const LEAVE_FILE_VERSION = 1;
+/**
+ * Version 2 (3 Dec 2026) adds a person's `rulings`. A version 1 file is still READ — it is a version 2
+ * file with no rulings, and may not carry any — so a file made before stays readable; an app copy older
+ * than version 2 refuses a new file as "made by a newer method", never as a malformed one.
+ */
+export const LEAVE_FILE_VERSION = 2;
+/** Every version this copy reads. */
+const VERSIONS_READ = Object.freeze([1, 2]);
 /** How old the clerks' copy may be before the card warns that it needs a fresh one (owner, 14 Nov 2026). */
 export const LEAVE_FILE_MAX_AGE_DAYS = 14;
 /** The real 2026 file is about 200 KB; a file ten times that is not one. */
@@ -74,7 +89,18 @@ const ROW_WHY = Object.freeze(['duplicate-identical', 'duplicate-stale', 'duplic
 /** Why somebody on the sheet is not in the file's people. Codes, so there is no free text to render. */
 export const NOT_IMPORTED_REASONS = Object.freeze(['leaver', 'manager', 'no-allowance', 'not-in-app']);
 /** Why a person's corrected remaining differs from the sheet's printed one. */
-const CORRECTED_BECAUSE = Object.freeze(['grid-misspelt', 'column-e-blank', 'sunday-counted']);
+const CORRECTED_BECAUSE = Object.freeze(['grid-misspelt', 'column-e-blank', 'sunday-counted', 'used-typed', 'double-slot']);
+/**
+ * The rulings a person may carry, and each one's fields (header). `key` is what the next run matches
+ * on: the grade block and the row's spelling (`<grade>|<spelling>`, the spelling in NFC lower case with
+ * single spaces), and for a double slot the date too — never a row number, which moves between copies.
+ */
+const RULING_FIELDS = /** @type {Readonly<Record<string, string[]>>} */ (Object.freeze({
+    'typed-used':  ['kind', 'key', 'spelt', 'row', 'typed', 'counted'],
+    'double-slot': ['kind', 'key', 'spelt', 'row', 'date'],
+}));
+/** A spelling as a ruling's key holds it — the same form as the script's `normaliseKey`. @param {string} s */
+const keySpelling = s => s.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
 
 const TOP_FIELDS = ['format', 'version', 'year', 'source', 'made', 'nameMap', 'people', 'days',
     'absentFromWorkbook', 'notImported', 'unplacedSundayTags', 'digest'];
@@ -89,8 +115,13 @@ const SEAL = /^sha256:[0-9a-f]{64}$/;
  * @typedef {{ carriedForward: number, allowance: number, used: number, columnE: number, remaining: number }} Printed
  * @typedef {{ row: number, spelt: string, grade: string, used: boolean, why?: string, printed: Printed }} SheetRow
  * @typedef {{ datedDays: number, joinerReduction: number, lump: number, unexplained: number }} ColumnE
+ * @typedef {{ kind: 'typed-used', key: string, spelt: string, row: number, typed: number, counted: number }
+ *          | { kind: 'double-slot', key: string, spelt: string, row: number, date: string }} Ruling
+ *   `typed-used`: the row's Used is the figure `typed`, not a COUNTIF; its days were counted from the grid
+ *   in its place, `counted` of them. `double-slot`: the person's name is in two slots of the row's block on
+ *   `date`, one day of leave, and the printed Used counts it twice.
  * @typedef {{ name: string, grade: string, sheetRows: SheetRow[], columnE: ColumnE|null,
- *             corrected: { remaining: number, because: string[] }|null }} LeavePerson
+ *             corrected: { remaining: number, because: string[] }|null, rulings?: Ruling[] }} LeavePerson
  * @typedef {{ name: string, date: string, kind: string, foundIn: string, countedBySheet: boolean, leaveYear?: number }} LeaveDay
  * @typedef {{ code: string, name?: string, date?: string, field?: string }} Refusal
  * @typedef {{ format: string, version: number, digest: string, year: number,
@@ -237,7 +268,11 @@ export function usedRow(person) {
  *   remaining  — every row: carried forward + allowance − (Used + column E) = the printed Remaining,
  *                which is the sheet's own formula (AL_WORKBOOK.md §3), so a misread figure shows;
  *   corrected  — the corrected remaining = the printed one, less the leave the sheet's total misses,
- *                plus a Sunday it charges, and `because` names exactly those.
+ *                plus a Sunday it charges, plus what the used row's rulings say its Used overstates,
+ *                and `because` names exactly those.
+ * A ruling on the used row (header) moves the `used` sum by exactly its size: a typed Used must be the
+ * printed one, and the days the grid gives must be the `counted` the ruling says; a double slot lets the
+ * printed Used be one more than the days. A ruling on another of the person's rows moves nothing.
  * A person with no totals row has no figures: every leave day must then be `no-totals-row`.
  * @param {LeavePerson} person
  * @param {LeaveDay[]} days that person's days
@@ -254,7 +289,14 @@ export function personSums(person, days) {
         return out;
     }
     if (count(d => d.foundIn === 'no-totals-row')) out.push('no-row');
-    if (count(d => d.foundIn === 'grid') !== row.printed.used) out.push('used');
+    const ruled = (Array.isArray(person.rulings) ? person.rulings : []).filter(r => r && r.row === row.row);
+    const typed = ruled.filter(r => r.kind === 'typed-used');
+    const doubles = ruled.filter(r => r.kind === 'double-slot').length;
+    // What the printed Used overstates the days by: the typed figure over the grid's count, and one per
+    // date a name is in two slots.
+    const typedOver = typed.reduce((n, r) => n + (r.kind === 'typed-used' ? r.typed - r.counted : 0), 0);
+    // (That a typed figure is the one its row prints, and no ruling is there twice, is the validator's.)
+    if (count(d => d.foundIn === 'grid') + typedOver + doubles !== row.printed.used) out.push('used');
     const e = person.columnE;
     const dated = count(d => d.foundIn === 'column-e');
     if (!e || e.datedDays !== dated
@@ -266,9 +308,10 @@ export function personSums(person, days) {
     const misspelt = count(d => d.foundIn === 'grid-misspelt');
     const blankE = count(d => d.foundIn === 'column-e-uncounted');
     const sundays = count(d => d.kind === 'sunday-counted');
-    const because = [misspelt && 'grid-misspelt', blankE && 'column-e-blank', sundays && 'sunday-counted'].filter(Boolean).sort();
+    const because = [misspelt && 'grid-misspelt', blankE && 'column-e-blank', sundays && 'sunday-counted',
+        typedOver && 'used-typed', doubles && 'double-slot'].filter(Boolean).sort();
     const c = person.corrected;
-    if (!c || c.remaining !== row.printed.remaining - misspelt - blankE + sundays
+    if (!c || c.remaining !== row.printed.remaining - misspelt - blankE + sundays + typedOver + doubles
         || canonicalJson([...c.because].sort()) !== canonicalJson(because)) out.push('corrected');
     return out;
 }
@@ -298,7 +341,7 @@ export async function readLeaveFile(text) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw) || raw.format !== LEAVE_FILE_FORMAT) {
         return { ok: false, refusals: [{ code: 'not-a-leave-file' }] };
     }
-    if (raw.version !== LEAVE_FILE_VERSION) {
+    if (!VERSIONS_READ.includes(raw.version)) {
         const newer = Number.isInteger(raw.version) && raw.version > LEAVE_FILE_VERSION;
         return { ok: false, refusals: [{ code: newer ? 'newer-version' : 'unknown-version' }] };
     }
@@ -346,7 +389,7 @@ export function validateLeaveFile(file) {
     if (!isObj(file)) return [{ code: 'not-a-leave-file' }];
     for (const k of Object.keys(file)) if (!TOP_FIELDS.includes(k)) bad(k);
     if (file.format !== LEAVE_FILE_FORMAT) return [{ code: 'not-a-leave-file' }];
-    if (file.version !== LEAVE_FILE_VERSION) return [{ code: 'unknown-version' }];
+    if (!VERSIONS_READ.includes(file.version)) return [{ code: 'unknown-version' }];
     const year = file.year;
     if (!Number.isInteger(year) || year < 2020 || year > 2100) return [{ code: 'bad-field', field: 'year' }];
 
@@ -383,7 +426,7 @@ export function validateLeaveFile(file) {
     for (const p of file.people) {
         if (!isObj(p) || !isName(p.name)) { bad('people'); continue; }
         if (people.has(p.name)) { refuse({ code: 'duplicate-person', name: p.name }); continue; }
-        if (!only(p, ['name', 'grade', 'sheetRows', 'columnE', 'corrected'])
+        if (!only(p, ['name', 'grade', 'sheetRows', 'columnE', 'corrected', 'rulings'])
             || !GRADES.includes(p.grade) || !Array.isArray(p.sheetRows) || p.sheetRows.length > 6) { malformed.add(p.name); bad(`people:${p.name}`); continue; }
         const rowsOk = p.sheetRows.every((/** @type {any} */ r) => isObj(r)
             && only(r, ['row', 'spelt', 'grade', 'used', 'why', 'printed'])
@@ -402,7 +445,7 @@ export function validateLeaveFile(file) {
               && isObj(p.corrected) && only(p.corrected, ['remaining', 'because']) && Number.isInteger(p.corrected.remaining)
               && Array.isArray(p.corrected.because) && p.corrected.because.every((/** @type {any} */ b) => CORRECTED_BECAUSE.includes(b))
             : p.columnE === null && p.corrected === null;
-        if (!rowsOk || !figuresOk) { malformed.add(p.name); bad(`people:${p.name}`); continue; }
+        if (!rowsOk || !figuresOk || !rulingsOk(p)) { malformed.add(p.name); bad(`people:${p.name}`); continue; }
         people.set(p.name, p);
     }
 
@@ -438,6 +481,12 @@ export function validateLeaveFile(file) {
         byName.set(d.name, list);
     }
 
+    // A double slot's date must be one of the person's grid days: the slot kept is the day of leave.
+    for (const p of people.values()) {
+        const grid = new Set((byName.get(p.name) ?? []).filter(d => d.foundIn === 'grid').map(d => d.date));
+        if ((p.rulings ?? []).some(r => r.kind === 'double-slot' && !grid.has(r.date))) refuse({ code: 'bad-field', field: `people:${p.name}` });
+    }
+
     // the sums, person by person — the file must agree with the sheet's own printed figures
     for (const p of people.values()) {
         for (const sum of personSums(p, byName.get(p.name) ?? [])) refuse({ code: `sum-${sum}`, name: p.name });
@@ -457,6 +506,32 @@ export function validateLeaveFile(file) {
         listed.add(n);
     }
     return finish();
+
+    /**
+     * A person's rulings (header): absent, or — from version 2 — a non-empty list, each on one of the
+     * person's own rows, in that row's grade and spelling, its key made from them, no ruling twice. A
+     * typed Used names the figure that row prints.
+     * @param {{ rulings?: unknown, sheetRows: SheetRow[] }} p a person whose rows have passed
+     */
+    function rulingsOk(p) {
+        if (p.rulings === undefined) return true;
+        if (file.version < 2 || !Array.isArray(p.rulings) || !p.rulings.length || p.rulings.length > 50) return false;
+        const seen = new Set();
+        return p.rulings.every(r => {
+            if (!isObj(r) || typeof r.kind !== 'string' || !Object.hasOwn(RULING_FIELDS, r.kind)
+                || !RULING_FIELDS[r.kind].every(k => Object.hasOwn(r, k)) || !only(r, RULING_FIELDS[r.kind])) return false;
+            const row = p.sheetRows.find(x => x.row === r.row);
+            if (!row || !isName(r.spelt) || keySpelling(r.spelt) !== keySpelling(row.spelt)) return false;
+            const base = `${row.grade}|${keySpelling(r.spelt)}`;
+            const ok = r.kind === 'typed-used'
+                ? r.key === base && isCount(r.typed) && isCount(r.counted) && r.typed === row.printed.used
+                : isRealIsoDate(r.date) && r.date >= s.firstDate && r.date <= s.lastDate && r.key === `${base}|${r.date}`;
+            const id = `${r.kind}|${r.key}|${r.row}`;
+            if (!ok || seen.has(id)) return false;
+            seen.add(id);
+            return true;
+        });
+    }
 
     function finish() {
         if (more) out.push({ code: 'more', field: String(more) });
