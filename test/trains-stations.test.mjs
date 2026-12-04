@@ -629,7 +629,7 @@ describe('the words on screen', () => {
         assert.equal((html.match(/class="tr-row /g) ?? []).length, changed);
         assert.doesNotMatch(html, /No change/);
         assert.match(html, new RegExp(`${changed} change, ${same} stay the same`));
-        assert.match(html, new RegExp(`id="trAllTrains">Show the ${same} that stay the same<`));
+        assert.match(html, /id="trAllTrains">Show the trains that stay the same</, 'no count: the rows are not the tally\'s trains');
         const all = renderStation(view, { stations: STATIONS, dir: 'dep', showTrains: false, allTrains: true });
         assert.equal((all.match(/class="tr-row /g) ?? []).length, changed + same);
         assert.match(all, /<details class="tr-route" open>/, 'showing all keeps the list open');
@@ -674,7 +674,7 @@ describe('the words on screen', () => {
         assert.match(before, /<th scope="col">What changes<\/th>/);
         assert.match(after, /<th scope="col">What changed<\/th>/);
         assert.match(after, new RegExp(`${changed} changed, ${same} stayed the same`));
-        assert.match(after, new RegExp(`id="trAllTrains">Show the ${same} that stayed the same<`));
+        assert.match(after, /id="trAllTrains">Show the trains that stayed the same</);
         assert.doesNotMatch(after, /What changes|stays? the same|\d change,/, 'nothing left in the forecast tense');
         const amr = renderStation(stationView(TIMETABLES.now.SX.arr, TIMETABLES.dec.SX.arr, 'AMR', 'arr'), { stations: STATIONS, dir: 'arr', showTrains: false, started: true });
         assert.match(amr, /All 38 changed · leaving Amersham/);
