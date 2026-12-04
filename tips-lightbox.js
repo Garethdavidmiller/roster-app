@@ -47,7 +47,7 @@ let built = null;
 
 /**
  * Open the page's `?` panel as the glossary — the drawer's "Glossary". A page that has not built its panel
- * yet (Overtime while paused, Pay's refusal card) has it built here, with no cards; the page's own later call
+ * yet (Pay's refusal card) has it built here, with no cards; the page's own later call
  * fills them in. False only on a page with no `#tipsLightbox` at all.
  * @returns {boolean}
  */

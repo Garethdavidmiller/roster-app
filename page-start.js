@@ -12,7 +12,7 @@
  *      installed.
  *   2. DECIDE, from the LOCAL session (`requirePage`, or the page's own `decide`): the auth store is often
  *      still initialising here, and a role-gated page must not read `pending` as `allow`.
- *   3. 'login' → `beforeCard` (what the page puts up first — Overtime's drawer; Trains waits, within a
+ *   3. 'login' → `beforeCard` (what the page puts up first — Trains waits, within a
  *      budget, for a leftover session's teardown), then the shared card, whose `onSuccess` is the
  *      continuation below.
  *   4. THE CONTINUATION, after an in-place sign-in: no named session by now → RELOAD into a fresh sign-in,
@@ -34,13 +34,14 @@
  * goes), the forced set-password step NOW with the session as its barrier (its one-shot marker is spent as
  * the page opens — password-force.js), and the error reporter and usage count behind `sessionReady` (never
  * bare: AUTH_AND_SESSIONS 13), with the page-latency sample on an allowed page unless the page times it
- * itself (`recordLatency: false` — Overtime, whose content needs two round trips first). Registered BEFORE
+ * itself (`recordLatency: false` — no page today; Overtime, archived 4 Dec 2026, did, as its content needed two
+ * round trips first). Registered BEFORE
  * `run`, so the reporter is listening before the page's own `sessionReady` work starts.
  *
  * ── TWO WAYS A PAGE HANDS OVER ITS START ──────────────────────────────────────────────────────────
  *
  * `run(member, { inPlace })` — the page's start as a function, called after an 'allow', at load and after an
- * in-place sign-in alike. Admin, Settings, Trains, New link and Overtime.
+ * in-place sign-in alike. Admin, Settings, Trains, New link and the Links Selector.
  * `again` — the page's whole `init`, for a coordinator whose start is the rest of `init` itself (Operations,
  * Link Designer, the Pay Calculator): `if (!startPage({ …, again: init })) return;`. After an in-place
  * sign-in the continuation runs `init` again and its `startPage` decides afresh, so the page's body is
@@ -50,8 +51,8 @@
  * ── WHAT IT DELIBERATELY DOES NOT OWN ─────────────────────────────────────────────────────────────
  *
  * Steps whose position each page argues in its own comments stay in the page:
- *   - THE DRAWER. Settings wires it once, with the signed-in identity; Overtime wires it while signed out, on
- *     purpose, and rebuilds it after a sign-in; Admin hangs its Calendar pill's month on it.
+ *   - THE DRAWER. Settings wires it once, with the signed-in identity; Admin hangs its Calendar pill's month
+ *     on it.
  *   - THE SERVICE WORKER. Every page registers it BEFORE this call (a signed-out or refused view must still
  *     take an update), with a busy check that is the page's own and that page-contract-parity.test.mjs reads
  *     from the page.

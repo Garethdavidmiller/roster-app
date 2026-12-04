@@ -154,8 +154,7 @@ export function reloadWhileHidden(reload = () => window.location.reload()) {
  * Reload once nothing is in flight — now if the page is idle, otherwise the next time it is hidden AND idle.
  * Not `{ once: true }`: hidden-while-busy would spend the one listener and the page would never reload.
  * `isBusy` is asked again at the moment of reloading, never only when the update arrived — and a write no
- * page started counts as busy whatever `isBusy` says (the note beside `backgroundWriteOnItsWay`): Overtime's
- * check, for one, knows only its form.
+ * page started counts as busy whatever `isBusy` says (the note beside `backgroundWriteOnItsWay`).
  * @param {() => boolean} isBusy  unsaved work on screen, or a write still on its way
  * @param {() => void} [reload]
  */
@@ -312,7 +311,7 @@ export function registerServiceWorker({ beforeReload, bfcache = false, deferWhil
                     // version until they navigate: the update is not urgent, and interrupting them is what
                     // caused the complaint.
                     //
-                    // OPT-IN, and the Calendar is the only caller. Admin, Operations, Settings and Overtime
+                    // OPT-IN, and the Calendar is the only caller. Admin, Operations and Settings
                     // wait for an idle moment (`reloadWhenNotBusy`); Link Designer asks first while it holds
                     // unsaved edits (held until backgrounded, that confirm would greet the member on return);
                     // the rest reload at once. Every one waits for a write no page started (the note beside

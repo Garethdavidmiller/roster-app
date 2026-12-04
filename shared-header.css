@@ -206,7 +206,7 @@
 .badge-unknown { background: white; color: var(--warning-amber); border: 2px dashed var(--warning-amber); }
 
 /* BADGE COLOURS ON PAPER. Without "Background graphics" the fill drops and the white word vanishes; only
-   `print-color-adjust: exact` stops it — set here, not trusted to each page's `*` rule (Overtime has none).
+   `print-color-adjust: exact` stops it — set here, not trusted to each page's `*` rule.
    badge-night keeps its screen style (white bg + dark border), which reads better on black-and-white. */
 @media print {
     .badge-rest, .badge-early, .badge-late, .badge-night, .badge-spare, .badge-rdw, .badge-al,

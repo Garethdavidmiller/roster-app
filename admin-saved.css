@@ -51,7 +51,7 @@
         /* ONE BLOCK, DELIBERATELY. The width rules used to sit in a second
            `.overrides-month-filter` block twelve lines above this one, and equal specificity twelve
            lines apart is how this repo has twice shipped a rule that reads correctly and does
-           nothing (`.claude/rules/css-tokens.md` → the 16px field rule, and `.ot-mode`). Anyone
+           nothing (`.claude/rules/css-tokens.md` → the 16px field rule, and the archived Overtime page's mode switch). Anyone
            adding a `width` here would have silently undone it from below.
 
            `width: auto` overrides the page's shared `select { width: 100% }`, which as a flex-basis

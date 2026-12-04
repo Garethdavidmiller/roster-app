@@ -194,8 +194,7 @@ export function optionMatches(option, query) {
 
 /**
  * Filter the grouped shape, dropping groups that keep nothing: a heading over no rows reads as a section that
- * failed to draw (unlike the Overtime manager's empty sections, which MEAN something; here it means only
- * "nothing here matched"). No match is an EMPTY list, never the unfiltered one: falling back to everything
+ * failed to draw, when here it means only "nothing here matched". No match is an EMPTY list, never the unfiltered one: falling back to everything
  * reads as a broken search and lets a reader pick the wrong person from a list they believe is filtered.
  * @param {SheetGroup[]} groups @param {string} query @returns {SheetGroup[]}
  */

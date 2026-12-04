@@ -69,8 +69,7 @@ export const LEAVE_QUESTION = Object.freeze({
 
 /**
  * What a move WITHIN a page asks when it would throw unsaved work away — Admin's unsaved banner (another
- * week, This week, another member, the date field, a jump to a booking) and Overtime's other week or Back to
- * the list.
+ * week, This week, another member, the date field, a jump to a booking).
  *
  * NOT THE LEAVE QUESTION: the member leaves nothing — they stay, and only the changes go. So the question
  * names what is lost, the button says what it does, and the safe answer keeps the leave question's word,
@@ -152,7 +151,7 @@ export function askBeforeLeavingByDrawer(isDirty) {
 
 /**
  * Ask before ONE control leaves the page with unsaved work, as a drawer link does — the header logos on
- * Operations, Admin and Overtime, since a phone never shows the browser's own question. On "Leave" the unload
+ * Operations, Admin and the Link Designer, since a phone never shows the browser's own question. On "Leave" the unload
  * warning stands aside, as it does for the drawer, so leaving a page is one question wherever it starts.
  * @param {() => boolean} isDirty @param {() => void} go what leaving does
  * @returns {Promise<void>}
@@ -370,8 +369,9 @@ export const SIGNED_OUT_NOTICE = 'You’ve been signed out on this device. Sign 
  *        (their grade and name chosen, the password next) and, once this page has cleared the session, says
  *        so (`SIGNED_OUT_NOTICE`): a blank card asking for grade and name again read like a fault (review,
  *        Nov 2026). `about` is what it says the page is, for a page whose card at load carries one (Trains,
- *        Admin). `beforeSignIn` runs before each card is drawn — what the page must put away first (Overtime
- *        clears the availability it was showing, so Ctrl+P cannot print it from behind the card).
+ *        Admin). `beforeSignIn` runs before each card is drawn — what the page must put away first (no page
+ *        passes one today; Overtime, archived 4 Dec 2026, cleared the availability it was showing, so Ctrl+P
+ *        could not print it from behind the card).
  * @returns {Promise<void>}
  */
 export function guardNamedSession({ page, pageLabel, member, established, beforeSignIn = () => {}, about = null }) {

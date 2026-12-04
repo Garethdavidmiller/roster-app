@@ -139,7 +139,7 @@ body {
     flex: 1;
     padding: 7px 8px;
     border: 1.5px solid var(--surface);
-    border-radius: var(--radius-button);   /* a TAB is a button (css-tokens.md), as Overtime's and New link's are */
+    border-radius: var(--radius-button);   /* a TAB is a button (css-tokens.md), as New link's are */
     background: var(--surface);
     box-shadow: var(--shadow-1);
     color: var(--primary-blue);
@@ -304,7 +304,7 @@ navy type, the chosen one the page's raspberry like every other choice here. */
 .tr-delta--up   { background: var(--success-green-bg); color: var(--success-text); }
 .tr-delta--down { background: var(--error-bg); color: var(--error-text); }
 
-/* ── A route: a tile ── the app's row-in-a-card, as Overtime's days and Admin's week rows sit: name and one
+/* ── A route: a tile ── the app's row-in-a-card, as Admin's week rows sit: name and one
    line of detail on the left, the count in the header-chip style on the right. Opened, the list stays inside
    its own tile, so it reads as that destination's alone. */
 .tr-route {
@@ -482,7 +482,7 @@ text stays its label alone. */
 }
 .tr-more:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 /* The two that ACT rather than reveal — "Change station" and the grid's "Show every station" — are
-Overtime's small outlined pill (.ot-refresh-btn): white, a hairline, badge type, a press. */
+a small outlined pill: white, a hairline, badge type, a press. */
 .tr-change-station, .tr-grid-focus .tr-more {
     display: inline-flex;
     width: auto;
@@ -520,7 +520,7 @@ Overtime's small outlined pill (.ot-refresh-btn): white, a hairline, badge type,
 /* Above a station card's verdict when it is about the trains that END here, not the whole station. */
 .tr-sub { margin-bottom: 6px; }
 .tr-picks { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
-/* The station chips are the app's choice pills — Admin's shift-type pills and Overtime's answers:
+/* The station chips are the app's choice pills — Admin's shift-type pills:
 outlined in their own colour on the surface, filled when chosen, badge type, a thumb's height. Until
 v24.93 they were sunken capsules at 13px, a recipe no other page has. */
 .tr-pick {
@@ -544,9 +544,9 @@ v24.93 they were sunken capsules at 13px, a recipe no other page has. */
 .tr-pick:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .tr-pick:not([aria-pressed="true"]):hover { color: var(--primary-blue); } }
 /* Density is a pointer decision, not a width one (css-tokens.md): on a mouse the pills take Admin's
-and Overtime's desktop height, and grow back to a thumb's on a touch screen of any width. */
+desktop height, and grow back to a thumb's on a touch screen of any width. */
 @media (min-width: 1024px) and (pointer: fine) { .tr-pick { min-height: 36px; padding: 5px 8px; } }
-/* The answer, as the app's accented row (Overtime's saved day, Admin's "Recording for"): the card surface, a
+/* The answer, as the app's accented row (Admin's "Recording for"): the card surface, a
 hairline and a LEFT EDGE in the answer's colour; the words stay dark, so "no longer runs" is no slab of red type. */
 .tr-verdict {
     margin: 0 0 12px;
@@ -912,7 +912,7 @@ size or colour here would win over shared.css at equal specificity (until v24.93
     .tr-tab, .tr-pick, .tr-more, .tr-grid-colbtn { min-height: 44px; }
     .tr-jr-stops > summary { min-height: 44px; }
     /* …except the two small pills that ACT (above): at 44px, with badge type, they were capsules twice the height of
-       their words (Trains review, 22 Nov 2026). They take Overtime's touch height for the same pill (36px) and an
+       their words (Trains review, 22 Nov 2026). They take a 36px touch height and an
        invisible band above and below for a thumb's 44px, as the ? button keeps its target (shared.css). */
     .tr-change-station, .tr-grid-focus .tr-more { position: relative; min-height: 36px; }
     /* -5px: the band is measured from inside the 1px border, so 34 + 2 × 5 = 44. */

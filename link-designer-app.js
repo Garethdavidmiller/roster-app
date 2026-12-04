@@ -98,7 +98,7 @@ export function init() {
     // The shared start-up (page-start.js): the Back guard, the policy from the LOCAL session, the in-place sign-in
     // (after which init() runs again, once, decided afresh) and, for a designer, their OWN named session re-established
     // (or every write fails), the set-password step and the error reporter. A signed-in non-designer goes to Admin.
-    // PAUSED (owner, 27 Nov 2026; CONFIG.LINK_DESIGNER_ENABLED) is decided FIRST, Overtime's way, so everyone — signed
+    // PAUSED (owner, 27 Nov 2026; CONFIG.LINK_DESIGNER_ENABLED) is decided FIRST, so everyone — signed
     // in or not, the admin included — gets a "paused" note and the drawer, no sign-in and nothing read.
     if (!startPage({ page: 'links', label: 'Link Designer', again: init,
         decide: (_session, byPolicy) => (linkDesignerEnabled() ? byPolicy() : PAUSED),

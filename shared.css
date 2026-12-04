@@ -318,7 +318,7 @@
     --field-bg-disabled: oklch(92.8% 0 0);
     /* The edge every text field, select and picker trigger on a card wears. It was already
        the majority recipe, written out ~20 times; three fields had drifted to a fainter 1–1.5px
-       hairline (the Settings work email, the Trains station box and Overtime's own-times boxes), so
+       hairline (the Settings work email, the Trains station box and the archived Overtime page's own-times boxes), so
        the one control a member types into on those pages read as a lighter kind of field. */
     --field-border:      2px solid var(--border-mid);
 

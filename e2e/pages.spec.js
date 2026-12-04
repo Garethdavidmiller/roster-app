@@ -1503,8 +1503,7 @@ const APP_URLS = APP_PAGES_LIST.map(p => p.url);
  * The drawer and the header are left out of both counts because they are on every page — the
  * drawer's guide-search box alone would otherwise meet the floor on a page that had drawn nothing of
  * its own. So is anything the page hides ON PURPOSE, which has no box by design: a closed dialog's
- * contents, a `[hidden]` block, and anything under a `display: none` of the page's own (the paused
- * Overtime page hides its cards' header actions that way). The one `display: none` that is NOT on
+ * contents, a `[hidden]` block, and anything under a `display: none` of the page's own. The one `display: none` that is NOT on
  * purpose is `.container`'s: Admin, Operations and Link Designer hide the whole page under it until
  * `body.auth-ready` (shared.css), and a page in that state is exactly the one that was not laid out.
  * @param {import('@playwright/test').Page} page @param {string} selector
