@@ -134,7 +134,7 @@ test('shared.css\'s badge rules and the picker\'s current row read the page\'s t
 
 test('every card page declares its colour — all three tokens, once — at the top of its own stylesheet', () => {
     for (const page of CARD_PAGES) {
-        const css = read(SHEETS[page]);
+        const css = readSheet(SHEETS[page]);   // the whole sheet: a split one declares it in one of its files
         const trio = declaredTrio(css);
         const missing = TRIO.filter(t => !(t in trio));
         assert.deepEqual(missing, [],
@@ -328,7 +328,7 @@ test('Operations\' type pills wear Admin\'s type colours, type by type — idle 
     // chosen AL was orange there and teal in Change a Shift. The two pages restate the mapping (one
     // keyed on `.pill-<type>`, the other on `data-entry-type`), and a copy is what stops matching —
     // so the tokens are compared here, for every type Admin colours.
-    const admin = read('admin.css'), ops = read('operations.css');
+    const admin = readSheet('admin.css'), ops = read('operations.css');
     const adminTypes = [...admin.matchAll(/\.pill-([a-z_]+)\.active\s*\{\s*background:\s*(var\(--[\w-]+\))/g)];
     assert.ok(adminTypes.length >= 6, `found only ${adminTypes.length} of Admin's type colours — the pattern has stopped matching`);
     for (const [, type, fill] of adminTypes) {

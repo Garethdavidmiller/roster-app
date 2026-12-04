@@ -2,6 +2,7 @@
 paths:
   - "admin.html"
   - "admin.css"
+  - "admin-*.css"
   - "admin-*.js"
   - "test/admin-*.test.mjs"
   - "al-contract.js"
@@ -16,7 +17,7 @@ paths:
 
 # Admin page — area decisions
 
-The Admin page is `admin.html`, `admin.css` and the `admin-*.js` modules, plus the two leave helpers
+The Admin page is `admin.html`, `admin.css` (seven files, `admin-*.css`) and the `admin-*.js` modules, plus the two leave helpers
 it books through (`al-swapped-days.js`, `al-entitlement.js`). These are its "never change without
 discussion" decisions. Rules that bind more than this page are in `CLAUDE.md`: **Sundays are non-contracted** (seven enforcement
 layers, `SUNDAY_FORBIDDEN_TYPES`), the 🪑 absence emoji, the clock boxes' typing rule, the AL entitlement

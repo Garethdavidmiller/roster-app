@@ -1,0 +1,225 @@
+/* Marylebone Roster — admin-staged.css, part 7 of the 7 files admin.css is served as:
+   the leave chip in the card header, the Unsaved bar, the "All staff" toggle, the Other day controls and the save receipt.
+   admin.css's header names all seven and says why their order is the cascade. */
+
+        /* AL balance shown in the collapsed card header */
+        /* AL-remaining header chip — base look from the shared .card-year-chip; these recolour
+           the low/none states. Low is the banner's own `--al-low` (Nov 2026): brand gold was 1.69:1. */
+        .al-left-chip.balance-low  { color: var(--al-low); }
+        .al-left-chip.balance-none { color: var(--error-text); }
+
+        /* ---- Staged changes bar (fixed bottom, shown when pending saves exist) ---- */
+        #stagedBar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 7400; /* below AL confirm bar (7600), above normal content */
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--primary-blue);
+            border-top: 2px solid var(--on-navy-raised-strong);
+            padding: 10px max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+            box-shadow: 0 -4px 16px rgba(0,0,0,0.18);
+        }
+        #stagedBar[hidden] { display: none; }
+        /* While the bar is up nothing may land under it (desktop audit, Nov 2026): the save error, scrolled
+           to with block: 'nearest', stopped behind it, and at the page's end there was no further to go. The
+           page gains the bar's height at its foot, and the root's scroll padding keeps every scroll into
+           view — a message, a focused control — clear of it. `--staged-bar-h` is measured (admin-app.js). */
+        html:has(#stagedBar:not([hidden])) { scroll-padding-bottom: calc(var(--staged-bar-h) + 12px); }
+        body:has(#stagedBar:not([hidden])) { padding-bottom: calc(var(--staged-bar-h) + 12px); }
+        /* …and the save toast rises clear of it (Nov 2026): the two share the foot of the screen, and an
+           Apply that stages days AND raises a toast drew it over the bar's label and buttons for 4s. */
+        body:has(#stagedBar:not([hidden])) #saveToast { bottom: calc(var(--staged-bar-h) + 12px); }
+        /* THE OVER-ALLOWANCE QUESTION KEEPS THE SAME RULE. It is a fixed sheet at the foot too,
+           taller than the Unsaved bar and drawn over it, and it reserved nothing: on a phone, at the page's end,
+           the last Saved Changes row's "Delete?" sat behind it with no further to scroll, so a change could not
+           be deleted while the question waited. The page gains the taller of the two, and so does the toast.
+           After the Unsaved bar's rules on purpose: with both up, these win on order. `--al-confirm-h` is
+           measured (admin-app.js). */
+        html:has(#alConfirmBar.visible) { scroll-padding-bottom: calc(max(var(--staged-bar-h), var(--al-confirm-h)) + 12px); }
+        body:has(#alConfirmBar.visible) { padding-bottom: calc(max(var(--staged-bar-h), var(--al-confirm-h)) + 12px); }
+        body:has(#alConfirmBar.visible) #saveToast { bottom: calc(max(var(--staged-bar-h), var(--al-confirm-h)) + 12px); }
+        /* It WRAPS (Nov 2026): `nowrap` held "Unsaved: 2 days, 1 to remove" at its full width, so at 360px
+           "Save changes" ran 22px off the screen. Balanced, it breaks after the comma; its longest word is
+           its floor, so with large text the buttons wrap their own words too. `--staged-bar-h` is
+           measured, so the page follows the taller bar. */
+        /* On-navy colours are the shared tokens. The 0.85 near-white of the label and Discard's words
+           stays literal: no token sits between `--on-navy-muted` (0.70) and white (paycalc.css, the same note). */
+        .staged-bar-label {
+            flex: 1;
+            font-size: var(--type-label);
+            font-weight: 600;
+            color: rgba(255,255,255,0.85);
+            text-wrap: balance;
+        }
+        .staged-bar-label strong { color: white; }
+        .staged-bar-btns { display: flex; gap: 8px; }
+        /* --radius-button, the app's action-button corner, and `--type-button`, the card's Save size. */
+        .staged-discard-btn {
+            background: transparent;
+            border: 1.5px solid var(--on-navy-faint);
+            color: rgba(255,255,255,0.85);
+            border-radius: var(--radius-button);
+            padding: 7px 14px;
+            font-size: var(--type-button);
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            touch-action: manipulation;
+        }
+        .staged-save-btn {
+            background: var(--accent-gold);
+            border: none;
+            color: var(--primary-blue);
+            border-radius: var(--radius-button);
+            padding: 7px 14px;
+            font-size: var(--type-button);
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            touch-action: manipulation;
+        }
+        /* A thumb's 44px, as the card's own Save (the bar's were 32px). After both base rules. */
+        @media (pointer: coarse) { .staged-discard-btn, .staged-save-btn { min-height: 44px; } }
+        @media (hover: hover) and (pointer: fine) {
+            .staged-discard-btn:hover:not(:disabled) { border-color: var(--on-navy-muted); color: white; }
+            .staged-save-btn:hover:not(:disabled)    { background: var(--accent-gold-dark); }
+        }
+        /* Both are disabled while a save is held, and without this they stayed gold and
+           outlined with a pointer cursor — live-looking buttons that did nothing, which reads as the
+           freeze the "waiting for signal" line exists to explain (v24.26). */
+        .staged-save-btn:disabled, .staged-discard-btn:disabled { opacity: 0.55; cursor: default; }
+        /* Both gold: the ring sits 2px out, on the NAVY bar, where the navy ring Save wore was invisible. */
+        .staged-discard-btn:focus-visible,
+        .staged-save-btn:focus-visible    { outline: var(--focus-outline-gold); outline-offset: 2px; }
+
+        /* The bars span the window; their content keeps to the page (desktop audit, Nov 2026: at 1920 the
+           Unsaved bar's buttons sat ~400px right of it). HERE, after all three base rules: at equal
+           specificity a block placed earlier loses, and silently. */
+        @media (min-width: 1024px) {
+            .al-confirm-bar, #stagedBar, #unsavedBanner {
+                padding-left:  max(20px, calc((100vw - var(--content-max-width)) / 2 + 20px));
+                padding-right: max(20px, calc((100vw - var(--content-max-width)) / 2 + 20px));
+            }
+        }
+
+        /* ---- "All staff" toggle button in the overrides list toolbar ----
+           It says what pressing it DOES ("All staff" ↔ "This member only", admin-saved-changes.js)
+           rather than lighting up, so it has no chosen fill. An `.active` rule sat here from its first
+           version to v25.16 and nothing ever set the class; it was recoloured at v25.16 with the
+           app's other chosen states and only then found unused, so it went at v25.20. */
+        /* It sits beside the month picker, so it wears that field's edge and fill and is its height
+           (both 36px, `.override-selectall, .btn-show-all-overrides` above): at 11px on a faint 1.5px
+           hairline it read as a lesser kind of control than the field beside it (28 Nov 2026). Still a
+           button — it acts, it does not hold a value. */
+        .btn-show-all-overrides {
+            background-color: var(--field-bg);
+            border: var(--field-border);
+            color: var(--text-mid);
+            font-size: var(--type-small);
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: var(--radius-button);
+            cursor: pointer;
+            white-space: nowrap;
+            font-family: inherit;
+            transition: border-color var(--dur-fast), color var(--dur-fast);
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .btn-show-all-overrides:hover { border-color: var(--primary-blue); color: var(--primary-blue); }
+        }
+        .btn-show-all-overrides:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+
+        /* Checkbox column in the override table */
+
+        /* ── Other sub-controls (OTHER_DAYS.md) — flavour + RDW tick, shown while the
+           Other pill is active. Composed into FLAVOUR[" RDW"][" HH:MM-HH:MM"] on save. ── */
+        .other-opts {
+            grid-column: 1 / -1;
+            display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+            padding: 6px 8px;
+            background: var(--other-light);
+            border-radius: var(--radius-sm);
+            font-size: var(--type-small);
+        }
+        .other-opts[hidden] { display: none; }
+        /* wrap the flavour chips so the group's min-content is one chip, never the sum —
+           prevents the touch-layout blowout at 360px. */
+        .other-flavour-group { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+        .other-flavour-btn {
+            font-family: inherit; font-size: var(--type-badge); font-weight: 700;
+            padding: 3px 10px; border-radius: var(--radius-pill);
+            border: 1.5px solid var(--other);
+            background: white; color: var(--other);
+            cursor: pointer;
+            transition: background var(--dur-med), color var(--dur-med);
+        }
+        .other-flavour-btn.active { background: var(--other); color: white; }
+        /* A chip a Sunday or Boxing Day refuses: there the Other pill offers Spare alone (admin-day-pills.js).
+           Inert the way a disabled type pill is, and the row's note says why in words. */
+        .other-flavour-btn:disabled { opacity: 0.35; cursor: not-allowed; text-decoration: line-through; }
+        /* Spare lives in this submenu but is its own thing — keep its 📋 purple colour. */
+        .other-flavour-spare { border-color: var(--purple); color: var(--purple); }
+        .other-flavour-spare.active { background: var(--purple); color: white; border-color: var(--purple); }
+        /* Spare has no RDW tick, no times, and no "pick a type / times optional" hint — hide them. */
+        .day-row.other-spare .other-rdw-label,
+        .day-row.other-spare .other-rdw-auto,
+        .day-row.other-spare .other-rdw-warn,
+        .day-row.other-spare .other-opts-hint { display: none; }
+        .other-rdw-label {
+            display: inline-flex; align-items: center; gap: 5px;
+            font-weight: 600; color: var(--other);
+            cursor: pointer; white-space: nowrap;
+        }
+        .other-rdw-label input { --check-fill: var(--other); }
+        /* WHY THE TICK IS LOCKED, said in the row. This was a `title` until v23.50, which removed
+           every tooltip in the app — and unlike the three other disabled-state explainers in that release
+           (`.sunday-note`, `.bp-mode-why`, the roster review's Sunday note) this one was dropped without a
+           replacement, so the tick simply went grey with no reason given. It renders only on a base rest
+           day, which is the only state that locks it. */
+        .other-rdw-auto { flex-basis: 100%; color: var(--text-light); font-size: var(--type-badge); }
+        /* The Sunday reason, said in the row — replaces four `title` tooltips on the disabled
+           pills, which a phone never showed. Sits on its own line under the pills (the row wraps). */
+        .sunday-note,
+        /* Christmas leave: the same quiet line, for the same reason — the row's own explanation of the
+           AL the Base roster column shows on a Christmas day the member was due to work (18 Nov 2026: it showed
+           the station's closure rest day, and on a phone this line is out of sight until the row is ticked). */
+        .christmas-note,
+        /* …a day before the member's start date (admin-1-11): no change can be recorded there. */
+        .start-note,
+        /* …and leave saved over a rest day the pattern does not have, which costs nothing. */
+        .free-leave-note { flex-basis: 100%; font-size: var(--type-small); font-weight: 400; color: var(--text-mid); margin-top: 2px; }
+        .other-rdw-warn { flex-basis: 100%; color: var(--warning-amber); font-weight: 600; font-size: var(--type-badge); }
+        .other-rdw-warn[hidden] { display: none; }
+        .other-opts-hint { flex-basis: 100%; color: var(--text-light); font-size: var(--type-badge); }
+        /* A THUMB'S HEIGHT ON TOUCH. The flavour chips and the "Rest day (RDW)" tick measured ~20px tall under a
+           coarse pointer, and the touch gate never saw them, because it scans with this submenu closed. 44px, as the
+           type pills above them. Gated on the POINTER, not the width, as the Link Designer paint chips are
+           (css-tokens.md). */
+        @media (pointer: coarse) {
+            .other-flavour-btn,
+            .other-rdw-label { min-height: 44px; }
+        }
+        /* ── SAVE RECEIPT ───────────────────────────────────────────────────────────────────────
+           The day-by-day list under a successful save. FOLDED by default: the headline already answers the
+           ordinary case, and a list that opens itself would push the week grid down the screen after every
+           save — the receipt is for checking, not for reading every time. */
+        .save-receipt { margin-top: 6px; }
+        .save-receipt > summary {
+            cursor: pointer;
+            font-size: var(--type-small);
+            font-weight: 600;
+            padding: 2px 0;
+            list-style: revert;                     /* keep the platform disclosure triangle */
+        }
+        .save-receipt > summary:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+        .save-receipt ul {
+            margin: 4px 0 0;
+            padding-left: 18px;
+            font-size: var(--type-small);
+            font-weight: 400;                       /* the LIST is data; the headline above carries the weight */
+        }
+        .save-receipt li { padding: 1px 0; }

@@ -2,6 +2,7 @@
 paths:
   - "index.html"
   - "index.css"
+  - "index-*.css"
   - "calendar-*.js"
   - "test/calendar-*.test.mjs"
   - "e2e/calendar*.spec.js"

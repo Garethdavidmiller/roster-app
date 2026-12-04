@@ -1,0 +1,214 @@
+/* Marylebone Roster — admin-bulk.css, part 2 of the 7 files admin.css is served as:
+   the bulk bar: its numbered steps, type pills and times.
+   admin.css's header names all seven and says why their order is the cascade. */
+
+        /* ---- Shift badges ---- */
+        /* shift badge base + colours live in shared.css */
+
+        /* ---- Bulk bar ---- */
+        .bulk-bar {
+            background: var(--surface-sunken);   /* the sunken rung of the surface model, as Operations' recessed rows (polish review, 26 Nov 2026) */
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius);   /* the day rows' card corner, beside it */
+            padding: 10px 14px;
+            margin-bottom: 12px;
+            display: none;
+        }
+
+        .bulk-bar-label {
+            font-size: var(--type-small);
+            font-weight: 600;
+            color: var(--text-mid);
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        /* Numbered-step rows inside the bulk bar */
+        /* `center`, not `flex-start` + a 6px nudge on the label (polish pass). The nudge was sized
+           for step 1's 30px chips; step 2's pills are 44px, so "2 Choose type" sat 10px above the
+           middle of the pills beside it. Each wrapped line centres on its own, so the phone layout
+           (label alone on its line) is unaffected. */
+        .bulk-step {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .bulk-step-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: var(--type-badge);
+            font-weight: 700;
+            color: var(--text-mid);
+            white-space: nowrap;
+            min-width: 70px;
+        }
+
+        /* Numbered-step circle: the bulk bar genuinely IS a 1→2→3 sequence, so the
+           step numbers get proper circular markers instead of plain "1." text — scannable at
+           a glance. The number stays real text (not aria-hidden) so screen readers keep the
+           ordering. --on-navy variant inverts for the navy Apply button. */
+        .bulk-step-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--primary-blue);
+            color: white;
+            font-size: var(--type-micro);
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .bulk-step-num--on-navy { background: white; color: var(--primary-blue); }
+
+        .bulk-select-group {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .bulk-sel-count {
+            font-size: var(--type-badge);
+            font-weight: 600;
+            color: var(--primary-blue);
+            background: var(--blue-light);
+            border-radius: var(--radius-pill);
+            padding: 2px 8px;
+            white-space: nowrap;
+            align-self: center;
+        }
+        /* Empty is EMPTY. With no days ticked the span holds no text but still painted its
+           tint and padding — a 16×4 grey dash sitting under the select buttons that reads as a
+           rendering fault. Same `:empty` idiom as the card header's count chip. */
+        .bulk-sel-count:empty { display: none; }
+
+        .btn-bulk-select {
+            background: white;
+            border: 1.5px solid var(--border-light);
+            color: var(--text-mid);
+            font-family: inherit;
+            font-size: var(--type-badge);
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: var(--radius-button);
+            cursor: pointer;
+            white-space: nowrap;
+            transition: border-color var(--dur-fast), color var(--dur-fast);
+        }
+
+        @media (hover: hover) and (pointer: fine) { .btn-bulk-select:hover { border-color: var(--primary-blue); color: var(--primary-blue); } }
+        .btn-bulk-select:focus-visible {
+            outline: var(--focus-outline);
+            outline-offset: 2px;
+        }
+
+        /* LEFT-ALIGNED, like the "Tick days" chips above them (polish round 2). Centred, the pills'
+           first row started 39px right of the chips at 390px and the leftover pill sat alone in the
+           middle. The per-row pills (`.col-pills`) are left-aligned too, so the card has one edge. */
+        .bulk-type-group { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-start; }
+
+        /* Type pills — outline when idle, filled when active. Their heights are a pointer's: 34px
+           for a mouse (the `pointer: fine` rule and `.col-pills`), 36–38px on touch (the touch block). */
+        .type-pill-btn {
+            border: 1.5px solid currentColor;
+            background: transparent;
+            font-size: var(--type-badge);
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: var(--radius-pill);
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
+            font-family: inherit;
+        }
+
+        /* A tint of the pill's own colour, never on the chosen one: `opacity: 0.75` faded a chosen AL's
+           white-on-teal from 5.19:1 to 3.31:1 (desktop audit, Nov 2026). */
+        @media (hover: hover) and (pointer: fine) { .type-pill-btn:not(.active):hover:not(:disabled) { background: color-mix(in srgb, currentColor 8%, transparent); } }
+        .type-pill-btn:focus-visible {
+            outline: var(--focus-outline);
+            outline-offset: 2px;
+        }
+        .type-pill-btn.active { color: white; }
+
+        /* Disabled pill (e.g. AL / Absent on a Sunday — uncontracted day). Visibly
+           inert so the rule is taught before the tap, not punished after Save; the
+           row's `.sunday-note` says why in words (the app has no tooltips). */
+        .type-pill-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+            text-decoration: line-through;
+        }
+
+        /* Idle text colours darkened to pass WCAG AA 4.5:1 on white.
+           Active state inherits white text from .type-pill-btn.active — these
+           colour overrides only affect the outlined idle state. */
+        .pill-shift        { color: var(--ot-text);                 } .pill-shift.active        { background: var(--ot);       border-color: var(--ot);       }
+        .pill-rdw          { color: var(--rdw-text);                } .pill-rdw.active          { background: var(--rdw);      border-color: var(--rdw);      }
+        .pill-annual_leave { color: var(--al-text);                 } .pill-annual_leave.active { background: var(--al);       border-color: var(--al);       }
+        .pill-sick         { color: var(--absence-text);            } .pill-sick.active         { background: var(--absence);  border-color: var(--absence);  }
+        .pill-correction   { color: var(--orange-text);            } .pill-correction.active   { background: var(--orange-deep); border-color: var(--orange-deep); }
+        .pill-other     { color: var(--other-text);                 } .pill-other.active     { background: var(--other);      border-color: var(--other);      }
+
+        .bulk-time-group {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            /* MUST wrap: on touch the two inputs are 160px each (coarse-pointer block) —
+               without wrap their nowrap row is ~335px of unbreakable min-content, which
+               plus bulk-bar+card padding forced the page to ~397px and clipped every
+               360px-wide phone (Samsung 1080/3) at the right edge. */
+            flex-wrap: wrap;
+        }
+
+        .bulk-time-group .time-input {
+            width: 105px;
+            padding: 5px 8px;
+            font-variant-numeric: tabular-nums;
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+
+        .bulk-time-sep { font-size: var(--type-label); color: var(--text-light); }
+
+        .btn-bulk-apply {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--primary-blue);
+            color: white;
+            border: none;
+            border-radius: var(--radius-button);
+            font-size: var(--type-small);
+            font-weight: 700;
+            padding: 7px 14px;
+            margin-top: 2px;
+            cursor: pointer;
+            /* WRAPS INSIDE THE BAR: `nowrap` ran 'Apply "Rest Day Working" to ticked days' off the card
+               at 360px and cut it at 320px. The number stays on the first line; the words balance. */
+            max-width: 100%;
+            text-align: left;
+            transition: background var(--dur-fast);
+            font-family: inherit;
+        }
+        #bulkApplyLabel { min-width: 0; text-wrap: balance; }
+
+        @media (hover: hover) and (pointer: fine) { .btn-bulk-apply:hover:not(:disabled) { background: var(--primary-blue-dark); } }
+        /* Navy, as the week arrows: the ring is drawn on the pale bulk bar, not on the button. */
+        .btn-bulk-apply:focus-visible {
+            outline: var(--focus-outline);
+            outline-offset: 2px;
+        }
+        #bulkFeedback { margin-top: 8px; }   /* what Apply refused, said under it (admin.html) */
+        /* Greyed out until it can act, in Save changes' own disabled look (shared.css `.btn-save:disabled`), its
+           reason under it in Save's hint style — held to the button's left edge, not centred (owner, Nov 2026). */
+        .btn-bulk-apply:disabled { opacity: 0.35; cursor: not-allowed; }
+        #bulkApplyHint { text-align: left; }
