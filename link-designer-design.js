@@ -335,7 +335,7 @@ export function hoursFigure(wh, which = 'exSunday') {
  * @param {number} [rotatingLines]
  * @returns {{exSunday: number|null, all: number|null, sundayHours: number, totalHours: number,
  *            exSundayHours: number, workingLines: number, coverLines: number, lines: number,
- *            duties: number, sundayDuties: number, unreadable: number, unreadableLines: number,
+ *            duties: number, sundayDuties: number, unreadable: number, unreadableSundays: number, unreadableLines: number,
  *            loneSpareDays: number, complete: boolean, completeAll: boolean, target: number}}
  */
 export function weeklyHours(patterns, rotatingLines = ROTATING_LINES) {
@@ -382,7 +382,7 @@ export function weeklyHours(patterns, rotatingLines = ROTATING_LINES) {
         all:      measured ? hrs((totalMin + coverMin) / measured) : null,
         totalHours: hrs(totalMin), exSundayHours: hrs(exSundayMin), sundayHours: hrs(sundayMin),
         workingLines, coverLines, lines: rotatingLines,
-        duties, sundayDuties, unreadable, unreadableLines, loneSpareDays,
+        duties, sundayDuties, unreadable, unreadableSundays, unreadableLines, loneSpareDays,
         // The figure covers only the lines and days it could measure. `false` is what lets the
         // renderer show a number without endorsing it — see the notes beside `unreadable`, `unreadableLines`
         // and `loneSpareDays` above. ANY unreadable worked cell, not only a whole line of them: one beside a
