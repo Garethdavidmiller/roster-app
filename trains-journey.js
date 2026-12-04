@@ -553,7 +553,7 @@ export function parseQuestion(text, now = null) {
  * direction, time and cue.
  * @param {string} name  the station's name
  * An UNCLEAR question stays unclear (`unclear`): written back as one the box asks about again, never as one reading of it.
- * @param {Pick<Question, 'dir'|'cue'|'timeText'> & Partial<Pick<Question, 'either'|'unclear'|'last'|'first'|'dayText'|'halfText'>>} q
+ * @param {Pick<Question, 'dir'|'cue'|'timeText'> & Partial<Pick<Question, 'time'|'either'|'unclear'|'last'|'first'|'dayText'|'halfText'>>} q
  * @returns {string}
  */
 export function questionText(name, q) {
@@ -567,8 +567,8 @@ export function questionText(name, q) {
             : `get to ${q.dir === 'in' ? `London from ${name}` : name} from ${q.timeText}${half}${day}`;
     }
     const where = q.last ? `last train ${way}` : q.first || q.unclear === 'firstOrBy' ? `first train ${way}` : q.dir === 'in' ? `from ${name}` : name;
-    // A bare "before 17:15" stays bare, so the answer still offers both readings (`either`).
-    const how = q.either || (q.cue === 'by' ? 'arriving by' : q.cue === 'leaveBy' ? 'leaving by' : q.cue === 'arriveAfter' ? 'arriving after' : 'after');
+    // A bare "before 17:15" stays bare (`either`); a time not read keeps "from": "after 9 to noon" was 11:51 (4 Dec 2026).
+    const how = q.either || (q.cue === 'by' ? 'arriving by' : q.cue === 'leaveBy' ? 'leaving by' : q.cue === 'arriveAfter' ? 'arriving after' : q.time === null ? 'from' : 'after');
     return q.timeText ? `${where}, ${how} ${q.timeText}${half}${day}` : `${where}${day}`;
 }
 
