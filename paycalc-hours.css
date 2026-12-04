@@ -1,0 +1,529 @@
+/* Marylebone Roster — paycalc-hours.css, part 3 of the 6 files paycalc.css is served as:
+   the hours rows, the refusal card, the browser-will-not-save state, Clear's confirming state and the About lightbox.
+   paycalc.css's header names all 6 and says why their order is the cascade. */
+
+    /* ── HOURS ROWS — discrete rounded cards (match the admin "Change a Shift"
+       day-cards + roster-upload review rows: flat --surface fill, hairline border,
+       12px radius, gapped stack; no divider lines, no shadow) ── */
+    .hours-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 11px 12px; gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      margin-bottom: 8px;
+    }
+    .hours-row:last-child { margin-bottom: 0; }
+    /* NARROW FOR ITS TEXT, A ROW PUTS ITS BOXES UNDER ITS WORDS (29 Nov 2026): at 320px, or 412px at 1.3x, the words were a
+       ~115px column, Rest Day Working's fifteen lines tall. Under 21em of card (268px at 320; 360px measures 308 and keeps
+       the side-by-side row), as a field sits under its label. In em: css-tokens.md → "Larger text: ask the box". */
+    #hoursCard > .card-body { container: pc-hours / inline-size; }
+    @container pc-hours (max-width: 21em) {
+      .hours-row { flex-wrap: wrap; row-gap: 10px; }
+      .hours-row > .h-info { flex-basis: 100%; }
+    }
+
+    .h-info { flex: 1; min-width: 0; }
+    .h-title {
+      font-size: var(--type-body); font-weight: 600; color: var(--text-dark);
+      display: flex; align-items: center; gap: 6px; line-height: 1.3;
+    }
+    /* Badge sits on its own line between the title and sub-description */
+    .h-info > .rate-badge { margin: 4px 0 3px; }
+    .h-sub { font-size: var(--type-small); color: var(--text-light); margin-top: 3px; line-height: 1.45; }
+    /* "Shows as X on your payslip" on its own quieter line: it serves another moment (reconciling a
+       payslip later, not choosing a row now), and inline it made every explainer a sentence longer. */
+    .h-payslip { display: block; margin-top: 2px; color: var(--text-light); }
+
+    /* Rate badges — pill-shaped, colour-coded to match the roster's shift system */
+    .rate-badge {
+      font-size: var(--type-badge); font-weight: 700;
+      padding: 3px 10px; border-radius: var(--radius-pill);
+      white-space: nowrap; flex-shrink: 0;
+      display: inline-flex; align-items: center;
+      border: 1.5px solid transparent;
+    }
+    .badge-sat  { background: var(--orange-light); color: var(--orange-text); border-color: var(--orange);   }
+    .badge-ot   { background: var(--ot-light);     color: var(--ot);       border-color: var(--ot);       }
+    .badge-rdw  { background: var(--rdw-light);    color: var(--rdw-text); border-color: var(--rdw);      }
+    .badge-sun  { background: var(--blue-light);   color: var(--blue-sky); border-color: var(--blue-sky); }
+    .badge-box  { background: var(--boxing-day-bg); color: var(--boxing-day-text); border-color: var(--accent-gold); }
+    .badge-peer { background: var(--green-light);  color: var(--green);    border-color: var(--green);    }
+    /* --al-text, not --al: teal on its tint measures 4.16:1, under the 4.5 AA floor. The badge shows
+       only in a period with a bank holiday, which is why the a11y gate was late to see it. The border
+       keeps --al: a 3:1 non-text element. */
+    .badge-bh   { background: var(--al-light);     color: var(--al-text);  border-color: var(--al);       }
+
+    /* HH:MM input (all hours rows) */
+    .hhmm-wrap { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+    .hhmm-field {
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    .hhmm-field input:not([type="checkbox"]):not([type="radio"]) {
+      width: 54px; padding: 9px 6px; min-height: 44px;   /* 44px = the minimum touch target */
+      border: var(--field-border); border-radius: var(--radius-field);
+      font-variant-numeric: tabular-nums;
+      font-size: var(--type-medium); font-weight: 600;
+      text-align: center; color: var(--text-dark); background-color: var(--field-bg);
+      touch-action: manipulation; transition: border-color var(--dur-base), box-shadow var(--dur-base), background-color var(--dur-base);
+      letter-spacing: 0.5px;
+    }
+    .hhmm-field input:not([type="checkbox"]):not([type="radio"]):focus-visible { border-color: var(--primary-blue); outline: var(--focus-outline); outline-offset: 2px; box-shadow: var(--focus-ring); background-color: white; }
+    .hhmm-field .hhmm-lbl { font-size: var(--type-micro); color: var(--text-light); font-weight: 600; letter-spacing: 0.5px; }
+    .hhmm-sep { font-size: 20px; font-weight: 400; color: var(--text-light); padding-bottom: 14px; flex-shrink: 0; }
+
+    /* Live decimal-conversion preview, e.g. "= 7h 30m", shown beneath an hours
+       field while a decimal is typed so the on-blur split is never silent. */
+    .hhmm-dec-hint {
+      font-size: var(--type-micro); font-weight: 700; color: var(--primary-blue);
+      font-variant-numeric: tabular-nums; text-align: right; margin-top: 4px;
+    }
+    .hhmm-dec-hint[hidden] { display: none; }
+
+    /* Validation warning */
+    .val-warn {
+      font-size: var(--type-micro); color: var(--error-text); font-weight: 600;
+      margin-top: 3px; display: none;
+    }
+    .val-warn.show { display: block; }
+    /* Corrupt-saved-period warning appended to the back-pay notice / HPP basis line — the estimate
+       excluded a period it couldn't read, so it may be too low (no-silent-caps). */
+    .pay-skip-warn { display: block; margin-top: 6px; font-size: var(--type-small); color: var(--error-text); font-weight: 600; }
+
+    /* Stepper */
+    .stepper {
+      display: flex; align-items: center;
+      border: var(--field-border); border-radius: var(--radius-field);
+      overflow: hidden; background-color: var(--field-bg); flex-shrink: 0;
+    }
+    .stepper button {
+      width: 40px; height: 40px; border: none;
+      background: var(--bg-light); color: var(--primary-blue);
+      font-size: 20px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      touch-action: manipulation; transition: background-color var(--dur-med); flex-shrink: 0;
+    }
+    .stepper button:active { background: var(--primary-blue); color: white; }
+    /* Inside the button: the stepper clips (`overflow: hidden`), and a ring drawn outside lost three
+       of its four sides — the inset ring .bd-btn and .roster-row wear for the same reason. */
+    .stepper button:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+    @media (hover: hover) and (pointer: fine) {
+      .stepper button:hover { background: var(--primary-blue-dark); color: white; }
+    }
+    .stepper-val {
+      min-width: 38px; text-align: center;
+      font-size: var(--type-medium); font-weight: 700; color: var(--primary-blue);
+      -webkit-user-select: none;
+      user-select: none; padding: 0 2px;
+    }
+
+    /* Boxing Day banner — `position: relative` makes it a containing block, as `.bd-body`'s is. */
+    .boxing-banner {
+      position: relative;
+      background: var(--primary-blue); color: white;
+      font-size: var(--type-small); font-weight: 700;
+      border-radius: var(--radius-sm); text-align: center;
+      text-wrap: balance;   /* centred over two lines, never "… 3× rate / applies" */
+      padding: 0; margin-bottom: 0;
+      max-height: 0; overflow: hidden; opacity: 0;
+      transition: max-height var(--dur-slower) var(--ease-standard), opacity var(--dur-slower) var(--ease-standard), margin-bottom var(--dur-slower) var(--ease-standard), padding var(--dur-slower) var(--ease-standard);
+    }
+    .boxing-banner.visible {
+      max-height: 5em; opacity: 1;   /* 60px at its 12px; in em so a banner that wraps at large text still shows */
+      padding: 8px 12px; margin-bottom: 10px;
+    }
+
+    /* Joiner notice — shown when the member started mid-period */
+    .joiner-notice {
+      background: var(--al-confirm-bg); border: 1px solid var(--accent-gold);
+      border-radius: var(--radius-sm); padding: 10px 12px;
+      font-size: var(--type-small); color: var(--primary-blue);
+      margin-bottom: 10px;
+    }
+
+    /* Settings fields */
+    .field { margin-bottom: 14px; }
+    .field:last-child { margin-bottom: 0; }
+    .field > label {
+      display: block; font-size: var(--type-small); font-weight: 600; color: var(--text-light);   /* = .field-eyebrow */
+      margin-bottom: 6px;
+    }
+    .field > label .note {
+      font-weight: 400; text-transform: none; letter-spacing: 0;
+      font-size: var(--type-micro); color: var(--text-light); margin-left: 4px;
+    }
+    .field input:not([type="checkbox"]):not([type="radio"]), .field select, .field .fieldpick {
+      width: 100%; padding: 9px 14px;
+      border: var(--field-border); border-radius: var(--radius-field);
+      font-family: inherit; font-size: var(--type-medium); font-weight: 400;   /* what is typed reads at the weight every page's fields use */
+      color: var(--text-dark); background-color: var(--field-bg);
+      touch-action: manipulation; transition: border-color var(--dur-base), box-shadow var(--dur-base), background-color var(--dur-base);
+    }
+    /* Brighten to white when active — the field 'fills in' on focus. The OUTLINE is stated, never
+       left to the browser: unstated, the UA's `outline: auto` painted an AMBER ring on Android
+       Chrome around the navy border, on every field in the calculator. */
+    .field input:not([type="checkbox"]):not([type="radio"]):focus-visible, .field select:focus-visible, .field .fieldpick:focus-visible {
+      border-color: var(--primary-blue); box-shadow: var(--focus-ring);
+      outline: var(--focus-outline); outline-offset: 2px;
+      background-color: white;
+    }
+    .field select, .field .fieldpick {
+      -webkit-appearance: none; appearance: none;
+      background-image: var(--caret-chevron);
+      background-repeat: no-repeat; background-position: right 10px center;
+      background-size: 1em; padding-right: 30px; cursor: pointer;
+    }
+    .pfx { position: relative; min-width: 0; }
+    .pfx-sym {
+      position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+      font-size: var(--type-button); font-weight: 600; color: var(--text-mid); pointer-events: none;
+    }
+    .pfx input:not([type="checkbox"]):not([type="radio"]) { padding-left: 26px; width: 100%; }
+    /* The pre-rise strip under the rate: a STATUS line about the payslip on screen, an info note
+       (shared.css .note-box) like .bp-award-scope / .ytd-upto-note — not another grey hint. */
+    .rate-step-note { margin-top: 8px; }
+    /* The read-only, grade-set rate reads as a fixed VALUE, not an empty field: a faint fill, a bold
+       value and a small lock on the right. */
+    .pfx--readonly input:not([type="checkbox"]):not([type="radio"]), input[readonly]#hourlyRate {
+      background: var(--bg-faint); color: var(--text-dark); font-weight: 700;
+      cursor: default; border-color: var(--border-light); padding-right: 32px;
+    }
+    /* Safe to suppress entirely: the one .pfx--readonly field (#hourlyRate) carries tabindex="-1",
+       so it is not a Tab stop — unlike .bp-rate-locked below, which is. */
+    .pfx--readonly input:not([type="checkbox"]):not([type="radio"]):focus { outline: none; box-shadow: none; }
+    /* ONE lock treatment: the same glyph, size, offset and opacity as the locked back-pay boxes'
+       below (the two had drifted in all four). Not one rule: that one needs :has(), and a selector
+       list fails WHOLE in an engine without it, which would take this lock too. */
+    .pfx--readonly::after {
+      content: "🔒"; position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      font-size: var(--type-small); opacity: .5; pointer-events: none;
+    }
+    /* Not in the pension scheme: nil BY DECISION, so it reads as a settled value (the read-only rate's fill
+       and cursor). No lock glyph — the tick beneath undoes it. `:disabled`: nothing to type, no Tab stop. */
+    .pfx.is-disabled input:not([type="checkbox"]):not([type="radio"]), #pensionAmt:disabled {
+      background: var(--bg-faint); color: var(--text-mid); font-weight: 700;
+      cursor: default; border-color: var(--border-light); -webkit-text-fill-color: var(--text-mid);
+      opacity: 1;   /* iOS Safari fades a disabled input to ~0.4 and the figure stops being legible */
+    }
+    .pfx.is-disabled .pfx-sym { color: var(--text-mid); }
+
+    .adj-sign-btn {
+      width: 44px; height: 44px; flex-shrink: 0;
+      border: 2px solid var(--border-mid); border-radius: var(--radius-sm);
+      background: white; color: var(--text-dark);
+      font-family: inherit; font-size: var(--type-large); font-weight: 700;
+      cursor: pointer; touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      display: flex; align-items: center; justify-content: center; padding: 0;
+      transition: background var(--dur-med), border-color var(--dur-med), color var(--dur-med);
+    }
+    .adj-sign-btn.negative {
+      background: var(--error-bg); border-color: var(--error-red); color: var(--error-text);
+    }
+    .adj-sign-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+    .field-hint { font-size: var(--type-small); color: var(--text-light); margin-top: 5px; line-height: 1.45; }
+    /* A hint that LEADS its field, above the label (#slEveryPayslip): with no space below, one placed first
+       read as the end of the field above. 10px under it and the field gap over it start its own block. */
+    .field-hint.field-hint-lead { margin: 0 0 10px; }
+    /* No one-word last lines in the calculator's teaching prose (measured at 390px: "payslip" alone
+       under the Year to Date header, "it." closing a back-pay hint). `pretty` rebalances only the
+       final lines; the words, and every collapsed header's teaching (invariant 16), are untouched. */
+    .content-card .card-header .hint, .field-hint, .card-note, .content-card .card-explainer,
+    .backpay-notice { text-wrap: var(--wrap-prose); }
+    /* The Year to Date source strip: an info note, as .bp-award-scope (gold read as a WARNING). The
+       --live variant — the figures sharpen THIS payslip — retones it green, like ✓ Confirmed. */
+    .ytd-upto-note { margin: 0 0 12px; }
+    .ytd-upto-note--live { --note-tone: var(--green); --note-ground: var(--success-green-bg); --note-ink: var(--success-text); }
+    .ytd-upto-note:empty { display: none; }
+    /* The Year to Date header chip: whether the figures sharpen the VIEWED payslip, readable with
+       the card shut. --live echoes the note's green; at rest it is the neutral chip. */
+    .ytd-status-chip--live {
+      background: var(--success-green-bg); color: var(--success-text);
+      border-color: color-mix(in oklch, var(--green) 40%, white);
+    }
+    /* "This tax year so far": a STANDALONE quiet card after the result — inside the shut Year to Date
+       card its fill-the-year control went unseen. An output summary on the card surface, at a calmer
+       register than the result beside it. */
+    .ytd-yearso {
+      background: var(--surface); border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-2); padding: 14px 16px;
+      /* The mobile stack's own 12px, like every card: at 0 it sat FLUSH on the Year to Date card
+         below, the two reading as one card with a seam. The flex contexts reset it (.pc-side > *, print). */
+      margin: 0 0 12px;
+    }
+    .yearso-head {
+      font-size: var(--type-small); font-weight: 700; color: var(--text-dark); margin-bottom: 6px;
+    }
+    .yearso-count { font-weight: 600; color: var(--text-light); float: right; }
+    .yearso-row {
+      display: flex; justify-content: space-between; padding: 3px 0;
+      font-size: var(--type-small); color: var(--text-mid);
+    }
+    .yearso-row .val { font-weight: 700; color: var(--primary-blue); font-variant-numeric: tabular-nums; }
+    .yearso-proj {
+      font-size: var(--type-small); color: var(--text-mid); line-height: 1.5;
+      border-top: 1px solid var(--border-light); padding-top: 8px; margin-top: 6px;
+    }
+    /* "Check against your payslip": a quiet self-check at the foot of the result card — a hairline
+       above, a 16px input (the iOS focus-zoom floor), and the calm status voices for the verdict:
+       never red, as a mismatch is information, not an error. */
+    .check-actual {   /* the 8px foot keeps "Compare more payslip lines" off the breakdown band */
+      border-top: 1px solid var(--border-light); margin: 12px 16px 0; padding: 12px 0 8px;
+    }
+    .check-actual .pfx { max-width: 240px; margin-top: 6px; }
+    /* The field convention — the token border and focus ring every other input wears. */
+    .check-actual input:not([type="checkbox"]):not([type="radio"]) {
+      width: 100%; font-size: var(--type-medium); padding: 8px 10px 8px 26px;
+      border: var(--field-border); border-radius: var(--radius-field);
+      background-color: var(--field-bg);
+      transition: border-color var(--dur-base), box-shadow var(--dur-base), background-color var(--dur-base);
+    }
+    /* The outline AND the ring, as every other field on the page (`.field input`) — not the ring alone
+       (whole-app review, 24 Nov 2026). */
+    .check-actual input:not([type="checkbox"]):not([type="radio"]):focus-visible {
+      border-color: var(--primary-blue); box-shadow: var(--focus-ring);
+      background-color: white; outline: var(--focus-outline); outline-offset: 2px;
+    }
+    .check-actual-line {
+      font-size: var(--type-small); line-height: 1.5; margin: 8px 0 12px; color: var(--text-mid);
+    }
+    .check-actual-line.check-ok { color: var(--success-text); font-weight: 600; }
+    /* The DISAGREEING state: amber, the warning token, at the ✓'s 600 weight so the two read as one
+       pair of answers. With no rule it rendered as grey body text — quieter than the ✓ that needs
+       no attention — and page-css-parity cannot see a class that is defined nowhere. */
+    .check-actual-line.check-near { color: var(--warning-amber); font-weight: 600; }
+
+    /* First-run banner */
+    /* Settings' "things to finish" gold wash: a 4px left stripe bent round the 18px corner. */
+    .setup-banner {
+      background: var(--gold-wash-bg); border-radius: var(--radius-lg);
+      border: 1px solid var(--gold-wash-border);
+      box-shadow: var(--shadow-1); margin-bottom: 16px;
+      padding: 14px 16px;
+    }
+    .setup-banner h2 { font-size: var(--type-button); font-weight: 700; color: var(--primary-blue); margin-bottom: 4px; }
+    .setup-banner p  { font-size: var(--type-label); color: var(--text-mid); line-height: 1.5; }
+    /* A second paragraph in the banner — the Restore line (#setupRestore) — takes a gap, or the two
+       run together and read as one block. */
+    .setup-banner p + p { margin-top: 8px; }
+    /* The grade prompt's two answers (paycalc-settings.js → renderGradePrompt): side by side, and
+       stacked once a 320px screen or larger text leaves no room for both. */
+    .grade-prompt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    /* Answered: the row goes. A `display` of its own outranks the browser's [hidden] rule. */
+    .grade-prompt-actions[hidden] { display: none; }
+    .setup-restore-link, .setup-settings-link {
+      color: var(--primary-blue); font-weight: 700;
+      text-decoration: underline; text-underline-offset: 2px;
+    }
+    .setup-restore-link:focus-visible, .setup-settings-link:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+    /* THE REFUSAL CARD (paycalc-role-card.js writes its words) is shared.css's `.role-card`, as Admin's is. */
+    /* A BROWSER THAT WILL NOT SAVE (`body.storage-blocked`, from ls.js's `lsAvailable()`): "Saved automatically
+       as you type" gives way to the truth in `.check-near` amber, and the Restore line goes too. */
+    .hours-save-blocked { display: none; color: var(--warning-amber); font-weight: 600; }
+    body.storage-blocked .hours-save-ok { display: none; }
+    body.storage-blocked .hours-save-blocked { display: inline; }
+    body.storage-blocked #setupRestore { display: none; }
+    /* The standalone privacy note — FIRST VISIT ONLY (paycalc.html says why); the same line leads the
+       note at the foot of the page for everyone else. No navy stripe on a note that sits ON navy (it
+       showed only as a white edge inside every other card's), so its 3px went to the padding. */
+    .privacy-note-standalone {
+      background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-1);
+      padding: 9px 12px 9px 18px; margin-bottom: 16px;
+      font-size: var(--type-small); color: var(--text-mid); line-height: 1.5;
+    }
+
+    /* Disclaimer */
+    .disclaimer {
+      background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-1);
+      padding: 11px 14px 11px 17px; font-size: var(--type-small); color: var(--text-light);
+      line-height: 1.6; margin-bottom: 16px;
+    }
+    /* Two statements, one card: where the figures are kept, then how far to trust them. The
+       privacy line is the one a member ACTS on (it is why they back up before changing phone), so
+       it reads a step darker than the caveat beneath it. */
+    .disclaimer-privacy { color: var(--text-mid); margin-bottom: 6px; }
+
+    /* HPP formula note toggle */
+    .hpp-toggle-btn {
+      width: 100%; padding: 8px 0;
+      background: none; border: none; border-top: 1px solid var(--border-light);
+      font-family: inherit; font-size: var(--type-small); font-weight: 600;
+      color: var(--text-light); display: flex; align-items: center;
+      justify-content: center; gap: 5px; cursor: pointer;
+      touch-action: manipulation; margin-top: 2px;
+    }
+    .hpp-toggle-btn:active { color: var(--text-mid); }
+    .hpp-toggle-btn:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+    .hpp-toggle-arrow { font-size: var(--type-micro); }   /* turned over by shared.css → .disclosure-arrow */
+    /* `position: relative` — a containing block, as `.bd-body`'s is. */
+    .hpp-note-body { position: relative; max-height: 0; overflow: hidden; transition: max-height var(--dur-slower) var(--ease-standard); }
+    /* In em, so it grows with the text (a narrow column wraps more lines at twice the size). */
+    .hpp-note-body.open { max-height: 32em; }
+
+    /* Actual HPP badge */
+    .actual-badge {
+      font-size: var(--type-micro); font-weight: 700;
+      background: var(--green-light); color: var(--green); border: 1.5px solid var(--green);
+      padding: 2px 8px; border-radius: var(--radius-pill); margin-left: 8px; vertical-align: middle;
+    }
+
+    /* Disclaimer expand */
+    .disclaimer-toggle {
+      background: none; border: none; font-family: inherit;
+      font-size: var(--type-small); color: var(--text-light);
+      cursor: pointer; padding: 0; margin-left: 4px;
+      font-weight: 600; text-decoration: underline; text-underline-offset: 2px;
+      touch-action: manipulation;
+    }
+    .disclaimer-toggle:active       { color: var(--text-mid); }
+    .disclaimer-toggle:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+    .disclaimer-extra { display: none; }
+    .disclaimer-extra.open { display: inline; }
+    /* The HPP card's "Expecting a pay rise?" cross-link always lands on a line of its own after the
+       explainer, and there the inline toggle's 4px `margin-left` (meant for "More ▾" sitting after
+       a sentence) indented it off the paragraph's left edge. It is its own line, so say so. */
+    #hppBackPayLink { display: block; margin: 6px 0 0; text-align: left; }
+
+    .hpp-result {
+      background: var(--bg-faint); border-radius: var(--radius-md);
+      padding: 14px 16px; margin-bottom: 12px; text-align: center;
+    }
+    /* A card's PRIMARY figure is a white chip with a hairline and a soft lift — the HPP current-year estimate
+       and the back-pay lump (#backPayTotal); the prior-year copy stays recessed grey, a settled reference. */
+    #hppCardBody > .hpp-result,
+    #backPayTotal {
+      background: white;
+      border: 1px solid var(--border-light);
+      box-shadow: var(--shadow-1);
+      padding: 16px;
+    }
+    .hpp-label {   /* the small step, as .net-label above and for its reason */
+      font-size: var(--type-small); font-weight: 600; color: var(--text-light);
+      margin-bottom: 5px;
+    }
+    .hpp-amount {
+      font-size: 38px; font-weight: 700; color: var(--primary-blue);
+      letter-spacing: -1.2px; line-height: 1;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: 'tnum' 1;
+    }
+    /* Headline figures are a touch larger than a recessed reference (the HPP prior-year block). */
+    #hppCardBody > .hpp-result .hpp-amount,
+    #backPayTotal .hpp-amount { font-size: 42px; }
+    .hpp-basis {
+      font-size: var(--type-small); color: var(--text-light); margin-top: 4px; line-height: 1.4;
+    }
+    /* Partial-fill nudge: the member has entered only some payslips, so the estimate isn't the
+       full-year figure yet. Neutral-but-noticed (not an error) — the biggest support-question cue. */
+    .hpp-partial-hint { display: block; margin-top: 6px; font-size: var(--type-small); color: var(--text-mid); font-weight: 600; }
+    .card-note {
+      font-size: var(--type-small); color: var(--text-light); line-height: 1.55;
+      border-top: 1px solid var(--border-light); padding-top: 10px;
+    }
+    .backpay-notice { margin-top: 10px; }   /* a gold note (shared.css .note-box) */
+    /* The back-pay notice's second paragraph — the actionable "missing hours" fact, set apart from
+       the tax warning. `display: block` + margin rather than a second element, so the notice keeps
+       its single gold rule down the left. */
+    .bp-notice-sep { display: block; margin-top: 7px; }
+
+    /* The estimate banner, while the award year's rates are unconfirmed — the gold boxed-notice
+       family of .settings-notice, .joiner-notice and #resultRateNotice. */
+    .backpay-estimate-note {
+      font-size: var(--type-small); color: var(--primary-blue); line-height: 1.5;
+      background: var(--al-confirm-bg);
+      border: 1px solid var(--accent-gold);
+      border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 14px;
+    }
+    /* The amount-source choice ROWS, back pay's and HPP's alike: each option a bordered, tappable
+       card, the checked one navy-bordered, faint-filled and bold — part of the design, not bare
+       radios floating in space ("looks undesigned"). Real radios, for accessibility; :has() styles. */
+    .bp-mode-toggle, .hpp-mode-toggle { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+    .bp-mode-opt, .hpp-mode-opt {
+      display: flex; align-items: center; gap: 10px; cursor: pointer;
+      font-size: var(--type-medium); color: var(--text-dark); line-height: 1.35;
+      /* A soft resting box, so the navy-outlined choice carries the emphasis; 2px in both states,
+         so choosing never reflows. */
+      border: 2px solid var(--border-light); border-radius: var(--radius-field);   /* the fields' and buttons' corner beside them */
+      padding: 10px 12px; background-color: white;
+      transition: border-color var(--dur-fast) var(--ease-standard),
+                  background-color var(--dur-fast) var(--ease-standard),
+                  box-shadow var(--dur-fast) var(--ease-standard);
+    }
+    /* At the narrowest phones the HPP rows carry a figure beside their words, and at 16px the words
+       crowd it; they take the body step there. Both rows, so the recipe stays one. */
+    @media (max-width: 359px) {
+      .bp-mode-opt, .hpp-mode-opt { font-size: var(--type-body); }
+    }
+    .bp-mode-opt:has(input:checked), .hpp-mode-opt:has(input:checked) {
+      border-color: var(--primary-blue); background-color: var(--bg-faint); font-weight: 600;
+      box-shadow: var(--shadow-1);   /* subtle lift on the active choice */
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .bp-mode-opt:hover, .hpp-mode-opt:hover { border-color: var(--border-mid); }
+      .bp-mode-opt:has(input:checked):hover, .hpp-mode-opt:has(input:checked):hover { border-color: var(--primary-blue); }
+    }
+    .bp-mode-opt:has(input:focus-visible), .hpp-mode-opt:has(input:focus-visible) {
+      outline: var(--focus-outline); outline-offset: 2px;
+    }
+    /* The ring is on the ROW (above); the box's own is suppressed — see .gen-obj in link-designer.css. */
+    .bp-mode-opt input[type="radio"]:focus-visible, .hpp-mode-opt input[type="radio"]:focus-visible { outline: none; box-shadow: none; }
+    /* Manual entry is disabled while the paid-in payslip is still in the future — there is no printed
+       figure to copy until it exists. calcBackPay owns the state. Only the RADIO is faded (an inactive
+       control may be): the row's words, the reason among them, are read, so they take a quieter
+       colour rather than an opacity that multiplies away their contrast. */
+    .bp-mode-opt--disabled { color: var(--text-mid); }
+    .bp-mode-opt--disabled input { opacity: 0.55; }
+    .bp-mode-opt--disabled, .bp-mode-opt--disabled input { cursor: default; }
+    /* Why the manual option is unavailable, said in the row. Its `display: block` (to sit under the
+       label) OUT-SPECIFIES the UA `[hidden]` rule, so the `[hidden]` line below is load-bearing —
+       the page-visibility-parity trap: without it the reason shows where the option IS available. */
+    .bp-mode-text { flex: 1 1 auto; }
+    .bp-mode-why { display: block; font-size: var(--type-small); font-weight: 400; color: var(--text-mid); margin-top: 2px; }
+    .bp-mode-why[hidden] { display: none; }
+    /* The compact "rates on record" line, in place of the locked Old→New boxes */
+    #bpRatesLine { margin: 0 0 14px; line-height: 1.5; }
+    /* Each HPP amount source shows its CURRENT £ on the right, so the choice is informed: "≈" marks
+       the two estimates, the member's own figure shows plain, and an empty span (nothing to offer)
+       costs no space. */
+    .hpp-mode-text { flex: 1 1 auto; }
+    .hpp-mode-amt {
+      font-size: var(--type-label); font-weight: 700; color: var(--primary-blue);
+      font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    /* The locked (confirmed-award) rate boxes read as fixed VALUES (faint fill, bold, 🔒), at (0,4,1): at
+       (0,1,1) everything but the cursor lost to `.field input:not(…):not(…)`, the trap noted below. */
+    .field input.bp-rate-locked:not([type="checkbox"]):not([type="radio"]) {
+      background-color: var(--bg-faint); color: var(--text-dark); font-weight: 700;
+      border-color: var(--border-light); cursor: default; padding-right: 32px; }
+    /* No "active field" glow or brightening — a box nobody can edit would lie. But they stay in the
+       Tab order (`readOnly`, not `disabled`), so the ring still shows WHERE you are: `outline: none`
+       here once left four reachable inputs with no focus indicator. (0,5,1), over the field's own. */
+    .field input.bp-rate-locked:not([type="checkbox"]):not([type="radio"]):focus-visible {
+      background-color: var(--bg-faint); border-color: var(--border-light); box-shadow: none;
+      outline: var(--focus-outline); outline-offset: 2px; }
+    .pfx:has(> input.bp-rate-locked)::after {
+      content: "🔒"; position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      font-size: var(--type-small); opacity: .5; pointer-events: none;
+    }
+    /* The STORY strip leading the back-pay card — which award, paid from which payslip, backdated to
+       which 1 April, and this member's rough £ (calcBackPay, via bpStoryHtml). The navy info voice
+       (an info note, shared.css .note-box), one type step above a hint in the darker ink: it IS the card's message. */
+    .bp-award-scope { --note-ink: var(--text-dark); font-size: var(--type-label); padding: 10px 12px; margin-bottom: 14px; }
+    .bp-award-scope .bp-story-amt { color: var(--primary-blue); font-weight: 700; }
+    .bp-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 0; border-bottom: 1px solid var(--border-light); font-size: var(--type-label);
+    }
+    .bp-row:last-child { border-bottom: none; }
+    .bp-row .bp-lbl { color: var(--text-mid); }
+    .bp-row .bp-val {
+      font-weight: 700; color: var(--primary-blue);
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: 'tnum' 1;
+    }
+
+  /* ── CLEAR BUTTON confirming state ── */
+  .clear-btn.confirming { color: var(--error-text) !important; }
+
+    /* ── ABOUT LIGHTBOX — tighter side padding than shared.css's 40px ── */
+    #iconLightboxContent { padding: 36px 32px 28px; }

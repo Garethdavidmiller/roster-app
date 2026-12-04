@@ -178,7 +178,7 @@ test('the colour a page declares is the colour of the drawer pill that takes you
         const pill = pillFor[page];
         assert.ok(pill, `${page} has no drawer pill in nav-destinations.js's NAV_PAGES`);
         // The Calendar declares nothing: its colour IS the shared default.
-        const trio = page === 'index.html' ? base : declaredTrio(read(SHEETS[page]));
+        const trio = page === 'index.html' ? base : declaredTrio(readSheet(SHEETS[page]));
         assert.equal(declared(shared, `.${pill}`, 'background'), trio['--page-accent'],
             `${page}: the drawer pill .${pill} and the page's --page-accent must be the same colour`);
         assert.equal(declared(shared, `.${pill}`, 'color'), trio['--page-accent-ink'],
@@ -328,7 +328,7 @@ test('Operations\' type pills wear Admin\'s type colours, type by type — idle 
     // chosen AL was orange there and teal in Change a Shift. The two pages restate the mapping (one
     // keyed on `.pill-<type>`, the other on `data-entry-type`), and a copy is what stops matching —
     // so the tokens are compared here, for every type Admin colours.
-    const admin = readSheet('admin.css'), ops = read('operations.css');
+    const admin = readSheet('admin.css'), ops = readSheet('operations.css');
     const adminTypes = [...admin.matchAll(/\.pill-([a-z_]+)\.active\s*\{\s*background:\s*(var\(--[\w-]+\))/g)];
     assert.ok(adminTypes.length >= 6, `found only ${adminTypes.length} of Admin's type colours — the pattern has stopped matching`);
     for (const [, type, fill] of adminTypes) {

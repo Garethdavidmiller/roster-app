@@ -9,6 +9,7 @@
 import { test, expect } from './fixtures.js';
 import { seedSession, seedMember, isTouchProject, scaleText } from './helpers.js';
 import { PT_QUIET, AUDIT_DAY, payPageReady, openReturning } from './paycalc-helpers.js';
+import { sheetFiles } from '../scripts/app-pages.mjs';
 
 // ── THE STYLESHEET, READ LINE BY LINE (whole-app check, 10 Nov 2026) ─────────────────────────────
 // paycalc.css findings that only a rendered page shows: each test measures what a member sees.
@@ -416,9 +417,10 @@ test('paycalc: every transition on the page takes its timing from the motion tok
     await page.addInitScript(() => localStorage.setItem('myb_pc_ns_migrated', '1'));
     await page.goto('/paycalc.html');
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
-    const found = await page.evaluate(() => {
-        const sheet = [...document.styleSheets].find(s => s.href?.endsWith('/paycalc.css'));
-        if (!sheet) return null;
+    // Every file of the sheet (STYLESHEET_PARTS): paycalc.css alone is its first part.
+    const found = await page.evaluate((files) => {
+        const sheets = [...document.styleSheets].filter(s => files.some(f => s.href?.endsWith('/' + f)));
+        if (sheets.length !== files.length) return null;
         /** @type {string[]} */ const off = [];
         let read = 0;
         const walk = (/** @type {CSSRuleList} */ rules) => {
@@ -439,10 +441,10 @@ test('paycalc: every transition on the page takes its timing from the motion tok
                 }
             }
         };
-        walk(sheet.cssRules);
+        for (const sheet of sheets) walk(sheet.cssRules);
         return { read, off };
-    });
-    expect(found, 'the premise: paycalc.css is on the page').not.toBeNull();
+    }, [...sheetFiles('paycalc.css')]);
+    expect(found, 'the premise: every file of paycalc.css is on the page').not.toBeNull();
     expect(found?.read, 'the premise: transitions were read').toBeGreaterThan(10);
     expect(found?.off, 'a timing written out by hand').toEqual([]);
 });

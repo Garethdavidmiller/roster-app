@@ -6,6 +6,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { sheetFiles } from '../scripts/app-pages.mjs';
 import { fmtHrsMins, buildSummaryRows, buildLoanLines, buildBreakdownRows, buildActualCheck, buildProvChips, buildActualComparison,
     buildBreakBar, taxCodeNotRecognised, ytdMisfitNote } from '../paycalc-breakdown.js';
 import { getThresholds, computeGross, RATE_125, RATE_150, RATE_300 } from '../paycalc-calc.js';
@@ -581,7 +582,7 @@ test('buildBreakBar: no pay to divide → no bar at all', () => {
 // specifically; this test is the cheap always-on half, since no behavioural test can tell "beside"
 // from "touching".
 test('paycalc.css keeps a gap between a summary label and its figure', () => {
-    const css = readFileSync(new URL('./paycalc.css', REPO_ROOT_URL), 'utf8');
+    const css = sheetFiles('paycalc.css').map(f => readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8')).join('\n');   // the whole sheet
     const rule = css.match(/\.sum-row\s*\{[^}]*\}/);
     assert.ok(rule, '.sum-row rule not found — this test is checking nothing');
     assert.match(rule[0], /gap:\s*\d/,
@@ -593,7 +594,7 @@ test('paycalc.css keeps a gap between a summary label and its figure', () => {
 test('paycalc.css never lets a summary figure wrap or shrink', () => {
     // The figure is the point of the row. Allowing it to give up width to a long label is how
     // "£4,076.81" would end up broken across two lines.
-    const css = readFileSync(new URL('./paycalc.css', REPO_ROOT_URL), 'utf8');
+    const css = sheetFiles('paycalc.css').map(f => readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8')).join('\n');   // the whole sheet
     const rule = css.match(/\.sum-row\s+\.val\s*\{[^}]*\}/);
     assert.ok(rule, '.sum-row .val rule not found');
     assert.match(rule[0], /white-space:\s*nowrap/);

@@ -1,0 +1,251 @@
+/* Marylebone Roster — paycalc-result.css, part 2 of the 6 files paycalc.css is served as:
+   the result card, the content cards, the settings new-year notice, the ? panels and Show more.
+   paycalc.css's header names all 6 and says why their order is the cascade. */
+
+    /* ── RESULT CARD ── */
+    .result-card {
+      background: var(--surface); border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-2); margin-bottom: 16px; overflow: hidden;
+    }
+    .result-net {
+      background: var(--primary-blue);
+      /* A soft top-lit panel behind the take-home figure, not a flat slab — it reads as a considered
+         result, and gives the empty "£–" state some life. Token-derived, subtle. */
+      background-image: radial-gradient(95% 130% at 50% 0%,
+          color-mix(in oklch, var(--primary-blue) 84%, white) 0%,
+          var(--primary-blue) 72%);
+      padding: 18px 16px 16px; text-align: center;
+    }
+    .net-label {   /* small, not micro: in sentence case (v27.45) 10px left the figure's name the card's smallest text */
+      font-size: var(--type-small); font-weight: 600; color: var(--on-navy-muted);
+      margin-bottom: 4px;
+    }
+    .net-amount {
+      font-size: 52px; font-weight: 700; color: white; letter-spacing: -2px; line-height: 1;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: 'tnum' 1;
+    }
+    /* On-navy colours are the shared tokens; the 0.85–0.92 near-white emphasis has none between
+       `--on-navy-muted` and white (the Calendar shares the tier), so it stays literal for now. */
+    .net-period { font-size: var(--type-medium); font-weight: 600; color: rgba(255,255,255,0.88); margin-top: 8px; }
+    .net-hint   { font-size: var(--type-label); color: var(--on-navy-muted); margin-top: 5px; letter-spacing: 0.1px; }
+    .net-unpriced { font-size: var(--type-label); color: rgba(255,255,255,0.88); margin: 10px auto 0; max-width: 34em; line-height: 1.45; }
+    /* Provenance chips: quiet on-navy labels naming what is inside the £ (the drawer's translucent
+       chip language). Gold = money ADDED to the total (back pay, HPP); neutral = how it was worked
+       out. :empty hides the row, so a normal payslip pays no space for it. */
+    .prov-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
+    .prov-chips:empty { display: none; }
+    .prov-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: var(--type-small); font-weight: 600; line-height: 1.2;
+      color: rgba(255,255,255,0.85); background: var(--on-navy-raised);
+      border: 1px solid var(--on-navy-raised-strong); border-radius: var(--radius-pill);
+      padding: 4px 10px;
+    }
+    .prov-chip--add {
+      color: var(--accent-gold);
+      border-color: color-mix(in srgb, var(--accent-gold) 35%, transparent);
+      background: color-mix(in srgb, var(--accent-gold) 10%, transparent);
+    }
+    /* The Year to Date pointer (owner): shown only where the latest figures would sharpen this
+       estimate (`ytdUpdateFrom`). Quiet like the hint below it; the button is white and underlined
+       so it reads as the one thing to press, and its padding takes it to 24px tall. */
+    .net-ytd {
+      font-size: var(--type-label); line-height: 1.45; color: var(--on-navy-muted);
+      margin: 10px auto 0; max-width: 34em; text-wrap: var(--wrap-prose);
+    }
+    .net-ytd-btn {
+      display: inline-block; padding: 3px 4px; margin: 0 -4px;
+      font: inherit; font-weight: 700; color: white; background: none; border: 0;
+      text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
+    }
+    .net-ytd-btn:focus-visible { outline: var(--focus-outline-gold); outline-offset: 1px; border-radius: var(--radius-xs); }
+
+    #payBreakBar {
+      display: none; margin: 12px 16px 4px; height: 10px;
+      border-radius: 5px; overflow: hidden; gap: 1.5px; background: var(--border-light);
+    }
+    #payBreakBar.pbb-visible { display: flex; }
+    .pbb-seg {
+      border-radius: 3px; min-width: 3px;
+      transition: flex-grow var(--dur-slower) var(--ease-standard);
+    }
+    .pbb-pension { background: var(--accent-gold); }
+    .pbb-tax     { background: var(--primary-blue); }
+    .pbb-ni      { background: var(--blue-sky); }
+    .pbb-sl      { background: var(--purple); }
+    .pbb-net     { background: var(--green); }
+    #payBreakLegend {
+      display: none; margin: 0 16px 10px; gap: 8px 12px; flex-wrap: wrap;
+      font-size: var(--type-micro); color: var(--text-light);
+    }
+    #payBreakLegend.pbb-visible { display: flex; }
+    .pbl-item { display: flex; align-items: center; gap: 3px; }
+    .pbl-dot  { width: 7px; height: 7px; border-radius: 2px; flex-shrink: 0; }
+
+    .summary { padding: 2px 16px; }
+    /* `gap` is load-bearing, not spacing taste: `space-between` puts the figure hard against the label
+       the moment the label fills the row — reported from a phone as "Back pay lump sum (pay award —
+       estimate)+£977.69", no space at all between the words and the money. */
+    .sum-row {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 16px;
+      padding: 10px 0; border-bottom: 1px solid var(--border-light); font-size: var(--type-body);
+    }
+    .sum-row:last-child { border-bottom: none; }
+    /* Two lines split evenly, "Estimated / take-home pay", never one word alone; and never after take-home's hyphen. */
+    .sum-row .lbl { color: var(--text-mid); text-wrap: balance; }
+    .lbl-keep { white-space: nowrap; }   /* here and in the first-visit banner's title */
+    .sum-row .val {
+      font-weight: 700; color: var(--text-dark);
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: 'tnum' 1;
+      /* The figure is the point of the row: it never wraps and never gives up width to a long label. */
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .sum-row.sum-gross .lbl { font-weight: 700; color: var(--text-dark); }
+    .sum-row.sum-gross .val { font-size: var(--type-button); }
+    .sum-row.sum-ded .val  { color: var(--error-text); }
+    .sum-row.sum-net .lbl  { font-weight: 700; color: var(--primary-blue); font-size: var(--type-button); }
+    /* Baseline, not centre: the qualifier below turns the label into two lines of unequal size, and
+       centring would float the £ figure between them instead of sitting on the headline. */
+    .sum-row.sum-net       { align-items: baseline; }
+    .sum-net-sub {
+      display: block; margin-top: 3px;
+      font-size: var(--type-small); font-weight: 600; color: var(--text-mid);
+    }
+    .sum-row.sum-net .val  { font-weight: 700; color: var(--primary-blue); font-size: var(--type-medium); }
+    .sum-row.sum-bp .val, .sum-row.sum-hpp .val { font-weight: 700; color: var(--success-green); }
+    /* A loan's £0 explainer: information, not a deduction — muted, not red, and smaller so the WHY
+       fits on a phone. */
+    .sum-row.sum-sl-zero .lbl { color: var(--text-light); font-size: var(--type-small); }
+    .sum-row.sum-sl-zero .val { color: var(--text-light); }
+    .sum-est { font-size: var(--type-micro); font-weight: 400; color: var(--text-light); margin-left: 4px; }
+    /* The estimate set under a payslip's actual figures: a quieter row after a hairline. Classes, not
+       inline styles in built markup (whole-app review, 24 Nov 2026). */
+    .sum-row.sum-compare { border-top: 1px solid var(--border-light); margin-top: 6px; padding-top: 6px; font-size: var(--type-small); color: var(--text-light); }
+    /* Green "included on this payslip" banners — back pay (on its paid-in period) and HPP (on the
+       January period it lands). Shared styling so the two read as one pattern. */
+    .bp-active-banner, .hpp-active-banner {
+      margin: 0 16px 0; padding: 8px 12px; border-radius: var(--radius-xs);
+      background: var(--success-green-bg); border: 1px solid var(--success-green);
+      font-size: var(--type-small); color: var(--success-text); line-height: 1.4;
+    }
+    .hpp-active-banner { margin-top: 8px; }   /* space it from the back-pay banner when both show */
+    .banner-text { display: block; }
+    /* Opt-in row: the checkbox that adds the lump/premium to this payslip's take-home. */
+    .banner-optin {
+      display: flex; align-items: flex-start; gap: 8px; margin-top: 8px;
+      font-weight: 600; cursor: pointer;
+    }
+    /* The opt-in tick is green because the banner is — recoloured through the recipe's token,
+       never by restating the box. */
+    .banner-optin input { margin-top: 1px; --check-fill: var(--success-green); }
+    /* "view … card" control — a real <button> for keyboard access, styled as a link. */
+    .banner-link {
+      display: inline-block; margin-top: 6px;
+      background: none; border: none; padding: 0;
+      font-family: inherit; font-size: inherit;
+      color: var(--success-text); font-weight: 700;
+      text-decoration: underline; text-underline-offset: 2px;
+      cursor: pointer; touch-action: manipulation;
+    }
+    .banner-link:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+    /* The invisible hit area the other small text controls have (above), ~15px drawn. It reaches 5px
+       up — the opt-in tick sits 6px above, and a tap meant for it must not open the card — and 9px
+       down, over the note line, which takes no tap. Coarse pointers only. */
+    @media (pointer: coarse) {
+      .banner-link { position: relative; }
+      .banner-link::after { content: ''; position: absolute; inset: -5px -6px -9px; }
+    }
+    /* Accuracy / confirm-your-payslip note line; hidden when its text is empty. */
+    .bp-banner-note { margin-top: 4px; font-weight: 400; }
+    .bp-banner-note:empty { display: none; }
+
+    /* Payslip gross note */
+    .payslip-note {
+      font-size: var(--type-small); color: var(--text-light);
+      padding: 6px 16px 8px; border-top: 1px solid var(--border-light);
+      line-height: 1.45;
+    }
+
+    /* Breakdown */
+    .bd-btn {
+      width: 100%; padding: 10px 16px;
+      background: var(--bg-faint); border: none; border-top: 1px solid var(--border-light);
+      font-family: inherit; font-size: var(--type-small); font-weight: 600; color: var(--text-light);
+      display: flex; align-items: center; justify-content: center; gap: 0.25em;   /* a space, as "Show days ▾" */
+      cursor: pointer; touch-action: manipulation; transition: background var(--dur-med);
+    }
+    .bd-btn:active { background: var(--border-light); }
+    .bd-btn:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+    .bd-arrow { font-size: var(--type-micro); }   /* turned over by shared.css → .disclosure-arrow */
+    /* A containing block, so the clip reaches a picker's 1px select (select-sheet-parity contract 12;
+       `.collapsible-body`, below, has the measurement). */
+    .bd-body { position: relative; max-height: 0; overflow: hidden; transition: max-height var(--dur-slower) var(--ease-standard); }
+    /* A FINITE cap so the open/close can animate, well above the tallest real content (~550–800px). Print
+       unclips it. In `em`, as every cap here is: 1400px at 14px, growing with the text. */
+    .bd-body.open { max-height: 100em; }
+    .bd-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 16px; border-bottom: 1px solid var(--border-light);
+      font-size: var(--type-label); gap: 8px;
+    }
+    .bd-row:last-child { border-bottom: none; }
+    .bd-row .b-lbl { color: var(--text-light); flex: 1; }
+    /* A breakdown line that is a note, not a figure (a loan not deducted, tax from Year to Date figures). */
+    .bd-row .b-lbl.bd-note-lbl { font-style: italic; color: var(--text-light); }
+    .bd-row .b-val {
+      color: var(--text-mid); font-weight: 600; white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: 'tnum' 1;
+    }
+    .bd-row.bd-extra .b-lbl { color: var(--text-mid); }
+    .bd-row.bd-extra .b-val { color: var(--success-green); }
+
+    /* ── CONTENT CARDS ── stack at 12px on mobile, deliberately tighter than the hero blocks' 16px;
+       the desktop grid gives everything one 16px rhythm. */
+    .content-card {
+      background: var(--surface); border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-2); margin-bottom: 12px; overflow: hidden;
+    }
+
+    /* Section headings inside cards */
+    .sec-hd {
+      /* A small bold eyebrow, like the field labels (Grade, Tax code…), so a section divider reads
+         as a different rank from a card title rather than as competing bold text. */
+      font-size: var(--type-small); font-weight: 700; color: var(--text-mid);
+      padding: 10px 0 5px; border-bottom: 1px solid var(--border-light);
+    }
+    .sec-hd.first { padding-top: 4px; }
+
+    /* ── SETTINGS NEW-YEAR NOTICE ── */
+  .settings-notice {
+    background: var(--boxing-day-bg); border: 1.5px solid var(--accent-gold);
+    border-radius: var(--radius-sm); padding: 10px 12px;
+    font-size: var(--type-small); color: var(--notice-text);
+    margin-bottom: 12px; line-height: 1.5;
+  }
+
+  /* ── THE ? PANELS ── the shared Tips panel (#tipsLightbox, shared.css → "Tips lightbox content"), raised
+     for this page as the sheet it replaced was; nothing of its look is restated here. */
+  #tipsLightbox { z-index: var(--z-notice); }
+
+  /* ── SHOW MORE / HOURS EXTRA ── */
+    .show-more-btn {
+      display: flex; align-items: center; gap: 6px; justify-content: center;
+      width: 100%; margin-top: 4px; padding: 10px 0;
+      background: none; border: 1.5px dashed var(--border-mid);
+      /* A button, under fields and buttons: their corner (css-tokens.md → Corners). */
+      border-radius: var(--radius-button); color: var(--text-mid);
+      font-size: var(--type-small); font-weight: 700; cursor: pointer;
+      touch-action: manipulation; font-family: inherit;
+      transition: border-color var(--dur-med), color var(--dur-med);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .show-more-btn:hover { border-color: var(--primary-blue); color: var(--primary-blue); }
+    }
+    .show-more-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+    .show-more-arrow { font-size: var(--type-micro); }   /* turned over by shared.css → .disclosure-arrow */
+    .hours-extra { display: none; }
+    .hours-extra.open { display: block; }

@@ -1,0 +1,293 @@
+/* Marylebone Roster — operations-review.css, part 3 of the 6 files operations.css is served as:
+   the roster review's rows and their states (unreadable, set aside, guarded, changed), the form inputs, and the tablet and desktop layouts.
+   operations.css's header names all 6 and says why their order is the cascade. */
+
+/* ONE DAY BLOCK FOR EVERY ROW (v22.17 polish). The five row states rendered the day three different
+   ways — stacked two-line on a DIFF row, inline one-line inside a choicebox, stacked again on an
+   unreadable one — so the single thing every row has in common was the thing that looked least
+   alike. The choicebox now nests the same `.roster-chg-day` the plain rows use, which is why this
+   rule only has to stop it shrinking. */
+.roster-cb-day .roster-chg-day { flex: 0 0 auto; }
+/* "Your choice" tag rides in the day header (right-aligned) rather than a left column,
+   so the choicebox content uses the full card width (v15.67). Any tag, not only `.act-choice`:
+   an unanswered row that offers readings wears `.act-read` there until it is answered. */
+.roster-cb-day .roster-act { margin-left: auto; align-self: center; }
+.roster-cb-opt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* THE LABEL COLUMN: wide enough for the longest label, "New roster", and sized in `em`
+   so it grows with the label at any text size — and never wrapped. A fixed 66px wrapped "New
+   roster" onto two lines at ordinary size, so its value sat a line above the label's end. The
+   guarded row's "Roster" / "Saved now" share it, so a value starts at the same place on both. */
+.roster-cb-lab, .roster-guard-lab { flex: 0 0 auto; min-width: 7em; white-space: nowrap; }
+.roster-cb-lab { font-size: 10.5px; font-weight: 700;
+                 color: var(--conflict-text); }
+.roster-cv-manual, .roster-cv-pdf { font-size: var(--type-small); font-weight: 600; }
+/* Strikethrough only (the dims note): this is the option the admin may switch TO.
+   THE SECOND RULE IS NOT A TIDY-UP: `text-decoration` does not inherit into an atomic inline box,
+   and `.shift-badge` is `inline-flex` — without it a conflict between two BADGES (Rest, AL, Spare)
+   drew the not-chosen option identical to the chosen one. */
+.cv-dim { text-decoration: line-through; color: var(--text-mid); }
+.cv-dim .shift-badge { text-decoration: line-through; }
+/* Full-width choice row: the two buttons share the row 50/50 and wrap to stacked
+   full-width if the card is too narrow — they no longer overflow the card's right edge. */
+/* A GRID, NOT A RAGGED FLEX ROW (v22.17 polish). As a wrapping flex row the same control rendered
+   differently on every row — two wide buttons here, three uneven ones there, a narrow Skip stranded
+   beside a wide Neither — because the widths came from the option LABELS, which are data. A grid
+   makes the arrangement a property of the control instead of a property of somebody's shift. */
+/* The column's minimum is in `em`, so at a large text size the buttons STACK rather than
+   clip their own labels: a fixed 132px kept two columns at any size, and on a phone set large
+   "Swapped — record it" read "Swapped — recor". 10em is the old 132px at this card's ordinary size. */
+.roster-pick {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10em), 1fr));
+    gap: 8px;
+    margin-top: 3px;
+}
+.roster-choice-btn {
+    flex: 1 1 auto;
+    font-family: inherit; font-size: var(--type-badge); font-weight: 700;
+    padding: 7px 11px; border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border-light);
+    background: white; color: var(--text-mid);
+    /* A long choice ("💼 RDW 14:30-22:00") ran into its own border: it wraps instead. */
+    cursor: pointer; white-space: normal; text-wrap: balance;
+    transition: background var(--dur-med), color var(--dur-med), border-color var(--dur-med);
+}
+.roster-choice-btn.is-chosen { background: var(--success-green); color: white; border-color: var(--success-green); }
+/* The swapped-day answer in a guarded row is a question about ANNUAL LEAVE — leave's colour, as in the
+   hand-entry box and on Admin (v25.21). A blocked row's rule above still wins: it names this selector too. */
+.roster-choice-btn[data-swap] { color: var(--al-deep); border-color: color-mix(in oklch, var(--al-deep) 38%, transparent); }
+.roster-choice-btn[data-swap].is-chosen { background: var(--al-deep); color: var(--surface); border-color: var(--al-deep); }
+/* Skip is the ONE choice that means "write nothing", so it must not wear the success green every
+   other chosen button wears — on a flagged row Skip is the DEFAULT, and a green default read as
+   "this will be saved" when it means exactly the opposite (caught by rendering it, v19.32). Filled
+   neutral still says "this is the current selection" without claiming an outcome. */
+.roster-choice-btn--skip.is-chosen { background: var(--text-mid); color: white; border-color: var(--text-mid); }
+/* Skip used to need `flex: 0 0 auto` so a three-button row did not strand it alone at full width on
+   a narrow card (v19.32, caught by rendering the real table). `.roster-pick` is a GRID since v22.17
+   and every cell is equal by construction, so the special case is gone — the arrangement no longer
+   depends on how long anybody's shift label happens to be. */
+@media (hover: hover) and (pointer: fine) {
+    .roster-choice-btn:not(.is-chosen):hover { border-color: var(--primary-blue); color: var(--primary-blue); }
+}
+/* The whole member set aside — the same treatment as one row (see the dims note above), and it
+   was missed by the pass that fixed the other four because axe reports NOTHING here: measured,
+   every row sat at .35 and the scan came back clean, in violations and in `incomplete` alike.
+   So this one is held by the opacity contract in `e2e/axe.spec.js` rather than by the scan. */
+.section-skipped .roster-change-row { pointer-events: none; }
+.section-skipped .roster-skip-all-btn { background: var(--primary-blue); color: white; border-color: var(--primary-blue); }
+.roster-no-changes {
+    padding: 18px; text-align: center;
+    font-size: var(--type-label); font-weight: 600;
+    color: var(--success-green);
+    background: var(--roster-success-bg);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--success-green-border);
+    margin-bottom: 14px;
+}
+/* UNREADABLE — a PDF cell normaliseShift couldn't parse (UNKNOWN|). Skip-only: surfaced so a
+   garbled real shift isn't silently dropped, but never written. Amber (a warning), not red. */
+/* The LEFT ACCENT is the app's existing "this row needs a decision" mark — the conflict row has
+   worn it since v15.66 and this one, the row that most needs one, was the flattest thing on the
+   page (v22.51). Amber not red: a warning, not an error. */
+.roster-change-row.roster-change-unreadable {
+    background: color-mix(in oklch, var(--warning-amber) 10%, white);
+    border-left: 4px solid var(--warning-amber);
+}
+/* ── SET ASIDE: ONE RULE, DECLARED LAST ──────────────────────────────────────────────────────
+   A skipped row, a skipped member and a refused read all recede onto the sunken surface. DECLARED
+   AFTER the conflict and unreadable rows, which carry the same specificity and would otherwise win
+   (a set-aside conflict came out LIGHTER than its neighbours). A conflict loses its warm tint when
+   set aside — in a refused read nothing is decidable. */
+.roster-change-row.is-skipped,
+.section-skipped .roster-change-row,
+.roster-blocked .roster-change-row { background: var(--surface-sunken); }
+
+/* A tag on its own row's tint reads as a patch of background: white ground separates it without
+   adding a colour — the unreadable row's tag and the conflict's "Your choice" alike. */
+.roster-change-conflict .act-choice,
+.roster-change-unreadable .act-read {
+    background: white;
+    border: 1px solid color-mix(in oklch, var(--warning-amber) 35%, white);
+}
+.roster-change-conflict .act-choice { border-color: color-mix(in oklch, var(--conflict-strong) 35%, white); }
+.review-shift-unreadable { font-size: var(--type-small); font-weight: 600; color: var(--warning-amber); }
+/* GUARDED — the PDF carried a value the app's rules will not record on that day. NOT amber: this is
+   the app working correctly, with no control on it, and a problem colour would send an admin
+   hunting for a tick that is deliberately absent. */
+.roster-change-row.roster-change-guarded {
+    background: var(--surface-sunken);
+    border-left: 4px solid var(--border-light);
+    /* A COLUMN, each part on its own line (the "Your choice" card's shape): nothing shares a line
+       with the badge, so no text size can draw it over the tag. */
+    flex-direction: column; align-items: stretch; gap: 6px;
+}
+.roster-guard-said { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.roster-guard-lab {
+    font-size: var(--type-small); font-weight: 600;
+    color: var(--text-light);
+}
+/* GREYED, not struck: it is what the roster SAID, which stays true; it is just not what will be
+   recorded. The badge keeps its shape and emoji so the day's kind is still recognisable. */
+.roster-guard-val .shift-badge { filter: grayscale(1); }
+/* …until the admin answers "swapped": then it IS what will be recorded, so it gets its
+   colour back, and the tag beside it turns to the green every other row uses for an outcome. */
+.roster-guard-val.is-recorded .shift-badge { filter: none; }
+.roster-guard-note {
+    margin: 0;
+    font-size: var(--type-small); line-height: 1.4; color: var(--text-mid);
+}
+/* No tick, so no action: a flat label rather than the tappable-looking pills the other rows use —
+   "Will clear" included, which says what the answer does, not a control. "Not recorded" is this
+   label on every row that says it, an unreadable one answered "rest day" too (Nov 2026: scoped to
+   the guarded row, the same words were 9.5px dark there and 11px light here). */
+.roster-change-guarded .act-clear,
+.act-none {
+    font-size: var(--type-badge); color: var(--text-light); white-space: nowrap;
+}
+
+/* ── A CHANGED DAY: THE NEW VALUE MAY RUN UNDER THE TAG ────────────────────────────────────────
+   The tag shares the FIRST line with what the day was; the new value — what will be written — takes
+   the second line at full width, so large text cannot push it to a third. A REMOVE row's note takes a
+   third line. `display: contents` lifts the values into this grid. */
+.roster-change-row.roster-change-diff {
+    display: grid; align-items: center;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "tick day from act" "tick day to to" "tick day note note";
+    column-gap: 10px; row-gap: 2px;
+}
+.roster-change-diff > .roster-tick { grid-area: tick; }
+.roster-change-diff > .roster-chg-day { grid-area: day; }
+.roster-change-diff > .roster-chg-vals { display: contents; }
+.roster-change-diff .roster-from-val { grid-area: from; }
+.roster-change-diff .roster-to-val { grid-area: to; }
+.roster-change-diff .roster-remove-note { grid-area: note; }
+.roster-change-diff > .roster-act { grid-area: act; }
+
+/* REMOVE_IMPORT — a stale PDF import whose day now matches base; approving deletes it (no write). */
+.roster-remove-note { font-size: var(--type-badge); color: var(--text-light); font-style: italic; }
+.roster-cancel-btn {
+    display: block; width: 100%;
+    /* The page's secondary button (.btn-secondary): grey on nothing read as disabled beside a disabled button. */
+    background: white; border: 1.5px solid var(--border-mid);
+    color: var(--primary-blue); padding: 11px; border-radius: var(--radius-button);
+    font-size: var(--type-button); font-weight: 600; cursor: pointer;
+    margin-top: 10px; font-family: inherit;
+    transition: border-color var(--dur-med), color var(--dur-med);
+}
+/* When the read is refused, the remedy stops being the quiet secondary. DECLARED AFTER
+   `.roster-cancel-btn`, and load-bearing: both are single classes, so the later one wins. */
+.roster-cancel-btn--primary {
+    background: var(--primary-blue);
+    color: white;
+    border-color: var(--primary-blue);
+    font-weight: 700;
+}
+/* …but order does not reach the HOVER rule, which outweighs the variant (0,2,0 to 0,1,0): the
+   primary darkens under a mouse, as the page's other navy buttons do. */
+@media (hover: hover) and (pointer: fine) {
+    .roster-cancel-btn:not(.roster-cancel-btn--primary):hover { border-color: var(--primary-blue); color: var(--primary-blue); }
+    .roster-cancel-btn--primary:hover { background: var(--primary-blue-dark); border-color: var(--primary-blue-dark); }
+}
+/* `display: block` above out-ranks `[hidden]`: the Annual Leave sheet's Clear hides until a check shows. */
+.roster-cancel-btn[hidden] { display: none; }
+
+/* ---- Form inputs ---- */
+/* `.fieldpick` is named beside `select` in all three rules below: this page styles fields BY
+   ELEMENT, and `select-sheet.js`'s trigger `<button>` inherits only the select's CLASSES. THE
+   PAGE'S OWN FIELDS ONLY, as admin.css's copy says — bare, these restyled the drawer's search and
+   the sign-in card. `:where()` adds no weight, so nothing on this page that overrides them changes. */
+:where(.container) select, :where(.container) .fieldpick, :where(.container) input[type="text"], :where(.container) input[type="date"] {
+    width: 100%;
+    padding: 8px 10px;
+    border: var(--field-border);
+    border-radius: var(--radius-field);
+    font-size: var(--type-medium);
+    color: var(--text-dark);
+    background-color: var(--field-bg);
+    -webkit-appearance: none;
+    appearance: none;
+    font-family: inherit;
+    transition: border-color var(--dur-fast), background-color var(--dur-fast);
+}
+:where(.container) input[type="date"] { min-height: 44px; }
+:where(.container) select, :where(.container) .fieldpick {
+    background-image: var(--caret-chevron-small);
+    background-repeat: no-repeat;
+    background-size: 0.75em auto;   /* its own 12px on a 16px field, in em so it grows with the phone's text (polish review, 26 Nov 2026) */
+    background-position: right 10px center;
+    padding-right: 30px;
+}
+:where(.container) select:focus-visible, :where(.container) .fieldpick:focus-visible, :where(.container) input:not([type="checkbox"]):not([type="radio"]):focus-visible {
+    border-color: var(--primary-blue);
+    outline: var(--focus-outline);
+    outline-offset: 2px;
+    box-shadow: var(--focus-ring);
+    /* Brighten to white when active — the field 'fills in' on focus */
+    background-color: white;
+}
+
+
+/* ── Tablet: 768px ── */
+@media (min-width: 768px) {
+    .container { gap: 14px; }
+}
+
+/* ── Desktop: 1024px — wrapper columns (as admin.html's col-main/col-side) ──
+   Each column is its own flex stack, so a tall card never couples row heights with the other:
+   narrow left = the publishing cards, wide right = the width-hungry ones. On mobile the wrappers
+   are display:contents, so the cards stack in source order with the normal gap. */
+.ops-left-column,
+.ops-right-column { display: contents; }
+
+/* Group labels (shared.css `.group-label`, as Settings'): with every card collapsed, the page was
+   near-identical bars with no hierarchy. Here the grid's 12px gap spaces it, so the margin below is
+   pulled in to leave the label the same 8px from its card as Settings'. */
+.container .group-label { margin-bottom: -4px; }
+/* The first label in each column shouldn't add space above the column's first card. */
+.ops-left-column > .group-label:first-child,
+.ops-right-column > .group-label:first-child { margin-top: 0; }
+
+@media (min-width: 1024px) {
+    body.auth-ready .container {
+        /* A 440px left column lets the wordy upload cards' hints settle to two lines; the right column
+           still lands ~636px, the wider of the two (the desktop-columns e2e asserts it). */
+        grid-template-columns: minmax(320px, 440px) minmax(0, 1fr);
+        column-gap: 24px;
+        align-items: start;
+    }
+    /* Cap the measure on card descriptions and note prose so they don't run ~105ch in the
+       wide (~664px) right column. Forms, tables and data-viz keep the full column width. */
+    .card .hint, .auth-desc, .usage-note, .speed-note { max-width: 64ch; }
+    /* …and a capped hint does not leave one word alone on its second line (desktop audit, Nov 2026):
+       `pretty` balances the last two lines, inside the same cap. */
+    .card .hint { text-wrap: var(--wrap-prose); }
+    .card-header .hint { max-width: none; }   /* a header's hint has its row's width: capped, three ended on one or two words */
+    /* Cap the usage/speed bar charts — a 1fr bar track stretched to ~400px produces long, thin,
+       hard-to-compare pills. ~540px keeps them a scannable length in the wide column. */
+    .usage-bars, .speed-rows { max-width: 540px; }
+    /* …and the App Speed card's OTHER wide pieces share that measure (aesthetic pass, Oct 2026).
+       The verdict boxes, the full-width bars under them and the legend ran to the card's edge while
+       every row below stopped at 540px, so the card had two right edges ~80px apart and the rows
+       read as unfinished. One measure, one edge. */
+    .speed-verdict, .speed-bar--overall, .speed-legend { max-width: 540px; }
+    /* The Usage card's figure boxes too: they ran to the card's edge, 64px past the bars
+       beneath them — the two-right-edges fault the App Speed pass fixed on its own card. */
+    .usage-stats { max-width: 540px; }
+
+    /* Wrappers become independent flex stacks placed in the two grid columns. */
+    .ops-left-column,
+    .ops-right-column {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        min-width: 0;
+    }
+    .ops-left-column  { grid-column: 1; }
+    .ops-right-column { grid-column: 2; }
+    /* The flex `gap: 16px` already spaces the label off the card above it; cancel the extra
+       margin so the label sits tight to the card it introduces, not midway between the two. */
+    .container .group-label { margin: 0 0 -8px 2px; }
+
+    /* NO width cap on `.huddle-upload-btn`: a button short of the row it submits leaves a gutter on
+       ONE side, which reads as unfinished (css-tokens.md); every action spans its card. */
+}

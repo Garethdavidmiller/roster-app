@@ -133,7 +133,7 @@ export const pageStylesheets = () => Object.fromEntries(APP_PAGES.map(p => [p.fi
 
 /**
  * THE STYLESHEETS SERVED AS SEVERAL FILES, each named here by its first file, which keeps the old name (3 Dec 2026).
- * shared.css, index.css and admin.css had reached their size caps, so every visual fix deleted reasoning to make room; each
+ * shared.css, index.css, admin.css, operations.css and paycalc.css had reached their size caps, so every visual fix deleted reasoning to make room; each
  * was cut, at component borders and with no rule changed, into files with caps of their own. Everywhere above,
  * `css`, `alsoCss` and the `'shared.css'` every page loads name the WHOLE sheet; this says which files that is.
  * A page links every file, in this order and one after another, because the order IS the cascade (checked
@@ -146,6 +146,10 @@ export const STYLESHEET_PARTS = Object.freeze({
         'index-panels.css', 'index-viewers.css', 'index-loading.css']),
     'admin.css': Object.freeze(['admin.css', 'admin-bulk.css', 'admin-grid.css', 'admin-saved.css',
         'admin-leave.css', 'admin-layouts.css', 'admin-staged.css']),
+    'operations.css': Object.freeze(['operations.css', 'operations-roster.css', 'operations-review.css',
+        'operations-accounts.css', 'operations-leave.css', 'operations-reports.css']),
+    'paycalc.css': Object.freeze(['paycalc.css', 'paycalc-result.css', 'paycalc-hours.css', 'paycalc-layouts.css',
+        'paycalc-panels.css', 'paycalc-fields.css']),
 });
 
 /** Every file a stylesheet is served as, in cascade order: its parts, or the sheet alone.

@@ -465,7 +465,7 @@ describe('a check that cannot answer takes back what an earlier one told the str
 // styles tells the next reader there is a warn state to look for, and there is not.
 test('every class the block writes is one the page styles', async () => {
     // The page loads shared.css too, where the app's button recipe (`.btn-action`) lives — all its files (STYLESHEET_PARTS).
-    const css = ['operations.css', ...sheetFiles('shared.css')].map(f => readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8')).join('\n');
+    const css = [...sheetFiles('operations.css'), ...sheetFiles('shared.css')].map(f => readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8')).join('\n');
     /** @type {Set<string>} */ const seen = new Set();
     const walk = (/** @type {any} */ el) => {
         if (typeof el === 'string') return;
