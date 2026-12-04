@@ -1116,6 +1116,8 @@ test('day detail: on the sheet the actions are 44px, full width and stacked, two
     await page.locator('.calendar-day:not(.other-month)[data-detail-iso="2026-09-25"]').click();
     await expect(page.locator('#dayDetailPayBtn')).toBeVisible();
     await expect(page.locator('#dayDetailTeamBtn')).toBeVisible();
+    // Measured once the sheet has stopped moving: mid-slide, a box read under load is 43.9999px (4 Dec 2026).
+    await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))));
     const g = await page.evaluate(() => {
         const box = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect();
         const row = box('.day-detail-actions'), pay = box('#dayDetailPayBtn'), team = box('#dayDetailTeamBtn');
