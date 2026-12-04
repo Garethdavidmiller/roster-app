@@ -917,10 +917,11 @@ test('admin: selecting a pill with hours causes no horizontal blowout (touch lay
     // Not a Sunday row: there Other offers Spare alone, which hides the times (admin-day-pills.js).
     // Asserted, never `if (count)`: a selector that stopped matching would measure the page WITHOUT the
     // control set this test exists for, and pass. And the reveal is awaited, not slept through.
-    const otherPill = page.locator('.day-row:not([data-spare-only="1"]) .pill-other:not([disabled])').first();
-    await expect(otherPill, 'premise: a weekday row offers Other').toHaveCount(1);
-    const otherRow = page.locator('.day-row', { has: otherPill });
-    await otherPill.click();
+    const offersOther = page.locator('.day-row:not([data-spare-only="1"])').filter({ has: page.locator('.pill-other:not([disabled])') });
+    await expect(offersOther.first(), 'premise: a weekday row offers Other').toBeVisible();
+    const otherDate = await offersOther.first().getAttribute('data-date');
+    const otherRow = page.locator(`.day-row[data-date="${otherDate}"]`);
+    await otherRow.locator('.pill-other').click();
     await expect(otherRow.locator('.other-flavour-group'), 'the Other controls are revealed').toBeVisible();
 
     const m = await page.evaluate(() => {
