@@ -52,6 +52,7 @@ mock.module('../paycalc-periods.js', {
         todaysPeriodNum:  () => _realPeriods.todaysPeriodNum(),
         isTaxYearVisible: () => true,   // new-starter clamp — default visible; updatePriorHpp gates on it
         payslipMayBeInHand: _realPeriods.payslipMayBeInHand,
+        YTD_SRC_EARLY:    _realPeriods.YTD_SRC_EARLY,
         CONFIG:           _realPeriods.CONFIG,
     },
 });
@@ -1060,6 +1061,31 @@ describe('premiumStillToEstimate — the reader the January notice is for (v26.2
         _ls.set(hppEstKey(TY26), '500.00');
         assert.equal(premiumStillToEstimate(TY26), 'done');
         assert.equal(premiumStillToEstimate(TY25), 'open', '2026/27\'s figure says nothing about 2025/26');
+    });
+});
+
+describe('figures typed before the year\'s first payslip give no rough premium (YTD_SRC_EARLY)', () => {
+    beforeEach(reset);
+    const SAYS = 'Your Year to Date figures were entered before your first 2026/27 payslip, so they can\'t be used for this. '
+        + 'In the Year to Date Figures card above, choose which payslip they came from, or copy in the figures from your latest payslip.';
+
+    test('last year\'s totals typed in March are not priced as this year\'s premium pay', (t) => {
+        // Typed in March 2026 from the 13 Mar 2026 payslip while viewing 10 Apr 2026: all of 2025/26,
+        // stored under 2026/27 as 'early'. Read as "no source" they were capped at the last paid payslip
+        // and about £1.1k of premium was stored and offered on the January payslip.
+        _ls.set(hppEstKey(TY26), '1100.00');                 // a figure the old reading left behind
+        runYtd(t, 58, 'early', 40000);
+        assert.equal(_els.hppAmount.textContent, '£–');
+        assert.equal(_els.hppBasis.textContent, SAYS);
+        assert.equal(_els.hppModeYtdAmt.textContent, '', 'the option beside the radio offers no figure either');
+        assert.equal(_ls.has(hppEstKey(TY26)), false, 'nothing is stored for the January payslip, and the old figure goes');
+    });
+
+    test('the same figures from no recorded payslip, or a detached \'0\', are still estimated', (t) => {
+        // The documented behaviour, unchanged: no source caps at the last paid payslip.
+        runYtd(t, 58, '0', 40000);
+        assert.match(_els.hppBasis.textContent, /^Rough estimate from your Year to Date pay up to your /);
+        assert.match(_els.hppModeYtdAmt.textContent, /^≈ £/);
     });
 });
 
