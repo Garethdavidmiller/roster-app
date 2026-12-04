@@ -137,17 +137,20 @@ export function planAlWeekSave({ member, memberName, toSave, toDelete = [],
  * (`planAlWeekSave` with nothing to save), so the two cannot disagree, asked per member whose records
  * `isRead` says have been read: a question asked of records that have not been is a guess
  * (admin-range-booking.js refuses a save on them for the same reason).
- * @param {{ rows: any[], members: any[], overrides: any[], isRead: (name: string) => boolean }} args
+ * Asked on the clerks' figures as the week grid's save is (`figuresUnchecked`, `figuresLastChecked`): a delete
+ * that takes back a day in lieu while they are unread warns that the sheet could not be checked.
+ * @param {{ rows: any[], members: any[], overrides: any[], isRead: (name: string) => boolean,
+ *           figuresUnchecked?: boolean, figuresLastChecked?: boolean }} args
  *   `rows` the records being deleted, as shown (an id where the page holds no record is skipped)
  * @returns {{ headline: string, detail: string }|null} the first overage found, or null
  */
-export function planAlDelete({ rows, members, overrides, isRead }) {
+export function planAlDelete({ rows, members, overrides, isRead, figuresUnchecked = false, figuresLastChecked = false }) {
     /** @type {Map<string, string[]>} */ const byMember = new Map();
     for (const r of rows) if (r?.memberName) byMember.set(r.memberName, [...(byMember.get(r.memberName) ?? []), r.id]);
     for (const [memberName, toDelete] of byMember) {
         const member = members.find(m => m.name === memberName);
         if (!member || !isRead(memberName)) continue;
-        const { overage } = planAlWeekSave({ member, memberName, toSave: [], toDelete, overrides });
+        const { overage } = planAlWeekSave({ member, memberName, toSave: [], toDelete, overrides, figuresUnchecked, figuresLastChecked });
         if (overage) return overage;
     }
     return null;

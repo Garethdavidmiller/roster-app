@@ -22,7 +22,8 @@
  *
  * As Saved Changes' ✕ and Delete selected ask it (`planAlDelete`): deleting December leave in a Spare week
  * over New Year moves its four onto January's days, and deleting a worked day's record can take back a day in
- * lieu — either can leave a year over.
+ * lieu — either can leave a year over. On the clerks' figures as the week grid's save asks it (unread, it warns
+ * that the sheet could not be checked), and asked again when they arrive (`recheck`, admin-confirm-bar.js).
  *
  * ── IN FLIGHT FROM THE CONFIRMING TAP, BEFORE ANYTHING IS AWAITED ───────────────────────────────
  *
@@ -39,7 +40,7 @@
 import { periodDelete } from './admin-booked-periods.js';
 import { planAlDelete } from './admin-al-week-save.js';
 import { withClearedDays } from './admin-own-write.js';
-import { deleteFailureLine } from './admin-override-store.js';
+import { deleteFailureLine, allowanceFiguresState, allowanceFiguresHeld } from './admin-override-store.js';
 import { holdFeedback, fadeFeedback } from './feedback-line.js';
 import { setStatus } from './status-text.js';
 
@@ -50,7 +51,8 @@ import { setStatus } from './status-text.js';
  *   members: any[],
  *   isRestGap: (iso: string, memberObj: any) => boolean,
  *   isRead: (memberName: string) => boolean,
- *   showConfirm: (msg: string, sub: string, pendingSave: null, pendingDelete: any[], resume: () => void, owner: 'al'|'sick') => void,
+ *   showConfirm: (msg: string, sub: string, pendingSave: null, pendingDelete: any[], resume: () => void, owner: 'al'|'sick',
+ *                 recheck: () => ({ headline: string, detail: string }|null)) => void,
  *   sessionReady: Promise<any>,
  *   signedIn: () => boolean,
  *   commit: (shown: any[]) => Promise<any>,
@@ -83,12 +85,14 @@ export function createPeriodDelete(deps) {
         // THE BUTTON'S IDLE STATE IS admin-booked-periods.js's, restored when this promise settles.
         if (!shown.length) return;
         // THE OVER-ALLOWANCE QUESTION A DELETE OWES (header).
-        const overage = ask.atPress || !ask.resume ? null
-            : planAlDelete({ rows: shown, members: deps.members, overrides: allForDelete, isRead: deps.isRead });
+        // On the figures held NOW, so the same question is the bar's re-check. Only 'loaded' is trusted.
+        const overageNow = () => planAlDelete({ rows: shown, members: deps.members, overrides: deps.getOverrides(), isRead: deps.isRead,
+            figuresUnchecked: allowanceFiguresState() !== 'loaded', figuresLastChecked: allowanceFiguresHeld() });
+        const overage = ask.atPress || !ask.resume ? null : overageNow();
         if (overage && ask.resume) {
             const resume = ask.resume, atPress = { shown, said };
             btn.focus?.();   // what the bar's Cancel goes back to
-            deps.showConfirm(overage.headline, overage.detail, null, [], () => resume(atPress), type === 'sick' ? 'sick' : 'al');
+            deps.showConfirm(overage.headline, overage.detail, null, [], () => resume(atPress), type === 'sick' ? 'sick' : 'al', overageNow);
             return 'asked';
         }
         const idSet = new Set(shown.map(o => o.id));

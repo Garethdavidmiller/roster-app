@@ -9,8 +9,9 @@
  * here is the order they run in and the DOM half — the rows marked, the refusal said, the question asked.
  *
  * THE ORDER IS THE CONTRACT. The rest-gap and the allowance checks read the cache, so Save is set IN FLIGHT
- * before the waits, not merely disabled, or a keystroke re-arms it during them; the `finally` restores it on
- * every exit. And nothing is planned for a member whose records were not read: an unread member reads as an
+ * before the waits, not merely disabled, or a keystroke re-arms it during them — and with the week grid held
+ * still (`grid`), as the commit holds it, because the batch is collected BEFORE the waits; the `finally`
+ * restores both on every exit. And nothing is planned for a member whose records were not read: an unread member reads as an
  * empty week, a rest gap missed and no leave taken.
  */
 
@@ -58,8 +59,10 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
 
         // The rest-gap check (adjacent days) and the entitlement check read the cache, so wait for the
         // load — Save IN FLIGHT first, not merely disabled, or a keystroke re-arms it during the wait.
-        // The finally restores it on every exit.
-        setSaveInFlight(true);
+        // The finally restores it on every exit. `grid`: the WEEK held still too. The batch above was
+        // collected before these waits (the allowance one can take seconds), and the save that lands
+        // redraws every row, so a day unpicked or edited meanwhile would be written as collected, or lost.
+        setSaveInFlight(true, { grid: true });
         await whenOverridesReady();
         await whenAllowanceFigures();   // the allowance check below must not run on figures still on their way (bounded)
         // …and refuse unless THIS MEMBER's records were read: an unread member reads as an empty week,

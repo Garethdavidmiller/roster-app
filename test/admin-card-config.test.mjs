@@ -155,6 +155,21 @@ describe('the Absence card', () => {
             assert.equal(waited, 1, 'a read still out is waited for before the check');
         });
 
+        // The bar raised on figures the page had not got is asked again when they arrive (admin-confirm-bar.js →
+        // `recheck`), as the leave card's and the week grid's are: the card hands its own check as the bar's re-check.
+        test('THE BAR IS RE-CHECKED: the card hands the bar its own check, run on the figures held when they arrive', () => {
+            nextYear(/** @type {number} */ (entitlementFor(person, 2027, [worked])) - 3);
+            /** @type {any[]} */ const confirms = [];
+            let state = 'unchecked';
+            const cfg = sickCfg(confirms, { state: () => state, whenReady: async () => {}, held: () => false });
+            assert.equal(ask(cfg), true);
+            const recheck = confirms[0][5];
+            assert.equal(typeof recheck, 'function', 'the bar is handed a re-check');
+            assert.match(String(recheck()?.headline), /couldn’t be checked against the clerks’ leave sheet/, 'still unread: the same question');
+            state = 'loaded';
+            assert.equal(recheck(), null, 'the figures in, with room to spare: the bar can say it now fits');
+        });
+
         // The press is modelled as the platform makes it: the Save's listener runs INSIDE `click()`, taking the
         // flag first (`onClick`) and then asking (`preSave`). Until Nov 2026 this fake ran nothing and the test
         // took the flag after the resume had returned — which pinned a flag that outlived the press, the defect

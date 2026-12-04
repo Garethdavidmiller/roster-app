@@ -86,8 +86,10 @@ export const CARD_TIPS = {
             { heading: 'Good to know', items: [
                 // admin-sick.js + admin-al-projection.js: a Sunday is skipped only where the roster already rests it — one with
                 // a shift gets a rest-day correction (`rangeSundayCorrections`); 25/26 December and days before the start date
-                // are skipped too; a rest day holding RDW or leave is left as it is (`absenceHiddenDates`). The preview names each.
-                { icon: '📅', html: 'Pick a start and end date. Rest days, <strong>Christmas Day</strong> and <strong>Boxing Day</strong>, and any day before the member’s start date are skipped automatically. A Sunday is never recorded as absence: where the roster has a shift on a Sunday in the range, that Sunday is set as a rest day instead. A rest day already holding Rest Day Working or leave is left as it is. The preview names each of these days before you save.' },
+                // are skipped too; a rest day holding RDW or leave is left as it is (`absenceHiddenDates`) — except leave that
+                // replaced contracted work (`replacedType: 'shift'`, where the absence shows) and work that earned a day in lieu,
+                // a worked Boxing Day, which the absence takes back (`lowersAllowance`). The preview names each.
+                { icon: '📅', html: 'Pick a start and end date. Rest days, <strong>Christmas Day</strong> and <strong>Boxing Day</strong>, and any day before the member’s start date are skipped automatically. A Sunday is never recorded as absence: where the roster has a shift on a Sunday in the range, that Sunday is set as a rest day instead. A rest day already holding Rest Day Working or leave is usually left as it is, because an absence there would not show on the calendar. Two kinds are recorded as absent all the same: leave on a rest day that used a leave day, and Rest Day Working that earned a day of leave in lieu (a worked Boxing Day), which the absence takes back. The preview names each of these days before you save.' },
                 // The Calendar needs a sign-in, so "everybody" overstated who can see it.
                 { icon: '👁️', html: 'An absence shows on the calendar as 🪑 <strong>Absent</strong> and every colleague can see it, the same as annual leave. What they cannot see is why.' },
             ]},
@@ -106,7 +108,9 @@ export const CARD_TIPS = {
             { heading: 'Editing and deleting', items: [
                 // handleEdit (admin-app.js) moves Change a Shift to that member and week and scrolls to it.
                 { icon: '✏️', html: 'Select <strong>✎</strong> (Edit) to open that day’s week in <strong>Change a Shift</strong>, change its type or time there, then select <strong>Save changes</strong>.' },
-                { icon: '🗑️', html: 'Select <strong>✕</strong> (Delete), then again to confirm. That day goes back to whatever the roster originally said.' },
+                // Deleting a hand-entered change leaves a roster PDF upload's entry for the day standing (withManualDuplicates
+                // takes only older hand-entered copies), so "back to the roster" means that entry where there is one.
+                { icon: '🗑️', html: 'Select <strong>✕</strong> (Delete), then again to confirm. That day then shows what the roster has for it: the entry from a roster PDF upload, if the day has one, otherwise the usual pattern.' },
             ]},
             { heading: 'Where a change came from', adminOnly: true, items: [
                 { icon: '📋', html: 'Entries marked <strong>PDF upload</strong> came in from a roster PDF. A later upload of the same week replaces them — they arrive in the review already ticked rather than flagged for a decision, because the PDF is the source for those days.' },

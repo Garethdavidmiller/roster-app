@@ -20,7 +20,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { checkShiftRules, constrainingTime, effectiveEndMins, parseMinutes, checkDayRules, isBoxingDay, christmasDayName, weekStepAllowed, linkableDate } from '../admin-shift-rules.js';
+import { checkShiftRules, constrainingTime, effectiveEndMins, parseMinutes, checkDayRules, isBoxingDay, christmasDayName, weekStepAllowed, linkableDate, sameWeek } from '../admin-shift-rules.js';
 import { CONFIG } from '../roster-data.js';
 import { TYPES } from '../admin-shift-types.js';
 
@@ -287,5 +287,29 @@ describe('weekStepAllowed / linkableDate — the week grid stays inside CONFIG.M
         assert.equal(linkableDate('2026-1-5'), false);
         assert.equal(linkableDate(null), false);
         assert.equal(linkableDate(''), false);
+    });
+});
+
+// A date picked in the week already on screen is not a move: admin-app.js asks about staged changes, and redraws
+// the grid, only when the WEEK changes. Before, Discard on the banner redrew the same week and lost the edits.
+describe('sameWeek — a date inside the week on screen is not a new week', () => {
+    test('Sunday to Saturday, as the grid draws it', () => {
+        assert.equal(sameWeek('2026-12-06', '2026-12-12'), true, 'Sunday and the Saturday after it');
+        assert.equal(sameWeek('2026-12-09', '2026-12-07'), true);
+        assert.equal(sameWeek('2026-12-12', '2026-12-13'), false, 'Saturday, then the next Sunday');
+        assert.equal(sameWeek('2026-12-06', '2026-12-05'), false, 'Sunday, then the Saturday before it');
+        assert.equal(sameWeek('2026-12-09', '2027-12-08'), false, 'the same weekday a year on');
+    });
+
+    test('a week over New Year is one week', () => {
+        assert.equal(sameWeek('2026-12-28', '2027-01-02'), true);
+        assert.equal(sameWeek('2026-12-27', '2027-01-03'), false);
+    });
+
+    test('anything not a real day is never the same week — the question is asked as before', () => {
+        assert.equal(sameWeek('', '2026-12-09'), false);
+        assert.equal(sameWeek('2026-12-09', ''), false);
+        assert.equal(sameWeek(null, null), false);
+        assert.equal(sameWeek('2026-02-30', '2026-03-01'), false);
     });
 });

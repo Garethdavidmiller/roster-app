@@ -159,4 +159,21 @@ describe('a period delete', () => {
         assert.deepEqual(commits, [shownAtPress]);
         assert.equal(_planned.length, 1, 'and does not ask a second time');
     });
+
+    // As the week grid's save asks it: on the clerks' figures as the page holds them, and asked again when they
+    // arrive (admin-confirm-bar.js → `recheck`). This page has read none, so the real store says they are unchecked.
+    it('asks on the clerks\' figures as the page holds them, and hands the bar the same question as its re-check', async () => {
+        _overage = { headline: 'Q. Tester’s 2027 allowance couldn’t be checked against the clerks’ leave sheet', detail: 'By the app’s own figure' };
+        const del = build(), fb = fakeEl(), btn = fakeEl();
+        await del('annual_leave', WHO, '2026-11-02', '2026-11-03', fb, btn, 2, { resume: () => {} });
+        assert.deepEqual(_planned.map(p => [p.figuresUnchecked, p.figuresLastChecked]), [[true, false]], 'nothing read: unchecked');
+        const recheck = confirms[0][6];
+        assert.equal(typeof recheck, 'function', 'the bar is handed a re-check');
+        overrides = [...overrides, leave('2026-11-04')];   // the cache moved on while the bar was up
+        _overage = null;
+        assert.equal(recheck(), null, 'its answer is the planner\'s, asked again');
+        assert.deepEqual(_planned[1].rows.map((/** @type {any} */ o) => o.date), ['2026-11-02', '2026-11-03'], 'about the rows shown at the tap');
+        assert.equal(_planned[1].overrides, overrides, 'against the records the page holds now');
+        assert.deepEqual(commits, [], 'a re-check deletes nothing');
+    });
 });

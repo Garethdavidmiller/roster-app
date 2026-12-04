@@ -201,4 +201,27 @@ describe('ABSENCE copy is the one that still skips, and must not be swept with t
         assert.equal(/swapped/i.test(sick), false,
             'the Absence card has been told about a question it never asks');
     });
+
+    // `absenceHiddenDates` (al-swapped-days.js) leaves a rest day's RDW or leave alone only where the absence would
+    // not show — leave that used a leave day (`replacedType: 'shift'`) shows it, and work that earned a day in lieu
+    // is taken back (`lowersAllowance`), so both are written. "Is left as it is", flat, told the manager otherwise.
+    test('a rest day holding RDW or leave is left alone USUALLY — and the tips name the two that are recorded', () => {
+        const item = sick.split('\n').find(l => l.includes('Rest Day Working or leave'));
+        assert.ok(item, 'the Record Absence tip about a rest day holding RDW or leave is no longer in this block');
+        assert.doesNotMatch(item, /Rest Day Working or leave is left as it is/, 'states the rule with no exception');
+        assert.match(item, /leave on a rest day that used a leave day/, 'the leave that is recorded over is not named');
+        assert.match(item, /Rest Day Working that earned a day of leave in lieu/, 'the work that loses its day in lieu is not named');
+    });
+});
+
+// Deleting a hand-entered change leaves a roster PDF upload's entry for that day standing: the day does not go back
+// to "whatever the roster originally said", and a manager reading that expected the pattern back.
+describe('Saved Changes says what a deleted day shows afterwards', () => {
+    test('the roster upload\'s entry for the day, else the usual pattern', () => {
+        const del = tipsBlock('saved-changes').split('\n').find(l => l.includes('(Delete)'));
+        assert.ok(del, 'the Saved Changes delete tip is no longer in this block');
+        assert.doesNotMatch(del, /originally said/, 'promises the original roster back, which an upload\'s entry overrides');
+        assert.match(del, /roster PDF upload/);
+        assert.match(del, /otherwise the usual pattern/);
+    });
 });

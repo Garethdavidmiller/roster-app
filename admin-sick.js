@@ -79,7 +79,7 @@ function leftAloneLine(date, ov) {
  * @param {Function}          deps.showInChangeAShift   Jumps the Change a Shift section to a member + date
  * @param {Function}          deps.showSuccess          Shows the scroll-independent bottom success toast
  * @param {Function}          [deps.showALConfirm]      Shows the over-allowance confirmation bar; its
- *   fifth argument is what "Save anyway" runs (header)
+ *   fifth argument is what "Save anyway" runs (header), its sixth the check run again on new figures
  * @param {Function}          [deps.hideALConfirm]      Hides that bar
  * @param {{ state: () => string, whenReady: () => Promise<any>, held?: () => boolean }} [deps.allowance] What the page
  *   knows of the clerks' allowances, as the leave card is given it (admin-al.js). Omitted, they are taken as known.
@@ -170,10 +170,11 @@ export function initSickSection({
         // Only a FALLING allowance that leaves the member over raises the bar (header).
         preSave: ({ member, dates, memberObj }) => {
             const { overage } = confirmed || !showALConfirm ? { overage: null } : allowanceAfter(member, memberObj, dates);
+            // The last argument is the same question asked again when the clerks' figures arrive (admin-confirm-bar.js).
             if (overage) showALConfirm?.(overage.headline, overage.detail, null, [], () => {
                 confirmNext = true;
                 try { section.saveBtn.click(); } finally { confirmNext = false; }
-            });
+            }, () => allowanceAfter(member, memberObj, dates).overage);
             return !!overage;
         },
     });
