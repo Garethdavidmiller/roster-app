@@ -791,6 +791,24 @@ none (`.claude/rules/css-tokens.md` → "No dark mode").
   every page; declined (ROADMAP.md → "Dark mode (toggleable)" is where it would reopen). A darker
   palette or an inverted override would be repainted too.
 
+### A second tab keeps no Firestore copy of its own — accepted (owner, 4 Dec 2026)
+
+`persistentLocalCache()` (`firebase-client.js`) uses the SDK's default single-tab manager: only ONE tab
+holds the IndexedDB cache. A second tab of the app, in the same browser, cannot take it and falls back to
+a memory-only cache (the SDK logs "Falling back to memory cache"). Online, nothing differs. **Offline, in
+that second tab:**
+
+- the member's own calendar still shows, from its stored copy (`calendar-own-copy.js`, kept outside
+  Firestore), with the "Saved copy" label;
+- Team View, another member's calendar, the documents and anything else read from Firestore show only
+  what that tab already read while it was open;
+- a save made there waits in memory, so it is lost if the tab is closed before the connection returns.
+
+The first tab is unaffected, and so is a phone, which runs one copy of the app at a time. **Why accepted:** it needs a desk PC, two
+tabs open, and a lost connection at once. The fix is `persistentMultipleTabManager()`, which makes the
+tabs share one cache through a leader tab. That changes how every page's reads and queued saves behave,
+so it would need testing on each browser. Revisit if a member reports a save lost this way.
+
 ### Service worker activates immediately (`skipWaiting`)
 
 A new service worker takes over every open tab at once. In the rare mid-session race this causes, a hard
