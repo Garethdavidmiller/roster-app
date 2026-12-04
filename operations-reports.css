@@ -1,0 +1,554 @@
+/* Marylebone Roster — operations-reports.css, part 6 of the 6 files operations.css is served as:
+   the two reporting cards, Usage and App Speed, and the page's touch targets.
+   operations.css's header names all 6 and says why their order is the cascade. */
+
+/* ── The two reporting cards (Usage + App Speed) ─────────────────────────────
+   They draw the SAME component — a labelled track with a count — and had drifted to two heights
+   (8px on Usage, 12px on App Speed). They sit in the same desktop column, one under the other, so
+   the difference read as two components rather than one. Declared once, used by both; the only bar
+   allowed to differ is the aggregate sign-in bar, which is deliberately taller because it is that
+   card's headline figure and has nothing beside it to be consistent with. */
+:root { --report-bar-h: 10px; }
+
+/* ── Usage card ─────────────────────────────────────────────────────────────
+   Anonymous usage analytics (accounts active + page popularity). Uses the shared
+   surface/text/type tokens so it reads as part of the same card family. */
+.usage-stats {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.usage-stat {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 12px 10px;
+    background: var(--surface-sunken);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+}
+.usage-stat-num {
+    /* The other reporting card's headline figure (`.speed-verdict-num`) is `--type-xl`, and these
+       two sit one under the other in the same desktop column. This was the only literal font-size
+       in either card — 28px against 24px, which is close enough to look like a mistake rather than
+       a decision, and far enough to see. */
+    font-size: var(--type-xl);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.5px;
+    color: var(--primary-blue);
+    font-variant-numeric: tabular-nums;
+}
+.usage-stat-lbl {
+    font-size: var(--type-small);
+    color: var(--text-mid);
+    margin-top: 4px;
+    /* Three boxes share a phone row, so a label can wrap: "never / signed in", never "never signed / in". */
+    text-wrap: balance;
+}
+/* Last month's full figure, beside this month's. A box like its neighbours, so the row keeps
+   one rhythm, but its number is quiet: it is the yardstick for the figure next to it, not a third
+   measure to read across. Colour, never opacity (css-tokens.md → "opacity on a group"). */
+.usage-stat--context .usage-stat-num { color: var(--text-mid); }
+/* The App Speed card's block eyebrow ("BY APP VERSION") still wears this class — `.speed-dim-label`
+   restyles it, and depends on the weight and the bottom margin set here. The Usage card's own
+   sections are `h3.speed-subhead` since v25.00 (`_sectionHeading`), so the two reporting cards share
+   one heading rank and one look rather than two that looked alike until somebody tuned one. */
+.usage-section-label {
+    font-size: var(--type-small);
+    font-weight: 700;
+    color: var(--text-mid);
+    margin: 0 0 8px;
+}
+/* The Usage card's sections — the sign-in counts and the addresses — are
+   wrappers with no rule of their own since v25.00: each opens on a heading that draws the divider
+   ABOVE it (`.speed-subhead--rule`), as App Speed's sections do. They used to draw it themselves,
+   top AND bottom, which put two rules between two sections wherever they met. */
+
+
+/* Stacked fill: the outer band is the share of accounts on this address, the solid inner band the
+   share of THOSE accounts on the installed app. Nesting states the subset relationship that a
+   number beside the bar could only assert. */
+.usage-origin-fill {
+    display: block;
+    height: 100%;
+    background: color-mix(in oklch, var(--primary-blue) 28%, white);
+    border-radius: var(--radius-pill);
+}
+.usage-origin-installed {
+    display: block;
+    height: 100%;
+    background: var(--primary-blue);
+    border-radius: var(--radius-pill);
+}
+/* The App Speed legend's size and spacing: a key to the bars above it is read before the
+   notes beneath it, so it is not set in the notes' smaller type. */
+.usage-origin-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    font-size: var(--type-small);
+    color: var(--text-mid);
+    margin: 10px 0 0;
+}
+.usage-origin-key {
+    flex: none;
+    width: 14px;
+    height: 8px;
+    border-radius: var(--radius-pill);
+}
+.usage-origin-key--installed { background: var(--primary-blue); }
+.usage-origin-key--browser   { background: color-mix(in oklch, var(--primary-blue) 28%, white); }
+/* The installed figure as numbers, in bar order — the stacked bar shows the share, and the
+   count is what says how many people a retired address would strand. */
+.usage-origin-installed-count {
+    font-size: var(--type-micro);
+    color: var(--text-mid);
+    margin: 6px 0 0;
+    max-width: 64ch;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The address key. The bar labels are short so the three bar groups keep one shared label
+   column, which means the full address has to be stated somewhere the reader can actually see it —
+   a `title` tooltip needs a hover and this card is read on a phone. One line per row, in bar order.
+   `word-break: break-word` because the old mirror address is 39 characters and must wrap rather
+   than push the card sideways. */
+.usage-origin-addr {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+    font-size: var(--type-micro);
+    line-height: 1.6;
+    color: var(--text-mid);
+    word-break: break-word;
+}
+.usage-origin-addr b { font-weight: 600; color: var(--text-dark); }
+
+.usage-signin .usage-stats { margin-bottom: 8px; }
+.usage-signin .usage-note  { margin-bottom: 0; }
+/* The figures are not in yet (v25.00 — the section holds its place from the start). Dimmed by
+   COLOUR, never opacity: a fade multiplies contrast (css-tokens.md → "opacity on a group"). */
+.usage-signin[aria-busy="true"] .usage-stat-num { color: var(--text-light); }
+
+.usage-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;   /* the same gap as .speed-rows — see --report-bar-h */
+}
+.usage-bar-row {
+    display: grid;
+    grid-template-columns: minmax(90px, 38%) 1fr auto;
+    align-items: center;
+    gap: 10px;
+}
+/* THE LABEL WRAPS, IT DOES NOT ELLIPSISE. It used to do the latter with a `title`
+   recovering the cut-off name — and v23.50 removed every `title` in the app, because no phone shows
+   one. That left "📰 Weekly Retail Circular" truncated at 390px with nothing to read it back, and
+   that name may not be shortened: it is a canonical staff-facing term. Two lines cost a few pixels
+   on the narrowest phone; a name nobody can finish reading costs the row its meaning. Same answer
+   the Account-status name row took in the same release. */
+.usage-bar-label {
+    font-size: var(--type-small);
+    color: var(--text-dark);
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+}
+.usage-bar-track {
+    height: var(--report-bar-h);
+    background: var(--surface-sunken);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+}
+.usage-bar-fill {
+    display: block;
+    height: 100%;
+    background: var(--primary-blue);
+    border-radius: var(--radius-pill);
+}
+.usage-bar-count {
+    font-size: var(--type-small);
+    font-weight: 700;
+    color: var(--primary-blue);
+    font-variant-numeric: tabular-nums;
+    min-width: 2.5ch;
+    text-align: right;
+}
+.usage-note {
+    font-size: var(--type-micro);
+    color: var(--text-mid);
+    margin: 12px 0 0;
+    /* The reading measure at EVERY width, as `.speed-note` has had since the App Speed polish:
+       on a tablet the card is the page's full width and a note ran to ~120 characters a line. It
+       cannot bind on a phone. Both cards close on this class, so both footers keep the measure. */
+    max-width: 64ch;
+    text-wrap: var(--wrap-prose);
+}
+/* A section with nothing to show yet says so in ONE voice. The two empty states were a 13px
+   description and a 10px footnote — the same message at two sizes, a section apart. A footnote's size
+   is too small for the only thing a section holds, and the description's was louder than the section
+   headings above it. */
+.usage-empty {
+    font-size: var(--type-small);
+    color: var(--text-mid);
+    margin: 0;
+    max-width: 64ch;
+    text-wrap: var(--wrap-prose);
+}
+
+/* ── App speed card (Project 0 latency, plain-language) ───────────────────────── */
+/* Fill colours for the speed bands. --warning-amber is a dark TEXT amber (low lightness); as a
+   swatch/bar fill it reads brown, so brighten it toward the brand gold for an obvious "amber". */
+:root {
+    --speed-good: var(--success-green);
+    --speed-ok:   color-mix(in oklch, var(--warning-amber) 42%, var(--accent-gold));
+    --speed-bad:  var(--error-red);
+    /* NOT COLOUR ALONE (App Speed review, Oct 2026). To red-green colour blindness the green and the
+       red bands are close to one colour, and the "By page" bars carry no numbers at all — so the slow
+       band is STRIPED as well as red, in the bars and in the legend's key alike. */
+    --speed-bad-fill: repeating-linear-gradient(135deg, var(--speed-bad) 0 3px, color-mix(in oklch, var(--speed-bad) 55%, white) 3px 5px);
+}
+/* ONE STEP PER RANK (polish pass, Oct 2026): section 13px → moment 12px → closer-look eyebrow 11px.
+   All three were 12px and told apart by weight and colour alone, so the uppercase eyebrows inside
+   "A closer look" read LOUDER than the section heading above them — capitals at the same size are
+   simply bigger letters. The card's own title is 13px too; it keeps its rank by its navy and its strip. */
+.speed-subhead {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--type-label);
+    font-weight: 700;
+    color: var(--text-dark);
+    margin: 16px 0 8px;
+}
+/* A card's opening heading sits near the top — but one that draws a divider keeps the divider's
+   spacing even when it is the first thing in its wrapper (the Usage card's sections, v25.00), or the
+   rule lands hard against the text above it. */
+.speed-subhead:first-child:not(.speed-subhead--rule) { margin-top: 2px; }
+.speed-verdict {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    border: 1.5px solid var(--border-light);
+    margin-bottom: 14px;
+}
+/* ONE LEFT EDGE FOR EVERY PANEL'S SENTENCE: tabular digits make every two-digit figure one width (57px,
+   measured), and the floor holds it for one digit and the dash. Only a rare "100%" is wider — sizing
+   for it would take 15px from the sentence on a 320px phone. */
+.speed-verdict-num {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 58px;
+    font-size: var(--type-xl);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    flex: none;
+}
+/* WHAT THE BIG NUMBER IS, in a word under it (App Speed review, Oct 2026). It is the share that was
+   QUICK, while the panel's colour comes from the share that was SLOW — so a red "46%" was read as
+   "46% bad". Muted, not the tone colour: at this size the tone colours are not all clear of AA on
+   their own tints, and the word is a caption, not a second figure. */
+.speed-verdict-cap {
+    font-size: var(--type-micro);
+    font-weight: 700;
+    color: var(--text-mid);
+    margin-top: 4px;
+}
+/* `text-wrap: pretty` here, on `.speed-note` and on `.speed-row-expl`: no sentence on the card ends on a
+   lone word ("longer.", "app is.", "watched it" were each a line of their own). An engine without it
+   wraps as before. */
+.speed-verdict-text { font-size: var(--type-small); line-height: 1.4; color: var(--text-dark); text-wrap: var(--wrap-prose); }
+.speed-verdict-sub  { display: block; color: var(--text-mid); margin-top: 2px; }
+/* Each figure in the panel's line wraps WHOLE, and below 480px the count takes its own line (see
+   `verdictBanner`): a phone used to start a line with "· 1,859 page opens", or split "this / month". */
+.speed-nowrap { white-space: nowrap; }
+@media (max-width: 480px) {
+    .speed-verdict-count { display: block; }
+    .speed-verdict-count > .speed-sep { display: none; }
+}
+/* Tone tints — green good / amber ok / red bad / neutral none. */
+.speed-verdict--good { background: var(--success-green-bg);                              border-color: var(--success-green-border); }
+.speed-verdict--good .speed-verdict-num { color: var(--success-green); }
+.speed-verdict--ok   { background: color-mix(in oklch, var(--warning-amber) 12%, white); border-color: color-mix(in oklch, var(--warning-amber) 45%, white); }
+.speed-verdict--ok   .speed-verdict-num { color: var(--warning-amber); }
+.speed-verdict--bad  { background: var(--error-bg);                                      border-color: color-mix(in oklch, var(--error-red) 35%, white); }
+.speed-verdict--bad  .speed-verdict-num { color: var(--error-text); }
+.speed-verdict--none .speed-verdict-num { color: var(--text-mid); }
+
+.speed-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-bottom: 12px;
+    font-size: var(--type-small);
+    color: var(--text-mid);
+}
+.speed-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.speed-legend-sub  { color: var(--text-light); }
+.speed-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.speed-dot--good { background: var(--speed-good); }
+.speed-dot--ok   { background: var(--speed-ok); }
+.speed-dot--bad  { background: var(--speed-bad-fill); }
+
+.speed-rows { display: flex; flex-direction: column; gap: 8px; }
+.speed-row {
+    display: grid;
+    grid-template-columns: minmax(90px, 38%) 1fr auto;
+    align-items: center;
+    /* 2px between grid ROWS — the only second row is a row's explanation (`.speed-row-expl`), which
+       belongs to the line above it. */
+    gap: 2px 10px;
+}
+/* The NAME WRAPS; the "(few)" marker never splits (v21.34; wrapping since Oct 2026).
+   Both were one nowrap-ellipsis span, so at 390px "Settings (few)" truncated to "Settings (f…" —
+   and the marker is the row's honesty caveat, the part that must survive. v21.34 made the name the
+   part that ellipsised instead, and that still cut "Shifts s…" at 375px and five labels at 320px,
+   which is a label that cannot be read. So the name wraps onto a second line, and the marker drops
+   beneath it whole when the two do not fit side by side. */
+.speed-row-label {
+    font-size: var(--type-small);
+    color: var(--text-dark);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 4px;
+    min-width: 0;
+}
+.speed-row-name {
+    min-width: 0;
+    overflow-wrap: break-word;
+}
+.speed-row-label > .speed-thin { flex: none; white-space: nowrap; }
+/* A row's one-line explanation, under the whole row (App Speed review, Oct 2026). It went to screen
+   readers alone until then, so a sighted reader met bare labels. Full width rather than under the
+   label: the label track is ~27% of a phone's card, and a sentence there would run five lines. */
+.speed-row-expl {
+    grid-column: 1 / -1;
+    font-size: var(--type-micro);
+    color: var(--text-mid);
+    line-height: 1.35;
+    text-wrap: var(--wrap-prose);
+}
+.speed-bar {
+    display: flex;
+    height: var(--report-bar-h);
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+    background: var(--surface-sunken);
+    border: 1px solid var(--border-light);
+}
+/* The aggregate login bar: full-width, a touch taller than the per-page bars.
+   IT BELONGS TO THE PANEL ABOVE IT, so it sits closer to that panel than to anything below (polish
+   pass, Oct 2026). It was 10px under the panel and 10px over the next heading — measured — so each
+   bar floated between two moments and belonged to neither. Now 6px up (14px panel margin, -8px
+   here), and the heading that follows takes 18px, the gap the card already keeps before a section. */
+.speed-bar--overall { width: 100%; height: 14px; margin: -8px 0 0; }
+.speed-bar--overall + .speed-subhead { margin-top: 18px; }
+/* The one place a note follows the bar directly ("Usable" is counted only on…): with the bar's
+   2px and the note's zero top margin the sentence sat on the bar (polish pass). 10px is the gap the
+   same bar keeps above the next subhead. */
+.speed-bar--overall + .speed-note { margin-top: 10px; }
+.speed-seg { height: 100%; }
+.speed-seg--good { background: var(--speed-good); }
+.speed-seg--ok   { background: var(--speed-ok); }
+.speed-seg--bad  { background: var(--speed-bad-fill); }
+/* A hairline between bands, so two that meet are two shapes even where their colours are close. An
+   inset shadow, not a border: a band of width 0 draws nothing, where a border would draw 1px. */
+.speed-seg + .speed-seg { box-shadow: inset 1px 0 0 var(--surface); }
+.speed-row-count {
+    font-size: var(--type-small);
+    font-weight: 700;
+    color: var(--primary-blue);
+    font-variant-numeric: tabular-nums;
+    min-width: 2.5ch;
+    text-align: right;
+}
+
+/* ── The "why some are slower" breakdown ────────────────────────────────────────────────────────
+   FOUR columns — label | bar | % over 1s | loads — under a header row, so each figure is bare and
+   comparable down the list. The % carries the emphasis; the sample size is muted, there only to stop
+   a four-load group being read as a finding. */
+.speed-row--why { grid-template-columns: minmax(76px, 27%) minmax(0, 1fr) minmax(5ch, auto) minmax(5ch, auto); }
+/* The two trailing tracks carry a FLOOR wide enough for every value they hold (polish pass). Each
+   row is its own grid, and a bare `auto` sized to that row's own figures — so "1,130" pushed its
+   bar 3–5px shorter than a neighbour reading "960", and the header's "over 1s" sat off the column
+   it labels. That is css-tokens.md's "`auto` in two grids is two different widths" (v22.22). 5ch of
+   the row's font clears "100%", "1,180" and both header words, so every row resolves to the same
+   tracks; `auto` stays as the ceiling so a scaled-text row grows rather than clips. */
+.speed-row--why .speed-row-count { min-width: 4ch; }
+.speed-row-sub {
+    font-size: var(--type-small);
+    color: var(--text-mid);
+    font-variant-numeric: tabular-nums;
+    min-width: 4ch;
+    text-align: right;
+}
+.speed-thin { color: var(--text-mid); font-weight: 400; }
+
+/* A note that FOLLOWS a table needs air above it; flush, it read as the last row's caption. */
+.speed-rows + .speed-note { margin-top: 12px; }
+
+/* A divider above a section that starts a NEW subject. Without it the whole card is one continuous
+   scroll: "Opening pages" and "A closer look" are separate questions and nothing marked where either
+   began. */
+.speed-subhead--rule {
+    /* The divider above a section, on both reporting cards — the Usage card's sections wear this
+       class too since v25.00. 18/14, the value the Usage card's own rules always used; this was
+       20/16 for no reason anyone recorded. */
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-light);
+}
+
+/* Window toggle: This month / Last month. A simple segmented control. */
+.speed-toggle {
+    display: inline-flex;
+    border: 1.5px solid var(--border-light);
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+    margin-bottom: 14px;
+    background: var(--surface-sunken);
+}
+.speed-toggle-btn {
+    border: none;
+    background: transparent;
+    padding: 6px 14px;
+    font-family: inherit;
+    font-size: var(--type-small);
+    font-weight: 700;
+    color: var(--text-mid);
+    cursor: pointer;
+}
+/* The ring goes INSIDE a segment (Nov 2026): the toggle clips to its pill and the buttons fill it
+   edge to edge, so the shared ring, drawn 2px outside, was cut away but for the seam. The end
+   segments take the pill's corners, so the inset ring follows the curve. */
+.speed-toggle-btn:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+.speed-toggle-btn:first-child { border-radius: var(--radius-pill) 0 0 var(--radius-pill); }
+.speed-toggle-btn:last-child  { border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
+/* The month it shows is a CHOICE, so it wears the page's colour (v25.20 — it was navy, the colour of a
+   button that does something, beside this page's orange chosen pills; the v25.16 sweep missed it because
+   its state is spelled `--on`, which page-identity-parity's walk did not read until then). */
+.speed-toggle-btn--on {
+    background: var(--page-accent);
+    color: var(--page-accent-ink);
+}
+
+/* The three "opening a page" moments (✨ First appears / 📦 Code loaded / ✅ Usable) and "By page" —
+   lighter, under the "Opening pages" heading, so the hierarchy reads as section → moment. */
+.speed-subhead--sub {
+    margin: 10px 0 6px;
+    font-size: var(--type-small);
+    font-weight: 600;
+    color: var(--text-mid);
+}
+/* A sub-heading that opens a new list under the same section (the Usage card's "Documents & guides
+   — opens", which shares Page popularity's month and scale) keeps the section rule's spacing.
+   Two classes, so it wins over `--sub`'s margin shorthand whatever order the rules sit in. */
+.speed-subhead--sub.speed-subhead--rule { margin-top: 18px; }
+/* The reading measure at EVERY width, not only from 1024px: on a tablet the card is the full page
+   width and a note ran to ~115 characters a line (polish pass, Oct 2026). It cannot bind on a phone. */
+.speed-note {
+    font-size: var(--type-small);
+    color: var(--text-mid);
+    line-height: 1.4;
+    margin: 0 0 10px;
+    max-width: 64ch;
+    text-wrap: var(--wrap-prose);
+}
+/* Each dimension heading needs air ABOVE it: flush under the previous dimension's last row, "By how
+   it was opened" reads as that row's label rather than the start of a new group.
+   MUST stay after `.usage-section-label` — same specificity, and that rule's `margin` SHORTHAND
+   resets margin-top, so declared earlier this silently does nothing. */
+/* AND THEY ARE NESTED, so they must not look like "By page", their parent's sibling. Subordinated by
+   TREATMENT, not size: a smaller, quieter label reads as one under a heading. This class marks a block
+   nested inside "A closer look" and nothing else, so no wrapper is needed to scope it. */
+.speed-dim-label {
+    margin-top: 18px;
+    /* The THIRD rank under the section and the moment, so a step below both (e2e: "one step per rank");
+       12px like the app's other small labels would tie it with the moment's heading on a phone. */
+    font-size: var(--type-badge);
+    color: var(--text-mid);
+}
+
+/* The month's caveat when it was timed wholly or partly the older way (`timingNote`). A hairline,
+   not a box: it qualifies every figure below it, and a filled panel would read as one more figure. */
+.speed-note--transition {
+    border-left: 2px solid var(--border-light);
+    padding-left: 10px;
+}
+/* The record-size line once the month's record is three quarters full — the one note on the card
+   that asks for something to be done. */
+.speed-note--warn { color: var(--warning-amber); font-weight: 600; }
+/* One token, never two lines: the footer's “(few)”. */
+.speed-token { white-space: nowrap; }
+
+/* Per-page milestone bars: label | appears | code loaded | usable | count (v20.80 — the third bar
+   was added when "ready" was split into the scripts finishing and the page actually being usable).
+   The label column narrows to pay for it: three bars in the width that held two is the whole cost,
+   and at 78px the page names still read. */
+.speed-row--dual { grid-template-columns: minmax(64px, 26%) 1fr 1fr 1fr minmax(5ch, auto); }
+/* …but on a phone 26% cut the page names ("Pay calcul…") in the column whose job is to name the page.
+   The three bars give the width back, ~9px each — a bar needs no precision. Narrow widths only. */
+@media (max-width: 480px) {
+    .speed-row--dual { grid-template-columns: minmax(88px, 36%) 1fr 1fr 1fr minmax(5ch, auto); }
+}
+/* A header label sits where its column's values sit (polish pass, Oct 2026). The numbers are
+   right-aligned and their labels were centred, so "opens" stood ~20px left of the column it names
+   — the same fault as css-tokens.md's "a header shares its rows' template", one level down. And the
+   labels share a bottom line: "first appears" wraps to two lines on a phone and "usable" does not,
+   so centring them vertically put the one-line labels between the other two's lines. */
+.speed-dual-head { margin-bottom: -2px; align-items: end; }
+.speed-row--why.speed-dual-head > .speed-dual-label,
+.speed-row--dual.speed-dual-head > .speed-dual-label:last-child { text-align: right; }
+/* A "By page" bar with too few opens behind it, "(few)" beneath — each bar answers for its own count,
+   because a page's three moments rest on three different totals (App Speed review, Oct 2026). */
+.speed-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.speed-cell-few {
+    font-size: var(--type-micro);
+    color: var(--text-mid);
+    text-align: center;
+    line-height: 1;
+}
+/* "This page does not report that milestone" — see the dash in dualRows. Centred in the track it
+   replaces so the column still scans as a column. */
+.speed-bar-none {
+    text-align: center;
+    color: var(--text-light);
+    font-size: var(--type-small);
+}
+.speed-dual-label {
+    font-size: var(--type-micro);
+    color: var(--text-light);
+    text-align: center;
+    text-transform: lowercase;
+}
+
+/* The attention strip spans both desktop columns — it indexes cards on each side, so it must not
+   sit inside either. (Same breakpoint as the column grid above.) The grid's 12px gap spaces it from the
+   cards, so the shared strip's own 14px under it goes: with both it sat 26px above the first card. */
+.container > .attn-strip { margin-bottom: 0; }
+@media (min-width: 1024px) {
+    body.auth-ready .container > .attn-strip { grid-column: 1 / -1; }
+}
+
+/* ═══ TOUCH TARGETS ═══════════════════════════════════════════════════════════════════════════════
+   Account status's row buttons measured 23px on a coarse pointer, under WCAG 2.2's 24px and the app's
+   36px compact tier. The rows are dense on purpose, so the REGION grows, not the pill: a transparent
+   pseudo-element (the `.btn-contact-remove` idiom), 6.5px each way — ~36px, with Reset and the email
+   target still ~1px apart. A lone control (reset-request Clear, App Speed's month switch) takes the
+   36px floor. At the END of the file: equal-specificity conflicts with the rules above would lose. */
+.btn-acct-reset, .email-set-btn { position: relative; }
+@media (pointer: coarse) {
+    .btn-acct-reset::after, .email-set-btn::after { content: ''; position: absolute; inset: -6.5px -2px; }
+    .btn-rr-clear { min-height: 36px; }
+    .email-set-save { min-height: 36px; }
+    .speed-toggle-btn { min-height: 36px; }
+}

@@ -1,0 +1,293 @@
+/* Marylebone Roster — paycalc-layouts.css, part 4 of the 6 files paycalc.css is served as:
+   the tablet and desktop layouts, paper, the Year to Date notice and reduced motion.
+   paycalc.css's header names all 6 and says why their order is the cascade. */
+
+    /* ═══════════════════════════════════════════════════════════════════
+       TABLET & DESKTOP  —  min-width only; mobile (< 768px) untouched
+       ═══════════════════════════════════════════════════════════════════ */
+
+    /* ── Tablet: 768px — single column, more breathing room ── */
+    @media (min-width: 768px) {
+      /* Period selector: pull nav pills onto same line as the dropdown */
+      .period-controls {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        grid-template-areas:
+          "tabs   tabs"
+          "select nav"
+          "meta   meta"
+          "save   save";
+        gap: 8px 12px;
+        align-items: center;
+      }
+      .ty-tabs        { grid-area: tabs; }
+      #periodSelect,
+      #periodSelectTrigger { grid-area: select; }
+      /* As tall as the select beside them (laptop polish, 13 Nov 2026): centred, they were 8px shorter. */
+      .period-nav     { grid-area: nav; width: auto; flex-wrap: nowrap; align-self: stretch; }
+      .nav-pill       { flex: none; padding: 10px 18px; }
+      .nav-pill-today { width: 44px; height: 44px; }
+      .period-meta    { grid-area: meta; }
+      .save-row       { grid-area: save; }
+      .period-hint    { margin-top: 0; }
+      #rosterViewLink { grid-column: 1 / -1; } /* span both cols of the period-controls subgrid */
+    }
+
+    /* ── Desktop: 1024px — a three-column WORKSPACE in ONE shared grid row: .pc-work across the two work columns,
+       .pc-side in col 3, so neither column's height can open a void in the other. Below 1024px nothing here
+       applies (the base rules). Rationale: .claude/rules/paycalc.md → Desktop workspace. */
+    @media (min-width: 1024px) {
+      /* The 1100px band (.app, through --sub-page-max-width): two work columns + a ~400px sidebar. */
+      /* The reading measure lives on the PARAGRAPH, never the box: the boxes span the work columns
+         (below), so the page has one left and one right edge, and the prose inside keeps a measure.
+         A 576px box cap tracked nothing — 104px short of the column at 1280, past it at 1024. */
+      .disclaimer-text { max-width: 72ch; }
+      .setup-banner p { max-width: 68ch; }
+      /* Field hints ran to 90ch, over the ~64–72ch ceiling: 64ch, operations' `.card .hint`
+         convention. `ch` suits these — each sits under its own field, sharing no edge with a band. */
+      .field-hint, .roster-card-note { max-width: 64ch; }
+
+      /* Grid on <main>: .pc-work spans the TWO wide work columns (~660px, so forms wrap far less —
+         the real scroll-reduction lever) beside the col-3 sidebar. Three columns, not two, keep the
+         work stack's tuned ~680px against a 360–400px sidebar. */
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(360px, 400px);
+        column-gap: 20px;
+        row-gap: 16px;
+        align-items: start;
+      }
+
+      /* Cards carry margin-bottom:16px for mobile stacking — reset here so row-gap is the
+         only vertical spacing (avoids 32px double-gaps). */
+      main > * { margin-bottom: 0; }
+
+      /* The refusal card is the ONLY thing on the page when it shows (everything else is hidden with
+         it — role-unsupported, below), so it has no edges to share. It spans the band and the panel
+         recipe's `margin: auto` centres it, as the sign-in card is centred. */
+      #unsupportedGradeBanner  { grid-column: 1 / -1; grid-row: 1; }
+
+      /* Both wrappers share row 1; the shorter column simply ends, so the gap falls at its BOTTOM, never
+         mid-page. The notes heading the page are the work column's first children (paycalc.html says why):
+         they span the work columns, a hidden one takes no gap, and the take-home heads column 3 level. */
+      .pc-work {
+        grid-column: 1 / 3; grid-row: 1; align-self: start;
+        display: flex; flex-direction: column; gap: 16px;
+      }
+      .pc-work > * { margin-bottom: 0; }   /* flex `gap` owns the spacing (the `main > *` reset misses these nested cards) */
+      /* The period band heads the work stack, then Hours (Fill from calendar at its top is the obvious
+         first action), then Settings. `order` moves paint, not Tab, so the DOM matches
+         (wireSettingsCard, paycalc-settings.js); these hold the order for the paint before it runs. */
+      .period-controls { order: 1; }
+      #hoursCard       { order: 2; }
+      #settingsCard    { order: 3; }
+
+      /* COLUMN-3 SIDEBAR: the result (the take-home £, top right, level with the first block of the
+         work column) and the occasional cards. NOT sticky — the fixed #stickyTotal bar keeps the £ in
+         view. */
+      .pc-side {
+        grid-column: 3; grid-row: 1; align-self: start;
+        display: flex; flex-direction: column; gap: 16px;
+      }
+      .pc-side > * { margin-bottom: 0; }   /* flex `gap` owns the spacing (the `main > *` reset misses these nested cards) */
+
+      /* The footer rows sit on the work columns too, so the page has the SAME two edges at the
+         bottom as at the top. */
+      .guide-footer-link    { grid-column: 1 / 3; grid-row: 2; }
+      .disclaimer           { grid-column: 1 / 3; grid-row: 3; }
+      /* `main > *` (0,0,1) loses to the band's own margin rule, which then sat ON TOP of the 16px
+         row-gap — a 28px step beside every other 16px. This is the band's reset. */
+      main > .guide-footer-link { margin-bottom: 0; }
+    }
+    @media (min-width: 1024px) {
+      /* The headline figure takes the extra width, and Fill from calendar — the obvious first action,
+         top left — a little more room (scoped to the Hours card). Its size is the family's at every width. */
+      .net-amount { font-size: 60px; }
+      .net-period { font-size: var(--type-large); }
+      #hoursCard .fill-roster-btn { padding: 12px 22px; }
+    }
+
+    /* ── PRINT STYLES ────────────────────────────────────────────────── */
+    /* Paycalc prints as a keep-able pay estimate: the RESULT (take-home + full breakdown) LEADS,
+       then the hours entered, then the settings context — the input-form chrome, occasional cards
+       and EVERY overlay are stripped, and the navy hero prints navy-on-white, not an ink block. */
+    @media print {
+      @page { margin: 1.2cm; size: A4 portrait; }
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        box-sizing: border-box !important;
+        orphans: 2;
+        widows: 2;
+      }
+      html, body {
+        background: white !important; padding: 0 !important;
+        margin: 0 !important; overflow: visible !important;
+        min-height: auto !important;
+      }
+      /* One column: result → hours → settings → disclaimer. The flex container is <main> (.app is
+         only the max-width wrapper), and the WRAPPERS are ordered, not their cards through
+         display: contents, which does not reliably honour `order`. */
+      .app { max-width: 100% !important; display: block !important; }
+      main { display: flex !important; flex-direction: column !important; gap: 10px !important; }
+      .pc-work, .pc-side { display: flex !important; flex-direction: column !important; gap: 10px !important; }
+      .pc-side    { order: 1 !important; }
+      .pc-work    { order: 2 !important; }
+      .disclaimer { order: 3 !important; }
+      /* Settings BEFORE hours on paper (print audit, 18 Nov 2026): they are the assumptions the
+         take-home was worked out on, and, compact (below), fit the result's sheet — two sheets, not three. */
+      #settingsCard { order: 1 !important; }
+      #hoursCard    { order: 2 !important; }
+
+      /* EVERY overlay (an open lightbox must never print over the page), the interactive-only
+         chrome and the occasional cards. The no-special-rate-hours tick prints only as a fact, when
+         ticked: its teaching line and the unticked row are for the screen. */
+      .lb-overlay,
+      #iconLightbox, #tipsLightbox, .setup-banner, .period-controls, .save-row,
+      #saveSettingsBtn, #actualsImportBtn, .settings-save-feedback,
+      .bd-btn, .show-more-btn, .boxing-banner, .clear-btn, .save-retry, .stepper button, .btn-card-tips,
+      #payslipCard, #hppCard, #backPayCard, #backPayCardToggle, #decimalConverterCard,
+      #payTransferCard,
+      .field-hint, .net-hint, .net-ytd, .check-actual,
+      .no-special-row .h-sub, .no-special-row:not(:has(input:checked)),
+      .privacy-note-standalone, .guide-footer-link,
+      #rosterHintBar, .joiner-notice, #stickyTotal,
+      .banner-optin, .banner-link, .bp-banner-note,
+      #payBreakBar, #payBreakLegend { display: none !important; }
+      .app-header {
+        background: white !important;
+        box-shadow: none !important;
+        border: 1.5px solid var(--primary-blue) !important;
+        border-radius: var(--radius-sm) !important;
+        margin-bottom: 10px !important;
+        page-break-after: avoid !important;
+        page-break-inside: avoid !important;
+        flex-wrap: wrap !important;
+      }
+      .app-header h1 { color: var(--primary-blue) !important; font-size: var(--type-medium) !important; }
+      .btn-burger { color: var(--primary-blue) !important; }
+      .app-header::after {
+        content: attr(data-print-line);
+        display: block; font-size: var(--type-micro);
+        color: var(--text-light); margin-top: 3px;
+        flex-basis: 100%;
+      }
+      .result-card {
+        box-shadow: none !important;
+        border: 1.5px solid var(--primary-blue) !important;
+        border-radius: var(--radius-sm) !important;
+        page-break-inside: avoid !important;
+        margin-bottom: 0 !important;
+      }
+      /* Ink-light result hero — navy text on white instead of a full navy ink block */
+      .result-net { background: white !important; }
+      .net-label, .net-amount, .net-period, .net-unpriced { color: var(--primary-blue) !important; }
+      .bd-body { max-height: none !important; overflow: visible !important; }
+      /* The Settings card prints its VALUES, whatever it is doing on screen: a shut `.collapsible-body` printed
+         "⚙ Your Settings" over a blank, a take-home with no grade, rate, tax code or pension behind it. Collapsed
+         is its NORMAL state, and it is the one collapsible body that prints. Transition off: the delayed
+         visibility would outrank `!important` for 0.3s. */
+      #settingsBody {
+        max-height: none !important; overflow: visible !important;
+        visibility: visible !important; transition: none !important;
+        padding-top: 8px !important; padding-bottom: 16px !important;
+      }
+      .content-card {
+        box-shadow: none !important;
+        border: 1.5px solid var(--border-light) !important;
+        border-radius: var(--radius-sm) !important;
+        page-break-inside: avoid !important;
+        margin-bottom: 0 !important;
+      }
+      /* `gap` owns the print flow's spacing, as for the two cards above, and it prints as they do:
+         a hairline, not a screen shadow smudged under the last line of the first sheet. */
+      .ytd-yearso {
+        margin-bottom: 0 !important;
+        box-shadow: none !important; border: 1.5px solid var(--border-light) !important;
+        border-radius: var(--radius-sm) !important;
+      }
+      .hhmm-wrap { display: flex !important; }
+      .hhmm-field input:not([type="checkbox"]):not([type="radio"]) {
+        border: none !important; background: transparent !important;
+        padding: 0 !important; font-weight: 700 !important;
+        font-size: var(--type-label) !important; width: 2.5ch !important;
+        min-width: 0 !important;
+      }
+      .hhmm-lbl { font-size: var(--type-micro) !important; color: var(--text-light) !important; }
+      /* A plain figure, as every other value on paper — not an empty pill round one number. */
+      .stepper { display: flex !important; align-items: center !important; border: none !important; background: transparent !important; }
+      .stepper-val { font-weight: 700 !important; font-size: var(--type-label) !important; }
+      .disclaimer {
+        box-shadow: none !important; font-size: var(--type-micro) !important;
+        border-left: 3px solid var(--primary-blue) !important; padding-left: 14px !important; /* shows on paper */
+      }
+      /* Paper cannot expand a "More ▾", so the sheet carries the whole disclaimer and not the
+         control — a printed estimate is exactly where the caveats about how tax was worked out
+         belong. */
+      .disclaimer-extra { display: inline !important; }
+      .disclaimer-toggle { display: none !important; }
+      /* Where the figures are STORED is a fact about the screen, not the sheet — the standalone
+         note was always in the hide list above, and merging it into this card must not print it. */
+      .disclaimer-privacy { display: none !important; }
+      /* The provenance chips say what is INSIDE the printed £ ("Hours from calendar", "+ £X back
+         pay"). On screen they are white-on-navy; the print block turns the hero white, which left
+         the chip text white on white paper — the emoji printed and the words did not. */
+      .prov-chip, .prov-chip--add {
+        color: var(--primary-blue) !important; background: transparent !important;
+        border-color: var(--border-mid) !important;
+      }
+      /* Controls that do nothing on paper: the year card's fill button and a card's collapse
+         chevron (printed beside "Your Settings"). */
+      #fillYearBtn, .yearso-fill, .collapse-chevron { display: none !important; }
+      /* SETTINGS AS A RECORD, NOT A FORM (print audit, 18 Nov 2026): label over value in two columns,
+         no box, chevron, padlock or ? button. A hidden field (`.hidden`) stays hidden. */
+      #settingsBody {
+        display: grid !important; grid-template-columns: 1fr 1fr; gap: 4px 20px;
+        padding-top: 6px !important; padding-bottom: 8px !important;
+      }
+      #settingsBody > * { margin: 0 !important; min-width: 0; }
+      #settingsBody > .settings-notice { grid-column: 1 / -1; }
+      #settingsBody .fieldpick, #settingsBody input:not([type="checkbox"]):not([type="radio"]),
+      #settingsBody .pfx {
+        border: none !important; background: transparent !important; background-image: none !important;
+        box-shadow: none !important; padding: 0 !important; min-height: 0 !important; font-weight: 700 !important;
+      }
+      #settingsBody .pfx { display: flex !important; align-items: baseline; }
+      #settingsBody .pfx-sym {
+        position: static !important; transform: none !important; padding: 0 1px 0 0 !important;
+        font-weight: 700; color: var(--text-dark);
+      }
+      /* The label already says "pre-rise rate"; the strip under it is the screen's how-it-works. */
+      #settingsBody .rate-step-note { display: none !important; }
+      /* THE RESULT, TIGHTER ON PAPER — every figure kept, only the screen's breathing room goes. */
+      .result-net { padding: 10px 16px 8px !important; }
+      .net-amount { font-size: 40px !important; }
+      .sum-row, .bd-row { padding-top: 4px !important; padding-bottom: 4px !important; }
+      #settingsBody .pfx--readonly::after, #settingsCard .btn-card-tips { display: none !important; }
+      /* The "other adjustment" sign is information, so it prints — as the character, not a button. */
+      .adj-sign-btn, .pfx--adj input:not([type="checkbox"]):not([type="radio"]) {
+        border: none !important; background: transparent !important; box-shadow: none !important;
+      }
+      /* The rate badges print their screen colours (the `*` rule above keeps every fill on paper) —
+         except RDW, whose name the calendar's shift badge shares: shared.css's print rule would paint
+         this pale chip solid with white words, so it is restated here, after it. */
+      .badge-rdw  { background: var(--rdw-light) !important; color: var(--rdw-text) !important; }
+    }
+
+    /* ── YTD NOTICE LIGHTBOX ─────────────────────────────────────────── */
+    /* emoji → app name → badge → desc (the shape the retired welcome lightbox set) */
+    #noticeYtdLightbox { z-index: var(--z-notice); }
+    /* The card itself is `.notice-lb-content` in shared.css — never restate it here by id: a copy
+       left this one notice out of a redesign that reached the others, and an id-level transform on
+       a lightbox panel is the shape lightbox-transform-parity.test.mjs exists to catch. */
+    #noticeYtdContent strong { color: rgba(255,255,255,0.9); }
+
+    /* ── REDUCED MOTION ──────────────────────────────────────────────── */
+    /* The lightboxes are shared.css's (.lb-overlay, .lb-content), and stop there. */
+    @media (prefers-reduced-motion: reduce) {
+      .bd-body, .bd-arrow, .boxing-banner, .collapsible-body, .hpp-note-body,
+      .save-status, .stepper button, .pbb-seg {
+        transition: none !important;
+        animation: none !important;
+      }
+    }

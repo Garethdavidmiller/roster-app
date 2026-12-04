@@ -144,14 +144,30 @@ const CAPS = {
     // found nothing to delete first: every class the sheet styles is emitted, the speed-* and al-sheet-*
     // modifiers by template.
     // 2300 → 2250 (16 Nov 2026 (tidy-up), at 2,159): comments that had become a changelog cut to their reasons.
-    'operations.css': 2250,
+    // 2250 → 300 (4 Dec 2026, at 242), SPLIT, not cut: at 2,169 of 2,250, cut at its component borders with no rule
+    // changed into the six files below, each capped by the rule (measured + 50, rounded up); the page links all six
+    // in order (STYLESHEET_PARTS, scripts/app-pages.mjs). The one comment dropped said the file was all the page's CSS.
+    'operations.css':          300,   // the frame, the needs-attention strip, the Huddle upload card
+    'operations-roster.css':   500,   // the roster upload card
+    'operations-review.css':   350,   // the roster review's rows, the form inputs, the widths
+    'operations-accounts.css': 550,   // work email, account status, account setup, error log, reset requests
+    'operations-leave.css':    250,   // the Annual Leave sheet card
+    'operations-reports.css':  650,   // Usage and App Speed, the touch targets
     // 2100 → 1950 on 8 Nov 2026, brought DOWN (2,099 measured lines to 1,891): changelog comments cut
     // to their reasons, and rules that shared.css's `.hidden` or an identical twin already set.
     // 1950 → 1925 (24 Nov 2026, at 1,890): the refusal card's parts moved to shared.css (`.role-card`), Admin's too.
     // 1925 → 1969 (25 Nov 2026, at 1,941), MOVED, not grown: `.help-btn` and `.lightbox-privacy` came here from
     // shared.css, this page being the only user of both; raised by the 44 lines it gained.
     // 1969 → 1950 (29 Nov 2026): reset after a comment trim (1,899 measured), measured + 50, rounded up.
-    'paycalc.css':    1950,
+    // 1950 → 300 (4 Dec 2026, at 208), SPLIT, not cut: at 1,850 of 1,950, cut at its component borders with no rule
+    // changed into the six files below, each capped by the rule (measured + 50, rounded up); the page links all six
+    // in order (STYLESHEET_PARTS, scripts/app-pages.mjs).
+    'paycalc.css':             300,   // the page's tokens, the shared recipes it leans on, the period selector
+    'paycalc-result.css':      350,   // the result card, the content cards, the ? panels, Show more
+    'paycalc-hours.css':       600,   // the hours rows, the refusal card, the no-storage state, About
+    'paycalc-layouts.css':     350,   // the widths, paper, the Year to Date notice, reduced motion
+    'paycalc-panels.css':      400,   // converter, collapsibles, tax-year tabs, ticks, take-home bar, roster suggestion
+    'paycalc-fields.css':      350,   // field utilities, Back up, refusals, Fill the year, the comparison
     // 1900 → 1850 (29 Nov 2026): reset after a comment trim (1,788 measured), measured + 50, rounded up.
     'overtime.css':   1850,   // paused since v25.05, kept (owner, 3 Nov 2026); see KNOWN_LIMITATIONS
     // NEW on 18 Nov 2026, at 913, a deliberate RAISE: a phone's larger text — container queries in em that keep

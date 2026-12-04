@@ -1,0 +1,427 @@
+/* Marylebone Roster — operations-roster.css, part 2 of the 6 files operations.css is served as:
+   the roster upload card: its type menu, the in-place entry for an unreadable cell, the type colours, the circuit breaker and the dims.
+   operations.css's header names all 6 and says why their order is the cascade. */
+
+/* ---- Roster upload card ---- */
+/* THE ROSTER-TYPE MENU IS ONE MORE FIELD IN THE UPLOAD ROW, dressed like the date beside it (owner,
+   24 Nov 2026: "not consistent with the other upload cards"). It was 40px tall in bold where every other
+   control in the five upload cards is 44px in regular weight, and it took a whole line of its own at every
+   width. Now it asks for its own width (`width: auto` undoes the page's `width: 100%` for fields), and the
+   week and its button sit in a `.huddle-row` of their own inside the card's (`.roster-upload-row`), which
+   asks for the pair's full width and wraps as ONE piece: on a card wide enough for all three the row
+   reads menu · week · "Choose file", one line like the Huddle's; on a phone the menu takes the first line
+   (growing to fill it) and the pair the second, exactly the Huddle's row. Without the group the three
+   wrapped one by one, and at 390px "Choose file" took a line alone. `align-content` keeps the words centred in the taller box, as the date's are.
+   TWO CLASSES, NOT ONE: the page's field rule below (`:where(.container) .fieldpick`) weighs one class,
+   the `:where()` adding nothing, and comes later — so a one-class rule here lost its `width: auto` to
+   that rule's `width: 100%`, and the menu took a whole line at every width (measured, 24 Nov 2026). */
+.roster-upload-row > .huddle-row { flex: 999 1 auto; min-width: 0; margin-bottom: 0; }
+.huddle-row > .roster-type-select {
+    flex: 1 1 auto;
+    width: auto;
+    min-height: 44px;
+    align-content: center;
+    padding: 8px 38px 8px 10px;   /* the arrow's 0.75em + its 10px inset + clear of the longest option */
+    border: var(--field-border);
+    border-radius: var(--radius-field);
+    font-size: var(--type-medium);
+    font-weight: 400;
+    background-color: var(--field-bg);
+    color: var(--text-dark);
+    cursor: pointer;
+    box-sizing: border-box;
+}
+.roster-review-label { font-size: var(--type-label); font-weight: 700; color: var(--primary-blue); margin: 0 0 10px; }
+#rosterChangeList { margin-bottom: 14px; }
+
+/* Plain-language outcome summary — "what Save will do", shown above the list. */
+.roster-outcome {
+    background: var(--bg-light);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    padding: 11px 13px;
+    margin: 0 0 12px;
+}
+.roster-outcome[hidden] { display: none; }
+.ro-h { margin: 0 0 8px; font-size: var(--type-badge); font-weight: 700;
+        color: var(--text-mid); }
+.ro-line { display: flex; align-items: flex-start; gap: 9px; font-size: var(--type-label); padding: 3px 0; color: var(--text-dark); }
+.ro-k { flex: 0 0 auto; width: 16px; text-align: center; font-weight: 700; line-height: 1.4; }
+.ro-up     .ro-k { color: var(--success-green); }
+.ro-clear  .ro-k { color: var(--primary-blue); }
+.ro-choice .ro-k { color: var(--conflict-strong); }
+.ro-read   .ro-k { color: var(--warning-amber); }
+.ro-hint { margin: 8px 0 0; font-size: 11.5px; color: var(--text-light); }
+/* Person group: a header chip + discrete rounded row-cards with gaps — matches the
+   fresh admin day-card look, rather than a bordered table of divider rows. */
+.roster-person-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+.roster-person-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--bg-light);
+    border-radius: 10px;
+}
+.roster-person-name { font-size: var(--type-label); font-weight: 700; color: var(--primary-blue); flex: 1; }
+.roster-change-badge {
+    font-size: var(--type-micro); font-weight: 700;
+    background: var(--primary-blue); color: white;
+    border-radius: var(--radius-pill); padding: 2px 7px;
+}
+.roster-skip-all-btn {
+    font-family: inherit; font-size: var(--type-badge); font-weight: 600;
+    color: var(--text-mid);
+    background: none;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-pill); padding: 3px 10px;
+    cursor: pointer; white-space: nowrap;
+    /* `border-color` ONLY, and the missing `color` is the point (v24.01, caught by WebKit in CI).
+       `.section-skipped` below flips this button to white-on-navy, and `background` is not
+       transitioned — so with `color` in this list the text eased from `--text-mid` grey while the
+       ground snapped to navy, and for the 150ms in between the button really was mid-grey on navy.
+       Chromium finished the ease before the a11y scan sampled it; the WebKit runner did not, twice.
+       The rule it leaves: a colour may not transition independently of the background behind it. */
+    transition: border-color var(--dur-med);
+}
+@media (hover: hover) and (pointer: fine) {
+    .roster-skip-all-btn:hover { border-color: var(--primary-blue); color: var(--primary-blue); }
+}
+/* Cross-check confidence note: the server's column cross-check failed open (AI omitted
+   columnScan) or only partially covered the staff — amber caution above the review list. */
+/* The tail sits a step below its own `<strong>` lead. At a flat 600 the headline and the
+   instruction under it were the same weight, so three of these stacked gave the eye nowhere to
+   land — and they are stacked routinely, one per witness. Still heavier than body text: the note
+   with no lead sentence is the higher-severity one, and must not end up the quietest. */
+.roster-crosscheck-note { font-weight: 600; margin-bottom: 10px; }   /* an amber note (shared.css .note-box) */
+.roster-crosscheck-note strong { font-weight: 700; }
+/* Day-drift warning banner on a review section whose parsed week correlates with the member's
+   base pattern ONE DAY out (detectShiftedRow) — the independent check on the AI read. */
+.roster-shift-warning {
+    font-size: var(--type-small);
+    color: var(--error-text);
+    background: color-mix(in oklch, var(--error-red) 8%, white);
+    border: 1px solid color-mix(in oklch, var(--error-red) 40%, white);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    margin: 6px 0 2px;
+    line-height: 1.4;
+}
+/* ── IN-PLACE ENTRY FOR AN UNREADABLE CELL ──────────────────────────────────────────── */
+/* `.roster-change-row` is a flex ROW, so anything appended to it becomes a column. The stacked
+   modifier turns the row into a column and the head keeps the day/value pairing horizontal. */
+/* Two classes, not one: `.roster-change-row` is declared LATER at the same weight, and its
+   `align-items: center` won — the head shrank to its content and floated mid-card on a wide screen
+   (seen in a 1280px capture, v24.43; invisible at 390px, where the content fills the row). */
+.roster-change-row.roster-change-row--stacked { flex-direction: column; align-items: stretch; gap: 8px; }
+/* The row's own controls stretch, like the grid cells every other row's choices sit in — an
+   "Enter the shift" button floating narrow and centred was the one control on this page that did
+   not share an edge with anything (v22.17 polish). */
+.roster-change-row--stacked > .roster-choice-btn { width: 100%; }
+/* `order` puts the action tag last visually while it stays early in the DOM, which keeps the
+   day-then-state reading order for a screen reader without a second markup shape. */
+.roster-unread-head { display: flex; align-items: center; gap: 10px; text-align: left; }
+.roster-unread-head .roster-act { order: 2; margin-left: auto; }
+/* A COLUMN, so the garbled value leads and the instruction sits under it. As a wrapping row the
+   two sat side by side on a wide card and stacked on a narrow one — the same two facts arranged by
+   how long somebody's unreadable cell happened to be. */
+.roster-unread-head .roster-chg-vals {
+    order: 1; flex: 1; min-width: 0;
+    flex-direction: column; align-items: flex-start; gap: 2px;
+}
+/* An OPEN disclosure is not a CHOSEN value — the two were one class and a merely-open editor wore
+   the green "this will be saved" fill. Open is an outline; chosen keeps the fill. */
+.roster-choice-btn--enter.is-open:not(.is-chosen) {
+    border-color: var(--primary-blue);
+    box-shadow: inset 0 0 0 1px var(--primary-blue);
+}
+/* The box is a COLUMN with a gap, not a stack of margins. Every child used to carry its
+   own `margin-top`, so the spacing between the pills, the Other block, the times and the hint came
+   from four places and none of them agreed once a child was conditional. */
+.roster-entry {
+    padding: 12px;
+    background: var(--surface-sunken);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-button);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+/* Each group STATES its question. The control had an `aria-label` and nothing on screen,
+   so a sighted admin met six unlabelled buttons in a grey box. The sub form is deliberately quieter
+   than the first: it is a narrowing of that question, not a second one of equal rank. */
+.roster-entry-q {
+    margin: 0;
+    font-size: var(--type-small);
+    font-weight: 700;
+    color: var(--text-dark);
+}
+.roster-entry-q--sub { font-weight: 600; color: var(--text-mid); }
+/* Why four of the six pills are dead on a Sunday. It was a `title`, which no phone shows. */
+.roster-entry-sunday {
+    margin: 0;
+    font-size: var(--type-small);
+    color: var(--text-mid);
+}
+.roster-entry-pills, .roster-entry-swap-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.roster-entry-swap { display: flex; flex-direction: column; gap: 8px; }
+.roster-entry-pill, .roster-entry-swap-btn {
+    font-family: inherit;
+    font-size: var(--type-small);
+    font-weight: 700;
+    padding: 8px 12px;
+    min-height: 40px;
+    border: 1.5px solid var(--border-mid);
+    border-radius: var(--radius-pill);
+    background: white;
+    color: var(--text-dark);
+    cursor: pointer;
+    transition: background var(--dur-med), color var(--dur-med), border-color var(--dur-med);
+}
+/* A TYPE wears its own colour, exactly as Admin's "Change a Shift" pills do. From v25.16 every
+   chosen type here was the page's orange, so a chosen AL was orange here and teal there, and orange is
+   Admin's Rest-day colour. Idle: the type's text colour on an outline of it; chosen: the type's fill
+   under white text. The tokens are Admin's `.pill-*` rules', and page-identity-parity.test.mjs holds
+   the two pages to the same ones, type by type. The Other flavours below keep Other's own green for
+   the same reason: a flavour is a kind of day, and that colour says so. */
+.roster-entry-pill { border-color: currentColor; }
+.roster-entry-pill[data-entry-type="annual_leave"] { color: var(--al-text); }
+.roster-entry-pill[data-entry-type="shift"]        { color: var(--ot-text); }
+.roster-entry-pill[data-entry-type="rdw"]          { color: var(--rdw-text); }
+.roster-entry-pill[data-entry-type="sick"]         { color: var(--absence-text); }
+.roster-entry-pill[data-entry-type="correction"]   { color: var(--orange-text); }
+.roster-entry-pill[data-entry-type="other"]        { color: var(--other-text); }
+.roster-entry-pill.is-on[data-entry-type] { color: white; }
+.roster-entry-pill.is-on[data-entry-type="annual_leave"] { background: var(--al);          border-color: var(--al); }
+.roster-entry-pill.is-on[data-entry-type="shift"]        { background: var(--ot);          border-color: var(--ot); }
+.roster-entry-pill.is-on[data-entry-type="rdw"]          { background: var(--rdw);         border-color: var(--rdw); }
+.roster-entry-pill.is-on[data-entry-type="sick"]         { background: var(--absence);     border-color: var(--absence); }
+.roster-entry-pill.is-on[data-entry-type="correction"]   { background: var(--orange-deep); border-color: var(--orange-deep); }
+.roster-entry-pill.is-on[data-entry-type="other"]        { background: var(--other);       border-color: var(--other); }
+/* "Was it a swapped working day?" is a question about ANNUAL LEAVE, so its answer wears leave's colour —
+   Admin's `.al-swap-btn` exactly, here and in the guarded rows below (v25.21; it was orange here and
+   the review's green there: three colours for one question across two pages). */
+.roster-entry-swap-btn { color: var(--al-deep); border-color: color-mix(in oklch, var(--al-deep) 38%, transparent); }
+.roster-entry-swap-btn.is-on {
+    background: var(--al-deep);
+    border-color: var(--al-deep);
+    color: var(--surface);
+}
+.roster-entry-pill:disabled { opacity: .38; cursor: not-allowed; }
+.roster-entry-pill:focus-visible, .roster-entry-swap-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+.roster-entry-times { display: flex; align-items: center; gap: 8px; }
+.roster-entry-time {
+    /* >=16px, or iOS zooms the page the moment this is focused — the rule the e2e scans for. */
+    font-family: inherit;
+    font-size: var(--type-medium);
+    padding: 8px 10px;
+    border: 1px solid var(--border-mid);
+    border-radius: var(--radius-button);
+    background-color: var(--field-bg);
+    color: var(--text-dark);
+    flex: 1;
+    min-width: 0;
+}
+.roster-entry-time:focus-visible {
+    outline: none;
+    background-color: white;
+    border-color: var(--primary-blue);
+    box-shadow: var(--focus-ring);
+}
+.roster-entry-dash { color: var(--text-mid); }
+/* The times are text, so an incomplete pair is a real state the control must speak for — it writes
+   nothing, and silence would read as a broken button. */
+.roster-entry-hint {
+    font-size: var(--type-small);
+    color: var(--text-mid);
+    margin: 0;
+}
+/* An OTHER day's sub-controls. Deliberately a rank BELOW the type pills that reveal them:
+   smaller, squarer, and only ever on screen once Other is the chosen type — the pills answer "what
+   kind of day", these answer "which kind of Other", and a reader should be able to see which
+   question they are on. Same grammar and the same writer as Change a Shift (`composeOtherValue`). */
+/* Nested UNDER the pills, structurally: an indent and a leaf-green rule in the Other family's own
+   colour — the same one a chosen flavour wears. Before this the two groups shared a left edge and a
+   container, so "which kind of Other" read as a second row of equals rather than as a narrowing. */
+.roster-entry-other {
+    display: flex; flex-direction: column; gap: 8px;
+    padding-left: 10px;
+    border-left: 2px solid color-mix(in oklch, var(--other) 45%, white);
+}
+.roster-entry-flavours { display: flex; flex-wrap: wrap; gap: 6px; }
+.roster-entry-flavour {
+    font-family: inherit;
+    font-size: var(--type-small);
+    font-weight: 600;
+    padding: 7px 11px;
+    min-height: 40px;
+    border: 1.5px solid var(--border-mid);
+    border-radius: var(--radius-button);
+    background: white;
+    color: var(--text-dark);
+    cursor: pointer;
+    transition: background var(--dur-med), color var(--dur-med), border-color var(--dur-med);
+}
+.roster-entry-flavour.is-on {
+    background: var(--other);
+    border-color: var(--other);
+    color: white;
+}
+.roster-entry-flavour:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+.roster-entry-rdw {
+    display: flex; align-items: center; gap: 8px;
+    font-size: var(--type-small); color: var(--text-mid);
+    min-height: 40px;
+}
+/* A ticked box nobody can untick needs to say why, on screen — it was a `title` too. */
+.roster-entry-lock { color: var(--text-light); font-size: var(--type-badge); }
+@media (hover: hover) and (pointer: fine) {
+    /* A type pill and a swap answer keep their own colour under the pointer and take a faint tint of
+       it, as Admin's do (v25.21; a tint rather than the old dim since the desktop audit, Nov 2026 — a
+       fade costs the words their contrast) — a navy repaint would make the idle AL pill look like a
+       different type. */
+    .roster-entry-pill:not(.is-on):not(:disabled):hover,
+    .roster-entry-swap-btn:not(.is-on):hover { background: color-mix(in srgb, currentColor 8%, white); }
+    .roster-entry-flavour:not(.is-on):hover {
+        border-color: var(--primary-blue);
+        color: var(--primary-blue);
+    }
+}
+
+/* Reach the PDF from the review. Deliberately quiet — it is a reference, not an action,
+   and it sits above a list whose real buttons are the ticks. */
+.roster-download-pdf {
+    display: block;
+    width: 100%;
+    text-align: left;
+    font-family: inherit;
+    font-size: var(--type-small);
+    color: var(--primary-blue);
+    background: var(--surface-sunken);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    margin: 0 0 10px;
+    cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) { .roster-download-pdf:hover { background: var(--bg-faint); } }
+.roster-download-pdf:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+
+/* THE CIRCUIT BREAKER. Louder than the per-row warning on purpose — it is not a caution
+   about one row, it is a refusal of the whole read, and the two must not be mistaken for each
+   other at a glance. Filled rather than tinted, so it reads as a stop and not as another note. */
+.roster-alignment-stop {
+    font-size: var(--type-body);
+    color: white;
+    background: var(--error-red);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin: 0 0 14px;
+    line-height: 1.5;
+}
+/* Ticks on a refused read are inert, and must LOOK inert — a control that silently ignores a tap
+   reads as a bug, which is the opposite of what a safety gate should communicate. */
+.roster-blocked .roster-tick { opacity: .35; cursor: not-allowed; }
+
+/* A member whose row is suspect but whose read was not refused outright. A TINT, NOT A RULE: a
+   border-left's padding would put these rows out of line with the sections around them, which
+   reads as a rendering bug. The warning inside says the rest; this only bounds the section. */
+.roster-person-suspect {
+    background: color-mix(in oklch, var(--error-red) 4%, transparent);
+    border-radius: 10px;
+    padding: 2px 8px 8px;
+}
+/* On a REFUSED read every row is evidence to check, not a change to approve — so the list recedes,
+   onto the SUNKEN SURFACE, never an opacity (the dims note below). Action labels are hidden outright:
+   "UPDATE" beside a row that will not update is untrue. The TICK keeps its own dim — a genuinely
+   inactive control, the one thing WCAG's contrast rule exempts. */
+.roster-blocked .roster-act,
+.roster-blocked .roster-skip-all-btn { visibility: hidden; }
+/* A conflict's choice pair keeps SHOWING both values (the evidence), but the chosen one loses its
+   fill: a solid "Keep saved" on a read that will not be saved reads as a live decision. */
+.roster-blocked .roster-choice-btn { cursor: not-allowed; }
+.roster-blocked .roster-choice-btn.is-chosen,
+.roster-blocked .roster-choice-btn[data-swap].is-chosen {
+    background: var(--surface-sunken);
+    color: var(--text-mid);
+    border-color: var(--border-mid);
+}
+
+.roster-change-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+}
+/* A skipped row is SET ASIDE, not faded (the dims note): an empty tick, the sunken surface, and an
+   action tag without its success green — the colour of an outcome, which this row will not have. */
+.roster-change-row.is-skipped .roster-act { background: var(--bg-faint); color: var(--text-mid); }
+/* Conflict card keeps its warm tint + gains a left accent (needs-a-decision), like the admin
+   accent-cards. align-items:flex-start so the stacked choicebox reads top-down. */
+.roster-change-row.roster-change-conflict {
+    background: var(--al-confirm-bg);
+    align-items: flex-start;
+    border-left: 4px solid var(--conflict-strong);
+}
+.roster-chg-day { display: flex; flex-direction: column; align-items: flex-start; min-width: 44px; }
+.roster-day-abbr { font-size: var(--type-small); font-weight: 700; color: var(--text-dark); }
+.roster-day-date { font-size: var(--type-badge); color: var(--text-light); }
+.roster-chg-vals {
+    display: flex; align-items: center; gap: 6px;
+    flex: 1; flex-wrap: wrap; font-size: var(--type-small);
+    min-width: 0;   /* or the values push the action tag off the row on a narrow card (v24.43) */
+}
+/* ── THE DIMS THAT WERE UNREADABLE, AND WHY OPACITY IS NEVER THE LEVER HERE ──────────────────────
+   Four rules on this card once faded their content with `opacity` — this one, `.cv-dim`,
+   `.roster-change-row.is-skipped` and `.roster-blocked` — and all four failed WCAG AA on the shift
+   badges inside: 1.76–4.11:1 against a 4.5 floor, measured by axe on the real rendered review.
+
+   The badges themselves clear AA undimmed, and Early's 4.65 is the floor: a pair that clears by
+   0.15 cannot survive being halved, so NO opacity both quietens a badge and keeps it legible — and
+   recolouring the shared `.shift-badge` would not help, since a fade halves any colour's ratio.
+
+   So each dim became the cue ALREADY carrying the meaning beside it, at no contrast cost: the "was"
+   value is smaller · the not-chosen conflict option is struck through · a skipped row's tick is
+   empty and the row sunken · a refused read has lost its affordances. These are the rows the admin
+   checks against the PDF; the "was" value is half of every comparison on the screen.
+
+   `e2e/axe.spec.js` scans the review in all four states, so a re-added fade fails the a11y gate —
+   each of the four was put back with `scripts/mutate.mjs` and each turned it red. */
+.roster-from-val { font-size: var(--type-badge); color: var(--text-mid); }
+.roster-from-val .shift-badge { font-size: var(--type-micro); padding: 1px 5px; }
+/* The arrow belongs to the NEW value: a wrapped row starts its second line "→ Rest". */
+.roster-arrow { color: var(--text-light); font-size: var(--type-badge); margin-right: 6px; }
+.roster-to-val { font-size: var(--type-small); display: inline-flex; flex-wrap: wrap; align-items: center; row-gap: 2px; }
+/* nowrap: a time is one value — "22:00-" / "06:00" across two lines read as two. */
+.review-shift-time { font-size: var(--type-badge); font-weight: 600; color: var(--text-mid); margin-left: 4px; white-space: nowrap; }
+/* Tick control — "this row will save". Ticked = green box; tap to skip (empties it + dims the row). */
+.roster-tick {
+    flex: 0 0 auto; width: 24px; height: 24px; padding: 0;
+    border-radius: var(--radius-xs); border: 2px solid var(--success-green);
+    background: var(--success-green); color: white;
+    font-family: inherit; font-size: var(--type-body); font-weight: 700; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: background var(--dur-med), border-color var(--dur-med);
+}
+.roster-tick.off { background: white; border-color: var(--border-mid); color: transparent; }
+.roster-tick:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+
+/* Per-row action tag: Update · Back to normal · Your choice · Not saved */
+.roster-act {
+    flex: 0 0 auto; font-size: 9.5px; font-weight: 700;
+    padding: 3px 7px; border-radius: var(--radius-xs); white-space: nowrap;
+}
+.act-update { background: var(--success-green-bg); color: var(--success-green); }
+.act-clear  { background: var(--bg-faint); color: var(--text-mid); }
+.act-choice { background: var(--al-confirm-bg); color: var(--conflict-strong); align-self: flex-start; }
+.act-read   { background: color-mix(in oklch, var(--warning-amber) 14%, white); color: var(--warning-amber); }
+
+/* Conflict row — "Your choice": what you saved vs the new roster, stacked in one block. */
+.roster-choicebox { display: flex; flex-direction: column; gap: 7px; flex: 1; min-width: 0; }
+.roster-cb-day { display: flex; align-items: center; gap: 10px; }

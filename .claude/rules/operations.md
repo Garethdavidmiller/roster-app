@@ -2,6 +2,7 @@
 paths:
   - "operations.html"
   - "operations.css"
+  - "operations-*.css"
   - "operations-*.js"
   - "test/operations-*.test.mjs"
   - "al-leave-*.js"

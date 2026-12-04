@@ -1,0 +1,325 @@
+/* Marylebone Roster — paycalc-panels.css, part 5 of the 6 files paycalc.css is served as:
+   the decimal hours converter, the collapsible cards, the tax-year tabs, the deduction ticks, the take-home bar, the guide link, the roster suggestion card and the disabled field.
+   paycalc.css's header names all 6 and says why their order is the cascade. */
+
+  /* ── DECIMAL HOURS CONVERTER ── */
+  .decimal-conv-row {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .decimal-conv-field {
+    display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 130px;
+  }
+  .decimal-hrs-input {
+    width: 100%; padding: 10px 12px; border: var(--field-border);
+    border-radius: var(--radius-field); font-size: var(--type-medium); font-family: inherit;
+    background-color: var(--field-bg); color: var(--text-dark);
+    transition: border-color var(--dur-med), background-color var(--dur-med);
+  }
+  .decimal-hrs-input:focus-visible { border-color: var(--primary-blue); outline: var(--focus-outline); outline-offset: 2px; box-shadow: var(--focus-ring); background-color: white; }
+  /* Both columns carry an eyebrow label, so the boxes align; the = centres on the box row. */
+  .decimal-conv-equals {
+    font-size: 20px; font-weight: 700; color: var(--text-light);
+    flex-shrink: 0; align-self: flex-end; padding-bottom: 9px;
+  }
+  .decimal-conv-result {
+    flex: 1.5; min-width: 140px; padding: 10px 14px;
+    background: var(--bg-faint); border-radius: var(--radius-sm);
+    font-size: var(--type-medium); font-weight: 700; color: var(--primary-blue);
+    border: 2px solid var(--border-light);
+  }
+
+  /* ── COLLAPSIBLE CARDS ── the header and its chevron are shared.css's */
+  .collapsible-body {
+    max-height: 0; overflow: hidden;
+    /* A CONTAINING BLOCK, so the clip reaches inside: `overflow: hidden` clips an absolutely-positioned descendant
+       only as its containing block. Every enhanced picker keeps its <select> as a 1px `position: absolute` value
+       holder, and a collapsed card's selects held the DOCUMENT open (517px of empty navy). `position: relative`
+       moves nothing; pinning the selects instead put one over ← Prev — the fault is the clip. */
+    position: relative;
+    /* SHUT TO THE KEYBOARD TOO (desktop audit, 7 Nov 2026): the clip hid only the eye — 20 of 61 Tab
+       stops sat in shut cards, and Space on the unseen pension tick moved the £. Hidden once the close
+       has played (the delay below); visible at once on open, so a script may open and focus in one go. */
+    visibility: hidden;
+    /* One duration for height and padding (--dur-slower, as .boxing-banner's reveal): with them
+       split, the last 100ms of every opening was height-only. */
+    transition: max-height var(--dur-slower) var(--ease-standard), padding-top var(--dur-slower) var(--ease-standard), padding-bottom var(--dur-slower) var(--ease-standard), visibility 0s linear var(--dur-slower);
+    padding-top: 0 !important; padding-bottom: 0 !important;
+  }
+  .collapsible-body.open {
+    /* A finite cap so the open/close can ANIMATE. The tallest body (#backPayBody, 13 periods) measured ~1404px.
+       In `em` — 1800px at 14px, growing with the text: as a pixel cap it clipped Settings at Android's 1.3x
+       text scale, putting Save settings out of reach. */
+    max-height: calc(1800em / 14);
+    visibility: visible; transition-delay: 0s;
+    padding-top: 8px !important; padding-bottom: 16px !important;
+  }
+
+  /* ── TAX YEAR QUICK-JUMP TABS ── */
+  .ty-tabs {
+    /* Stretched across the card as on a laptop: the centring column shrank the two tabs to their words on a
+       phone, where `.ty-tab { flex: 1 }` had nothing to fill (polish review, 26 Nov 2026). */
+    display: flex; gap: 6px; margin-bottom: 8px; align-self: stretch;
+  }
+  .ty-tab {
+    flex: 1; padding: 7px 8px;
+    background: transparent; color: var(--text-mid);
+    /* A tab is a button, so it wears the button corner; Overtime's `.ot-tab` is sized to match. */
+    border: 1.5px solid var(--border-mid); border-radius: var(--radius-button);
+    font-size: var(--type-small); font-weight: 700;
+    cursor: pointer; touch-action: manipulation;
+    transition: background var(--dur-med), color var(--dur-med), border-color var(--dur-med), transform var(--dur-fast) var(--ease-standard);
+    font-family: inherit;
+  }
+  .ty-tab:active { transform: scale(var(--press-scale)); }
+  /* The chosen year wears the page's green (shared.css → "CHOSEN = THE PAGE'S COLOUR"). */
+  .ty-tab.active {
+    background: var(--page-accent); color: var(--page-accent-ink); border-color: var(--page-accent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ty-tab:not(.active):hover { background: var(--bg-faint); border-color: var(--primary-blue); }
+  }
+  /* Admin's 44px under a thumb (they drew 31–40px); AFTER every base rule it raises, or it loses. */
+  @media (pointer: coarse) { .nav-pill, .ty-tab { min-height: 44px; } .nav-pill-today, .stepper button { width: 44px; height: 44px; } }
+
+  /* ── SL SKIP + OTHER ADJ FIELDS ── */
+  .toggle-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 0; border-top: 1px solid var(--border-light);
+  }
+  .toggle-row label, .toggle-row-text { font-size: var(--type-body); color: var(--text-mid); cursor: pointer; margin: 0; font-weight: 400; }
+  /* THE ROW IS THE LABEL for the three money-deciding ticks: the whole 43px row is the tap target
+     e2e/pages.spec.js credits. Off `.field > label`, the eyebrow rule it would otherwise inherit. */
+  .field > label.toggle-row {
+    display: flex; font-size: inherit; font-weight: 400; color: inherit;
+    text-transform: none; letter-spacing: 0; margin-bottom: 0; cursor: pointer;
+  }
+  /* A tick after a field's own hint sits 14px below it, `.field`'s rhythm, or the pension tick's hairline
+     lands flush on the "Smart RPS CR Scheme" hint above. */
+  .field > .toggle-row:not(:first-child) { margin-top: 14px; }
+  /* Same rhythm for the dated opt-out question that the pension tick reveals: it is a nested
+     `.field` directly after a hint, so its label sat hard under "…Railways Pension Scheme." */
+  #pensionOptOutField { margin-top: 14px; }
+
+  /* The Hours card's "No special-rate hours on this payslip" tick carries a teaching line under its
+     label, so the box sits by the label's first line rather than centred on two, and the line wears
+     the hours rows' own explainer look (.h-sub, a block here inside the label's text). */
+  .no-special-row { align-items: flex-start; margin-top: 8px; }
+  .no-special-row .h-sub { display: block; }
+
+  /* ── STICKY TAKE-HOME BAR (all widths; desktop capped and centred below) ── */
+  #stickyTotal {
+    display: none;
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--primary-blue); color: white;
+    padding: 10px 20px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+    /* and the side insets: iOS ignores the manifest's portrait lock, and in landscape the Dynamic
+       Island takes the left or right edge, where the payday label or the £ figure sat */
+    padding-left: max(20px, env(safe-area-inset-left));
+    padding-right: max(20px, env(safe-area-inset-right));
+    z-index: 200;
+    box-shadow: 0 -2px 8px rgba(0,0,0,0.25);
+    cursor: pointer; touch-action: manipulation;
+    flex-direction: row; align-items: center; justify-content: space-between;
+    gap: 8px;
+  }
+  #stickyTotal.visible { display: flex; }
+  #stickyTotal .sticky-label {
+    font-size: var(--type-small);
+    /* The payday LEADS the label, so on a narrow phone the trailing "· Estimated take-home"
+       ellipsis-truncates rather than wrapping the bar to two lines — the payslip identity is
+       never lost. The amount (below) never shrinks. */
+    flex: 1 1 auto; min-width: 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  /* Two weights: the payday is the load-bearing half (white semibold), the boilerplate beside it
+     muted — one flat weight gave "Paid 31 Jul" no more presence than its descriptor. */
+  #stickyTotal .sticky-label .s-pay  { font-weight: 600; }
+  #stickyTotal .sticky-label .s-desc { opacity: 0.72; }
+  #stickyTotal .sticky-amount {
+    flex: 0 0 auto;
+    font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+  }
+  /* iOS soft keyboard: the bar is PINNED above it (hidden, the figure was gone while typing); the glue is
+     _pinSticky (paycalc-sticky-total.js). This drops the safe-area padding, which sits UNDER the keyboard. */
+  #stickyTotal.keyboard-up { padding-bottom: 10px; }
+  /* A Tab stop on navy: the light ring, inside the edge the window cuts (the navy one vanished; desktop audit). */
+  #stickyTotal:focus-visible { outline: var(--focus-outline-light); outline-offset: -4px; }
+  /* Desktop: the result card is static at the top of the sidebar, so the bar is the backstop once
+     the £ scrolls away — capped and centred to the content band, not the full window. */
+  @media (min-width: 1024px) {
+    #stickyTotal {
+      left: 50%; right: auto; transform: translateX(-50%);
+      width: min(100%, var(--content-max-width));
+      border-radius: var(--radius) var(--radius) 0 0;
+      /* An edge, and the label beside its £ (desktop audit): navy on navy, the bar had no edge, and
+         space-between across 1,100px put the two ~760px apart. */
+      border: 1px solid var(--on-navy-hairline); border-bottom: 0; justify-content: center; gap: 16px;
+    }
+    #stickyTotal .sticky-label { flex: 0 1 auto; }
+  }
+  /* Space so the disclaimer is never hidden behind the sticky bar */
+  body.sticky-active { padding-bottom: max(70px, calc(60px + env(safe-area-inset-bottom))); }
+  /* …and a control reached with Tab is scrolled clear of it, not under it (desktop audit: 84–95% hidden). */
+  html { scroll-padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+
+  /* ── GUIDE FOOTER LINK ── */
+  .guide-footer-link { text-align: center; margin-bottom: 12px; }
+  .guide-footer-link a {
+    font-size: var(--type-small); color: var(--on-navy-faint);
+    text-decoration: none; font-weight: 600;
+    transition: color var(--dur-med);
+  }
+  .guide-footer-link a:active { color: white; }
+  @media (hover: hover) and (pointer: fine) {
+    .guide-footer-link a:hover { color: white; }
+  }
+  /* On the navy canvas the navy fallback ring was 1:1 — gold, as on every other dark surface. */
+  .guide-footer-link a:focus-visible { outline: var(--focus-outline-gold); outline-offset: 2px; border-radius: var(--radius-xs); }
+
+  /* ── ROSTER SUGGESTION CARD ── */
+  .roster-card {
+    background: var(--al-confirm-bg); border: 1.5px solid var(--accent-gold);
+    border-left-width: 4px;
+    border-radius: var(--radius-sm); padding: 12px; margin-bottom: 10px;
+  }
+  .roster-card-header {   /* short of room the chip drops under the title whole, never "From your / calendar" */
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 4px 8px; margin-bottom: 8px;
+  }
+  .roster-card-title {
+    font-size: var(--type-small); font-weight: 700; color: var(--text-dark); white-space: nowrap;
+  }
+  .roster-state-badge {
+    font-size: var(--type-micro); font-weight: 600; padding: 2px 8px;
+    border-radius: var(--radius-pill); white-space: nowrap;
+  }
+  .roster-state-badge.loaded    { background: var(--conf-high-bg);     color: var(--conf-high-text); }
+  .roster-state-badge.base-only { background: var(--boxing-day-bg); color: var(--badge-pending-text); }
+  /* Roster "From your calendar" rows — discrete cards, matching the hours-row +
+     admin day-card treatment (white on the cream card, hairline border, var(--radius) corners). */
+  .roster-rows { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  /* The calendar's "none": shown only when a stale figure is waiting for Replace to clear it. */
+  .roster-none-note { margin: 0; font-size: var(--type-small); color: var(--text-mid); line-height: 1.45; }
+  /* The row WRAPS: what does not fit moves to a second line instead of being squeezed. At 360px a
+     "Bank holiday overtime" row whose hours differ needed ~56px more than it had, and with nothing
+     allowed to wrap the meta column was crushed to 0 and painted over the arrow and past the row. */
+  .roster-row {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; width: 100%; min-height: 44px;
+    position: relative; padding: 8px 29px 8px 10px;   /* the right 29px: the arrow's place, below */
+    background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius);
+    font-family: inherit; text-align: left;
+    cursor: pointer; touch-action: manipulation; transition: background var(--dur-fast), border-color var(--dur-fast);
+  }
+  .roster-row-icon  { font-size: var(--type-body); flex-shrink: 0; width: 20px; text-align: center; }
+  .roster-row-label { font-size: var(--type-small); font-weight: 600; color: var(--text-dark); min-width: 0; }
+  /* One width for every label where the row has the room, so the day counts line up. Not on a narrow phone:
+     there the longest label would be squeezed onto two lines (e2e paycalc-calendar-fill → "fit a 360px phone"). */
+  @media (min-width: 420px) { .roster-row-label { flex: none; min-width: 10.5em; } }
+  .roster-row-total { font-size: var(--type-small); font-weight: 700; color: var(--primary-blue); min-width: 52px; flex-shrink: 0; }
+  /* The meta column is a WRAPPING flex row: too narrow for its text and the chip, the chip drops to its own
+     line WHOLE. No " · " (the fill is the separator); below its longest word it takes the next line, never 0px. */
+  .roster-row-meta  { font-size: var(--type-micro); color: var(--text-light); flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+  .roster-row-meta > span:not(.conf-badge) { white-space: nowrap; }   /* "2 days" whole, never "2 / days" */
+  .roster-cat-arrow { font-size: var(--type-small); font-weight: 700; color: var(--primary-blue); flex-shrink: 0; }
+  /* The → or ✓ sits at the row's right edge, out of the wrapping flow (as the last flex item it wrapped
+     alone onto a line of its own); the row's 29px right padding is the 11px glyph and its 8px gap. */
+  .roster-row > :is(.roster-cat-arrow, .roster-cat-match) { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); }
+  .roster-row:focus-visible { outline: var(--focus-outline); outline-offset: -2px; border-radius: var(--radius); }
+  .roster-row--matched { background: var(--row-matched-bg); }
+  .roster-row--differs { background: var(--row-differs-bg); }
+  /* Hover keeps a row's verdict (desktop audit): (0,2,0) beat the tints, so pointing at "matches" or
+     "differs" turned it plain grey. A tinted row deepens its own tint; this block sits after them. */
+  @media (hover: hover) and (pointer: fine) {
+    .roster-row:hover { background: var(--bg-faint); }
+    .roster-row--matched:hover { background: color-mix(in oklch, var(--row-matched-bg) 92%, var(--success-green)); }
+    .roster-row--differs:hover { background: color-mix(in oklch, var(--row-differs-bg) 94%, var(--orange)); }
+  }
+  .roster-cat-match { font-size: var(--type-small); font-weight: 700; color: var(--row-matched-text); flex-shrink: 0; }
+  /* Text on the "differs" tint: the AA text orange, not the chip FILL (that was 3.04:1). */
+  .roster-row--differs .roster-row-total { color: var(--orange-text); }
+  .roster-cat-arrow--differs { color: var(--orange-text); }
+  /* The chip WRAPS inside its ~110px column (`white-space: normal`): with `nowrap` the longest ran off the
+     card, failing nothing. Pinned by e2e/paycalc-calendar-fill.spec.js ("chip wraps inside its row"). */
+  .conf-badge { display: inline-block; font-size: var(--type-micro); padding: 1px 5px; border-radius: 3px; font-weight: 600; vertical-align: middle; line-height: 1.6; white-space: normal; }
+  .conf-recorded { background: var(--conf-recorded-bg); color: var(--conf-recorded-text); }
+  .conf-possible { background: var(--conf-possible-bg); color: var(--conf-possible-text); }
+  .roster-card-note {
+    font-size: var(--type-small); color: var(--text-light);
+    line-height: 1.45; margin: 0 0 8px;
+  }
+  .roster-card-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  /* A primary-button family member — the obvious first action on the page. "Replace with calendar values" fits
+     one line from 360px and takes two, balanced, at 320px (e2e/paycalc-layout.spec.js). FULL WIDTH, as
+     `.btn-action` is: sized to its words it ended short of the card's edge, and jumped as its label changed. */
+  .fill-roster-btn {
+    width: 100%; box-sizing: border-box;
+    padding: 10px 16px; background: var(--primary-blue); color: white;
+    border: none; border-radius: var(--radius-button); min-height: 44px;
+    font-family: inherit; font-size: var(--type-button); font-weight: 700; text-wrap: balance;
+    cursor: pointer; touch-action: manipulation;
+    transition: background var(--dur-med), transform var(--dur-fast) var(--ease-standard);
+  }
+  .fill-roster-btn:active:not(:disabled) { transform: scale(var(--press-scale)); }
+  /* Nothing fillable: the button says so and refuses — an enabled no-op reads as a broken control. */
+  .fill-roster-btn:disabled { opacity: 0.45; cursor: default; }
+
+  /* ── A DISABLED FIELD MUST LOOK DISABLED: the HPP "confirmed amount" box (`disabled` until the January
+     payslip exists) takes the read-only rate's faint fill and muted ink — ONE look for "you cannot edit this".
+     -webkit-text-fill-color because iOS Safari otherwise fades the value past legibility. */
+  input:not([type="checkbox"]):not([type="radio"]):disabled, .pfx input:not([type="checkbox"]):not([type="radio"]):disabled {
+    background: var(--bg-faint); color: var(--text-mid);
+    -webkit-text-fill-color: var(--text-mid); opacity: 1;
+    cursor: default; border-color: var(--border-light);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fill-roster-btn:hover { background: var(--primary-blue-dark); }
+  }
+  .fill-roster-btn:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: 2px;
+    box-shadow: var(--focus-ring);
+  }
+  .roster-days-toggle {
+    background: none; border: none; padding: 0;
+    font-family: inherit; font-size: var(--type-small); font-weight: 700;
+    color: var(--primary-blue); cursor: pointer; touch-action: manipulation;
+    text-decoration: underline; text-underline-offset: 2px;
+  }
+  .roster-days-toggle:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+  .roster-day-list {
+    border-top: 1px solid var(--border-light); margin-top: 8px; padding-top: 8px;
+  }
+  .roster-day-row {
+    display: flex; gap: 8px; align-items: center;
+    font-size: var(--type-micro); padding: 3px 0;
+  }
+  .roster-day-date  { width: 68px; flex-shrink: 0; font-weight: 600; color: var(--text-dark); }
+  .roster-day-shift { font-family: inherit; font-variant-numeric: tabular-nums; color: var(--text-dark); flex: 1; }
+  .roster-day-chip  { font-size: var(--type-micro); font-weight: 700; padding: 1px 6px; border-radius: var(--radius-pill); white-space: nowrap; flex-shrink: 0; }
+  /* A day chip wears its pay line's colour, as the rate badge beside it does (owner, 3 December 2026): Saturday
+     the Saturday orange (deep, for white text), overtime the app's overtime purple. */
+  .roster-day-chip--sat { background: var(--orange-deep); color: white; }
+  .roster-day-chip--sun { background: var(--blue-sky); color: white; }
+  .roster-day-chip--bh  { background: var(--chip-bh-bg);   color: white; }
+  .roster-day-chip--box { background: var(--accent-gold);  color: var(--primary-blue); }
+  .roster-day-chip--rdw { background: var(--rdw);          color: white; }
+  .roster-day-chip--bhOt  { background: var(--chip-bhot-bg);    color: white; }
+  .roster-day-chip--ot    { background: var(--ot);              color: white; }
+  .roster-view-link {
+    display: block; margin-top: 8px; align-self: stretch;   /* left-aligned like the lines round it, not centred on a phone */
+    font-size: var(--type-small); color: var(--primary-blue); text-decoration: none;
+  }
+  @media (hover: hover) and (pointer: fine) { .roster-view-link:hover { text-decoration: underline; } }
+  /* THE GOLD "FROM YOUR CALENDAR" FILL: the base `.hhmm-field input:not(…):not(…)` rule is (0,3,1), so at
+     (0,2,1) this silently lost. `:not(:focus-visible)` makes it (0,3,1), where source order wins, AND keeps a
+     focused field on its white "filling in" state. */
+  .hhmm-field input.roster-suggested:not(:focus-visible) {
+    background-color: var(--roster-suggested-bg); border-color: var(--accent-gold);
+  }

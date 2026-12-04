@@ -1,0 +1,270 @@
+/* Marylebone Roster — paycalc-fields.css, part 6 of the 6 files paycalc.css is served as:
+   the field layout utilities, the adjustment box, Back up your pay data, the rates and payslip refusals, Fill the year and the estimate-vs-payslip comparison.
+   paycalc.css's header names all 6 and says why their order is the cascade. */
+
+  /* ── LAYOUT UTILITIES ── (replaces inline styles in paycalc.html) */
+
+  /* Two side-by-side field columns (YTD pair, back-pay rate pair) */
+  .field-pair {   /* bottom-aligned: a label that wraps grows upward, and the two boxes stay level */
+    display: flex; gap: 8px; margin-bottom: 6px; align-items: flex-end;
+  }
+  /* The Year to Date pair stacks where its boxes would clip "e.g. 18,000.00": under 24em (a 375px phone, or larger text;
+     a 390px phone keeps them side by side with 9px to spare). At 22.5em a 375px phone clipped by 33px in CI's browser. */
+  #payslipCardBody { container: pc-ytd / inline-size; }
+  @container pc-ytd (max-width: 24em) { #payslipCardBody .field-pair { flex-direction: column; align-items: stretch; gap: 12px; } }
+
+  /* Growing column inside a field-pair or pfx-row */
+  .field-col {
+    flex: 1; min-width: 0;
+  }
+
+  /* The → arrow separator between Old and New rate columns */
+  .rate-sep {
+    display: flex; align-items: center;
+    font-size: var(--type-large); color: var(--text-light); flex-shrink: 0;
+  }
+
+  /* HPP prior-year section header row: title left, badge right, ruled beneath */
+  .hpp-section-header {
+    display: flex; align-items: center;
+    justify-content: space-between; gap: 8px; margin-bottom: 8px;
+    border-bottom: 1px solid var(--border-light); padding-bottom: 5px;
+  }
+
+  /* HPP year headings — the same eyebrow rank as the hours card's .sec-hd dividers. */
+  .hpp-section-title {
+    font-size: var(--type-small); font-weight: 700; color: var(--text-mid);
+  }
+  .section-subhead {
+    font-size: var(--type-small); font-weight: 700; color: var(--text-mid);
+    border-bottom: 1px solid var(--border-light); padding-bottom: 5px; margin-bottom: 10px;
+  }
+
+  /* "Due this January" badge on the HPP prior-year card */
+  .badge-hpp-due {
+    background: var(--accent-gold); color: var(--primary-blue);
+  }
+
+  #taxCode { text-transform: uppercase; }
+
+  #absenceCaveat {
+    color: var(--text-mid);
+    font-size: var(--type-small);
+    border-top: 1px solid var(--border-light);
+    padding-top: 8px;
+    margin-top: 4px;
+  }
+
+  #resultRateNotice {
+    background: var(--al-confirm-bg);
+    border: 1px solid var(--accent-gold);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    margin-top: 8px;
+    font-size: var(--type-small);
+    color: var(--primary-blue);
+  }
+
+  .adj-controls { display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
+
+  /* An inline `display:none` in paycalc.html stays only where the script writes `style.display`. An element
+     shown by removing the `hidden` CLASS starts with that class: an inline style its toggle could never clear
+     hid the pay-award warning for good. Everything else presentational lives here. */
+  /* What Save said, as the app's one receipt (shared.css → THE RECEIPT), its tone set by `sayOnSettingsCard`. */
+  .settings-save-feedback { font-size: var(--type-small); min-height: 18px; margin-top: 6px; }
+  .actuals-import-link {
+    margin-top: 10px; font-size: var(--type-small);
+    background: none; border: none; text-decoration: underline;
+    /* No side padding: a text link on the card's content edge, not 4px in from it. */
+    cursor: pointer; padding: 4px 0; color: var(--text-light);
+  }
+  .pfx--adj { width: 90px; }
+  /* THE ADJUSTMENT BOX WEARS THE FIELD RECIPE: in an `.hours-row`, no field rule reached it, and iOS zoomed on
+     every focus (under 16px; e2e/pages.spec.js). 44px tall, beside the ±. At 16px the 90px box is tight: its £
+     sits 2px further in and the paddings are trimmed, so "999.99" fits. The ID out-ranks `.pfx input`. */
+  .pfx--adj .pfx-sym { left: 10px; }
+  #otherAdj {
+    text-align: right; min-height: 44px; padding: 9px 6px 9px 22px;
+    border: var(--field-border); border-radius: var(--radius-field);
+    font-family: inherit; font-size: var(--type-medium); font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-dark); background-color: var(--field-bg);
+    touch-action: manipulation;
+    transition: border-color var(--dur-base), box-shadow var(--dur-base), background-color var(--dur-base);
+  }
+  #otherAdj:focus-visible {
+    border-color: var(--primary-blue); box-shadow: var(--focus-ring);
+    outline: var(--focus-outline); outline-offset: 2px; background-color: white;
+  }
+  .actuals-textarea { width: 100%; font-family: inherit; font-size: var(--type-medium); box-sizing: border-box;
+    resize: none; field-sizing: content; min-height: 6lh; max-height: 40vh; overflow: auto;
+    /* The app's field, not the browser's bare box. */
+    padding: 10px 12px; border: var(--field-border); border-radius: var(--radius-field); background: var(--field-bg); color: var(--text-dark); }
+  .actuals-status { font-size: var(--type-small); min-height: 18px; margin: 6px 0; color: var(--on-navy-muted); }   /* on navy: was dark grey */
+
+
+/* ── Back up your pay data ── deliberately plain, a safety net most staff open once: .btn-action and
+   .card-explainer give it the app's focus rings and press feedback. */
+.pt-summary {
+    font-size: var(--type-small);
+    color: var(--text-mid);
+    margin: 0 0 6px;
+}
+/* The itemised inventory under that line. Marker-less: these are the contents of one
+   thing, not a list of choices, and a bullet column would indent them away from the line they
+   belong to. `hidden` still hides it — page-visibility-parity would fail on a `display:` here. */
+.pt-inventory {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+    font-size: var(--type-small);
+    color: var(--text-mid);
+}
+.pt-inventory li {
+    padding-left: 14px;
+    position: relative;
+    line-height: 1.5;
+}
+.pt-inventory li::before {
+    content: '·';
+    position: absolute;
+    left: 4px;
+    color: var(--accent-gold);
+}
+/* A plain block, NOT a flex row: .btn-action is width:100% so a flex row would wrap to a
+   stack anyway — and its `gap` would then stack on top of the shared
+   `.btn-action + .btn-action { margin-top: 8px }`, double-spacing the buttons. */
+.pt-actions { margin-bottom: 12px; }
+/* The card's two halves are divided by their `.sec-hd` eyebrows alone — a rule as well would be two
+   dividers doing one job. They need more air above than the Hours card's: here a heading follows
+   prose, there a field row. */
+#payTransferBody .sec-hd { margin-top: 6px; margin-bottom: 10px; }
+#payTransferBody .sec-hd.first { margin-top: 0; }
+.pt-paste-label {
+    display: block;
+    font-size: var(--type-small);
+    color: var(--text-mid);
+    margin-bottom: 6px;
+}
+.pt-paste {
+    width: 100%;
+    box-sizing: border-box;
+    font-family: inherit;    /* Inter, as Admin's paste box: a system monospace was Consolas on the station PC */
+    font-size: var(--type-small);
+    background-color: var(--field-bg);
+    color: var(--text-dark);
+    /* The calculator's FIELD skin, as every other box on this page wears — a fainter hairline made
+       the one place you paste a backup read as a different kind of control. */
+    border: var(--field-border);
+    border-radius: var(--radius-field);
+    padding: 8px 12px;
+    margin-bottom: 12px;
+    resize: none;            /* see .li-paste in link-designer.css for the reasoning */
+    field-sizing: content;
+    min-height: 3lh;
+    max-height: 40vh;
+    overflow: auto;
+}
+/* The field focus recipe, in full. This rule only brightened the fill, leaving the ring to the
+   browser's own `outline: auto` — amber on Android, around a hairline border. */
+.pt-paste:focus-visible {
+    background-color: white; border-color: var(--primary-blue);
+    outline: var(--focus-outline); outline-offset: 2px; box-shadow: var(--focus-ring);
+}
+/* iOS force-zooms on a focused field under 16px, and this TEXTAREA takes a pasted blob. 12px stays on desktop
+   (more of the backup on screen), so the bump is coarse-pointer only — and straight after the base rule, as
+   before it, at equal specificity, it would silently lose. e2e/pages.spec.js measures it. */
+@media (pointer: coarse) {
+    .pt-paste { font-size: var(--type-medium); }
+}
+/* Status is a live region — it must be readable, not decorative. */
+.pt-status { font-size: var(--type-small); margin: 4px 0 0; color: var(--text-mid); }
+/* --ok and --warn draw as the app's one receipt (shared.css → THE RECEIPT); a line with neither stays plain. */
+.pt-status:empty { display: none; }
+
+/* ── A ROLE THIS CALCULATOR HAS NO CONFIRMED RATES FOR ────────────────────────────────────────
+   `body.role-unsupported` (paycalc-app.js). Two-part selectors: `.pc-side` is `display: contents` on mobile and
+   both are `display: flex` on desktop, so single-class rules (the `hidden` UA rule too) lose and leave a
+   calculator behind the banner saying it does not apply — without !important. */
+body.role-unsupported .pc-work,
+body.role-unsupported .pc-side,
+body.role-unsupported #setupBanner,
+body.role-unsupported .privacy-note-standalone,
+body.role-unsupported #stickyTotal,
+body.role-unsupported .guide-footer-link,
+body.role-unsupported .disclaimer { display: none; }
+
+/* ── A PAYSLIP THIS CALCULATOR CANNOT PRICE ────────────────────────────────────────────────────
+   renderUnpricedPayslip (paycalc-result-headline.js): everything a figure would feed goes — rows, breakdown,
+   banners, the sticky £, the notes, and the year-so-far card, whose rewriting run is skipped. !important: the
+   banners carry paintBanner's inline `display`. */
+body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #payBreakLegend, #summary,
+  #bpActiveBanner, #hppActiveBanner, #resultRateNotice, #checkActualWrap, #bdBtn, #bdBody,
+  #stickyTotal, #ytdYearSoFar, #ytdJanHppHint, #pensionWarn) { display: none !important; }
+
+/* ── Fill-the-year control + receipt — lives in the year-so-far block ─────────────────────── */
+.yearso-fill { margin: 8px 0 2px; }
+/* Repeated from shared.css rather than relied on across files: the rule below re-declares
+   `display`, and the companion that defeats it is worth having where a reader checking THAT rule
+   can see it. page-visibility-parity.test.mjs asks for it here for the same reason. */
+.btn-action[hidden] { display: none !important; }
+.yearso-fill .btn-action {
+    font-size: var(--type-label); padding: 8px 14px; width: 100%;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+}
+.yearso-receipt {
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: var(--rd-hint-bg);
+    border-radius: var(--radius-sm);
+    font-size: var(--type-small);
+    color: var(--text-mid);
+}
+.yearso-receipt div + div { margin-top: 4px; }
+
+/* ── Estimate-vs-payslip comparison ───────────────────────────────────────────────────────── */
+/* 24px tall at least — WCAG 2.2's tap-target floor, which pages.spec.js enforces on a phone; at
+   12px type and this padding it drew 23px. */
+.check-more-btn {
+    background: none;
+    border: none;
+    padding: 6px 0 2px;
+    min-height: 24px;
+    font-family: var(--font-sans);
+    font-size: var(--type-small);
+    font-weight: 600;
+    color: var(--text-light);
+    cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) { .check-more-btn:hover { color: var(--primary-blue); } }
+.check-more-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 10px;
+    margin: 6px 0 4px;
+}
+.check-more-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: var(--type-small);
+    color: var(--text-mid);
+    font-weight: 600;
+}
+.actual-cmp {
+    width: 100%;
+    margin-top: 8px;
+    border-collapse: collapse;
+    font-size: var(--type-small);
+    font-variant-numeric: tabular-nums;
+}
+.actual-cmp th, .actual-cmp td { padding: 4px 6px; text-align: right; }
+/* The table's OUTER cells sit flush, sharing the card's one left edge with the fields above; the 6px cell
+   padding is for the gutters BETWEEN columns. */
+.actual-cmp tr > :first-child { padding-left: 0; }
+.actual-cmp tr > :last-child  { padding-right: 0; }
+.actual-cmp th[scope="row"] { text-align: left; font-weight: 600; color: var(--text-mid); }
+.actual-cmp thead th { color: var(--text-light); font-weight: 600; border-bottom: 1px solid var(--border-light); }
+.actual-cmp tbody tr + tr { border-top: 1px solid var(--border-light); }
+.actual-cmp .cmp-same { color: var(--text-light); }
+.actual-cmp .cmp-diff { font-weight: 700; color: var(--primary-blue); }

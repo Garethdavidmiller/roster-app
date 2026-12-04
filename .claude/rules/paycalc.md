@@ -3,6 +3,7 @@ paths:
   - "paycalc.html"
   - "paycalc-*.js"
   - "paycalc.css"
+  - "paycalc-*.css"
   - "test/paycalc.test.mjs"
   - "test/paycalc-*.test.mjs"
   - "e2e/paycalc*.spec.js"
