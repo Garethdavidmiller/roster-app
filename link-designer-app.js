@@ -1108,7 +1108,8 @@ export function init() {
         if (open) updateLastSaved(open.updatedBy, lastSaveTime(open));
         listLoading = false;
         const genErr = document.getElementById('genError');
-        if (genErr?.textContent === STILL_LOADING) genErr.textContent = '';
+        // Neither "still loading" nor "the load failed" is true once a load has landed.
+        if (genErr?.textContent === STILL_LOADING || genErr?.textContent === LOAD_FAILED_NO_MAKE) genErr.textContent = '';
         _renderAll();
         refreshGenTargetsForDesign();   // the open design's remembered generator targets
     }

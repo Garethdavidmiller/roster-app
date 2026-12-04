@@ -339,6 +339,7 @@ export function init() {
     function moveWithinWeek(iso) {
         if (isSaveInFlight() || !sameWeek(iso, lastFieldDate)) return false;
         fieldDate.value = iso; lastFieldDate = iso;
+        updateWeekNavLabel(iso);   // the arrows' limits follow the date (the last week of the last year)
         refreshLeaveViews();   // a week over New Year: the banner's year follows the date
         return true;
     }

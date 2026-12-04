@@ -257,6 +257,17 @@ describe('a REFUSED write is not counted as done', () => {
         assert.deepEqual(new Map(_ls), before);
     });
 
+    test('a refusal that lands late never undoes a flag set since — that period would be counted again', async () => {
+        // The refused write's flag, then a newer value written over it (another tab, a later load) before the
+        // refusal arrives: the undo must leave the newer one where it is.
+        _answer = false;
+        recordUsage('paycalc', 'S. Silva');
+        const keys = [..._ls.keys()];
+        for (const k of keys) _ls.set(k, `newer-${k}`);
+        await settle();
+        for (const k of keys) assert.equal(_ls.get(k), `newer-${k}`, `${k} was put back over a newer value`);
+    });
+
     test('a write that is not refused keeps its flag — offline it is queued, not lost', async () => {
         recordUsage('paycalc', 'S. Silva');
         await settle();

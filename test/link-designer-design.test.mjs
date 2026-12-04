@@ -939,6 +939,20 @@ describe('weeklyHours', () => {
         assert.equal(hoursFigure(wh).text, '35h 00m (partial)');
     });
 
+    test('an unreadable SUNDAY leaves the Sunday-free figure exact, and only the figure with Sundays partial', () => {
+        // Sundays are out of the 35-hour comparison, so a Sunday nobody can read cannot make it wrong.
+        const week = rowOf({ mon: '07:00-14:00', tue: '07:00-14:00', wed: '07:00-14:00', thu: '07:00-14:00', fri: '07:00-14:00' });
+        const p = /** @type {Record<string, any>} */ ({});
+        for (let i = 1; i <= 4; i++) p[String(i)] = week;
+        p['1'] = { ...week, sun: '7am-3pm' };
+        const wh = weeklyHours(p, 4);
+        assert.equal(wh.unreadable, 1);
+        assert.equal(wh.complete, true);
+        assert.equal(wh.completeAll, false);
+        assert.equal(hoursFigure(wh).text, '35h 00m');
+        assert.match(hoursFigure(wh, 'all').text, /\(partial\)$/);
+    });
+
     // ── A WHOLE LINE NOBODY COULD READ IS THE DANGEROUS ONE (v20.08, external review P2) ────────
     // The case above — a stray unreadable cell on an otherwise-readable line — is visible: the line
     // stays in the denominator, its average drops, and `unreadable` says why. A line where EVERY

@@ -174,7 +174,7 @@ describe('a question asked on figures the page had not got is asked again when t
         answer = null;
         t.bar.recheck();
         assert.equal(t.els.msg.textContent, 'Now checked against the clerks’ leave sheet: within the allowance');
-        assert.equal(t.els.sub.textContent, 'Select Save anyway to record it, or Cancel.');
+        assert.equal(t.els.sub.textContent, 'Select Save anyway to go ahead, or Cancel.');
         assert.ok(visible(t.els), 'the bar stays: nothing is saved that was not pressed for');
         assert.equal(t.saved.length, 0);
         await t.els.anyway.press();

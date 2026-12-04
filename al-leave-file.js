@@ -305,7 +305,8 @@ export function personSums(person, days) {
     const e = person.columnE;
     const dated = count(d => d.foundIn === 'column-e');
     const twice = e?.countedTwice ?? 0;   // column E's days the grid already counts: taken off twice, given back
-    if (!e || e.datedDays !== dated
+    // A day counted twice is one the row's own count finds: never more of them than the grid gives this person.
+    if (!e || e.datedDays !== dated || twice > count(d => d.foundIn === 'grid')
         || dated + e.joinerReduction + e.lump + e.unexplained + twice !== row.printed.columnE) out.push('column-e');
     for (const r of rows) {
         const p = r.printed;

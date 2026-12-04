@@ -140,13 +140,18 @@ function _recordOrigin(identity) {
 }
 
 /**
- * Set a dedup flag, and return how to put it back as it was.
+ * Set a dedup flag, and return how to put it back as it was — only while it still holds what this write set: a
+ * refusal that arrives late must not undo a newer flag another tab, or a later write of this page, has set since
+ * (it would count that period again).
  * @param {string} key @param {string} value @returns {() => void}
  */
 function _setFlag(key, value) {
     const before = lsGet(key);
     lsSet(key, value);
-    return () => { if (before === null) lsDel(key); else lsSet(key, before); };
+    return () => {
+        if (lsGet(key) !== value) return;
+        if (before === null) lsDel(key); else lsSet(key, before);
+    };
 }
 
 /**

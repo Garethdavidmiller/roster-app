@@ -1068,7 +1068,9 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
                 continue;
             }
             const have = grid.get(iso);
-            if (have) (have.foundIn === 'grid-misspelt' ? misspeltInE : twice).add(iso);
+            // Only a day the row's own count finds is counted twice; a Sunday tag (left out of Used) stays as it was.
+            if (have?.foundIn === 'grid') twice.add(iso);
+            else if (have?.foundIn === 'grid-misspelt') misspeltInE.add(iso);
             if (have || dated.includes(iso)) continue;   // counted once, from the grid
             if (isSundayIso(iso) || isChristmasIso(iso)) { readByHand(f, `a date no leave can be on (${iso})`); pending = true; continue; }
             dated.push(iso);

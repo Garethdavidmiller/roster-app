@@ -43,9 +43,10 @@
 /** @typedef {'week'|'al'|'sick'|'saved'} BarOwner */
 /** @typedef {{ toSave: any[], toDelete: any[], skipped?: string[], kept?: string[] }} HeldBatch */
 /** @typedef {() => ({ headline: string, detail: string }|null)} Recheck  the asker's check, run again */
-/** What the bar says when a question asked again finds the booking now fits. */
+/** What the bar says when a question asked again finds the booking now fits. "Go ahead", not "record it": a Saved
+ *  Changes or Recorded-dates delete asks this bar too, and a deletion records nothing. */
 const RECHECK_FITS = Object.freeze({ msg: 'Now checked against the clerks’ leave sheet: within the allowance',
-    sub: 'Select Save anyway to record it, or Cancel.' });
+    sub: 'Select Save anyway to go ahead, or Cancel.' });
 
 /**
  * Build the bar's controller and wire its two buttons.
