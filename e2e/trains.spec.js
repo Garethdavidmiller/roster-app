@@ -488,7 +488,7 @@ test.describe('trains', () => {
         const ays = page.locator('#trChanges .tr-head', { hasText: 'to Aylesbury' });
         await expect(ays.locator('.tr-chip')).toHaveText('+6 a day');
         await expect(ays.locator('.tr-head-lead')).toHaveText('6 more trains a day to Aylesbury');
-        await expect(ays.locator('.tr-head-detail')).toContainText('47, was 41 · they also stop at Amersham');
+        await expect(ays.locator('.tr-head-detail')).toContainText('47 a day, was 41 · they also stop at Amersham');
         await ays.click();
         // The answer sits under the station's name: no search box or chips between them.
         await expect(page.locator('#trStationPicker')).toBeHidden();

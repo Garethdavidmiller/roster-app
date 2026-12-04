@@ -128,7 +128,10 @@ const SAID_MINUTE = `(?:o|oh)[\\s-]?(?:${UNIT})|(?:${Object.keys(TENS).join('|')
 /** The minutes those words say. @param {string} said */
 const saidMinutes = (said) => said.toLowerCase().split(/[\s-]+/).filter(w => w !== 'o' && w !== 'oh')
     .reduce((m, w) => m + (TENS[w] ?? TEENS[w] ?? UNITS[w] ?? 0), 0);
-const HOUR = `(?<h>\\d{1,2}|${Object.keys(HOUR_WORDS).join('|')})`;
+// Midnight and noon count as twelve when said with "to", "past" or "half" — "five to midnight" was read as midnight itself,
+// with "five" left over, and the 23:57 skipped (Trains audit, 4 Dec 2026). Which half of the day they mean is said for
+// them (`spokenTime`).
+const HOUR = `(?<h>\\d{1,2}|${Object.keys(HOUR_WORDS).join('|')}|midnight|noon|midday)`;
 const WORD_HOUR = `(?<h>${Object.keys(HOUR_WORDS).join('|')})`;
 // The hour ends there — a full stop too ("half five.") — or runs into its a.m./p.m. A closing bracket or quote ends it too:
 // "(six forty five)" was 18:40 with "five" left over, and "(half nine)" no time at all (generated questions, 3 Dec 2026).
@@ -161,11 +164,14 @@ function spokenTime(text) {
     for (const [re, hm] of SPOKEN) {
         const m = text.match(re);
         const g = m?.groups ?? {};
-        const h = m ? HOUR_WORDS[(g.h ?? '').toLowerCase()] ?? Number(g.h) : 0;
+        const named = /^(?:midnight|noon|midday)$/i.test(g.h ?? '') ? (g.h ?? '').toLowerCase() : '';
+        const h = m ? (named ? 12 : HOUR_WORDS[(g.h ?? '').toLowerCase()] ?? Number(g.h)) : 0;
         const read = m && h >= 1 && h <= 12 ? hm(h, g) : null;
         if (!m || !read) continue;
         const [hh, mm] = read;
-        const as = mm < 0 ? String(hh) : `${hh}:${String(mm).padStart(2, '0')}`;
+        // Midnight's eleven is the evening's and its twelve the small hours'; noon's the other way round.
+        const namedHalf = named ? ((named === 'midnight') === (hh === 11) ? ' pm' : ' am') : '';
+        const as = (mm < 0 ? String(hh) : `${hh}:${String(mm).padStart(2, '0')}`) + namedHalf;
         // "Quarter to twelve pm" is 11:45 a.m.: counting back from twelve crosses noon (or midnight), so the a.m./p.m. said
         // after it is the other one ("quarter to twelve pm" was 23:45).
         // The words said back keep the half AS TYPED: written back with the turned one, a station chip read it a second time,
@@ -326,12 +332,15 @@ export function parseQuestion(text, now = null) {
     const lc = (/** @type {string|undefined} */ t) => (t ?? '').toLowerCase();
     /** Whether token `i` is part of a time (`timeAt`, below). @param {number} i */
     const isTime = (i) => /\d/.test(tokens[i] ?? '') || !!namedTime(tokens[i] ?? '') || (HALF_DAY.test(tokens[i] ?? '') && /\d/.test(tokens[i - 1] ?? ''));
-    // "Last train": the day's last, and "train" stays a joiner. "Last" alone is not read.
-    const lastAt = tokens.findIndex((t, i) => /^(?:last|latest)$/i.test(t) && /^trains?$/i.test(tokens[i + 1] ?? ''));
+    // "Last train": the day's last, and "train" stays a joiner. "Last" alone is not read. "Train" may come a word or two
+    // later — "last Aylesbury train", "first Banbury train" — and "final" says "last" (Trains audit, 4 Dec 2026: those
+    // gave the next train, "first" without a word that it had not been read).
+    const trainSoon = (/** @type {number} */ i) => [1, 2].some(k => /^trains?$/i.test(tokens[i + k] ?? ''));
+    const lastAt = tokens.findIndex((t, i) => /^(?:last|latest|final)$/i.test(t) && trainSoon(i));
     if (lastAt >= 0) tokens.splice(lastAt, 1);
     const lastTrain = lastAt >= 0;
     // "First train": the day's first, and "train" stays a joiner. With a time it is that time's first train, as without "first".
-    const firstAt = tokens.findIndex((t, i) => /^(?:first|earliest)$/i.test(t) && /^trains?$/i.test(tokens[i + 1] ?? ''));
+    const firstAt = tokens.findIndex((t, i) => /^(?:first|earliest)$/i.test(t) && trainSoon(i));
     if (firstAt >= 0) tokens.splice(firstAt, 1);
     // A day named, with an "on", "this" or "next" before it, taken out of the place and kept (`dayDate`).
     const dayAt = tokens.findIndex(t => NAMED_DAYS[lc(t)]);
@@ -441,7 +450,8 @@ export function parseQuestion(text, now = null) {
     const lead = [...sides.find(s => s.place.length)?.lead ?? [], ...run.some(w => is(w, 'origin') || is(w, 'into')) ? run : []];
     // "Aylesbury coming back", "back from…", "returning": a train TO London — unless a London end or "to" before the place
     // says the way ("going back to Aylesbury" goes out). "Back" was a joiner, and the answer was a train going out.
-    const back = !london && !lead.some(w => is(w, 'into')) && tokens.some(t => /^(?:back|returning)$/i.test(t));
+    // "Aylesbury and back" is a return trip, which starts by going OUT (Trains audit, 4 Dec 2026: answered as coming back).
+    const back = !london && !lead.some(w => is(w, 'into')) && tokens.some((t, i) => /^returning$/i.test(t) || (/^back$/i.test(t) && !/^and$/i.test(tokens[i - 1] ?? '')));
     const dir = london === 'to' || back || (london !== 'from' && lead.some(w => is(w, 'origin'))) ? 'in' : 'out';
     // What the time is: the cue word nearest before it decides; then "for" straight before it; then "onwards" or "latest"
     // after it; then "arrive" before the place.
@@ -684,6 +694,19 @@ export function journeyDate(today, kind) {
 const clockOf = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
 /**
+ * A deadline from 03:00 to 04:59 can be the END of a night rather than the start of the next railway day: no train runs
+ * then, so "by 4am" asked at 23:00 means tonight's last trains. 03:00 alone was taken this way; 04:00 answered "no train"
+ * (the Trains audit, 4 Dec 2026). @param {string|null|undefined} t @returns {boolean}
+ */
+export const nightEnd = (t) => !!t && /^0[34]:/.test(t);
+/**
+ * A deadline in railway minutes. One from 03:00 to 04:59 is the night's END, counted past the railway day's 1440, unless
+ * it is still to come this morning: asked at 04:00, "by 04:30" is half an hour away, and no train makes it.
+ * @param {string} t @param {string|null} [from]  the clock time asked at, on the deadline's own railway day
+ */
+export const deadlineMinutes = (t, from = null) => nightEnd(t) && (!from || serviceMinutes(t) < serviceMinutes(from))
+    ? 1440 + serviceMinutes(t) : serviceMinutes(t) || 1440;
+/**
  * The date a journey is answered for from the clock and the typed time (the header's "small hours"). Outside
  * 00:00–03:00, or with no time, `journeyDate` on the railway day. In the small hours a typed time already
  * passed on the railway day means its next time round; the tab of the railway day's own kind means "the next
@@ -702,7 +725,7 @@ const clockOf = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getM
 export function journeyDateAt(now, kind, at, by = false) {
     const today = railwayToday(now);
     if (!at || (!by && (isoDate(today) === isoDate(now) || Number(at.slice(0, 2)) < 3))
-        || (by && at === '03:00' ? 1440 : serviceMinutes(at)) >= serviceMinutes(clockOf(now))) return journeyDate(today, kind);
+        || (by ? deadlineMinutes(at, clockOf(now)) : serviceMinutes(at)) >= serviceMinutes(clockOf(now))) return journeyDate(today, kind);
     const coming = addDays(today, 1);
     return kind === dayKindOf(today) ? coming : journeyDate(coming, kind);
 }
@@ -847,8 +870,9 @@ export function journey({ crs, at, date, timetables, dates, count = JOURNEY_TRAI
         // The time the question turns on, for every train that stops there: when it leaves, coming back; when it gets
         // there, for a deadline to arrive by. One not known, and the answer could be a train this page cannot see.
         const missing = all.some(t => !t.dep || ((until && !leaves) || reach) && !t.arrives) ? 'times' : null;
-        // Within the deadline. 03:00 is the railway day's END as a deadline, never its start: "by 3am" once took no train at all.
-        const done = (/** @type {Departure} */ t) => mins(leaves ? t.dep : t.arrives) <= (mins(until) || 1440);
+        // Within the deadline. 03:00–04:59 is the railway day's END as a deadline, never its start (`nightEnd`): "by 3am" once
+        // took no train at all, and "by 4am" did until the Trains audit of 4 December 2026.
+        const done = (/** @type {Departure} */ t) => mins(leaves ? t.dep : t.arrives) <= deadlineMinutes(/** @type {string} */ (until), from === '03:00' ? null : from);   // '03:00': the day's start, no clock
         const trains = missing || timetable.ended ? []
             : reach ? all.filter(t => mins(t.dep) >= serviceMinutes(from) && serviceMinutes(t.arrives ?? '') >= serviceMinutes(reach))
                 .sort((a, b) => (desc ? -1 : 1) * (serviceMinutes(a.arrives ?? '') - serviceMinutes(b.arrives ?? ''))).slice(0, n)

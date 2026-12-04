@@ -189,7 +189,6 @@ const ANY_CEILINGS = {
     'tips-lightbox.js':                   2,
     'trains-app.js':                      2,
     'trains-render.js':                   2,
-    'trains-stations.js':                 1,
     'two-tap.js':                         2,
     'unsaved-draft.js':                   4,
     'functions/account-lifecycle.js':     3,

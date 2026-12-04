@@ -57,10 +57,15 @@ export const DAY_WORDS = new RegExp(`\\b(?:${[...Object.keys(NAMED_DAYS), 'yeste
  * What the box says of a time it cannot read (trains-cards.js → `renderLookup`). A bare hour — "Gerrards
  * Cross for 9" — is never guessed at (`parseTypedTime`), but answered with the ways to write it, since "9"
  * could be 09:00 or 21:00. Anything else, the example.
+ * A count of minutes or hours ("in 20 minutes", "in 2 hours") is not a clock time, and the ways to write one as a time
+ * would point the wrong way ("add the minutes: 20:00"), so it is asked for the clock time instead (Trains audit, 4 Dec 2026).
  * @param {string} typed  the time as typed
+ * @param {string} [whole]  the whole question, to see a count of minutes or hours
  * @returns {string} HTML
  */
-export function timeHint(typed) {
+export function timeHint(typed, whole = '') {
+    const count = new RegExp(`\\b(?:in\\s+)?${typed.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*(?:min(?:ute)?s?|hours?|hrs?)\\b`, 'i').exec(whole);
+    if (count) return `<p class="card-explainer tr-lead">“${esc(count[0])}” is a wait, not a time this box reads — type the clock time you mean, such as 17:15.</p>`;
     const h = /^\d{1,2}$/.test(typed.trim()) ? Number(typed) : -1;
     const ways = h >= 1 && h <= 12 ? `add the minutes or am/pm: ${String(h).padStart(2, '0')}:00, ${h}am or ${h}pm`
         : h >= 13 && h <= 23 ? `add the minutes: ${h}:00` : '';
@@ -260,6 +265,10 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
         : j.leaveBy ? (j.leaving ? `No more trains ${toWhere} leave by ${at} ${dayText}.` : `No train ${toWhere} leaves by ${at} ${dayText}.`)
         : j.arriveAfter ? `No more trains ${toWhere} arrive after ${at} ${dayText}.`
         : `No more trains ${toWhere} ${dayText}${asked === 'time' ? ` leaving after ${at}` : ''}.`;
+    // A last train that leaves after midnight runs on the calendar day after its railway day: "Last train today … 00:10",
+    // asked at 00:30, read as a train gone twenty minutes before (Trains audit, 4 Dec 2026). So it says which morning.
+    const afterMidnight = (/** @type {import('./trains-journey.js').JourneyDay} */ day) => j.last && day.trains[0]?.dep && Number(day.trains[0].dep.slice(0, 2)) < 3
+        ? `: it leaves after midnight, early on ${dateWords(isoDate(day.date), 1, { weekday: true })}` : '';
     // "That day" only of the same date: a deadline's next can be the day after, when that day has no trains at all.
     const nextWord = (j.next && dayWord(j.next.date, now)) ?? (j.next && isoDate(j.next.date) === isoDate(j.date) ? 'that day' : 'the day after');
     // A deadline's next is the same day's first train, which gets there later: the date is already above it.
@@ -269,7 +278,7 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
         : j.next && holidayOf(j.next.date) === 'Christmas Day'
         ? `<p class="card-explainer tr-lead">${NO_TRAINS_CHRISTMAS} For Boxing Day’s trains, check ${planner}.</p>`
         : j.next?.trains.length
-        ? `<p class="tr-jr-ask">${j.leaving && isoDate(j.next.date) === isoDate(j.date) ? `Next train ${toWhere}` : `${j.last ? 'Last' : 'First'} train ${nextWord}`}</p>` + nextMeta(j.next) + first(j.next) + leaf(j.next) + sched(j.next)
+        ? `<p class="tr-jr-ask">${j.leaving && isoDate(j.next.date) === isoDate(j.date) ? `Next train ${toWhere}` : `${j.last ? 'Last' : 'First'} train ${nextWord}${afterMidnight(j.next)}`}</p>` + nextMeta(j.next) + first(j.next) + leaf(j.next) + sched(j.next)
         : `<p class="card-explainer tr-lead">None ${nextWord} either. For a journey with a change of train, check ${planner}.</p>`;
     return unread + readas + reading + ways + meta(j) + festive(j) + `<p class="tr-answer"><strong>${esc(none)}</strong></p>` + next + card + choose;
 }

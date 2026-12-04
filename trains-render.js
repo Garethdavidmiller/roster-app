@@ -313,7 +313,7 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
     // day of 10). Trains lost beyond those gained still count as changes, so a day that loses a train never reads
     // "all stay the same". The list below keeps every row.
     const onDay = trains.filter(t => runsOn(t.days, REAL_DAY));
-    const differs = (/** @type {any} */ t) => !t.now || t.kind !== 'same' || (t.farShift ?? 0) !== 0;
+    const differs = (/** @type {typeof onDay[number]} */ t) => !t.now || t.kind !== 'same' || (/** @type {{ farShift?: number }} */ (t).farShift ?? 0) !== 0;
     const lost = onDay.filter(t => !t.dec).length, gained = onDay.filter(t => t.dec && !t.now).length;
     const changedN = onDay.filter(t => t.dec && differs(t)).length + Math.max(0, lost - gained);
     const sameN = onDay.filter(t => t.dec && !differs(t)).length;
