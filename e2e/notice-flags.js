@@ -26,6 +26,7 @@ export const CALENDAR_NOTICE_FLAGS = Object.freeze([
     'myb_notice_links_selector_2026_done',    // the Links Selector notice, 28 Nov – 11 Dec 2026
     'myb_notice_balcombe_street_2026_done',   // the Balcombe Street history notice, 2 Dec 2026 – 31 Jan 2027
     'myb_notice_great_central_2026_done',     // the Great Central history notice, 4 Dec 2026 – 31 Jan 2027
+    'myb_notice_beatles_2026_done',           // the Beatles history notice, 6 Dec 2026 – 31 Jan 2027
 ]);
 
 /** The other pages' notices and the panels that open by themselves on a first visit. */
