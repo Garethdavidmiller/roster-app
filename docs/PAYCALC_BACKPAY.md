@@ -85,7 +85,7 @@ below are in the comments of `prefillBackPay`, `restoreBpState` and `calcBackPay
   (`#bpYearChip` / `#hppYearChip` / `#ytdYearChip`), set in `onPeriodChange` from the viewed period's
   tax year, in the COMPACT form ("26/27"); the tax-year TABS keep the full "2026/27". **The longest
   title ("🏖️ Holiday Pay Premium (HPP)") fits one line at 375px with 2px to spare** — measure at 375px
-  before widening the chip, the header gap or the title (`shared.css`, beside `.card-header h2`;
+  before widening the chip, the header gap or the title (`shared-cards.css`, beside `.card-header h2`;
   css-tokens.md → card-header system).
 
 **The back-pay card says each fact ONCE** (owner's phone-screenshot review), all owned by

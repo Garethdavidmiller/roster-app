@@ -53,8 +53,8 @@ Per new flavour, the touch-list (short because the submenu chips are GENERATED f
 and the server uses an explicit alias table, so neither needs hand-edited UI):
 
 1. `other-day.js` — one `OTHER_FLAVOURS` entry (`MEET: {badge:'Meet', full:'Meeting'}` /
-   `UNION: {badge:'Union', full:'Union'}`). Nothing else in this file: `_OTHER_RE` is built from
-   `OTHER_FLAVOURS`.
+   `UNION: {badge:'Union', full:'Union'}`). `_OTHER_RE` is built from `OTHER_FLAVOURS`, but
+   `composeOtherValue`'s error still names the flavours by hand: add the new one there.
 2. `functions/roster-other-days.js` — one `OTHER_DAY_ALIASES` entry per roster word, and the words in
    `BARE_OTHER_DAY` (the deliberate server-side duplicate, recognition only; its header says why).
 3. `firestore.rules` — add the sentinel to the training-grammar `matches()` clause (rules deploy —
@@ -64,8 +64,8 @@ and the server uses an explicit alias table, so neither needs hand-edited UI):
 5. Tests — grammar matrix rows (`override-utils.test`), recognition aliases (`roster-parse-helpers.test`),
    rules accept/reject rows (`firestore.rules.test` TYPE_VALUE_MAP loop covers the happy path),
    one pay-engine case each, badge words (`roster-data.test`).
-6. Copy strings that enumerate the flavours (only if wording should change): the flavour-choice save
-   error and the admin `CARD_TIPS` (`admin-app.js`, `admin-tips.js`), the `staff-guide.html` badge row and table,
+6. Copy strings that enumerate the flavours (only if wording should change): the admin `CARD_TIPS`
+   (`admin-tips.js`; the week grid's own save error is built from `OTHER_FLAVOURS`), the `staff-guide.html` badge row and table,
    and `paycalc-help.js` — plus the docs sweep (CLAUDE.md shift-types row, FILE_INDEX, OPERATIONS_REFERENCE).
    The Sunday row note, pill aria-labels (`admin-week-editor.js`) and Sunday save error say "Other"
    and need nothing.

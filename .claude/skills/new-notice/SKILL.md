@@ -43,7 +43,7 @@ there is none to inherit. `.notice-actions` is omitted entirely on a notice with
 1. `.lb-close` ✕ button — always first, absolutely positioned, does not affect flex flow
 2. `.notice-head` — the masthead block. Its 28px top padding clears the ✕'s 44px touch target; do not reduce it, or the title lands under the button.
    - `.notice-badge notice-badge--[page]` — section pill coloured to match the page's nav pill (see table below). Do not use `.lightbox-badge` on notices.
-   - `.lightbox-app-name` — notice title (white, scoped smaller than the About lightbox title by `.notice-lb-content .lightbox-app-name` in `shared.css`; `text-wrap: balance` handles a wrap)
+   - `.lightbox-app-name` — notice title (white, scoped smaller than the About lightbox title by `.notice-lb-content .lightbox-app-name` in `shared-overlays.css`; `text-wrap: balance` handles a wrap)
    - `.notice-date` — `Posted D Month YYYY`, the month IN FULL — **hardcoded** to the date the notice was published. OPTIONAL. The JS `NOTICE_DATE` stays `D Mon YYYY` (below): it is the expiry key.
 3. `.notice-main` — one or more `.notice-body` paragraphs (soft white, left-aligned: centred text works against the reader over the 3–5 lines a notice body runs to). The whole card, header included, is left-aligned.
 4. `.notice-actions` — OPTIONAL, and only when there is something to press:
@@ -51,7 +51,7 @@ there is none to inherit. `.notice-actions` is omitted entirely on a notice with
    - `.notice-later` — muted dismiss `<button>` — only when `.notice-cta` is present
    - two `.btn-action` buttons instead, where the notice asks a question rather than pointing somewhere (the pay-data ownership prompt)
 
-**No per-notice CSS.** All visual needs are met by the shared classes above (defined in `shared.css`).
+**No per-notice CSS.** All visual needs are met by the shared classes above (defined in `shared-overlays.css`).
 
 **A photo** is a `<figure class="notice-photo">` first in `.notice-main`: the app's own file (CSP; `images/notices/`,
 licence in `CREDITS.md`), 8:5 and subject-centred (CSS shows 5:1, 2:1 or 8:5 by screen height), with `width`/`height`/`alt`. **A link
@@ -69,6 +69,7 @@ notice, and the Calendar stays put (block 13).
 | Calendar page | `📅 Calendar` | `notice-badge--calendar` (gold) |
 | Trains page | `🚆 Trains` | `notice-badge--trains` (raspberry, white type — the Trains pill's colour) |
 | New CEA Link page | `🔁 New CEA Link` | `notice-badge--newlink` (teal `--al`, white type — the New CEA Link pill's colour) |
+| Links Selector page | `🗓️ Links Selector` | `notice-badge--selector` (sky blue `--blue-sky`, white type — the Links Selector pill's colour) |
 | Local history (no page) | `📜 History` | `notice-badge--history` (sepia `--history`, white type) |
 | General / no specific page | `📣 General` | (no modifier — neutral white tint) |
 

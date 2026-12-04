@@ -37,7 +37,7 @@ durable lesson in the module header or contract that owns it, and any decision i
 ## A searchable dropdown shows fewer matches above a phone keyboard — an owner decision (29 Nov 2026)
 
 A list with a search box is a fixed 85svh bottom sheet (`.lb-sheet.picker-sheet-overlay--search`,
-`shared.css`), so with the keyboard up about one or two matches show while typing (measured with an assumed
+`shared-overlays.css`), so with the keyboard up about one or two matches show while typing (measured with an assumed
 keyboard height, not seen on a phone). The option, not taken without the owner: grow the sheet to nearly
 full height while the box has focus on a phone.
 
@@ -779,7 +779,7 @@ Reported 23 Oct 2026: on a Samsung phone the Calendar's cards and cells went dar
 kept and darkened. That is the browser's **forced-dark algorithm**, not a theme in the app, which has
 none (`.claude/rules/css-tokens.md` → "No dark mode").
 
-- **The app already opts out both ways** — `color-scheme: only light` on `html` (`shared.css`) and
+- **The app already opts out both ways** — `color-scheme: only light` on `html` (`shared-base.css`) and
   `<meta name="color-scheme" content="only light">` on every page (`page-contract-parity.test.mjs`).
   Chrome honours it; **Samsung Internet does not**, and Samsung says no page-side logic bypasses it. An
   install made from Samsung Internet is repainted the same way; one from Chrome is not.

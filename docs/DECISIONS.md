@@ -47,7 +47,7 @@ only, or make them look lighter rather than hiding anything.
   leaves one narrow gap".
 - **A short laptop window keeps the desktop's day cell** (owner, 13 Nov 2026) · **Trigger:** a laptop staff
   actually use where a five-row month's last week falls below the window. **Putting the badge and the time
-  back on one line is the thing not to do**; the reasoning is the short-window block in `index.css`.
+  back on one line is the thing not to do**; the reasoning is the short-window block in `index-layouts.css`.
 - **Admin's "Apply to multiple days at once" box stays open on a short laptop window** (owner, 14 Nov
   2026) · **Trigger:** a manager who has to scroll to reach the days they are editing. Folding it would
   hide the two steps that tell a manager the bulk route exists.
@@ -124,7 +124,7 @@ only, or make them look lighter rather than hiding anything.
   skips its gate only on a byte-identical tree whose PR run passed the same four, failing closed at every
   step. **Declined:** more workers per runner, paid runners, dropping the one retry.
 - **The Huddle print notice keeps `:has()` — DECLINED** (external review, 8 Sep 2026); the reasoning is
-  beside the rule in `index.css`.
+  beside the rule in `index-loading.css`.
 - **Pay-data transfer notice — DISMISSED as drafted** (owner, 31 Jul 2026). **Do not simply re-raise it**: if
   it returns it needs a different shape. Contextual lines answered it instead (owner, 7 Nov 2026).
 - **Admin task navigator — BUILT, THEN REMOVED** (owner, Aug 2026: "Feels like clutter"). **The owner has seen
@@ -348,7 +348,7 @@ Its last text is `git show 28b217d0:docs/ROADMAP_HISTORY.md`. The decisions with
   property questions of the page.
 - **Bottom navigation bar — do not revisit**, unless a page arrives that does not fit the drawer.
 - **Glanceable summary strip — held back**: revisit inside the controls card if staff want the glance.
-- **Calendar cell type hierarchy — held back.** **The date number is decided** (`index.css` cites this); a
+- **Calendar cell type hierarchy — held back.** **The date number is decided** (`index-layouts.css` cites this); a
   revisit compares both sizes in real use, and considers 16px/600.
 - **Dropped:** a Huddle history viewer; a global smooth scroll. The sub-44px Link Designer chip buttons and
   `.roster-tick` stay (mouse-driven surfaces).

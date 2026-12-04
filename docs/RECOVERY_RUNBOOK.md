@@ -1,6 +1,6 @@
 # RECOVERY_RUNBOOK.md
 
-*Backup, rollback and disaster-recovery procedures for the MYB Roster app.
+*Backup, rollback and disaster-recovery procedures for the Marylebone Roster app.
 Not version-stamped; not a runtime asset. Owner-facing operational doc.*
 
 ---
@@ -590,8 +590,8 @@ after step 1 means the condition was mistyped; re-run step 1 with the line exact
 
 - `CLAUDE.md` — project identity, deployment health checks, API-key referrer allowlist.
 - `DATA_MODEL.md` — every collection's fields, which is what a hand-restored record must match.
-- `OPERATIONS_REFERENCE.md` — Huddle/roster ingest flow, the retired staff PIN's last manual steps,
-  and Security Rules detail.
+- `OPERATIONS_REFERENCE.md` — Huddle/roster ingest flow and Security Rules detail (the retired staff
+  PIN's last manual steps are in `archive/OPERATIONS_REFERENCE.md`).
 - `AUTH_AND_SESSIONS.md` — the claim model and the sign-in design; `SECURITY_RELEASE_PLAN.md` — the
   security work still to do.
 - `KNOWN_LIMITATIONS.md` — "The installed PWA masks live-site breakage" (why you must verify
