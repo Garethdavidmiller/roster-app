@@ -512,12 +512,17 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
                       + `but ${wh.coverLines === 1 ? 'it is' : 'they are'} paid weeks.`
                     : '') +
                 `</div>` +
-                (wh.unreadable
-                    ? `<div class="check-sub">${wh.unreadable} worked cell${wh.unreadable === 1 ? '' : 's'} could not be read as a time and added no hours — the real figure is higher.` +
+                // Monday to Saturday and Sunday apart: only the first is in this figure, so only it can make
+                // the figure low. One sentence for both said "the real figure is higher" of a Sunday (4 Dec 2026).
+                (wh.unreadable - wh.unreadableSundays
+                    ? `<div class="check-sub">${wh.unreadable - wh.unreadableSundays} worked cell${wh.unreadable - wh.unreadableSundays === 1 ? '' : 's'} from Monday to Saturday could not be read as a time and added no hours — the real figure is higher.` +
                       (wh.unreadableLines
-                          ? ` <strong>${wh.unreadableLines} whole line${wh.unreadableLines === 1 ? ' has' : 's have'} no readable time at all, so ${wh.unreadableLines === 1 ? 'it is' : 'they are'} not in the average and this figure is partial.</strong>`
+                          ? ` <strong>${wh.unreadableLines} whole line${wh.unreadableLines === 1 ? ' has' : 's have'} no readable time at all, so ${wh.unreadableLines === 1 ? 'it adds' : 'they add'} no hours to the average and this figure is partial.</strong>`
                           : '') +
                       `</div>`
+                    : '') +
+                (wh.unreadableSundays
+                    ? `<div class="check-sub">${wh.unreadableSundays} Sunday cell${wh.unreadableSundays === 1 ? '' : 's'} could not be read as a time. Sundays are not in this figure, so it is unaffected.</div>`
                     : '') +
                 (wh.loneSpareDays   // a worked day with no time yet (Nov 2026): the "(partial)" says why
                     ? `<div class="check-sub">${wh.loneSpareDays} spare day${wh.loneSpareDays === 1 ? '' : 's'} on a working week ${wh.loneSpareDays === 1 ? 'has' : 'have'} no time yet and added no hours — the real figure is higher, and this figure is partial.</div>`

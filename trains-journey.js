@@ -142,7 +142,8 @@ const ENDS = '(?=$|[\\s,;!?)\\]"”\'’]|\\.(?!\\d)|[ap]\\.?m\\b)';
  * @type {ReadonlyArray<[RegExp, (h: number, g: Record<string, string|undefined>) => [number, number]|null]>}
  */
 const SPOKEN = [
-    [new RegExp(`(?<![:.\\d])\\b(?<m>\\d{1,2}|five|ten|twenty(?:[\\s-]?five)?)\\s+(?:minutes?\\s+)?(?<way>past|to)\\s+${HOUR}${ENDS}`, 'i'), (h, g) => {
+    // Never after "from" or "between": "from 9 to noon" is a span, read as 11:51 (4 Dec 2026), and is asked for again.
+    [new RegExp(`(?<!\\b(?:from|between)\\s+)(?<![:.\\d])\\b(?<m>\\d{1,2}|five|ten|twenty(?:[\\s-]?five)?)\\s+(?:minutes?\\s+)?(?<way>past|to)\\s+${HOUR}${ENDS}`, 'i'), (h, g) => {
         const m = MINUTE_WORDS[(g.m ?? '').toLowerCase().replace(/[\s-]/g, '')] ?? Number(g.m);
         if (!(m >= 1 && m <= 30)) return null;
         return /^past$/i.test(g.way ?? '') ? [h, m] : m === 30 ? null : [h === 1 ? 12 : h - 1, 60 - m];
@@ -450,9 +451,14 @@ export function parseQuestion(text, now = null) {
     const lead = [...sides.find(s => s.place.length)?.lead ?? [], ...run.some(w => is(w, 'origin') || is(w, 'into')) ? run : []];
     // "Aylesbury coming back", "back from…", "returning": a train TO London — unless a London end or "to" before the place
     // says the way ("going back to Aylesbury" goes out). "Back" was a joiner, and the answer was a train going out.
-    // "Aylesbury and back" is a return trip, which starts by going OUT (Trains audit, 4 Dec 2026: answered as coming back).
-    const back = !london && !lead.some(w => is(w, 'into')) && tokens.some((t, i) => /^returning$/i.test(t) || (/^back$/i.test(t) && !/^and$/i.test(tokens[i - 1] ?? '')));
-    const dir = london === 'to' || back || (london !== 'from' && lead.some(w => is(w, 'origin'))) ? 'in' : 'out';
+    // "Aylesbury and back" is a return trip, which starts by going OUT (Trains audit, 4 Dec 2026: answered as coming back), and
+    // so is "back home to Banbury", "get back to Oxford": a "to" straight after it (past "home" or "up") says where it GOES.
+    const goesTo = (/** @type {number} */ i) => /^(?:(?:home|up|down|over)\s+)*(?:to|into|towards)\b/i.test(tokens.slice(i + 1).join(' '));
+    const back = !london && !lead.some(w => is(w, 'into')) && tokens.some((t, i) => (/^returning$/i.test(t) || (/^back$/i.test(t)
+        && !/^and$/i.test(tokens[i - 1] ?? ''))) && !goesTo(i));
+    // "Leave for Banbury", "leaving for Oxford": the word after says where it GOES, never where it comes from (4 Dec 2026).
+    const leavesFor = lead.some((w, i) => is(w, 'leave') && is(lead[i + 1] ?? '', 'into'));
+    const dir = london === 'to' || back || (london !== 'from' && !leavesFor && lead.some(w => is(w, 'origin'))) ? 'in' : 'out';
     // What the time is: the cue word nearest before it decides; then "for" straight before it; then "onwards" or "latest"
     // after it; then "arrive" before the place.
     /** @type {Question['cue']} */

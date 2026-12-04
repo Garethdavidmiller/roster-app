@@ -1125,7 +1125,7 @@ test('a stored cell with markup in it is counted as unreadable, and none of it r
     const words = html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
     assert.doesNotMatch(html, /<img/i, 'a fragment of a stored cell was written into the page as markup');
     assert.doesNotMatch(html, /Short turnarounds/, 'a cell that is not a whole time was read as a duty');
-    assert.match(words, /1 worked cell could not be read as a time/, 'the unreadable cell is said, never dropped in silence');
+    assert.match(words, /1 worked cell from Monday to Saturday could not be read as a time/, 'the unreadable cell is said, never dropped in silence');
 });
 
 
@@ -1159,9 +1159,29 @@ test('one unreadable cell on a readable line takes the tick away in the row and 
     const html = els.checksContent.innerHTML;
     assert.match(html, /Hours a week<\/strong> — 35h 00m [^<]*<strong>\(partial\)<\/strong>/, 'premise: the readable duties land on the contract');
     assert.doesNotMatch(html.split('Hours a week')[0].slice(-260), /check-good/, 'the row still ticks over a figure it calls too low');
-    assert.match(html, /1 worked cell could not be read as a time and added no hours — the real figure is higher/);
+    assert.match(html, /1 worked cell from Monday to Saturday could not be read as a time and added no hours — the real figure is higher/);
     a.renderSummary();
     assert.match(els.linksSummary.innerHTML, /a week \(partial\)/, 'the strip does not say the figure is partial');
+});
+
+// ── AN UNREADABLE SUNDAY IS OUTSIDE THE FIGURE (4 Dec 2026) ─────────────────────────────────────
+// Sundays are not in the hours figure, so a Sunday nobody can read leaves it exact. A line whose only work was
+// such a Sunday was counted as a "whole line with no readable time", and the row said "this figure is
+// partial" and "the real figure is higher" under its own green tick.
+test('an unreadable Sunday keeps the tick, and the row says the figure is unaffected, not partial', () => {
+    const good = { sun: 'RD', mon: '09:00-16:00', tue: '09:00-16:00', wed: '09:00-16:00', thu: '09:00-16:00', fri: '09:00-16:00', sat: 'RD' };
+    const patterns = /** @type {Record<string, any>} */ ({});
+    for (let i = 1; i <= ROTATING_LINES; i++) patterns[String(i)] = good;
+    patterns['1'] = { sun: '24:00-08:00', mon: 'RD', tue: 'RD', wed: 'RD', thu: 'RD', fri: 'RD', sat: 'RD' };   // its one duty an unreadable Sunday
+    patterns['2'] = { ...good, mon: '09:00-23:00', tue: '09:00-23:00', wed: '09:00-23:00', thu: '09:00-23:00', fri: '09:00-23:00' };   // 70h: line 1's 35 too, so the average lands on 35
+    resetDom();
+    const a = initLinksAnalysis({ getDesign: () => ({ patterns }) });
+    a.renderDesignChecks();
+    const html = els.checksContent.innerHTML;
+    const row = html.slice(html.lastIndexOf('<div class="check-row', html.indexOf('Hours a week')));
+    assert.match(row, /^<div class="check-row check-good"/, 'the row lost its tick over a cell outside its figure');
+    assert.doesNotMatch(row.split('</div></div>')[0], /partial|real figure is higher|whole line/, 'the row calls an exact figure partial');
+    assert.match(row, /1 Sunday cell could not be read as a time\. Sundays are not in this figure, so it is unaffected\./);
 });
 
 // ── THE SHORT CLEAN COVER CHIP (owner, Nov 2026) ────────────────────────────────────────────────
