@@ -496,10 +496,18 @@ export async function getAllStaffContacts() {
  * Read a member's password-migration record (owner or admin, Firestore rules). A `passwordSetAt` not yet
  * confirmed reads as its local ESTIMATE, not null — null would tell a member who had just chosen a password
  * they were on their surname.
- * @param {string} memberName @returns {Promise<{ resetAt?: any, passwordSetAt?: any } | null>}
+ *
+ * `refuseCached`: the forced set-password overlay (password-force.js) asks it, because it BLOCKS on the
+ * answer. Offline, `getDoc` answers from this device's copy, which may still say "surname" after the member
+ * chose their own password on another device — and the mandatory overlay then opened, telling them their
+ * current password was their surname. A cached answer is refused as `unavailable` (`refuseCachedRead`), the
+ * overlay's "could not read" path, so it fails open. Settings' chip keeps the cached answer: it only paints.
+ * @param {string} memberName @param {{ refuseCached?: boolean }} [opts]
+ * @returns {Promise<{ resetAt?: any, passwordSetAt?: any } | null>}
  */
-export async function getPasswordStatus(memberName) {
-    const snap = await getDoc(doc(db, COLLECTIONS.passwordStatus, memberName));
+export async function getPasswordStatus(memberName, { refuseCached = false } = {}) {
+    const read = await getDoc(doc(db, COLLECTIONS.passwordStatus, memberName));
+    const snap = refuseCached ? refuseCachedRead(read) : read;
     return snap.exists() ? snap.data({ serverTimestamps: 'estimate' }) : null;
 }
 

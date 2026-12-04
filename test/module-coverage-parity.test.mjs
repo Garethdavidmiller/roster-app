@@ -88,8 +88,6 @@ const UNNAMED_BY_DESIGN = {
     // error-reporter's wiring, paycalc-sticky-total, calendar-notif-prompt) got suites instead.
     'admin-time-inputs.js':  'driven by e2e/admin-week-grid.spec.js ("admin: a week-grid time box formats as typed, moves on, and flags an impossible time"); its typing rule is clock-input.js, unit-tested by clock-input.test.mjs',
     'admin-week-swipe.js':   'driven by e2e/admin-week-grid.spec.js ("the week label follows the swipe", "the week arrows and the swipe move the same state")',
-    // Added 30 Nov 2026: the Save button's handler, moved out of admin-app.js verbatim; its rules are each module's it calls.
-    'admin-week-save-flow.js': 'driven by e2e/admin-saves.spec.js ("admin: saving reports the DAYS it changed, not just how many", "admin: saving a day a colleague has saved since the page loaded is refused, and names the day"); its planner is admin-al-week-save.js, held by admin-al-week-save.test.mjs',
     // Added 1 Dec 2026: the swipe hint, moved out of calendar-app.js verbatim; touch-only, so its spec runs on the touch projects.
     // Added 1 Dec 2026: the two money cards' listeners, moved out of paycalc-app.js verbatim; each re-runs a function another suite holds.
     'paycalc-card-inputs.js': 'driven by e2e/paycalc-backpay.spec.js ("the back-pay lump joins take-home ONLY when the tick is on", "a back-pay lump typed from the payslip is not told to fill in hours") and e2e/paycalc-cards.spec.js ("confirming last year\'s premium reprices the January take-home it is ticked into")',

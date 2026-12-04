@@ -23,6 +23,11 @@ export const QUEUED_SAVE = 'Saved in this browser — it uploads the next time t
 /** What an open design says when the server REFUSED the save queued in this browser (store rule 6). */
 export const REFUSED_SAVE = 'Not saved — the server refused the save made in this browser. Your changes are still here; if saving fails again, contact the admin.';
 
+/** New blank design, Import or Build the link while the last read of the designs FAILED: the list is not in, so a
+ *  design made now could repeat a saved one and its name is checked against nothing (`emptyStateFor`). The way on is the
+ *  grid card's Try again, which stays on screen because nothing opens until the list is in. */
+export const LOAD_FAILED_NO_MAKE = 'Your saved designs didn’t load. Press Try again in the Link design card first, so no design is made twice.';
+
 /** A second New blank design or Save a copy as… while one is still being made (links-app-3). @param {string} name */
 export const stillMakingLine = (name) => `“${name}” is still being created — try again once it is in the list.`;
 

@@ -1236,6 +1236,50 @@ describe('the owner’s rulings: answered, carried, and asked again when the sit
     });
 });
 
+describe('column E dating a day the grid already counts (§5): taken off twice, and given back', () => {
+    const noAnswer = { ...ANSWERS, commentDates: {} };
+    const lone = (/** @type {any} */ o) => build(leaveWorkbook({ extraThreads: { E17: ['10/03', '12/03', '13/03'] }, columnE: { 17: 3 }, ...o }), { answers: noAnswer });
+
+    test('a grid day dated again in column E is counted twice, not undated; the corrected figure gives it back (version 3)', () => {
+        const r = lone({ extraPlaced: [['2026-03-10', 'C', 'Lone . P']] });
+        assert.deepEqual(r.questions, []);
+        const p = personIn(r.file, 'P. Lone');
+        assert.deepEqual(p.columnE, { datedDays: 2, joinerReduction: 0, lump: 0, unexplained: 0, countedTwice: 1 });
+        assert.deepEqual(p.corrected, { remaining: p.sheetRows[0].printed.remaining + 1, because: ['column-e-twice'] });
+        assert.equal(r.file.version, 3);
+        assert.deepEqual(validateLeaveFile(r.file), []);
+        assert.ok(r.notes.includes('totals row 17: column E counts 1 grid day again (2026-03-10); the corrected figure gives it back'), r.notes.join('\n'));
+    });
+
+    test('a forged countedTwice with no grid day behind it is refused', () => {
+        // Four over quota, three dated, none in the grid: one undated day. Moved into countedTwice by hand — the
+        // corrected figure raised to match — it would hide an undated day and lift the sheet's hold on removals.
+        const r = lone({ columnE: { 17: 4 }, extraThreads: { E17: ['11/03', '12/03', '13/03'] } });
+        const p = personIn(r.file, 'P. Lone');
+        assert.equal(p.columnE.unexplained, 1, 'premise: one undated day');
+        const forged = structuredClone(r.file);
+        const q = personIn(forged, 'P. Lone');
+        q.columnE = { ...q.columnE, unexplained: 0, countedTwice: 1 };
+        q.corrected = { remaining: q.corrected.remaining + 1, because: [...q.corrected.because, 'column-e-twice'] };
+        forged.version = 3;
+        assert.ok(validateLeaveFile(forged).length, 'refused');
+    });
+
+    test(`a Sunday tag column E dates is not "counted twice": the row's count never found it`, () => {
+        const r = lone({ extraPlaced: [['2026-03-08', 'C', 'N/A P Lone NA']], columnE: { 17: 3 }, extraThreads: { E17: ['08/03', '12/03', '13/03'] } });
+        assert.ok(daysFor(r.file, 'P. Lone').some((/** @type {string[]} */ d) => d.join() === 'P. Lone,2026-03-08,sunday-tag,grid-tag'), 'premise: a tag');
+        const p = personIn(r.file, 'P. Lone');
+        assert.equal(p.columnE.countedTwice, undefined, JSON.stringify(p.columnE));
+    });
+
+    test('a file needing neither stays version 1, and a version 1 or 2 file may not carry it', () => {
+        const plain = lone({ columnE: { 17: 3 }, extraThreads: { E17: ['11/03', '12/03', '13/03'] } });
+        assert.equal(plain.file.version, 1);
+        const twice = lone({ extraPlaced: [['2026-03-10', 'C', 'Lone . P']] }).file;
+        for (const version of [1, 2]) assert.ok(validateLeaveFile({ ...twice, version }).length, `version ${version} carried countedTwice`);
+    });
+});
+
 describe('an early-January date settled by WHEN its comment was written (`dT`, §5)', () => {
     const noAnswer = { ...ANSWERS, commentDates: {} };
     /** @param {Array<string|{ text: string, written?: string, reply?: boolean }>} thread @param {any} [answers] @param {number} [e] */

@@ -9,7 +9,11 @@
  */
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
+
+// Tests live in test/ but address files from the repository root.
+const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const { store } = installMemoryStorage();
 let _session = null;
@@ -314,6 +318,65 @@ describe('a signed-in login with no visible roster row', () => {
         assert.equal(page.isFirstRun(), false);
         assert.equal(page.getSelectedMemberIndex(), 0);
         assert.equal(page.isFirstRun(), false);
+    });
+});
+
+// ── A SIGN-IN ON THE LOCK CARD, GRANTED IN PLACE ────────────────────────────────────────────────
+//
+// THE ORDER THIS COULD BREAK. The Calendar loads LOCKED with nobody signed in and a removed member's
+// name saved. The print stamp asks for the member at module load, so the stale pick is cleared and
+// the DEFAULT held for that nobody. Then a member signs in on the card, and the grant is IN PLACE —
+// no reload to resolve the selection again. Held, the default member's calendar was drawn for them,
+// under a banner naming the default, with their own personal actions withheld. The page's
+// `onSignedInInPlace` lets the unchosen default go; the next ask resolves as the reload would have.
+describe('a sign-in on the lock card, granted in place', () => {
+    /** A page that loaded holding a removed member's pick, with nobody signed in, and stamped its print header. */
+    async function lockedPageAfterLoad(/** @type {string} */ tag) {
+        store.set(MEMBER_KEY, 'R. Removed');
+        const page = await import(`../calendar-member.js?in-place-${tag}`);
+        assert.equal(page.isFirstRun(), false, 'premise: a returning reader, not a first run');
+        assert.equal(page.getCurrentMember().name, 'A. Smith', 'premise: the default, held for nobody');
+        return page;
+    }
+
+    test('a member who signs in is shown their OWN calendar, not the default held for nobody', async () => {
+        const page = await lockedPageAfterLoad('member');
+        _session = { name: 'B. Jones' };
+        page.rebaseSelectionOnSignIn();
+        assert.equal(page.isFirstRun(), false);
+        assert.equal(page.getCurrentMember().name, 'B. Jones', 'the default member was drawn for the member who signed in');
+        assert.equal(store.get(MEMBER_KEY), 'B. Jones', 'and the next load opens on them, as the reload would have');
+        assert.equal(page.takeStaleMemberName(), 'R. Removed', 'the banner still says the saved name left the roster');
+    });
+
+    test('a login with no visible roster row gets the prompt, as the reload would have given it', async () => {
+        const page = await lockedPageAfterLoad('hidden-login');
+        _session = { name: 'C. Brown' };   // hidden: true in the fixture
+        page.rebaseSelectionOnSignIn();
+        assert.equal(page.isFirstRun(), true, 'an admin\'s roster was drawn for a login with none of its own');
+    });
+
+    test('without the rebase the default stands — the hook is what does it', async () => {
+        const page = await lockedPageAfterLoad('no-rebase');
+        _session = { name: 'B. Jones' };
+        assert.equal(page.getCurrentMember().name, 'A. Smith', 'premise: the held default outlives the sign-in on its own');
+    });
+
+    test('a selection somebody CHOSE is kept', async () => {
+        const page = await lockedPageAfterLoad('picked');
+        page.saveSelectedMember(1);   // B. Jones, picked by hand before signing in
+        store.delete(MEMBER_KEY);     // iOS private mode: the key did not persist, so only the page's hold knows the pick
+        _session = { name: 'A. Smith' };
+        page.rebaseSelectionOnSignIn();
+        assert.equal(page.getCurrentMember().name, 'B. Jones', 'a pick on this page was taken away by a sign-in');
+    });
+
+    test('the page wires it into the in-place sign-in, before the grant draws anything', () => {
+        // calendar-app.js builds the whole page at module scope and cannot be loaded here (as in
+        // calendar-access-state.test.mjs), so its one line of wiring is read.
+        const app = readFileSync(new URL('calendar-app.js', REPO_ROOT_URL), 'utf8');
+        assert.match(app, /^\s*onSignedInInPlace: \(\) => \{ rebaseSelectionOnSignIn\(\);/m,
+            'the in-place sign-in no longer lets the default held for nobody go');
     });
 });
 

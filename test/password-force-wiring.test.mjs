@@ -28,10 +28,17 @@ let setCalls = 0, reauthCalls = 0;
 let authStatus = 'named';
 /** @type {null | (() => Promise<any>)} */ let setImpl = null;
 /** @type {null | (() => Promise<any>)} */ let statusImpl = null;
+/** Whether the status read is answered by this device's offline copy. */
+let statusFromCache = false;
 /** @type {string[]} */ const lsDeleted = [];
 /** By default the first save is refused as stale, so the overlay asks for the current password; later ones land. */
 mock.module('../firebase-client.js', { namedExports: {
-    getPasswordStatus: async () => (statusImpl ? statusImpl() : {}),   // {}: not migrated — the overlay compels
+    // {}: not migrated — the overlay compels. A cached copy stands in for the REAL getPasswordStatus, which
+    // refuses one as `unavailable` when asked to (firebase-client.test.mjs pins that half).
+    getPasswordStatus: async (/** @type {string} */ _name, /** @type {{ refuseCached?: boolean }|undefined} */ opts) => {
+        if (statusFromCache && opts?.refuseCached) throw Object.assign(new Error('Read was served from the offline cache'), { code: 'unavailable' });
+        return statusImpl ? statusImpl() : {};
+    },
     changeOwnPassword: async () => {
         setCalls++;
         if (setImpl) return setImpl();
@@ -106,7 +113,7 @@ function enter(/** @type {any} */ target) {
     return prevented;
 }
 
-beforeEach(() => { setCalls = 0; reauthCalls = 0; authStatus = 'named'; setImpl = null; statusImpl = null; lsDeleted.length = 0; dispatched.length = 0; stored.clear(); stored.set(MARKER, '1'); freshDom(); });
+beforeEach(() => { setCalls = 0; reauthCalls = 0; authStatus = 'named'; setImpl = null; statusImpl = null; statusFromCache = false; lsDeleted.length = 0; dispatched.length = 0; stored.clear(); stored.set(MARKER, '1'); freshDom(); });
 
 /** Let promise chains and the overlay's handlers run (setImmediate, so a mocked setTimeout cannot hold it). */
 const flush = async () => { for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r)); };
@@ -397,6 +404,16 @@ test('a status read that fails lets the member through — the overlay never ope
     statusImpl = async () => { throw Object.assign(new Error('offline'), { code: 'unavailable' }); };
     assert.equal(await initPasswordForce('G. Miller'), false);
     assert.equal(doc.activeElement, null, 'the overlay opened on a read nobody could complete');
+});
+
+test('an answer from this device\'s offline copy is not trusted — the overlay stays shut', async () => {
+    // The copy can still say "surname" after the member chose their own password on another device; the
+    // mandatory screen then told them, offline, that their current password was their surname.
+    stored.delete(MARKER);                                     // an ordinary open
+    statusFromCache = true;
+    assert.equal(await initPasswordForce('G. Miller'), false);
+    assert.equal(doc.activeElement, null, 'the overlay opened on the offline copy');
+    assert.ok(!lsDeleted.includes(KNOWN), 'a read that was not made decides nothing about the "own password" note');
 });
 
 test('an offline or timed-out save offers the escape too — typing again cannot help', async () => {

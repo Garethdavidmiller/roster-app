@@ -44,7 +44,7 @@ import { forget as forgetOverrideKnowledge, knowledgeOf, decideDisplay, showsRos
 import { createLegend } from './calendar-legend.js';
 import { initCalendarAccess, calendarAccessReady, calendarAuthReady, getAccessType, handleAccessLost } from './calendar-access.js';
 import { personalActionsAllowed } from './calendar-access-core.js';
-import { getCurrentMember, getSelectedMemberIndex, saveSelectedMember, populateTeamMemberDropdown, validateTeamMembers, takeStaleMemberName, isFirstRun } from './calendar-member.js';
+import { getCurrentMember, getSelectedMemberIndex, saveSelectedMember, populateTeamMemberDropdown, validateTeamMembers, takeStaleMemberName, isFirstRun, rebaseSelectionOnSignIn } from './calendar-member.js';
 import { buildCalendarContainer, setSnapshotSource, monthOnScreen, rovingCellFor } from './calendar-renderer.js';
 import { clearSnapshot } from './calendar-snapshot.js';
 import { createOwnCopy } from './calendar-own-copy.js';
@@ -728,11 +728,12 @@ initCalendarAccess({
     // A sign-in or come-back card means a person is about to type: the speed sample stops there
     // (perf-reporter.js → "A sample is time somebody spent waiting"). The sign-in card says so itself.
     onAwaitingInput: markAwaitingInput,
-    // A sign-in on a card, granted WITHOUT a reload (calendar-access.js → `finishSignIn`): rebuild the two
-    // things this page built at load for whoever was signed in then — the menu (pills, name, Sign out) and
-    // the Back guard, so a restore for them is not reloaded for nothing. Everything else reads the session
-    // when it runs, or is built by the grant.
-    onSignedInInPlace: () => { rewireCalendarDrawer(); rebaseRestoreGuard(); },
+    // A sign-in on a card, granted WITHOUT a reload (calendar-access.js → `finishSignIn`): rebuild what
+    // this page built at load for whoever was signed in then — the menu (pills, name, Sign out) and
+    // the Back guard, so a restore for them is not reloaded for nothing — and the member SELECTION, which the
+    // print stamp resolved at load and may have held the default for nobody (calendar-member.js →
+    // `rebaseSelectionOnSignIn`). Everything else reads the session when it runs, or is built by the grant.
+    onSignedInInPlace: () => { rebaseSelectionOnSignIn(); rewireCalendarDrawer(); rebaseRestoreGuard(); },
     // EVERY grant: what a re-lock takes away comes back when access returns. The roster reads and the
     // documents are reopened by the grant itself, BEFORE this hook (calendar-access.js → `grant`, THE ONE
     // WRITE); what is here is the page's.

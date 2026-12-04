@@ -50,7 +50,7 @@ const { PROPOSALS, proposalDisplayName } = await import('../link-designer-propos
 const { OLDER_BEFORE } = await import('../link-designer-shortlist.js');
 
 /** A recording store and context.
- *  @param {{ restore?: Function, create?: Function, purge?: Function, binIfStill?: Function, activeId?: () => any, kept?: boolean }} [over] */
+ *  @param {{ restore?: Function, create?: Function, purge?: Function, binIfStill?: Function, activeId?: () => any, kept?: boolean, loadFailed?: () => boolean }} [over] */
 function setup(over = {}) {
     _els = {};
     _confirmAnswer = true;
@@ -82,6 +82,7 @@ function setup(over = {}) {
         snapshot: () => { calls.seq.push('snapshot'); return { taken: calls.seq.length }; },
         markQueued: (id) => { calls.queued.push(id); calls.seq.push(`queued:${id}`); },
         ...(over.activeId ? { activeId: over.activeId } : {}),
+        ...(over.loadFailed ? { loadFailed: over.loadFailed } : {}),
     });
     return { lib, calls, designs, setOpen: (/** @type {boolean} */ v) => { open = v; }, setDirty: (/** @type {boolean} */ v) => { dirty = v; } };
 }
@@ -219,6 +220,22 @@ describe('import: check first, then save as a NEW design', () => {
         await fire('linksImportCheck', 'click');
         await fire('linksImportText', 'input');
         assert.equal(el('linksImportSave').hidden, true);
+    });
+
+    test('after the designs\' read FAILED, Import opens nothing and says to press Try again first', async () => {
+        // An import opens a design, which takes the grid card's Try again away, and its name is checked against a
+        // list that is not there — so it waits for the list, as New blank design and Build the link do.
+        const { LOAD_FAILED_NO_MAKE } = await import('../link-designer-action-words.js');
+        let failed = true;
+        const { lib, calls } = setup({ loadFailed: () => failed });
+        el('linksImportText').value = 'left over';
+        await lib.openImport();
+        assert.equal(el('linksImportText').value, 'left over', 'the panel was not reset or opened');
+        assert.deepEqual(calls.status, [LOAD_FAILED_NO_MAKE]);
+        assert.deepEqual(_confirmed, [], 'nothing was asked either');
+        failed = false;                                       // Try again answered
+        await lib.openImport();
+        assert.equal(el('linksImportText').value, '', 'with the list in, the panel opens');
     });
 
     test('with unsaved work open, a declined confirm opens nothing', async () => {

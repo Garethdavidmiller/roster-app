@@ -157,6 +157,16 @@ describe('Sunday vs Rest Day Working, at the point of use', () => {
         assert.match(sub, /1\.5/, 'and state the rate, so the two boxes are visibly different');
     });
 
+    test('the Sunday Working row names 26 December as the exception, and the row it belongs in', () => {
+        // Boxing Day on a Sunday pays 3×, not 1.5×: its check runs before the Sunday branch. The row
+        // said "Sunday always pays 1.5×", so a Boxing Day Sunday went in this box at half its rate.
+        const sub = subtitleFor('Sunday Working');
+        assert.match(sub, /except on 26 December/,
+            'Sunday Working must say 26 December is the exception, in the guide\'s words');
+        assert.match(sub, /Boxing Day Working/, 'and name the row those hours go in instead');
+        assert.doesNotMatch(sub, /always pays 1\.5/, 'Sunday does not ALWAYS pay 1.5×');
+    });
+
     test('both rows still name their payslip line', () => {
         // The app's own "name → one sentence → where you see it in the real world" pattern. It is
         // what makes the rows checkable against a payslip at all, which is what a member does.

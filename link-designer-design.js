@@ -300,12 +300,14 @@ export function hmFromHours(hours) {
 }
 
 /**
- * A `weeklyHours` average as every surface states it: `hm`, `partial` (fewer lines than the design), `text`
+ * A `weeklyHours` average as every surface states it: `hm`, `partial` (not all of the design could be measured), `text`
  * ("35h 00m (partial)" or "—"). One decision, so no surface omits "partial".
- * @param {{ exSunday: number|null, all?: number|null, complete: boolean }} wh @param {'exSunday'|'all'} [which]
+ * `complete` is the Sunday-free figure's; `completeAll` the figure with Sundays, which an unreadable Sunday makes partial too.
+ * @param {{ exSunday: number|null, all?: number|null, complete: boolean, completeAll?: boolean }} wh @param {'exSunday'|'all'} [which]
  */
 export function hoursFigure(wh, which = 'exSunday') {
-    const h = wh[which] ?? null, hm = h === null ? null : hmFromHours(h), partial = hm !== null && !wh.complete;
+    const done = which === 'all' ? (wh.completeAll ?? wh.complete) : wh.complete;
+    const h = wh[which] ?? null, hm = h === null ? null : hmFromHours(h), partial = hm !== null && !done;
     return { hm, partial, text: hm === null ? '—' : hm + (partial ? ' (partial)' : '') };
 }
 
@@ -321,10 +323,10 @@ export function hoursFigure(wh, which = 'exSunday') {
  * @returns {{exSunday: number|null, all: number|null, sundayHours: number, totalHours: number,
  *            exSundayHours: number, workingLines: number, coverLines: number, lines: number,
  *            duties: number, sundayDuties: number, unreadable: number, unreadableLines: number,
- *            loneSpareDays: number, complete: boolean, target: number}}
+ *            loneSpareDays: number, complete: boolean, completeAll: boolean, target: number}}
  */
 export function weeklyHours(patterns, rotatingLines = ROTATING_LINES) {
-    let totalMin = 0, sundayMin = 0, duties = 0, sundayDuties = 0, unreadable = 0;
+    let totalMin = 0, sundayMin = 0, duties = 0, sundayDuties = 0, unreadable = 0, unreadableSundays = 0;
     let workingLines = 0, coverLines = 0, unreadableLines = 0, loneSpareDays = 0;
 
     for (let w = 1; w <= rotatingLines; w++) {
@@ -343,7 +345,7 @@ export function weeklyHours(patterns, rotatingLines = ROTATING_LINES) {
             // A worked cell we cannot read is COUNTED as unreadable rather than silently skipped —
             // otherwise a design full of malformed times reports a comfortable low average and
             // nothing says why. The panel prints this count when it is non-zero.
-            if (m === null) { unreadable++; continue; }
+            if (m === null) { unreadable++; if (d === 'sun') unreadableSundays++; continue; }
             lineIsTimed = true;
             duties++; totalMin += m;
             if (d === 'sun') { sundayDuties++; sundayMin += m; }
@@ -369,9 +371,12 @@ export function weeklyHours(patterns, rotatingLines = ROTATING_LINES) {
         workingLines, coverLines, lines: rotatingLines,
         duties, sundayDuties, unreadable, unreadableLines, loneSpareDays,
         // The figure covers only the lines and days it could measure. `false` is what lets the
-        // renderer show a number without endorsing it — see the notes beside `unreadableLines` and
-        // `loneSpareDays` above.
-        complete: unreadableLines === 0 && loneSpareDays === 0,
+        // renderer show a number without endorsing it — see the notes beside `unreadable`, `unreadableLines`
+        // and `loneSpareDays` above. ANY unreadable worked cell, not only a whole line of them: one beside a
+        // readable time left the figure low under a green tick whose own line said the real one is higher.
+        // An unreadable SUNDAY leaves the Sunday-free figure exact (Sundays are out of it), so only `completeAll` says so.
+        complete: unreadable - unreadableSundays === 0 && loneSpareDays === 0,
+        completeAll: unreadable === 0 && loneSpareDays === 0,
         target: CONTRACTED_HOURS_PER_WEEK,
     };
 }

@@ -135,7 +135,7 @@ export function leaveRecordability(member, year) {
  *   both only for a record written before the clerks saved their copy — `newerRecord` is a day that would be
  *   asked but for that (header)
  * @typedef {{ name: string, grade: string, sheet: { allowance: number, carriedForward: number, used: number,
- *             columnE: number, remaining: number, corrected: number, undated: number, joinerReduction: number,
+ *             columnE: number, remaining: number, corrected: number, undated: number, joinerReduction: number, countedTwice: number,
  *             typedUsed: { typed: number, counted: number }|null, doubleSlots: string[] }|null,
  *             app: { entitlement: number|null, taken: number, booked: number, remaining: number|null, note: string|null },
  *             allowanceDiffers: boolean, carried: number, days: DayComparison[],
@@ -301,7 +301,7 @@ export function comparePerson({ person, days, member, records, year, todayStr, f
         allowance: row.printed.allowance, carriedForward: row.printed.carriedForward, used: row.printed.used,
         columnE: row.printed.columnE, remaining: row.printed.remaining,
         corrected: person.corrected?.remaining ?? row.printed.remaining,
-        undated: e.lump + e.unexplained, joinerReduction: e.joinerReduction,
+        undated: e.lump + e.unexplained, joinerReduction: e.joinerReduction, countedTwice: e.countedTwice ?? 0,
         // The owner's rulings on this row's defects, which move `corrected` (al-leave-file.js → `rulings`):
         // a Used typed over its count, and the dates its Used counts one name twice.
         ...rulingsOn(person, row.row),

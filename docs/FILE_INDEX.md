@@ -293,7 +293,7 @@ roster-app/
 ├── admin-bulk-bar.js ← the week card's bulk bar: its type, count, tick buttons and the Apply press (layer 2 of the Sunday rule). Its header. See also admin-week-grid.spec.js.
 ├── admin-time-inputs.js ← the Admin week grid's time boxes. Its re-entry guard is load-bearing on iOS — the header says why. See also admin-week-grid.spec.js.
 ├── admin-week-collect.js ← what one press of the week grid's Save asks to write (Sunday rule layer 6). Its header. Tested by override-utils.test.mjs
-├── admin-week-save-flow.js ← one press of the week grid's Save: collect, refuse, wait, plan, commit. See also admin-saves.spec.js
+├── admin-week-save-flow.js ← one press of the week grid's Save: collect, refuse, wait, plan, commit. Tested by admin-week-save-flow.test.mjs; see also admin-saves.spec.js
 ├── admin-al-week-save.js ← what one week-grid save does about its annual leave, and the same for a Saved Changes delete. Its header. Pure; tested by admin-al-week-save.test.mjs
 ├── overtime-sunday-release.js ← asking to be taken off a rostered Sunday: a request that grants nothing. Pure; tested by overtime-sunday-release.test.mjs
 ├── overtime-phase.js ← where the Overtime week stands, in the member's terms (words for TIME), imported from here alone. Pinned by overtime-format.test.mjs. See also OVERTIME_AVAILABILITY.md.
@@ -682,6 +682,7 @@ roster-app/
 │   ├── calendar-team-onwith.test.mjs ← the "On with" card executed: a section per role, who is listed, in what order, who never is, no past date, and its wait
 │   ├── admin-deep-link.test.mjs ← where an admin.html hash lands, and never throwing on a malformed one
 │   ├── admin-shift-rules.test.mjs ← the maximum-length and minimum-rest checks at their boundaries
+│   ├── admin-week-save-flow.test.mjs ← one press of Save through the real handler: the week held still through its waits (--experimental-test-module-mocks)
 │   ├── operations-account-setup.test.mjs ← the provisioning audit as the card runs it: never a false all-clear
 │   ├── admin-overrides.test.mjs ← Change a Shift's helpers and the two Sunday rules in `recordRangeOverrides` (--experimental-test-module-mocks)
 │   ├── operations-roster-upload.test.mjs ← the parsed-value → override type mapping and the stale-claim batch retry (--experimental-test-module-mocks)
@@ -1098,7 +1099,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-rangepicker.js` — `getDateRange` · `buildRangePicker`
 - `admin-save-receipt.js` — `dayWords` · `changeWords` · `hiddenAbsenceWords` · `leftAloneWords` · `buildSaveReceipt`
 - `admin-saved-changes.js` — `initSavedChanges` · `resetTableMemberFilter` · `renderTable`
-- `admin-shift-rules.js` — `parseMinutes` · `effectiveEndMins` · `constrainingTime` · `checkShiftRules` · `isBoxingDay` · `christmasDayName` · `weekStepAllowed` · `linkableDate` · `checkDayRules`
+- `admin-shift-rules.js` — `parseMinutes` · `effectiveEndMins` · `constrainingTime` · `checkShiftRules` · `isBoxingDay` · `christmasDayName` · `weekStepAllowed` · `linkableDate` · `sameWeek` · `checkDayRules`
 - `admin-shift-types.js` — `TYPES` · `PILL_TYPES` · `pillName` · `typePillHtml` · `WORKED_OVERRIDE_TYPES` · `rowValueText`
 - `admin-sick.js` — `initSickSection`
 - `admin-time-inputs.js` — `initTimeInputs`
@@ -1144,7 +1145,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-lock-cards.js` — `initLockCards` · `hideLockPanel` · `signInInFlight` · `afterSignInSettles` · `dismissSignInForm` · `showSignInPanel` · `SIGN_IN_UNAVAILABLE_LINE` · `showMemberPanel`
 - `calendar-lock-slot.js` — `mountLockCard` · `unmountLockCard` · `lockCardId` · `armSkeleton` · `showBootSkeleton` · `setWorkspaceHidden`
 - `calendar-member-messages.js` — `staleMemberLine` · `showStaleMemberBanner` · `showFirstRunPrompt`
-- `calendar-member.js` — `takeStaleMemberName` · `getDefaultMemberIndex` · `isFirstRun` · `getSelectedMemberIndex` · `_resetSelectionFallbackForTest` · `saveSelectedMember` · `populateTeamMemberDropdown` · `getCurrentMember` · `validateTeamMembers`
+- `calendar-member.js` — `takeStaleMemberName` · `getDefaultMemberIndex` · `isFirstRun` · `getSelectedMemberIndex` · `rebaseSelectionOnSignIn` · `_resetSelectionFallbackForTest` · `saveSelectedMember` · `populateTeamMemberDropdown` · `getCurrentMember` · `validateTeamMembers`
 - `calendar-month-jump.js` — `initMonthJump`
 - `calendar-month-nav.js` — `monthAtBoundary` · `adminDateFor` · `updateNavButtonState` · `pulseToday` · `announceMonthChange`
 - `calendar-notices.js` — `initCalendarNotices`
@@ -1193,7 +1194,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `install-prompt.js` — `onPagesMirror` · `installRoute` · `promptInstall` · `yieldToInstallNotice` · `releaseInstallNoticeYield` · `retireInstallStrip` · `installNoticeHasTheVisit` · `initInstallPrompt`
 - `leave-year.js` — `LEAVE_YEAR_CHOICE` · `LEAVE_YEAR_FROM` · `leaveYearChoiceEnabled` · `isValidLeaveYear` · `carriedFrom` · `leaveYearOf` · `nextLeaveYear` · `canChooseLeaveYear` · `offeredJanuaries` · `carryLine`
 - `legacy-redirect.js` — none
-- `link-designer-action-words.js` — `QUEUED_SAVE` · `REFUSED_SAVE` · `stillMakingLine` · `madeNotOpenedLine` · `proposalInPlaceLine` · `oldLengthBinLine` · `overwriteQuestion` · `deletedElsewhereQuestion` · `keepBothQuestion`
+- `link-designer-action-words.js` — `QUEUED_SAVE` · `REFUSED_SAVE` · `LOAD_FAILED_NO_MAKE` · `stillMakingLine` · `madeNotOpenedLine` · `proposalInPlaceLine` · `oldLengthBinLine` · `overwriteQuestion` · `deletedElsewhereQuestion` · `keepBothQuestion`
 - `link-designer-adjacency.js` — `OBJECTIVES` · `GENTLE_THRESHOLD_MINUTES` · `DEFAULT_BLOCK_TARGET` · `lineStartProfile` · `weekStep` · `breakLength` · `boundaryRest` · `blockRuns` · `blockExcess` · `spareSpread` · `longestRunFor` · `runExcess` · `scoreOrder` · `cost` · `reorderLines` · `applyOrder`
 - `link-designer-analyse.js` — `readAgainstService` · `analyse`
 - `link-designer-analysis.js` — `initLinksAnalysis`
@@ -1408,7 +1409,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `trains-status.js` — `sayLookup` · `lookupLine` · `announce` · `statusLine` · `matchesLine`
 - `trains-tips.js` — `CARD_TIPS` · `tipsOn`
 - `trains-verdict.js` — `EDGE_SHIFT_MIN` · `JOURNEY_SHIFT_MIN` · `verdictFor` · `balanceFacts` · `hourChanged` · `rateWords` · `sameRegularity` · `hourWords` · `hourNote` · `minutesWords` · `andList`
-- `trains-weekdays.js` — `WEEKDAYS` · `REAL_DAY` · `runsOn` · `daysCode` · `aRealDay` · `onWeekday` · `weekdayGroups` · `weekdayWords`
+- `trains-weekdays.js` — `WEEKDAYS` · `REAL_DAY` · `runsOn` · `daysCode` · `aRealDay` · `onWeekday` · `weekdayGroups` · `weekdayWords` · `onWeekdayWords`
 - `two-tap.js` — `TWO_TAP_MIN_MS` · `twoTap` · `disarmConfirm`
 - `unsaved-draft.js` — `DRAFT_PREFIX` · `DRAFT_MAX_AGE_MS` · `draftKey` · `encodeDraft` · `decodeDraft` · `restoreQuestion` · `draftBaseline` · `weekRestoredLine` · `createDraftSlot`
 - `upload-commit.js` — `resolveUploadCommit`
@@ -1443,7 +1444,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/reset-request-rules.js` — `shouldRecordResetRequest` · `shouldNotifyAdmin` · `buildResetRequestNotice`
 - `functions/reset-request.js` — `buildResetRequestEndpoint`
 - `functions/roster-geometry.js` — `settledGeometry` · `GEOMETRY_WAIT_BUDGET_MS` · `GEOMETRY_WORK_BUDGET_MS` · `awaitGeometryWithin` · `GRID_COLUMNS` · `rulesFromOperatorList` · `assignRunsToGrid` · `readGridPage` · `extractRosterGeometry` · `matchGeometryRow` · `geometryCoverage` · `applyGeometryWitness` · `_isClaim` · `_nameTokens` · `_PATH_OP`
-- `functions/roster-other-days.js` — `OTHER_DAY_ALIASES` · `readOtherDayCell` · `namesMeeting`
+- `functions/roster-other-days.js` — `OTHER_DAY_ALIASES` · `readOtherDayCell` · `namesMeeting` · `namesOtherDay`
 - `functions/roster-parse-helpers.js` — `normaliseShift` · `fileSignatureMatches` · `buildWeekDates` · `extractAIJson` · `HEADER_TO_INDEX` · `headerToDayIndex` · `mapColumnHeadersToDates` · `memberRows` · `buildSafeEntries` · `BLANK_CELL_TOKEN` · `isPhysicallyBlank` · `applyColumnScanCrossCheck` · `normaliseScanValue` · `reviewLabel` · `parseStrictIsoDate` · `isPayCutoffDay` · `nameToEmail` · `nameToPassword` · `surnameCore`
 - `functions/roster-prompt.js` — `buildPdfPrompt` · `SHIFT_VOCABULARY` · `buildCellTable` · `renderCellTable` · `buildCellPrompt` · `reviewBlankReadsOfFilledCells` · `reviewRestReadsOfEmptyCells` · `repeatedMembers` · `MODEL_REQUEST` · `DECLINED_ERROR`
 - `functions/roster-sunday-repair.js` — `applySundayScanCorrections` · `settleDisputedSundays`

@@ -177,6 +177,9 @@ function correctionWords(p) {
         parts.push(`it counts ${twice.length} ${plural(twice.length, 'day', 'days')} twice, where the same name fills two slots on `
             + `${andList(twice.map(dayLabel))}, ${plural(twice.length, 'which is one day', 'each one day')} of leave`);
     }
+    // A day its over-quota column dates that the grid already counts: taken off twice (al-leave-file.js → `countedTwice`).
+    const again = s.countedTwice ?? 0;
+    if (again) parts.push(`its over-quota column counts ${again} ${plural(again, 'day', 'days')} the grid already counts, so ${plural(again, 'that day is', 'those days are')} taken off twice`);
     // In the Admin banner's words, as the figures line above it is: a bare "-1" read as a typo (review, 15 Nov 2026).
     return `Corrected, the sheet says ${leftWords(s.corrected)}, not ${leftWords(s.remaining)}: ${parts.join('; ')}.`;
 }

@@ -254,8 +254,8 @@ only genuinely independent evidence, so it must never be warn-only above a fully
   turns a worked day into rest. **One printed WITH TIMES is somebody working those hours on a Sunday**
   and is recorded as rest-day working at its times (`sundaySafeValue`); never turn it into `RD`, which
   drops it on a rest Sunday, deletes it on a re-upload, and pre-ticks a correction that turns a
-  worked rostered Sunday into rest. The other Other flavours keep the no-times rule; written
-  time-first they still import as a plain shift — a known gap nobody has asked to close.
+  worked rostered Sunday into rest. The other Other flavours keep the no-times rule: a timed one
+  goes to review in either order (`namesOtherDay`), never a plain shift.
 - **The review offers the original PDF**, because every message above ends in "check it against the
   PDF".
 

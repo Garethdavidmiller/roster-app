@@ -19,7 +19,8 @@
  * A DELETE THAT LOWERS AN ALLOWANCE ASKS FIRST, AS THE WEEK GRID DOES: deleting a worked Boxing Day takes
  * back its day in lieu, and can leave a balance below zero. Both controls ask `planAlDelete`
  * (admin-al-week-save.js, the grid's own planner) and raise its over-allowance bar, in its words, before
- * deleting anything; "Save anyway" deletes.
+ * deleting anything; "Save anyway" deletes. It is asked on the clerks' figures as the grid's is (unread, it
+ * warns that the sheet could not be checked), and asked again when they arrive (`recheck`, admin-confirm-bar.js).
  */
 
 import { escapeHtml, teamMembers } from './roster-data.js';
@@ -28,7 +29,8 @@ import { planAlDelete } from './admin-al-week-save.js';
 import { TYPES, rowValueText } from './admin-shift-types.js';
 import { keepWholeHtml, retryButtonHtml } from './admin-period-dates.js';
 import { getAllOverrides, removeFromCache, isTruncated, coversAllStaff, OVERRIDES_QUERY_CAP, loadOverrides, withManualDuplicates,
-         asShown, deleteIfUnchanged, deleteChunks, staleDeleteVerdict, DELETE_REFUSED, deleteFailureLine, hasOverrideAuthorityFor, loadFailedFor } from './admin-override-store.js';
+         asShown, deleteIfUnchanged, deleteChunks, staleDeleteVerdict, DELETE_REFUSED, deleteFailureLine, hasOverrideAuthorityFor, loadFailedFor,
+         allowanceFiguresState, allowanceFiguresHeld } from './admin-override-store.js';
 import { setStatus } from './status-text.js';
 import { unconfirmedWriteLine, isAccessFailure } from './claim-retry.js';
 import { withSlowSaveNotice } from './slow-save.js';
@@ -57,8 +59,10 @@ let _currentIsManager = false;
 /** @type {() => void} */                     let _onAfterSave    = () => {};
 /** @type {(rows: any[]) => string[]} */      let _onOwnWrite     = () => [];
 /** @type {(iso: string) => string} */        let formatDisplay   = (s) => s;
-/** The page's over-allowance bar; without it (a page that has none) a delete asks nothing, as before.
- *  @type {((msg: string, sub: string, pendingSave: null, pendingDelete: string[], resume: () => void) => void)|null} */
+/** The page's over-allowance bar; without it (a page that has none) a delete asks nothing, as before. Its last
+ *  argument is the question asked again on new figures (admin-confirm-bar.js).
+ *  @type {((msg: string, sub: string, pendingSave: null, pendingDelete: string[], resume: () => void,
+ *          recheck: () => ({ headline: string, detail: string }|null)) => void)|null} */
 let _showALConfirm = null;
 
 /** Delegated listeners are attached once per page life — see the note in initWeekEditor. */
@@ -257,8 +261,10 @@ function _refocusAfterDelete(pos) {
     /** @type {any} */ (left[Math.min(pos, left.length - 1)] ?? document.getElementById('listFeedback'))?.focus();
 }
 
-/** The over-allowance question a delete of `rows` (as shown) owes, or null (header). @param {any[]} rows */
-const _deleteOverage = (rows) => planAlDelete({ rows, members: teamMembers, overrides: getAllOverrides(), isRead: hasOverrideAuthorityFor });
+/** The over-allowance question a delete of `rows` (as shown) owes, or null (header) — on the figures held NOW, so
+ *  it is also the bar's re-check. Only 'loaded' is trusted, as by the grid's save. @param {any[]} rows */
+const _deleteOverage = (rows) => planAlDelete({ rows, members: teamMembers, overrides: getAllOverrides(), isRead: hasOverrideAuthorityFor,
+    figuresUnchecked: allowanceFiguresState() !== 'loaded', figuresLastChecked: allowanceFiguresHeld() });
 
 /** @param {MouseEvent} e */
 async function _handleDelete(e) {
@@ -285,7 +291,7 @@ async function _deleteRow(btn, confirmed, atPress) {
     if (overage && _showALConfirm) {
         disarmConfirm(btn, '✕');
         btn.focus?.();   // the control the bar's Cancel goes back to (admin-app.js reads the focused element)
-        _showALConfirm(overage.headline, overage.detail, null, [], () => _deleteRow(btn, true, { ids, shown }));
+        _showALConfirm(overage.headline, overage.detail, null, [], () => _deleteRow(btn, true, { ids, shown }), () => _deleteOverage(shown));
         return;
     }
     // "Save anyway" had focus, and the bar goes: focus follows the delete, as it would from the ✕.
@@ -373,7 +379,8 @@ function _initOverridesTable() {
         const overage = confirmed || !_showALConfirm ? null : _deleteOverage([...shown.values()]);
         if (overage && _showALConfirm) {
             bulkDeleteBtn.focus?.();   // what the bar's Cancel goes back to, as for one row
-            _showALConfirm(overage.headline, overage.detail, null, [], () => _bulkDelete(bulkDeleteBtn, picked, true, { chunks, shown }));
+            _showALConfirm(overage.headline, overage.detail, null, [], () => _bulkDelete(bulkDeleteBtn, picked, true, { chunks, shown }),
+                () => _deleteOverage([...shown.values()]));
             return;
         }
 

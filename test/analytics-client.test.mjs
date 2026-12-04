@@ -46,7 +46,7 @@ function harness(opts = {}) {
             return { docs: (opts.queryResults?.(q) || []).slice(0, lim).map(r => ({ id: r.id, data: () => r })),
                 metadata: { fromCache: !!opts.fromCache?.(q) } };
         },
-        setDoc: async (ref, data, o) => { if (opts.setDocRejects) throw new Error('denied'); writes.push({ path: ref.path, data, merge: !!o?.merge }); },
+        setDoc: async (ref, data, o) => { if (opts.setDocRejects) throw Object.assign(new Error('denied'), { code: opts.setDocCode }); writes.push({ path: ref.path, data, merge: !!o?.merge }); },
         addDoc: async (col, data) => { if (opts.addDocRejects) throw new Error('denied'); writes.push({ path: col.path, data }); },
         deleteDoc: async (ref) => { deletes.push(ref.path); },
         updateDoc: (ref, field, value) => {
@@ -82,6 +82,20 @@ describe('telemetry never affects the app', () => {
         client.recordActiveAccount({ month: '2026-10' });
         client.recordOriginUse({ day: '2026-10-06', origin: 'web.app' });
         await new Promise(r => setTimeout(r, 0));
+    });
+
+    test('a deduped counter tells its caller whether the rules REFUSED it — and only that', async () => {
+        // usage-reporter.js takes its "already counted" flags back on a refusal, and only then: an
+        // offline write is queued and lands later, so any other failure must keep the flag.
+        const refused = harness({ setDocRejects: true, setDocCode: 'permission-denied' }).client;
+        assert.equal(await refused.recordActiveAccount({ month: '2026-10' }), false);
+        assert.equal(await refused.recordOriginUse({ day: '2026-10-06', origin: 'web' }), false);
+        const other = harness({ setDocRejects: true, setDocCode: 'unavailable' }).client;
+        assert.equal(await other.recordActiveAccount({ month: '2026-10' }), true);
+        assert.equal(await other.recordOriginUse({ day: '2026-10-06', origin: 'web' }), true);
+        const ok = harness().client;
+        assert.equal(await ok.recordActiveAccount({ day: '2026-10-06' }), true);
+        assert.equal(await ok.recordOriginUse({ day: '2026-10-06', origin: 'web' }), true);
     });
 
     test('the Usage read survives its own prune — stale buckets go by FieldPath, never a dotted string', async () => {

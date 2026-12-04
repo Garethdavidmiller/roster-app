@@ -41,7 +41,7 @@
  * the backstop at Save, for a row that reaches it another way.
  *
  * And the weeks the grid may be moved to at all — the configured years (`weekStepAllowed`, `linkableDate`),
- * below.
+ * below — and whether a date picked is a move at all (`sameWeek`).
  *
  * Pure — no DOM, no Firebase. Tested by admin-shift-rules.test.mjs.
  */
@@ -210,6 +210,23 @@ export function linkableDate(s) {
     if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s) || formatISO(parseISODate(s)) !== s) return false;
     const y = Number(s.slice(0, 4));
     return y >= CONFIG.MIN_YEAR && y <= CONFIG.MAX_YEAR;
+}
+
+/** The Sunday that starts a real day's week, or null for anything that is not a real day. @param {string|null|undefined} s */
+function weekSunday(s) {
+    if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s) || formatISO(parseISODate(s)) !== s) return null;
+    const d = parseISODate(s);
+    d.setDate(d.getDate() - d.getDay());
+    return formatISO(d);
+}
+
+/** Are two days in the same week of the grid, Sunday to Saturday as it draws it? A date picked inside the week
+ *  already on screen moves the date, not the week, so nothing staged is lost and nothing is asked (admin-app.js).
+ *  Anything not a real day is never the same week. @param {string|null|undefined} a @param {string|null|undefined} b
+ *  @returns {boolean} */
+export function sameWeek(a, b) {
+    const w = weekSunday(a);
+    return w !== null && w === weekSunday(b);
 }
 
 /**

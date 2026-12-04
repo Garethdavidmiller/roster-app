@@ -14,7 +14,7 @@
  */
 
 import { HPP_FRACTION, taxYearForPeriod, getLondonAllowanceForPeriod, awardFromForYear, awardRatesFor } from './paycalc-calc.js';
-import { CONFIG, getPeriods, currentPeriodNum, isTaxYearVisible, payslipMayBeInHand } from './paycalc-periods.js';
+import { CONFIG, getPeriods, currentPeriodNum, isTaxYearVisible, payslipMayBeInHand, YTD_SRC_EARLY } from './paycalc-periods.js';
 import { awardGrade, periodRate, getEffectiveContr, getProRateFactor, isPeriodPriced } from './paycalc-settings.js';
 import { lsGet } from './ls.js';
 import { paySet, payDel } from './paycalc-store.js';
@@ -87,14 +87,22 @@ export function knownYtdLumps({ covered, readSaved, rateFor, hppCarrier, priorHp
  * Year to Date figure covers (up to its source payslip, or today if unknown). Subtracted from the
  * YTD Taxable Pay to leave the premium pay that accrues HPP. Reads live grade/rate/pension via the
  * settings + calc helpers, so it tracks the mid-year rate/London steps. @param {TaxYear} ty
- * @returns {{ nonPremium: number, count: number, upTo: any, unpricedAward: any, unrecordedPremium: any, unpriced: any }}
+ * @returns {{ nonPremium: number, count: number, upTo: any, unpricedAward: any, unrecordedPremium: any, unpriced: any, early: boolean }}
  *   `upTo` — the last payslip the figure covers. `unpricedAward` — the payslip carrying a back-pay
  *   lump inside the figure that the record cannot split, else null. `unrecordedPremium` — the January
  *   payslip carrying a Holiday Pay Premium inside the figure that no record holds, else null.
  *   `unpriced` — a covered payslip worked under a role with no rates, whose basic pay cannot come out.
+ *   `early` — the figures were typed before any payslip of the year could be in hand (`YTD_SRC_EARLY`).
  */
 function _expectedNonPremiumYtd(ty) {
-  const srcNum      = parseInt(lsGet(ytdSrcKey(ty)) ?? '', 10) || 0;
+  const raw = lsGet(ytdSrcKey(ty));
+  // FIGURES TYPED BEFORE THE YEAR'S FIRST PAYSLIP name no payslip of it (`YTD_SRC_EARLY`): most often last
+  // year's totals typed in March. Read as "no source" they were capped at the last paid payslip and taken
+  // as this year's pay so far — a whole year of last year's pay priced as premium. They cover nothing here.
+  if (raw === YTD_SRC_EARLY) {
+    return { nonPremium: 0, count: 0, upTo: null, unpricedAward: null, unrecordedPremium: null, unpriced: null, early: true };
+  }
+  const srcNum      = parseInt(raw ?? '', 10) || 0;
   // Cap at the YTD source payslip. With none recorded — or the figures detached, the stored '0' —
   // cap at the last PAID payslip (`ytdAutoSource`'s assumption): the payslip still being earned is in
   // no Taxable Pay figure, and counting its basic would leave the estimate a payslip's basic short.
@@ -103,7 +111,7 @@ function _expectedNonPremiumYtd(ty) {
   const covered = periodsInTaxYear(ty, getPeriods()).filter(/** @param {Period} p */ p => p.num <= capNum);
   const upTo = covered[covered.length - 1] ?? null;
   const unpriced = covered.find(/** @param {Period|null|undefined} p */ p => !isPeriodPriced(p)) ?? null;
-  if (unpriced) return { nonPremium: 0, count: covered.length, upTo, unpricedAward: null, unrecordedPremium: null, unpriced };
+  if (unpriced) return { nonPremium: 0, count: covered.length, upTo, unpricedAward: null, unrecordedPremium: null, unpriced, early: false };
   let nonPremium = 0;
   for (const p of covered) {
     // Pro-rate EVERY non-premium component by the joining factor, mirroring calculate() and the real
@@ -146,7 +154,7 @@ function _expectedNonPremiumYtd(ty) {
   const _jan = covered.find(/** @param {Period} p */ p => p.payday.getMonth() === 0);
   const _priorKnown = !!_paid && (!!_prior?.hasActual || (_prior?.amount ?? 0) > 0 || premiumStillToEstimate(_paid.taxYear) === 'none');
   const unrecordedPremium = (_jan && !_priorKnown && getProRateFactor(_jan) > 0) ? _jan : null;
-  return { nonPremium, count: covered.length, upTo, unpricedAward, unrecordedPremium, unpriced: null };
+  return { nonPremium, count: covered.length, upTo, unpricedAward, unrecordedPremium, unpriced: null, early: false };
 }
 
 /**
@@ -173,23 +181,24 @@ function _awardLumpInYear(ty, grade) {
 }
 
 /** The 'ytd'-mode rough figure and its ingredients, read live from the Year to Date card.
- *  hpp is 0 when the source can't estimate (no Taxable Pay entered, or no covered periods yet —
- *  the caller branches on taxable/count for the specific message). Shared by _renderHppManual
- *  and the per-radio figures (_updateModeAmounts) so the two can never disagree. @param {TaxYear} ty
+ *  hpp is 0 when the source can't estimate (no Taxable Pay entered, figures typed before the year's
+ *  first payslip, or no covered periods yet — the caller branches on taxable/early/count for the
+ *  specific message). Shared by _renderHppManual and the per-radio figures (_updateModeAmounts) so
+ *  the two can never disagree. @param {TaxYear} ty
  *  @returns {{ taxable: number, nonPremium: number, count: number, extra: number, hpp: number,
- *              below: boolean, upTo: any, unpricedAward: any, unrecordedPremium: any, unpriced: any }} */
+ *              below: boolean, upTo: any, unpricedAward: any, unrecordedPremium: any, unpriced: any, early: boolean }} */
 function _ytdRoughHpp(ty) {
   const ytdPayEl = /** @type {HTMLInputElement|null} */ (document.getElementById('ytdPay'));
   const taxable  = Math.max(0, parseSmartFloat(ytdPayEl?.value ?? '') || 0);
-  const { nonPremium, count, upTo, unpricedAward, unrecordedPremium, unpriced } = _expectedNonPremiumYtd(ty);
+  const { nonPremium, count, upTo, unpricedAward, unrecordedPremium, unpriced, early } = _expectedNonPremiumYtd(ty);
   return {
-    taxable, nonPremium, count, upTo, unpricedAward, unrecordedPremium, unpriced,
+    taxable, nonPremium, count, upTo, unpricedAward, unrecordedPremium, unpriced, early,
     extra: Math.max(0, taxable - nonPremium),
     // "Lower than the expected basic" is a refusal, so it needs to BE lower: a figure that matches
     // the expected non-premium pay to the penny is a member with no premium pay — £0.00, not a
     // refusal decided by floating-point noise in either direction.
     below: taxable - nonPremium < -0.005,
-    hpp:   (taxable > 0 && count > 0 && !unpriced) ? hppFromYtdTaxable(taxable, nonPremium) : 0,
+    hpp:   (taxable > 0 && count > 0 && !unpriced && !early) ? hppFromYtdTaxable(taxable, nonPremium) : 0,
   };
 }
 
@@ -276,6 +285,14 @@ function _renderHppManual(ty, mode, { ytdRead = true } = {}) {
       keep(0);
       if (amountEl) amountEl.textContent = '£–';
       if (basisEl)  basisEl.textContent  = 'Fill in the Year to Date Figures card above (Taxable Pay) to use this';
+      return;
+    }
+    // Figures typed before any payslip of this year could be in hand cover none of it (`YTD_SRC_EARLY`):
+    // no figure, and the card above is where the member says which payslip they really came from.
+    if (y.early) {
+      keep(0);
+      if (amountEl) amountEl.textContent = '£–';
+      if (basisEl)  basisEl.textContent  = `Your Year to Date figures were entered before your first ${ty.label} payslip, so they can't be used for this. In the Year to Date Figures card above, choose which payslip they came from, or copy in the figures from your latest payslip.`;
       return;
     }
     // Zero covered periods (a tax year that hasn't started yet — reachable once next year is added

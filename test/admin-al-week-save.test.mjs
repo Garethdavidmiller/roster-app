@@ -579,4 +579,18 @@ describe('planAlDelete — a delete from Saved Changes asks as the week grid doe
         assert.equal(planAlDelete({ rows: [worked], members: [P], overrides, isRead: () => true }), null);
         assert.equal(ask([leave2027[0]]), null, 'deleting a day of leave only gives one back');
     });
+
+    // The clerks' figures unread: a delete that takes back a day in lieu, with room to spare on the app's own
+    // figure, warns that the sheet could not be checked — as the week grid's save and the range cards do.
+    test('THE CLERKS\' FIGURES UNCHECKED: taking back a day in lieu with room to spare still asks, naming whose figure', () => {
+        const roomy = [...leave2027.slice(0, 30), worked];
+        const askRoomy = (/** @type {any} */ figures) => planAlDelete({ rows: [worked], members: [Q], overrides: roomy, isRead: () => true, ...figures });
+        assert.equal(askRoomy({}), null, 'premise: on known figures, three days spare, nothing is asked');
+        const unread = askRoomy({ figuresUnchecked: true });
+        assert.equal(unread?.headline, 'Q. Example’s 2027 allowance couldn’t be checked against the clerks’ leave sheet');
+        assert.match(String(unread?.detail), /^By the app’s own figure: 30 days used of 32 allowed in 2027/);
+        assert.match(String(askRoomy({ figuresUnchecked: true, figuresLastChecked: true })?.detail), /^By the allowance when last checked/);
+        assert.equal(planAlDelete({ rows: [leave2027[0]], members: [Q], overrides: roomy, isRead: () => true, figuresUnchecked: true }), null,
+            'a delete that lowers nothing still asks nothing');
+    });
 });

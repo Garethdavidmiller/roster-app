@@ -391,6 +391,24 @@ describe('normaliseShift', () => {
     test('a TIMED training cell is unexpected (roster never sets times) → UNKNOWN, surfaced for review', () => {
         assert.equal(normaliseShift('TRG 08:00-16:00'), 'UNKNOWN|TRG 08:00-16:00');
     });
+    test('…and so is one written TIME FIRST — never a plain shift with the day\'s code thrown away', () => {
+        // Until Dec 2026 only a meeting was kept out of the trailing-content path, so "06:00-14:00 TRG"
+        // came back as a bare 06:00–14:00 shift, the training day gone with nothing on the review to
+        // say so, while "TRG 06:00-14:00" went to review. Every Other-family word, in either order.
+        const warn = console.warn; console.warn = () => {};
+        try {
+            for (const raw of ['06:00-14:00 TRG', '06:00-14:00 Training', '0600-1400 TRAIN', '06:00-14:00 IND',
+                               '06:00-14:00 Induction', '06:00-14:00 ASSESS', '06:00-14:00 Assessment',
+                               '06:00-14:00 TEAM', '06:00-14:00 Team Day', '06:00-14:00 UNION',
+                               '06:00-14:00 Union course', '06:00-14:00 RDW TRG', '06:00-14:00 TRG CEA 3']) {
+                assert.equal(normaliseShift(raw), `UNKNOWN|${raw.toUpperCase()}`, raw);
+            }
+            // An ordinary annotation is still read past, and a word merely CONTAINING a code is not one.
+            assert.equal(normaliseShift('06:00-12:00 GER'), '06:00-12:00');
+            assert.equal(normaliseShift('06:00-12:00 CEA 10'), '06:00-12:00');
+            assert.equal(normaliseShift('06:00-12:00 INDUSTRY'), '06:00-12:00');
+        } finally { console.warn = warn; }
+    });
     test('an unknown word with an RDW marker is still UNKNOWN (not swallowed by the training grammar)', () => {
         assert.equal(normaliseShift('XYZ RDW'), 'UNKNOWN|XYZ RDW');
     });
@@ -433,7 +451,7 @@ describe('normaliseShift', () => {
 // ── functions/roster-other-days.js — the server's half of the Other-family grammar (v25.38) ─────
 
 describe('roster-other-days.js — the server reads the flavours the client draws', () => {
-    const { OTHER_DAY_ALIASES, readOtherDayCell, namesMeeting } = require('./functions/roster-other-days.js');
+    const { OTHER_DAY_ALIASES, readOtherDayCell, namesMeeting, namesOtherDay } = require('./functions/roster-other-days.js');
     const sentinels = [...new Set(Object.values(OTHER_DAY_ALIASES))].sort();
 
     test('every sentinel it writes is a client flavour, and every client flavour can be read', async () => {
@@ -459,6 +477,13 @@ describe('roster-other-days.js — the server reads the flavours the client draw
     test('namesMeeting finds the whole word, and only the meeting words', () => {
         for (const s of ['MTG', '06:00-12:00 MTG CEA 3', 'MEET RDW', 'MEETING', 'MEETINGS']) assert.ok(namesMeeting(s), s);
         for (const s of ['MEETS', 'XMTG', 'TRG', 'TEAM DAY', '06:00-12:00 GER']) assert.ok(!namesMeeting(s), s);
+    });
+
+    test('namesOtherDay finds every alias\'s word — read from the table, so a new alias is covered', () => {
+        for (const alias of Object.keys(OTHER_DAY_ALIASES)) assert.ok(namesOtherDay(`06:00-14:00 ${alias}`), alias);
+        for (const s of ['06:00-12:00 GER', '06:00-12:00 CEA 10', 'TRAINS', 'XTRG', 'INDUSTRY', 'TEAMS', 'MEETS']) {
+            assert.ok(!namesOtherDay(s), s);
+        }
     });
 });
 

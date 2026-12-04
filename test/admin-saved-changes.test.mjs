@@ -236,6 +236,9 @@ mock.module('../admin-override-store.js', {
         hasOverrideAuthorityFor: () => _authority,
         loadFailedFor: () => _loadFailed,
         OVERRIDES_QUERY_CAP: 400,
+        // What the page knows of the clerks' allowances (block 17): a delete's question is asked on them.
+        allowanceFiguresState: () => _figures.state,
+        allowanceFiguresHeld: () => _figures.held,
         loadOverrides: async (/** @type {any} */ opts) => { _loads.push(opts); },
         withManualDuplicates: _withManualDuplicates,
         // The store's chunking over that copy — each picked row with the copies it outranks, never split
@@ -259,6 +262,8 @@ mock.module('../admin-override-store.js', {
  *  members); what only this file can see is that both controls ASK it, and what they do with the answer. */
 /** @type {any} */ let _overage = null;
 /** @type {any[]} */ let _planned = [];
+/** The clerks' allowance figures as the store reports them (block 17). */
+const _figures = { state: 'loaded', held: true };
 mock.module('../admin-al-week-save.js', {
     namedExports: { planAlDelete: (/** @type {any} */ args) => { _planned.push(args); return _overage; } },
 });
@@ -319,7 +324,7 @@ function setup(roles = {}) {
     // rather than rebuilt.
     _wiredOnce = true;
     _ownWrites = []; _order = []; _clears = () => [];
-    _overage = null; _planned = []; _bars = []; /** @type {any} */ (fakeDocument).activeElement = null;
+    _overage = null; _planned = []; _bars = []; _figures.state = 'loaded'; _figures.held = true; /** @type {any} */ (fakeDocument).activeElement = null;
     initSavedChanges({
         currentIsAdmin: roles.isAdmin ?? true, currentIsManager: roles.isManager ?? false,
         showError: () => {}, onEditRow: () => {}, onAfterSave: () => { _order.push('afterSave'); },
@@ -327,7 +332,7 @@ function setup(roles = {}) {
         onOwnWrite: (/** @type {any[]} */ rows) => { _ownWrites.push(rows); _order.push('week'); return _clears(rows); },
         formatDate: roles.formatDate ?? ((/** @type {string} */ s) => s),
         showALConfirm: (/** @type {string} */ msg, /** @type {string} */ sub, /** @type {any} */ pendingSave,
-            /** @type {string[]} */ pendingDelete, /** @type {() => void} */ resume) => { _bars.push({ msg, sub, pendingSave, pendingDelete, resume }); },
+            /** @type {string[]} */ pendingDelete, /** @type {() => void} */ resume, /** @type {any} */ recheck) => { _bars.push({ msg, sub, pendingSave, pendingDelete, resume, recheck }); },
     });
     // `_tableShowAllOverrides` is module state and survives a test. Put it back through the
     // module's own reset, or one test's toggle decides the next test's answer.
@@ -1169,6 +1174,34 @@ describe('17. a delete that would leave somebody over their allowance raises the
         _rows = [later];
         await _bars[0].resume();
         assert.deepEqual(_handed, [[worked]], 'Delete selected compared what it asked about');
+    });
+
+    // The clerks' figures unread: the planner is told, as the week grid's save tells it, so a day in lieu taken
+    // back with room on the app's own figure is still asked about (admin-al-week-save.test.mjs holds the rule).
+    test('both controls ask the planner on the clerks\' figures as the page holds them', async () => {
+        _rows = [worked, change('Q. Example', '2027-03-02')];
+        _figures.state = 'checking'; _figures.held = false;
+        await rowDelete('bx');
+        _figures.state = 'stale'; _figures.held = true;
+        await bulkDelete(['Q. Example-2027-03-02']);
+        assert.deepEqual(_planned.map(p => [p.figuresUnchecked, p.figuresLastChecked]), [[true, false], [true, true]]);
+        _planned.length = 0; _figures.state = 'loaded';
+        await rowDelete('Q. Example-2027-03-02');
+        assert.deepEqual(_planned.map(p => p.figuresUnchecked), [false], "only 'loaded' is trusted");
+    });
+
+    test('the bar it raises is asked again on new figures: each control hands its own question as the re-check', async () => {
+        _rows = [worked, change('Q. Example', '2027-03-02')];
+        _overage = OVER; _figures.state = 'unchecked';
+        await rowDelete('bx');
+        await bulkDelete(['bx', 'Q. Example-2027-03-02']);
+        assert.equal(_bars.length, 2);
+        _planned.length = 0; _figures.state = 'loaded'; _overage = null;
+        assert.equal(_bars[0].recheck(), null, 'the row\'s re-check answers on the figures held now');
+        assert.equal(_bars[1].recheck(), null);
+        assert.deepEqual(_planned.map(p => [p.rows.map((/** @type {any} */ r) => r.id), p.figuresUnchecked]),
+            [[['bx'], false], [['bx', 'Q. Example-2027-03-02'], false]], 'about the rows it asked about, as they were shown');
+        assert.equal(_handed.length, 0, 'a re-check deletes nothing');
     });
 
     test('CONTROL: a delete the planner finds no question in goes ahead as before, with no bar', async () => {

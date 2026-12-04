@@ -920,6 +920,37 @@ describe('weeklyHours', () => {
         assert.equal(wh.unreadable, 1);
         assert.equal(wh.duties, 2);
         assert.equal(wh.exSunday, 14, 'the readable duties still count');
+        assert.equal(wh.complete, false, 'the figure is a floor, so it is partial');
+    });
+
+    test('ONE unreadable cell beside readable times makes the figure partial, so the hours row wears no tick', () => {
+        // Every line at exactly 35h, and one Saturday nobody can read: the average reads 35h 00m, on target, while the
+        // row's own line says the real figure is higher. `complete` counted only whole unreadable lines, so it ticked
+        // green over a sentence saying the figure was wrong.
+        const week = rowOf({ mon: '07:00-14:00', tue: '07:00-14:00', wed: '07:00-14:00', thu: '07:00-14:00', fri: '07:00-14:00' });
+        const p = /** @type {Record<string, any>} */ ({});
+        for (let i = 1; i <= 4; i++) p[String(i)] = week;
+        p['1'] = { ...week, sat: '7am-3pm' };
+        const wh = weeklyHours(p, 4);
+        assert.equal(wh.exSunday, 35, 'premise: the readable duties alone land on the contract');
+        assert.equal(wh.unreadable, 1);
+        assert.equal(wh.unreadableLines, 0, 'premise: no WHOLE line is unreadable');
+        assert.equal(wh.complete, false);
+        assert.equal(hoursFigure(wh).text, '35h 00m (partial)');
+    });
+
+    test('an unreadable SUNDAY leaves the Sunday-free figure exact, and only the figure with Sundays partial', () => {
+        // Sundays are out of the 35-hour comparison, so a Sunday nobody can read cannot make it wrong.
+        const week = rowOf({ mon: '07:00-14:00', tue: '07:00-14:00', wed: '07:00-14:00', thu: '07:00-14:00', fri: '07:00-14:00' });
+        const p = /** @type {Record<string, any>} */ ({});
+        for (let i = 1; i <= 4; i++) p[String(i)] = week;
+        p['1'] = { ...week, sun: '7am-3pm' };
+        const wh = weeklyHours(p, 4);
+        assert.equal(wh.unreadable, 1);
+        assert.equal(wh.complete, true);
+        assert.equal(wh.completeAll, false);
+        assert.equal(hoursFigure(wh).text, '35h 00m');
+        assert.match(hoursFigure(wh, 'all').text, /\(partial\)$/);
     });
 
     // ── A WHOLE LINE NOBODY COULD READ IS THE DANGEROUS ONE (v20.08, external review P2) ────────
@@ -953,8 +984,6 @@ describe('weeklyHours', () => {
         for (const [label, p, lines] of /** @type {[string, any, number][]} */ ([
             ['a plain design', { 1: good, 2: good }, 2],
             ['a design with cover weeks', { 1: good, 2: SPARE }, 2],
-            ['a design with one stray bad cell on a readable line',
-                { 1: rowOf({ mon: '09:00-16:00', tue: 'gibberish' }) }, 1],
             ['an empty design', {}, 4],
         ])) {
             assert.equal(weeklyHours(p, lines).complete, true, label);

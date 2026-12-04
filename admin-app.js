@@ -27,7 +27,7 @@ import { PILL_TYPES, getAllOverrides, buildMemberDateMap, removeFromCache, initO
 import { readWeekDraft, applyWeekDraft, unsavedWeekDraft, keptWeekDraft } from './admin-week-row-state.js';
 import { typePillHtml } from './admin-shift-types.js';
 import { syncWeekAfterOwnWrite } from './admin-own-write.js';
-import { weekStepAllowed, linkableDate } from './admin-shift-rules.js';
+import { weekStepAllowed, linkableDate, sameWeek } from './admin-shift-rules.js';
 import { initLeaveYearPanel } from './admin-leave-year.js';
 import { setLeaveYear } from './admin-leave-year-save.js';
 import { initALSection, triggerConfirmedALSave } from './admin-al.js';
@@ -333,7 +333,19 @@ export function init() {
         // `week: true` — this grid's week runs Sunday–Saturday, so the picker does too, and bands it.
         .addEventListener('click', () => openDatePicker(fieldDate, { title: 'Jump to a week', week: true }));
 
+    /** A date inside the week on screen moves the date, not the week (`sameWeek`): the rows are the same, so nothing
+     *  staged is asked about or redrawn away. Not while a save sends: its redraw is for the date Save was pressed on.
+     *  @param {string} iso @returns {boolean} true when that was all there was to do */
+    function moveWithinWeek(iso) {
+        if (isSaveInFlight() || !sameWeek(iso, lastFieldDate)) return false;
+        fieldDate.value = iso; lastFieldDate = iso;
+        updateWeekNavLabel(iso);   // the arrows' limits follow the date (the last week of the last year)
+        refreshLeaveViews();   // a week over New Year: the banner's year follows the date
+        return true;
+    }
+
     /** @type {HTMLElement} */ (document.getElementById('thisWeekBtn')).addEventListener('click', () => {
+        if (moveWithinWeek(formatISO(new Date()))) return;
         const go = () => {
             fieldDate.value = formatISO(new Date()); lastFieldDate = fieldDate.value; renderWeekGrid();
             refreshLeaveViews();   // keep the banner year in sync
@@ -482,6 +494,7 @@ export function init() {
     let lastFieldDate = fieldDate.value;
     fieldDate.addEventListener('change', () => {
         const newVal = fieldDate.value;
+        if (moveWithinWeek(newVal)) return;
         const go = () => {
             fieldDate.value = newVal;
             lastFieldDate = newVal;
@@ -670,7 +683,8 @@ export function init() {
         syncSickMemberDisplay, populateMemberDropdown, lastMember,
         updateSickBookedBox, refreshLeaveViews, getCurrentUser: () => currentUser, showInChangeAShift,
         showSuccess,   // an absence can take back a day in lieu (admin-sick.js): the bar, as the Absence card's
-        showALConfirm: (/** @type {string} */ m, /** @type {string} */ sub, /** @type {any} */ p, /** @type {any[]} */ d, /** @type {any} */ r) => showALConfirm(m, sub, p, d, r, 'sick'),
+        // …and its sixth, the re-check on the clerks' figures arriving, is passed on (admin-confirm-bar.js).
+        showALConfirm: (/** @type {string} */ m, /** @type {string} */ sub, /** @type {any} */ p, /** @type {any[]} */ d, /** @type {any} */ r, /** @type {(() => ({ headline: string, detail: string }|null))|null} */ rc) => showALConfirm(m, sub, p, d, r, 'sick', rc),
         hideALConfirm: () => hideALConfirm('sick'),
         allowance: { state: allowanceFiguresState, whenReady: () => whenAllowanceFigures(), held: allowanceFiguresHeld },
     })?.updateSickPreview ?? null;
@@ -881,7 +895,7 @@ export function init() {
             markChanged,
             onEditRow: handleEdit,
             // a Saved Changes delete that lowers an allowance asks first (admin-saved-changes.js)
-            showALConfirm: (/** @type {string} */ m, /** @type {string} */ sub, /** @type {any} */ p, /** @type {any[]} */ d, /** @type {any} */ r) => showALConfirm(m, sub, p, d, r, 'saved'),
+            showALConfirm: (/** @type {string} */ m, /** @type {string} */ sub, /** @type {any} */ p, /** @type {any[]} */ d, /** @type {any} */ r, /** @type {(() => ({ headline: string, detail: string }|null))|null} */ rc) => showALConfirm(m, sub, p, d, r, 'saved', rc),
         });
         // Each kept row carries the whole record its row was DRAWN from (readWeekDraft), checked on Restore.
         keepDraftWhenHidden(hasUnsavedChanges, {

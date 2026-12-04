@@ -1226,6 +1226,40 @@ describe('visibilitychange', () => {
         assert.equal(refetches, 1, 'and Team View re-READS, as it does on a return');
     });
 
+    // THE ORDER THIS COULD BREAK: the Calendar is read at 09:00; the member taps 📝 Admin, changes
+    // tomorrow's shift, and presses Back at 09:03. The page comes back from the back/forward cache with
+    // every month three minutes old, and its in-memory copy cannot see a write made on Admin — so, held
+    // to the ten-minute rule, it drew the old shift as "As rostered" until 09:10. A restore releases
+    // every settled month, whatever its age; coming back into view keeps the ten-minute rule.
+    test('a back/forward-cache restore releases EVERY settled month, however fresh — a Back from Admin', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+        /** @type {Record<string, Function[]>} */
+        const winListeners = {};
+        /** @type {any} */ (global).addEventListener = (/** @type {string} */ evt, /** @type {Function} */ fn) => { (winListeners[evt] ??= []).push(fn); };
+        try {
+            let renders = 0;
+            initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { renders++; } });
+            await flushAsync();
+            const settled = renders;
+            /** @type {number[]} */
+            const asked = [];
+            // The real rule's answer for a month read three minutes ago: released only by an age limit under three minutes.
+            _releaseImpl = (/** @type {number} */ maxAge) => { asked.push(maxAge); return maxAge < 3 * 60_000 ? ['2026-10'] : []; };
+            winListeners.pageshow.forEach(fn => fn({ persisted: false }));
+            assert.deepEqual(asked, [], 'an ordinary load\'s pageshow released something');
+            winListeners.pageshow.forEach(fn => fn({ persisted: true }));
+            assert.deepEqual(asked, [0], 'the restore released only months older than ten minutes');
+            assert.equal(renders, settled + 1, 'the restore\'s released months were never asked for again');
+            global.document.hidden = false;
+            _docListeners['visibilitychange'].at(-1)?.();
+            assert.deepEqual(asked, [0, 10 * 60_000], 'coming back into view no longer keeps the ten-minute rule');
+            assert.equal(renders, settled + 1, 'a three-minute-old month was re-read on an ordinary return');
+        } finally {
+            delete (/** @type {any} */ (global)).addEventListener;
+            _releaseImpl = () => [];
+        }
+    });
+
     test('…but not while hidden, nor on a Calendar that has lost its access', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
         let renders = 0;

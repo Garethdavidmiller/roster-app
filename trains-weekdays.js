@@ -126,3 +126,17 @@ export function weekdayWords(days, { short = false } = {}) {
     const names = days.map(d => short ? d : `${FULL[d]}s`);
     return names.length < 2 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
+
+/**
+ * Weekdays as the words that follow a verb: "on Mondays and Fridays", "from Tuesday to Thursday", "on
+ * weekdays". `weekdayWords` names the days as a heading does, and after a bare "on" its range read
+ * wrongly — "it left at 17:37 on Tuesday to Thursday" — so a range takes "from", and the rest "on".
+ * The caller capitalises it to open a sentence.
+ * @param {readonly Weekday[]} days  in weekday order
+ * @returns {string}
+ */
+export function onWeekdayWords(days) {
+    const words = weekdayWords(days);
+    if (days.length === WEEKDAYS.length) return 'on weekdays';
+    return words.includes(' to ') ? `from ${words}` : `on ${words}`;
+}

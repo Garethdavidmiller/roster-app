@@ -43,7 +43,7 @@
  */
 
 import { recordPageView, recordActiveAccount, recordOriginUse } from './firebase-client.js';
-import { lsGet, lsSet } from './ls.js';
+import { lsGet, lsSet, lsDel } from './ls.js';
 import { monthKey, dayKey, shouldCountMonth, rollingMove, originLabel } from './usage-stats.js';
 import { CONFIG } from './roster-data.js';
 import { loadFollowedRelease } from './perf-reporter.js';
@@ -90,13 +90,15 @@ export function recordUsage(page, signedIn = null, selected = null) {
         const move = rollingMove(parseInt(lsGet(rollStoreKey) || '', 10), now);
         if (!monthHit && !move) return;
 
-        recordActiveAccount({
+        const written = recordActiveAccount({
             month:   monthHit ? monthKey(now) : null,
             day:     move ? move.add : null,
             fromDay: move ? move.remove : null,
         });
-        if (monthHit) lsSet(monthStoreKey, monthKey(now));
-        if (move)     lsSet(rollStoreKey, String(now.getTime()));
+        const undo = [];
+        if (monthHit) undo.push(_setFlag(monthStoreKey, monthKey(now)));
+        if (move)     undo.push(_setFlag(rollStoreKey, String(now.getTime())));
+        _undoIfRefused(written, undo);
     } catch (_e) { /* best-effort — usage tracking must never affect the app */ }
 }
 
@@ -125,14 +127,45 @@ function _recordOrigin(identity) {
         if (!seen && !pwa) return;
 
         // A pwa-only move still needs the day; no `seen` move simply means today already holds the visit.
-        recordOriginUse({
+        const written = recordOriginUse({
             day: dayKey(now), origin,
             countVisit: !!seen, fromDay: seen ? seen.remove : null,
             installed: !!pwa, fromPwaDay: pwa ? pwa.remove : null,
         });
-        if (seen) lsSet(seenKey, String(now.getTime()));
-        if (pwa)  lsSet(pwaKey,  String(now.getTime()));
+        const undo = [];
+        if (seen) undo.push(_setFlag(seenKey, String(now.getTime())));
+        if (pwa)  undo.push(_setFlag(pwaKey,  String(now.getTime())));
+        _undoIfRefused(written, undo);
     } catch (_e) { /* best-effort — usage tracking must never affect the app */ }
+}
+
+/**
+ * Set a dedup flag, and return how to put it back as it was — only while it still holds what this write set: a
+ * refusal that arrives late must not undo a newer flag another tab, or a later write of this page, has set since
+ * (it would count that period again).
+ * @param {string} key @param {string} value @returns {() => void}
+ */
+function _setFlag(key, value) {
+    const before = lsGet(key);
+    lsSet(key, value);
+    return () => {
+        if (lsGet(key) !== value) return;
+        if (before === null) lsDel(key); else lsSet(key, before);
+    };
+}
+
+/**
+ * A FLAG IS TAKEN BACK WHEN ITS WRITE WAS REFUSED. The flags are set as the write goes, not once it lands:
+ * offline the write is queued and arrives later, and waiting for it would let the next load queue a second
+ * "+1". But a write the RULES refuse (no Firebase identity, or one without its claim — a lapsed session on a
+ * page that records anyway) never arrives, and a flag left standing kept that member out of the month's
+ * count, and the rolling one, after they signed in. So a refusal restores what the flags said before.
+ * @param {Promise<boolean>|undefined} written resolves false only on a refusal
+ * @param {Array<() => void>} undo
+ */
+function _undoIfRefused(written, undo) {
+    Promise.resolve(written).then(ok => { if (ok === false) undo.forEach(u => u()); })
+        .catch(() => { /* best-effort */ });
 }
 
 /**
