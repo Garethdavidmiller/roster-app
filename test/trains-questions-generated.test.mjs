@@ -26,8 +26,9 @@
  * of one fails here:
  *   - "first train" with a DEADLINE ("first train to Aylesbury by 9am"): the day's first, or the last there by 09:00
  *     (`firstOrBy`);
- *   - "from" before the time after a way that says the train GETS there ("get to Aylesbury from 5pm"), or "get to
- *     Aylesbury from London" with an after-time ("… 5pm or later"): leaving then, or arriving then (`leaveOrArrive`).
+ *   - "from" before the time after a way that says the train GETS there ("get to Aylesbury from 5pm", "how do I get to …"),
+ *     or "get to Aylesbury from London" with an after-time ("… 5pm or later"): leaving then, or arriving then
+ *     (`leaveOrArrive`). But "need to be in Aylesbury from 5pm" is to be there by then: arriving by 17:00.
  * And two that read clearly: "first train … arriving after 9am" is the first to get there after 09:00, and "last train …
  * arriving after 22:00" the last to (`journey` once dropped `last` there).
  *
@@ -96,8 +97,9 @@ const LONDON_NAMES = ['Marylebone', 'London', 'London Marylebone', 'MYB'];
  * the train gets there ("get to Aylesbury") or leaves ("leaving Aylesbury"), which the cue then reads by (`CUES`);
  * `simple` — a time may come before it ("after 17:15 to Aylesbury"); `train` — "first train" or "last train" may open it;
  * `gets` — it says the train gets there with no arriving WORD ("get to", "be in"), so "from 5pm" after it is unclear;
- * `fromLondon` — "from London" names when it leaves too ("get to Aylesbury from London"), so an after-time is unclear.
- * @typedef {{ t: string, dir: 'out'|'in', says?: 'arrive'|'leave', simple?: boolean, train?: boolean, gets?: boolean, fromLondon?: boolean }} Way
+ * `fromLondon` — "from London" names when it leaves too ("get to Aylesbury from London"), so an after-time is unclear;
+ * `be` — "be in": to be THERE from a time, so "from 5pm" after it is arriving by 17:00.
+ * @typedef {{ t: string, dir: 'out'|'in', says?: 'arrive'|'leave', simple?: boolean, train?: boolean, gets?: boolean, fromLondon?: boolean, be?: boolean }} Way
  * @type {Way[]}
  */
 const WAYS = [
@@ -126,12 +128,13 @@ const WAYS = [
     { t: '{S} - {L}', dir: 'in' },
     { t: 'arriving {S}', dir: 'out', says: 'arrive' },
     { t: 'get to {S}', dir: 'out', says: 'arrive', gets: true },
-    { t: 'need to be in {S}', dir: 'out', says: 'arrive', gets: true },
+    { t: 'need to be in {S}', dir: 'out', says: 'arrive', gets: true, be: true },
+    { t: 'how do I get to {S}', dir: 'out', says: 'arrive', gets: true },
     { t: 'get to {S} from {L}', dir: 'out', says: 'arrive', gets: true, fromLondon: true },
     { t: '{S} arriving {L}', dir: 'in', says: 'arrive' },
     { t: 'from {S} arriving {L}', dir: 'in', says: 'arrive' },
     { t: 'get to {L} from {S}', dir: 'in', says: 'arrive', gets: true },
-    { t: 'be in {L} from {S}', dir: 'in', says: 'arrive', gets: true },
+    { t: 'be in {L} from {S}', dir: 'in', says: 'arrive', gets: true, be: true },
     { t: 'leaving {S}', dir: 'in', says: 'leave', train: true },
     { t: 'departing {S}', dir: 'in', says: 'leave' },
 ];
@@ -295,6 +298,8 @@ function generate(rnd) {
     if (cue && way.says && cue.skip?.includes(way.says)) cue = CUES[0];
     /** The reading the cue means after this way. @type {Reading|null} */
     let meant = !cue ? null : (way.says === 'arrive' ? (way.gets ? cue.gets : null) ?? cue.arrive : way.says === 'leave' ? cue.leave : null) ?? cue;
+    // "Need to be in Aylesbury from 5pm": to be there from 17:00, so arriving by it.
+    if (cue?.pre === 'from' && way.be) meant = { cue: 'by' };
     // "Get to Aylesbury from London after 5pm": leaving London then, or getting there then — unless a word says which.
     if (cue && meant && way.fromLondon && ['after', 'arriveAfter'].includes(meant.cue) && !/^(?:arr|reach|leav|depart)/.test(cue.pre)) meant = { ...meant, unclear: 'leaveOrArrive' };
     // "the 17:15 to Aylesbury": a train named by the time it leaves.

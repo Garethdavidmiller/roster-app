@@ -17,7 +17,7 @@
 import { lsGet, lsSet } from './ls.js';
 import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, LEAF_FALL } from './trains-data.js';
 import { daysUntil, timetablePhase, dateWords, railwayToday, londonNow, serviceMinutes, JOURNEY_PLANNER_URL } from './trains-change.js';
-import { parseQuestion, questionText, findStation, journeyDateAt, journey, isoDate, dayDate, dayKindAsked, dayKindOf, timetableOn, railwayDateAsked, addDays } from './trains-journey.js';
+import { parseQuestion, questionText, findStation, journeyDateAt, journey, isoDate, dayDate, dayWord, dayKindAsked, dayKindOf, timetableOn, railwayDateAsked, addDays } from './trains-journey.js';
 import { stationView, busiestStations, matchStations, stoppingGrid, stopsKnown, stationBands, lastTrains, searchOrder } from './trains-stations.js';
 import { headlineChanges } from './trains-headlines.js';
 import { sayLookup } from './trains-status.js';
@@ -306,18 +306,28 @@ function answerLookup(state, submit) {
     // An UNCLEAR question (trains-journey.js → `Question.unclear`): both readings are looked up, and where they give different
     // trains the box asks which, never answers a guess; where they give the same train, that train is the answer (owner,
     // 4 Dec 2026). "First train to Aylesbury by 9am": the day's first, or the last there by 09:00. "Get to Aylesbury from 5pm":
-    // leaving from 17:00, or arriving from it.
-    if (ask.unclear && ask.time) {
+    // leaving from 17:00, or arriving from it. Each reading's train is the one its answer would GIVE — a deadline missed gives
+    // that day's next — and with no train for either, or on Christmas Day, the answer itself says so (review, 4 Dec 2026:
+    // "by 7am on Sunday" asked, though both readings led to the 07:53; Christmas Day asked about trains that do not run).
+    if (ask.unclear && ask.time && holidayOf(j0.date) !== 'Christmas Day') {
         const other = ask.unclear === 'firstOrBy' ? journey({ ...ask0, by: false, leaveBy: false, at: null })
             : journey({ ...ask0, arriveAfter: ask.cue !== 'arriveAfter', at });
-        const firstOf = (/** @type {typeof j0} */ x) => (x.trains[0] ? `${isoDate(x.date)} ${x.trains[0].dep}` : '');
-        if (firstOf(other) !== firstOf(j0)) {
+        const firstOf = (/** @type {typeof j0} */ x) => {
+            const day = x.trains.length ? x : x.next?.trains.length ? x.next : null;
+            return day ? `${isoDate(day.date)} ${day.trains[0].dep}` : '';
+        };
+        const a = firstOf(j0), b = firstOf(other);
+        if (a && b && a !== b) {
             const crs = found.crs;
+            // The day compared, kept in both chips: asked at noon, "by 9am" is tomorrow's, and the day's first train must be
+            // tomorrow's too — "first train to Aylesbury" alone is today's (review, 4 Dec 2026).
+            const dayText = ask.dayText || (isoDate(j0.date) === isoDate(now) ? '' : dayWord(j0.date, now) ?? '');
             const reading = (/** @type {Partial<import('./trains-journey.js').Question>} */ q) => questionText(STATIONS[crs],
-                { dir: ask.dir, cue: '', timeText: ask.timeText, dayText: ask.dayText, halfText: ask.halfText, ...q });
-            const asks = /** @type {[string, string]} */ (ask.unclear === 'firstOrBy' ? [reading({ first: true, timeText: '' }), reading({ cue: ask.cue })]
+                { dir: ask.dir, cue: '', timeText: ask.timeText, dayText, halfText: ask.halfText, ...q });
+            const asks = /** @type {[string, string]} */ (ask.unclear === 'firstOrBy' ? [reading({ first: true, timeText: '' }), reading({ cue: ask.cue, either: ask.either })]
                 : [reading({ cue: 'after' }), reading({ cue: 'arriveAfter' })]);
             setHTML(result, renderChoice({ unclear: ask.unclear, crs, stations: STATIONS, dir: ask.dir, at: ask.time, leaveBy: ask.cue === 'leaveBy',
+                either: !!ask.either, date: isoDate(j0.date) === isoDate(now) ? null : j0.date, others: found.others,
                 asks, unused: [found.unused, ask.unread].filter(Boolean).join(' ') }));
             return;
         }
@@ -337,7 +347,7 @@ function answerLookup(state, submit) {
  *  whose reading turns as the clock passes it (`readTime`), and the last trains, which go as they leave. */
 export function lookupFollowsClock() {
     const ask = parseQuestion(/** @type {HTMLInputElement|null} */ (el('trLookupInput'))?.value ?? '');
-    return !!ask.place && (!ask.timeText || ask.cue === 'by' || ask.cue === 'leaveBy' || ask.cue === 'arriveAfter' || ask.clock || ask.last
+    return !!ask.place && (!ask.timeText || ask.cue === 'by' || ask.cue === 'leaveBy' || ask.cue === 'arriveAfter' || !!ask.unclear || ask.clock || ask.last
         || londonNow().getHours() < 3);
 }
 

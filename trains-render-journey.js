@@ -273,21 +273,29 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
  * an unclear question is never answered with a guess). The chips are the two readings written back (`questionText`), so
  * the box then says plainly what it answers.
  * @param {{ unclear: 'firstOrBy'|'leaveOrArrive', crs: string, stations: Readonly<Record<string, string>>, dir: 'out'|'in',
- *   at: string, leaveBy?: boolean, asks: [string, string], unused?: string }} o  asks — the two readings, as questions
+ *   at: string, leaveBy?: boolean, either?: boolean, date?: Date|null, others?: string[], asks: [string, string], unused?: string }} o
+ *   asks — the two readings, as questions · either — a bare "before", whose reading stays bare · date — the day compared,
+ *   when not today · others — the other stations the name could be ("Or did you mean")
  * @returns {string}
  */
-export function renderChoice({ unclear, crs, stations, dir, at, leaveBy = false, asks, unused = '' }) {
+export function renderChoice({ unclear, crs, stations, dir, at, leaveBy = false, either = false, date = null, others = [], asks, unused = '' }) {
     const name = stations[crs] ?? crs;
     const london = stations.MYB ?? 'London Marylebone', out = dir !== 'in';
     const from = out ? london : name, to = out ? name : london;
+    // Another day than today is said: asked at noon, "by 9am" is tomorrow's (review, 4 Dec 2026).
+    const on = date ? `For ${dateWords(isoDate(date), 0, { weekday: true })}, this` : 'This';
     const [lead, labels] = unclear === 'firstOrBy'
-        ? [`This could mean the day’s first train ${out ? `to ${name}` : `from ${name}`}, or the last one that ${leaveBy ? `leaves ${from}` : out ? 'gets there' : `gets to ${to}`} by ${at}. They are different trains.`,
-            ['The day’s first train', `${leaveBy ? 'Leaving' : 'Arriving'} by ${at}`]]
-        : [`This could mean trains leaving ${from} from ${at}, or trains getting to ${to} from ${at}. They are different trains.`,
+        ? [`${on} could mean the day’s first train ${out ? `to ${name}` : `from ${name}`}, or the last one that ${either ? 'is there before' : leaveBy ? `leaves ${from} by` : out ? 'gets there by' : `gets to ${to} by`} ${at}. They are different trains.`,
+            ['The day’s first train', `${either ? 'Before' : leaveBy ? 'Leaving by' : 'Arriving by'} ${at}`]]
+        : [`${on} could mean trains leaving ${from} from ${at}, or trains getting to ${to} from ${at}. They are different trains.`,
             [`Leaving from ${at}`, `Arriving from ${at}`]];
     return `<p class="card-explainer tr-lead">${esc(lead)}</p>`
         + `<div class="tr-picks tr-jr-ways"><p class="tr-picks-label">Which did you mean?</p>${asks.map((ask, i) =>
             `<button type="button" class="tr-pick" data-ask="${esc(ask)}">${esc(labels[i])}</button>`).join('')}</div>`
+        // Another station the name could be, as the answer offers (review, 4 Dec 2026: "get to Ruislip from 5pm" chose West
+        // Ruislip with South Ruislip never offered).
+        + (others.length ? `<div class="tr-picks tr-jr-others"><p class="tr-picks-label">Or did you mean</p>${others.map(c =>
+            `<button type="button" class="tr-pick" data-journey="${esc(c)}">${esc(stations[c] ?? c)}</button>`).join('')}</div>` : '')
         + (unused ? `<p class="card-explainer tr-note tr-unread">This box reads a station and a time, so “${esc(unused)}” is not part of this answer.</p>` : '');
 }
 

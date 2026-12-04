@@ -658,7 +658,7 @@ export const QUESTIONS = Object.freeze([
     { ask: 'first train from Aylesbury leaving by 9am', place: 'AYS', dir: 'in', cue: 'leaveBy', time: '09:00', unclear: 'firstOrBy' },
     { ask: 'the first train to Aylesbury before 9am', place: 'AYS', dir: 'out', cue: 'by', time: '09:00', either: true, unclear: 'firstOrBy' },
     { ask: 'get to Aylesbury from 5pm', place: 'AYS', dir: 'out', cue: 'after', time: '17:00', unclear: 'leaveOrArrive', note: 'was leaving Marylebone from 17:00' },
-    { ask: 'need to be in Aylesbury from 5pm', place: 'AYS', dir: 'out', cue: 'after', time: '17:00', unclear: 'leaveOrArrive' },
+    { ask: 'how do I get to Aylesbury from 5pm', place: 'AYS', dir: 'out', cue: 'after', time: '17:00', unclear: 'leaveOrArrive', unused: 'how do', note: '"get to" after words not read: was leaving from 17:00' },
     { ask: 'get to Aylesbury from London 5pm or later', place: 'AYS', dir: 'out', cue: 'arriveAfter', time: '17:00', unclear: 'leaveOrArrive', note: 'was arriving after 17:00' },
     { ask: 'get to Aylesbury from London after 5pm', place: 'AYS', dir: 'out', cue: 'arriveAfter', time: '17:00', unclear: 'leaveOrArrive' },
     { ask: 'get to London from Aylesbury from 9am', place: 'AYS', dir: 'in', cue: 'after', time: '09:00', unclear: 'leaveOrArrive' },
@@ -670,5 +670,9 @@ export const QUESTIONS = Object.freeze([
     { ask: 'from Aylesbury arriving Marylebone from 9am', place: 'AYS', dir: 'in', cue: 'arriveAfter', time: '09:00' },
     { ask: 'get to Aylesbury from London by 5pm', place: 'AYS', dir: 'out', cue: 'by', time: '17:00' },
     { ask: 'Aylesbury from London after 5pm', place: 'AYS', dir: 'out', cue: 'after', time: '17:00' },
+    { ask: 'get to Aylesbury from 5pm leaving', place: 'AYS', dir: 'out', cue: 'after', time: '17:00', note: 'a leaving word after the time says which' },
+    { ask: 'get to Aylesbury from London 5pm or later arriving', place: 'AYS', dir: 'out', cue: 'arriveAfter', time: '17:00' },
+    { ask: 'need to be in Aylesbury from 5pm', place: 'AYS', dir: 'out', cue: 'by', time: '17:00', note: 'to BE there from 17:00 is to arrive by it' },
+    { ask: 'be in London from Aylesbury from 9am', place: 'AYS', dir: 'in', cue: 'by', time: '09:00' },
 
 ]);

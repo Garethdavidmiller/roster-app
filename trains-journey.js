@@ -88,6 +88,8 @@ const EITHER = new Set(['before', 'until', 'till']);
 const getsTo = (a, b) => (is(a, 'get') && (b === 'to' || b === 'into' || b === 'in')) || (a === 'be' && (b === 'in' || b === 'at'));
 /** Whether a run of words holds an arrival said in two words (`getsTo`). @param {readonly string[]} words */
 const saysGetTo = (words) => words.some((w, i) => getsTo(w, words[i + 1] ?? ''));
+/** Whether a run of words says "be in" or "be at": to be THERE at a time, so arriving by it. @param {readonly string[]} words */
+const saysBeIn = (words) => words.some((w, i) => w === 'be' && ['in', 'at'].includes(words[i + 1] ?? ''));
 /** The part of the day each word says, for a 12-hour time (`readTime`). @type {Readonly<Record<string, 'am'|'pm'|'night'>>} */
 const HALF_WORDS = Object.freeze({ morning: 'am', afternoon: 'pm', evening: 'pm', night: 'night' });
 /** The London end, by name: "Marylebone", "London Marylebone", "London", "MYB". */
@@ -352,6 +354,7 @@ export function parseQuestion(text, now = null) {
     let arriveLondon = false;   // "arriving Marylebone", "get to London": the time is when the train gets there
     let leaveLondon = false;    // "leaving Marylebone": with a deadline word alone, the time is when the train leaves
     let arriveWordLondon = false;   // "arriving Marylebone" — said with an arriving WORD, not "get to London"
+    let beLondon = false;           // "be in London": to be there at the time
     const at = tokens.findIndex(t => LONDON.has(lc(t)));
     if (at >= 0) {
         const end = lc(tokens[at]) === 'london' && lc(tokens[at + 1]) === 'marylebone' ? at + 2 : at + 1;
@@ -379,6 +382,7 @@ export function parseQuestion(text, now = null) {
             london = span[0];
             arriveLondon = span[0] === 'to' && (is(before, 'arrive') || is(before, 'limit') || gets);
             arriveWordLondon = span[0] === 'to' && is(before, 'arrive');
+            beLondon = span[0] === 'to' && lc(tokens[at - 2]) === 'be' && (before === 'in' || before === 'at');
             leaveLondon = span[0] === 'from' && is(before, 'leave');
             tokens = rest;
         }
@@ -509,10 +513,17 @@ export function parseQuestion(text, now = null) {
         }
         // Two readings, and nothing to choose between them: the page ASKS (`unclear`; owner, 4 Dec 2026). "Get to Aylesbury from
         // 5pm" and "get to Aylesbury from London 5pm or later" say the train gets there, but "from 5pm" and "from London 5pm"
-        // say when it leaves. Not where a word says which: "arriving … from 5pm", "leaving … after 5pm".
+        // say when it leaves. Not where a word says which, before the time or after it: "arriving … from 5pm", "leaving …
+        // after 5pm", "… from 5pm leaving". "Get to" after words the box does not read counts ("how do I get to Aylesbury
+        // from 5pm"; review, 4 Dec 2026). And "BE in Aylesbury from 5pm" is to be there by then: arriving by 17:00.
         const leaveWord = near.some(w => is(w, 'leave')) || leaveLondon || lead.some(x => is(x, 'leave'));
         const arriveWord = lead.some(w => is(w, 'arrive')) || near.some(w => is(w, 'arrive')) || arriveWordLondon;
-        if ((cue === 'after' || cue === 'arriveAfter') && arrives && !leaveWord && !arriveWord && (said === 'from' || london === 'from')) unclear = 'leaveOrArrive';
+        if ((cue === 'after' || cue === 'arriveAfter') && (arrives || saysGetTo(inner)) && !leaveWord && !arriveWord && (said === 'from' || london === 'from')) {
+            if (said === 'from' && (beLondon || saysBeIn(lead) || saysBeIn(near) || saysBeIn(inner))) cue = 'by';
+            else if (next.some(w => is(w, 'arrive'))) cue = 'arriveAfter';
+            else if (next.some(w => is(w, 'leave'))) cue = 'after';
+            else unclear = 'leaveOrArrive';
+        }
     }
     // "First train to Aylesbury by 9am": the day's first train, or the last that gets there by 09:00? Asked (`unclear`).
     if (firstAt >= 0 && (cue === 'by' || cue === 'leaveBy')) unclear = 'firstOrBy';
