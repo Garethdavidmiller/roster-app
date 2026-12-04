@@ -25,6 +25,11 @@ const page = { inFlight: false, weekHeld: false };
 /** The allowance wait, released by hand. @type {{ promise: Promise<any>, release: (v?: any) => void }} */ let figures;
 /** @type {any[][]} */ let committed = [];
 /** Whether this member's records were read. */ let authority = true;
+/** What each planning of the batch was handed. @type {any[]} */ let planned = [];
+/** The allowance figures' state as the planner is asked it. @type {'loaded'|'checking'|'stale'|'unchecked'} */ let figState = 'checking';
+/** The member's day map and the collected rest-day answers: the planner must be handed THESE, not copies or blanks. */
+const DAY_MAP = new Map([['2026-12-08', { type: 'shift', value: '06:00-14:00' }]]);
+const SWAP_ANSWERS = new Map([['2026-12-08', 'shift']]);
 
 function held() {
     /** @type {(v?: any) => void} */ let release = () => {};
@@ -43,14 +48,14 @@ mock.module('../admin-overrides.js', {
         },
         whenOverridesReady: async () => { order.push('records ready'); },
         hasOverrideAuthorityFor: () => authority,
-        buildMemberDateMap: () => new Map(),
+        buildMemberDateMap: () => DAY_MAP,
         getAllOverrides: () => [],
         refusedLine: (/** @type {string[]} */ d) => `changed: ${d.join(', ')}`,
     },
 });
 mock.module('../admin-override-store.js', {
     namedExports: {
-        allowanceFiguresState: () => 'checking',
+        allowanceFiguresState: () => figState,
         allowanceFiguresHeld: () => false,
         whenAllowanceFigures: () => { order.push('waiting for the allowance'); return figures.promise; },
     },
@@ -59,13 +64,13 @@ mock.module('../admin-week-row-state.js', { namedExports: { _syncAlSwap: () => {
 mock.module('../admin-week-collect.js', {
     namedExports: {
         collectWeekRows: () => ({ toSave: [{ memberName: WHO, date: '2026-12-08', type: 'annual_leave', value: 'AL' }],
-            toDelete: [], errors: [], swapAnswers: new Map() }),
+            toDelete: [], errors: [], swapAnswers: SWAP_ANSWERS }),
         restDayRefusal: (/** @type {string} */ d) => `refused ${d}`,
     },
 });
 mock.module('../admin-al-week-save.js', {
     namedExports: {
-        planAlWeekSave: (/** @type {any} */ a) => ({ toSave: a.toSave, skipped: [], keptLeave: [], unanswered: [], changedUnder: [], overage: null }),
+        planAlWeekSave: (/** @type {any} */ a) => (planned.push(a), { toSave: a.toSave, skipped: [], keptLeave: [], unanswered: [], changedUnder: [], overage: null }),
     },
 });
 
@@ -85,7 +90,7 @@ function build() {
 }
 
 beforeEach(() => {
-    order = []; committed = []; figures = held(); authority = true;
+    order = []; committed = []; figures = held(); authority = true; planned = []; figState = 'checking';
     page.inFlight = false; page.weekHeld = false;
 });
 
@@ -115,5 +120,28 @@ describe('Save holds the week still from the press', () => {
         assert.equal(committed.length, 0, 'nothing written');
         assert.equal(page.weekHeld, false, 'the week is live again');
         assert.equal(page.inFlight, false);
+    });
+});
+
+describe('the leave planner is handed what the page knows', () => {
+    // A harness that discards cannot see: the planner's own rules are tested in admin-al-week-save.test.mjs, and
+    // this is the WIRING — that the save hands it the member's day map, the rest-day answers the rows collected,
+    // and whether the clerks' figures were really checked. Each was once only passed, never asserted.
+    it('the day map and the rest-day answers reach the planner as collected', async () => {
+        figures.release('loaded');
+        figState = 'loaded';
+        await build().save();
+        assert.ok(planned.length >= 1, 'the batch was planned');
+        assert.equal(planned[0].ovByDate, DAY_MAP, 'the member\'s own day map, so a swapped-in shift costs a day');
+        assert.equal(planned[0].swapAnswers, SWAP_ANSWERS, 'the answers the rows gave, or an accepted rest day is refused');
+        assert.equal(planned[0].memberName, WHO);
+    });
+
+    it('figures not freshly read are planned as unchecked; "stale" included, since a failed refresh is not a check', async () => {
+        for (const [state, unchecked] of /** @type {const} */ ([['loaded', false], ['stale', true], ['unchecked', true], ['checking', true]])) {
+            planned = []; figures = held(); figures.release(state); figState = state;
+            await build().save();
+            assert.equal(planned[0]?.figuresUnchecked, unchecked, state);
+        }
     });
 });

@@ -231,7 +231,8 @@ for k, r in merged.items():
     seen[k] = r
 for (kind, day, t, end, v) in seen:
     if v and (kind, day, t, end, '') in seen:
-        print('WARN a day-variant and an every-day train at one time and end:', kind, day, t, end, v)
+        # A stop, not a warning: build.py would write both rows, and a Monday would count the train twice.
+        sys.exit(f'a day-variant and an every-day train at one time and end: {(kind, day, t, end, v)}')
 R = [{k: v for k, v in r.items() if k not in ('at', 'raw', 'barred')} for r in sorted(seen.values(), key=lambda r: (r['kind'], r['day'], (mins(r['t']) - 180) % 1440))]
 json.dump({'trains': R, 'order': {'met': row_order(MET), 'main': row_order(MAIN)}}, open(sys.argv[3], 'w'), indent=1)
 print('dupes removed:', len(res) - len(R))

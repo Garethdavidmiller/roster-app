@@ -381,6 +381,16 @@ describe('renderJourney — 25 and 26 December are an ordinary day\'s trains, ne
         assert.equal(holidayOf(day(12, 25)), 'Christmas Day');
         assert.equal(holidayOf(day(1, 25, 2027)), null);
     });
+    test('a bank holiday is an ordinary day\'s trains too: no "Scheduled", and the journey planner (BANK_HOLIDAYS)', () => {
+        // Good Friday, Easter Monday and the early May bank holiday 2027 fall inside December's books, after the
+        // Christmas changes, and the books hold an ordinary weekday's trains for each. The day before keeps "Scheduled".
+        assert.match(words(html(day(3, 26, 2027))), /Good Friday’s trains are not on this page — these are an ordinary Friday’s\./);
+        assert.match(words(html(day(3, 29, 2027))), /Easter Monday’s trains are not on this page — these are an ordinary Monday’s\./);
+        assert.match(words(html(day(5, 3, 2027))), /The early May bank holiday’s trains are not on this page — these are an ordinary Monday’s\./);
+        for (const d of [day(3, 26, 2027), day(3, 29, 2027), day(5, 3, 2027)]) assert.doesNotMatch(html(d), /Scheduled/, isoDate(d));
+        assert.match(html(day(3, 25, 2027)), /<span class="tr-jr-sched">Scheduled<\/span>/, 'the day before is an ordinary day');
+        assert.equal(holidayOf(day(3, 29, 2027)), 'Easter Monday');
+    });
     test('a question late on Christmas Eve says no train runs the next day, and offers none', () => {
         // A station with no train left after 23:00 on Christmas Eve, so the answer is about the next day.
         const crs = Object.keys(STATIONS).find(c => { const j = ask(c, '23:00', day(12, 24)); return !j.trains.length && j.next?.trains.length; });
@@ -640,6 +650,67 @@ async function onPage(t, typed, instant, day) {
         t.mock.timers.reset();
     }
 }
+
+describe('a deadline from 03:00 to 04:59 is the end of tonight, never tomorrow\'s start (Trains audit, 4 Dec 2026)', () => {
+    // "by 4am" asked at 23:00 answered "No train to Aylesbury arrives by 04:00 tomorrow", though the 00:10 arrives at
+    // 01:28; only an exact 03:00 was read as the night's end. "By 3am tonight" was read as Tuesday night.
+    for (const typed of ['Aylesbury by 4am', 'Aylesbury arriving by 3.30am', 'Aylesbury by 4am tonight', 'Aylesbury by 3am tonight', 'Aylesbury by 3am']) {
+        test(`at 23:00 on Monday, "${typed}" is tonight's last train`, async (t) => {
+            const { text } = await onPage(t, typed, '2026-11-30T23:00:00Z');
+            assert.match(text, /^Monday 30 November .* Last train to Aylesbury arriving by 0[34]:[03]0 00:10 to Aylesbury , via High Wycombe Arrives at Aylesbury at 01:28/, text);
+            assert.doesNotMatch(text, /has passed|No train/);
+        });
+    }
+    test('a deadline after the night, "by 5am", is still the morning\'s', async (t) => {
+        assert.match((await onPage(t, 'Aylesbury by 5am', '2026-11-30T23:00:00Z')).text, /Tuesday 1 December/);
+    });
+});
+
+describe('Find a train, as a member asks it (Trains audit, 4 Dec 2026)', () => {
+    test('"first train … by 9am" at 08:10 answers, rather than asking which, when both readings give the same train', async (t) => {
+        const { text } = await onPage(t, 'first train to Aylesbury by 9am', '2026-11-30T08:10:00Z');
+        assert.doesNotMatch(text, /Which did you mean/);
+        assert.match(text, /08:27/);
+        // …and still asks where they differ: at 05:00 the day's first is not the last there by 09:00.
+        assert.match((await onPage(t, 'first train to Aylesbury by 9am', '2026-11-30T05:00:00Z')).text, /Which did you mean/);
+    });
+    test('after midnight, "first train" is this morning\'s, never "the 06:35 has left"', async (t) => {
+        const { text } = await onPage(t, 'first train to Aylesbury', '2026-12-01T00:30:00Z');
+        assert.match(text, /^Tuesday 1 December .* First train to Aylesbury 06:35 /);
+        assert.doesNotMatch(text, /has left/);
+    });
+    test('after midnight, a last train leaving after midnight says which morning it leaves on', async (t) => {
+        const { text } = await onPage(t, 'last train to Aylesbury', '2026-12-01T00:30:00Z');
+        assert.match(text, /Last train today: it leaves after midnight, early on Wednesday 2 December .* 00:10 /);
+    });
+    test('"five to midnight" is 23:55 and "half past midnight" 00:30; "quarter to noon" 11:45 and "half past noon" 12:30', () => {
+        const at = (/** @type {string} */ typed, /** @type {Date} */ now) => parseQuestion(typed, now).time;
+        const evening = new Date(2026, 10, 30, 22, 0), morning = new Date(2026, 10, 30, 8, 0);
+        assert.equal(at('Aylesbury five to midnight', evening), '23:55');
+        assert.equal(at('Aylesbury half past midnight', evening), '00:30');
+        assert.equal(at('Aylesbury quarter to noon', morning), '11:45');
+        assert.equal(at('Aylesbury half past noon', morning), '12:30');
+        assert.equal(parseQuestion('Aylesbury five to midnight', evening).unread, '', 'nothing is left over');
+    });
+    test('"first Aylesbury train", "last Aylesbury train" and "final train" are read', () => {
+        const now = new Date(2026, 10, 30, 12, 0);
+        assert.equal(parseQuestion('first Aylesbury train', now).first, true);
+        assert.equal(parseQuestion('last Aylesbury train', now).last, true);
+        assert.equal(parseQuestion('final train to Aylesbury', now).last, true);
+        assert.equal(parseQuestion('first Aylesbury train', now).place.toLowerCase(), 'aylesbury');
+    });
+    test('"Aylesbury and back" goes out first; "Aylesbury coming back" still comes back', () => {
+        const now = new Date(2026, 10, 30, 12, 0);
+        assert.equal(parseQuestion('Aylesbury and back after 17:00', now).dir, 'out');
+        assert.equal(parseQuestion('Aylesbury coming back after 17:00', now).dir, 'in');
+    });
+    test('"in 20 minutes" is asked for a clock time, never steered to 20:00', async (t) => {
+        const { text } = await onPage(t, 'Banbury in 20 minutes', '2026-11-30T12:00:00Z');
+        assert.match(text, /^“in 20 minutes” is a wait, not a time this box reads — type the clock time you mean, such as 17:15\.$/);
+        assert.doesNotMatch(text, /20:00/);
+        assert.match((await onPage(t, 'Banbury 9', '2026-11-30T12:00:00Z')).text, /09:00, 9am or 9pm/, 'a bare hour keeps its own hint');
+    });
+});
 
 describe('a deadline offers no train that has already gone', () => {
     test('17:00 on Monday 30 November, "Aylesbury by 17:15": none still to leave gets there — the next to leave, with when it arrives', async (t) => {

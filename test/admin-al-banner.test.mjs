@@ -40,15 +40,15 @@ function fakePage() {
 
 /**
  * A banner over the stand-in page.
- * @param {{ name?: string|null, read?: boolean, known?: boolean, state?: 'loaded'|'checking'|'stale'|'unchecked', line?: string|null }} [o]
+ * @param {{ name?: string|null, read?: boolean, known?: boolean, state?: 'loaded'|'checking'|'stale'|'unchecked', line?: string|null, member?: object }} [o]
  */
-function bannerFor({ name = NAME, read = true, known = true, state = 'loaded', line = null } = {}) {
+function bannerFor({ name = NAME, read = true, known = true, state = 'loaded', line = null, member = MEMBER } = {}) {
     const page = fakePage();
     const calls = { refresh: 0, /** @type {any[]} */ sheetLine: [] };
     const banner = createAlBanner({
         doc: page.doc,
         getMemberName: () => name,
-        memberFor: (n) => (known && n === NAME ? MEMBER : undefined),
+        memberFor: (n) => (known && n === NAME ? member : undefined),
         getShiftDate: () => SHIFT_DATE,
         getPickerViewYear: () => null,
         hasAuthority: (n) => read && n === NAME,
@@ -77,6 +77,22 @@ describe('nothing truthful to say: the banner and its chip are both hidden', () 
             b.update();
             assert.equal(b.els.get('alBanner').hidden, true, JSON.stringify(o));
         }
+    });
+
+    test('a member with no allowance on record shows NO figures — never "0 left" or a minus', () => {
+        // `getALEntitlement` answers null for a role it has no figure for, and `null - taken - booked` is a NUMBER.
+        // The guard is the banner's one check of it: without it the card draws figures worked out from no allowance.
+        const member = { ...MEMBER, role: 'Invented grade' };
+        const want = alPosition({ overrides: [], member, year: '2026', todayStr: formatISO(new Date()) });
+        assert.equal(want.entitlement, null, 'the premise: the rule has no allowance for this member');
+        const b = bannerFor({ member });
+        b.els.get('alBanner').hidden = false;
+        b.els.get('alHeaderBalance').hidden = false;
+        b.update();
+        assert.equal(b.els.get('alBanner').hidden, true);
+        assert.equal(b.els.get('alHeaderBalance').hidden, true);
+        assert.equal(b.els.get('alBannerRemaining').textContent, '', 'no figure was drawn');
+        assert.equal(b.els.get('alBannerEntitlement').textContent, '');
     });
 
     test('with no AL card on the page it touches nothing, the leave-year panel included', () => {

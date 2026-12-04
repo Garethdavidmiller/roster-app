@@ -104,7 +104,7 @@ export function headlineChanges(nowRows, decRows, stations) {
             const more = gained > 0, n = Math.abs(gained);
             parts.push({ kind: 'daily', named: `${n} ${more ? 'more' : 'fewer'} trains a day to ${name} (${dec.total}, was ${now.total})`,
                 tail: `${n} ${more ? 'more' : 'fewer'} a day (${dec.total}, was ${now.total})`, tone: more ? 'more' : 'less', score: 40 + n,
-                brief: `${n} ${more ? 'more' : 'fewer'} trains a day to ${name}`, note: `${dec.total}, was ${now.total}` });
+                brief: `${n} ${more ? 'more' : 'fewer'} trains a day to ${name}`, note: `${dec.total} a day, was ${now.total}` });
         }
         if (now.last && dec.last && Math.abs(serviceMinutes(dec.last) - serviceMinutes(now.last)) >= EDGE_SHIFT_MIN) {
             // Never "now": read before the change, "Last train to Hatton now 21:02" named a train that

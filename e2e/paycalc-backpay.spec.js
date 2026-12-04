@@ -52,13 +52,14 @@ test('paycalc: the back-pay lump scales the first period of the award window', a
 
 // ── THE TWO OPT-IN LUMPS: THE TICK IS THE GATE, AND THE BANNER MUST AGREE WITH THE £ ─────────────
 //
-// Back pay and the Holiday Pay Premium are both OFF by default (owner, Jul 2026). `calculate()`
-// adds each only when its own include flag is set:
+// Back pay and the Holiday Pay Premium are both OFF by default (owner, Jul 2026). `takeHomeInputs`
+// (paycalc-calc.js) adds each only when its own include flag is set:
 //
-//     const _bpThisPeriod  = (_bpPNum > 0 && _bpPNum === _pNum && _bpIncluded) ? _bpAmount : 0;
-//     const _hppForPeriod  = _hppIncluded ? _hppAmount : 0;
+//     const bpThisPeriod = (backPay.pNum > 0 && backPay.pNum === p.num && backPay.included) ? backPay.amount : 0;
+//     const hppForPeriod = premium.included ? premium.amount : 0;
 //
-// Drop `_bpIncluded` / `_hppIncluded` from those lines and **nothing in the repo fails**. The
+// Drop `backPay.included` / `premium.included` from those lines and, before these two tests, nothing
+// in the repo failed. The
 // estimate silently gains £476.18 of back pay, or £1,843.01 of premium, while the banner directly
 // beneath it still reads "could land on this payslip — not added to this estimate".
 //

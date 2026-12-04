@@ -62,16 +62,12 @@
  *
  * ── WHAT THIS SUITE DELIBERATELY DOES NOT COVER, AND WHY ────────────────────────────────────────
  *
- * THE HPP LUMP JOINING THESE TOTALS IS NOT REACHABLE THROUGH THE RENDER TODAY, and pretending
- * otherwise would be worse than saying so. A year's premium is paid the January AFTER it ends, so
- * the block reads the PRIOR year's flags (the v18.84 fix). Measured against the real schedule:
- * `hppPaidInTaxYear('2025/26')` is null, because 2024/25 is not in `CONFIG.TAX_YEARS`; and for
- * 2026/27 it resolves to the payslip of 15 Jan 2027, which is not yet paid and so never enters the
- * paid-period loop. There is therefore no observable difference between reading the right year and
- * the wrong one from here, and a case asserting one would be asserting nothing. The relation itself
- * is owned by `paycalc-hpp-schedule.test.mjs` and its arrival in the totals by
- * `paycalc-year-summary.test.mjs`. Revisit when 2027/28 is configured — at that point the wrong-year
- * read becomes visible from here and belongs in section C.
+ * THE HPP LUMP JOINING THESE TOTALS needs a paid January payslip, so section E pins the clock to
+ * February 2027. A year's premium is paid the January AFTER it ends, so the 2026/27 block must read
+ * the 2025/26 flags (the v18.84 fix); against today's clock its January payslip (15 Jan 2027) is not
+ * yet paid, and the right year and the wrong one looked the same from here. The relation itself is
+ * owned by `paycalc-hpp-schedule.test.mjs` and its arrival in the totals by
+ * `paycalc-year-summary.test.mjs`; section E is the render reading the right year's flags.
  *
  * ── TEETH ──────────────────────────────────────────────────────────────────────────────────────
  *
@@ -170,7 +166,7 @@ mock.module('../paycalc-roster-hint.js', {
 
 const { CONFIG, getPeriods } = await import('../paycalc-periods.js');
 const { periodsInTaxYear } = await import('../paycalc-hpp-schedule.js');
-const { periodKey } = await import('../paycalc-migrations.js');
+const { periodKey, hppEstKey, hppIncKey } = await import('../paycalc-migrations.js');
 const { emptyPeriodData } = await import('../paycalc-form-data.js');
 const { initYearCard, renderYearCard } = await import('../paycalc-year-card.js');
 const { setUnread } = await import('../paycalc-store.js');
@@ -689,5 +685,35 @@ describe('the fill keeps to the payslips the page can price', () => {
         } finally {
             teamMembers.splice(teamMembers.indexOf(member), 1);
         }
+    });
+});
+
+// ════════════════════════════════════════════════════════════════════════════════════════════════
+// E. THE PREMIUM IN THE YEAR IT IS PAID — THE PRIOR YEAR'S, NEVER THE YEAR ON SCREEN'S
+// ════════════════════════════════════════════════════════════════════════════════════════════════
+
+describe('the premium paid in January 2027 is the 2025/26 one', () => {
+    const TY2627 = /** @type {any} */ (CONFIG.TAX_YEARS.find((/** @type {any} */ t) => t.label === '2026/27'));
+    const TY2526 = TY;
+    const JAN = /** @type {any} */ (periodsInTaxYear(TY2627, getPeriods()).find((/** @type {any} */ p) => p.payday.getMonth() === 0));
+    beforeEach(() => { mock.timers.enable({ apis: ['Date'], now: new Date(2027, 1, 10, 12) }); });
+    afterEach(() => { mock.timers.reset(); });
+
+    /** The 2026/27 block's words, with each year's premium ticked or not.
+     *  @param {{ prior?: boolean, viewed?: boolean }} o */
+    const blockWith = ({ prior = false, viewed = false }) => {
+        _store.clear();
+        enter(JAN.num);
+        _store.set(hppEstKey(TY2526), '1000'); _store.set(hppIncKey(TY2526), prior ? '1' : '0');
+        _store.set(hppEstKey(TY2627), '5000'); _store.set(hppIncKey(TY2627), viewed ? '1' : '0');
+        render({ ty: TY2627 });
+        return _block.innerHTML;
+    };
+
+    test('ticking the PRIOR year\'s premium moves the totals; ticking the year on screen\'s does not', () => {
+        assert.ok(JAN && JAN.payday < new Date(), 'premise: the January payslip is paid on the pinned clock');
+        const none = blockWith({});
+        assert.notEqual(blockWith({ prior: true }), none, 'the 2025/26 premium, paid in January 2027, joins the 2026/27 totals');
+        assert.equal(blockWith({ viewed: true }), none, 'the 2026/27 premium is paid in January 2028 — never in these totals');
     });
 });

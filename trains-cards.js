@@ -17,13 +17,13 @@
 import { lsGet, lsSet } from './ls.js';
 import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, LEAF_FALL } from './trains-data.js';
 import { daysUntil, timetablePhase, dateWords, railwayToday, londonNow, serviceMinutes, JOURNEY_PLANNER_URL } from './trains-change.js';
-import { parseQuestion, questionText, findStation, journeyDateAt, journey, isoDate, dayDate, dayWord, dayKindAsked, dayKindOf, timetableOn, railwayDateAsked, addDays } from './trains-journey.js';
+import { parseQuestion, questionText, findStation, journeyDateAt, journey, isoDate, dayDate, dayWord, dayKindAsked, dayKindOf, timetableOn, railwayDateAsked, addDays, nightEnd } from './trains-journey.js';
 import { stationView, busiestStations, matchStations, stoppingGrid, stopsKnown, stationBands, lastTrains, searchOrder } from './trains-stations.js';
 import { headlineChanges } from './trains-headlines.js';
 import { sayLookup } from './trains-status.js';
 import { renderHeadlines, renderStation, renderGrid, renderLookup as lookupHtml, renderTotals, renderPicks, renderLastTrains, DAYTIME, DAY_NAMES,
     leadWords, renderFurtherChanges, partialStopsNote } from './trains-render.js';
-import { renderJourney, renderChoice, renderNoStation, renderWhichStation, timeHint, holidayOf, CHRISTMAS_ANSWER, boxingDayNote } from './trains-render-journey.js';
+import { renderJourney, renderChoice, renderNoStation, renderWhichStation, timeHint, holidayOf, CHRISTMAS_ANSWER, holidayNote } from './trains-render-journey.js';
 /** The overview's first words on Christmas Day, when no Chiltern train runs. */
 const NO_TRAINS_TODAY = 'No Chiltern trains run today, Christmas Day.';
 
@@ -144,7 +144,14 @@ export function renderStationCard(state) {
     if (change) change.hidden = !folded;
     const dirs = el('trStationDir');
     if (dirs) dirs.hidden = !state.station;
-    if (!state.station) { setHTML(el('trStation'), '<p class="card-explainer tr-lead">Pick a station above, or start typing its name.</p>'); return; }
+    if (!state.station) {
+        // Not "Pick a station above" when what was typed matched none, so there is nothing above to pick: the chips' own
+        // line says how to find one then (`renderPicks`).
+        const typed = /** @type {HTMLInputElement|null} */ (el('trStationInput'))?.value.trim() ?? '';
+        const none = !!typed && !matchStations(STATIONS, typed, 1, searchOrder(TIMETABLES, phase().started)).length;
+        setHTML(el('trStation'), none ? '' : '<p class="card-explainer tr-lead">Pick a station above, or start typing its name.</p>');
+        return;
+    }
     lsSet(LAST_STATION_KEY, state.station);   // remembered for the chips, and for where the page opens once it opens on Stations
     const p = phase();
     const view = stationView(TIMETABLES.now[state.day][state.sdir], TIMETABLES.dec[state.day][state.sdir], state.station, state.sdir, { change: CHANGE_DATE, started: p.started });
@@ -243,8 +250,10 @@ function answerLookup(state, submit) {
     // And 03:00–04:59 "tonight" or on a "night" is the next morning, the next railway day (the Trains page check, 2 Dec 2026).
     const night = ask.half === 'night';
     const ref = night && ask.day !== 'tomorrow' ? today : now;
-    const named0 = railwayDateAsked(ask.day, night ? null : by && ask.time === '03:00' ? '02:59' : ask.time, ref, next);
-    const lateNight = (night || ask.day === 'tonight') && /^0[34]:/.test(ask.time ?? '');
+    // A deadline from 03:00 to 04:59 is that night's end (`nightEnd`), so it belongs to the evening before, as 02:59 does —
+    // never the next morning: "by 4am tonight" is tonight's last trains.
+    const named0 = railwayDateAsked(ask.day, night ? null : by && nightEnd(ask.time) ? '02:59' : ask.time, ref, next);
+    const lateNight = !(by && nightEnd(ask.time)) && (night || ask.day === 'tonight') && /^0[34]:/.test(ask.time ?? '');
     const named = named0 && lateNight ? addDays(named0, 1) : named0 ?? (lateNight && ask.day === 'tonight' ? addDays(today, 1) : null);
     const asked0 = dayDate(ask.day, ref, next);
     const askedOn = named && asked0 && isoDate(named) !== isoDate(asked0) && !lateNight ? addDays(named, 1) : named;
@@ -253,7 +262,7 @@ function answerLookup(state, submit) {
     const isToday = isoDate(date) === isoDate(today);
     // A deadline gone today is tomorrow's question (`journeyDateAt`), and the answer says so.
     // (03:00 as a deadline is the night's end, never passed in the small hours — see `journeyDateAt`.)
-    const passed = !named && by && !ask.clock && ask.time !== '03:00' && isoDate(date) !== isoDate(journeyDateAt(now, kind, ask.time));
+    const passed = !named && by && !ask.clock && !nightEnd(ask.time) && isoDate(date) !== isoDate(journeyDateAt(now, kind, ask.time));
     const p = phase();
     // The calendar date too: "today" and "tomorrow" are the calendar's (`dayWord`), and turn at midnight. The minute, for
     // the next train from now, and for a deadline today, whose trains go as they leave.
@@ -279,9 +288,9 @@ function answerLookup(state, submit) {
         // The calendar date the time falls on: after midnight, the day after the railway day (`renderLookup`, `askedOn`).
         const fallsOn = on && at && Number(at.slice(0, 2)) < 3 ? addDays(on, 1) : on;
         const started = on ? timetableOn(on, DATES).side === 'dec' : p.started;
-        setHTML(result, !at ? timeHint(ask.timeText)
+        setHTML(result, !at ? timeHint(ask.timeText, typed)
             : on && holidayOf(on) === 'Christmas Day' ? CHRISTMAS_ANSWER
-            : (on ? boxingDayNote(on) : '') + lookupHtml({ at, day: onKind, nowRows: TIMETABLES.now[onKind].dep, decRows: TIMETABLES.dec[onKind].dep,
+            : (on ? holidayNote(on) : '') + lookupHtml({ at, day: onKind, nowRows: TIMETABLES.now[onKind].dep, decRows: TIMETABLES.dec[onKind].dep,
                 started, ended: on ? timetableOn(on, DATES).ended : p.phase === 'ended', labels: { old: p.oldLabel, new: p.newLabel }, change: CHANGE_DATE,
                 stations: STATIONS, date: on, askedOn: fallsOn }));
         return;
@@ -291,7 +300,7 @@ function answerLookup(state, submit) {
     const found = findStation(ask.place, STATIONS, searchOrder(TIMETABLES, p.started));
     if (found.which) { setHTML(result, renderWhichStation(ask.place, found.which, STATIONS, [found.unused, ask.unread].filter(Boolean).join(' '))); return; }
     if (!found.crs) { setHTML(result, renderNoStation(ask.place, found.closest, STATIONS)); return; }
-    if (ask.timeText && !ask.time) { setHTML(result, timeHint(ask.timeText)); return; }
+    if (ask.timeText && !ask.time) { setHTML(result, timeHint(ask.timeText, typed)); return; }
     // A small-hours time to leave at, gone tonight: answered from now, and said so — tonight's trains after it have left, and
     // the coming day's first follows (`journeyDateAt`; external review, 2 Dec 2026).
     const gone = !!ask.time && !by && !ask.last && isToday && now.getHours() < 3 && Number(ask.time.slice(0, 2)) < 3 && ask.time < hhmm(now);
@@ -310,7 +319,12 @@ function answerLookup(state, submit) {
     // that day's next — and with no train for either, or on Christmas Day, the answer itself says so (review, 4 Dec 2026:
     // "by 7am on Sunday" asked, though both readings led to the 07:53; Christmas Day asked about trains that do not run).
     if (ask.unclear && ask.time && holidayOf(j0.date) !== 'Christmas Day') {
-        const other = ask.unclear === 'firstOrBy' ? journey({ ...ask0, by: false, leaveBy: false, at: null })
+        // The "first train" reading as it would really be answered: today, once the day's first has left, the next from now
+        // (`firstLeft`, below). Compared with the first of the day instead, "first train to Aylesbury by 9am" at 08:10 asked
+        // which was meant, and both chips then gave the same train (Trains audit, 4 Dec 2026).
+        const dayFirst = journey({ ...ask0, by: false, leaveBy: false, at: null });
+        const firstGone = isToday && !!dayFirst.trains[0]?.dep && serviceMinutes(dayFirst.trains[0].dep) < serviceMinutes(hhmm(now));
+        const other = ask.unclear === 'firstOrBy' ? (firstGone ? journey({ ...ask0, by: false, leaveBy: false, at: hhmm(now) }) : dayFirst)
             : journey({ ...ask0, arriveAfter: ask.cue !== 'arriveAfter', at });
         const firstOf = (/** @type {typeof j0} */ x) => {
             const day = x.trains.length ? x : x.next?.trains.length ? x.next : null;
@@ -334,9 +348,12 @@ function answerLookup(state, submit) {
     }
     // "First train to Aylesbury" today: the day's first — and, once it has left, said so, with the next from now (external
     // review, 3 Dec 2026: "first" was dropped, and the next train was offered as if asked for).
-    const firstLeft = ask.first && isToday && j0.trains[0]?.dep && serviceMinutes(j0.trains[0].dep) < serviceMinutes(hhmm(now)) ? j0.trains[0].dep : '';
-    const j = firstLeft ? journey({ ...ask0, at: hhmm(now) }) : j0;
-    setHTML(result, renderJourney(j, { crs: found.crs, stations: STATIONS, asked: ask.time && !gone ? 'time' : isToday && (!ask.first || firstLeft) ? 'now' : 'day', now, gone: gone ? ask.time ?? '' : '', firstLeft,
+    // After midnight, "first train" with no day or time is this morning's: the railway day still running is yesterday's,
+    // whose first has long gone ("The first train to Aylesbury, the 06:35, has left", Trains audit, 4 Dec 2026).
+    const morning = ask.first && !ask.time && !named && isToday && now.getHours() < 3;
+    const firstLeft = !morning && ask.first && isToday && j0.trains[0]?.dep && serviceMinutes(j0.trains[0].dep) < serviceMinutes(hhmm(now)) ? j0.trains[0].dep : '';
+    const j = morning ? journey({ ...ask0, date: addDays(today, 1), leaving: null, at: null }) : firstLeft ? journey({ ...ask0, at: hhmm(now) }) : j0;
+    setHTML(result, renderJourney(j, { crs: found.crs, stations: STATIONS, asked: ask.time && !gone ? 'time' : isToday && !morning && (!ask.first || firstLeft) ? 'now' : 'day', now, gone: gone ? ask.time ?? '' : '', firstLeft,
         others: found.others, unused: [found.unused, ask.unread].filter(Boolean).join(' '), guessed: ask.cue === 'guess', passed, either: !!ask.either,
         readAs: ask.readAs, dayAsked: named ? ask.dayText : '', dayTyped: ask.dayText, askedOn, halfTyped: ask.halfText }));
 }

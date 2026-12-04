@@ -13,16 +13,18 @@
 
 import { escapeHtml as esc } from './roster-data.js';
 import { JOURNEY_PLANNER_URL, dateWords, serviceMinutes, viaWords, railwayToday } from './trains-change.js';
-import { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from './trains-data.js';
+import { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, BANK_HOLIDAYS } from './trains-data.js';
 import { isoDate, dayWord, questionText, NAMED_DAYS } from './trains-journey.js';
 import { DAY_NAMES, renderFurtherChanges } from './trains-render.js';
 
 /**
- * The day a date is when the books hold an ordinary day's trains for it that may not run: 'Christmas Day' or
- * 'Boxing Day', else null (`renderJourney`'s header). @param {Date} date @returns {string|null}
+ * The day a date is when the books hold an ordinary day's trains for it that may not run: 'Christmas Day',
+ * 'Boxing Day', or a bank holiday the timetable data names (`BANK_HOLIDAYS`), else null (`renderJourney`'s header).
+ * @param {Date} date @returns {string|null}
  */
-export const holidayOf = (date) => date.getMonth() !== 11 ? null
-    : date.getDate() === 25 ? 'Christmas Day' : date.getDate() === 26 ? 'Boxing Day' : null;
+export const holidayOf = (date) => date.getMonth() === 11 && date.getDate() === 25 ? 'Christmas Day'
+    : date.getMonth() === 11 && date.getDate() === 26 ? 'Boxing Day'
+    : /** @type {Record<string, string>} */ (BANK_HOLIDAYS)[isoDate(date)] ?? null;
 
 /** What Find a train says of Christmas Day, when no Chiltern train runs (owner, 28 Nov 2026; `renderJourney`). */
 export const NO_TRAINS_CHRISTMAS = 'No Chiltern trains run on Christmas Day.';
@@ -35,12 +37,17 @@ export const CHRISTMAS_ANSWER = `<p class="tr-answer"><strong>${NO_TRAINS_CHRIST
     + `<p class="card-explainer tr-lead">For Boxing Day’s trains, check ${PLANNER}.</p>`;
 
 /**
- * On Boxing Day the books hold an ordinary day's trains, so the answer says so first; '' on any other date.
+ * On Boxing Day or a bank holiday the books hold an ordinary day's trains, so the answer says so first; '' on any other
+ * date, and on Christmas Day, which has its own answer (`CHRISTMAS_ANSWER`).
  * @param {Date} date
  */
-export const boxingDayNote = (date) => holidayOf(date) === 'Boxing Day'
-    ? `<p class="card-explainer tr-lead tr-jr-holiday"><strong>Boxing Day’s trains are not on this page — these are an ordinary `
-        + `${esc(date.toLocaleDateString('en-GB', { weekday: 'long' }))}’s.</strong> Check ${PLANNER}.</p>` : '';
+export const holidayNote = (date) => {
+    const day = holidayOf(date);
+    if (!day || day === 'Christmas Day') return '';
+    const named = day.charAt(0).toUpperCase() + day.slice(1);
+    return `<p class="card-explainer tr-lead tr-jr-holiday"><strong>${esc(named)}’s trains are not on this page — these are an ordinary `
+        + `${esc(date.toLocaleDateString('en-GB', { weekday: 'long' }))}’s.</strong> Check ${PLANNER}.</p>`;
+};
 
 /** Words that name a day — "tomorrow", "Monday", "sat", "weekend" — for which the day tabs are the way to ask: the words the
  *  box reads (trains-journey.js → `NAMED_DAYS`), and the ones it does not. */
@@ -50,10 +57,15 @@ export const DAY_WORDS = new RegExp(`\\b(?:${[...Object.keys(NAMED_DAYS), 'yeste
  * What the box says of a time it cannot read (trains-cards.js → `renderLookup`). A bare hour — "Gerrards
  * Cross for 9" — is never guessed at (`parseTypedTime`), but answered with the ways to write it, since "9"
  * could be 09:00 or 21:00. Anything else, the example.
+ * A count of minutes or hours ("in 20 minutes", "in 2 hours") is not a clock time, and the ways to write one as a time
+ * would point the wrong way ("add the minutes: 20:00"), so it is asked for the clock time instead (Trains audit, 4 Dec 2026).
  * @param {string} typed  the time as typed
+ * @param {string} [whole]  the whole question, to see a count of minutes or hours
  * @returns {string} HTML
  */
-export function timeHint(typed) {
+export function timeHint(typed, whole = '') {
+    const count = new RegExp(`\\b(?:in\\s+)?${typed.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*(?:min(?:ute)?s?|hours?|hrs?)\\b`, 'i').exec(whole);
+    if (count) return `<p class="card-explainer tr-lead">“${esc(count[0])}” is a wait, not a time this box reads — type the clock time you mean, such as 17:15.</p>`;
     const h = /^\d{1,2}$/.test(typed.trim()) ? Number(typed) : -1;
     const ways = h >= 1 && h <= 12 ? `add the minutes or am/pm: ${String(h).padStart(2, '0')}:00, ${h}am or ${h}pm`
         : h >= 13 && h <= 23 ? `add the minutes: ${h}:00` : '';
@@ -134,7 +146,7 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
     const planner = PLANNER;
     // 25 and 26 December: no "Scheduled", and what the trains are, first (the header).
     const meta = (/** @type {import('./trains-journey.js').JourneyDay} */ day) => `<p class="tr-jr-meta"><span>${esc(on(day.date))}</span>`
-        + `<span>${esc(day.timetable.label)}</span>${holidayOf(day.date) ? '' : '<span class="tr-jr-sched">Scheduled</span>'}</p>` + boxingDayNote(day.date);
+        + `<span>${esc(day.timetable.label)}</span>${holidayOf(day.date) ? '' : '<span class="tr-jr-sched">Scheduled</span>'}</p>` + holidayNote(day.date);
     /** One train: its time and end, its route, when it gets there, and its stops on tap. */
     const train = (/** @type {import('./trains-journey.js').Departure} */ t, /** @type {boolean} */ via,
         /** @type {import('./trains-journey.js').Departure|null} */ first) => {
@@ -253,6 +265,10 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
         : j.leaveBy ? (j.leaving ? `No more trains ${toWhere} leave by ${at} ${dayText}.` : `No train ${toWhere} leaves by ${at} ${dayText}.`)
         : j.arriveAfter ? `No more trains ${toWhere} arrive after ${at} ${dayText}.`
         : `No more trains ${toWhere} ${dayText}${asked === 'time' ? ` leaving after ${at}` : ''}.`;
+    // A last train that leaves after midnight runs on the calendar day after its railway day: "Last train today … 00:10",
+    // asked at 00:30, read as a train gone twenty minutes before (Trains audit, 4 Dec 2026). So it says which morning.
+    const afterMidnight = (/** @type {import('./trains-journey.js').JourneyDay} */ day) => j.last && day.trains[0]?.dep && Number(day.trains[0].dep.slice(0, 2)) < 3
+        ? `: it leaves after midnight, early on ${dateWords(isoDate(day.date), 1, { weekday: true })}` : '';
     // "That day" only of the same date: a deadline's next can be the day after, when that day has no trains at all.
     const nextWord = (j.next && dayWord(j.next.date, now)) ?? (j.next && isoDate(j.next.date) === isoDate(j.date) ? 'that day' : 'the day after');
     // A deadline's next is the same day's first train, which gets there later: the date is already above it.
@@ -262,7 +278,7 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
         : j.next && holidayOf(j.next.date) === 'Christmas Day'
         ? `<p class="card-explainer tr-lead">${NO_TRAINS_CHRISTMAS} For Boxing Day’s trains, check ${planner}.</p>`
         : j.next?.trains.length
-        ? `<p class="tr-jr-ask">${j.leaving && isoDate(j.next.date) === isoDate(j.date) ? `Next train ${toWhere}` : `${j.last ? 'Last' : 'First'} train ${nextWord}`}</p>` + nextMeta(j.next) + first(j.next) + leaf(j.next) + sched(j.next)
+        ? `<p class="tr-jr-ask">${j.leaving && isoDate(j.next.date) === isoDate(j.date) ? `Next train ${toWhere}` : `${j.last ? 'Last' : 'First'} train ${nextWord}${afterMidnight(j.next)}`}</p>` + nextMeta(j.next) + first(j.next) + leaf(j.next) + sched(j.next)
         : `<p class="card-explainer tr-lead">None ${nextWord} either. For a journey with a change of train, check ${planner}.</p>`;
     return unread + readas + reading + ways + meta(j) + festive(j) + `<p class="tr-answer"><strong>${esc(none)}</strong></p>` + next + card + choose;
 }
