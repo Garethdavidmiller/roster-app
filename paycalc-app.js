@@ -460,12 +460,13 @@ export function init() {
     // again does (bug check, 4 Dec 2026). Every settings save writes EVERY setting from this tab's screen
     // (`saveSettings`), so a tab left open since the morning wrote its old tax code and old figures over the new ones
     // at its next keystroke in any setting, and every payslip was priced on them. Settings save as they are typed, so
-    // this tab holds nothing unsaved for the read to lose.
+    // this tab holds nothing unsaved for the read to lose. NOT while anything is unread: Try again is then the only
+    // read (`_loadAgain`, which reads the settings too), so a payslip nobody has read stays locked until it is pressed.
     window.addEventListener('storage', (e) => {
       const p = periodByNum(currentPeriodNum());
       const ty = p ? taxYearForPeriod(p) : null;
       const watched = [...Object.values(SK), ...(ty ? [ytdPayKey(ty), ytdTaxKey(ty), ytdSrcKey(ty)] : [])];
-      if (_asking || (e.key !== null && !watched.includes(e.key))) return;
+      if (_asking || unreadNow() || (e.key !== null && !watched.includes(e.key))) return;
       if (loadSettings()) for (const repaint of Object.values(_sheets)) repaint();
       onPeriodChange();
     });
