@@ -43,6 +43,7 @@ import { PAGE_POLICIES } from '../auth-policy.js';
 import { TYPES, PILL_TYPES } from '../admin-shift-types.js';
 import { NEWSLETTER_RECENT_DAYS } from '../newsletter-recency.js';
 import { NAV_PAGES, NAV_INFORMATION, PILL_GATES } from '../nav-destinations.js';
+import { sheetFiles } from '../scripts/app-pages.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -188,7 +189,7 @@ test('3. the Change a Shift and Apply to Several Days steps list the buttons as 
 //    no type yet reserved their space, 170px on a Mon–Fri selection (admin.css). The step is held to the two rules
 //    that decide what a tick shows: `.selected` is a ticked row with no type, `.active` one with a type.
 test('6. the Change a Shift tick step says what ticking a day shows, as admin.css shows it', () => {
-    const css = read('admin.css');
+    const css = sheetFiles('admin.css').map(read).join('\n');   // the whole sheet (STYLESHEET_PARTS)
     assert.match(css, /\.day-row:not\(\.active\):not\(\.selected\) \.col-pills\s*\{\s*display:\s*none;\s*\}/,
         'admin.css no longer shows the type buttons on a ticked row the way this test reads it — re-read the guide\'s tick step');
     const timeWaitsForType = /\.day-row:not\(\.active\) \.col-time\s*\{\s*display:\s*none;\s*\}/.test(css);

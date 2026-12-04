@@ -1,0 +1,508 @@
+/* Marylebone Roster — admin-leave.css, part 5 of the 7 files admin.css is served as:
+   the Annual Leave and Absence cards: the range picker, the year chips, the recorded dates list and the leave-year panel.
+   admin.css's header names all seven and says why their order is the cascade. */
+
+        /* ---- Annual Leave booking form ---- */
+        .al-form {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        /* ---- Inline date-range picker (AL and Absence cards) ---- */
+        .rp-chips {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .rp-chip {
+            flex: 1;
+            padding: 8px 10px;
+            border: 2px solid var(--border-mid);
+            border-radius: var(--radius-field);
+            font-size: var(--type-label);
+            color: var(--text-light);
+            background-color: var(--field-bg);   /* a field's own fill: the neutral grey read as disabled beside the real fields (polish review, 26 Nov 2026) */
+            text-align: center;
+            min-height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            align-self: stretch;   /* the pair stays one height when only one chip takes two lines (below) */
+        }
+        .rp-chip.rp-chip-set {
+            border-color: var(--primary-blue);
+            color: var(--primary-blue);
+            font-weight: 600;
+            background: white;
+        }
+        /* "Sun" / "13 Dec" on a narrow chip, never "Sun 13" / "Dec" — and the pair stays one height when only
+           one of them takes two lines (the arrow and ✕ between them stay centred). */
+        .rp-chip-date { white-space: nowrap; }
+        .rp-sep { color: var(--text-light); font-size: var(--type-medium); flex-shrink: 0; }
+        .rp-clear {
+            display: none; flex-shrink: 0;
+            background: none; border: none; padding: 4px 6px;
+            font-family: inherit; font-size: var(--type-medium); color: var(--text-light); cursor: pointer;
+            touch-action: manipulation; line-height: 1;
+            border-radius: 50%; transition: color var(--dur-fast) var(--ease-standard), background var(--dur-fast) var(--ease-standard);
+            min-width: 44px;
+            min-height: 44px;
+            align-items: center;
+            justify-content: center;
+        }
+        .rp-clear.visible { display: inline-flex; }
+        .rp-clear:active { color: var(--error-text); }
+        .rp-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 2px;
+        }
+        .rp-nav-btn {
+            background: none;
+            border: none;
+            color: var(--primary-blue);
+            font-family: inherit;
+            font-size: var(--type-xl);   /* the month arrows, on the scale (whole-app review, 24 Nov 2026) */
+            line-height: 1;
+            cursor: pointer;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            -webkit-tap-highlight-color: transparent;
+        }
+        @media (hover: hover) and (pointer: fine) { .rp-nav-btn:hover:not([aria-disabled="true"]) { background: var(--bg-light); } }
+        /* An arrow at a bound is `aria-disabled` and faded (admin-rangepicker.js), never `disabled`, which
+           would drop a keyboard user's focus. It does nothing there, so it offers a mouse no hand and no fill. */
+        .rp-nav-btn[aria-disabled="true"] { cursor: default; }
+        .rp-label { font-size: var(--type-body); font-weight: 700; color: var(--text-dark); }
+        .rp-clip {
+            position: relative;
+            overflow: hidden;  /* clips adjacent panels during carousel swipe */
+        }
+        .rp-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            margin-bottom: 8px;
+            touch-action: pan-y; /* allow vertical scroll; JS handles horizontal swipe */
+        }
+        .rp-adj-panel {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            pointer-events: none; /* off-screen panels must not intercept taps */
+        }
+        .rp-dow {
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: var(--type-badge);
+            font-weight: 600;
+            color: var(--text-light);
+        }
+        .rp-day {
+            height: 44px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: var(--type-label);
+            color: var(--text-dark);
+            cursor: pointer;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            position: relative;
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .rp-day:hover:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-filler):not(.rp-preview) {
+                background: radial-gradient(circle closest-side, var(--bg-light) 95%, transparent 100%);
+            }
+        }
+        /* The light-surface ring (v25.21; gold was ~1.5:1 on the white panel and vanishes on a gold end). */
+        .rp-day:focus-visible { outline: var(--focus-outline); outline-offset: -2px; border-radius: 50%; }
+        .rp-filler { cursor: default; pointer-events: none; min-height: 44px; }
+        .rp-today { color: var(--primary-blue); font-weight: 700; }
+        .rp-today::after {
+            content: '';
+            position: absolute;
+            bottom: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 3px;
+            height: 3px;
+            border-radius: 50%;
+            background: var(--accent-gold);
+        }
+        /* The chosen range wears the PAGE's colour, as the date picker's chosen day does (v25.21 — the
+           ends were navy and the run between them `--blue-light`): a pale tint for the days inside, the
+           full colour on the two ends, and fainter tints of it while a range is still being drawn.
+           Today's dot takes the ink on an end, or a gold dot on a gold circle would vanish. */
+        /* The ends are TRUE CIRCLES, the date picker's idiom (shared.css, `.dp-inweek.dp-sel`): a
+           `closest-side` disc drawn on the cell, never `border-radius: 50%` on a cell wider than it is
+           tall, which drew ovals. An end beside the band carries half the band behind its disc, so the
+           run reads as one piece. The tints are written out each time so page-identity-parity can see
+           the page's colour in them. */
+        .rp-in-range { background: color-mix(in oklch, var(--page-accent) 20%, white); color: var(--text-dark); }
+        .rp-preview  { background: color-mix(in oklch, var(--page-accent) 10%, white); }
+        .rp-preview-end { background: radial-gradient(circle closest-side, color-mix(in oklch, var(--page-accent) 30%, white) 95%, transparent 100%); }
+        .rp-preview + .rp-preview-end, .rp-from + .rp-preview-end {
+            background: radial-gradient(circle closest-side, color-mix(in oklch, var(--page-accent) 30%, white) 95%, transparent 100%),
+                        linear-gradient(to left, transparent 50%, color-mix(in oklch, var(--page-accent) 10%, white) 50%);
+        }
+        .rp-from, .rp-to {
+            background: radial-gradient(circle closest-side, var(--page-accent) 95%, transparent 100%);
+            color: var(--page-accent-ink);
+            font-weight: 700;
+        }
+        .rp-from:has(+ .rp-in-range, + .rp-to) {
+            background: radial-gradient(circle closest-side, var(--page-accent) 95%, transparent 100%),
+                        linear-gradient(to right, transparent 50%, color-mix(in oklch, var(--page-accent) 20%, white) 50%);
+        }
+        .rp-from:has(+ .rp-preview) {
+            background: radial-gradient(circle closest-side, var(--page-accent) 95%, transparent 100%),
+                        linear-gradient(to right, transparent 50%, color-mix(in oklch, var(--page-accent) 10%, white) 50%);
+        }
+        .rp-in-range + .rp-to, .rp-from + .rp-to {
+            background: radial-gradient(circle closest-side, var(--page-accent) 95%, transparent 100%),
+                        linear-gradient(to left, transparent 50%, color-mix(in oklch, var(--page-accent) 20%, white) 50%);
+        }
+        .rp-from.rp-today::after, .rp-to.rp-today::after { background: var(--page-accent-ink); }
+
+        /* ---- Booked AL dates collapsible box ---- */
+        .al-booked-box {
+            margin-top: 10px;
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+        }
+        .al-booked-header {
+            display: flex;
+            align-items: center;
+            padding: 10px 14px;
+            background: var(--surface-sunken);   /* the sunken rung of the surface model, as Operations' recessed rows (polish review, 26 Nov 2026) */
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+            gap: 8px;
+        }
+        .al-booked-title {
+            font-weight: 600;
+            font-size: var(--type-label);
+            flex: 1;
+        }
+        .al-booked-body {
+            display: none;
+            padding: 12px 14px;
+        }
+        .al-booked-body.open { display: block; }
+        /* YEAR CHIPS. The list ran Jan 2026 → Jun 2027 in one scroll, and every month
+           header repeated the year because nothing else on the card said which one a row was in.
+           The chips own the year now, so the headers below are the month alone. Rendered even for
+           a single year — that is what makes the months underneath unambiguous. */
+        .al-year-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 14px;   /* the same step the month groups use below, so the bar is the first of them */
+        }
+        .al-year-chip {
+            padding: 6px 14px;
+            /* 44px, the same target as every other control on this card (v23.15 review). It shipped
+               at 36px — the only new control on the page under the touch standard its neighbours
+               (the ✕ deletes, Saved Changes' ✎ · ✕) all meet. */
+            min-height: 44px;
+            /* A TAB IS A BUTTON (css-tokens.md → Corners): the edge and corner of the Calendar's grade tabs
+               (`.grade-tab`). As a pill it read as a tag (28 Nov 2026). */
+            border: 2px solid var(--border-light);
+            border-radius: var(--radius-button);
+            background: var(--surface);
+            color: var(--text-mid);
+            font-family: inherit;
+            font-size: var(--type-small);
+            font-weight: 700;
+            letter-spacing: .02em;
+            cursor: pointer;
+            font-variant-numeric: tabular-nums;
+            transition: background var(--dur-fast) var(--ease-standard),
+                        color var(--dur-fast) var(--ease-standard),
+                        border-color var(--dur-fast) var(--ease-standard);
+        }
+        /* The chosen year wears the PAGE's colour (v25.16 — it was navy; shared.css → "CHOSEN = THE
+           PAGE'S COLOUR"), never a category colour, because this component serves the absence card
+           too and AL's teal would mislabel it. Note for whoever edits a token here: an undefined
+           custom property is silently dropped (the first cut of this rule named `--navy`, which does
+           not exist, and only a screenshot could see the chip had not changed). */
+        .al-year-chip.is-active {
+            background: var(--page-accent);
+            border-color: var(--page-accent);
+            color: var(--page-accent-ink);
+        }
+        .al-year-chip:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+        @media (hover: hover) and (pointer: fine) {
+            .al-year-chip:not(.is-active):hover { border-color: var(--primary-blue); color: var(--text-dark); }
+        }
+
+        /* A LEDGER, NOT A STACK OF CARDS (v23.10, owner review). This list is READ-ONLY, one line
+           per booking — where the day grid and Saved Changes beside it are EDITORS, and cards suit
+           an editor. As card-per-row it measured 58px a booking for one 13px line of text (the row
+           was sized by its 44px delete target, not its content), with a hairline border around each
+           of fifteen. Now each MONTH is one bordered box and the bookings inside it are divided
+           rows: the same tap target, ~46px a row, one border per month. The horizontal padding
+           matches the neighbours (12px) so the text column lines up with theirs. */
+        .al-period-month {
+            margin-bottom: 14px;
+            background: var(--surface);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius);
+            overflow: hidden;   /* the first/last row's hover fill clips to the corner */
+        }
+        .al-period-month:last-child { margin-bottom: 0; }
+        .al-period-month-hdr {
+            padding: 8px 12px 6px;
+            font-size: var(--type-small);
+            font-weight: 600;
+            color: var(--text-light);
+            background: var(--surface-sunken);   /* the sunken rung of the surface model, as Operations' recessed rows (polish review, 26 Nov 2026) */
+            border-bottom: 1px solid var(--border-light);
+        }
+        /* NEVER WRAPS — the date text wraps INSTEAD of the controls.
+           `flex-wrap: wrap` was here, and it is why the `min-width: 0` below could never do its
+           job. A flex container breaks lines on its items' HYPOTHETICAL sizes, before any
+           shrinking happens: the dates span asked for its full content width, the chip and the
+           44px button no longer fit beside it, and the button dropped to a second line — so the
+           ellipsis the comment below promised had no opportunity to fire. Measured on the real
+           page: broken at 360px at the DEFAULT text size, and at 412px from Android's "Largest"
+           (1.3x) upward, where the row went 46px to 72px with the delete control orphaned
+           underneath. With `nowrap` the shrink runs, and every width and text scale keeps the
+           chip and the ✕ on the row. */
+        .al-period-row {
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: center;
+            gap: 4px 8px;
+            min-height: 46px;
+            padding: 1px 6px 1px 12px;
+            border-top: 1px solid var(--border-light);
+        }
+        .al-period-month-hdr + .al-period-row { border-top: none; }
+        .al-period-dates {
+            flex: 1 1 auto;
+            /* `min-width: 0` so a long range shrinks instead of forcing the row wider than the
+               card — the confirm state widens the button under it, and this is what absorbs that.
+               It only actually shrinks now that the row is `nowrap`; see the note there.
+
+               AND IT WRAPS RATHER THAN ELLIPSISING. Both were measured against the real card, and
+               the ellipsis loses the wrong thing: at 360px "Fri 24 Apr – Wed 6 May" cuts to
+               "Fri 24 Apr – Wed 6 M…", so the END of the range — the half that says how long the
+               booking is — is the half that disappears, on the row whose ✕ deletes it. Wrapping
+               keeps every character; two lines of 13px text still fit the 46px row, so at 412px
+               and Android's "Largest" the row does not even grow. `overflow: hidden` stays as the
+               backstop for a single unbreakable token. */
+            min-width: 0;
+            overflow: hidden;
+            white-space: normal;
+            overflow-wrap: break-word;
+            font-size: var(--type-label);
+            font-weight: 700;            /* the same weight as Saved Changes' date (.oc-date) */
+            color: var(--text-dark);
+            font-variant-numeric: tabular-nums;
+        }
+        /* The tail or head of a booking that crossed the year end. Inline after the
+           dates, muted and small, so the row still reads as one line at 375px; the marker wraps
+           with the dates as one unit if the two together outgrow the column. */
+        .al-period-cont {
+            margin: 0 8px;
+            font-size: var(--type-label);
+            font-weight: 400;
+            color: var(--text-light);
+        }
+        .al-period-dates > .al-period-cont:first-child { margin-left: 0; }
+        .al-period-dates > .al-period-cont:last-child  { margin-right: 0; }
+        /* THE SAME PILL VOCABULARY AS SAVED CHANGES. These take the `.list-type-pill` recipe —
+           micro and bold (sentence case from 29 Nov 2026; the type pill keeps its capitals) — and its two colour pairs (`.lpill-annual_leave`,
+           `.lpill-sick`), so one page does not carry two different "annual leave" chips. A
+           minimum width makes the counts a column the eye can run down: "1 day" and "12 days"
+           packed against the delete control zig-zagged. */
+        .al-period-count,
+        .sick-period-count,
+        .al-period-free {
+            flex: 0 0 auto;
+            display: inline-block;
+            min-width: 5.5em;
+            text-align: center;
+            font-size: var(--type-micro);
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: var(--radius);
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+        .al-period-count   { color: var(--al-deep);  background: var(--al-light); }
+        .sick-period-count { color: var(--absence);  background: var(--absence-light); }
+        /* CHRISTMAS LEAVE (v25.37; re-laid v25.38) — on record but never counted. Its pill is the same
+           day count in the same column as every other row's, in leave's colour HOLLOW: leave on
+           record, nothing taken. The 1px edge comes out of the padding, so the pill is the size of
+           its filled neighbours. Those rows end in a 44px delete control 8px after the pill, and this
+           row has nothing to delete, so the margin keeps the pills one column. */
+        .al-period-free {
+            color: var(--al-deep);
+            background: transparent;
+            border: 1px solid color-mix(in oklch, var(--al-deep) 45%, transparent);
+            padding: 2px 7px;
+            margin-right: 52px;
+        }
+        /* …unless the row DOES have something to delete: a leave record stored on a Christmas day
+           (6 Nov 2026 review) gives it the same ✕ as its neighbours, which then holds the column. */
+        .al-period-free:not(:last-child) { margin-right: 0; }
+        /* What makes a row different, said under its dates rather than in place of its count: the
+           Christmas row's "🎄 Not counted". A quiet second line, so the dates keep the
+           left edge and the one-line look every other row has. */
+        .al-period-note {
+            display: block;
+            margin-top: 1px;
+            font-size: var(--type-small);
+            font-weight: 400;
+            color: var(--text-light);
+        }
+        /* A 44px SQUARE, not a text link. The glyph is named by `aria-label` (the dates it would
+           delete), so nothing is lost by dropping the word — fifteen buttons all announcing
+           "Delete" told a screen-reader user nothing about which row they were on. */
+        .btn-period-delete {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 44px;
+            min-height: 44px;
+            padding: 0 8px;
+            border: none;
+            border-radius: var(--radius-xs);
+            background: transparent;
+            color: var(--text-mid);
+            font-size: var(--type-medium);   /* a 13px ✕ read as a speck; 16px reads as a control */
+            font-family: inherit;
+            line-height: 1;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: color var(--dur-fast) var(--ease-standard),
+                        background var(--dur-fast) var(--ease-standard);
+        }
+        /* DESTRUCTIVE READS AS DESTRUCTIVE. This was `--absence`, which on this app is a deliberate
+           neutral GREY (the 🪑 rule — absence must not read as illness), so the "Confirm?" state
+           rendered as a dark grey pill: the one moment the control most needs to look dangerous,
+           it looked like a disabled button. The error palette is the danger palette here. */
+        @media (hover: hover) and (pointer: fine) {
+            .btn-period-delete:hover { color: var(--error-text); background: var(--error-bg); }
+        }
+        .btn-period-delete:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+        .btn-period-delete.confirming {
+            background: var(--error-red);
+            color: white;
+            font-size: var(--type-badge);
+            font-weight: 700;
+            padding: 0 12px;
+        }
+
+        /* A SENTENCE, NOT A ROW. This was `display: flex; gap: 8px`, which turns each
+           top-level piece of the message into its own flex item — so `<strong>5 working days</strong>`
+           shrank to its min-content width and wrapped internally to "5 / working / days" beside the
+           rest of the sentence. It reads as a rendering fault, and it is worst in the case that
+           matters most: a real booking preview in the narrow right-hand column. The `<br>`-separated
+           Spare warning had the same problem. It is prose, so it lays out as prose; `min-height` was
+           already inert (one line of 13px text plus 16px of padding clears 28px on its own). */
+        .al-preview {
+            padding: 8px 12px;
+            border-radius: var(--radius-sm);
+            font-size: var(--type-label);
+            font-weight: 600;
+            margin-bottom: 10px;
+            line-height: 1.45;
+        }
+
+        /* No fill, so no side padding (polish pass): the 12px only makes sense inside the tinted
+           box, and without one it left the hint the only line on the card indented off its edge. */
+        .al-preview.empty { color: var(--text-light); padding-left: 0; padding-right: 0; }
+        .al-preview.ready { background: var(--al-light); color: var(--al-deep); }
+        .al-preview.error { background: var(--error-bg); color: var(--error-text); }
+
+        /* WHICH YEAR'S ALLOWANCE — a panel on the AL card, drawn by admin-leave-year.js.
+           The same box as the Recorded dates list beneath it, so the card reads as one family; the
+           two year buttons are the rest-day warning's accept button's own control, because both are answers about
+           annual leave (page-identity-parity.test.mjs → MEANING). `[hidden]` is restated: the
+           `display: block` children would otherwise draw an empty bordered box. */
+        .al-leaveyear {
+            margin-top: 10px;
+            padding: 10px 14px 12px;
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-sm);
+        }
+        .al-leaveyear[hidden] { display: none !important; }
+        .al-leaveyear-title { font-weight: 600; font-size: var(--type-label); }
+        .al-leaveyear-hint {
+            margin: 4px 0 0;
+            font-size: var(--type-small);
+            color: var(--text-mid);
+            line-height: 1.45;
+        }
+        .ly-group { margin-top: 10px; }
+        .ly-head { font-weight: 700; font-size: var(--type-label); color: var(--al-deep); }
+        .ly-figures {
+            margin: 2px 0 4px;
+            font-size: var(--type-small);
+            color: var(--text-mid);
+            font-variant-numeric: tabular-nums;
+        }
+        .ly-note { margin: 0 0 4px; font-size: var(--type-small); color: var(--text-mid); line-height: 1.45; }
+        .ly-row {
+            display: flex;
+            flex-wrap: wrap;          /* the two years drop below the date on a narrow phone */
+            align-items: center;
+            gap: 6px 10px;
+            padding: 5px 0;
+        }
+        .ly-date { font-weight: 700; min-width: 7.5em; }
+        .ly-opts { display: flex; gap: 6px; flex-wrap: wrap; }
+        .leaveyear-opt {
+            min-height: 44px;
+            min-width: 64px;
+            padding: 6px 12px;
+            border: 1px solid color-mix(in oklch, var(--al-deep) 38%, transparent);
+            border-radius: var(--radius-button);
+            background: var(--surface);
+            color: var(--al-deep);
+            font: inherit;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            cursor: pointer;
+            transition: background var(--dur-fast) var(--ease-standard),
+                        color var(--dur-fast) var(--ease-standard),
+                        border-color var(--dur-fast) var(--ease-standard);
+        }
+        .leaveyear-opt[aria-pressed="true"] {
+            background: var(--al-deep);
+            color: var(--surface);
+            border-color: var(--al-deep);
+        }
+        .leaveyear-opt:active:not(:disabled) { scale: var(--press-scale); }
+        /* A refused year (no days left) and a day mid-save. Sunken and plainly not pressable — a
+           natively disabled control, the one case a dim is allowed (css-tokens.md → opacity). */
+        .leaveyear-opt:disabled:not([aria-pressed="true"]) {
+            background: var(--surface-sunken);
+            color: var(--text-light);
+            border-color: var(--border-light);
+            cursor: not-allowed;
+        }
+        .leaveyear-opt[aria-pressed="true"]:disabled { cursor: progress; }
+
+        /* Absence preview — reuses al-preview layout */
+        .sick-preview.ready { background: var(--absence-light); color: var(--absence-text); }
+        /* Absence period count in the booked-dates list */

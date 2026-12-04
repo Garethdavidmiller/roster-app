@@ -12,7 +12,7 @@ import { test, expect, forcePasswordSet, freshBrowser } from './fixtures.js';
 import { seedSession, seedMember, seedMemberSession, isTouchProject, scaleText, tooWide, waitForPageSettled, signInThroughOverlay,
     openRosterReview, stubUsageReads, stubPerfReads, clickInView } from './helpers.js';
 import { teamMembers, CONFIG } from '../roster-data.js';
-import { APP_PAGES as APP_PAGES_LIST, GUIDE_PAGES } from '../scripts/app-pages.mjs';
+import { APP_PAGES as APP_PAGES_LIST, GUIDE_PAGES, sheetFiles } from '../scripts/app-pages.mjs';
 
 test('a card title\'s emoji sits inside its title, on its first line, and a wrapped title hangs from it', async ({ page }) => {
     // The emoji is every card title's FIRST element (card-header-parity.test.mjs), and shared.css
@@ -867,7 +867,8 @@ test('the sign-in and set-password screens never scroll sideways, on any page', 
 // styles, with the surfaces that build controls on demand opened first.
 test('every control Admin and Operations style is set in Inter', async ({ page }) => {
     test.setTimeout(90_000);
-    const offInter = (/** @type {string} */ sheet) => page.evaluate((file) => {
+    // A sheet served as several files (STYLESHEET_PARTS) is read whole: every one of its files.
+    const offInter = (/** @type {string} */ sheet) => page.evaluate((files) => {
         /** @type {Set<string>} */
         const own = new Set();
         /** @param {CSSRuleList} rules */
@@ -877,7 +878,7 @@ test('every control Admin and Operations style is set in Inter', async ({ page }
                 if (r.cssRules) walk(r.cssRules);
             }
         };
-        for (const s of document.styleSheets) if ((s.href || '').endsWith('/' + file)) walk(s.cssRules);
+        for (const s of document.styleSheets) if (files.some(f => (s.href || '').endsWith('/' + f))) walk(s.cssRules);
         const off = new Set();
         for (const el of document.querySelectorAll('button, input, select, textarea')) {
             if (el.matches('input[type="checkbox"], input[type="radio"], input[type="file"]')) continue;
@@ -885,7 +886,7 @@ test('every control Admin and Operations style is set in Inter', async ({ page }
             if (!/^"?Inter\b/.test(getComputedStyle(el).fontFamily)) off.add(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`);
         }
         return { read: own.size, off: [...off] };
-    }, sheet);
+    }, [...sheetFiles(sheet)]);
 
     await seedSession(page, 'G. Miller');
     await page.goto('/admin.html');

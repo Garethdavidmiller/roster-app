@@ -1,0 +1,412 @@
+/* Marylebone Roster — admin-layouts.css, part 6 of the 7 files admin.css is served as:
+   touch sizes, the unsaved-changes banner, the tablet, desktop and laptop layouts, paper, and the header badge and page colour.
+   admin.css's header names all seven and says why their order is the cascade. */
+
+        /* ---- Touch device enhancements ---- */
+
+        /* Prevent long-press text selection; remove 300ms tap delay on interactive elements */
+        .type-pill-btn, .btn-bulk-select, .btn-bulk-apply, .btn-save,
+        .btn-delete, .week-nav-btn {
+            -webkit-user-select: none;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        /* A thumb's 44px on touch, as every other control on the page — the pointer alone: some Android phones
+           report `hover: hover`. */
+        @media (pointer: coarse) {
+            .type-pill-btn {
+                padding: 8px 12px;
+                font-size: var(--type-small);
+                min-height: 44px;
+            }
+
+            .col-pills .type-pill-btn {
+                padding: 8px 16px;
+                min-height: 44px;
+            }
+
+            .btn-bulk-select {
+                padding: 8px 12px;
+                font-size: var(--type-small);
+                min-height: 44px;
+            }
+
+            .btn-bulk-apply {
+                padding: 9px 16px;
+                min-height: 44px;
+            }
+
+            /* The Saved Changes toolbar and the unsaved banner's two buttons: 36px suits a mouse, not a thumb. */
+            .override-selectall, .btn-show-all-overrides, .btn-bulk-delete,
+            .unsaved-discard-btn, .unsaved-keep-btn { min-height: 44px; }
+
+            /* EDIT AND DELETE ARE ONE CLUSTER AND MUST BE ONE SIZE. This block has raised
+               Delete to 36px for a long time and never mentioned Edit, so on a phone the two
+               buttons stacked in the same corner of every saved-change row at 36px and 24px — a
+               mismatch you can see, over a tap target you can miss. The same omission caught the
+               row checkbox, whose twin in the week grid (`.day-cb`) is enlarged three rules below. */
+            /* .btn-delete / .btn-edit are 44px squares at every pointer size since v23.12, so the
+               touch enlargement this block used to give them is no longer needed here. */
+            /* The over-entitlement decision — the one confirm on this page a manager can get wrong
+               in a way that costs somebody leave. It was the smallest pair of buttons on it; a thumb's
+               44px, as the staged bar's (whole-app review, 24 Nov 2026). */
+            .al-confirm-bar .btn-confirm-save,
+            .al-confirm-bar .btn-confirm-cancel { min-height: 44px; }
+            /* The page's primary control. 4px of vertical padding around 16px text is 30px, which
+               is smaller than the month filter inside the card below it. */
+            .member-context-bar select,
+            .member-context-bar .fieldpick { padding-top: 7px; padding-bottom: 7px; }
+
+            .week-nav-btn {
+                width: 44px;
+                height: 44px;
+            }
+
+            .col-check {
+                min-width: 44px;
+            }
+
+            /* Time inputs: larger tap target on touch, with padding restored.
+               The base rule reduces padding to 5px 7px for desktop compactness.
+               Without restoring it here, iOS renders the box noticeably short
+               (29px tall vs 35px for other inputs) — Android tolerates this better
+               due to looser Roboto font metrics. */
+            /* …AND THE PAIR SHARES ONE LINE AT 320px (polish, 29 Nov 2026). Two 105px boxes beside the
+               "Time" label need 258px, and a 320px phone's row gives 242 — so the finish dropped under the
+               start, its dash left dangling: "13:30 –" / "21:00". A wrapping flex line places items by
+               their BASIS, so the basis is what yields: half the row less ~4.5em for the label, the dash
+               and the gaps, never over 105px (so 375px and wider are unchanged), never under the 4.4em a
+               time needs — below that, at a phone's largest text, the pair still wraps rather than clip. */
+            .col-time input.time-input {
+                flex: 0 1 min(105px, calc((100% - 4.5em) / 2));
+                width: 105px;
+                max-width: 105px;
+                min-width: 4.4em;
+                padding: 7px 8px;
+            }
+
+            /* Bulk time inputs fill available space — but MUST be allowed to shrink below
+               their intrinsic width (min-width: 0). Without it, two inputs' built-in ~180px
+               minimums + the separator forced ~523px of unbreakable width into the bulk bar
+               the moment a pill with hours (Shift/RDW/Other) was selected on a TOUCH device,
+               stretching the whole page to ~585px and clipping it at the right edge (the
+               "admin goes all wrong" blowout — coarse-pointer only, invisible on desktop). */
+            .bulk-time-group .time-input {
+                flex: 1;
+                width: auto;
+                min-width: 0;
+                max-width: 160px;
+            }
+
+        }
+
+        /* THE BULK BAR'S FIVE TYPE PILLS NEVER LEAVE ONE ALONE (Dec 2026). At 375 and 390px on a phone they
+           wrapped four and one, "Rest Day" alone on a line of its own, which reads as a mistake (the Calendar
+           has the same rule: index.css, "THE WRAP MUST NOT ORPHAN A BUTTON"). The bar is asked how wide it is
+           FOR ITS TEXT, in em (css-tokens.md → "Larger text: ask the box"), so a phone's larger text takes the
+           same steps a narrower phone does. Measured on a coarse pointer, where the five need 314px:
+             · from 22.5em (the Pro Max, a tablet, a desktop) nothing changes;
+             · under 22.5em the pills' sides tighten from 12px to 8px (15px to 8px for a mouse), which fits
+               all five on one line down to 360px — the height, and the 44px a thumb needs, untouched;
+             · under 19.75em (320px, or larger text) they wrap three and two on purpose: AL · Shift · RDW,
+               then Absent · Rest Day. The break is a zero-height flex item ordered between the two groups;
+               its 4px height is the gap between the lines, so `row-gap` is 0 there.
+           After the touch block and the mouse rule above, which these must outrank on order. */
+        .bulk-bar { container: bulkbar / inline-size; }
+        @container bulkbar (max-width: 22.5em) {
+            .bulk-type-group .type-pill-btn { padding-inline: 8px; }
+        }
+        @container bulkbar (max-width: 19.75em) {
+            .bulk-type-group { row-gap: 0; }
+            .bulk-type-group::after { content: ''; flex-basis: 100%; height: 4px; order: 1; }
+            .bulk-type-group .type-pill-btn:nth-child(n+4) { order: 2; }
+        }
+
+        /* ---- Unsaved changes confirmation banner ---- */
+        #unsavedBanner {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            background: var(--warning-amber);
+            color: white;
+            padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            z-index: var(--z-lightbox);
+            font-size: var(--type-body);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+        #unsavedBannerMsg { flex: 1; min-width: 160px; }
+        .unsaved-banner-btns { display: flex; gap: 8px; }
+        /* The action-button corner; a white ring, because the banner is dark amber (desktop audit). */
+        .unsaved-discard-btn {
+            background: white; color: var(--warning-amber);
+            border: none; border-radius: var(--radius-button);
+            padding: 10px 16px; min-height: 36px; font-family: inherit; font-size: var(--type-button); font-weight: 600; cursor: pointer;
+        }
+        .unsaved-keep-btn {
+            background: transparent; color: white;
+            border: 1.5px solid rgba(255,255,255,0.6); border-radius: var(--radius-button);
+            padding: 10px 16px; min-height: 36px; font-family: inherit; font-size: var(--type-button); cursor: pointer;
+        }
+        .unsaved-discard-btn:focus-visible,
+        .unsaved-keep-btn:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
+        /* A thumb's 44px, as the staged bar's; after both base rules (whole-app review, 24 Nov 2026). */
+        @media (pointer: coarse) { .unsaved-discard-btn, .unsaved-keep-btn { min-height: 44px; } }
+
+        /* Login overlay CSS in shared.css */
+
+        /* ---- Lightbox — admin.html additions ----
+           Base overlay, content card, close button, and .lightbox-badge are in shared.css. */
+
+
+        /* ---- Save hint (shown when button is disabled) ---- */
+        .save-hint {
+            font-size: var(--type-small);
+            color: var(--text-light);
+            text-align: center;
+            margin-top: 6px;
+            min-height: 18px;
+        }
+
+        /* ---- List feedback (after delete) ---- */
+        .list-feedback {
+            display: none;
+            padding: 8px 14px;
+            font-size: var(--type-small);
+            font-weight: 600;
+            border-top: 1px solid var(--border-light);
+        }
+        .list-feedback.success { display: block; background: var(--green-light); color: var(--success-text); }
+        .list-feedback.error   { display: block; background: var(--error-bg);    color: var(--error-text); }
+        /* A keyboard delete that removes the control holding focus hands it to the line saying what happened
+           (admin-booked-periods.js, admin-saved-changes.js — tabindex="-1", never a Tab stop). That line wears
+           the app's ring, not the browser's own; inset, because the cards clip and this one runs edge to edge. */
+        .feedback:focus-visible, .list-feedback:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+
+        /* ═════════════════════════════════════════════════════════════
+           TABLET & DESKTOP  —  min-width only; mobile (< 768px) untouched
+           ═════════════════════════════════════════════════════════════ */
+
+        /* ── Tablet: 768px — single-column with more breathing room ── */
+        @media (min-width: 768px) {
+            .container { gap: 14px; }
+            .col-main, .col-side { gap: 14px; }
+
+            .list-toolbar { gap: 10px; }
+        }
+
+        /* ── Desktop: 1024px — two-column grid ──
+           Change a Shift is the main work area and gets the wide left column.
+           Record Annual Leave, Record Absence and Saved Changes sit on the right.
+           Column minimums (580+340+24=944px) fit in a 1024px viewport minus body padding
+           (~61px at 3vw) = ~963px available — with headroom (the old 600px min was 964px
+           total, ~1px over, silently swallowed by overflow-x:clip). */
+        @media (min-width: 1024px) {
+            body.auth-ready .container {
+                grid-template-columns: minmax(580px, 1fr) minmax(340px, 420px);
+                column-gap: 24px;
+                align-items: start;
+            }
+
+            /* (The bars' band padding is at the foot of this file, after their base rules.) */
+
+            /* Saved Changes now lives inside .col-side (moved there in admin.html v16.72) so it
+               stacks under Absence in the sticky right column and fills the right-column void,
+               rather than stacking under Change a Shift in the left column. No grid placement
+               needed here any more — it's a flex child of col-side. */
+
+            /* Explicit column assignment — prevents auto-placement mis-ordering. Row 1: the header held it
+               until it left the grid, and an empty first row would still draw its 14px row gap. */
+            .col-main { grid-column: 1; grid-row: 1; }
+            .col-side { grid-column: 2; grid-row: 1; }
+
+            /* Column wrappers become flex containers with tighter gap */
+            .col-main,
+            .col-side {
+                display: flex;
+                flex-direction: column;
+                gap: 16px;
+            }
+
+            /* THE MEMBER BAR IS DRAWN HERE, NOT MOVED HERE (desktop audit, Nov 2026). Moved into
+               `.col-side` by script, the page's one member control came after the whole Change a Shift
+               card — 23 Tab presses in, against 2 on a phone. It keeps its place in the document and
+               shares the side column's grid cell as a compact white card, sticky, the column 16px under
+               it: `--member-bar-h` is measured (admin-app.js), and the column's max-height keeps the two
+               from parting or overlapping as the page scrolls. */
+            .container > .member-context-bar {
+                grid-column: 2; grid-row: 1; align-self: start; position: sticky; top: 20px;
+                background: white; border: 1px solid var(--border-light); box-shadow: var(--shadow-1);
+            }
+
+            /* Fix 6: sticky sidebar — action cards stay visible as the week grid grows.
+               max-height + overflow-y stops bottom cards being unreachable on short screens.
+               `--side-foot`: the room under it — 20px, or the Unsaved bar's while that is up. */
+            .col-side {
+                --side-foot: 20px;
+                position: sticky;
+                margin-top: calc(var(--member-bar-h) + 16px);
+                top: calc(20px + var(--member-bar-h) + 16px);
+                max-height: calc(100vh - 56px - var(--member-bar-h));
+                max-height: calc(100dvh - 36px - var(--side-foot) - var(--member-bar-h));
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            body:has(#stagedBar:not([hidden])) .col-side { --side-foot: calc(var(--staged-bar-h) + 12px); }
+            /* Every card keeps its height, so the column scrolls instead of squashing them: a `.card` is
+               `overflow: hidden`, so its flex minimum is 0 — the Record button was cut off at 1366×768
+               (desktop audit, Nov 2026). As the Calendar's AL panel (index.css, `#alLightboxContent > *`). */
+            .col-side > * { flex-shrink: 0; }
+            /* …AND ITS TOP FADES ONCE IT HAS SCROLLED (laptop audit, Dec 2026). Scrolled inside itself, the
+               column cut its top card square under the Staff member bar, which read as a rendering fault, not
+               as "there is more above". `is-scrolled` is the class the foot's fade already rides on
+               (`watchScrollFade`, overlay-panel-scroll.js), so the top fades only while there is something
+               above it, and the foot keeps its own (shared.css → "A SCROLLING PANEL SAYS SO"). A mask, as
+               there, so it stays on the column's edge as the cards move under it. The scroll padding keeps a
+               control scrolled into view clear of both fades, and a Record button's margin keeps it off the
+               window's own edge, where the column runs below it before the page has scrolled
+               (admin-range-booking.js → revealInSideColumn). */
+            .col-side { scroll-padding-block: 28px; }
+            .col-side .btn-save { scroll-margin-bottom: 16px; }
+            .col-side.is-scrolled {
+                -webkit-mask-image: linear-gradient(to bottom, transparent, #000 24px);
+                        mask-image: linear-gradient(to bottom, transparent, #000 24px);
+            }
+            .col-side.is-scrolled.has-more {
+                -webkit-mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 32px), transparent);
+                        mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 32px), transparent);
+            }
+
+            .container > .member-context-bar label { color: var(--text-light); }
+            .container > .member-context-bar select,
+            .container > .member-context-bar .fieldpick {
+                /* background-color (longhand) not `background` — the shorthand would wipe
+                   the inherited chevron background-image. Dark chevron because this desktop
+                   variant is a white field (the base white arrow would be invisible). */
+                background-color: white;
+                background-image: var(--caret-chevron);
+                border-color: var(--border-light);
+                color: var(--text-dark);
+            }
+            .container > .member-context-bar select option { color: var(--text-dark); }
+            /* Focused, the navy edge every field takes: the rule above outranked both focus edges. */
+            .container > .member-context-bar select:focus-visible,
+            .container > .member-context-bar .fieldpick:focus-visible { border-color: var(--primary-blue); }
+
+            /* THE CARD HAS ONE LEFT EDGE: every block on it starts at the content edge and spans
+               the column — the week nav and the Save button with its hint included. A capped nav made a
+               145px gutter on its right, and a gutter on one side reads as unfinished (css-tokens.md →
+               "A card has ONE left edge"). The "looks loose" worry was about the date FIELD, so the
+               field is capped, not the row that positions it. */
+            .week-date-wrap { max-width: 480px; }
+        }
+        /* Desktop row density. The day row is identical at 390px and 1280px — 69px tall,
+           because the day label stacks ("Sun" over "19 Jul") and the padding is sized for a thumb.
+           That is right on a phone and wasteful with a mouse: seven rows put ~480px of largely empty
+           card into the page's primary control, which is also what makes the left column tall enough
+           to open the navy void beside it. On a pointer device put the label on ONE line and trim the
+           padding — the row drops to ~46px, the card loses ~160px, and the void shrinks with it.
+           (The horizontal space is deliberately NOT reclaimed: the badge's right-alignment gives a
+           scannable column, and the width is genuinely used once a row is ticked and its pills +
+           time inputs appear on rows 2 and 3.) */
+        @media (min-width: 1024px) and (pointer: fine) {
+            /* 15px, not the 7px this said until the polish pass: 7px was paired with two phantom
+               8px grid gaps (empty explicit row tracks, since removed), so the row was 52px with its
+               content pinned to the top. 15px keeps the 52px and centres what is in it. */
+            .day-row { padding-top: 15px; padding-bottom: 15px; }
+            .day-row.active, .day-row.selected { padding-top: 8px; padding-bottom: 8px; }
+            .col-day .day-date { display: inline; margin-left: 6px; }
+        }
+        /* ── ON A SHORT LAPTOP WINDOW THE WEEK STARTS HIGHER (laptop polish, 13 Nov 2026) ──
+           At 1280×593 (a 1920-pixel laptop at Windows' 150%) 474px stood above Sunday, and the window
+           showed two days of seven. The bulk bar alone was 214px. Spacing only: no control moves, the
+           Apply hint stays under its button (owner, Nov 2026), and the rows keep their order. With the
+           rows below, the opening screen shows three days at 593, four at 650 and six at 735. AFTER
+           the density block above, which these override at equal specificity; a chosen row
+           (`.day-row.active`, 0,2,0) keeps its 8px either way. */
+        @media (min-width: 1024px) and (max-height: 820px) {
+            .selectors      { margin-bottom: 8px; }
+            .bulk-bar       { padding: 8px 12px; margin-bottom: 8px; }
+            .bulk-bar-label { margin-bottom: 6px; padding-bottom: 6px; }
+            .bulk-step      { padding-bottom: 6px; margin-bottom: 6px; }
+            .btn-bulk-apply { margin-top: 0; }
+            #bulkApplyHint  { margin-top: 4px; }
+        }
+        /* Density is a pointer decision (css-tokens.md): a mouse needs no thumb's padding, so the row is
+           42px here, not 52px; a wide touch screen keeps the 44px targets. */
+        @media (min-width: 1024px) and (max-height: 820px) and (pointer: fine) {
+            .day-row { padding-top: 10px; padding-bottom: 10px; }
+        }
+
+        /* ≥1400px: spacing only — the container is capped at --content-max-width, so the columns are
+           the width they are at 1280. */
+        @media (min-width: 1400px) {
+            .list-toolbar { gap: 12px; }
+        }
+
+        @media print {
+            /* Admin is an interactive self-service page (Change a Shift, Record Annual
+               Leave / Absence, Saved Changes) — nothing here is meaningful on paper, and
+               the printable roster lives on the Calendar. Reset the navy body to white,
+               hide every interactive surface, and show one clear branded notice in its
+               place (matches operations.css / settings.css). To print your shifts, use
+               the Calendar page. (v18.71 — was a full week-grid print layout.) */
+            html, body { background: white !important; }
+            /* #unsavedBanner / #stagedBar / #saveToast / #alConfirmBar are body-level siblings of .container
+               (fixed-position action bars shown when edits are pending), so .container's hide
+               below does NOT reach them — list them explicitly or they print over the notice
+               (regression fix: the pre-v18.71 print CSS hid all three). */
+            .container,
+            .app-header,
+            #unsavedBanner,
+            #stagedBar,
+            #saveToast,
+            #alConfirmBar,
+            #loginOverlay,
+            .lb-overlay,
+            .nav-panel,
+            .nav-panel-overlay { display: none !important; }
+            body::before {
+                content: "📝 Admin\A\A This is an interactive page — record annual leave and absence, change shifts and review saved changes. To print your shifts, open the Calendar and print from there.";
+                white-space: pre-line;
+                display: block;
+                max-width: 16cm;
+                margin: 4cm auto;
+                text-align: center;
+                font-size: var(--type-body);
+                line-height: 1.7;
+                color: var(--text-dark);
+            }
+        }
+
+        /* The About badge is the shared default (gold). This file used to restate it, brand-gold text
+           included — a copy that would have kept the 1.49:1 text after the default was fixed — so it
+           went (v25.12), and the shared rule applies. */
+
+        /* Admin's header badge wears ADMIN'S identity: navy with gold text, which is what its
+           drawer pill and the Calendar's Admin button already say. It fell through to the shared gold
+           fill — the CALENDAR's colour — so Admin was the one page whose badge named another page's
+           colour. On the navy header a navy fill would vanish, so it is the drawer's answer: the raised
+           on-navy rung, gold text, and a gold ring to give it an edge. */
+        #adminBadge {
+            background: var(--on-navy-raised-strong);
+            color: var(--accent-gold);
+            box-shadow: inset 0 0 0 1.5px var(--accent-gold);
+        }
+        /* Admin's colour is gold, and it is declared like every other page's (v25.14 — shared.css
+           :root → "Page identity"): the About badge and every chosen control read it. The header
+           badge above is the one place it is worn differently, for the reason given there. */
+        :root {
+            --page-accent:      var(--accent-gold);
+            --page-accent-ink:  var(--primary-blue);
+            --page-accent-text: var(--gold-text);
+            /* The member bar's, the Unsaved bar's and the over-allowance question's heights at the default
+               text size; admin-app.js measures all three and writes the real ones on <html>, which outranks
+               this rule. */
+            --member-bar-h: 44px;
+            --staged-bar-h: 54px;
+            --al-confirm-h: 120px;
+        }

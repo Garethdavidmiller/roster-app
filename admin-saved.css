@@ -1,0 +1,244 @@
+/* Marylebone Roster — admin-saved.css, part 4 of the 7 files admin.css is served as:
+   Saved Changes: its toolbar, rows, loading skeleton and Try again.
+   admin.css's header names all seven and says why their order is the cascade. */
+
+        /* ---- Overrides list ---- */
+        /* The overrides body manages its own internal spacing */
+        #overridesBody { padding: 0; }
+
+        /* ONE BAND, NOT FOUR THINGS. The toolbar held a count, a checkbox label, a button
+           and a select at four different heights — 15, 16, 26 and 36px — in 370px of phone. It read
+           as a row that had failed to line up rather than as a set of controls. The select's height
+           is the floor and cannot move (16px minimum font, or iOS zooms the viewport on focus), so
+           the other two rise to meet it, and on a phone the count takes its own line rather than
+           competing for width with three controls. */
+        .list-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 10px;
+            padding: 10px 14px;
+            background: var(--surface-sunken);   /* the sunken rung of the surface model, as Operations' recessed rows (polish review, 26 Nov 2026) */
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        /* THE COUNT TAKES ITS OWN LINE AT EVERY WIDTH, and that is a width decision made once
+           rather than per breakpoint (v21.40). This card is full-width on a phone and full-width on
+           a tablet, but on desktop it moves into the ~420px side column — so "is there room for one
+           line?" flips back and forth as the viewport grows, and a breakpoint that answered it at
+           768px was still answering for 1280px, where the card is narrower than it is on a phone.
+           One line for the count, one for the two scope controls, everywhere. */
+        .list-count { font-size: var(--type-small); color: var(--text-light); white-space: nowrap; flex: 1 0 100%; }
+        .override-selectall, .btn-show-all-overrides { min-height: 36px; }
+        .btn-bulk-delete {
+            /* 36px like every other control in this toolbar. It appears only once rows are ticked,
+               takes its own line at narrow widths, and is the destructive one — the last button on
+               the page that should read as smaller than the filters above it. */
+            min-height: 36px;
+            padding: 5px 12px;
+            border: none;
+            border-radius: var(--radius-sm);
+            background: var(--error-banner);
+            color: white;
+            font-size: var(--type-small);
+            font-family: inherit;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        @media (hover: hover) and (pointer: fine) { .btn-bulk-delete:hover { background: var(--delete-red-dark); } }
+        .btn-bulk-delete:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+
+        /* ONE BLOCK, DELIBERATELY. The width rules used to sit in a second
+           `.overrides-month-filter` block twelve lines above this one, and equal specificity twelve
+           lines apart is how this repo has twice shipped a rule that reads correctly and does
+           nothing (`.claude/rules/css-tokens.md` → the 16px field rule, and `.ot-mode`). Anyone
+           adding a `width` here would have silently undone it from below.
+
+           `width: auto` overrides the page's shared `select { width: 100% }`, which as a flex-basis
+           made this the only item on its line and pushed the two scope controls onto a third row.
+           `min-width` is the chevron's guarantee — at ~118px "All months" ran right up against its
+           own arrow. It grows to share the row and stops at 240px, past which a month picker is
+           just a wide empty box. */
+        .overrides-month-filter {
+            margin-left: auto;   /* flush right with or without "All staff" beside it: one edge (polish review, 26 Nov 2026) */
+            /* 32px on the right clears the arrow at right 10px (26px ran the month into it). */
+            padding: 6px 32px 6px 8px;
+            width: auto;
+            flex: 1 1 auto;
+            min-width: 150px;
+            max-width: 240px;
+            border: var(--field-border);
+            border-radius: var(--radius-field);
+            font-size: var(--type-medium); /* 16px minimum — iOS Safari zooms viewport on focus below this */
+            font-family: inherit;
+            color: var(--text-dark);
+            background-color: var(--field-bg); /* longhand: shorthand would wipe the SVG chevron from the select rule */
+            cursor: pointer;
+        }
+        /* On a phone it has its own line: there it fills it, not a 240px box flush right beside empty space. */
+        @media (max-width: 400px) { .overrides-month-filter { max-width: none; } }
+        .overrides-month-filter:focus-visible {
+            background-color: white;
+            outline: var(--focus-outline);
+            outline-offset: 2px;
+            box-shadow: var(--focus-ring);
+        }
+
+        /* Saved Changes — discrete cards (matches the day-card / roster-review row treatment):
+           each recorded change is a flat --surface card, hairline border, 12px radius, in a
+           gapped stack. Replaces the old 7-column horizontal-scroll table that was cramped at
+           375px. Interactive class names (.row-select/.btn-edit/.btn-delete/.list-type-pill)
+           are unchanged, so the delegated listeners keep working. */
+        /* INSET FROM THE CARD (polish pass). The body has no padding — its toolbar and feedback are
+           full-bleed bands — so the row cards ran edge to edge, their own rounded borders sitting
+           on the card's edges. They are cards IN a card, like the week grid's day rows, so they
+           take the toolbar's 14px inset. */
+        .override-cards { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 14px; }
+        /* ONE ROW, TWO LINES OF TEXT, TWO 44px CONTROLS SIDE BY SIDE (v23.12, owner review). This
+           card measured 76px on a desktop and ~110px on a phone: Edit and Delete were STACKED in a
+           column, and the touch block below raised each to 36px, so the actions cluster — not the
+           two lines of text it sits beside — set the height of every row. The controls are now a
+           horizontal pair of 44px glyph squares (✎ · ✕), the same recipe as the recorded-dates
+           list's ✕, and the row is as tall as the taller of its text and one control: ~60px. */
+        .override-card {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 8px 8px 12px;
+            background: var(--surface);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius);
+        }
+        /* THE MEMBER'S NAME IS NOT REPEATED ON EVERY ROW when the list is already filtered to one
+           member — the STAFF MEMBER control at the top of the page states it once. It returns for
+           the All-staff view, where it is the thing that distinguishes one row from the next. */
+        .oc-single-member .oc-member { display: none; }
+        /* THE TICK IS A 44px TARGET, THE BOX STAYS 22px (Dec 2026). The bare checkbox was the row's one control
+           under a thumb's size — 22×22 beside two 44px squares. The box may not be sized (the app draws it:
+           css-tokens.md → "Checkboxes and radios"), so a label round it is the target, the box centred in it.
+           Its negative inline margins keep the box exactly where it sat — 12px from the card's edge — and the
+           text moves 5px. The label has no text of its own: the box's aria-label stays its name. */
+        .oc-select {
+            display: inline-grid;
+            place-items: center;
+            flex-shrink: 0;
+            width: 44px;
+            height: 44px;
+            margin-inline: -11px -6px;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .oc-body { flex: 1; min-width: 0; }
+        .oc-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+        .oc-date   { font-weight: 700; font-size: var(--type-label); color: var(--text-dark); white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .oc-member { font-size: var(--type-label); color: var(--text-mid); }
+        .oc-detail { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+        /* Inter with tabular figures, as the grid's badges — a system monospace was Consolas on the station PC. */
+        .oc-value  { font-size: var(--type-small); color: var(--text-mid); font-variant-numeric: tabular-nums; }
+        .oc-actions { display: flex; flex-direction: row; align-items: center; gap: 2px; flex-shrink: 0; }
+        .override-state { padding: 16px 4px; text-align: center; color: var(--text-light); font-size: var(--type-label); line-height: 1.5; }
+
+        /* Loading skeleton: three shimmer rows shaped like the override cards they
+           stand in for — replaces the bare "Loading…" text. Reduced-motion: static tint. */
+        .skeleton-row {
+            height: 60px;
+            border-radius: var(--radius-sm);
+            background: linear-gradient(90deg,
+                var(--surface-sunken) 30%,
+                color-mix(in oklch, var(--surface-sunken) 55%, white) 45%,
+                var(--surface-sunken) 60%);
+            background-size: 300% 100%;
+            animation: skeletonShimmer 1.3s var(--ease-standard) infinite;
+        }
+        @keyframes skeletonShimmer {
+            0%   { background-position: 100% 0; }
+            100% { background-position: -100% 0; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .skeleton-row { animation: none; background: var(--surface-sunken); }
+        }
+        .override-selectall { display: inline-flex; align-items: center; gap: 5px; font-size: var(--type-small); color: var(--text-mid); white-space: nowrap; }
+
+        .list-type-pill {
+            display: inline-block;
+            font-size: var(--type-micro);
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: var(--radius);
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+        }
+
+        .lpill-spare_shift  { background: var(--purple-light); color: var(--purple);   }
+        .lpill-shift        { background: var(--ot-light);     color: var(--ot);       }
+        .lpill-rdw          { background: var(--rdw-light);    color: var(--rdw-text); }
+        .lpill-annual_leave { background: var(--al-light);     color: var(--al-deep);  }
+        .lpill-sick         { background: var(--absence-light); color: var(--absence); }
+        .lpill-correction   { background: var(--orange-light); color: var(--correction-text); }
+        .lpill-other     { background: var(--other-light);    color: var(--other);      }
+        /* Small tag shown on overrides written by the weekly PDF upload */
+        .source-pill {
+            display: inline-block;
+            font-size: var(--type-micro);
+            font-weight: 700;
+            padding: 1px 5px;
+            border-radius: var(--radius-sm);
+            background: var(--blue-light);
+            color: var(--blue-sky);
+            margin-left: 5px;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        /* EDIT AND DELETE: two 44px glyph squares, named by aria-label (which already carried the
+           member and the date). The word versions needed 58px each and, stacked, set the row's
+           height; the glyphs are the recorded-dates list's idiom, so the two lists on this page
+           now share one vocabulary for "act on this row". */
+        .btn-edit,
+        .btn-delete {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 44px;
+            min-height: 44px;
+            padding: 0 8px;
+            background: transparent;
+            border: none;
+            border-radius: var(--radius-xs);
+            font-family: inherit;
+            font-size: var(--type-medium);
+            line-height: 1;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: color var(--dur-fast) var(--ease-standard),
+                        background var(--dur-fast) var(--ease-standard);
+        }
+        .btn-edit   { color: var(--primary-blue); }
+        .btn-delete { color: var(--text-mid); }
+        @media (hover: hover) and (pointer: fine) {
+            .btn-edit:hover   { background: var(--bg-faint); }
+            .btn-delete:hover { color: var(--error-text); background: var(--error-bg); }
+        }
+        .btn-edit:focus-visible,
+        .btn-delete:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+        .btn-delete.confirming {
+            background: var(--error-red);
+            color: white;
+            font-size: var(--type-badge);
+            font-weight: 700;
+            padding: 0 12px;
+            animation: pulse-confirm 0.35s var(--ease-standard);
+        }
+        @keyframes pulse-confirm {
+            0%   { transform: scale(1); }
+            50%  { transform: scale(1.12); }
+            100% { transform: scale(1); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .btn-delete.confirming { animation: none; }
+        }
+
+        /* A failed read's ↻ Try again (`retryButtonHtml`), in Saved Changes and the week grid: the Operations
+           reporting cards' button, with their space above it. */
+        .card-retry-btn { margin-top: 10px; }

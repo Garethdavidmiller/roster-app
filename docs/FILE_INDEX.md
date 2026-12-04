@@ -155,7 +155,7 @@ The server-side Firestore security rules, and the authority on access (what the 
 The Firebase Storage rules for the three document folders — `huddles/`, `circulars/`, `newsletters/` — admin-only to read, write and delete, at most 20 MB (`MAX_FILE_BYTES` in `functions/index.js` must match) and PDF or Word only; every other path is denied. Staff never open a file through these rules: the short-lived signed url and the stored url both bypass them. Verify with `npm run test:rules`.
 
 ### `index.css` / `admin.css` / `paycalc.css` / `operations.css` / `settings.css` / `link-designer.css` / `overtime.css` / `trains.css` / `newlink.css` / `links-selector.css`
-Each app page's own stylesheet, linked after `shared.css`: a visual change specific to one page goes here, and anything two pages share goes in `shared.css`. The Links Selector also loads `index.css`, so a change to the Calendar's grid reaches it too. `index.css` is seven files too (`index-*.css`, the same list).
+Each app page's own stylesheet, linked after `shared.css`: a visual change specific to one page goes here, and anything two pages share goes in `shared.css`. The Links Selector also loads `index.css`, so a change to the Calendar's grid reaches it too. `index.css` and `admin.css` are seven files each (`index-*.css` and `admin-*.css`, the same list).
 
 ### `guide-shell.css`
 The shared chrome of the five guide pages, linked first on each: the sticky header, the chip bar, the section heading and link style, the footer, the print rules, the Inter `@font-face` and the guides' palette tokens. Change guide chrome here once. The guides do not load `shared.css`, so a rule added only there never reaches them. Full specification: `.claude/rules/guide-pages.md`.
@@ -434,6 +434,7 @@ roster-app/
 ├── doc-retention.js ← the six-month sweep behind Circular and Newsletter uploads — the browser's only destructive operation on shared data. Tested by doc-retention.test.mjs
 ├── index.css / admin.css / paycalc.css / operations.css / settings.css ← page-specific CSS
 ├── index-layouts.css / index-team.css / index-print.css / index-panels.css / index-viewers.css / index-loading.css ← the rest of index.css, linked after it in this order
+├── admin-bulk.css / admin-grid.css / admin-saved.css / admin-leave.css / admin-layouts.css / admin-staged.css ← the rest of admin.css, linked after it in this order
 ├── overtime.html           ← Overtime availability: one page for the member's form and the reviewer workspace (its header says why) — closed while `CONFIG.OVERTIME_ENABLED` is false (OVERTIME_AVAILABILITY.md → Paused)
 ├── overtime.css            ← CSS for overtime.html, built around the week row
 ├── overtime-app.js         ← coordinator for overtime.html: access gate, login, tabs and the planning horizon; body is `init()`, run by overtime-boot.js. See also overtime.spec.js.

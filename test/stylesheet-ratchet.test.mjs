@@ -125,7 +125,16 @@ const CAPS = {
     // 2700 → 2650 (Nov 2026, at 2,574): the week grid's five-column template and the two blocks that
     // restated the stacked one over it became one rule; dead and inert rules out (css-admin-ops-15).
     // 2650 → 2600 (16 Nov 2026 (tidy-up), at 2,506): comments that had become a changelog cut to their reasons.
-    'admin.css':      2600,
+    // 2600 → 500 (4 Dec 2026, at 450), SPLIT, not cut: cut at its component borders, with no rule changed, into
+    // the seven files below, each capped by the rule (measured + 50, rounded up). The page links all seven in
+    // order (STYLESHEET_PARTS, scripts/app-pages.mjs).
+    'admin.css':          500,   // the frame: layout, cards, member bar, "Recording for", leave banner, week navigation
+    'admin-bulk.css':     300,   // the bulk bar
+    'admin-grid.css':     650,   // the week grid, the change preview, feedback, the over-allowance question, the toast
+    'admin-saved.css':    300,   // Saved Changes
+    'admin-leave.css':    600,   // the leave and absence cards: range picker, year chips, recorded dates, leave year
+    'admin-layouts.css':  500,   // touch sizes, the unsaved banner, the widths, paper, the header badge and page colour
+    'admin-staged.css':   300,   // the header leave chip, the Unsaved bar, All staff, Other day controls, the receipt
     // 2650 → 2150 (22 Nov 2026, at 2,074): comments that had become a changelog cut to their reasons; no rule
     // changed (the sheet with its comments stripped is identical).
     'link-designer.css':      2150,
