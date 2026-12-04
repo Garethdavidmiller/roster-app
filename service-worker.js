@@ -533,6 +533,7 @@ const IMAGE_ASSETS = [
     "./images/notices/balcombe-street-full.webp",
     "./images/notices/great-central-1961.webp",
     "./images/notices/boston-place-2011.webp",
+    "./images/notices/watkins-tower-1900.webp",
 ];
 
 const ICON_ASSETS = [

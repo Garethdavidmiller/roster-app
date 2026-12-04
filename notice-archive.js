@@ -156,7 +156,7 @@ export function readArchivedNotices() {
  * A notice's 180-day clean-up takes its id off this list with its markup, so a record that outlives it goes back to
  * its summary alone.
  */
-export const READ_AGAIN_IDS = Object.freeze(['beatles-2026', 'great-central-2026', 'balcombe-street-2026', 'links-selector-2026', 'team-view-2026']);
+export const READ_AGAIN_IDS = Object.freeze(['watkins-tower-2026', 'beatles-2026', 'great-central-2026', 'balcombe-street-2026', 'links-selector-2026', 'team-view-2026']);
 
 /** Can App Notices show this record's notice again in full? @param {unknown} id @returns {boolean} */
 export function noticeReadsAgain(id) {

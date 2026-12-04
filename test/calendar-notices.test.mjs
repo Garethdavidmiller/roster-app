@@ -1331,7 +1331,7 @@ describe('11 · the New link notice: only where the page would let them in, afte
         // member who answered the timetable notice before this was posted), this asks for the screen first, and that
         // one comes the load after — a vote that closes soon goes first.
         const after = NOTICES.slice(NOTICES.findIndex(n => n.overlay === NL.overlay) + 1).map(n => n.overlay);
-        assert.deepEqual(after, ['teamNoticeLb', 'selectorNoticeLb', 'historyNoticeLb', 'greatCentralNoticeLb', 'beatlesNoticeLb'], 'wired before the five that follow it');
+        assert.deepEqual(after, ['teamNoticeLb', 'selectorNoticeLb', 'historyNoticeLb', 'greatCentralNoticeLb', 'beatlesNoticeLb', 'watkinNoticeLb'], 'wired before the six that follow it');
     });
 
     test('before 4 December nothing in the matrix is about it — it gets its rows here instead', () => {
@@ -1931,7 +1931,7 @@ describe('16 · see who you are on duty with: Team View, last in the queue, for 
         assert.equal(TV.followsInstall, DONE_KEY_OF(INST));
         assert.match(IIFE, /if \(!followedDone\(FOLLOWS\)\) return;/, 'the timetable notice, through its END too — never its flag alone');
         const after = NOTICES.slice(NOTICES.findIndex(n => n.overlay === TV.overlay) + 1);
-        assert.deepEqual(after.map(n => n.overlay), ['selectorNoticeLb', 'historyNoticeLb', 'greatCentralNoticeLb', 'beatlesNoticeLb'], 'wired last but for the Links Selector and three history notices, so it yields to every other one');
+        assert.deepEqual(after.map(n => n.overlay), ['selectorNoticeLb', 'historyNoticeLb', 'greatCentralNoticeLb', 'beatlesNoticeLb', 'watkinNoticeLb'], 'wired last but for the Links Selector and four history notices, so it yields to every other one');
         assert.equal(after[0].follows, DONE, 'and the first follows this, so the two never share a load');
         assert.equal(after[1].followsTeam, DONE, '…and the second follows this too, where it is the member\'s');
         assert.equal(after[1].followsSelector, DONE_KEY_OF(after[0]), '…and the first, where that one is the member\'s');
@@ -2087,7 +2087,7 @@ describe('17 · see the proposals as a calendar: the Links Selector, last in the
         assert.match(IIFE, /canOpenSelector\(getSession\(\)\?\.name\)/);
         // Wired last but for the history notice (block 18), which follows THIS one, so the two never share a load.
         const after = NOTICES.slice(NOTICES.findIndex(n => n.overlay === SEL.overlay) + 1);
-        assert.deepEqual(after.map(n => n.overlay), ['historyNoticeLb', 'greatCentralNoticeLb', 'beatlesNoticeLb'], 'wired last but for the three history notices, the first following this, so it yields to every other one');
+        assert.deepEqual(after.map(n => n.overlay), ['historyNoticeLb', 'greatCentralNoticeLb', 'beatlesNoticeLb', 'watkinNoticeLb'], 'wired last but for the four history notices, the first following this, so it yields to every other one');
         assert.equal(after[0].followsSelector, DONE, 'and that one follows this, wherever this is the member\'s');
     });
 
@@ -2255,7 +2255,7 @@ describe('18 · the siege beside the station: local history, last in the queue, 
         assert.ok(OTHER_STAFF && !canOpenSelector(OTHER_STAFF) && !notOtherStaffRowFor({ name: OTHER_STAFF }), `${OTHER_STAFF}: an Other Staff login, neither`);
     });
 
-    test('in the matrix, members only, its own key, no snooze, 2 December to the end of 31 January, after the REAL timetable, Team View, Links Selector and install keys, wired last but for the Great Central notice', () => {
+    test('in the matrix, members only, its own key, no snooze, 2 December to the end of 31 January, after the REAL timetable, Team View, Links Selector and install keys, wired last but for the three history notices after it', () => {
         assert.ok(HIST, 'found by the same pattern as every other notice');
         assert.equal(HIST.audience, 'members');
         assert.equal(DONE, 'myb_notice_balcombe_street_2026_done');
@@ -2271,7 +2271,7 @@ describe('18 · the siege beside the station: local history, last in the queue, 
         assert.match(IIFE, /\(teamNoticeDone \|\| !signedInRowIsNotOtherStaff\(\)\)/, 'Team View\'s own audience question, asked at OPEN time');
         assert.match(IIFE, /\(selectorNoticeDone \|\| !canOpenSelector\(getSession\(\)\?\.name\)\)/, 'the Selector page\'s own question, at OPEN time');
         assert.equal(HIST.followsInstall, DONE_KEY_OF(INST));
-        assert.equal(NOTICES[NOTICES.length - 3].overlay, HIST.overlay, 'wired last but for the Great Central and Beatles notices, which follow it in turn');
+        assert.equal(NOTICES[NOTICES.length - 4].overlay, HIST.overlay, 'wired last but for the Great Central, Beatles and Watkin\'s Tower notices, which follow it in turn');
     });
 
     // EVERYONE GETS IT, STRAIGHT AFTER THEIR OWN PREVIOUS NOTICE (owner, 2 Dec 2026): each kind of member, with exactly
@@ -2429,7 +2429,7 @@ describe('19 · when Marylebone ran to Manchester: the second history notice, la
     const ON_DESK = { accessType: /** @type {const} */ ('named'), route: null, session: { name: 'G. Miller' },
                       store: { [DONE_KEY_OF(HIST)]: '1' }, present: [GC.overlay, 'greatCentralNoticeGo', 'greatCentralNoticeWatch'] };
 
-    test('in the matrix, members only, its own key, no snooze, 4 December to the end of 31 January, straight after the REAL Balcombe Street key, wired last but for the Beatles notice', () => {
+    test('in the matrix, members only, its own key, no snooze, 4 December to the end of 31 January, straight after the REAL Balcombe Street key, wired last but for the two history notices after it', () => {
         assert.ok(GC, 'found by the same pattern as every other notice');
         assert.equal(GC.audience, 'members');
         assert.equal(DONE, 'myb_notice_great_central_2026_done');
@@ -2440,7 +2440,7 @@ describe('19 · when Marylebone ran to Manchester: the second history notice, la
         assert.equal(GC.follows, DONE_KEY_OF(HIST), 'after the Balcombe Street notice, which waits for the rest of this member\'s queue');
         assert.match(IIFE, /if \(!followedDone\(FOLLOWS\)\) return;/, 'through that notice\'s END too — never its flag alone');
         assert.match(SOURCE, /myb_notice_balcombe_street_2026_done: \['31 Jan 2027', 1\]/, 'whose end FOLLOWED_ENDS records, so it outlives that code');
-        assert.equal(NOTICES[NOTICES.length - 2].overlay, GC.overlay, 'wired last but for the Beatles notice, which follows it');
+        assert.equal(NOTICES[NOTICES.length - 3].overlay, GC.overlay, 'wired last but for the Beatles and Watkin\'s Tower notices, which follow it in turn');
     });
 
     test('straight after the Balcombe Street notice — and NOT on the load that one is answered, nor before 4 December — unflagged', async () => {
@@ -2523,15 +2523,15 @@ describe('20 · every notice photo: the whole file, small, credited, a button th
     const figures = [...html.matchAll(/<figure class="notice-photo">[\s\S]*?<\/figure>/g)].map(m => m[0]);
 
     test('every history notice carries one, and every card that does is marked to take the extra room', () => {
-        assert.equal(figures.length, 3, 'the Balcombe Street, Great Central and Boston Place photos');
-        for (const id of ['historyNoticeContent', 'greatCentralNoticeContent', 'beatlesNoticeContent']) {
+        assert.equal(figures.length, 4, 'the Balcombe Street, Great Central, Boston Place and Wembley Tower photos');
+        for (const id of ['historyNoticeContent', 'greatCentralNoticeContent', 'beatlesNoticeContent', 'watkinNoticeContent']) {
             assert.match(html, new RegExp(`id="${id}" class="lb-content notice-lb-content notice-lb-content--photo"`), `${id} may take 92%`);
         }
         const cards = (html.match(/class="lb-content notice-lb-content notice-lb-content--photo"/g) ?? []).length;
         assert.equal(cards, figures.length, 'one marked card per photo — never the extra room without the photo it is for');
     });
 
-    for (const [i, name] of [[0, 'Balcombe Street'], [1, 'Great Central'], [2, 'Boston Place (the Beatles)']]) {
+    for (const [i, name] of [[0, 'Balcombe Street'], [1, 'Great Central'], [2, 'Boston Place (the Beatles)'], [3, 'Wembley Tower (public domain)']]) {
         test(`${name}: the app's own WebP, its real size in the markup, under 80 KB, a button with words for a screen reader, credited`, () => {
             const fig = figures[i];
             const img = /<img src="\.\/(images\/notices\/([\w-]+\.webp))" width="(\d+)" height="(\d+)"[^>]*\balt="([^"]+)"/.exec(fig);
@@ -2544,8 +2544,13 @@ describe('20 · every notice photo: the whole file, small, credited, a button th
             assert.ok(credits.includes(`## ${img[2]}`), `CREDITS.md has a section for ${img[2]}`);
             assert.match(fig, /<button type="button" class="notice-photo-open"><span class="visually-hidden">Show the whole photo: <\/span><img /, 'the photo is the button, and says what it does');
             assert.match(fig, /<span class="notice-photo-expand" aria-hidden="true"><svg /, 'the ⤢ mark is drawn, and silent');
-            assert.match(fig, /<figcaption class="notice-photo-credit">[^<]*<a href="https:\/\/(?:commons\.wikimedia\.org\/wiki\/File:[^"]+|www\.geograph\.org\.uk\/photo\/\d+)" target="_blank" rel="noopener">[^<]+<\/a>, <a href="https:\/\/creativecommons\.org\/licenses\/by-sa\/2\.0\/" target="_blank" rel="noopener">CC&nbsp;BY&#8209;SA&nbsp;2\.0<\/a><\/figcaption>/,
-                'the author linked to the source, the licence linked, and "BY‑SA" never breaks at its hyphen');
+            // Two credits, by licence: CC BY-SA names the author (linked to the source) and the licence (linked), and
+            // "BY‑SA" never breaks at its hyphen; a public-domain photo of an unknown author links "public domain" to its
+            // source, so a reader can still find where it came from.
+            const ccBySa = /<figcaption class="notice-photo-credit">[^<]*<a href="https:\/\/(?:commons\.wikimedia\.org\/wiki\/File:[^"]+|www\.geograph\.org\.uk\/photo\/\d+)" target="_blank" rel="noopener">[^<]+<\/a>, <a href="https:\/\/creativecommons\.org\/licenses\/by-sa\/2\.0\/" target="_blank" rel="noopener">CC&nbsp;BY&#8209;SA&nbsp;2\.0<\/a><\/figcaption>/;
+            const publicDomain = /<figcaption class="notice-photo-credit">[^<]* · <a href="https:\/\/commons\.wikimedia\.org\/wiki\/File:[^"]+" target="_blank" rel="noopener">public&nbsp;domain<\/a><\/figcaption>/;
+            assert.ok(ccBySa.test(fig) || publicDomain.test(fig), 'credited in one of the two shapes');
+            if (publicDomain.test(fig)) assert.match(credits.slice(credits.indexOf(`## ${img[2]}`)), /\*\*Licence:\*\* public domain/, 'and CREDITS.md says why it is public domain');
         });
     }
 
@@ -2564,7 +2569,7 @@ describe('21 · App Notices shows a notice again in full — through the one gat
     // device; one stacked over another overlay shares its Escape; a notice whose words have gone out of date, or whose
     // button acts, shown "again" misleads. And "Read in full" on a record this page cannot open is a dead button.
     const BY_ID = /** @type {Record<string, string>} */ ({
-        'beatles-2026': 'beatlesNoticeLb', 'great-central-2026': 'greatCentralNoticeLb', 'balcombe-street-2026': 'historyNoticeLb',
+        'watkins-tower-2026': 'watkinNoticeLb', 'beatles-2026': 'beatlesNoticeLb', 'great-central-2026': 'greatCentralNoticeLb', 'balcombe-street-2026': 'historyNoticeLb',
         'links-selector-2026': 'selectorNoticeLb', 'team-view-2026': 'teamNoticeLb',
     });
     const ALL = Object.values(BY_ID);
@@ -2646,7 +2651,7 @@ describe('21 · App Notices shows a notice again in full — through the one gat
     });
 });
 
-describe('22 · the Beatles at Marylebone: the third history notice, last in the queue, for every member, 6 Dec – 31 Jan (owner, 4 Dec 2026)', () => {
+describe('22 · the Beatles at Marylebone: the third history notice, after the Great Central one, for every member, 6 Dec – 31 Jan (owner, 4 Dec 2026)', () => {
     // The other history notices' shape, so the same costs: shown on the load another is answered, two asks share a
     // visit; flagged before its Sunday, a device never sees it; a date the sources disagree on, stated as fact.
     const BT = /** @type {{ overlay: string, audience: string, follows: string|null, starts: number|null }} */ (NOTICES.find(n => n.overlay === 'beatlesNoticeLb'));
@@ -2662,7 +2667,7 @@ describe('22 · the Beatles at Marylebone: the third history notice, last in the
     const ON_DESK = { accessType: /** @type {const} */ ('named'), route: null, session: { name: 'G. Miller' },
                       store: { [DONE_KEY_OF(GC)]: '1' }, present: [BT.overlay, 'beatlesNoticeGo'] };
 
-    test('in the matrix, members only, its own key, no snooze, Sunday 6 December to the end of 31 January, straight after the REAL Great Central key, wired last', () => {
+    test('in the matrix, members only, its own key, no snooze, Sunday 6 December to the end of 31 January, straight after the REAL Great Central key', () => {
         assert.ok(BT, 'found by the same pattern as every other notice');
         assert.equal(BT.audience, 'members');
         assert.equal(DONE, 'myb_notice_beatles_2026_done');
@@ -2672,7 +2677,7 @@ describe('22 · the Beatles at Marylebone: the third history notice, last in the
         assert.match(IIFE, /isNoticeExpired\(LAST_DAY, 1\)/);
         assert.equal(BT.follows, DONE_KEY_OF(GC), 'after the Great Central notice, which follows the Balcombe Street one');
         assert.match(SOURCE, /myb_notice_great_central_2026_done: \['31 Jan 2027', 1\]/, 'whose end FOLLOWED_ENDS records');
-        assert.equal(NOTICES[NOTICES.length - 1].overlay, BT.overlay, 'wired last, so it yields to every other notice');
+        assert.equal(NOTICES[NOTICES.length - 2].overlay, BT.overlay, 'wired last but for the Watkin\'s Tower notice (block 23), which follows it');
     });
 
     test('straight after the Great Central notice — not before it, not on 5 December — and unflagged until answered', async () => {
@@ -2719,5 +2724,84 @@ describe('22 · the Beatles at Marylebone: the third history notice, last in the
         assert.doesNotMatch(text, /\b(?:5|12)(?:th)? April\b|!/, 'no single filming day stated as fact, no exclamation marks');
         assert.match(block, /href="https:\/\/www\.bfi\.org\.uk\/features\/how-beatles-london-looks-today-60-years-hard-days-night" id="beatlesNoticeGo" class="notice-cta" target="_blank" rel="noopener">Read the full story &rarr;</);
         assert.match(block, /<figcaption class="notice-photo-credit">Boston Place, 2011\. Photo:/, 'the photo says what it is: the street, not the Beatles');
+    });
+});
+
+describe('23 · Wembley’s tower that never was: the fourth history notice, last in the queue, for every member, 8 Dec – 31 Jan (owner, 4 Dec 2026)', () => {
+    // The other history notices' shape, so the same costs: shown on the load another is answered, two asks share a
+    // visit; flagged before its Tuesday, a device never sees it; a height or a year the sources disagree on, stated as fact.
+    const WT = /** @type {{ overlay: string, audience: string, follows: string|null, starts: number|null }} */ (NOTICES.find(n => n.overlay === 'watkinNoticeLb'));
+    const BT = /** @type {{ overlay: string }} */ (NOTICES.find(n => n.overlay === 'beatlesNoticeLb'));
+    const DONE = DONE_KEY_OF(WT);
+    const IIFE = IIFE_OF('watkinNoticeLb');
+    const DEC_9 = new Date(2026, 11, 9, 9, 0).getTime();
+    const opened = () => /** @type {any} */ (_openedViaHelper.find(lb => lb._cfg.overlay.id === WT.overlay));
+    const here = new URL('.', REPO_ROOT_URL);
+    const html = readFileSync(new URL('./index.html', here), 'utf8');
+    const at = html.indexOf('<div id="watkinNoticeLb"');
+    const block = html.slice(at, html.indexOf('\n    </div>\n', at));
+    const ON_DESK = { accessType: /** @type {const} */ ('named'), route: null, session: { name: 'G. Miller' },
+                      store: { [DONE_KEY_OF(BT)]: '1' }, present: [WT.overlay, 'watkinNoticeGo'] };
+
+    test('in the matrix, members only, its own key, no snooze, Tuesday 8 December to the end of 31 January, straight after the REAL Beatles key, wired last', () => {
+        assert.ok(WT, 'found by the same pattern as every other notice');
+        assert.equal(WT.audience, 'members');
+        assert.equal(DONE, 'myb_notice_watkins_tower_2026_done');
+        assert.doesNotMatch(IIFE, /SNOOZE_KEY/);
+        assert.equal(WT.starts, new Date(2026, 11, 8).getTime(), 'STARTS is Tuesday 8 December (owner)');
+        assert.match(IIFE, /const LAST_DAY\s*=\s*'31 Jan 2027'/);
+        assert.match(IIFE, /isNoticeExpired\(LAST_DAY, 1\)/);
+        assert.equal(WT.follows, DONE_KEY_OF(BT), 'after the Beatles notice, which follows the Great Central one');
+        assert.match(SOURCE, /myb_notice_beatles_2026_done: \['31 Jan 2027', 1\]/, 'whose end FOLLOWED_ENDS records');
+        assert.equal(NOTICES[NOTICES.length - 1].overlay, WT.overlay, 'wired last, so it yields to every other notice');
+    });
+
+    test('straight after the Beatles notice — not before it, not on 7 December — and unflagged until answered', async () => {
+        mock.timers.setTime(DEC_9);
+        await wire({ ...ON_DESK, store: {} });
+        await settleAccess();
+        assert.equal(opened(), undefined, 'waits for the Beatles notice');
+        await wire(ON_DESK);
+        await settleAccess();
+        assert.ok(opened());
+        assert.deepEqual(_writes, []);
+        mock.timers.setTime(new Date(2026, 11, 7, 21, 0).getTime());
+        await wire(ON_DESK);
+        await settleAccess();
+        assert.equal(opened(), undefined, 'the evening before its Tuesday');
+        assert.deepEqual(_writes, []);
+    });
+
+    test('its link (out of the app) and the close answer it; archived on OPEN under History, in words that stay true', async () => {
+        mock.timers.setTime(DEC_9);
+        await wire(ON_DESK);
+        await settleAccess();
+        const lb = opened();
+        lb._cfg.onOpen();
+        const filed = _archived.find(n => n.id === 'watkins-tower-2026');
+        assert.ok(filed);
+        assert.equal(filed.section, 'History');
+        assert.equal(filed.date, '8 Dec 2026');
+        assert.doesNotMatch(filed.title + filed.body, /\btoday\b|\bthis (week|month)\b|\banniversary\b|\byears? ago\b|!/i);
+        document.getElementById('watkinNoticeGo').target = '_blank';
+        _listeners.get('watkinNoticeGo:click')?.({ preventDefault() {} });
+        assert.deepEqual(_writes, [[DONE, '1']]);
+        assert.deepEqual(_closed, [WT.overlay]);
+        assert.ok(!block.includes('notice-later'), 'no Not now');
+    });
+
+    test('its words: Watkin, the line into Marylebone, the first stage, "blown up by 1907", the stadium and our station since 1906, calm; Wikipedia\'s article', () => {
+        assert.ok(block.includes('<div class="notice-badge notice-badge--history">📜 History</div>'));
+        assert.ok(block.includes('<div class="lightbox-app-name">Wembley’s tower that never was</div>'));
+        assert.ok(block.includes('<div class="notice-date">Posted 8 December 2026</div>'));
+        const text = block.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+        assert.match(text, /Sir Edward Watkin, the railway chairman behind the line into Marylebone, began a tower at Wembley Park in the 1890s to outdo the Eiffel Tower\./);
+        assert.match(text, /Only its first stage, about 47 metres high, was built\./);
+        assert.match(text, /The ground sank, the money ran out, and it was blown up by 1907\./);
+        assert.match(text, /Wembley Stadium was built on the site in 1923\. Our trains have stopped nearby since 1906, at the station first called Wembley Hill\./);
+        // The sources give 358 m or 366 m for the plan, and 1904 or 1907 for the dynamite: neither is stated as fact.
+        assert.doesNotMatch(text, /\b(?:358|366|1,?175|1,?200)\b|\b(?:in|from) 1904\b|!/, 'no disputed height or demolition year, no exclamation marks');
+        assert.match(block, /href="https:\/\/en\.wikipedia\.org\/wiki\/Watkin%27s_Tower" id="watkinNoticeGo" class="notice-cta" target="_blank" rel="noopener">Read the full story &rarr;</);
+        assert.match(block, /<figcaption class="notice-photo-credit">Wembley Tower, about 1900 · <a /, 'the photo says what and when');
     });
 });
