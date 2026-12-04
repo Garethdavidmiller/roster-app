@@ -23,18 +23,21 @@ const _ls = new Map();
 /** @type {any[]} */    let _activeAccounts = [];
 /** @type {any[]} */
 let _origins = [];
+/** What the counter writes answer — `false` is the rules REFUSING (analytics-client.js `notRefused`). */
+let _answer = true;
 
 mock.module('../firebase-client.js', {
     namedExports: {
         recordPageView:     (/** @type {string} */ id) => { _pageViews.push(id); },
-        recordActiveAccount: (/** @type {any} */ payload) => { _activeAccounts.push(payload); },
-        recordOriginUse: (/** @type {any} */ payload) => { _origins.push(payload); },
+        recordActiveAccount: (/** @type {any} */ payload) => { _activeAccounts.push(payload); return Promise.resolve(_answer); },
+        recordOriginUse: (/** @type {any} */ payload) => { _origins.push(payload); return Promise.resolve(_answer); },
     },
 });
 mock.module('../ls.js', {
     namedExports: {
         lsGet: (/** @type {string} */ k) => _ls.has(k) ? _ls.get(k) : null,
         lsSet: (/** @type {string} */ k, /** @type {any} */ v) => { _ls.set(k, String(v)); },
+        lsDel: (/** @type {string} */ k) => { _ls.delete(k); },
     },
 });
 const _realRosterData = await import('../roster-data.js?real');   // spread first: only what is named is replaced
@@ -60,7 +63,7 @@ function setEnv({ host = 'myb-roster.web.app', standalone = false } = {}) {
     });
 }
 
-beforeEach(() => { _ls.clear(); _pageViews = []; _activeAccounts = []; _origins = []; _release = false; setEnv(); });
+beforeEach(() => { _ls.clear(); _pageViews = []; _activeAccounts = []; _origins = []; _release = false; _answer = true; setEnv(); });
 
 describe('recordUsage — admin exclusion + page-view/active-account gating', () => {
     test('a SIGNED-IN admin records NOTHING (page view AND active account suppressed)', () => {
@@ -213,6 +216,53 @@ describe('the rolling count moves to the latest active day (v25.00)', () => {
             { day: '2026-10-02', countVisit: true, fromDay: '2026-10-01', installed: true,  fromPwaDay: null },
             { day: '2026-10-03', countVisit: true, fromDay: '2026-10-02', installed: true,  fromPwaDay: '2026-10-02' },
         ]);
+    });
+});
+
+describe('a REFUSED write is not counted as done', () => {
+    const settle = () => new Promise(r => setTimeout(r, 0));
+    /** 09:00 local on the given October 2026 day. */
+    const oct = (/** @type {number} */ d) => new Date(2026, 9, d, 9, 0);
+
+    test('a load whose writes the rules refuse leaves the member countable on the next load', async () => {
+        // A lapsed Firebase session (or one without its claim) on a page that records anyway: the rules
+        // refuse every counter write. The flags used to stand regardless, so the member's sign-in later
+        // that month was never counted — in the account figures or the address ones.
+        _answer = false;
+        recordUsage('paycalc', 'S. Silva');
+        await settle();
+        assert.equal(_ls.size, 0, 'no flag may outlive a refused write');
+        _answer = true;
+        recordUsage('paycalc', 'S. Silva');
+        assert.equal(_activeAccounts.length, 2, 'the account is counted once the write can land');
+        assert.equal(_origins.length, 2, 'and so is the address');
+        await settle();
+        assert.equal(_ls.size, 3, 'and from then on it is deduped as before');
+    });
+
+    test('a refused MOVE puts the earlier flags back, not nothing', async (t) => {
+        // Taking a flag back to empty would re-add +1 for the month already counted.
+        t.mock.timers.enable({ apis: ['Date'], now: oct(1) });
+        recordUsage('calendar', 'S. Silva');
+        await settle();
+        const before = new Map(_ls);
+        t.mock.timers.setTime(oct(9).getTime());
+        _answer = false;
+        recordUsage('calendar', 'S. Silva');
+        // The flags are set AS the write goes: offline it is queued and lands later, and a second load
+        // before then must not queue a second +1.
+        assert.notDeepEqual(new Map(_ls), before, 'set as the write goes');
+        t.mock.timers.reset();
+        await settle();
+        assert.deepEqual(new Map(_ls), before);
+    });
+
+    test('a write that is not refused keeps its flag — offline it is queued, not lost', async () => {
+        recordUsage('paycalc', 'S. Silva');
+        await settle();
+        recordUsage('paycalc', 'S. Silva');
+        assert.equal(_activeAccounts.length, 1);
+        assert.equal(_origins.length, 1);
     });
 });
 

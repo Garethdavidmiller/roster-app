@@ -183,6 +183,7 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
      * from (`rollingMove`): it takes a -1 in the same write. A merge with two increments can never fail
      * halfway, which two writes could.
      * @param {{ month?: string|null, day?: string|null, fromDay?: string|null }} buckets
+     * @returns {Promise<boolean>} `false` only when the rules REFUSED the write (`notRefused`)
      */
     function recordActiveAccount({ month = null, day = null, fromDay = null } = {}) {
         /** @type {Record<string, any>} */
@@ -192,9 +193,20 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
             data.daily = { [day]: increment(1) };
             if (fromDay && fromDay !== day) data.daily[fromDay] = increment(-1);
         }
-        if (!month && !day) return;
-        setDoc(doc(db, collections.analytics, 'activeAccounts'), data, { merge: true })
-            .catch(() => {/* best-effort analytics */});
+        if (!month && !day) return Promise.resolve(true);
+        return notRefused(setDoc(doc(db, collections.analytics, 'activeAccounts'), data, { merge: true }));
+    }
+
+    /**
+     * A DEDUPED counter write's answer to its caller: did the rules REFUSE it? usage-reporter.js sets its
+     * "already counted" flags as it writes, and takes them back only on a refusal — a load whose Firebase
+     * session had lapsed was otherwise counted nowhere for the rest of the month, its flags saying it had
+     * been. Every other outcome keeps the flag: offline the write is QUEUED and lands later, so waiting for
+     * success would let the next load queue a second +1. Never rejects (telemetry never affects the app).
+     * @param {Promise<unknown>} write @returns {Promise<boolean>}
+     */
+    function notRefused(write) {
+        return write.then(() => true, (e) => /** @type {{ code?: string }|null|undefined} */ (e)?.code !== 'permission-denied');
     }
 
     /**
@@ -212,9 +224,10 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
      * would break the "unique accounts" guarantee. Each counter MOVES: `fromDay` / `fromPwaDay` takes a -1 in
      * the same write — see `recordActiveAccount`.
      * @param {{ day: string, origin: string, installed?: boolean, countVisit?: boolean, fromDay?: string|null, fromPwaDay?: string|null }} o
+     * @returns {Promise<boolean>} `false` only when the rules REFUSED the write (`notRefused`)
      */
     function recordOriginUse({ day, origin, installed = false, countVisit = true, fromDay = null, fromPwaDay = null }) {
-        if (!day || !origin) return;
+        if (!day || !origin) return Promise.resolve(true);
         /** @type {Record<string, any>} */
         const daily = {};
         if (countVisit) {
@@ -225,9 +238,8 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
             daily[originKey(day, origin, true)] = increment(1);
             if (fromPwaDay && fromPwaDay !== day) daily[originKey(fromPwaDay, origin, true)] = increment(-1);
         }
-        if (!Object.keys(daily).length) return;
-        setDoc(doc(db, collections.analytics, 'origins'), { daily }, { merge: true })
-            .catch(() => {/* best-effort analytics */});
+        if (!Object.keys(daily).length) return Promise.resolve(true);
+        return notRefused(setDoc(doc(db, collections.analytics, 'origins'), { daily }, { merge: true }));
     }
 
     /**
