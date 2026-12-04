@@ -23,7 +23,7 @@ import { headlineChanges } from './trains-headlines.js';
 import { sayLookup } from './trains-status.js';
 import { renderHeadlines, renderStation, renderGrid, renderLookup as lookupHtml, renderTotals, renderPicks, renderLastTrains, DAYTIME, DAY_NAMES,
     leadWords, renderFurtherChanges, partialStopsNote } from './trains-render.js';
-import { renderJourney, renderChoice, renderNoStation, renderWhichStation, timeHint, holidayOf, CHRISTMAS_ANSWER, boxingDayNote } from './trains-render-journey.js';
+import { renderJourney, renderChoice, renderNoStation, renderWhichStation, timeHint, holidayOf, CHRISTMAS_ANSWER, holidayNote } from './trains-render-journey.js';
 /** The overview's first words on Christmas Day, when no Chiltern train runs. */
 const NO_TRAINS_TODAY = 'No Chiltern trains run today, Christmas Day.';
 
@@ -144,7 +144,14 @@ export function renderStationCard(state) {
     if (change) change.hidden = !folded;
     const dirs = el('trStationDir');
     if (dirs) dirs.hidden = !state.station;
-    if (!state.station) { setHTML(el('trStation'), '<p class="card-explainer tr-lead">Pick a station above, or start typing its name.</p>'); return; }
+    if (!state.station) {
+        // Not "Pick a station above" when what was typed matched none, so there is nothing above to pick: the chips' own
+        // line says how to find one then (`renderPicks`).
+        const typed = /** @type {HTMLInputElement|null} */ (el('trStationInput'))?.value.trim() ?? '';
+        const none = !!typed && !matchStations(STATIONS, typed, 1, searchOrder(TIMETABLES, phase().started)).length;
+        setHTML(el('trStation'), none ? '' : '<p class="card-explainer tr-lead">Pick a station above, or start typing its name.</p>');
+        return;
+    }
     lsSet(LAST_STATION_KEY, state.station);   // remembered for the chips, and for where the page opens once it opens on Stations
     const p = phase();
     const view = stationView(TIMETABLES.now[state.day][state.sdir], TIMETABLES.dec[state.day][state.sdir], state.station, state.sdir, { change: CHANGE_DATE, started: p.started });
@@ -281,7 +288,7 @@ function answerLookup(state, submit) {
         const started = on ? timetableOn(on, DATES).side === 'dec' : p.started;
         setHTML(result, !at ? timeHint(ask.timeText)
             : on && holidayOf(on) === 'Christmas Day' ? CHRISTMAS_ANSWER
-            : (on ? boxingDayNote(on) : '') + lookupHtml({ at, day: onKind, nowRows: TIMETABLES.now[onKind].dep, decRows: TIMETABLES.dec[onKind].dep,
+            : (on ? holidayNote(on) : '') + lookupHtml({ at, day: onKind, nowRows: TIMETABLES.now[onKind].dep, decRows: TIMETABLES.dec[onKind].dep,
                 started, ended: on ? timetableOn(on, DATES).ended : p.phase === 'ended', labels: { old: p.oldLabel, new: p.newLabel }, change: CHANGE_DATE,
                 stations: STATIONS, date: on, askedOn: fallsOn }));
         return;

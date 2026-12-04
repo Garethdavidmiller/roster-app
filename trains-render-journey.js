@@ -13,16 +13,18 @@
 
 import { escapeHtml as esc } from './roster-data.js';
 import { JOURNEY_PLANNER_URL, dateWords, serviceMinutes, viaWords, railwayToday } from './trains-change.js';
-import { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from './trains-data.js';
+import { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, BANK_HOLIDAYS } from './trains-data.js';
 import { isoDate, dayWord, questionText, NAMED_DAYS } from './trains-journey.js';
 import { DAY_NAMES, renderFurtherChanges } from './trains-render.js';
 
 /**
- * The day a date is when the books hold an ordinary day's trains for it that may not run: 'Christmas Day' or
- * 'Boxing Day', else null (`renderJourney`'s header). @param {Date} date @returns {string|null}
+ * The day a date is when the books hold an ordinary day's trains for it that may not run: 'Christmas Day',
+ * 'Boxing Day', or a bank holiday the timetable data names (`BANK_HOLIDAYS`), else null (`renderJourney`'s header).
+ * @param {Date} date @returns {string|null}
  */
-export const holidayOf = (date) => date.getMonth() !== 11 ? null
-    : date.getDate() === 25 ? 'Christmas Day' : date.getDate() === 26 ? 'Boxing Day' : null;
+export const holidayOf = (date) => date.getMonth() === 11 && date.getDate() === 25 ? 'Christmas Day'
+    : date.getMonth() === 11 && date.getDate() === 26 ? 'Boxing Day'
+    : /** @type {Record<string, string>} */ (BANK_HOLIDAYS)[isoDate(date)] ?? null;
 
 /** What Find a train says of Christmas Day, when no Chiltern train runs (owner, 28 Nov 2026; `renderJourney`). */
 export const NO_TRAINS_CHRISTMAS = 'No Chiltern trains run on Christmas Day.';
@@ -35,12 +37,17 @@ export const CHRISTMAS_ANSWER = `<p class="tr-answer"><strong>${NO_TRAINS_CHRIST
     + `<p class="card-explainer tr-lead">For Boxing Day’s trains, check ${PLANNER}.</p>`;
 
 /**
- * On Boxing Day the books hold an ordinary day's trains, so the answer says so first; '' on any other date.
+ * On Boxing Day or a bank holiday the books hold an ordinary day's trains, so the answer says so first; '' on any other
+ * date, and on Christmas Day, which has its own answer (`CHRISTMAS_ANSWER`).
  * @param {Date} date
  */
-export const boxingDayNote = (date) => holidayOf(date) === 'Boxing Day'
-    ? `<p class="card-explainer tr-lead tr-jr-holiday"><strong>Boxing Day’s trains are not on this page — these are an ordinary `
-        + `${esc(date.toLocaleDateString('en-GB', { weekday: 'long' }))}’s.</strong> Check ${PLANNER}.</p>` : '';
+export const holidayNote = (date) => {
+    const day = holidayOf(date);
+    if (!day || day === 'Christmas Day') return '';
+    const named = day.charAt(0).toUpperCase() + day.slice(1);
+    return `<p class="card-explainer tr-lead tr-jr-holiday"><strong>${esc(named)}’s trains are not on this page — these are an ordinary `
+        + `${esc(date.toLocaleDateString('en-GB', { weekday: 'long' }))}’s.</strong> Check ${PLANNER}.</p>`;
+};
 
 /** Words that name a day — "tomorrow", "Monday", "sat", "weekend" — for which the day tabs are the way to ask: the words the
  *  box reads (trains-journey.js → `NAMED_DAYS`), and the ones it does not. */
@@ -134,7 +141,7 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
     const planner = PLANNER;
     // 25 and 26 December: no "Scheduled", and what the trains are, first (the header).
     const meta = (/** @type {import('./trains-journey.js').JourneyDay} */ day) => `<p class="tr-jr-meta"><span>${esc(on(day.date))}</span>`
-        + `<span>${esc(day.timetable.label)}</span>${holidayOf(day.date) ? '' : '<span class="tr-jr-sched">Scheduled</span>'}</p>` + boxingDayNote(day.date);
+        + `<span>${esc(day.timetable.label)}</span>${holidayOf(day.date) ? '' : '<span class="tr-jr-sched">Scheduled</span>'}</p>` + holidayNote(day.date);
     /** One train: its time and end, its route, when it gets there, and its stops on tap. */
     const train = (/** @type {import('./trains-journey.js').Departure} */ t, /** @type {boolean} */ via,
         /** @type {import('./trains-journey.js').Departure|null} */ first) => {

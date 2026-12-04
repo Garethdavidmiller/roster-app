@@ -1313,6 +1313,18 @@ test('the weekday rows, a card\'s other-day lines and its small print stay insid
 // are read against the LAYOUT viewport (clientWidth): an emulated phone zooms out to fit a page that is too
 // wide, which makes innerWidth grow with the overflow and hides it. Measured and NOT held: 1.75 times on a
 // 320px phone and 2 times below 412px, where the train list itself would need another layout.
+test('Stations: a name that matches nothing says how to find one, and does not point at chips that are not there', async ({ page }) => {
+    await seedSession(page, 'G. Miller');
+    await page.goto('/trains.html');
+    await page.locator('[data-view="stations"]').click();
+    await expect(page.locator('#trStation')).toHaveText('Pick a station above, or start typing its name.');
+    await page.locator('#trStationInput').fill('zzz');
+    await expect(page.locator('#trStationPicks')).toContainText('Check the spelling, or try a short form such as Gerrards X or HWY.');
+    await expect(page.locator('#trStation')).toHaveText('');
+    await page.locator('#trStationInput').fill('');
+    await expect(page.locator('#trStation')).toHaveText('Pick a station above, or start typing its name.');
+});
+
 test('no view of the page runs off a phone\'s screen with larger text', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-10-21T09:00:00Z'));
     await seedSession(page, 'G. Miller');
@@ -1338,13 +1350,18 @@ test('no view of the page runs off a phone\'s screen with larger text', async ({
         return [...new Set(bad)].slice(0, 5);
     });
     const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    /** @param {number} width @param {number} k @param {'changes'|'stations'} view */
+    /** @param {number} width @param {number} k @param {'changes'|'stations'|'last'} view */
     const open = async (width, k, view) => {
         await page.setViewportSize({ width, height: 900 });
         await page.goto('/trains.html');
         if (view === 'changes') {
             if (!(await page.locator('#trOverviewBody').evaluate(e => e.classList.contains('open')))) await page.locator('#trOverviewChevron').click();
             await expect(page.locator('#trTotals .tr-total').last()).toBeVisible();
+        } else if (view === 'last') {
+            // Last trains, open: the late turn's answer, whose times and chips ran past the card's edge (Trains audit, 4 Dec 2026).
+            await page.locator('[data-view="stations"]').click();
+            await page.locator('#trLastChevron').click();
+            await expect(page.locator('#trLast .tr-last tbody tr').first()).toBeVisible();
         } else {
             await page.locator('[data-view="stations"]').click();
             await findStation(page, 'beaconsfield');
@@ -1361,8 +1378,8 @@ test('no view of the page runs off a phone\'s screen with larger text', async ({
     await expect(page.locator('.tr-seg-label')).toBeVisible();
     await open(320, 1.3, 'changes');
     await expect(page.locator('.tr-seg-label')).toBeHidden();
-    for (const [width, k] of [[320, 1.3], [320, 1.5], [360, 1.5], [412, 1.75]]) {
-        for (const view of /** @type {const} */ (['changes', 'stations'])) {
+    for (const [width, k] of [[320, 1], [320, 1.3], [320, 1.5], [360, 1.5], [412, 1.75]]) {
+        for (const view of /** @type {const} */ (['changes', 'stations', 'last'])) {
             await open(width, k, view);
             const at = `${view} at ${width}px with the text ${k} times larger`;
             expect(await cutOff(), at).toEqual([]);
@@ -1791,6 +1808,8 @@ test.describe('trains — Back, the station card and the boxes, wired', () => {
         await expect(status).toHaveText('1 station to choose from: Chalfont & Latimer');
         await page.locator('#trStationInput').fill('zzz');
         await expect(status).toHaveText('No station matches that.');
+        // On screen, nothing to pick says how to find one (Trains audit, 4 Dec 2026).
+        await expect(page.locator('#trStationPicks')).toHaveText('No station matches that. Check the spelling, or try a short form such as Gerrards X or HWY.');
         await page.locator('[data-view="grid"]').click();
         await page.locator('#trPattern [data-col="0"]').click();
         await expect(status).toHaveText(/^Only where the :\d\d to .+ stops\.$/);

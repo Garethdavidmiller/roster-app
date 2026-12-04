@@ -851,7 +851,8 @@ size or colour here would win over shared.css at equal specificity (until v24.93
    a row only one side has is marked at its left edge, and says so to a screen reader. */
 .tr-near-cols--one { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1024px) { .tr-near-cols--one { max-width: var(--tr-field-max); } }
-.tr-near-only { border-left: 3px solid var(--primary-blue); padding-left: 8px; font-weight: 700; }
+/* `li.` so it outranks `.tr-near li`'s padding, which left the bar touching the time (Trains audit, 4 Dec 2026). */
+.tr-near li.tr-near-only { border-left: 3px solid var(--primary-blue); padding-left: 8px; font-weight: 700; }
 /* Last trains: the station table's recipe, with the grid's band rows between the two lines. */
 .tr-last { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .tr-last th, .tr-last td { padding: 7px 8px 7px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border-light); }
@@ -895,6 +896,14 @@ size or colour here would win over shared.css at equal specificity (until v24.93
     .tr-trains th, .tr-trains td { padding-right: 6px; }
 }
 @container tr-station (max-width: 15em) { .tr-trains .tr-days { overflow-wrap: anywhere; } }
+/* Last trains: the same steps, on its own card (Trains audit, 4 Dec 2026). Its heads and times would not wrap, so on a
+   320px phone the table ran 26px past the card, whose edge clips it, and further at larger text: "What chan…". */
+#trLastCard { container: tr-last / inline-size; }
+@container tr-last (max-width: 22em) {
+    .tr-last thead th { white-space: normal; }
+    .tr-last th, .tr-last td { padding-right: 6px; }
+}
+@container tr-last (max-width: 17em) { .tr-last tbody th { overflow-wrap: anywhere; } .tr-last td { white-space: normal; } }
 @container tr-station (max-width: 12em) { .tr-st-table tbody th { overflow-wrap: anywhere; } }
 
 /* A thumb's target (v24.83): on a phone the tabs, the station chips and the "Show…" buttons were

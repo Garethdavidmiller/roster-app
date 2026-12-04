@@ -473,7 +473,10 @@ describe('the stopping-pattern grid', () => {
 
     test('pairColumns matches the same end within the shift limit, each of today\'s columns once', () => {
         const now = [{ minute: 6, end: 'OXF', calls: [] }, { minute: 40, end: 'OXF', calls: [] }];
-        assert.deepEqual(pairColumns(now, [{ minute: 8, end: 'OXF' }, { minute: 7, end: 'OXF' }, { minute: 38, end: 'OXF' }, { minute: 2, end: 'BMO' }]).map(p => p?.minute ?? null), [6, null, 40, null]);
+        // Nearest first: December's :07 is a minute from today's :06, so it takes it, and December's :08 has none left.
+        assert.deepEqual(pairColumns(now, [{ minute: 8, end: 'OXF' }, { minute: 7, end: 'OXF' }, { minute: 38, end: 'OXF' }, { minute: 2, end: 'BMO' }]).map(p => p?.minute ?? null), [null, 6, 40, null]);
+        // …however the columns are ordered: December's :00 must not take today's :10 before its :12, two minutes off, is asked.
+        assert.deepEqual(pairColumns([{ minute: 10, end: 'OXF', calls: [] }], [{ minute: 0, end: 'OXF' }, { minute: 12, end: 'OXF' }]).map(p => p?.minute ?? null), [null, 10]);
         // A different end is a different train, however close the minute: no false "no longer stops".
         assert.deepEqual(pairColumns([{ minute: 2, end: 'BMO', calls: [] }], [{ minute: 3, end: 'OXF' }]), [null]);
     });
@@ -635,6 +638,28 @@ describe('the words on screen', () => {
         const amr = renderStation(stationView(TIMETABLES.now.SX.arr, TIMETABLES.dec.SX.arr, 'AMR', 'arr'), { stations: STATIONS, dir: 'arr', showTrains: false });
         assert.match(amr, /All 38 change · leaving Amersham/);
         assert.doesNotMatch(amr, /0 stay|trAllTrains/);
+    });
+
+    // THE TALLY AGREES WITH THE VERDICT ABOVE IT, on every station card (Trains audit, 4 Dec 2026). The verdict counted
+    // one real day; the tally counted the list's rows, so Islip read "6 are different" over "7 change" (a Mondays-and-
+    // Fridays train and its twin), and Kings Sutton "7" over "11" (a stop moved between trains, counted twice).
+    test('wherever the verdict says how many trains are different, the tally under it says the same number', () => {
+        let compared = 0;
+        const wrong = [];
+        for (const kind of /** @type {const} */ (['SX', 'SO', 'SU'])) for (const dir of /** @type {const} */ (['dep', 'arr'])) {
+            for (const crs of Object.keys(STATIONS)) {
+                const view = stationView(TIMETABLES.now[kind][dir], TIMETABLES.dec[kind][dir], crs, dir);
+                const html = renderStation(view, { stations: STATIONS, dir, showTrains: true });
+                const said = html.match(/but (\d+) (?:is|are) different/)?.[1];
+                if (!said) continue;
+                compared++;
+                const tally = html.match(/All (\d+) change|(\d+) changes?, \d+ stays? the same|Its one train changes/);
+                const n = tally?.[1] ?? tally?.[2] ?? (tally ? '1' : null);
+                if (n !== said) wrong.push(`${crs} ${kind} ${dir}: the verdict says ${said}, the tally ${n ?? 'nothing'}`);
+            }
+        }
+        assert.ok(compared >= 5, `premise: some cards say how many are different (${compared})`);
+        assert.deepEqual(wrong, []);
     });
 
     // THE LIST'S WORDS TURN WITH ITS CHIPS (whole-app fix, Nov 2026). From 13 December the chips said
@@ -879,7 +904,7 @@ describe('the UX pass (v24.92): leads and chips, the two lines, one train at a t
         const ays = /** @type {NonNullable<ReturnType<typeof headlineChanges>[0]>} */ (sx.find(h => h.crs === 'AYS'));
         assert.equal(ays.lead, '6 more trains a day to Aylesbury');
         assert.equal(ays.chip, '+6 a day');
-        assert.equal(ays.detail, '47, was 41 · they also stop at Amersham, Great Missenden, Wendover and Stoke Mandeville · 5 of them also stop at Harrow-on-the-Hill, Rickmansworth, Chorleywood and Chalfont & Latimer');
+        assert.equal(ays.detail, '47 a day, was 41 · they also stop at Amersham, Great Missenden, Wendover and Stoke Mandeville · 5 of them also stop at Harrow-on-the-Hill, Rickmansworth, Chorleywood and Chalfont & Latimer');
         // The sentence a test pins and a screen reader hears has not moved.
         assert.equal(ays.text, '6 more trains a day to Aylesbury (47, was 41); they also stop at Amersham, Great Missenden, Wendover and Stoke Mandeville; 5 of them also stop at Harrow-on-the-Hill, Rickmansworth, Chorleywood and Chalfont & Latimer');
         const sav = /** @type {any} */ (sx.find(h => h.crs === 'SAV'));

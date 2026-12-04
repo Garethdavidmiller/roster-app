@@ -696,15 +696,21 @@ export function pairColumns(now, dec) {
     // The route as `uncross` reads it: a line's onward station carries its line's route (AVP is via Amersham).
     const route = (/** @type {{ end: string, via?: string }} */ c) =>
         LINES[routeKey(['', c.end, c.via ?? '', '', ''])]?.via ?? c.via ?? '';
-    return dec.map((d) => {
-        const best = now
-            .map((n, i) => ({ n, i, gap: Math.min(Math.abs(n.minute - d.minute), 60 - Math.abs(n.minute - d.minute)) }))
-            .filter(x => !used.has(x.i) && x.n.end === d.end && route(x.n) === route(d) && x.gap <= MAX_SHIFT_MIN)
-            .sort((a, b) => a.gap - b.gap)[0];
-        if (!best) return null;
-        used.add(best.i);
-        return /** @type {any} */ (best.n);
-    });
+    // NEAREST FIRST OVER THE WHOLE GRID, not column by column (Trains audit, 4 Dec 2026): taken in December's order,
+    // a :00 took today's :10 (10 minutes off) before December's :12 (2 minutes off) was asked, and the :12 was drawn
+    // with nothing to compare. Every candidate pair is ranked by its gap, then taken once each side — December's
+    // column order breaks a tie, as before.
+    const gap = (/** @type {number} */ a, /** @type {number} */ b) => Math.min(Math.abs(a - b), 60 - Math.abs(a - b));
+    const pairs = dec.flatMap((d, di) => now.map((n, ni) => ({ di, ni, gap: gap(n.minute, d.minute) }))
+        .filter(x => now[x.ni].end === d.end && route(now[x.ni]) === route(d) && x.gap <= MAX_SHIFT_MIN))
+        .sort((a, b) => a.gap - b.gap || a.di - b.di || a.ni - b.ni);
+    const out = /** @type {any[]} */ (dec.map(() => null));
+    for (const p of pairs) {
+        if (out[p.di] || used.has(p.ni)) continue;
+        out[p.di] = now[p.ni];
+        used.add(p.ni);
+    }
+    return out;
 }
 
 /**

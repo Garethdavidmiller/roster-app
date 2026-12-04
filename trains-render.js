@@ -17,7 +17,7 @@ import { escapeHtml as esc } from './roster-data.js';
 import { changeLabel, daysLabel, PATTERN_HOURS, compareRoutes, trainsNear, routeName, routeKey, LINES, lineDepth, dateWords, NEAR_WINDOW_MIN, serviceMinutes, holidaysWithin,
     JOURNEY_PLANNER_URL, minsWords, monthWords } from './trains-change.js';
 import { pairColumns, lineOf, orderStations, stopChanges, parseStops } from './trains-stations.js';
-import { aRealDay, weekdayGroups, weekdayWords, onWeekdayWords, WEEKDAYS, runsOn } from './trains-weekdays.js';
+import { aRealDay, weekdayGroups, weekdayWords, onWeekdayWords, WEEKDAYS, runsOn, REAL_DAY } from './trains-weekdays.js';
 import { rowsOn, isoDate } from './trains-journey.js';
 import { minutesWords, hourNote, hourWords, andList } from './trains-verdict.js';
 import { CHANGE_DATE } from './trains-data.js';
@@ -307,9 +307,19 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
     // THE TENSE FOLLOWS THE CHANGE, as the chips beside it do (`changeLabel`): "5 change" read as a
     // prediction for months after it had happened.
     const was = (/** @type {string} */ before, /** @type {string} */ after) => started ? after : before;
-    const tally = (changed.length && !same ? (changed.length === 1 ? was('Its one train changes', 'Its one train changed') : `All ${changed.length} ${was('change', 'changed')}`)
-        : changed.length ? `${changed.length} ${was(changed.length === 1 ? 'changes' : 'change', 'changed')}, ${same} ${was(same === 1 ? 'stays' : 'stay', 'stayed')} the same`
-        : same === 1 ? was('Its one train stays the same', 'Its one train stayed the same') : `All ${same} ${was('stay', 'stayed')} the same`)
+    // THE TALLY COUNTS AS THE VERDICT ABOVE IT DOES (trains-verdict.js, `moved`): one real day's trains, so a
+    // Mondays-and-Fridays train and its Tuesday-to-Thursday twin are one train, and a stop moved from one train to
+    // another is one change, not two. Counting the list's rows said "7 change" under "6 are different" (Islip, of a
+    // day of 10). Trains lost beyond those gained still count as changes, so a day that loses a train never reads
+    // "all stay the same". The list below keeps every row.
+    const onDay = trains.filter(t => runsOn(t.days, REAL_DAY));
+    const differs = (/** @type {any} */ t) => !t.now || t.kind !== 'same' || (t.farShift ?? 0) !== 0;
+    const lost = onDay.filter(t => !t.dec).length, gained = onDay.filter(t => t.dec && !t.now).length;
+    const changedN = onDay.filter(t => t.dec && differs(t)).length + Math.max(0, lost - gained);
+    const sameN = onDay.filter(t => t.dec && !differs(t)).length;
+    const tally = (changedN && !sameN ? (changedN === 1 ? was('Its one train changes', 'Its one train changed') : `All ${changedN} ${was('change', 'changed')}`)
+        : changedN ? `${changedN} ${was(changedN === 1 ? 'changes' : 'change', 'changed')}, ${sameN} ${was(sameN === 1 ? 'stays' : 'stay', 'stayed')} the same`
+        : sameN === 1 ? was('Its one train stays the same', 'Its one train stayed the same') : `All ${sameN} ${was('stay', 'stayed')} the same`)
         + (leafFall && leafy ? ` · ${leafy} of them by ${leafFall.minutes} minute${leafFall.minutes === 1 ? '' : 's'} or less, which may be leaf fall` : '');
     const list = shown.length
         ? `<table class="tr-trains"><thead><tr><th scope="col">${esc(labels.old)}</th><th scope="col">${esc(labels.new)}</th><th scope="col">${was('What changes', 'What changed')}</th></tr></thead>`
@@ -458,7 +468,9 @@ export function renderTotals(timetables) {
  * @returns {string}
  */
 export function renderPicks(offered, { typed, selected, stations, last = null }) {
-    if (!offered.length) return '<p class="card-explainer tr-lead">No station matches that.</p>';
+    // Nothing to pick, so it says how to find one (Trains audit, 4 Dec 2026): the line under it read "Pick a station
+    // above" with nothing above. The short forms are the ones the Tips panel teaches.
+    if (!offered.length) return '<p class="card-explainer tr-lead">No station matches that. Check the spelling, or try a short form such as Gerrards X or HWY.</p>';
     const chip = (/** @type {string} */ crs) => `<button type="button" class="tr-pick" data-station="${esc(crs)}" aria-pressed="${crs === selected}">${esc(stations[crs] ?? crs)}</button>`;
     // Before anything is typed, the station this device looked at last comes first, under its own label: a
     // member asks about the same station again and again (their commute, the barrier's regulars). Never while

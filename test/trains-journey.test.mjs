@@ -381,6 +381,16 @@ describe('renderJourney — 25 and 26 December are an ordinary day\'s trains, ne
         assert.equal(holidayOf(day(12, 25)), 'Christmas Day');
         assert.equal(holidayOf(day(1, 25, 2027)), null);
     });
+    test('a bank holiday is an ordinary day\'s trains too: no "Scheduled", and the journey planner (BANK_HOLIDAYS)', () => {
+        // Good Friday, Easter Monday and the early May bank holiday 2027 fall inside December's books, after the
+        // Christmas changes, and the books hold an ordinary weekday's trains for each. The day before keeps "Scheduled".
+        assert.match(words(html(day(3, 26, 2027))), /Good Friday’s trains are not on this page — these are an ordinary Friday’s\./);
+        assert.match(words(html(day(3, 29, 2027))), /Easter Monday’s trains are not on this page — these are an ordinary Monday’s\./);
+        assert.match(words(html(day(5, 3, 2027))), /The early May bank holiday’s trains are not on this page — these are an ordinary Monday’s\./);
+        for (const d of [day(3, 26, 2027), day(3, 29, 2027), day(5, 3, 2027)]) assert.doesNotMatch(html(d), /Scheduled/, isoDate(d));
+        assert.match(html(day(3, 25, 2027)), /<span class="tr-jr-sched">Scheduled<\/span>/, 'the day before is an ordinary day');
+        assert.equal(holidayOf(day(3, 29, 2027)), 'Easter Monday');
+    });
     test('a question late on Christmas Eve says no train runs the next day, and offers none', () => {
         // A station with no train left after 23:00 on Christmas Eve, so the answer is about the next day.
         const crs = Object.keys(STATIONS).find(c => { const j = ask(c, '23:00', day(12, 24)); return !j.trains.length && j.next?.trains.length; });

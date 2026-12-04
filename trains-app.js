@@ -322,7 +322,7 @@ function wire(state) {
     el('trLookupInput')?.addEventListener('input', () => { clearTimeout(settle); settle = window.setTimeout(() => lookUp(), SETTLE_MS); });
     el('trLookupInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) lookUp(true); });   // Enter answers now
     el('trStationInput')?.addEventListener('input', () => {   // the chips at once; how many match is SAID once typing pauses
-        if (!turnIfNewDay(state)) renderStationPicks(state);
+        if (!turnIfNewDay(state)) { renderStationPicks(state); if (!state.station) renderStationCard(state); }   // its line follows the matches
         clearTimeout(counted);
         counted = window.setTimeout(() => { const line = matchesLine(); if (line !== null) announce(line); }, SETTLE_MS);
     });
