@@ -37,6 +37,7 @@
  *
  * `mobile-safari-links` is the same iPhone running only the Link Designer specs, which have a project of
  * their own so they shard apart (playwright.webkit.mjs, 12 Nov 2026). Left off this list, every
- * touch gate in link-designer.spec.js would take the desktop branch on it.
+ * touch gate in link-designer.spec.js would take the desktop branch on it. `mobile-chrome-paused` is the
+ * Pixel running only the paused pages' specs, nightly (playwright.config.mjs, 4 Dec 2026), for the same reason.
  */
-export const TOUCH_PROJECTS = ['mobile-chrome', 'mobile-safari', 'mobile-safari-links'];
+export const TOUCH_PROJECTS = ['mobile-chrome', 'mobile-chrome-paused', 'mobile-safari', 'mobile-safari-links'];

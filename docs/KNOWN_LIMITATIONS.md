@@ -1,6 +1,6 @@
 # KNOWN_LIMITATIONS.md — Intentional constraints and deferred work
 
-*Last updated: December 2026 — v28.00 · Updated every 0.10 version*
+*Last updated: December 2026 — v28.10 · Updated every 0.10 version*
 
 These are documented decisions, not oversights. Read before filing a bug or suggesting a fix.
 
@@ -25,8 +25,8 @@ durable lesson in the module header or contract that owns it, and any decision i
   by extracting something first; raising a cap in passing is not the answer (the ratchet's header).
 - **Typed colours.** The coloured `rgb()`/`rgba()` literals left in the stylesheets — nearly all a
   navy shadow tint — are a ratchet that may only go down (`RGB_BASELINE` in `css-hex-parity.test.mjs`).
-- **Overtime stays paused** (owner, 3 Nov 2026). Its page, Cloud Functions and tests are kept and keep
-  running in CI so it can be switched back on; removing it was offered and declined.
+- **Overtime stays paused** (owner, 3 Nov 2026). Its page, Cloud Functions and tests are kept, its browser
+  tests running nightly (DECISIONS.md), so it can be switched back on; removing it was offered and declined.
   `OVERTIME_AVAILABILITY.md` → Paused says what is switched off.
 - **The Link Designer is paused too** (owner, 27 Nov 2026), the same way: `CONFIG.LINK_DESIGNER_ENABLED`, every
   saved design kept. `LINK_DESIGNER_REFERENCE.md` → Paused.

@@ -1276,7 +1276,7 @@ test('no doc writes down a repo-derived count that grows with the repo', () => {
     };
     const actual = {
         bootShims:  root.filter(f => /-boot\.js$/.test(f)).length,
-        precache:   ['CORE_ASSETS', 'SUPPLEMENTARY_ASSETS', 'FONT_ASSETS', 'ICON_ASSETS']
+        precache:   ['CORE_ASSETS', 'SUPPLEMENTARY_ASSETS', 'FONT_ASSETS', 'ICON_ASSETS', 'IMAGE_ASSETS']
             .reduce((n, name) => n + listLen(name), 0),
         modules:    js.length,
         tsChecked:  js.filter(f => read('./' + f).includes('@ts-check')).length,

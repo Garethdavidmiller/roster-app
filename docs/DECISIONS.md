@@ -114,6 +114,20 @@ only, or make them look lighter rather than hiding anything.
   `deploy-hosting.yml`'s `jobs:`. When a half outgrows 40 minutes, shard within the project.
 - **Desktop Safari runs nightly, not on every push** (owner, 29 Nov 2026; `webkit-nightly.yml`). The iPhone's
   Safari jobs stay on every push. Cost: a Mac-only fault is found the next morning.
+- **The paused pages' specs run nightly while the pages are paused** (owner, 4 Dec 2026): the Link Designer's and
+  Overtime's, a sixth of every Chromium run, in `paused-nightly.yml` (the `-paused` projects), and the iPhone's
+  `mobile-safari-links` in `webkit-nightly.yml`. `workflow-hygiene.test.mjs` fails the moment either page is
+  switched back on, until its specs run on every push again. Cost: a break in a paused page is found the next morning.
+- **Trains' leaf-fall margin stays 3 minutes** (owner, 4 Dec 2026): Chiltern's own figure ("up to three minutes
+  earlier"). December's weekend books run +6 at Aylesbury, but that is leaf fall and the new timetable together,
+  and nothing separates them: 6 would call real timetable changes "may be leaf fall". `LEAF_FALL` in `build.py`.
+- **The stopping grid's column buttons stay as wide as their columns** (owner, 4 Dec 2026): 44px tall on a phone
+  (`trains.css`, the coarse-pointer block), 33–73px wide, clear of WCAG 2.5.8's 24px. Widening every column to 44
+  takes a train off a phone's screen, which is what the grid is for.
+- **"Get to Aylesbury from London 5pm" is asked, not guessed** (owner, 4 Dec 2026): the time follows London, so it
+  may be when the train leaves there or when it gets there by. Find a train asks which (`leaveOrBy`); "by", "latest"
+  or a leaving word settles it. The station card says what ":27" means beneath its minutes; the grid's help names
+  the half dot and its key says "some hours only" — the shape and its meaning, kept as they are.
 - **A few Safari tests gate the release** (owner, 17 Nov 2026; superseded "WebKit stays OUT of the deploy
   gate"). One job, `safari` in `deploy-hosting.yml`: `e2e/every-page.spec.js` and the signed-in journeys'
   iPhone half. Not a hand-picked list: pages come from `scripts/app-pages.mjs`. **The pull request's Safari
