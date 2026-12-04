@@ -595,6 +595,24 @@ button.nav-panel-link--notices {
     color: var(--on-navy-muted);   /* 0.70, not 0.6 — 4.5:1 exactly at the sheet's lit top, no margin */
     line-height: 1.5;
 }
+/* A RECORD WHOSE NOTICE CAN BE SHOWN AGAIN (owner, 4 Dec 2026; nav-drawer-lightboxes.js): the whole card takes the tap,
+   and "Read in full ›" in the app's gold says so at its foot. The gold is the notices' own call-to-action colour, here
+   as words on the navy (9.8:1), not a fill. The button is the keyboard's and the screen reader's way in. */
+.notices-item--reread { cursor: pointer; }
+.notices-item-more {
+    align-self: flex-start;
+    margin-top: 2px;
+    padding: 2px 0;
+    background: none;
+    border: none;
+    font-family: inherit;
+    font-size: var(--type-small);
+    font-weight: 600;
+    color: var(--accent-gold);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.notices-item-more:focus-visible { outline: var(--focus-outline-gold); outline-offset: 2px; border-radius: var(--radius-sm); }
 
 @media print {
     .nav-panel, .nav-panel-overlay, .btn-burger { display: none !important; }

@@ -14,7 +14,7 @@
  */
 
 import { lockBodyScroll, unlockBodyScroll, suppressNextPop, watchScrollFade, closeOnBackdropTap, pinCloseButton } from './overlay.js';
-import { readArchivedNotices, noticeDateInFull } from './notice-archive.js';
+import { readArchivedNotices, noticeDateInFull, noticeReadsAgain } from './notice-archive.js';
 import { SECTION_MODS } from './nav-destinations.js';
 
 /** How long after an open the drawer and its two lightboxes move focus to their ✕: long enough for the CSS
@@ -28,13 +28,16 @@ const _overlayAbove = (/** @type {Element|null} */ own) => Array.from(document.q
  * calls: the two openers, and each lightbox's `closeFromBack` and `onKey` (the Back handler and the reset ask
  * them). `burger` takes focus back as either closes; `entry` is the drawer's history entry — is it there,
  * push one, and forget it (the browser has popped it, or this close pops it). `notices` is read as
- * `noticesFlag`, because `_openNotices` names the archive it reads `notices`.
+ * `noticesFlag`, because `_openNotices` names the archive it reads `notices`. `readAgain` shows a record's notice
+ * again in full (nav-panel.js decides how: on this page, or on the Calendar), for the records `noticeReadsAgain` names;
+ * with none (nobody signed in) no record offers it.
  * @param {{ burger: HTMLElement,
  *   entry: { isPushed: () => boolean, push: () => void, forget: () => void },
  *   comingSoon: { isOpen: () => boolean, setOpen: (v: boolean) => void },
- *   notices: { isOpen: () => boolean, setOpen: (v: boolean) => void } }} drawer
+ *   notices: { isOpen: () => boolean, setOpen: (v: boolean) => void },
+ *   readAgain?: ((id: string) => void)|null }} drawer
  */
-export function createDrawerLightboxes({ burger, entry, comingSoon, notices: noticesFlag }) {
+export function createDrawerLightboxes({ burger, entry, comingSoon, notices: noticesFlag, readAgain = null }) {
     // The drawer's info panel — a document that cannot open, and the blocked bell, explain themselves
     // here (its ids still say "coming soon": the links it was first built for are gone). Shared .lb-overlay pattern.
     const csLightbox = document.getElementById('navComingSoonLightbox');
@@ -70,8 +73,10 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
      * transitionend is suppressed (iOS backgrounded tab, prefers-reduced-motion).
      * At once when there is no fade: reduced motion, or a panel that never faded in.
      * @param {HTMLElement} el - The .lb-overlay element to finish closing.
+     * @param {() => void} [closed] - run once it is gone and the scroll unlocked: what opens next waits for it
+     *   ("Read in full" — a notice opens only on a clear screen, `openNoticeIfClear`)
      */
-    function _finishNavLightboxClose(el) {
+    function _finishNavLightboxClose(el, closed = () => {}) {
         const fadedIn = el.classList.contains('open');   // read before it goes: see the finish below
         el.classList.remove('open');
         // NEVER FADED IN, NOTHING TO FADE OUT — dismissOverlay's rule (overlay.js): a panel
@@ -81,6 +86,7 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
             el.classList.remove('visible');
             unlockBodyScroll();
             burger.focus();
+            closed();
             return;
         }
         const t = setTimeout(done, 500);
@@ -95,6 +101,7 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
             el.classList.remove('visible');
             unlockBodyScroll();
             burger.focus();
+            closed();
         }
         el.addEventListener('transitionend', onEnd);
     }
@@ -127,8 +134,8 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
             if (!entry.isPushed()) entry.push();
             setTimeout(() => { if (isOpen()) closeBtn?.focus(); }, FOCUS_DELAY_MS);
         }
-        // Called by user action (Escape, ✕, backdrop) — pop the shared entry.
-        function close() {
+        // Called by user action (Escape, ✕, backdrop) — pop the shared entry. `closed` runs once it is gone.
+        function close(/** @type {() => void} */ closed = () => {}) {
             if (!el || !isOpen()) return;   // ONCE: a second ✕/backdrop tap mid-fade unlocked twice (test audit)
             setOpen(false);
             stopFade();
@@ -138,7 +145,7 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
                 suppressNextPop();   // don't let the echo reach the overlay stack (v16.23)
                 history.back();
             }
-            _finishNavLightboxClose(el);
+            _finishNavLightboxClose(el, closed);
         }
         // Called from popstate — history.back() already happened.
         function closeFromBack() {
@@ -158,12 +165,12 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
             if (e.key === 'Escape') { close(); return; }
             if (e.key === 'Tab') { e.preventDefault(); onTab(e); }
         }
-        closeBtn?.addEventListener('click', close);
+        closeBtn?.addEventListener('click', () => close());   // never the event as `closed`
         // Only close on a tap on the backdrop itself — the ✕ already has its own listener and event
         // bubbling would otherwise close twice; and a text selection dragged out onto it is not a tap
         // (`closeOnBackdropTap`).
-        if (el) closeOnBackdropTap(el, close);
-        return { open, closeFromBack, onKey };
+        if (el) closeOnBackdropTap(el, () => close());
+        return { open, close, closeFromBack, onKey };
     }
 
     // The info panel has one focusable element (the ✕), so Tab stays on it.
@@ -209,6 +216,21 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
                 item.appendChild(header);
                 item.appendChild(titleEl);
                 item.appendChild(bodyEl);
+                // "READ IN FULL" (owner, 4 Dec 2026): a notice that can be shown again — photo, links and all — says so
+                // in gold at its foot, and the WHOLE card takes the tap, as the prototype the owner chose did. The
+                // button is what a keyboard and a screen reader reach (a Tab stop below), named with its notice, since
+                // several cards carry the same words.
+                if (readAgain && noticeReadsAgain(n.id)) {
+                    item.classList.add('notices-item--reread');
+                    const more = document.createElement('button');
+                    more.type = 'button';
+                    more.className = 'notices-item-more';
+                    more.textContent = 'Read in full ›';
+                    more.setAttribute('aria-label', `Read in full: ${n.title || 'this notice'}`);
+                    item.appendChild(more);
+                    const read = readAgain;
+                    item.addEventListener('click', () => read(String(n.id)));
+                }
                 noticesList.appendChild(item);
             });
         }
@@ -221,10 +243,12 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
         el: /** @type {HTMLElement|null} */ (noticesLightbox), closeBtn: noticesClose,
         isOpen: noticesFlag.isOpen, setOpen: noticesFlag.setOpen,
         scroller: /** @type {HTMLElement|null} */ (noticesList),
-        // TWO STOPS, the ✕ and the list: the list SCROLLS, and one the keyboard cannot reach cannot
-        // be scrolled (axe scrollable-region-focusable). A hidden (empty) list is no stop.
+        // THE ✕, THE LIST AND EACH "READ IN FULL": the list SCROLLS, and one the keyboard cannot reach cannot
+        // be scrolled (axe scrollable-region-focusable); a record's button is how a keyboard shows its notice again.
+        // A hidden (empty) list is no stop.
         onTab: e => {
-            const stops = [noticesClose, noticesList].filter(el => el && !el.hidden);
+            const more = noticesList && !noticesList.hidden ? Array.from(/** @type {NodeListOf<HTMLElement>} */ (noticesList.querySelectorAll('.notices-item-more'))) : [];
+            const stops = [noticesClose, noticesList, ...more].filter(el => el && !el.hidden);
             const at = stops.indexOf(/** @type {HTMLElement} */ (document.activeElement));
             stops[(at + (e.shiftKey ? -1 : 1) + stops.length) % stops.length]?.focus();
         },

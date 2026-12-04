@@ -48,6 +48,7 @@ import { lockBodyScroll, unlockBodyScroll, suppressNextPop, registerPopIntercept
 import { recordOpen } from './usage-reporter.js';
 import { injectNavPanel } from './nav-panel-markup.js';
 import { createDrawerLightboxes, FOCUS_DELAY_MS } from './nav-drawer-lightboxes.js';
+import { readAgainHref } from './notice-archive.js';
 import { createLatestDocOpener } from './nav-latest-doc.js';
 import { wireNavBell } from './nav-bell.js';
 import { wireGuideFold } from './nav-guide-fold.js';
@@ -162,7 +163,7 @@ export function resetNavPanel() {
 
 /**
  * Initialise the navigation panel for the current page.
- * @param {{ currentPage?: 'calendar'|'admin'|'paycalc'|'operations'|'settings'|'links'|'overtime'|'trains'|'newlink'|'selector', memberName?: string|null, onSignOut?: (() => void)|null, beforeSignOut?: (() => boolean|Promise<boolean>)|null, isAdmin?: boolean, isLinksDesigner?: boolean, canOpenOvertime?: boolean, canOpenNewlink?: boolean, canOpenSelector?: boolean, isNotOtherStaff?: boolean, onLogoClick?: (() => void)|null, authReady?: Promise<any>, canReadDocuments?: () => boolean }} opts
+ * @param {{ currentPage?: 'calendar'|'admin'|'paycalc'|'operations'|'settings'|'links'|'overtime'|'trains'|'newlink'|'selector', memberName?: string|null, onSignOut?: (() => void)|null, beforeSignOut?: (() => boolean|Promise<boolean>)|null, isAdmin?: boolean, isLinksDesigner?: boolean, canOpenOvertime?: boolean, canOpenNewlink?: boolean, canOpenSelector?: boolean, isNotOtherStaff?: boolean, onLogoClick?: (() => void)|null, onReadNotice?: ((id: string) => boolean)|null, authReady?: Promise<any>, canReadDocuments?: () => boolean }} opts
  *   canReadDocuments — a THUNK: may the two document links read? With none it is `!!memberName`, never
  *   "yes": offline the cache answers with no rule asked (calendar-doc-access.js).
  *   authReady — resolves once a Firebase session exists; awaited before the Circular/Newsletter
@@ -170,9 +171,12 @@ export function resetNavPanel() {
  *   authenticated pages: `sessionReady`). Defaults to already-resolved.
  *   onLogoClick — opens the page's About lightbox when the drawer logo is tapped (a sub-page's
  *   header logo goes back to the calendar, so About lives here).
+ *   onReadNotice — the page that HOLDS the notices App Notices can show again (the Calendar) opens one by its
+ *   record's id, once the drawer has gone; true when it did. Any other page passes none, and "Read in full" leads to
+ *   the Calendar instead (`readAgainHref`, notice-archive.js).
  *   isNotOtherStaff — the one gate that defaults to TRUE (nav-destinations.js → `otherStaffHidden` says why).
  */
-export function initNavPanel({ currentPage = 'calendar', memberName = null, onSignOut = null, beforeSignOut = null, isAdmin = false, isLinksDesigner = false, canOpenOvertime = false, canOpenNewlink = false, canOpenSelector = false, isNotOtherStaff = true, onLogoClick = null, authReady = Promise.resolve(), canReadDocuments = () => !!memberName } = {}) {
+export function initNavPanel({ currentPage = 'calendar', memberName = null, onSignOut = null, beforeSignOut = null, isAdmin = false, isLinksDesigner = false, canOpenOvertime = false, canOpenNewlink = false, canOpenSelector = false, isNotOtherStaff = true, onLogoClick = null, onReadNotice = null, authReady = Promise.resolve(), canReadDocuments = () => !!memberName } = {}) {
     // Identity for the anonymous open-counters' admin-exclusion: the SIGNED-IN name, never a selected member
     // (on the station PC, whichever row was picked last). Never stored — only compared against
     // CONFIG.ADMIN_NAMES (usage-reporter.js).
@@ -279,7 +283,31 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         entry: { isPushed: () => _historyPushed, push: _pushDrawerEntry, forget: () => { _historyPushed = false; } },
         comingSoon: { isOpen: () => _comingSoonOpen, setOpen: v => { _comingSoonOpen = v; } },
         notices: { isOpen: () => _noticesOpen, setOpen: v => { _noticesOpen = v; } },
+        // Signed in only: on a locked Calendar the gate holds a notice until somebody signs in, so the tap would do
+        // nothing now and open it unasked later. The drawer is rebuilt at a sign-in (calendar-drawer.js).
+        readAgain: memberName ? _readNoticeAgain : null,
     });
+
+    /**
+     * "Read in full" on an App Notices record (owner, 4 Dec 2026). On the page that holds the notice, App Notices
+     * CLOSES and the notice opens once it has gone and that close's Back has landed (`whenHistorySettled`), as the brand opens About:
+     * left under it, the drawer's entry would be the step a Back from the notice's own link landed on. From any other
+     * page the Calendar holds it, so App Notices' entry is REPLACED with the Calendar asked to open it, as a pill
+     * replaces it with its page.
+     * @param {string} id  the record's id — one `noticeReadsAgain` names
+     */
+    function _readNoticeAgain(id) {
+        if (onReadNotice) {
+            // Once App Notices has GONE — faded and the scroll unlocked, or `openNoticeIfClear` finds the screen taken
+            // — and its Back has landed.
+            noticesLb.close(() => whenHistorySettled(() => { onReadNotice(id); }));
+            return;
+        }
+        const href = new URL(readAgainHref(id), location.href).href;
+        _noticesOpen = false;
+        if (_historyPushed) { _historyPushed = false; location.replace(href); }   // overwrite the drawer's same-URL entry
+        else location.assign(href);
+    }
 
     // The Circular and Newsletter rows open the latest issue in one tap (nav-latest-doc.js).
     const _openLatestDoc = createLatestDocOpener({

@@ -19,7 +19,7 @@
  */
 
 import { lsGet, lsSet, lsAvailable } from './ls.js';
-import { archiveNotice, reviseArchivedNotice, isNoticeExpired } from './notice-archive.js';
+import { archiveNotice, reviseArchivedNotice, isNoticeExpired, noticeReadsAgain, READ_AGAIN_PARAM } from './notice-archive.js';
 import { createLightbox, openNoticeIfClear, followLinkOutOf, whenHistorySettled } from './overlay.js';
 import { calendarAccessReady, getAccessType } from './calendar-access.js';
 import { noticeAudienceAllows } from './calendar-access-core.js';
@@ -45,8 +45,10 @@ import { canOpenNewlink, canOpenSelector } from './auth-policy.js';   // the New
  * @param {() => boolean} [alsoWhen]
  * @param {() => void} [whenDecided]
  * @param {() => void} [whenRefused]
+ * @param {number} [deferMs]  1500 for the queue; 0 for a notice the reader ASKED to see again (`readNoticeAgain`),
+ *   which is answered at once — still through this gate, so it is still refused to a locked Calendar
  */
-function _openWhenAudienceAllows(lb, audience, alsoWhen = () => true, whenDecided = () => {}, whenRefused = () => {}) {
+function _openWhenAudienceAllows(lb, audience, alsoWhen = () => true, whenDecided = () => {}, whenRefused = () => {}, deferMs = 1500) {
     // Access first, then whatever the coordinator asked us to queue behind (v23.21: the forced
     // set-password overlay a front-door sign-in may put up — see calendar-app.js). `_after` never
     // rejects and never hangs (the coordinator bounds it), so this cannot silence a notice.
@@ -63,7 +65,7 @@ function _openWhenAudienceAllows(lb, audience, alsoWhen = () => true, whenDecide
         // access to keep it off. Refused here, it is refused like any other: not opened, not flagged.
         setTimeout(() => {
             if (!addressed() || !openNoticeIfClear(lb)) whenRefused();
-        }, 1500);
+        }, deferMs);
     });
 }
 
@@ -104,14 +106,28 @@ const NEWLINK_RECORD = {
 };
 
 /**
- * What App Notices keeps of the vote notice. The record is listed for 180 days, long after voting has
- * begun, so it never says "starts soon" (the notice's title does): it says what to do BEFORE the vote, which stays true.
+ * What App Notices keeps of the "starts soon" vote notice (26 Nov 2026; RETIRED 4 Dec 2026, replaced by "vote now"). Its
+ * code is gone; this record stays because a device that archived it keeps it for 180 days, and it is corrected on every
+ * load. It never said "starts soon" (the notice's title did): it says what to do BEFORE the vote, which stays true.
  */
 const NEWLINK_VOTE_RECORD = {
     id: 'newlink-vote-2026', section: 'New CEA Link', date: '26 Nov 2026',
     title: 'Before the vote on the new link',
     body: 'Before the vote on which of the three proposals goes forward, each one is on the New CEA Link page — open it '
         + 'from the menu: ☰\u00a0then 🔁\u00a0New\u00a0CEA\u00a0Link.',
+};
+
+/**
+ * What App Notices keeps of the "vote now" notice (owner, 4 Dec 2026). Listed for 180 days, long after the vote has
+ * closed, so it never says "now" or "soon" (the notice's words do): it says when voting opened and where to look, which
+ * stay true.
+ */
+const NEWLINK_VOTE_OPEN_RECORD = {
+    id: 'newlink-vote-open-2026', section: 'New CEA Link', date: '4 Dec 2026',
+    title: 'Voting on the new CEA link',
+    body: 'Voting on which of the three proposals becomes the new link opened on 4\u00a0December 2026 — for how to vote, '
+        + 'see Nathan’s email. Each proposal is on the New CEA Link page — open it from the menu: '
+        + '☰\u00a0then 🔁\u00a0New\u00a0CEA\u00a0Link.',
 };
 
 /**
@@ -162,8 +178,65 @@ const HISTORY_RECORD = {
         + 'watched by millions.',
 };
 
+/**
+ * What App Notices keeps of the Great Central notice. History, so it stays true whenever it is read: what the line was
+ * and when it closed — no "this month", no anniversary.
+ */
+const GREAT_CENTRAL_RECORD = {
+    id: 'great-central-2026', section: 'History', date: '4 Dec 2026',
+    title: 'When Marylebone ran to Manchester',
+    body: 'Marylebone was built in 1899 as the London end of the Great Central main line, with trains to Leicester, '
+        + 'Nottingham, Sheffield and Manchester. The line beyond Aylesbury closed to passengers on 3\u00a0September 1966.',
+};
+
 /** What every notice waits for after access — set once by `initCalendarNotices`. @type {Promise<any>} */
 let _after = Promise.resolve();
+
+/**
+ * THE NOTICES APP NOTICES CAN SHOW AGAIN, by their record's id — each one's own lightbox, built by its IIFE whether
+ * or not it is still offered, so "Read in full" opens the notice ITSELF: its photo, its links and its buttons, wired
+ * as they were the first time. Which ids is notice-archive.js's `READ_AGAIN_IDS` (the drawer reads it on every page),
+ * and calendar-notices.test.mjs holds the two equal. Opening one again changes nothing: its `onOpen` files a record
+ * the archive already has (idempotent), and its close sets a done flag already set.
+ * @type {Map<string, { open: () => void }>}
+ */
+const _readAgain = new Map();
+
+/**
+ * Show an App Notices record's notice again in full (owner, 4 Dec 2026) — the drawer's "Read in full" on this page,
+ * once the drawer has gone (nav-panel.js), and the Calendar's `?notice=` from any other. THROUGH THE ONE GATE, as
+ * every notice opens: for a member only (a locked Calendar's drawer still lists this device's archive), and through
+ * `openNoticeIfClear` (over another overlay it would share one Escape with it) — but at once, not after the queue's
+ * defer, since the reader asked for it.
+ * @param {string} id  the record's id
+ * @returns {boolean} whether this page holds that notice (it opens once the gate allows)
+ */
+export function readNoticeAgain(id) {
+    const notice = noticeReadsAgain(id) ? _readAgain.get(id) : undefined;
+    if (!notice) return false;
+    _openWhenAudienceAllows(notice, 'members', undefined, undefined, undefined, 0);
+    return true;
+}
+
+/**
+ * The Calendar asked, by its address, to show a notice again (`?notice=<id>`: "Read in full" on another page,
+ * nav-panel.js). Read ONCE and taken off the address at once (`replaceState`), so a reload or a Back to this entry
+ * does not open it again; opened once access is decided, for a member, before the queue's 1500ms defer — a request
+ * is answered first, and a notice it keeps from the screen stays unflagged for the next load. Asked once the IIFEs
+ * have built every lightbox (`initCalendarNotices` queues it after them).
+ * @returns {void}
+ */
+function _openRequestedNotice() {
+    /** @type {string|null} */ let id;
+    try {
+        const url = new URL(location.href);
+        id = url.searchParams.get(READ_AGAIN_PARAM);
+        if (id === null) return;
+        url.searchParams.delete(READ_AGAIN_PARAM);
+        history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+    } catch { return; }
+    readNoticeAgain(id);   // the gate waits for access and asks who this is
+}
 
 /**
  * WHEN EACH NOTICE THAT ANOTHER FOLLOWS STOPS BEING OFFERED, by its done key — the arguments its own IIFE
@@ -177,10 +250,11 @@ const FOLLOWED_ENDS = {
     myb_notice_timetable_2026_done:   [OCTOBER_LAST_DAY, 1],
     myb_notice_ytd_figures_2026_done: [OCTOBER_LAST_DAY, 1],
     myb_notice_install_app_2026_done: ['22 Oct 2026', 90],
-    myb_notice_newlink_vote_2026_done: ['5 Dec 2026', 1],
+    myb_notice_newlink_vote_open_2026_done: ['7 Dec 2026', 0.75],   // 18:00 on Monday 7 December
     myb_notice_timetable_soon_2026_done: ['12 Dec 2026', 1],
     myb_notice_team_view_2026_done: ['27 Nov 2026', 90],
     myb_notice_links_selector_2026_done: ['11 Dec 2026', 1],
+    myb_notice_balcombe_street_2026_done: ['31 Jan 2027', 1],
 };
 
 /**
@@ -284,6 +358,9 @@ export function initCalendarNotices({ after } = {}) {
     for (const record of [TIMETABLE_SOON_RECORD, NEWLINK_RECORD, NEWLINK_VOTE_RECORD]) reviseArchivedNotice(record);
     if (!lsAvailable()) return;
     if (after) _after = Promise.resolve(after).catch(() => {});
+    // Asked for by address ("Read in full" on another page) — after the IIFEs below have built each lightbox, which
+    // this reaches only once access is decided.
+    queueMicrotask(_openRequestedNotice);
     _reviseMoveRecordForReader();
     // Each notice keeps its own IIFE ON PURPOSE: their early `return`s (done, snoozed, expired) in plain
     // blocks would leave THIS function, so one dismissed notice silenced every later one.
@@ -307,7 +384,7 @@ export function initCalendarNotices({ after } = {}) {
         const FINAL_WEEK      = new Date(2026, 11, 6);     // local midnight, Sunday 6 December — from then it waits for nobody
         const CHANGE_EVE      = '12 Dec 2026';             // offered through the whole of the Saturday; gone on the day itself
         const FOLLOWS_INSTALL = 'myb_notice_install_app_2026_done';   // …where that notice is this device's
-        const FOLLOWS_NEWLINK = 'myb_notice_newlink_vote_2026_done';  // …where that notice is the member's (the vote notice since 26 Nov)
+        const FOLLOWS_NEWLINK = 'myb_notice_newlink_vote_open_2026_done';  // …where that notice is the member's (the "vote now" notice since 4 Dec)
 
         const overlay = document.getElementById('timetableSoonNoticeLb');
         if (!overlay) return;
@@ -467,27 +544,30 @@ export function initCalendarNotices({ after } = {}) {
         _openWhenAudienceAllows(lb, 'members', () => onPagesMirror() && (installNoticeDone || !installRoute()));
     }());
 
-    // ── Voting on the new link starts soon (owner, 26 Nov 2026) ── REPLACES the first New link notice in the
-    // queue, on a NEW key so a member who closed that one still gets this. Nothing about how the vote is run
-    // (not settled, owner). A ONE-OFF; its body names the menu route, so "Not now" loses nothing.
-    // ONLY WHERE THE PAGE WOULD LET THEM IN: the drawer pill's own `canOpenNewlink` (newlink-config.test.mjs
-    // holds it to the page's door), asked at OPEN time; refused → unflagged. Not newlink-config.js:
-    // newlink-boundary.test.mjs keeps the proposals' modules out of the Calendar.
-    // IN SEQUENCE: waits for the install notice only where that is this device's (a desktop never gets it,
-    // and the managers this is for are mostly on desktops). Flag read at WIRING time; wired LAST.
-    // From `STARTS` (before it, unflagged) to the end of Saturday 5 December (`LAST_DAY`; owner, 26 Nov
-    // 2026), gone before the timetable notice's final week. Says what the page says and no more; names no
-    // person. Archived on OPEN.
+    // ── Vote now on the new CEA link (owner, 4 Dec 2026) ── REPLACES "Voting on the new link starts soon" (26 Nov) in
+    // the same place in the queue, on a NEW key, so a member who closed that one still gets this. Voting has started and
+    // closes soon; how to vote is in Nathan's email (owner) — the app says nothing more of how the vote is run. A ONE-OFF;
+    // its body names the menu route, so "Not now" loses nothing.
+    // ONLY WHERE THE PAGE WOULD LET THEM IN: the drawer pill's own `canOpenNewlink` (newlink-config.test.mjs holds it
+    // to the page's door), asked at OPEN time; refused → unflagged. Not newlink-config.js: newlink-boundary.test.mjs
+    // keeps the proposals' modules out of the Calendar.
+    // IN SEQUENCE: waits for the install notice only where that is this device's (a desktop never gets it, and the
+    // managers this is for are mostly on desktops); the timetable notice, and so every notice after it, waits for this
+    // one until the timetable notice's final week (`FOLLOWS_NEWLINK`). Flag read at WIRING time.
+    // From `STARTS` (before it, unflagged) until 18:00 on Monday 7 December (owner: "expire on Monday evening at 6pm"):
+    // `LAST_DAY` plus three quarters of a day, asked at wiring AND again once access is decided, so a Calendar loaded
+    // before six whose sign-in lands after it does not offer it then. Its end is in `FOLLOWED_ENDS`. Archived on OPEN.
     (function () {
-        const DONE_KEY        = 'myb_notice_newlink_vote_2026_done';   // NOT the first notice's key: it would hide this from all who closed that
-        const STARTS          = new Date(2026, 10, 26);    // local midnight, Thursday 26 November — its posting day
-        const LAST_DAY        = '5 Dec 2026';              // offered through the whole of the Saturday
+        const DONE_KEY        = 'myb_notice_newlink_vote_open_2026_done';   // NOT the "starts soon" key: it would hide this from all who closed that
+        const STARTS          = new Date(2026, 11, 4);     // local midnight, Friday 4 December — its posting day
+        const LAST_DAY        = '7 Dec 2026';              // Monday 7 December…
+        const UNTIL_18_00     = 0.75;                      // …until 18:00: three quarters of the day, as `isNoticeExpired` counts
         const FOLLOWS_INSTALL = 'myb_notice_install_app_2026_done';   // …where that notice is this device's
 
         const overlay = document.getElementById('newlinkNoticeLb');
         if (!overlay) return;
         if (lsGet(DONE_KEY)) return;
-        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (isNoticeExpired(LAST_DAY, UNTIL_18_00)) { lsSet(DONE_KEY, '1'); return; }
         if (Date.now() < STARTS.getTime()) return;
         const installNoticeDone = followedDone(FOLLOWS_INSTALL);
 
@@ -497,7 +577,7 @@ export function initCalendarNotices({ after } = {}) {
             overlay,
             content:  /** @type {HTMLElement} */ (document.getElementById('newlinkNoticeContent')),
             closeBtn: /** @type {HTMLElement} */ (document.getElementById('newlinkNoticeClose')),
-            onOpen() { archiveNotice(NEWLINK_VOTE_RECORD); },
+            onOpen() { archiveNotice(NEWLINK_VOTE_OPEN_RECORD); },
             onClose() { markDone(); },
         });
 
@@ -506,7 +586,7 @@ export function initCalendarNotices({ after } = {}) {
 
         // 'members' — the page is signed-in only (owner, 2 Nov 2026), as every notice now is.
         _openWhenAudienceAllows(lb, 'members',
-            () => canOpenNewlink(getSession()?.name) && (installNoticeDone || !installRoute()));
+            () => !isNoticeExpired(LAST_DAY, UNTIL_18_00) && canOpenNewlink(getSession()?.name) && (installNoticeDone || !installRoute()));
     }());
 
     // ── See who you're on duty with: Team Week View (owner, 27 Nov 2026) ── Team View answers two questions
@@ -526,14 +606,10 @@ export function initCalendarNotices({ after } = {}) {
 
         const overlay = document.getElementById('teamNoticeLb');
         if (!overlay) return;
-        if (lsGet(DONE_KEY)) return;
-        if (isNoticeExpired(NOTICE_DATE, 90)) { lsSet(DONE_KEY, '1'); return; }
-        if (Date.now() < STARTS.getTime()) return;
-        if (!followedDone(FOLLOWS)) return;
-        const installNoticeDone = followedDone(FOLLOWS_INSTALL);
 
         const markDone = () => lsSet(DONE_KEY, '1');
 
+        // BUILT BEFORE THE CHECKS BELOW, so App Notices can show it again once it is answered (`_readAgain`).
         const lb = createLightbox({
             overlay,
             content:  /** @type {HTMLElement} */ (document.getElementById('teamNoticeContent')),
@@ -555,6 +631,13 @@ export function initCalendarNotices({ after } = {}) {
             });
         });
         document.getElementById('teamNoticeLater')?.addEventListener('click', () => lb.close());
+        _readAgain.set(TEAM_RECORD.id, lb);
+
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(NOTICE_DATE, 90)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+        if (!followedDone(FOLLOWS)) return;
+        const installNoticeDone = followedDone(FOLLOWS_INSTALL);
 
         _openWhenAudienceAllows(lb, 'members', () => signedInRowIsNotOtherStaff() && (installNoticeDone || !installRoute()));
     }());
@@ -578,14 +661,10 @@ export function initCalendarNotices({ after } = {}) {
 
         const overlay = document.getElementById('selectorNoticeLb');
         if (!overlay) return;
-        if (lsGet(DONE_KEY)) return;
-        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
-        if (Date.now() < STARTS.getTime()) return;
-        if (!followedDone(FOLLOWS)) return;
-        const installNoticeDone = followedDone(FOLLOWS_INSTALL);
 
         const markDone = () => lsSet(DONE_KEY, '1');
 
+        // BUILT BEFORE THE CHECKS BELOW, so App Notices can show it again once it is answered (`_readAgain`).
         const lb = createLightbox({
             overlay,
             content:  /** @type {HTMLElement} */ (document.getElementById('selectorNoticeContent')),
@@ -596,6 +675,13 @@ export function initCalendarNotices({ after } = {}) {
 
         _wireNoticeLink('selectorNoticeGo', lb, markDone);
         document.getElementById('selectorNoticeLater')?.addEventListener('click', () => lb.close());
+        _readAgain.set(SELECTOR_RECORD.id, lb);
+
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+        if (!followedDone(FOLLOWS)) return;
+        const installNoticeDone = followedDone(FOLLOWS_INSTALL);
 
         _openWhenAudienceAllows(lb, 'members',
             () => canOpenSelector(getSession()?.name) && (installNoticeDone || !installRoute()));
@@ -615,13 +701,15 @@ export function initCalendarNotices({ after } = {}) {
     // So: a Selector colleague after the Selector notice; a bilingual CEA after Team View; an Other Staff login after
     // the timetable notice. Flags at WIRING time (never on the load another is answered), who at OPEN time; all four
     // ends in `FOLLOWED_ENDS`.
-    // A ONE-OFF from `STARTS` (its posting day; before it, unflagged) through Thursday 31 December (`LAST_DAY`; owner,
-    // 2 Dec 2026), so it is up for the anniversary week. Two constants, so a change of run is two lines. Archived on
-    // OPEN (its links leave).
+    // A ONE-OFF from `STARTS` (its posting day; before it, unflagged) through Sunday 31 January 2027 (`LAST_DAY`; owner,
+    // 2 Dec 2026, extended 4 Dec 2026 to match the Great Central notice that follows it), so it is up for the
+    // anniversary week. Two constants, so a change of run is two lines. Archived on OPEN (its links leave).
+    // NO "NOT NOW" (owner, 4 Dec 2026): every close retires it, so the button promised a return that never came; the
+    // ✕, the backdrop and Back remain. Its photo shows whole on a tap (notice-photo-viewer.js).
     (function () {
         const DONE_KEY        = 'myb_notice_balcombe_street_2026_done';
         const STARTS          = new Date(2026, 11, 2);     // local midnight, Wednesday 2 December — its posting day
-        const LAST_DAY        = '31 Dec 2026';             // offered through the whole of the Thursday
+        const LAST_DAY        = '31 Jan 2027';             // offered through the whole of the Sunday
         const FOLLOWS          = 'myb_notice_timetable_soon_2026_done';   // every member's
         const FOLLOWS_TEAM     = 'myb_notice_team_view_2026_done';        // …where that notice is the member's
         const FOLLOWS_SELECTOR = 'myb_notice_links_selector_2026_done';   // …where that notice is the member's
@@ -629,16 +717,10 @@ export function initCalendarNotices({ after } = {}) {
 
         const overlay = document.getElementById('historyNoticeLb');
         if (!overlay) return;
-        if (lsGet(DONE_KEY)) return;
-        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
-        if (Date.now() < STARTS.getTime()) return;
-        if (!followedDone(FOLLOWS)) return;
-        const teamNoticeDone     = followedDone(FOLLOWS_TEAM);
-        const selectorNoticeDone = followedDone(FOLLOWS_SELECTOR);
-        const installNoticeDone  = followedDone(FOLLOWS_INSTALL);
 
         const markDone = () => lsSet(DONE_KEY, '1');
 
+        // BUILT BEFORE THE CHECKS BELOW, so App Notices can show it again once it is answered (`_readAgain`).
         const lb = createLightbox({
             overlay,
             content:  /** @type {HTMLElement} */ (document.getElementById('historyNoticeContent')),
@@ -651,12 +733,62 @@ export function initCalendarNotices({ after } = {}) {
         // Either answers the notice and closes it, and the browser opens the tab — the same helper as every notice link.
         _wireNoticeLink('historyNoticeGo', lb, markDone);
         _wireNoticeLink('historyNoticeListen', lb, markDone);
-        document.getElementById('historyNoticeLater')?.addEventListener('click', () => lb.close());
+        _readAgain.set(HISTORY_RECORD.id, lb);
+
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+        if (!followedDone(FOLLOWS)) return;
+        const teamNoticeDone     = followedDone(FOLLOWS_TEAM);
+        const selectorNoticeDone = followedDone(FOLLOWS_SELECTOR);
+        const installNoticeDone  = followedDone(FOLLOWS_INSTALL);
 
         _openWhenAudienceAllows(lb, 'members',
             () => (teamNoticeDone || !signedInRowIsNotOtherStaff())
                 && (selectorNoticeDone || !canOpenSelector(getSession()?.name))
                 && (installNoticeDone || !installRoute()));
+    }());
+
+    // ── When Marylebone ran to Manchester: the Great Central, to the Beeching closure of 1966 (owner, 4 Dec 2026) ──
+    // The second piece of the station's own history, under 📜 History, in the Balcombe Street notice's shape exactly:
+    // a vendored photo a tap shows whole, two links that leave the app in a new tab (`_wireNoticeLink`'s second case —
+    // the full story, and the BFI's 1962 newsreel of the line), no "Not now".
+    // FOR EVERY MEMBER, as the Balcombe Street notice is. IN SEQUENCE, LAST: straight after the Balcombe Street notice
+    // (`FOLLOWS`), which itself waits for whatever this member's queue holds — so this needs no other key. Read at
+    // WIRING time, so it never comes on the load that one is answered; that one's end is in `FOLLOWED_ENDS`.
+    // A ONE-OFF from `STARTS` (its posting day; before it, unflagged) through Sunday 31 January 2027 (`LAST_DAY`;
+    // owner, 4 Dec 2026). Archived on OPEN (its links leave). App Notices can show it again (`_readAgain`).
+    (function () {
+        const DONE_KEY        = 'myb_notice_great_central_2026_done';
+        const STARTS          = new Date(2026, 11, 4);     // local midnight, Friday 4 December — its posting day
+        const LAST_DAY        = '31 Jan 2027';             // offered through the whole of the Sunday
+        const FOLLOWS         = 'myb_notice_balcombe_street_2026_done';   // every member's, and last in their queue
+
+        const overlay = document.getElementById('greatCentralNoticeLb');
+        if (!overlay) return;
+
+        const markDone = () => lsSet(DONE_KEY, '1');
+
+        // BUILT BEFORE THE CHECKS BELOW, so App Notices can show it again once it is answered (`_readAgain`).
+        const lb = createLightbox({
+            overlay,
+            content:  /** @type {HTMLElement} */ (document.getElementById('greatCentralNoticeContent')),
+            closeBtn: /** @type {HTMLElement} */ (document.getElementById('greatCentralNoticeClose')),
+            onOpen() { archiveNotice(GREAT_CENTRAL_RECORD); },
+            onClose() { markDone(); },
+        });
+
+        // Both links leave the app (target="_blank"): the article, and the BFI's newsreel.
+        _wireNoticeLink('greatCentralNoticeGo', lb, markDone);
+        _wireNoticeLink('greatCentralNoticeWatch', lb, markDone);
+        _readAgain.set(GREAT_CENTRAL_RECORD.id, lb);
+
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+        if (!followedDone(FOLLOWS)) return;
+
+        _openWhenAudienceAllows(lb, 'members');
     }());
 }
 

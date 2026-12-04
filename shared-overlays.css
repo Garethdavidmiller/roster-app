@@ -978,14 +978,42 @@ button.lightbox-bug-link {
 }
 
 /* A PHOTO IN A NOTICE (`<figure class="notice-photo">` first in .notice-main, with its credit; first: the history notice,
-   2 Dec 2026), written once for the next. Its FILE is 8:5, subject centred; the card shows the shape the screen's
-   HEIGHT affords under the no-scroll rule — a 5:1 strip, 2:1 from 800px, the whole 8:5 from 900px (owner) — cropped by
-   `object-fit`. An aspect-ratio at every height, so the box is sized before the file arrives: no layout shift. */
+   2 Dec 2026), written once for the next. Its FILE is the whole photo, uncropped (images/notices/CREDITS.md); the card
+   shows the band the screen's HEIGHT affords under the no-scroll rule — 5:2 on a short phone, 2:1 from 700px, 8:5 from
+   900px (owner, 4 Dec 2026: "not crop the photo as much") — cropped by `object-fit`, at the photo's own `--photo-focus`
+   (a style on its <img>: what the band keeps differs per photo). An aspect-ratio at every height, so the box is sized
+   before the file arrives: no layout shift.
+   THE CARD THAT CARRIES ONE MAY TAKE 92% OF THE SCREEN (`--photo`), not the 86% every panel takes, and the 6% goes to
+   the photo: measured, a 375×667 phone then holds the Great Central notice whole with a 115px photo, not a 58px strip.
+   No more than 92%: the dimmed strip either side is the easiest way out once a notice has no "Not now", and the
+   visible page edge is what says this is a panel over the app, not a page. */
+.notice-lb-content--photo { max-height: 92vh; max-height: 92dvh; }
 .notice-photo { display: flex; flex-direction: column; gap: 6px; margin: 0; }
-.notice-photo img { display: block; width: 100%; height: auto; aspect-ratio: 5 / 1; object-fit: cover; border-radius: var(--radius-sm); }
-@media (min-height: 800px) { .notice-photo img { aspect-ratio: 2 / 1; } }
+.notice-photo img { --photo-focus: 50% 50%; display: block; width: 100%; height: auto; aspect-ratio: 5 / 2; object-fit: cover; object-position: var(--photo-focus); border-radius: var(--radius-sm); }
+@media (min-height: 700px) { .notice-photo img { aspect-ratio: 2 / 1; } }
 @media (min-height: 900px) { .notice-photo img { aspect-ratio: 8 / 5; } }
 .notice-photo-credit { font-size: var(--type-badge); line-height: 1.35; color: var(--on-navy-muted); }
+/* THE PHOTO IS A BUTTON: a tap shows it whole (notice-photo-viewer.js). The ⤢ mark in its corner says so, drawn (a
+   font's ⤢ is an emoji on some phones), on the sheet's own navy with the on-navy edge; the whole photo is the target. */
+.notice-photo-open { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none;
+    font: inherit; color: inherit; cursor: zoom-in; border-radius: var(--radius-sm); touch-action: manipulation; }
+.notice-photo-open:focus-visible { outline: var(--focus-outline-gold); outline-offset: 2px; }
+.notice-photo-expand { position: absolute; right: 6px; bottom: 6px; width: 28px; height: 28px; border-radius: 50%;
+    display: grid; place-items: center; background: var(--primary-blue); color: white;
+    border: 1px solid var(--on-navy-raised-strong); pointer-events: none; }
+
+/* THE PHOTO, WHOLE (notice-photo-viewer.js): the standard .lb-overlay ground and ✕, over the notice it came from. No
+   sheet of its own — the photo is the content — and a 16px margin and the photo's own corners, as the app's panels
+   keep off the screen's edge (owner, 4 Dec 2026: the margin, not edge to edge). Above the notices (`--z-notice`). */
+.photo-viewer { z-index: var(--z-notice); --lb-close-color: var(--lb-close-navy); --lb-close-hover: var(--lb-close-navy-hover); }
+.photo-viewer-content { width: 100%; max-width: 960px; padding: 0 16px; box-sizing: border-box; cursor: default; }
+.photo-viewer-figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.photo-viewer-figure img { display: block; width: auto; max-width: 100%; height: auto; cursor: zoom-out; max-height: calc(var(--modal-max-h) - 40px);
+    object-fit: contain; border-radius: var(--radius-sm); }
+.photo-viewer-caption { font-size: var(--type-badge); line-height: 1.35; color: var(--on-navy-muted); text-align: center; }
+.photo-viewer-caption a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.photo-viewer-caption a:focus-visible, .photo-viewer .lb-close:focus-visible { outline: var(--focus-outline-gold); outline-offset: 2px; }
+@media print { .photo-viewer { display: none !important; } }
 /* A link in a notice's prose (a credit, a quiet second link): its words' colour, underlined — on the navy a colour alone
    marks nothing (axe `link-in-text-block`), and the browser's blue is unreadable there. */
 .notice-main a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }

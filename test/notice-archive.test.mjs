@@ -24,7 +24,7 @@ g.localStorage = {
     removeItem: (/** @type {string} */ k) => { store.delete(k); },
 };
 
-const { readArchivedNotices, archiveNotice, isNoticeExpired, noticeDateInFull, reviseArchivedNotice } = await import('../notice-archive.js');
+const { readArchivedNotices, archiveNotice, isNoticeExpired, noticeDateInFull, reviseArchivedNotice, READ_AGAIN_IDS, noticeReadsAgain, READ_AGAIN_PARAM, readAgainHref } = await import('../notice-archive.js');
 
 const NOTICES_KEY = KEY;
 const DAY = 86_400_000;
@@ -313,5 +313,24 @@ describe('a posting date shown in full, and a record corrected in place (App Not
         assert.equal(readArchive()[2].body, 'Y', 'a null or bare member beside it does not stop the correction');
         storageThrows = true;
         assert.doesNotThrow(() => reviseArchivedNotice({ id: 'tt', date: '16 Nov 2026', title: 'X', body: 'Y' }));
+    });
+});
+
+describe('"Read in full": which records App Notices shows again, and where it asks for one (owner, 4 Dec 2026)', () => {
+    test('only the two history notices and the two that explain a part of the app — never one that dates or acts', () => {
+        assert.deepEqual([...READ_AGAIN_IDS].sort(), ['balcombe-street-2026', 'great-central-2026', 'links-selector-2026', 'team-view-2026']);
+        assert.ok(Object.isFrozen(READ_AGAIN_IDS), 'a list no page can add to at run time');
+        for (const id of READ_AGAIN_IDS) assert.equal(noticeReadsAgain(id), true, id);
+        for (const id of ['install-app-2026', 'move-to-main-2026', 'timetable-soon-2026', 'newlink-vote-2026', 'ytd_2627', '', 'great-central', null, undefined, 42]) {
+            assert.equal(noticeReadsAgain(id), false, String(id));
+        }
+    });
+
+    test('from another page it leads to the Calendar, relative (the mirror keeps its /roster-app/ path), the id encoded', () => {
+        assert.equal(READ_AGAIN_PARAM, 'notice');
+        assert.equal(readAgainHref('great-central-2026'), './?notice=great-central-2026');
+        assert.equal(new URL(readAgainHref('balcombe-street-2026'), 'https://garethdavidmiller.github.io/roster-app/paycalc.html').href,
+            'https://garethdavidmiller.github.io/roster-app/?notice=balcombe-street-2026');
+        assert.equal(readAgainHref('a&b c'), './?notice=a%26b%20c', 'an id never becomes a second parameter');
     });
 });
