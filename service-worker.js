@@ -452,6 +452,7 @@ const APP_FILES = [
     'trains-grid-mirror.js',
     'trains-headlines.js',
     'trains-journey.js',
+    'trains-question.js',
     'trains-render-journey.js',
     'trains-render.js',
     'trains-stations.js',

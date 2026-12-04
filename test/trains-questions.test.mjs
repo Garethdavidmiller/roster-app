@@ -6,7 +6,7 @@
  * WHY ONE LIST (external reviews, v27.65–v27.71): "by", then "before", then "departing before" were each read the
  * wrong way, and each fix for one way of asking could quietly change another, because the ways of asking sat in many
  * small tests. So every question anybody has asked of Find a train is in ONE data file, and a change to
- * `parseQuestion` (trains-journey.js) is checked against all of them at once. A failure prints a table — the question,
+ * `parseQuestion` (trains-question.js) is checked against all of them at once. A failure prints a table — the question,
  * the reading the list expects, the reading it got — so it can be read without opening this file.
  *
  * Three checks:
@@ -29,7 +29,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseQuestion, questionText, findStation, journey, journeyDateAt, dayDate } from '../trains-journey.js';
+import { parseQuestion, questionText, findStation } from '../trains-question.js';
+import { journey, journeyDateAt, dayDate } from '../trains-journey.js';
 import { searchOrder } from '../trains-stations.js';
 import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from '../trains-data.js';
 import { QUESTIONS } from './trains-questions.mjs';

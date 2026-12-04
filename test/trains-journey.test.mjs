@@ -3,7 +3,7 @@
  * trains-journey.test.mjs — "Aylesbury, after 17:15": the Trains page's one lookup, read and answered.
  * Run with: node scripts/run-tests.mjs test/trains-journey.test.mjs   (no mocks; part of test:hygiene)
  *
- * The pure half (trains-journey.js and trains-render-journey.js → `renderJourney`) on the REAL timetables, so a
+ * The pure half (trains-question.js, trains-journey.js and trains-render-journey.js → `renderJourney`) on the REAL timetables, so a
  * regenerated `trains-data.js` that changes an answer fails here with the train named. The wiring — the box,
  * the day tabs, the clock — is e2e/trains.spec.js → "Find a train".
  *
@@ -18,8 +18,8 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseQuestion, questionText, findStation, journey, journeyDate, journeyDateAt, dayWord, timetableOn, legs, viaMatters, railwayDateAsked,
-    dayKindOf, dayKindAsked, isoDate, addDays } from '../trains-journey.js';
+import { parseQuestion, questionText, findStation } from '../trains-question.js';
+import { journey, journeyDate, journeyDateAt, dayWord, timetableOn, legs, viaMatters, railwayDateAsked, dayKindOf, dayKindAsked, isoDate, addDays } from '../trains-journey.js';
 import { renderJourney, renderNoStation, renderWhichStation, timeHint, holidayOf, DAY_WORDS, NO_TRAINS_CHRISTMAS } from '../trains-render-journey.js';
 import { londonNow, railwayToday, serviceMinutes } from '../trains-change.js';
 import { busiestStations } from '../trains-stations.js';

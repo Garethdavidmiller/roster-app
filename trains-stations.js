@@ -545,7 +545,7 @@ export function matchStations(stations, typed, n = 6, prefer = []) {
  * Moor Street and Snow Hill. Typed as words, it begins two or more station names (or a name one goes by, or a
  * short form: "bham"), word for word — the last word may be half typed, "bic" — and is no station's whole
  * name ("aylesbury", or "ayl", opens Aylesbury). Ranked by how busy each is, "bicester" was a different
- * station on each timetable, so Find a train asks which instead (owner, 1 December 2026; trains-journey.js →
+ * station on each timetable, so Find a train asks which instead (owner, 1 December 2026; trains-question.js →
  * `findStation`). In the alphabet's order, the same on every timetable; [] when the words name one station, or none.
  * @param {Readonly<Record<string, string>>} stations
  * @param {string} typed
