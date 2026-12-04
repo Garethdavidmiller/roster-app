@@ -23,7 +23,7 @@ import { headlineChanges } from './trains-headlines.js';
 import { sayLookup } from './trains-status.js';
 import { renderHeadlines, renderStation, renderGrid, renderLookup as lookupHtml, renderTotals, renderPicks, renderLastTrains, DAYTIME, DAY_NAMES,
     leadWords, renderFurtherChanges, partialStopsNote } from './trains-render.js';
-import { renderJourney, renderNoStation, renderWhichStation, timeHint, holidayOf, CHRISTMAS_ANSWER, boxingDayNote } from './trains-render-journey.js';
+import { renderJourney, renderChoice, renderNoStation, renderWhichStation, timeHint, holidayOf, CHRISTMAS_ANSWER, boxingDayNote } from './trains-render-journey.js';
 /** The overview's first words on Christmas Day, when no Chiltern train runs. */
 const NO_TRAINS_TODAY = 'No Chiltern trains run today, Christmas Day.';
 
@@ -303,6 +303,25 @@ function answerLookup(state, submit) {
     const ask0 = { crs: found.crs, date, timetables: TIMETABLES, dates: DATES, dir: ask.dir, by: ask.cue === 'by', leaveBy: ask.cue === 'leaveBy',
         arriveAfter: ask.cue === 'arriveAfter', last: ask.last, leaving: isToday ? hhmm(now) : null, leafFall: LEAF_FALL };
     const j0 = journey({ ...ask0, at });
+    // An UNCLEAR question (trains-journey.js → `Question.unclear`): both readings are looked up, and where they give different
+    // trains the box asks which, never answers a guess; where they give the same train, that train is the answer (owner,
+    // 4 Dec 2026). "First train to Aylesbury by 9am": the day's first, or the last there by 09:00. "Get to Aylesbury from 5pm":
+    // leaving from 17:00, or arriving from it.
+    if (ask.unclear && ask.time) {
+        const other = ask.unclear === 'firstOrBy' ? journey({ ...ask0, by: false, leaveBy: false, at: null })
+            : journey({ ...ask0, arriveAfter: ask.cue !== 'arriveAfter', at });
+        const firstOf = (/** @type {typeof j0} */ x) => (x.trains[0] ? `${isoDate(x.date)} ${x.trains[0].dep}` : '');
+        if (firstOf(other) !== firstOf(j0)) {
+            const crs = found.crs;
+            const reading = (/** @type {Partial<import('./trains-journey.js').Question>} */ q) => questionText(STATIONS[crs],
+                { dir: ask.dir, cue: '', timeText: ask.timeText, dayText: ask.dayText, halfText: ask.halfText, ...q });
+            const asks = /** @type {[string, string]} */ (ask.unclear === 'firstOrBy' ? [reading({ first: true, timeText: '' }), reading({ cue: ask.cue })]
+                : [reading({ cue: 'after' }), reading({ cue: 'arriveAfter' })]);
+            setHTML(result, renderChoice({ unclear: ask.unclear, crs, stations: STATIONS, dir: ask.dir, at: ask.time, leaveBy: ask.cue === 'leaveBy',
+                asks, unused: [found.unused, ask.unread].filter(Boolean).join(' ') }));
+            return;
+        }
+    }
     // "First train to Aylesbury" today: the day's first — and, once it has left, said so, with the next from now (external
     // review, 3 Dec 2026: "first" was dropped, and the next train was offered as if asked for).
     const firstLeft = ask.first && isToday && j0.trains[0]?.dep && serviceMinutes(j0.trains[0].dep) < serviceMinutes(hhmm(now)) ? j0.trains[0].dep : '';

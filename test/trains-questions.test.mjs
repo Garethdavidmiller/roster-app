@@ -48,7 +48,7 @@ const CODE = /^[A-Z]{3}$/;
 /** @typedef {import('./trains-questions.mjs').TrainQuestion} TrainQuestion */
 
 /** The reading as one line of text, for the table. @param {Omit<TrainQuestion, 'ask'|'first'|'known'|'note'|'asked'>} r */
-const shown = (r) => [r.place || "''", r.dir, r.cue || "''", r.time ?? 'null', r.either ? 'either' : '', r.last ? 'last' : '',
+const shown = (r) => [r.place || "''", r.dir, r.cue || "''", r.time ?? 'null', r.either ? 'either' : '', r.unclear ? `unclear ${r.unclear}` : '', r.last ? 'last' : '',
     r.day ? `day ${r.day}` : '', r.which ? `which ${r.which}` : '', r.offers ? `offers ${r.offers}` : '', r.unused ? `unused “${r.unused}”` : ''].filter(Boolean).join(' ');
 
 /**
@@ -64,7 +64,7 @@ function reading(row) {
             unused: found?.unused }];
     });
     const turns = rest.filter(([, f]) => JSON.stringify(f) !== JSON.stringify(first)).map(([label, f]) => ` | ${label}: ${shown({ ...f, dir: q.dir, cue: q.cue, time: q.time })}`);
-    return { ...first, place: first.place + turns.join(''), dir: q.dir, cue: q.cue, time: q.time, either: q.either ? /** @type {const} */ (true) : undefined,
+    return { ...first, place: first.place + turns.join(''), dir: q.dir, cue: q.cue, time: q.time, either: q.either ? /** @type {const} */ (true) : undefined, unclear: q.unclear || undefined,
         last: q.last || undefined, day: q.day || undefined, clock: q.clock };
 }
 
