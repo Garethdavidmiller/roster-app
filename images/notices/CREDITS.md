@@ -37,5 +37,21 @@ per photo, so the pop-out never downloads a second copy.
 - **Credited in the app:** the notice's caption, "Marylebone, 1961 · Ben Brooksbank, CC BY-SA 2.0", links the
   author's name to the source and the licence name to the licence.
 
+## boston-place-2011.webp
+
+- **What:** Boston Place, beside Marylebone station, looking along the station's long brick wall, taken 16 April 2011.
+  The street the Beatles run along in the opening of *A Hard Day's Night* (1964).
+- **Author:** N Chadwick
+- **Source:** <https://www.geograph.org.uk/photo/2601471> ("Marylebone Station, Boston Place"), Geograph Britain and
+  Ireland — the 640 × 430 original, fetched 4 December 2026.
+- **Licence:** Creative Commons Attribution-ShareAlike 2.0 Generic (CC BY-SA 2.0),
+  <https://creativecommons.org/licenses/by-sa/2.0/>
+- **Changes:** metadata removed and re-encoded as WebP (quality 72); not cropped. This adaptation is shared under the
+  same licence, CC BY-SA 2.0.
+- **Credited in the app:** the notice's caption, "Boston Place, 2011. Photo: N Chadwick, CC BY-SA 2.0", links the
+  author's name to the source and the licence name to the licence.
+- **Why not a photo of the Beatles there:** every one found is someone's copyright — the photographers on set (Magnum,
+  Robert Freeman's estate), the press agencies and the film's own stills (owner's choice, 4 Dec 2026: the street itself).
+
 A new version of a photo goes under a NEW file name: the service worker keeps an unprecached image by its address,
 so new bytes under an old name could be served the old picture from an older cache.
