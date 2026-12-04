@@ -367,6 +367,20 @@ test('every served page carries the noindex meta, matching the X-Robots-Tag head
         'served pages with no noindex meta — these stay indexable on the GitHub Pages mirror, which gets no headers');
 });
 
+test('every photo a page shows from images/ is precached, so it shows offline (owner, 4 Dec 2026)', () => {
+    // The Balcombe Street notice's photo was shown only once it had loaded online: a notice first opened offline had
+    // only its words. Every page's `<img src="./images/…">` must be in IMAGE_ASSETS, which the warm-up fetches.
+    const sw = readFileSync(join(ROOT, 'service-worker.js'), 'utf8');
+    const listed = swArray(sw, 'IMAGE_ASSETS');
+    const pages = readdirSync(ROOT).filter(f => f.endsWith('.html'));
+    const shown = pages.flatMap(p => [...readFileSync(join(ROOT, p), 'utf8').matchAll(/<img\b[^>]*\bsrc="(\.\/images\/[^"]+)"/g)]
+        .map(m => ({ page: p, src: m[1] })));
+    assert.ok(shown.length > 0, 'premise: a page shows a photo from images/ (the Balcombe Street notice)');
+    const missing = shown.filter(x => !listed.includes(`"${x.src}"`) && !listed.includes(`'${x.src}'`)).map(x => `${x.page}: ${x.src}`);
+    assert.deepEqual(missing, [], `photos shown but not precached, so missing offline:\n  ${missing.join('\n  ')}`);
+    assert.match(sw, /fetchInBatches\(IMAGE_ASSETS, a => precache\(a, true\)\)/, 'the warm-up must fetch IMAGE_ASSETS, revalidated');
+});
+
 test('every SW-listed asset actually exists on disk (no ghost entries)', () => {
     // The membership check above is one-directional: it proves every module is LISTED, but not
     // that every LISTED path exists. A file rename that leaves a stale entry makes the warm-up
@@ -375,7 +389,7 @@ test('every SW-listed asset actually exists on disk (no ghost entries)', () => {
     // This closes that gap by asserting the reverse direction. (v16.81 debt sweep.)
     const sw = readFileSync(join(ROOT, 'service-worker.js'), 'utf8');
     const arrayOf = (name) => swArray(sw, name);
-    const LISTS = ['MANAGED_FILES', 'CORE_ASSETS', 'SUPPLEMENTARY_ASSETS', 'FONT_ASSETS', 'ICON_ASSETS'];
+    const LISTS = ['MANAGED_FILES', 'CORE_ASSETS', 'SUPPLEMENTARY_ASSETS', 'FONT_ASSETS', 'ICON_ASSETS', 'IMAGE_ASSETS'];
     const ghosts = [];
     for (const name of LISTS) {
         const body = arrayOf(name);

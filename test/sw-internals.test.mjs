@@ -150,6 +150,11 @@ describe('ctSafe', () => {
         assert.equal(ctSafe('index.css', resWithCt('text/css')), true);
         assert.equal(ctSafe('index.css', resWithCt('image/png')), false);
     });
+    test('a notice photo (.webp) accepts image/webp and rejects a mismatch', () => {
+        assert.equal(ctSafe('./images/notices/balcombe-street.webp', resWithCt('image/webp')), true);
+        assert.equal(ctSafe('./images/notices/balcombe-street.webp', resWithCt('text/plain')), false);
+        assert.equal(ctSafe('./images/notices/balcombe-street.webp', resWithCt('text/html')), false);
+    });
     test('a PNG accepts image/png and rejects a mismatch', () => {
         assert.equal(ctSafe('icon-192.png', resWithCt('image/png')), true);
         assert.equal(ctSafe('icon-192.png', resWithCt('text/plain')), false);
@@ -225,7 +230,7 @@ describe('two workers sharing one Cache Storage — the newer cache survives', (
         };
         const ct = (/** @type {string} */ u) => /\.m?js$/.test(u) ? 'text/javascript' : u.endsWith('.css') ? 'text/css'
             : (u.endsWith('.html') || u.endsWith('/')) ? 'text/html' : u.endsWith('.json') ? 'application/json'
-            : u.endsWith('.png') ? 'image/png' : u.endsWith('.woff2') ? 'font/woff2' : 'text/plain';
+            : u.endsWith('.png') ? 'image/png' : u.endsWith('.webp') ? 'image/webp' : u.endsWith('.woff2') ? 'font/woff2' : 'text/plain';
         const boot = (/** @type {string} */ src, /** @type {number} */ latencyMs) => {
             const ctx = {
                 self: { registration: { scope: SCOPE, navigationPreload: null }, location: { origin: 'https://myb-roster.web.app' },

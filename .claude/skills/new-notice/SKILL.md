@@ -54,7 +54,7 @@ there is none to inherit. `.notice-actions` is omitted entirely on a notice with
 **No per-notice CSS.** All visual needs are met by the shared classes above (defined in `shared-overlays.css`).
 
 **A photo** is a `<figure class="notice-photo">` first in `.notice-main`: the app's own file (CSP; `images/notices/`,
-licence in `CREDITS.md`), 8:5 and subject-centred (CSS shows 5:1, 2:1 or 8:5 by screen height), with `width`/`height`/`alt`. **A link
+licence in `CREDITS.md`; listed in `IMAGE_ASSETS`, `service-worker.js`, so it shows offline — `sw-asset-check.test.mjs` fails until it is), 8:5 and subject-centred (CSS shows 5:1, 2:1 or 8:5 by screen height), with `width`/`height`/`alt`. **A link
 out of the app** is `target="_blank" rel="noopener"`, wired through `_wireNoticeLink`: it answers and CLOSES the
 notice, and the Calendar stays put (block 13).
 
