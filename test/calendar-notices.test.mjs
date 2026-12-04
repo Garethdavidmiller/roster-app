@@ -2920,9 +2920,10 @@ describe('25 · the station that nearly closed (10 Dec) and how the line was reb
         assert.match(text, /A new signal box at Marylebone took over in 1990\./);
         assert.match(text, /today’s platforms 2 and 3 were built on the old cab road down the middle of the station/);
         assert.match(text, /From 1991 new Class 165 Turbo trains replaced the 1960s diesels\./);
-        // The sources give £12.5m, £60m, £75m and £85m; what was built on the land sold, and the train shed "span", are
-        // unsourced. None is stated.
-        assert.doesNotMatch(text, /£|\bmillion\b|\bspan\b|offices|!/);
+        assert.match(text, /Two of the original platforms were given up, their land later sold for offices/);
+        // The sources give £12.5m, £60m, £75m and £85m, and the train shed "span" is unsourced: none is stated. The land
+        // was sold in the mid-1990s (the Architects' Journal, 1998), so never "sold to help pay" for the 1980s work.
+        assert.doesNotMatch(text, /£|\bmillion\b|\bspan\b|help pay|!/);
         assert.match(html, /href="https:\/\/en\.wikipedia\.org\/wiki\/Marylebone_station" id="revampNoticeGo" class="notice-cta" target="_blank" rel="noopener">/);
     });
 });
