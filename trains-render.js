@@ -326,7 +326,9 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
             + `<tbody>${rowsHtml}</tbody></table>`
         : `<p class="card-explainer tr-lead">${was('Every train keeps its time.', 'Every train kept its time.')}</p>`;
     const more = !whole && same
-        ? `<button type="button" class="tr-more" id="trAllTrains">Show the ${same} that ${was(same === 1 ? 'stays' : 'stay', 'stayed')} the same</button>` : '';
+        // No count: the list's rows are not the tally's trains (a Mondays-and-Fridays train and its Tuesday-to-Thursday twin are
+        // two rows and one train), and "21 change, 22 stay the same" sat over "Show the 23 that stay the same" (4 Dec 2026).
+        ? `<button type="button" class="tr-more" id="trAllTrains">Show ${same === 1 ? 'the one' : 'the trains'} that ${was(same === 1 ? 'stays' : 'stay', 'stayed')} the same</button>` : '';
     // The figures and their notes are ONE block: on a desktop the left column beside the train list
     // (trains.css) — as separate grid items every note took the same cell, the leaf-fall note drawn over the
     // times note. On a phone it is ordinary flow.

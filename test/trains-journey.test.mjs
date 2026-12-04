@@ -712,6 +712,31 @@ describe('Find a train, as a member asks it (Trains audit, 4 Dec 2026)', () => {
     });
 });
 
+describe('which way a trip back, or a train leaving FOR a place, goes (4 Dec 2026)', () => {
+    const now = new Date(2026, 10, 30, 17, 0);
+    const dir = (/** @type {string} */ typed) => parseQuestion(typed, now).dir;
+    test('"back home to Banbury", "get back to Oxford", "returning home to Banbury" go out to that station', () => {
+        for (const q of ['last train back home to Banbury', 'returning home to Banbury', 'how do I get back to Oxford tonight',
+            'last train back up to Banbury', 'come back to Aylesbury after 9pm']) assert.equal(dir(q), 'out', q);
+    });
+    test('"back from", "coming back" and "and back" keep their ways', () => {
+        assert.equal(dir('back from Banbury'), 'in');
+        assert.equal(dir('Aylesbury coming back after 17:00'), 'in');
+        assert.equal(dir('Aylesbury coming back for the football'), 'in');
+        assert.equal(dir('Aylesbury and back after 17:00'), 'out');
+    });
+    test('"leave for Banbury", "depart for Oxford", "leaving for Oxford" go out; "leaving Banbury" comes in', () => {
+        for (const q of ['when does the next train leave for Banbury', 'what time does the train leave for Banbury',
+            'when does the train depart for Oxford', 'the train leaving for Oxford after 6pm']) assert.equal(dir(q), 'out', q);
+        assert.equal(dir('leaving Banbury after 5pm'), 'in');
+    });
+    test('"from 9 to noon" and "from 11 to midnight" are a span, never read as 11:51 or 23:49', () => {
+        assert.equal(parseQuestion('Aylesbury from 9 to noon tomorrow', now).time, null);
+        assert.equal(parseQuestion('trains to Aylesbury from 11 to midnight', now).time, null);
+        assert.equal(parseQuestion('Aylesbury five to midnight', now).time, '23:55', 'minutes to midnight are still read');
+    });
+});
+
 describe('a deadline offers no train that has already gone', () => {
     test('17:00 on Monday 30 November, "Aylesbury by 17:15": none still to leave gets there — the next to leave, with when it arrives', async (t) => {
         const { text } = await onPage(t, 'Aylesbury by 17:15', '2026-11-30T17:00:00Z');
