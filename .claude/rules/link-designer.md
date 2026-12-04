@@ -140,7 +140,10 @@ work, so "changes will be lost" would warn about the wrong outcome.
 An empty card says what it is waiting FOR; "Go to Build a link" scrolls, it does not generate; the
 empty checks panel wears no green tick. **A load FAILURE is not "you have not made one yet"**, and
 **until the first read answers, the page is LOADING, not empty** — a design made before the load lands
-would vanish unasked. The failed state carries **Try again**, because an installed app has no reload.
+would vanish unasked. The failed state carries **Try again**, because an installed app has no reload,
+and **nothing makes or opens a design until it answers** — New blank design, Import, Build the link and the
+picker all refuse (`LOAD_FAILED_NO_MAKE`): a design made then is checked against an empty list, and opening
+one hid Try again.
 
 ## Design checks
 
