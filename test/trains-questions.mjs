@@ -616,4 +616,23 @@ export const QUESTIONS = Object.freeze([
     { ask: 'Harrow-on-the-Hill-London', place: 'HOH', dir: 'in', cue: '', time: null },
     { ask: 'Stratford-upon-Avon-London 9am', place: 'SAV', dir: 'in', cue: 'guess', time: '09:00' },
 
+    // ── Found by the generated questions (test/trains-questions-generated.test.mjs, 3 Dec 2026): each read wrongly before ──
+    { ask: 'Aylesbury no  later than 17:15', place: 'AYS', dir: 'out', cue: 'by', time: '17:15', note: 'two spaces: "no later than" was not read, a guess' },
+    { ask: 'Aylesbury by six forty  five', place: 'AYS', dir: 'out', cue: 'by', time: '18:45', asked: '14:00', note: 'two spaces: was 18:40, "five" left over' },
+    { ask: 'Aylesbury 5.15 in the evening onwards', place: 'AYS', dir: 'out', cue: 'after', time: '17:15', note: '"onwards" after the part of the day: was dropped, a guess' },
+    { ask: 'Aylesbury 7.30 this evening or earlier', place: 'AYS', dir: 'out', cue: 'by', time: '19:30', either: true, note: '"or earlier" after the part of the day: both ways were not offered' },
+    { ask: 'Aylesbury arriving 5pm or later', place: 'AYS', dir: 'out', cue: 'arriveAfter', time: '17:00', note: 'was arriving BY 17:00, the opposite' },
+    { ask: 'get to Aylesbury 5pm or later', place: 'AYS', dir: 'out', cue: 'arriveAfter', time: '17:00', note: 'was leaving Marylebone at 17:00 or later' },
+    { ask: 'from Aylesbury arriving Marylebone 9am or later', place: 'AYS', dir: 'in', cue: 'arriveAfter', time: '09:00' },
+    { ask: 'Aylesbury arriving 9am or earlier', place: 'AYS', dir: 'out', cue: 'by', time: '09:00', note: 'the arriving word says which: leaving by was offered as well' },
+    { ask: 'leaving Aylesbury arriving 17:15 or earlier', place: 'AYS', dir: 'in', cue: 'by', time: '17:15', note: 'was a deadline to LEAVE by: the arriving word is nearest the time' },
+    { ask: 'Aylesbury leaving 17:15 latest', place: 'AYS', dir: 'out', cue: 'leaveBy', time: '17:15', note: 'was leaving at 17:15 or later, the opposite' },
+    { ask: 'Aylesbury departing 17:15 at the latest', place: 'AYS', dir: 'out', cue: 'leaveBy', time: '17:15' },
+    { ask: 'leaving Aylesbury 9am at the latest', place: 'AYS', dir: 'in', cue: 'leaveBy', time: '09:00', note: 'was arriving in London by 09:00' },
+    { ask: 'Aylesbury (six forty five)', place: 'AYS', dir: 'out', cue: 'guess', time: '18:45', asked: '14:00', note: 'a closing bracket: was 18:40, "five" left over' },
+    { ask: 'Aylesbury (half nine)', place: 'AYS', dir: 'out', cue: 'guess', time: '09:30', note: 'a closing bracket: was no time at all' },
+    { ask: 'what time is the next train from Chorleywood', place: 'CLW', dir: 'in', cue: '', time: null, unused: 'what time is', note: '"from" after words not read: the train went OUT' },
+    { ask: 'direct train leaving Islip by 9am', place: 'ISP', dir: 'in', cue: 'leaveBy', time: '09:00', unused: 'direct', note: 'was a train going out, arriving by 09:00' },
+    { ask: 'direct train to The Hawthorns', place: 'THW', dir: 'out', cue: '', time: null, unused: 'direct', note: '"The" was skipped with "to", and no station was found' },
+
 ]);

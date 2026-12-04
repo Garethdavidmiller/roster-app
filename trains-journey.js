@@ -128,7 +128,9 @@ const saidMinutes = (said) => said.toLowerCase().split(/[\s-]+/).filter(w => w !
     .reduce((m, w) => m + (TENS[w] ?? TEENS[w] ?? UNITS[w] ?? 0), 0);
 const HOUR = `(?<h>\\d{1,2}|${Object.keys(HOUR_WORDS).join('|')})`;
 const WORD_HOUR = `(?<h>${Object.keys(HOUR_WORDS).join('|')})`;
-const ENDS = '(?=$|[\\s,;!?]|\\.(?!\\d)|[ap]\\.?m\\b)';   // the hour ends there — a full stop too ("half five.") — or runs into its a.m./p.m.
+// The hour ends there — a full stop too ("half five.") — or runs into its a.m./p.m. A closing bracket or quote ends it too:
+// "(six forty five)" was 18:40 with "five" left over, and "(half nine)" no time at all (generated questions, 3 Dec 2026).
+const ENDS = '(?=$|[\\s,;!?)\\]"”\'’]|\\.(?!\\d)|[ap]\\.?m\\b)';
 /**
  * Each spoken form: its pattern (hour as `h`) and the hour and minutes it means, or null ("40 past 5").
  * Minute -1 is the hour alone, a.m./p.m. still to read.
@@ -299,7 +301,9 @@ export function parseQuestion(text, now = null) {
     // "No later than" is "by", said at length, and "at the latest" is "latest": one word each, so none is left in the place.
     // And (the Trains page check, 2 Dec 2026): "earlier than" is "before", "later than" "after", "17:15 or before" "or earlier",
     // "or after" "or later", and "out of Marylebone" is "from Marylebone".
-    const spoken = spokenTime(String(text ?? '').replace(/\bnot? later than\b/gi, ' by ').replace(/\bat the latest\b/gi, ' latest ')
+    // A run of spaces is one space, first: every phrase below is matched word by word, and "no  later than" or "six forty  five"
+    // typed with two spaces were each left unread, a guess (generated questions, 3 Dec 2026).
+    const spoken = spokenTime(String(text ?? '').replace(/\s+/g, ' ').replace(/\bnot? later than\b/gi, ' by ').replace(/\bat the latest\b/gi, ' latest ')
         // "no earlier than 5pm", "not before 5pm" are AFTER 5pm — read first, or the "earlier than" below made them a deadline.
         .replace(/\bnot?\s+(?:earlier|sooner)\s+than\b/gi, ' after ').replace(/\bnot\s+before\b/gi, ' after ')
         // "not after 17:15" is BY 17:15: answered as "after", it gave the very trains ruled out (external review, 3 Dec 2026).
@@ -412,7 +416,16 @@ export function parseQuestion(text, now = null) {
     const read = exact && (place || half || day === 'tonight') ? readTime(exact, twelve, day, place ? now : null, half) : { time: exact, clock: false, said: false };
     const time = read.time;
     // Which way: a place opened by "from" is where the train comes from, as is one with "to Marylebone" after it.
-    const lead = sides.find(s => s.place.length)?.lead ?? [];
+    // Words the box does not read can come first: "what time is the next train from Chorleywood", "direct train leaving Islip".
+    // The station is found after them (`findStation`, which says them), and the joining words between them and the station
+    // open the place as they would at the start of the line — "from" was dropped, and the train went OUT (generated questions,
+    // 3 Dec 2026). Only a run with a word that says the way, and with words after it.
+    const inner = sides.find(s => s.place.length)?.place.map(lc) ?? [];
+    const runAt = inner.findIndex((w, i) => i > 0 && WORDS.has(w) && !WORDS.has(inner[i - 1]));
+    let runEnd = runAt;
+    while (runEnd >= 0 && runEnd < inner.length && WORDS.has(inner[runEnd])) runEnd++;
+    const run = runAt > 0 && runEnd < inner.length ? inner.slice(runAt, runEnd) : [];
+    const lead = [...sides.find(s => s.place.length)?.lead ?? [], ...run.some(w => is(w, 'origin') || is(w, 'into')) ? run : []];
     // "Aylesbury coming back", "back from…", "returning": a train TO London — unless a London end or "to" before the place
     // says the way ("going back to Aylesbury" goes out). "Back" was a joiner, and the answer was a train going out.
     const back = !london && !lead.some(w => is(w, 'into')) && tokens.some(t => /^(?:back|returning)$/i.test(t));
@@ -428,7 +441,13 @@ export function parseQuestion(text, now = null) {
         let k = near.length - 1;
         while (k >= 0 && !timeWord(near[k])) k--;
         const said = near[k];
-        const next = (sides[1]?.lead ?? []).filter(w => w !== 'or');   // "17:15 or later", "9am or earlier"
+        // The words after the time, past the part of the day said with it: "5.15 in the evening onwards", "7.30 this evening or
+        // earlier" — read from "in", "onwards" was dropped for a guess and "or earlier" lost its offer of both (generated questions,
+        // 3 Dec 2026).
+        const after1 = sides[1]?.lead ?? [];
+        const halfAt = after1.findIndex(w => HALF_WORDS[w]);
+        const past = halfAt >= 0 && after1.slice(0, halfAt).every(w => ['in', 'the', 'this', 'at'].includes(w)) ? halfAt + 1 : 0;
+        const next = after1.slice(past).filter(w => w !== 'or');   // "17:15 or later", "9am or earlier"
         // An arrival said elsewhere in the question: "arrive Aylesbury", "arriving Marylebone", "get to London", "be in Aylesbury".
         const arrives = arriveLondon || lead.some(w => is(w, 'arrive')) || saysGetTo(lead) || saysGetTo(near);
         if (said && is(said, 'limit')) {
@@ -443,15 +462,25 @@ export function parseQuestion(text, now = null) {
                 : 'by';
             // "Before", "until" or "till" with nothing to say which: read as arriving by, and the answer offers leaving by.
             if (cue === 'by' && !how && !arrives && EITHER.has(said)) either = /** @type {Question['either']} */ (said);
-        } else if (next[0] === 'earlier' && !arrives) {
+        } else if (next[0] === 'earlier' && !arrives && !(said && is(said, 'arrive'))) {
             // "9am or earlier" is a deadline that does not say leave or arrive, as a bare "before 9am" is: both offered —
             // unless a leaving word said which ("leaving 9am or earlier").
+            // An arriving word straight before the time says which too: "leaving Sudbury arriving 17:15 or earlier" was a
+            // deadline to LEAVE by, and "arriving 9am or earlier" offered leaving by (generated questions, 3 Dec 2026).
             const leaves = near.some(w => is(w, 'leave')) || leaveLondon || lead.some(x => is(x, 'leave'));
             cue = leaves ? 'leaveBy' : 'by'; either = leaves ? '' : 'before';
         } else if (said === 'after' && (is(near[k - 1] ?? '', 'arrive') || (!near.slice(0, k).some(w => is(w, 'leave')) && arrives))) {
             // "Arriving after 17:15", "get to London after 17:15": the time is when the train GETS THERE, not when it leaves
             // (external review, 3 Dec 2026: the 17:30 from Marylebone was offered, arriving 18:21, before the 16:41's 17:40).
             cue = 'arriveAfter';
+        } else if (is(next[0] ?? '', 'onwards') && (said ? is(said, 'arrive') : arrives)) {
+            // "Arriving 17:15 or later", "get to Aylesbury 5pm onwards": when the train GETS THERE, as "arriving after" is — read
+            // as arriving BY 17:15 (the opposite), or as leaving Marylebone at 5pm (generated questions, 3 Dec 2026).
+            cue = 'arriveAfter';
+        } else if (next.some(w => is(w, 'latest')) && (said ? is(said, 'leave') : !arrives && (leaveLondon || lead.some(x => is(x, 'leave'))))) {
+            // "Leaving 17:15 latest", "leaving Aylesbury 9am at the latest": a deadline to LEAVE by, as "leaving before" is —
+            // read as leaving at 17:15 or later (the opposite), or as arriving by (generated questions, 3 Dec 2026).
+            cue = 'leaveBy';
         } else {
             cue = said ? (is(said, 'arrive') ? 'by' : 'after')
                 : is(near[near.length - 1] ?? '', 'due') ? 'by'
@@ -525,10 +554,10 @@ export function findStation(place, stations, prefer = []) {
     }
     // …and words BEFORE a station's full name: "direct train to Aylesbury", "fastest train to Banbury" — that station, and the
     // words it does not read are said, never a "No station matches" with Aylesbury in the box (external review, 3 Dec 2026).
+    // Each word is tried as the name's first, a joining word too: skipped as a run, "direct train to The Hawthorns" lost its
+    // "The" with the "to", and found no station (generated questions, 3 Dec 2026). Joining words are never said as unread.
     for (let n = 1; n < typed.length; n++) {
-        let k = n;
-        while (k < typed.length - 1 && WORDS.has(typed[k].toLowerCase())) k++;
-        const name = typed.slice(k).join(' ');
+        const name = typed.slice(n).join(' ');
         const said = typed.slice(0, n).filter(w => !WORDS.has(w.toLowerCase())).join(' ');
         const which = townStations(stations, name);
         if (which.length) return { crs: null, others: [], closest: [], which, unused: said };
