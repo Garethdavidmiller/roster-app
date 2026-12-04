@@ -211,6 +211,23 @@ const WATKIN_RECORD = {
         + 'the Eiffel Tower. Only its first stage was built; it was blown up by 1907, and Wembley Stadium stands on the site.',
 };
 
+/**
+ * What App Notices keeps of the closure notice, and of the rebuilding one after it. History, so each stays true
+ * whenever it is read: what was planned, when it was dropped, what was rebuilt — no "this week", no anniversary.
+ */
+const CLOSURE_RECORD = {
+    id: 'marylebone-closure-2026', section: 'History', date: '10 Dec 2026',
+    title: 'The station that nearly closed',
+    body: 'In 1984 British Rail announced plans to close Marylebone, and studies looked at turning its line into a road for '
+        + 'coaches. After two years of opposition the plan was dropped, on 30\u00a0April 1986.',
+};
+const REVAMP_RECORD = {
+    id: 'marylebone-revamp-2026', section: 'History', date: '12 Dec 2026',
+    title: 'How the line was rebuilt',
+    body: 'After its reprieve the Chiltern line was rebuilt as a whole: new track, new signalling and, from 1991, new Class '
+        + '165 trains. Platforms 2 and 3 were built on the station’s old cab road.',
+};
+
 /** What every notice waits for after access — set once by `initCalendarNotices`. @type {Promise<any>} */
 let _after = Promise.resolve();
 
@@ -279,6 +296,8 @@ const FOLLOWED_ENDS = {
     myb_notice_balcombe_street_2026_done: ['31 Jan 2027', 1],
     myb_notice_great_central_2026_done: ['31 Jan 2027', 1],
     myb_notice_beatles_2026_done: ['31 Jan 2027', 1],
+    myb_notice_watkins_tower_2026_done: ['31 Jan 2027', 1],
+    myb_notice_marylebone_closure_2026_done: ['31 Jan 2027', 1],
 };
 
 /**
@@ -838,6 +857,44 @@ export function initCalendarNotices({ after } = {}) {
         const FOLLOWS  = 'myb_notice_beatles_2026_done';
 
         const lb = _historyLightbox(document.getElementById('watkinNoticeLb'), 'watkinNotice', WATKIN_RECORD, DONE_KEY, ['watkinNoticeGo']);
+        if (!lb) return;
+
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+        if (!followedDone(FOLLOWS)) return;
+
+        _openWhenAudienceAllows(lb, 'members');
+    }());
+
+    // ── The station that nearly closed: the closure plan of 1984 and the reprieve of 30 April 1986 (owner, 4 Dec 2026) ──
+    // After Watkin's Tower.
+    (function () {
+        const DONE_KEY = 'myb_notice_marylebone_closure_2026_done';
+        const STARTS   = new Date(2026, 11, 10);   // local midnight, Thursday 10 December
+        const LAST_DAY = '31 Jan 2027';   // offered through the whole of the Sunday
+        const FOLLOWS  = 'myb_notice_watkins_tower_2026_done';
+
+        const lb = _historyLightbox(document.getElementById('closureNoticeLb'), 'closureNotice', CLOSURE_RECORD, DONE_KEY, ['closureNoticeGo']);
+        if (!lb) return;
+
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+        if (!followedDone(FOLLOWS)) return;
+
+        _openWhenAudienceAllows(lb, 'members');
+    }());
+
+    // ── How the line was rebuilt: the modernisation after the reprieve, about 1988–1992 (owner, 4 Dec 2026) ── After the
+    // closure notice, whose story it finishes.
+    (function () {
+        const DONE_KEY = 'myb_notice_marylebone_revamp_2026_done';
+        const STARTS   = new Date(2026, 11, 12);   // local midnight, Saturday 12 December
+        const LAST_DAY = '31 Jan 2027';   // offered through the whole of the Sunday
+        const FOLLOWS  = 'myb_notice_marylebone_closure_2026_done';
+
+        const lb = _historyLightbox(document.getElementById('revampNoticeLb'), 'revampNotice', REVAMP_RECORD, DONE_KEY, ['revampNoticeGo']);
         if (!lb) return;
 
         if (lsGet(DONE_KEY)) return;

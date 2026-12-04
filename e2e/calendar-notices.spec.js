@@ -804,6 +804,46 @@ for (const [width, height] of [[360, 740], [375, 667], [390, 844]]) {
     });
 }
 
+// ── History notices five and six: the station that nearly closed (10 Dec), how the line was rebuilt (12 Dec) ──
+// Who, the order and the words are calendar-notices.test.mjs blocks 24 and 25. Here: each opens once the one before is
+// answered, its photo really loads from the app's own origin, the card fits, and its article opens in a new page.
+for (const [prefix, day, title, href] of /** @type {const} */ ([
+    ['closureNotice', '2026-12-10', 'The station that nearly closed', 'https://archive.londonreconnections.com/2014/near-terminal-case-saving-marylebone-rail-road-conversion/'],
+    ['revampNotice', '2026-12-12', 'How the line was rebuilt', 'https://en.wikipedia.org/wiki/Marylebone_station'],
+])) {
+    for (const [width, height] of [[360, 740], [375, 667], [390, 844]]) {
+        test(`${title}: fits a ${width}x${height} phone without scrolling, and its article opens in a new page`, async ({ page }) => {
+            const errors = collectFatalErrors(page);
+            await page.context().route(`${new URL(href).origin}/**`, route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>stub</title>' }));
+            await page.setViewportSize({ width, height });
+            await page.clock.setFixedTime(new Date(`${day}T09:00:00Z`));
+            await seedSession(page, NEWLINK_COLLEAGUE);
+            await seedMemberSession(page, NEWLINK_COLLEAGUE);
+            const key = prefix === 'closureNotice' ? 'myb_notice_marylebone_closure_2026_done' : 'myb_notice_marylebone_revamp_2026_done';
+            await clearNoticeFlags(page, [key]);   // every notice before it stays answered
+            await page.goto('/');
+            const notice = page.locator(`#${prefix}Lb`);
+            await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
+            await expect(page.locator(`#${prefix}Content .lightbox-app-name`)).toHaveText(title);
+            const photo = page.locator(`#${prefix}Content .notice-photo img`);
+            await expect.poll(() => photo.evaluate(img => /** @type {HTMLImageElement} */ (img).complete && /** @type {HTMLImageElement} */ (img).naturalWidth)).toBe(800);
+            await waitForOverlayAtRest(page.locator(`#${prefix}Content`));
+            const fit = await page.locator(`#${prefix}Content`).evaluate(el => el.scrollHeight - el.clientHeight);
+            console.log(`[${prefix}] ${width}x${height}: overflow ${fit}`);
+            expect(fit, 'the card scrolls inside itself').toBeLessThanOrEqual(0);
+
+            const here = page.url();
+            const [opened] = await Promise.all([page.context().waitForEvent('page'), page.locator(`#${prefix}Go`).click()]);
+            await opened.waitForLoadState('domcontentloaded');
+            expect(opened.url()).toBe(href);
+            await expect(notice).not.toHaveClass(/\bopen\b/);
+            expect(page.url(), 'the Calendar did not navigate').toBe(here);
+            expect(await page.evaluate(k => localStorage.getItem(k), key)).toBe('1');
+            expect(errors).toHaveLength(0);
+        });
+    }
+}
+
 // ── A notice's photo, whole (owner, 4 Dec 2026; notice-photo-viewer.js) ──
 // The unit test holds the fill; only a browser shows the layering: the photo opens OVER its notice, Escape and Back each
 // close the photo and leave the notice up, and the photo sits inside the screen with the app's 16px margin.

@@ -531,6 +531,8 @@ const IMAGE_ASSETS = [
     "./images/notices/great-central-1961.webp",
     "./images/notices/boston-place-2011.webp",
     "./images/notices/watkins-tower-1900.webp",
+    "./images/notices/marylebone-1981.webp",
+    "./images/notices/marylebone-1992.webp",
 ];
 
 const ICON_ASSETS = [
