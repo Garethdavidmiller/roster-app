@@ -116,9 +116,9 @@ Shift", "Absent", "Year to Date").
   baselines drifted and `success` when they match (`neutral` does not block a merge). **Read
   `visual baselines`, not `visual`** — a drift once went unread for eight releases behind a green
   job. The baselines are CI's render, and a container's
-  differs (`docs/KNOWN_LIMITATIONS.md`), so regenerate them from the pull request's `visual-diffs`
-  artifact: unzip it (check its digest) and run `node scripts/refresh-visual-baselines.mjs <folder>`,
-  which copies CI's render of each failed screenshot over its baseline. With no folder,
+  differs (`docs/KNOWN_LIMITATIONS.md`), so take them from the PR's artifacts:
+  **`npm run test:visual:from-pr -- <PR>`** fetches both sets, checks digests and copies CI's render of each
+  failed screenshot over its baseline; it stops for you to look (`--commit` to commit). With no folder,
   `npm run test:visual:refresh` redraws the failed ones from this machine's render, which is for
   looking, not committing. Keep
   `-- --update-snapshots=all` for a deliberate sweep of drift inside the tolerance, then run
