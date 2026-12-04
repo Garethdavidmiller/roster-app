@@ -1649,3 +1649,101 @@ test('the pointer reader finds what it is meant to, and skips git history — gu
     assert.equal(pointerText("No 'sign out everywhere'"), pointerText('No "sign out everywhere"'));
     assert.ok(pointerText('## **The `provisional` paint**\n> retired').includes(pointerText('The provisional paint retired')));
 });
+
+// ── CONTRACT 10: every file a routed document names in backticks exists (4 Dec 2026) ───────────────
+//
+// Contract 1b asks whether a NAME is in the source, the task-table check whether a FILE_INDEX row's file
+// is on disk. Nothing asked the same of a file name in the prose of CLAUDE.md, a rule file, a skill or a
+// document in docs/ — and a module split or a renamed document leaves exactly that behind: a sentence that
+// reads perfectly and sends the reader to a file that is not there. The routed documents are the ones a
+// session or a reviewer starts from (the repository's top level, docs/ itself, .claude/); a project's own
+// folder under docs/ keeps working notes whose inputs are deliberately not in the repository.
+//
+// A name is not a problem where the line, or the line before it, says it has gone (`HISTORICAL`, plus
+// "absorbed" and "archive" — a document folded into another is named to say so); where it is a template
+// (`{uploadId}`, `<name>`, `YYYY`) rather than a file; where it is gitignored by the `*.local.*` convention
+// (a payslip fixture, the leave reconciliation log: private by design, never in the tree); or where it is
+// another party's (`OTHERS_FILES`). A glob (`index-*.css`) must match a file; "calendar-renderer/-swipe.js"
+// is shorthand for calendar-renderer.js and calendar-swipe.js, and each must exist.
+
+/** Files that belong to somebody else, named to say where something comes from. Never one of ours: if a name
+ *  of ours would need adding here, the document is wrong. */
+const OTHERS_FILES = new Set([
+    'firebase-auth.js',          // the Firebase Auth SDK's own script, named as it appears in a stack trace
+    '/rst/faqs.html',            // pages on the railway staff travel site, cited as a guide's source
+    '/rst/europe-and-fip.html',
+]);
+const NAMED_FILE = /`(\.{0,2}\/?[\w*{}<>./-]*[\w*}>]\.(?:m?js|css|html|md|json|rules|ya?ml|webp|png|svg|woff2|txt|sh|pdf))`/g;
+const GONE_FILE = new RegExp(`${HISTORICAL.source}|absorbed|archive`, 'i');
+
+/**
+ * The files a document names that are not in the tree.
+ * @param {string} doc  its path, for relative names
+ * @param {string} text
+ * @param {string[]} tracked  every file in the tree
+ * @returns {{ named: number, missing: string[] }}
+ */
+function namedFilesMissing(doc, text, tracked) {
+    const path = createRequire(REPO_ROOT_URL)('node:path');
+    const bases = new Set(tracked.map(f => f.slice(f.lastIndexOf('/') + 1)));
+    const exists = (/** @type {string} */ t) => t.includes('*') ? tracked.some(f => path.matchesGlob(f, t) || path.matchesGlob(f, `**/${t}`))
+        : t.includes('/') ? tracked.includes(t) || tracked.some(f => f.endsWith(`/${t}`)) : bases.has(t);
+    let named = 0;
+    /** @type {string[]} */ const missing = [];
+    const lines = text.split('\n');
+    lines.forEach((line, i) => {
+        for (const [, token] of line.matchAll(NAMED_FILE)) {
+            named++;
+            if (OTHERS_FILES.has(token) || /\{[^}]*\}|<[^>]*>|YYYY/.test(token) || /\.local\.\w+$/.test(token)) continue;
+            let t = token.startsWith('../') ? path.posix.normalize(path.posix.join(path.posix.dirname(doc), token)) : token.replace(/^\.?\//, '');
+            // "calendar-renderer/-swipe.js": the first name, then each "-x" on the stem before its last hyphen.
+            const parts = t.split('/-');
+            const ext = t.slice(t.lastIndexOf('.'));
+            const stem = parts[0].slice(0, parts[0].lastIndexOf('-') + 1);
+            const each = parts.length > 1 ? [parts[0] + (parts[0].endsWith(ext) ? '' : ext), ...parts.slice(1).map(p => stem + (p.endsWith(ext) ? p : p + ext))] : [t];
+            if (each.every(exists)) continue;
+            // Judged on the sentence, the names masked: "trains-gone.js" says nothing has gone.
+            if (GONE_FILE.test(`${lines[i - 1] ?? ''} ${line}`.replace(/`[^`]*`/g, '`x`'))) continue;
+            missing.push(`${doc}:${i + 1}: \`${token}\``);
+        }
+    });
+    return { named, missing };
+}
+
+test('every file a routed document names in backticks exists', () => {
+    const { execFileSync } = createRequire(REPO_ROOT_URL)('node:child_process');
+    /** @type {string[]} */ let tracked;
+    try { tracked = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean); }
+    catch {
+        const never = /^(?:node_modules|\.git|\.claude\/worktrees|test-results|playwright-report|functions\/node_modules)(?:\/|$)/;
+        tracked = /** @type {string[]} */ (readdirSync('.', { recursive: true }))
+            .map(f => String(f).replaceAll('\\', '/')).filter(f => !never.test(f));
+    }
+    tracked = tracked.filter(f => existsSync(new URL(f, REPO_ROOT_URL)));
+    const routed = tracked.filter(f => f.endsWith('.md') && !f.endsWith('.local.md')
+        && (!f.includes('/') || /^docs\/[^/]+$/.test(f) || (f.startsWith('.claude/') && !f.startsWith('.claude/worktrees/'))));
+    assert.ok(routed.length > 30 && routed.includes('CLAUDE.md') && routed.includes('.claude/rules/pwa.md'), `only ${routed.length} routed documents found — the scan is wrong`);
+    let named = 0;
+    /** @type {string[]} */ const missing = [];
+    for (const doc of routed) {
+        const r = namedFilesMissing(doc, read(`./${doc}`), tracked);
+        named += r.named;
+        missing.push(...r.missing);
+    }
+    assert.ok(named > 1500, `only ${named} file names read — the pattern has stopped matching`);
+    assert.deepEqual(missing, [], 'these documents name files that are not in the tree. Re-point each to the file that now ' +
+        'holds it, or say on the line that it has gone:\n  ' + missing.join('\n  '));
+});
+
+test('the file-name reader catches a missing file and passes the forms that are not — guard the guard', () => {
+    const tracked = ['calendar-renderer.js', 'calendar-swipe.js', 'index-base.css', 'docs/DECISIONS.md', 'functions/index.js'];
+    const miss = (/** @type {string} */ s) => namedFilesMissing('docs/X.md', s, tracked).missing.length;
+    assert.equal(miss('see `trains-gone.js` for the rule'), 1);
+    assert.equal(miss('see `functions/nope.js`'), 1);
+    assert.equal(miss('`calendar-renderer/-nope.js` draws it'), 1);
+    assert.equal(miss('`index-*.css` and `nope-*.css`'), 1);
+    assert.equal(miss('`calendar-renderer/-swipe.js`, `index-*.css`, `DECISIONS.md`, `functions/index.js`, `./calendar-swipe.js`'), 0);
+    assert.equal(miss('this file absorbed `OLD_PLAN.md` on 26 November'), 0);
+    assert.equal(miss('`huddles/YYYY-MM-DD-{uploadId}.pdf` and `payslip-actuals.local.js` and `firebase-auth.js`'), 0);
+    assert.equal(miss('`../DECISIONS.md`'), 0);
+});

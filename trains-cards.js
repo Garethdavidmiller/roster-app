@@ -17,7 +17,8 @@
 import { lsGet, lsSet } from './ls.js';
 import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, LEAF_FALL } from './trains-data.js';
 import { daysUntil, timetablePhase, dateWords, railwayToday, londonNow, serviceMinutes, JOURNEY_PLANNER_URL } from './trains-change.js';
-import { parseQuestion, questionText, findStation, journeyDateAt, journey, isoDate, dayDate, dayWord, dayKindAsked, dayKindOf, timetableOn, railwayDateAsked, addDays, nightEnd } from './trains-journey.js';
+import { parseQuestion, questionText, findStation } from './trains-question.js';
+import { journeyDateAt, journey, isoDate, dayDate, dayWord, dayKindAsked, dayKindOf, timetableOn, railwayDateAsked, addDays, nightEnd } from './trains-journey.js';
 import { stationView, busiestStations, matchStations, stoppingGrid, stopsKnown, stationBands, lastTrains, searchOrder } from './trains-stations.js';
 import { headlineChanges } from './trains-headlines.js';
 import { sayLookup } from './trains-status.js';
@@ -193,7 +194,7 @@ const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinu
 /**
  * THE ONE LOOKUP (owner, Nov 2026: "bring the existing time and station lookups together"). One box takes
  * where the customer is going and, if they say, when — "Aylesbury, after 17:15" — and answers with the first
- * train there (trains-journey.js, trains-render-journey.js → `renderJourney`). A TIME ALONE is answered "what
+ * train there (trains-question.js, trains-journey.js, trains-render-journey.js → `renderJourney`). A TIME ALONE is answered "what
  * happens to the 17:15?", the two timetables side by side for the day chosen (`lookupHtml`).
  *
  * The journey is for a DATE: the day the question names ("tomorrow", "on Saturday": `dayDate`), else today's
@@ -305,14 +306,14 @@ function answerLookup(state, submit) {
     // the coming day's first follows (`journeyDateAt`; external review, 2 Dec 2026).
     const gone = !!ask.time && !by && !ask.last && isToday && now.getHours() < 3 && Number(ask.time.slice(0, 2)) < 3 && ask.time < hhmm(now);
     const at = gone ? hhmm(now) : ask.time ?? (isToday && !ask.last && !ask.first ? hhmm(now) : null);
-    // Which way and what the time is, as typed (trains-journey.js → `parseQuestion`): "from Aylesbury" comes back to
+    // Which way and what the time is, as typed (trains-question.js → `parseQuestion`): "from Aylesbury" comes back to
     // Marylebone, "by 17:15" is a deadline to arrive by, "leaving by 17:15" one to leave by, and a bare "before 17:15" is
     // answered as arriving by with leaving by offered (`either`). Leaf fall is the page's own (`LEAF_FALL`), as the station
     // card's is. On today's railway day a deadline offers only trains still to leave (`leaving`: the clock now).
     const ask0 = { crs: found.crs, date, timetables: TIMETABLES, dates: DATES, dir: ask.dir, by: ask.cue === 'by', leaveBy: ask.cue === 'leaveBy',
         arriveAfter: ask.cue === 'arriveAfter', last: ask.last, leaving: isToday ? hhmm(now) : null, leafFall: LEAF_FALL };
     const j0 = journey({ ...ask0, at });
-    // An UNCLEAR question (trains-journey.js → `Question.unclear`): both readings are looked up, and where they give different
+    // An UNCLEAR question (trains-question.js → `Question.unclear`): both readings are looked up, and where they give different
     // trains the box asks which, never answers a guess; where they give the same train, that train is the answer (owner,
     // 4 Dec 2026). "First train to Aylesbury by 9am": the day's first, or the last there by 09:00. "Get to Aylesbury from 5pm":
     // leaving from 17:00, or arriving from it. Each reading's train is the one its answer would GIVE — a deadline missed gives
@@ -337,7 +338,7 @@ function answerLookup(state, submit) {
             // The day compared, kept in both chips: asked at noon, "by 9am" is tomorrow's, and the day's first train must be
             // tomorrow's too — "first train to Aylesbury" alone is today's (review, 4 Dec 2026).
             const dayText = ask.dayText || (isoDate(j0.date) === isoDate(now) ? '' : dayWord(j0.date, now) ?? '');
-            const reading = (/** @type {Partial<import('./trains-journey.js').Question>} */ q) => questionText(STATIONS[crs],
+            const reading = (/** @type {Partial<import('./trains-question.js').Question>} */ q) => questionText(STATIONS[crs],
                 { dir: ask.dir, cue: '', timeText: ask.timeText, dayText, halfText: ask.halfText, ...q });
             const asks = /** @type {[string, string]} */ (ask.unclear === 'firstOrBy' ? [reading({ first: true, timeText: '' }), reading({ cue: ask.cue, either: ask.either })]
                 : [reading({ cue: 'after' }), reading({ cue: ask.unclear === 'leaveOrBy' ? 'by' : 'arriveAfter' })]);

@@ -466,7 +466,8 @@ roster-app/
 ├── trains-weekdays.js      ← PURE: which weekdays a figure is true of. Tested by trains-stations.test.mjs
 ├── trains-verdict.js       ← PURE: a station's change in words. Tested by trains-stations.test.mjs
 ├── trains-headlines.js     ← PURE: the "what's changing" headlines. Tested by trains-stations.test.mjs
-├── trains-journey.js       ← PURE: "Aylesbury, after 17:15", "by 17:15", "from Aylesbury" — the lookup box read, and the trains that answer it on one date. Tested by trains-journey.test.mjs
+├── trains-journey.js       ← PURE: the trains that answer a Find a train question, on one date — first, last, by, after, and the railway day. Tested by trains-journey.test.mjs
+├── trains-question.js      ← PURE: the line typed into Find a train, read — station, direction, time and what it means; asks when unclear. Tested by trains-questions.test.mjs and trains-questions-generated.test.mjs
 ├── trains-tips.js          ← CARD_TIPS for trains.html's `?` panels, with the page's caveats and sources
 ├── newlink.html            ← the new link page: the three shortlisted proposals for the new CEA link (from January 2027), presented evenly, and the pack. Signed-in only, never the staff PIN
 ├── newlink.css             ← CSS for newlink.html
@@ -1407,7 +1408,8 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `trains-data.js` — `CHANGE_DATE` · `FURTHER_CHANGES_UNTIL` · `DEC_VALID_UNTIL` · `BANK_HOLIDAYS` · `LEAF_FALL` · `STATIONS` · `STATION_ORDER` · `TIMETABLES`
 - `trains-grid-mirror.js` — `syncGridMirror`
 - `trains-headlines.js` — `headlineChanges`
-- `trains-journey.js` — `NAMED_DAYS` · `dayDate` · `parseQuestion` · `questionText` · `findStation` · `dayKindOf` · `railwayDateAsked` · `rowsOn` · `dayKindAsked` · `isoDate` · `addDays` · `journeyDate` · `nightEnd` · `deadlineMinutes` · `journeyDateAt` · `dayWord` · `timetableOn` · `legs` · `viaMatters` · `JOURNEY_TRAINS` · `journey`
+- `trains-journey.js` — `dayDate` · `dayKindOf` · `railwayDateAsked` · `rowsOn` · `dayKindAsked` · `isoDate` · `addDays` · `journeyDate` · `nightEnd` · `deadlineMinutes` · `journeyDateAt` · `dayWord` · `timetableOn` · `legs` · `viaMatters` · `JOURNEY_TRAINS` · `journey`
+- `trains-question.js` — `NAMED_DAYS` · `parseQuestion` · `questionText` · `findStation`
 - `trains-render-journey.js` — `holidayOf` · `NO_TRAINS_CHRISTMAS` · `CHRISTMAS_ANSWER` · `holidayNote` · `DAY_WORDS` · `timeHint` · `MARYLEBONE_HINT` · `JOURNEY_HINT` · `renderJourney` · `renderChoice` · `renderWhichStation` · `renderNoStation`
 - `trains-render.js` — `DAY_NAMES` · `DAYTIME` · `changesTitle` · `HEADLINES_SHOWN` · `partialStopsNote` · `leadWords` · `renderFurtherChanges` · `SIGN_IN_ABOUT` · `renderHeadlines` · `endWords` · `renderStation` · `renderGrid` · `renderTotals` · `renderPicks` · `renderLookup` · `renderLastTrains`
 - `trains-stations.js` — `boardingTime` · `parseStops` · `stopsKnown` · `callsOf` · `lineOf` · `callingAt` · `endingAt` · `knowableWithoutStops` · `decemberKnown` · `summarise` · `stationView` · `stationTrains` · `stopChanges` · `busiestStations` · `matchStations` · `townStations` · `searchOrder` · `stationBands` · `stoppingGrid` · `orderStations` · `pairColumns` · `lastTrains`

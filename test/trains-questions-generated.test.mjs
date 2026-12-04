@@ -48,7 +48,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseQuestion, questionText, findStation } from '../trains-journey.js';
+import { parseQuestion, questionText, findStation } from '../trains-question.js';
 import { searchOrder } from '../trains-stations.js';
 import { TIMETABLES, STATIONS } from '../trains-data.js';
 
@@ -115,6 +115,15 @@ const WAYS = [
     { t: 'out of {L} to {S}', dir: 'out' },
     { t: '{S} ex {L}', dir: 'out' },
     { t: 'going back to {S}', dir: 'out' },
+    // A trip back that names where it GOES (4 Dec 2026: each was answered with a train FROM the station).
+    { t: 'back home to {S}', dir: 'out' },
+    { t: 'get back to {S}', dir: 'out' },
+    { t: 'returning home to {S}', dir: 'out' },
+    { t: 'back up to {S}', dir: 'out' },
+    // Leaving FOR a place: the train goes there, and "by" is leaving by (4 Dec 2026: answered as coming back).
+    { t: 'leave for {S}', dir: 'out', says: 'leave' },
+    { t: 'leaving for {S}', dir: 'out', says: 'leave' },
+    { t: 'departing for {S}', dir: 'out', says: 'leave' },
     { t: 'going to {S}', dir: 'out' },
     { t: 'heading to {S}', dir: 'out' },
     { t: '{L} - {S}', dir: 'out' },
@@ -133,6 +142,8 @@ const WAYS = [
     { t: 'need to be in {S}', dir: 'out', says: 'arrive', gets: true, be: true },
     { t: 'how do I get to {S}', dir: 'out', says: 'arrive', gets: true },
     { t: 'get to {S} from {L}', dir: 'out', says: 'arrive', gets: true, fromLondon: true },
+    { t: 'getting to {S} from {L}', dir: 'out', says: 'arrive', gets: true, fromLondon: true },
+    { t: 'need to get to {S} from {L}', dir: 'out', says: 'arrive', gets: true, fromLondon: true },
     { t: '{S} arriving {L}', dir: 'in', says: 'arrive' },
     { t: 'from {S} arriving {L}', dir: 'in', says: 'arrive' },
     { t: 'get to {L} from {S}', dir: 'in', says: 'arrive', gets: true },
@@ -251,7 +262,7 @@ const TAILS = ['please'];
 const CLOCKS = ['04:00', '12:00', '19:40'];
 
 /**
- * A 12-hour time with no a.m. or p.m., as the box should read it (trains-journey.js → `readTime`, the owner's rule of 30
+ * A 12-hour time with no a.m. or p.m., as the box should read it (trains-question.js → `readTime`, the owner's rule of 30
  * Nov 2026): the part of the day said decides first; "tonight" makes 5:00–12:59 the evening; another day, or 8:00–12:59,
  * is as typed; else the next to come from the clock.
  * @param {number} h @param {number} m @param {string} day @param {string} half @param {string} clock

@@ -2265,7 +2265,7 @@ test.describe('trains — Find a train', () => {
     });
 
     // External review, v27.61: both were answered with the 17:30 FROM Marylebone, arriving 18:21 — "by" and "from" were
-    // dropped as joining words (trains-journey.js → `parseQuestion`).
+    // dropped as joining words (trains-question.js → `parseQuestion`).
     test('"Aylesbury by 17:15" is the last train that gets there by then; "From Aylesbury at 17:15" is a train coming back', async ({ page }) => {
         const errors = collectFatalErrors(page);
         await open(page, '2026-11-27T12:00:00');   // Friday 27 November
@@ -2344,7 +2344,7 @@ test.describe('trains — Find a train', () => {
         expect(errors, errors.join('\n')).toEqual([]);
     });
 
-    // "Aylesbury arriving Marylebone by 9am" was a train going OUT, leaving Marylebone by 09:00 (trains-journey.js → `parseQuestion`).
+    // "Aylesbury arriving Marylebone by 9am" was a train going OUT, leaving Marylebone by 09:00 (trains-question.js → `parseQuestion`).
     test('"arriving Marylebone" and "in London" are a train coming back, by when it gets to London', async ({ page }) => {
         await open(page, '2026-12-14T05:00:00Z');   // Monday 14 December, the new timetable
         const result = page.locator('#trLookupResult'), first = result.locator('.tr-jr-first');
@@ -2511,7 +2511,7 @@ test.describe('trains — Find a train', () => {
         // The reviewer's keys: the question replaced, and Enter at once, inside the typing pause.
         await box.fill('Banbury 5.15 ');
         await box.press('Enter');
-        // At 12:00 the next 5.15 to come is 17:15 (trains-journey.js → `readTime`).
+        // At 12:00 the next 5.15 to come is 17:15 (trains-question.js → `readTime`).
         await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Banbury leaving after 17:15');
         await expect(result.locator('.tr-reading')).toContainText('Answering for trains from London Marylebone to Banbury, leaving at 17:15 or later.');
         // Without Enter, once the pause is over, Aylesbury's answer is not left beneath a question about Banbury.

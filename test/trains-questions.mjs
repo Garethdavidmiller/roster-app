@@ -2,7 +2,7 @@
 /**
  * trains-questions.mjs — the questions people type into Trains → Find a train, and what each one means.
  * DATA ONLY: test/trains-questions.test.mjs reads every line through the page's own reader (`parseQuestion` in
- * trains-journey.js) and fails, with a table, on any line it reads differently.
+ * trains-question.js) and fails, with a table, on any line it reads differently.
  *
  * ── WHY THIS FILE EXISTS ───────────────────────────────────────────────────────────────────────
  *
@@ -35,7 +35,8 @@
  * And, only where they apply:
  *   either: true    a bare "before", "until" or "till": answered as arriving by, with "leave by" offered as well.
  *   unclear: '…'    two readings that may give different trains, so the box ASKS which: 'firstOrBy' ("first train to
- *                   Aylesbury by 9am") or 'leaveOrArrive' ("get to Aylesbury from 5pm"). `cue` is the reading kept.
+ *                   Aylesbury by 9am"), 'leaveOrArrive' ("get to Aylesbury from 5pm") or 'leaveOrBy' ("get to
+ *                   Aylesbury from London 5pm"). `cue` is the reading kept.
  *   last: true      "last train to …": the day's last train, then the ones before it.
  *   day: 'tomorrow' the day the question names — 'today', 'tonight', 'tomorrow' or a weekday ('saturday') — answered
  *                   for that date (Monday 30 November's tomorrow is Tuesday 1 December, its Saturday the 5th).
@@ -66,7 +67,7 @@
  * @property {'after'|'arriveAfter'|'by'|'leaveBy'|'guess'|''} cue
  * @property {string|null} time
  * @property {true} [either]
- * @property {'firstOrBy'|'leaveOrArrive'} [unclear]
+ * @property {'firstOrBy'|'leaveOrArrive'|'leaveOrBy'} [unclear]
  * @property {true} [last]
  * @property {string} [day]
  * @property {string} [asked]
@@ -674,5 +675,12 @@ export const QUESTIONS = Object.freeze([
     { ask: 'get to Aylesbury from London 5pm or later arriving', place: 'AYS', dir: 'out', cue: 'arriveAfter', time: '17:00' },
     { ask: 'need to be in Aylesbury from 5pm', place: 'AYS', dir: 'out', cue: 'by', time: '17:00', note: 'to BE there from 17:00 is to arrive by it' },
     { ask: 'be in London from Aylesbury from 9am', place: 'AYS', dir: 'in', cue: 'by', time: '09:00' },
+    { ask: 'get to Aylesbury from London 5pm', place: 'AYS', dir: 'out', cue: 'by', time: '17:00', unclear: 'leaveOrBy', note: 'leaving London at 17:00, or there by it' },
+
+    // ── Read wrongly on 4 December 2026: a trip back that names where it goes, leaving FOR a place, a span ──
+    { ask: 'get back to Aylesbury after 17:15', place: 'AYS', dir: 'out', cue: 'after', time: '17:15', note: 'was a train FROM Aylesbury' },
+    { ask: 'leave for Aylesbury by 17:15', place: 'AYS', dir: 'out', cue: 'leaveBy', time: '17:15', note: 'was a train coming back' },
+    { ask: 'departing for Banbury by 18:00', place: 'BAN', dir: 'out', cue: 'leaveBy', time: '18:00' },
+    { ask: 'Aylesbury from 9 to noon', place: 'AYS', dir: 'out', cue: 'after', time: null, note: 'a span, not "nine minutes to noon"' },
 
 ]);
