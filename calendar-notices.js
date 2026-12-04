@@ -228,6 +228,24 @@ const REVAMP_RECORD = {
         + '165 trains. Platforms 2 and 3 were built on the station’s old cab road.',
 };
 
+/**
+ * What App Notices keeps of the platforms notice: what was planned and why it was cut, in words that stay true.
+ */
+const PLATFORMS_RECORD = {
+    id: 'marylebone-platforms-2026', section: 'History', date: '14 Dec 2026',
+    title: 'The station meant to be twice the size',
+    body: 'Marylebone opened in 1899 with four of the eight platforms the Great Central planned: the line to London had cost '
+        + 'nearly four times its estimate. Offices later filled the land kept for the rest.',
+};
+
+/** What App Notices keeps of the West Hampstead notice: the plan and its end, in words that stay true. */
+const WEST_HAMPSTEAD_RECORD = {
+    id: 'west-hampstead-2026', section: 'History', date: '16 Dec 2026',
+    title: 'The interchange that never was',
+    body: 'Chiltern proposed platforms at West Hampstead in 2001 and 2003, linking our line with the Jubilee line, '
+        + 'Thameslink and the Overground. The scheme was deferred in 2007, and nobody was found to fund it.',
+};
+
 /** What every notice waits for after access — set once by `initCalendarNotices`. @type {Promise<any>} */
 let _after = Promise.resolve();
 
@@ -298,6 +316,8 @@ const FOLLOWED_ENDS = {
     myb_notice_beatles_2026_done: ['31 Jan 2027', 1],
     myb_notice_watkins_tower_2026_done: ['31 Jan 2027', 1],
     myb_notice_marylebone_closure_2026_done: ['31 Jan 2027', 1],
+    myb_notice_marylebone_revamp_2026_done: ['31 Jan 2027', 1],
+    myb_notice_marylebone_platforms_2026_done: ['31 Jan 2027', 1],
 };
 
 /**
@@ -760,25 +780,14 @@ export function initCalendarNotices({ after } = {}) {
             () => canOpenSelector(getSession()?.name) && (installNoticeDone || !installRoute()));
     }());
 
-    // ── The siege beside the station: Balcombe Street, 6–12 December 1975 (owner, 2 Dec 2026) ── A piece of the
-    // station's own history, not a feature, under a section of its own (📜 History, `SECTION_MODS`). Says what
-    // happened and where, and names nobody (staff-copy rules). Its photo is vendored (images/notices/CREDITS.md); its two
-    // links — the full story, and the BBC's programme told by people who were there — open OUTSIDE the app, in a new
-    // tab, through `_wireNoticeLink`'s second case: the Calendar stays where it is.
-    // FOR EVERY MEMBER, an Other Staff login included (owner, 2 Dec 2026). IN SEQUENCE, and LAST — straight after
-    // whatever THIS member's queue has before it, never a notice that is not theirs (owner: everyone sees it):
-    //   · the timetable notice (`FOLLOWS`), which every member gets, read at wiring time;
-    //   · the Team View notice (`FOLLOWS_TEAM`) only where it is theirs — a signed-in row that is not Other Staff (`signedInRowIsNotOtherStaff`);
-    //   · the Links Selector notice (`FOLLOWS_SELECTOR`) only where that page admits them (`canOpenSelector`);
-    //   · the install notice (`FOLLOWS_INSTALL`) only where it is this device's (`installRoute`).
-    // So: a Selector colleague after the Selector notice; a bilingual CEA after Team View; an Other Staff login after
-    // the timetable notice. Flags at WIRING time (never on the load another is answered), who at OPEN time; all four
-    // ends in `FOLLOWED_ENDS`.
-    // A ONE-OFF from `STARTS` (its posting day; before it, unflagged) through Sunday 31 January 2027 (`LAST_DAY`; owner,
-    // 2 Dec 2026, extended 4 Dec 2026 to match the Great Central notice that follows it), so it is up for the
-    // anniversary week. Two constants, so a change of run is two lines. Archived on OPEN (its links leave).
-    // NO "NOT NOW" (owner, 4 Dec 2026): every close retires it, so the button promised a return that never came; the
-    // ✕, the backdrop and Back remain. Its photo shows whole on a tap (notice-photo-viewer.js).
+    // ── The siege beside the station: Balcombe Street, 6–12 December 1975 (owner, 2 Dec 2026) ── The first 📜 History
+    // notice (`SECTION_MODS`): what happened and where, naming nobody (staff-copy rules); built by `_historyLightbox`.
+    // FOR EVERY MEMBER, an Other Staff login included. IN SEQUENCE, straight after whatever THIS member's queue has before
+    // it, never a notice that is not theirs: the timetable notice (`FOLLOWS`, every member's), then Team View
+    // (`FOLLOWS_TEAM`, a row that is not Other Staff), the Links Selector (`FOLLOWS_SELECTOR`, `canOpenSelector`) and the
+    // install notice (`FOLLOWS_INSTALL`, `installRoute`) only where each is theirs. Flags at WIRING time, who at OPEN
+    // time; all four ends in `FOLLOWED_ENDS`. A ONE-OFF from `STARTS` through 31 January 2027 (`LAST_DAY`, extended
+    // 4 Dec 2026 to match the notices that follow). No "Not now" (owner, 4 Dec 2026): every close retires it.
     (function () {
         const DONE_KEY        = 'myb_notice_balcombe_street_2026_done';
         const STARTS          = new Date(2026, 11, 2);     // local midnight, Wednesday 2 December — its posting day
@@ -867,8 +876,7 @@ export function initCalendarNotices({ after } = {}) {
         _openWhenAudienceAllows(lb, 'members');
     }());
 
-    // ── The station that nearly closed: the closure plan of 1984 and the reprieve of 30 April 1986 (owner, 4 Dec 2026) ──
-    // After Watkin's Tower.
+    // ── The station that nearly closed: the 1984 closure plan and the 30 April 1986 reprieve ── After Watkin's Tower.
     (function () {
         const DONE_KEY = 'myb_notice_marylebone_closure_2026_done';
         const STARTS   = new Date(2026, 11, 10);   // local midnight, Thursday 10 December
@@ -886,8 +894,7 @@ export function initCalendarNotices({ after } = {}) {
         _openWhenAudienceAllows(lb, 'members');
     }());
 
-    // ── How the line was rebuilt: the modernisation after the reprieve, about 1988–1992 (owner, 4 Dec 2026) ── After the
-    // closure notice, whose story it finishes.
+    // ── How the line was rebuilt: the modernisation after the reprieve, about 1988–1992 ── After the closure notice.
     (function () {
         const DONE_KEY = 'myb_notice_marylebone_revamp_2026_done';
         const STARTS   = new Date(2026, 11, 12);   // local midnight, Saturday 12 December
@@ -895,6 +902,42 @@ export function initCalendarNotices({ after } = {}) {
         const FOLLOWS  = 'myb_notice_marylebone_closure_2026_done';
 
         const lb = _historyLightbox(document.getElementById('revampNoticeLb'), 'revampNotice', REVAMP_RECORD, DONE_KEY, ['revampNoticeGo']);
+        if (!lb) return;
+
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+        if (!followedDone(FOLLOWS)) return;
+
+        _openWhenAudienceAllows(lb, 'members');
+    }());
+
+    // ── The station meant to be twice the size: eight platforms planned, four built ── After the rebuilding notice.
+    (function () {
+        const DONE_KEY = 'myb_notice_marylebone_platforms_2026_done';
+        const STARTS   = new Date(2026, 11, 14);   // local midnight, Monday 14 December
+        const LAST_DAY = '31 Jan 2027';   // offered through the whole of the Sunday
+        const FOLLOWS  = 'myb_notice_marylebone_revamp_2026_done';
+
+        const lb = _historyLightbox(document.getElementById('platformsNoticeLb'), 'platformsNotice', PLATFORMS_RECORD, DONE_KEY, ['platformsNoticeGo']);
+        if (!lb) return;
+
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+        if (!followedDone(FOLLOWS)) return;
+
+        _openWhenAudienceAllows(lb, 'members');
+    }());
+
+    // ── The interchange that never was: Chiltern platforms at West Hampstead, 2001–2011 ── After the platforms notice.
+    (function () {
+        const DONE_KEY = 'myb_notice_west_hampstead_2026_done';
+        const STARTS   = new Date(2026, 11, 16);   // local midnight, Wednesday 16 December
+        const LAST_DAY = '31 Jan 2027';   // offered through the whole of the Sunday
+        const FOLLOWS  = 'myb_notice_marylebone_platforms_2026_done';
+
+        const lb = _historyLightbox(document.getElementById('westHampsteadNoticeLb'), 'westHampsteadNotice', WEST_HAMPSTEAD_RECORD, DONE_KEY, ['westHampsteadNoticeGo']);
         if (!lb) return;
 
         if (lsGet(DONE_KEY)) return;
