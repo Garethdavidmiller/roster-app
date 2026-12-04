@@ -19,7 +19,7 @@
  */
 
 import { parseTypedTime } from './trains-change.js';
-import { matchStations, townStations } from './trains-stations.js';
+import { matchStations, townStations } from './trains-station-search.js';
 import { DAY_NAMES_FULL } from './date-format.js';
 
 

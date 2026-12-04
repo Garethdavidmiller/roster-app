@@ -37,10 +37,17 @@
  * `remote.origin.partialclonefilter`) and raising `core.repositoryformatversion` to 1 — so one bump
  * used to turn a full clone partial for good: later fetches skipped blobs, and an offline `git log -p`
  * or checkout failed. Each key is read before the fetch and put back, or unset, afterwards.
+ *
+ * AND IT FINISHES A MERGE THAT CONFLICTS ON THE VERSION (4 Dec 2026). Run it on the conflicted files, with
+ * the next free number: each conflict block that differs only in the version or in generated lines is
+ * resolved, everything git merged cleanly is kept, the new number is written and `generate:copies` runs.
+ * A block with any other difference refuses the whole bump (scripts/version-conflict.mjs says why). The
+ * number must be above the version being merged IN, the side after `=======`.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { claimRefusal, hundredths, heldVersions } from './version-claims.mjs';
+import { resolveVersionConflicts } from './version-conflict.mjs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -68,10 +75,13 @@ const LOCATIONS = [
 ];
 
 const read = LOCATIONS.map(loc => {
-    const src = readFileSync(join(ROOT, loc.file), 'utf8');
+    const merged = resolveVersionConflicts(readFileSync(join(ROOT, loc.file), 'utf8'));
+    if (merged.refused) refuse(`${loc.file}: ${merged.refused}.`);
+    const src = merged.text;
     const m = loc.pattern.exec(src);
     if (!m) refuse(`the APP_VERSION line was not found in ${loc.file} (${loc.pattern}) — has it moved?`);
-    return { ...loc, src, current: /** @type {RegExpExecArray} */ (m)[1] };
+    // Mid-merge, the number to pass is the one being merged in: this branch's own is about to be replaced.
+    return { ...loc, src, merged, current: merged.theirs ?? /** @type {RegExpExecArray} */ (m)[1] };
 });
 
 const [first, second] = read;
@@ -180,5 +190,14 @@ for (const loc of read) {
     // A function replacement, so nothing in the line is read as a `$` pattern.
     writeFileSync(join(ROOT, loc.file), loc.src.replace(loc.pattern, () => loc.line(newVersion)));
     console.log(`  ✓ ${loc.file}`);
+}
+if (read.some(loc => loc.merged.conflicted)) {
+    console.log('\nThe version conflict blocks were resolved; every line git merged cleanly is as it was.');
+    if (read.some(loc => loc.merged.generated)) {
+        const generator = join(ROOT, 'scripts', 'generate-copies.mjs');
+        if (existsSync(generator)) execFileSync(process.execPath, [generator], { cwd: ROOT, stdio: 'inherit' });
+        else console.log('  Generated lines were in dispute: run npm run generate:copies.');
+    }
+    console.log('  Check git diff, then git add roster-data.js service-worker.js and finish the merge.');
 }
 console.log(`\nDone. Run tests to verify: npm test`);
