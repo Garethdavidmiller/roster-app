@@ -67,6 +67,12 @@
  *              which the client builds its own grammar. A flavour added there alone composed a value
  *              the rules refused, as a permission error (firestore-contract-parity.test.mjs compared them).
  *
+ *   guide-back
+ *              `DESTINATIONS` in guide-back.js — the pages a guide's ← may return to, each page's file
+ *              from scripts/app-pages.mjs and its name from the drawer (`pageName`, nav-destinations.js).
+ *              Still a FIXED list in the file, because it is the allowlist that stops `?from=` naming
+ *              somewhere else; written here, it can no longer fall a page behind, as it did Overtime.
+ *
  *   page-badges
  *              every app page's About badge (`.lightbox-badge` in #iconLightbox — the drawer pill's
  *              emoji and words) and its header badge's emoji (`.badge-page`'s `.badge-glyph`), from the
