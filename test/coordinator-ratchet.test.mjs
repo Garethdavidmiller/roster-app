@@ -385,7 +385,10 @@ const CAPS = {
     // history notices to come: each is one more `_historyLightbox` call and its own dates, wiring with no rule a Node test
     // could hold beyond calendar-notices.test.mjs. All twelve end on 31 January 2027 and leave with the clean-up, so
     // the ceiling comes back down then. The way to bring it down for good is one list of the history notices.
-    'calendar-notices.js':     1100,
+    // 1100 → 1150 on 5 Dec 2026 (owner's go-ahead), a RAISE at 1,107: the last three of the twelve (Adrian Shooter,
+    // Project Evergreen, Dickens) took seven lines more than the 1100 allowed for. The series is now complete, so
+    // nothing more is coming; all twelve leave with the clean-up after 31 January 2027, and the ceiling with them.
+    'calendar-notices.js':     1150,
                                        //   ← 1320 until v23.69, when the month LEGEND left for calendar-legend.js (1264 then)
     'roster-data.js':          1050,   // mostly data, not logic
     // 1250 → 1200 on 16 Nov 2026 (v26.2x), an EXTRACT at 1250 of 1250: the seam the v22.50 note below names,
