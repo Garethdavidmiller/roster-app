@@ -987,7 +987,7 @@ describe('J. a refused write is worded as the week grid words it', () => {
         setRange(section, '2026-10-05', '2026-10-06');
         _record = async () => { throw Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' }); };
         await save();
-        assert.match(el('alFeedback').textContent, /Couldn't save — you may have been signed out\. Please sign in again\./);
+        assert.match(el('alFeedback').textContent, /Couldn’t save — you may have been signed out\. Please sign in again\./);
         assert.doesNotMatch(el('alFeedback').textContent, /connection/);
     });
 });

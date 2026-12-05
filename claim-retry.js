@@ -102,8 +102,8 @@ export function saveFailureMessage(err) {
     if (typeof err?.line === 'string' && err.line) return err.line;
     if (err?.code === SIGNED_OUT_CODE) return signedOutLine('this change', 'Saved Changes');
     if (err?.code === UNCONFIRMED_CODE) return UNCONFIRMED_LINE;
-    if (err?.code === 'permission-denied') return "Couldn't save — you may have been signed out. Please sign in again.";
-    return "Couldn't save — check your connection and try again.";
+    if (err?.code === 'permission-denied') return 'Couldn’t save — you may have been signed out. Please sign in again.';
+    return 'Couldn’t save — check your connection and try again.';
 }
 
 /**

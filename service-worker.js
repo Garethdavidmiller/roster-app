@@ -750,33 +750,34 @@ self.addEventListener("fetch", event => {
         });
         // Shared fallback: serve cached app on network failure OR a broken-site response (4xx/5xx).
         // Only applies to document (navigation) requests — JS/CSS get Response.error() on failure.
-        const isDoc = event.request.destination === 'document';
+        // A NAVIGATION, not just a page path (the outer `isDoc`): a page fetched by a script gets no offline page.
+        const isNavigation = event.request.destination === 'document';
         const PAGE_FALLBACKS = [
-            ['paycalc',    './paycalc.html',    'Pay Calculator is not available offline. Please reconnect and reload.'],
-            ['operations', './operations.html', 'Operations is not available offline. Please reconnect and reload.'],
-            ['settings',   './settings.html',   'Settings is not available offline. Please reconnect and reload.'],
-            ['link-designer', './link-designer.html', 'The Link Designer is not available offline. Please reconnect and reload.'],
-            ['trains',     './trains.html',     'Trains is not available offline. Please reconnect and reload.'],
-            ['newlink',    './newlink.html',    'New CEA Link is not available offline. Please reconnect and reload.'],
-            ['links-selector', './links-selector.html', 'The Links Selector is not available offline. Please reconnect and reload.'],
-            ['admin',      './admin.html',       'Admin is not available offline. Please reconnect and reload.'],
+            ['paycalc',    './paycalc.html',    'Pay Calculator hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
+            ['operations', './operations.html', 'Operations hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
+            ['settings',   './settings.html',   'Settings hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
+            ['link-designer', './link-designer.html', 'The Link Designer hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
+            ['trains',     './trains.html',     'Trains hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
+            ['newlink',    './newlink.html',    'New CEA Link hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
+            ['links-selector', './links-selector.html', 'The Links Selector hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
+            ['admin',      './admin.html',       'Admin hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
             // The guides fall back to THEMSELVES (Nov 2026, owner): through the default, a guide the warm-up
             // had not reached was answered with the Calendar at the race. A stub falls back to its page.
-            ['staff-guide',    './staff-guide.html',    'The Staff &amp; Admin Guide is not available offline. Please reconnect and reload.'],
-            ['paycalc-guide',  './paycalc-guide.html',  'The Pay Calculator Guide is not available offline. Please reconnect and reload.'],
-            ['railcard-guide', './railcard-guide.html', 'The Railcard Guide is not available offline. Please reconnect and reload.'],
-            ['rangers-guide',  './rangers-guide.html',  'The Rangers &amp; Rovers Guide is not available offline. Please reconnect and reload.'],
-            ['fip-guide',      './fip-guide.html',      'The FIP Travel Guide is not available offline. Please reconnect and reload.'],
-            ['guide',          './staff-guide.html',    'The Staff &amp; Admin Guide is not available offline. Please reconnect and reload.'],
-            ['fip',            './fip-guide.html',      'The FIP Travel Guide is not available offline. Please reconnect and reload.'],
-            ['links',          './link-designer.html',  'The Link Designer is not available offline. Please reconnect and reload.'],
-            ['overtime',       './index.html',          'The roster is not available offline. Please reconnect and reload.'],
+            ['staff-guide',    './staff-guide.html',    'The Staff &amp; Admin Guide hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
+            ['paycalc-guide',  './paycalc-guide.html',  'The Pay Calculator Guide hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
+            ['railcard-guide', './railcard-guide.html', 'The Railcard Guide hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
+            ['rangers-guide',  './rangers-guide.html',  'The Rangers &amp; Rovers Guide hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
+            ['fip-guide',      './fip-guide.html',      'The FIP Travel Guide hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
+            ['guide',          './staff-guide.html',    'The Staff &amp; Admin Guide hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
+            ['fip',            './fip-guide.html',      'The FIP Travel Guide hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
+            ['links',          './link-designer.html',  'The Link Designer hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
+            ['overtime',       './index.html',          'The Calendar hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
         ];
         // Match the page by its exact path segment, not a substring — path.includes('admin') would mis-route
         // a future '/admin-report.html' to the wrong fallback (the class of the historical /admin-app.js MIME bug).
-        const match      = isDoc && PAGE_FALLBACKS.find(([seg]) => path.endsWith(`/${seg}.html`));
-        const fallback   = match ? match[1] : (isDoc ? './index.html' : null);
-        const offlineMsg = match ? match[2] : 'The roster is not available offline. Please reconnect and reload.';
+        const match      = isNavigation && PAGE_FALLBACKS.find(([seg]) => path.endsWith(`/${seg}.html`));
+        const fallback   = match ? match[1] : (isNavigation ? './index.html' : null);
+        const offlineMsg = match ? match[2] : 'The Calendar hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.';
         // This version's cache first, then the newest older one (never caches.match — pwa.md); iOS can
         // evict ALL Cache Storage, so a synthesised page is the floor. ignoreSearch: navigations are
         // stored under the bare path. Every lookup is caught, so broken storage still reaches the floor.
@@ -790,7 +791,7 @@ self.addEventListener("fetch", event => {
          *  a link built from the request could not — the fragment never reaches a service worker. The
          *  inline handler is allowed because a synthesised response carries no CSP. */
         const offlinePage = () => {
-            if (!isDoc) return Response.error();
+            if (!isNavigation) return Response.error();
             return new Response(
                 `<!DOCTYPE html><html lang="en-GB"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Offline — Marylebone Roster</title></head><body style="font-family:sans-serif;padding:20px"><h1>Offline</h1><p>${offlineMsg}</p><p><button type="button" onclick="location.reload()" style="font:inherit;padding:8px 14px">Try again</button></p></body></html>`,
                 { headers: { 'Content-Type': 'text/html', 'Cache-Control': 'no-store' }, status: 200 }

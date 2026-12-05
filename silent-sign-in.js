@@ -49,7 +49,7 @@ import { isCredentialRejection } from './auth-identity.js';
  * (`currentUserAfterBoot` and the first emission's own bound, firebase-client.js), `restoreFirstAuthUser`
  * (session.js, which re-exports it) and a typed sign-in's "taking longer than usual" line (login-overlay.js;
  * the attempt itself is bounded by `SIGN_IN_GIVE_UP_MS`, login-core.js). It lives HERE because this module is
- * pure and imports only auth-identity.js, so every user can import it without a cycle. (password-force.js's
+ * pure and imports only auth-identity.js, so every user can import it without a cycle. (own-password.js's
  * `SAVE_TIMEOUT_MS` matches it, and is its own constant.)
  */
 export const AUTH_RESTORE_TIMEOUT_MS = 8000;

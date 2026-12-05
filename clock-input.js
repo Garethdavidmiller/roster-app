@@ -298,7 +298,7 @@ export function readClockBox(box) {
  *  2026: the week grid's save had its own copy). Equal times are refused because a 0h shift PAYS as
  *  24h through the overnight wrap in the duration maths. @param {string} s @param {string} e @returns {string} */
 export function timePairError(s, e) {
-    if (!isClockTime(s) || !isClockTime(e)) return 'times must be in HH:MM format (e.g. 07:00)';
+    if (!isClockTime(s) || !isClockTime(e)) return 'type each time as four figures on the 24-hour clock, like 07:00 or 22:30';
     return s === e ? 'start and end times are the same' : '';
 }
 

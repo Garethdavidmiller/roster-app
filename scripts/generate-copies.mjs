@@ -53,7 +53,7 @@
  *              Both the network-first match set and the core precache spread it. The modules were
  *              two hand-kept lists until 25 Nov 2026, and every merge of two branches that each added
  *              one conflicted in them; the pages and their stylesheets joined on 26 Nov 2026. One file
- *              per line, sorted, so two such branches seldom touch the same line.
+ *              per line, sorted within each group, so two such branches seldom touch the same line.
  *
  *   rules-page-ids
  *              the first line of `pvCountIds()` in firestore.rules — one analytics id per app page,
@@ -313,7 +313,8 @@ export function appModules(read) {
 }
 
 /**
- * Every app page, the stylesheets it links and every local module it can load, sorted.
+ * Every app page, the stylesheets it links and every local module it can load: pages, then stylesheets,
+ * then modules, each group sorted.
  * @param {Reader} read @returns {string[]}
  */
 export function appFiles(read) {

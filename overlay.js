@@ -522,11 +522,6 @@ export function confirmDialog({ message, title, confirmLabel = 'OK', cancelLabel
     return _openDialog({
         message, title, confirmLabel, cancelLabel, danger,
         withInput: false,
-        // `confirmDialog` with ONE unticked option, for a variant the asker must choose on purpose
-        // (Operations → Reset's "Their phone is lost or stolen"); separate so every `confirmDialog` caller
-        // keeps its boolean. Resolves `{ confirmed, option }`; `option` is FALSE on Cancel or dismissal
-        // whatever the box showed. Focus opens on the box; Enter there does nothing. Styles:
-        // `.dialog-option`.
         resultOnConfirm: () => { onConfirm?.(); return true; },
         resultOnCancel: false,
         resultOnDismiss: dismissResult === undefined ? false : dismissResult,

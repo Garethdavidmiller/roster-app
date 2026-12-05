@@ -8,8 +8,7 @@
  *
  * `decoded.name` alone is not ours: Firebase fills an ID token's `name` from the account's DISPLAY
  * NAME whenever no custom claim overrides it, and any session may set its own display name — so a
- * stranger's session could call itself "G. Miller" and submit Overtime availability as him or mint
- * document links through the member door.
+ * stranger's session could call itself "G. Miller" and mint document links through the member door.
  *
  * THE BINDING — the same one `firestore.rules` applies (`isMember`): a `name` is believed only
  * when the session signed in with a PASSWORD and its email is the one that name derives to. Member

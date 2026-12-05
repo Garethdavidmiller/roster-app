@@ -27,8 +27,8 @@
  * "MTG should always be other (with the meeting flavour)." A meeting is an attend-an-event day
  * (`hideBaseTime`), so a time printed with it is the meeting's own and worth keeping: the sheet
  * puts the time above the code, and the model may return either first. Read whole, or else sent to
- * review — never saved as a plain SHIFT with the meeting silently gone: `namesMeeting` is how
- * `normaliseShift` refuses to keep the time and drop the code.
+ * review — never saved as a plain SHIFT with the meeting silently gone: `namesOtherDay` (below), which
+ * names a meeting as it names the other five, is how `normaliseShift` refuses to keep the time and drop the code.
  *
  * The other five keep the rule they had: no times on the roster. A timed one goes to review in
  * EITHER order — code first ("TRG 08:00-16:00") and, since Dec 2026, time first ("08:00-16:00 TRG"),
@@ -91,15 +91,6 @@ function readOtherDayCell(s, workedRange) {
     return meetingWithTimes(s, workedRange);
 }
 
-/**
- * Does the cell NAME a meeting anywhere? `normaliseShift`'s trailing-content path asks, so that a
- * meeting it could not read whole ("06:00-12:00 MTG CEA 3") goes to review rather than losing its
- * code to leave a plain shift.
- * @param {string} s  upper-cased
- * @returns {boolean}
- */
-function namesMeeting(s) { return MEETING_WORD.test(s); }
-
 /** Every single word that begins one of the roster's Other-family labels (`TEAM DAY` → `TEAM`), as whole
  *  words — read from the alias table, so an alias added there is recognised here without a second list. */
 const OTHER_DAY_WORD = new RegExp(`\\b(?:${[...new Set(Object.keys(OTHER_DAY_ALIASES).map(k => k.split(' ')[0]))].join('|')})\\b`);
@@ -114,4 +105,4 @@ const OTHER_DAY_WORD = new RegExp(`\\b(?:${[...new Set(Object.keys(OTHER_DAY_ALI
  */
 function namesOtherDay(s) { return OTHER_DAY_WORD.test(s); }
 
-module.exports = { OTHER_DAY_ALIASES, readOtherDayCell, namesMeeting, namesOtherDay };
+module.exports = { OTHER_DAY_ALIASES, readOtherDayCell, namesOtherDay };
