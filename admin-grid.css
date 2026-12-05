@@ -491,7 +491,7 @@
             padding: 16px max(18px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
             font-size: var(--type-label);
             color: var(--primary-blue);
-            box-shadow: 0 -4px 24px rgba(0,0,0,0.12);
+            box-shadow: var(--shadow-up);
             visibility: hidden;
             transform: translateY(100%);
             transition: transform var(--dur-slow) var(--ease-standard),

@@ -359,7 +359,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     width: 100px;
     height: 100px;
     border-radius: 22px;
-    box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+    box-shadow: var(--shadow-3);
     object-fit: cover;
     margin-bottom: 8px;
 }
@@ -726,7 +726,7 @@ button.lightbox-bug-link {
     padding: var(--sheet-pad-x);
     width: min(var(--modal-standard), var(--modal-cap));   /* the one idiom (css-tokens.md → Overlay sizing) */
     max-height: var(--modal-max-h);
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+    box-shadow: var(--shadow-3);
 }
 /* Left, as the dropdown sheets' and the month picker's titles (owner, 29 Nov 2026: one look for a picker's title);
    the right margin keeps it clear of the ✕. */
