@@ -406,6 +406,10 @@ test('admin: the first tap on a day after a touch swipe of the leave picker choo
     // The swipe's end — and its cooldown, which ignores a press straight after it.
     await expect.poll(() => grid.evaluate(g => g.style.willChange), { message: 'the swipe settles' }).toBe('');
     await expect(page.locator('#alRpFrom'), 'premise: nothing chosen yet').toHaveText('Choose start');
+    // …and the BROWSER's own fling after so fast a drag: Chromium swallows a tap that lands while one is
+    // settling (it sends the press and the release, and no click), which no page code can see. A thumb lifts
+    // and comes back slower than this test's eight instant moves; a second is past it.
+    await page.waitForTimeout(1000);
     const day = /** @type {any} */ (await page.locator('#alRpGrid .rp-day[data-iso="2026-08-14"]').boundingBox());
     const at = { x: day.x + day.width / 2, y: day.y + day.height / 2 };
     await touch('touchStart', [at]);
@@ -773,7 +777,7 @@ test('admin: a leave preview drawn before the member\'s records arrive is redraw
     await cell.click();
     await cell.click();
     const preview = page.locator('#alPreview');
-    await expect(preview, 'drawn before the records arrived, it states nothing about them').toContainText('Loading this member\'s saved changes…');
+    await expect(preview, 'drawn before the records arrived, it states nothing about them').toContainText('Loading this member’s saved changes…');
     await expect(preview).not.toContainText('rest day not counted');
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsHeld = false; });   // the records land
     await expect(preview).toContainText('recorded at no cost', { timeout: 8_000 });
@@ -888,7 +892,7 @@ test('admin: a member whose leave could not be read gets no balance, not a full 
     // The week grid is the PROOF THE READ ACTUALLY FAILED. Without it a hidden banner would also be
     // satisfied by a page that simply never got that far, and the test would pass on nothing.
     await expect(page.locator('#weekGrid'), 'the read must genuinely have failed')
-        .toContainText(/Couldn't load/i, { timeout: 10000 });
+        .toContainText(/Couldn['’]t load/i, { timeout: 10000 });
 
     // Nothing on the card may state a figure derived from the read that failed.
     await expect(page.locator('#alBanner'), 'no balance over a read that failed').toBeHidden();

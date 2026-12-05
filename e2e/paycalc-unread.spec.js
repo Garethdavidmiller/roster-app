@@ -473,7 +473,7 @@ test('paycalc: Year to Date figures that could not be read lock the whole card, 
     await expect(page.locator('#ytdSrcSelect option[value="49"]')).toBeAttached();
     await failNextRead(page, pay);
     await page.locator('#nextBtn').click();   // 10 Apr 2026, this year's first
-    await expect(page.locator('#saveStatus')).toHaveText(UNREAD);
+    await expect(page.locator('#saveStatus')).toHaveText(YTD_UNREAD);   // the Year to Date figures are what failed
     const sel = page.locator('#ytdSrcSelect');
     await expect(sel).toBeDisabled();
     const values = await sel.evaluate((s) => [.../** @type {HTMLSelectElement} */ (s).options].map((o) => o.value).filter(Boolean).map(Number));
