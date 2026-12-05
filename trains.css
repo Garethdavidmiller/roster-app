@@ -252,7 +252,7 @@ navy type, the chosen one the page's raspberry like every other choice here. */
 /* The date, the timetable and "Scheduled" (the plan, not live running): a quiet-status chip, the 600 tier. The gap
    parts them, not a "·", which a wrap left dangling at a line's end (28 Nov 2026). */
 .tr-jr-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 8px; color: var(--text-mid); font-size: var(--type-small); }
-.tr-jr-sched { padding: 1px 8px; border: 1px solid var(--border-mid); border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; }
+.tr-jr-sched { padding: 1px 8px; border: 1px solid var(--border-light); border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; }
 .tr-jr-ask { margin: 0 0 4px; font-weight: 700; }
 /* The first train is the answer box (.tr-answer); the next ones a quiet list beneath it. */
 .tr-jr-first { margin: 0 0 12px; }

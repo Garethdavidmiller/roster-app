@@ -401,6 +401,38 @@ test('the overlay family still uses --radius-xl (the swap did not overreach)', (
         `only ${uses} uses of --radius-xl remain — the dialog/panel family should still be using it`);
 });
 
+// GREY CHIPS — one recipe per tier (owner, 5 Dec 2026: "Complete idea 2", v28.26). A chip's colour
+// says what it means — green good news, amber a warning, gold where you are, navy today — and GREY
+// means a plain fact. Grey had drifted: "Scheduled" wore a darker edge than "15 Jan", the Link
+// Designer's summary chips none. Now a grey chip is a hairline `--border-light` on its tier's fill:
+// the STANDARD tier (700, a label to scan) on `--bg-faint` in `--primary-blue`, the QUIET tier (600,
+// a reading) on `--surface-sunken` in `--text-mid`. The two tiers stay apart: that is the weight
+// table in css-tokens.md, and it carries meaning. A new grey chip joins a list here.
+const GREY_CHIPS = /** @type {const} */ ([
+    ['shared-cards.css', '.card-year-chip', 'standard'],
+    ['trains.css', '.tr-jr-sched', 'quiet'],
+    ['link-designer.css', '.sum-chip', 'quiet'],
+    ['link-designer.css', '.design-chip', 'quiet'],
+]);
+const GREY_TIER = {
+    standard: { background: 'var(--bg-faint)', color: 'var(--primary-blue)' },
+    quiet:    { background: 'var(--surface-sunken)', color: 'var(--text-mid)' },
+};
+
+test('every grey chip wears its tier\'s fill and ink, and the same hairline edge', () => {
+    const wrong = [];
+    for (const [file, sel, tier] of GREY_CHIPS) {
+        const css = stripComments(read(file));
+        const at = css.search(new RegExp(`(^|[}\\s])${sel.replace('.', '\\.')}\\s*\\{`));
+        assert.ok(at >= 0, `${file} no longer has a ${sel} rule — move this entry with it`);
+        const body = css.slice(css.indexOf('{', at) + 1, css.indexOf('}', at));
+        const decl = (/** @type {string} */ p) => (body.match(new RegExp(`(?:^|[;\\s])${p}\\s*:\\s*([^;]+)`)) || [])[1]?.trim();
+        const want = { ...GREY_TIER[tier], border: '1px solid var(--border-light)' };
+        for (const [p, v] of Object.entries(want)) if (decl(p) !== v) wrong.push(`${file} ${sel} (${tier}): ${p} is ${decl(p) ?? 'unset'}, not ${v}`);
+    }
+    assert.deepEqual(wrong, [], 'a grey chip has drifted from its tier — grey means a plain fact, so it looks the same everywhere');
+});
+
 // ═══ 4. SHADOWS — the box-shadow rule has a NUMBER in it, and the number was wrong ═══════════════════
 //
 // `.claude/rules/css-tokens.md` says existing shadows are deliberately NOT routed through
