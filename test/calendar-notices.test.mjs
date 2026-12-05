@@ -2388,7 +2388,7 @@ describe('18 · the siege beside the station: local history, last in the queue, 
     test('its words: the History badge, the date in full, what happened and where, nobody named, calm', () => {
         assert.ok(block.includes('<div class="notice-badge notice-badge--history">📜 History</div>'));
         assert.ok(block.includes('<div class="lightbox-app-name">The siege beside the station</div>'));
-        assert.ok(block.includes('<div class="notice-date">Posted 2 December 2026</div>'));
+        assert.ok(block.includes('<div class="notice-date">Posted 2 December 2026 <span class="notice-series">· 1 of 12</span></div>'));
         const text = block.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&rarr;/g, '→').replace(/\s+/g, ' ');
         assert.match(text, /On 6 December 1975, four IRA gunmen .* 22b Balcombe Street, beside Marylebone station, .* hostage\./);
         assert.match(text, /millions watched the stand-off on television\./);
@@ -2520,7 +2520,7 @@ describe('19 · when Marylebone ran to Manchester: the second history notice, la
     test('its words: the History badge, the date in full, the line and its closure, calm; its links leave the app', () => {
         assert.ok(block.includes('<div class="notice-badge notice-badge--history">📜 History</div>'));
         assert.ok(block.includes('<div class="lightbox-app-name">When Marylebone ran to Manchester</div>'));
-        assert.ok(block.includes('<div class="notice-date">Posted 4 December 2026</div>'));
+        assert.ok(block.includes('<div class="notice-date">Posted 4 December 2026 <span class="notice-series">· 2 of 12</span></div>'));
         const text = block.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&rarr;/g, '→').replace(/\s+/g, ' ');
         assert.match(text, /Marylebone opened in 1899 as the London end of the Great Central/);
         assert.match(text, /closed to passengers in the Beeching cuts, on 3 September 1966\./);
@@ -2748,7 +2748,7 @@ describe('22 · the Beatles at Marylebone: the third history notice, after the G
     test('its words: the film, the place, "Sundays in April 1964" (the sources disagree on the first day), calm; the BFI\'s article', () => {
         assert.ok(block.includes('<div class="notice-badge notice-badge--history">📜 History</div>'));
         assert.ok(block.includes('<div class="lightbox-app-name">The Beatles at Marylebone</div>'));
-        assert.ok(block.includes('<div class="notice-date">Posted 6 December 2026</div>'));
+        assert.ok(block.includes('<div class="notice-date">Posted 6 December 2026 <span class="notice-series">· 3 of 12</span></div>'));
         const text = block.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
         assert.match(text, /The opening of A Hard Day’s Night , the Beatles running from screaming fans to catch a train, was filmed here on Sundays in April 1964, while the station was closed\./);
         assert.match(text, /The chase alongside a long brick wall is Boston Place, the street beside the station\./);
@@ -2824,7 +2824,7 @@ describe('23 · Wembley’s tower that never was: the fourth history notice, aft
     test('its words: Watkin, the line into Marylebone, the first stage, "blown up by 1907", the stadium and our station since 1906, calm; Wikipedia\'s article', () => {
         assert.ok(block.includes('<div class="notice-badge notice-badge--history">📜 History</div>'));
         assert.ok(block.includes('<div class="lightbox-app-name">Wembley’s tower that never was</div>'));
-        assert.ok(block.includes('<div class="notice-date">Posted 8 December 2026</div>'));
+        assert.ok(block.includes('<div class="notice-date">Posted 8 December 2026 <span class="notice-series">· 4 of 12</span></div>'));
         const text = block.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
         assert.match(text, /Sir Edward Watkin, the railway chairman behind the line into Marylebone, began a tower at Wembley Park in the 1890s to outdo the Eiffel Tower\./);
         assert.match(text, /Only its first stage, about 47 metres high, was built\./);
@@ -2848,6 +2848,20 @@ describe('24 · every 📜 History notice is built by the one builder, `_history
     test('premise: the page carries history notices', () => {
         assert.ok(history.length >= 4, `found ${history.length}`);
     });
+    test('each says where it stands in the series, "· N of 12", N its place in that order (owner, 5 Dec 2026)', () => {
+        // The numbering is written by hand into each notice's date line, so a notice added, dropped or moved in the
+        // order, with its number left as it was, is the failure this catches.
+        const ORDER = ['historyNoticeLb', 'greatCentralNoticeLb', 'beatlesNoticeLb', 'watkinNoticeLb', 'closureNoticeLb', 'revampNoticeLb', 'platformsNoticeLb', 'westHampsteadNoticeLb', 'bankJobNoticeLb', 'shooterNoticeLb', 'evergreenNoticeLb', 'carolNoticeLb'];
+        const page = readFileSync(new URL('./index.html', new URL('.', REPO_ROOT_URL)), 'utf8');
+        ORDER.forEach((overlay, i) => {
+            const at = page.indexOf(`<div id="${overlay}"`);
+            const date = /<div class="notice-date">Posted \d+ December 2026 <span class="notice-series">· (\d+) of (\d+)<\/span><\/div>/.exec(page.slice(at, at + 1200));
+            assert.ok(date, `${overlay} carries its number`);
+            assert.deepEqual([Number(date[1]), Number(date[2])], [i + 1, ORDER.length], overlay);
+        });
+        assert.equal((page.match(/class="notice-series"/g) ?? []).length, ORDER.length, 'and no other notice is numbered');
+    });
+
     test('they are the last notices wired, in their order, each straight after the one before', () => {
         const ORDER = ['historyNoticeLb', 'greatCentralNoticeLb', 'beatlesNoticeLb', 'watkinNoticeLb', 'closureNoticeLb', 'revampNoticeLb', 'platformsNoticeLb', 'westHampsteadNoticeLb', 'bankJobNoticeLb', 'shooterNoticeLb', 'evergreenNoticeLb', 'carolNoticeLb'];
         assert.deepEqual(NOTICES.slice(-ORDER.length).map(n => n.overlay), ORDER, 'the tail of the queue');
@@ -2986,7 +3000,7 @@ describe('26 · the station meant to be twice the size (14 Dec): history notice 
 
     test('its words: half the planned platforms, four of eight, nearly four times the estimate, the round building, six today', () => {
         assert.ok(block.includes('<div class="lightbox-app-name">The station meant to be twice the size</div>'));
-        assert.ok(block.includes('<div class="notice-date">Posted 14 December 2026</div>'));
+        assert.ok(block.includes('<div class="notice-date">Posted 14 December 2026 <span class="notice-series">· 7 of 12</span></div>'));
         assert.match(text, /Marylebone opened in 1899 with half the platforms the Great Central planned\./);
         assert.match(text, /The line to London had cost nearly four times its estimate, so only four of eight were built/);
         assert.match(text, /Offices later filled the spare land, and the round building beyond platforms 5 and 6 stands there today\./);
@@ -3037,7 +3051,7 @@ describe('27 · the interchange that never was (16 Dec): history notice eight, W
 
     test('its words: through without stopping, the 2001 and 2003 proposals, the benefits, 2007, and Network Rail\'s 2011 reasons', () => {
         assert.ok(block.includes('<div class="lightbox-app-name">The interchange that never was</div>'));
-        assert.ok(block.includes('<div class="notice-date">Posted 16 December 2026</div>'));
+        assert.ok(block.includes('<div class="notice-date">Posted 16 December 2026 <span class="notice-series">· 8 of 12</span></div>'));
         assert.match(text, /Our trains pass West Hampstead’s Jubilee, Thameslink and Overground stations without stopping\./);
         assert.match(text, /In 2001 and 2003 Chiltern proposed platforms there, putting Canary Wharf, the City, Gatwick and Luton one change away, avoiding central London\./);
         assert.match(text, /It was deferred in 2007\. In 2011 Network Rail said it could relieve Marylebone, but given its cost, and more crowding at an already busy Jubilee line station, no backer was found\./);
@@ -3087,7 +3101,7 @@ describe('28 · the Baker Street bank job (18 Dec): history notice nine (owner, 
 
     test('its words: September 1971, the tunnel, the corner, the radio amateur, hundreds of banks, four jailed — naming no one', () => {
         assert.ok(block.includes('<div class="lightbox-app-name">The Baker Street bank job</div>'));
-        assert.ok(block.includes('<div class="notice-date">Posted 18 December 2026</div>'));
+        assert.ok(block.includes('<div class="notice-date">Posted 18 December 2026 <span class="notice-series">· 9 of 12</span></div>'));
         assert.match(text, /One weekend in September 1971, a gang tunnelled about 40 feet from a leather-goods shop, under a restaurant, into the vault of the Lloyds Bank on the corner of Baker Street and Marylebone Road, near the station\./);
         assert.match(text, /A radio amateur overheard their walkie-talkies and told the police, who checked hundreds of banks, that one included, and missed it\. Four men were jailed; what was taken has never been known\. The story inspired the 2008 film The Bank Job ?\./);
         // No names (the Balcombe Street rule); nothing disputed — the D-Notice, royal or political secrets — and no
@@ -3138,7 +3152,7 @@ describe('29 · the founder of Chiltern Railways (20 Dec): history notice ten, A
 
     test('its words: 1994, July 1996, the Clubman, the 20-year franchise, doubled, 2011, the bust — and only his Chiltern work', () => {
         assert.ok(block.includes('<div class="lightbox-app-name">The founder of Chiltern Railways</div>'));
-        assert.ok(block.includes('<div class="notice-date">Posted 20 December 2026</div>'));
+        assert.ok(block.includes('<div class="notice-date">Posted 20 December 2026 <span class="notice-series">· 10 of 12</span></div>'));
         assert.match(text, /Adrian Shooter took charge of Chiltern in 1994, and in July 1996 led the managers who took it over from British Rail\. Its Clubman trains, ordered that year, were the first new trains ordered after privatisation\./);
         assert.match(text, /He won Chiltern a 20-year franchise in return for rebuilding the line, and passenger numbers doubled\. He retired in 2011\. His bust beside platform 1 was unveiled in August 2022, months before he died\./);
         // Never "Sir"; not the garden railway, Vivarail, Oxford, a passenger figure, "most punctual" or the illness.
@@ -3188,7 +3202,7 @@ describe('30 · Project Evergreen (22 Dec): history notice eleven, Chiltern rebu
 
     test('its words: 1998 to 2002, the second track, platforms 5 and 6, 100 mph, Oxford — no cost, no minutes', () => {
         assert.ok(block.includes('<div class="lightbox-app-name">Project Evergreen</div>'));
-        assert.ok(block.includes('<div class="notice-date">Posted 22 December 2026</div>'));
+        assert.ok(block.includes('<div class="notice-date">Posted 22 December 2026 <span class="notice-series">· 11 of 12</span></div>'));
         assert.match(text, /Project Evergreen was Chiltern rebuilding its own railway\. From 1998 to 2002 it put back the second track between Princes Risborough and Aynho Junction, which British Rail had cut to a single line in 1968\./);
         assert.match(text, /In 2006 it added platforms 5 and 6 at Marylebone, on old train-servicing sidings\. From 2011 trains ran at 100 mph, and in 2016 Chiltern reached Oxford, billed as the first new rail link between a major British city and London in 100 years\./);
         assert.doesNotMatch(text, /£|\d+ million|\bminutes\b|six platforms|taxpayer|!/i);
@@ -3237,7 +3251,7 @@ describe('31 · Dickens and A Christmas Carol (24 Dec): history notice twelve, t
 
     test('its words: six weeks in late 1843, the corner of Marylebone Road, 15 minutes\' walk, 19 December, 6,000 by Christmas Eve, 1958, the panel', () => {
         assert.ok(block.includes('<div class="lightbox-app-name">Dickens and A Christmas Carol</div>'));
-        assert.ok(block.includes('<div class="notice-date">Posted 24 December 2026</div>'));
+        assert.ok(block.includes('<div class="notice-date">Posted 24 December 2026 <span class="notice-series">· 12 of 12</span></div>'));
         assert.match(text, /Charles Dickens wrote A Christmas Carol in about six weeks in late 1843, at his house on the corner of Marylebone Road and Marylebone High Street, about 15 minutes’ walk from the station\./);
         assert.match(text, /Published on 19 December, its 6,000 copies sold out by Christmas Eve\. The house came down in 1958; a stone panel on the building there today shows Dickens with Scrooge and his other characters\./);
         assert.doesNotMatch(text, /£|opposite|beside the station|next to the station|!/i);

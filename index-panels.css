@@ -673,3 +673,7 @@
 .notice-ornament svg { display: block; flex: none; }
 /* The greeting at the foot, apart from the prose: one centred line in the card's metal. */
 .notice-greeting { margin: 4px 0 2px; text-align: center; color: var(--season-metal); font-size: var(--type-medium); font-weight: 600; letter-spacing: 0.2px; }
+
+/* A history notice's place in its series, after the posting date ("· 9 of 12"; owner, 5 Dec 2026): in the History
+   badge's sepia, as read on navy (`--on-navy-history`, 9.4:1), so it reads as the series' own note, not a second date. */
+.notice-series { color: var(--on-navy-history); }
