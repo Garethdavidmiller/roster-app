@@ -475,7 +475,7 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
         // week, the average over the WHOLE rotation — each argued in `weeklyHours`'s header (link-designer-design.js).
         // Only the AVERAGE is the contract, so the row states an average, not a figure "on each".
         /** The hours row's own verdict, for the triage block. Null when there is nothing to average.
-         *  @type {{onTarget: boolean, off: number, hm: string}|null} */
+         *  @type {{onTarget: boolean, partialOnly: boolean, off: number, hm: string}|null} */
         let hoursVerdict = null;
         const wh = reading.hours;
         if (wh.exSunday !== null) {
@@ -486,11 +486,16 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
             // `complete` gates the TICK, not the number. A design with a cell nobody could read still
             // deserves its figure — what it must not get is the green tick, because the figure is a
             // floor: computed without that duty, or over a smaller rotation than the one on screen.
-            const onTarget = Math.abs(off) <= 0.5 && wh.complete;
+            const withinTolerance = Math.abs(off) <= 0.5;
+            const onTarget = withinTolerance && wh.complete;
+            // Within the tolerance but PARTIAL, the gap is not why the tick is withheld — the partial reading is. Its
+            // sign then says nothing: a figure of exactly 35h read as "0h 00m a week over contract … remove or shorten
+            // duties" (check 140, Dec 2026), a surplus that is not there and a remedy that does not apply.
+            const partialOnly = withinTolerance && !wh.complete;
             // Read by the triage block below. Assigned from the row's OWN verdict, never recomputed
             // there — a second copy of `Math.abs(off) <= 0.5` is how a summary and its evidence
             // start disagreeing, which is the one thing this block must not do.
-            hoursVerdict = { onTarget, off, hm: hmFromHours(Math.abs(off)) };
+            hoursVerdict = { onTarget, partialOnly, off, hm: hmFromHours(Math.abs(off)) };
             const hm = hmFromHours;
             rows.push(
                 `<div class="check-row ${onTarget ? 'check-good' : 'check-warn-row'}">` +
@@ -499,7 +504,9 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
                 (hoursFigure(wh).partial ? ` <strong>(partial)</strong>` : '') +
                 `<span class="check-note"> (contracted: ${CONTRACTED_HOURS_PER_WEEK}h, Sundays excluded)</span>` +
                 (onTarget ? '' :
-                    `<div class="check-sub">${off < 0
+                    `<div class="check-sub">${partialOnly
+                        ? `<strong>On contract as far as it can be measured, but the figure is partial.</strong> The days noted below added no hours, so the tick waits until they have times.`
+                        : off < 0
                         ? `<strong>${hm(Math.abs(off))} a week short of contract.</strong> Add duties or lengthen them — or fill any line not yet designed.`
                         : `<strong>${hm(off)} a week over contract.</strong> A permanent surplus is overtime nobody has agreed to — remove or shorten duties.`}</div>`) +
                 `<div class="check-sub">Individual weeks vary — the average is what the contract asks for. ` +
@@ -682,7 +689,9 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
         // "nothing that has to be fixed" with no "Worth discussing" group, while amber rows below said otherwise. A
         // level the block skips is a level nobody reads.
         if (hoursVerdict && !hoursVerdict.onTarget) {
-            triage.discuss.push(hoursVerdict.off < 0
+            triage.discuss.push(hoursVerdict.partialOnly
+                ? `Hours a week is partial — some Monday to Saturday days added no hours yet`
+                : hoursVerdict.off < 0
                 ? `${hoursVerdict.hm} a week short of the ${CONTRACTED_HOURS_PER_WEEK}-hour contract`
                 : `${hoursVerdict.hm} a week over the ${CONTRACTED_HOURS_PER_WEEK}-hour contract`);
         }

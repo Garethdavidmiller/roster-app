@@ -398,7 +398,11 @@ function _initOverridesTable() {
 
     document.getElementById('showAllOverridesBtn')?.addEventListener('click', () => {
         if (!(_currentIsAdmin || _currentIsManager)) return;  // defence-in-depth: self-service can't view all staff
-        _tableShowAllOverrides = !_tableShowAllOverrides;
+        // ONE TAP DOES WHAT THE LABEL SAYS: flip the state the button SHOWS (renderTable's `showAll`), never the
+        // flag alone. A failed or unfinished all-staff read leaves the flag on under an "All staff" label, and
+        // flipping the flag then turned it off with nothing to see: the manager's first tap did nothing.
+        const showingAll = _tableShowAllOverrides && coversAllStaff();
+        _tableShowAllOverrides = !showingAll;
         // TURNING IT ON NEEDS A FULL READ — the cache holds only the members picked so far. OFF needs nothing.
         if (_tableShowAllOverrides && !coversAllStaff()) {
             loadOverrides({ everyone: true });   // renders on completion, and shows its own retry on failure

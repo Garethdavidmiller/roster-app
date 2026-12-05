@@ -5,7 +5,7 @@
  *
  * Not the Password Reset Requests card (the queue members file from the sign-in screen): this is the
  * break-glass Reset on each member's row, which puts their password back to the surname default through the
- * `resetMemberPassword` endpoint (functions/auth-endpoints.js). The coordinator (operations-app.js) owns the
+ * `resetMemberPassword` endpoint (functions/auth-endpoints.js). The Account status card (operations-accounts.js) owns the
  * row's button, the request and the re-read after a reset; this owns the words, and is pure — it imports only
  * fetch-timeout.js and one constant of account-calls.js — so a reader can check every outcome without a page.
  * The outcomes are driven on the real page by e2e/operations.spec.js.

@@ -35,8 +35,8 @@
  * `link-designer-default-targets.test.mjs` pins each one.
  *
  * The 24-line table is GONE (owner, 3 Oct 2026: "we can delete any 24 line specific code"). A device remembering it
- * keeps the memory, which the generator refuses with the hours gap named; one tap on "Use the Dec 2026 staffing"
- * replaces it.
+ * keeps the memory, which the generator refuses with the hours gap named; one tap on "↺ Use the starting table (Short
+ * Run’s duties)" (`#genDefaultBtn`) replaces it.
  *
  * ── WHAT THIS IS NOT ───────────────────────────────────────────────────────────────────────────
  *

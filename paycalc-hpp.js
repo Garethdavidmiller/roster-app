@@ -328,7 +328,9 @@ function _renderHppManual(ty, mode, { ytdRead = true } = {}) {
       // What the figure COVERS, said: a part-year figure for a year that has ended reads as low.
       const yearLast = /** @type {Period} */ (periodsInTaxYear(ty, getPeriods()).pop());
       const part = y.upTo && yearLast && y.upTo.num < yearLast.num && payslipMayBeInHand(yearLast)
-        ? ` <span class="hpp-partial-hint">It covers ${ty.label} only up to that payslip, so it may be low — the Year to Date pay on your ${fdLong(yearLast.payday)} payslip covers the whole year.</span>` : '';
+        // Either way round (bug check, 4 Dec 2026): figures from that payslip make it LOW, and figures from a later one
+        // read against it make it HIGH — so the sentence names the payslip it assumed and how to change it.
+        ? ` <span class="hpp-partial-hint">It reads your figures as coming from that payslip, so it covers ${ty.label} only up to there. If they are from a later payslip, choose it under “From which payslip?” in the Year to Date card — the Year to Date pay on your ${fdLong(yearLast.payday)} payslip covers the whole year.</span>` : '';
       basisEl.innerHTML = !y.below
         ? `Rough estimate from your Year to Date pay up to your ${fdLong(y.upTo.payday)} payslip: ${fmt(extra)} premium pay (the part of your Year to Date Taxable Pay above the basic pay and London Allowance you'd expect after pension) × 7.69% · due January ${ty.hppPaidJan} <span class="hpp-partial-hint">This is an approximation from your Year to Date pay — for the accurate figure, fill in your hours on each payslip in the calculator and choose the first option.</span>${part}${lumpNote}${premiumNote}`
         : `Your Year to Date Taxable Pay looks lower than the expected basic pay, so there's no premium to estimate from it — fill in your hours on each payslip in the calculator instead, or enter the figure yourself.`;

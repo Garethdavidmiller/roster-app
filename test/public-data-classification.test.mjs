@@ -328,6 +328,7 @@ describe('…and so is everything else roster-data.js exports', () => {
 const MONTH = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b/;
 const PERSONAL_COMMENT = [
     /\b(left|leaver|leavers|leaving|workbook|provisional|owner|agreed|mistake|slip|corrected)\b|start date/i,
+    /\b(trainee|he|she|his|her|hers|him)\b/i,                // a colleague's gender, or that they are a trainee: not the pattern's business
     MONTH,
     /\b(19|20)\d{2}\b/,                                  // a year
     /\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/,                  // 20/09, 20/09/26
@@ -365,6 +366,7 @@ describe('roster-member-data.js is world-readable, and so are its comments', () 
             '// START DATE 01/01', '// provisional until confirmed', '// (owner, 3 Mar 2030)',
             '// moved on Sun 7 Jun', '// read in 2031', '// the 4th of the month', '// until v1.23',
             '// so 6 days', '// a day-count of 8', '/* an earlier mistake */',
+            '// not a pattern of his own', '// i.e. her line', '// a trainee on pattern 3',
         ];
         for (const c of caught) assert.ok(isPersonal(c), `the detector missed an invented case: ${c}`);
         const allowed = [

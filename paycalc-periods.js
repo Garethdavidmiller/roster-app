@@ -516,16 +516,25 @@ export const YTD_SRC_EARLY = 'early';
  * only, new totals over an older source double-counted a payslip's pay (£628.80 tax for £435.00). When the
  * source is OLDER than the payslip `ytdCopyFrom` names, the figures are taken to come from that one (the note
  * names it, the picker corrects it). Unrecorded → the stamp's business; a deliberate '0' stays detached; a
- * paid payslip or a newer source is left alone.
+ * newer source is left alone.
+ *
+ * A YEAR THAT HAS ENDED (bug check, 4 Dec 2026): `ytdCopyFrom` names nothing once a payslip is paid, so figures
+ * typed again into a finished year kept an older source — and the January notice sends members to copy the year's
+ * LAST payslip's figures for the premium estimate. Read against the older source, the estimate took every later
+ * payslip's basic pay as premium pay (hundreds of pounds high). Once that last payslip is in hand, figures typed
+ * again over an older source are taken to be its figures: whole-year figures, what the notice asks for. The note
+ * names the payslip, and the picker corrects it.
  * @param {string|null} raw  what storage holds
- * @param {{ p: Period|undefined, ty: { first: number }, now?: Date, firstPNum?: number }} a
+ * @param {{ p: Period|undefined, ty: { first: number, last?: number }, now?: Date, firstPNum?: number }} a
  * @returns {number|null}
  */
 export function ytdSourceAfterRetype(raw, { p, ty, now = new Date(), firstPNum = _firstEmployed() }) {
   const src = parseInt(raw ?? '', 10) || 0;
   if (!src) return null;
   const from = ytdCopyFrom({ p, ty, now, firstPNum });
-  return from && src < from.num ? from.num : null;
+  if (from) return src < from.num ? from.num : null;
+  const last = ty.last !== undefined ? periodByNum(48 + ty.last) : null;
+  return last && src < last.num && last.num >= firstPNum && payslipMayBeInHand(last, now) ? last.num : null;
 }
 
 /**

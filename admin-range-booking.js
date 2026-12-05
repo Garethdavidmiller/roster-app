@@ -304,6 +304,9 @@ export function createRangeBookingSection(cfg) {
         // A disabled button ignores a tap AND `.click()` (HTML), so "Save anyway" pressed while this is
         // disabled never arrives here (the cards clear their flag after the press); this guards the listener.
         if (saving) return;
+        // Read BEFORE anything below disables this button (an engine may drop focus as it does): a press from the
+        // keyboard, or "Save anyway" handing focus back here (admin-confirm-bar.js), is handed on at the end.
+        const hadFocus = globalThis.document?.activeElement === saveBtn;
         // onClick runs before the guard so a section (AL) can capture + reset per-click state
         // even on an early return, exactly as the old top-of-handler code did.
         cfg.onClick?.();
@@ -436,6 +439,11 @@ export function createRangeBookingSection(cfg) {
             saving = false;
             setSaveInFlight(false);
             updatePreview();
+            // THE BUTTON GOING DISABLED DOES NOT TAKE THE KEYBOARD WITH IT (the week grid's rule, admin-week-editor.js):
+            // a save that cleared the range leaves Record disabled, so focus goes to the line saying what happened.
+            const now = globalThis.document?.activeElement;
+            if (hadFocus && saveBtn.disabled && (!now || now === saveBtn || now === globalThis.document?.body)
+                && feedbackEl.textContent?.trim()) feedbackEl.focus({ preventScroll: true });
         }
     });
 

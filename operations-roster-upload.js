@@ -208,7 +208,19 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
 
     // The week the form offers first: from Thursday the following week, which is the one a Thursday
     // release covers (owner, 10 Nov 2026 — the rule and its reasoning are in roster-alignment.js).
-    weekEndingEl.value = defaultWeekEnding(Date.now());
+    // ASKED AGAIN while nobody has picked one — as the picker opens and as Read roster is pressed — as the
+    // upload cards' dates are (doc-upload.js): set once at load, a page opened on a Wednesday sent Thursday's
+    // release with this week's date, and a scanned PDF the server cannot check landed seven days early.
+    let _weekTouched = false;
+    const _refreshDefaultWeek = () => {
+        if (_weekTouched || _readWeek) return;
+        const want = defaultWeekEnding(Date.now());
+        if (weekEndingEl.value === want) return;
+        weekEndingEl.value = want;
+        weekEndingEl.dispatchEvent(new CustomEvent('date-refreshed'));   // the picker's label only — not a pick
+    };
+    _refreshDefaultWeek();
+    weekEndingEl.addEventListener('date-picker-opening', _refreshDefaultWeek);
 
     // ---- Snap any non-Saturday selection to the next Saturday ----
     // HTML date inputs have no day-of-week restriction, so it is enforced here.
@@ -217,6 +229,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         // week picked mid-read is put back here, before the trigger re-reads the value — the form must show
         // the week that was SENT, which is the week the review is for.
         if (_readWeek) { weekEndingEl.value = _readWeek; return; }
+        _weekTouched = true;
         if (!weekEndingEl.value) return;
         const picked = parseISODate(weekEndingEl.value);
         const day    = picked.getDay(); // 0=Sun … 6=Sat
@@ -265,6 +278,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
     // ---- "Read Roster" button ----
     parseBtn.addEventListener('click', async () => {
         const file       = fileInput.files?.[0];
+        _refreshDefaultWeek();
         const weekEnding = weekEndingEl.value;
         const rosterType = rosterTypeEl.value;
 

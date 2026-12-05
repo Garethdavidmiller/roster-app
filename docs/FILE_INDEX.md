@@ -1150,7 +1150,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-tips.js` — `CARD_TIPS`
 - `card-collapse.js` — `initCardCollapse` · `openCard` · `openCardNamedByHash`
 - `christmas-leave.js` — `CHRISTMAS_LEAVE_FROM_YEAR` · `isChristmasLeaveDay` · `isChristmasDueByPattern` · `isChristmasClosureDate` · `isUncountedChristmasLeave` · `allowanceForBoxingDay` · `boxingDayForAllowance` · `allowanceYearsOf` · `boxingDayLieuDays` · `resolveDayShift` · `christmasLeaveDates` · `christmasLeaveByYear` · `christmasLeaveLine`
-- `claim-retry.js` — `isClaimRetryable` · `isAccessFailure` · `runWithClaimRetry` · `saveFailureMessage` · `abandonOnSignOut` · `runWatchedClaimRetry` · `watchIdentityLoss`
+- `claim-retry.js` — `isClaimRetryable` · `isAccessFailure` · `runWithClaimRetry` · `* from ./write-gate.js` · `* from ./own-writes.js` · `saveFailureMessage` · `abandonOnSignOut` · `runWatchedClaimRetry` · `watchIdentityLoss`
 - `client-errors.js` — `shouldReport` · `CLIENT_ERROR_RETENTION_MS` · `isResolvedErrorExpired` · `expiredResolvedIds` · `orderClientErrors` · `DIAGNOSTIC_PREFIX` · `isDiagnosticEntry` · `capUnresolvedErrors`
 - `clock-input.js` — `isClockTime` · `formatClockInput` · `finaliseClockInput` · `noteClockBoxBefore` · `shapeClockBox` · `shapeClockBoxInPlace` · `settleClockBox` · `clockTextStatus` · `readClockBox` · `timePairError` · `composeTimedValue`
 - `date-format.js` — `DAY_NAMES` · `DAY_NAMES_FULL` · `MONTH_ABB` · `MONTH_NAMES` · `NO_DATE` · `formatDayMonth` · `formatDayMonthYear` · `formatWeekdayDate` · `printedStamp` · `londonClock` · `formatClock` · `londonDate`
@@ -1375,9 +1375,9 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `trains-data.js` — `CHANGE_DATE` · `FURTHER_CHANGES_UNTIL` · `DEC_VALID_UNTIL` · `BANK_HOLIDAYS` · `LEAF_FALL` · `STATIONS` · `STATION_ORDER` · `TIMETABLES`
 - `trains-grid-mirror.js` — `syncGridMirror`
 - `trains-headlines.js` — `headlineChanges`
-- `trains-journey.js` — `dayDate` · `dayKindOf` · `railwayDateAsked` · `rowsOn` · `dayKindAsked` · `isoDate` · `addDays` · `journeyDate` · `nightEnd` · `deadlineMinutes` · `journeyDateAt` · `dayWord` · `timetableOn` · `legs` · `viaMatters` · `JOURNEY_TRAINS` · `journey`
-- `trains-question.js` — `NAMED_DAYS` · `parseQuestion` · `questionText` · `findStation`
-- `trains-render-journey.js` — `holidayOf` · `NO_TRAINS_CHRISTMAS` · `CHRISTMAS_ANSWER` · `holidayNote` · `DAY_WORDS` · `timeHint` · `MARYLEBONE_HINT` · `JOURNEY_HINT` · `renderJourney` · `renderChoice` · `renderWhichStation` · `renderNoStation`
+- `trains-journey.js` — `dayDate` · `dayKindOf` · `railwayDateAsked` · `rowsOn` · `dayKindAsked` · `isoDate` · `addDays` · `journeyDate` · `christmasTrain` · `nightEnd` · `deadlineMinutes` · `journeyDateAt` · `dayWord` · `timetableOn` · `legs` · `viaMatters` · `JOURNEY_TRAINS` · `journey`
+- `trains-question.js` — `NAMED_DAYS` · `DATE_TYPED` · `parseQuestion` · `questionText` · `findStation`
+- `trains-render-journey.js` — `holidayOf` · `NO_TRAINS_CHRISTMAS` · `CHRISTMAS_ANSWER` · `holidayNote` · `DAY_WORDS` · `unreadNote` · `timeHint` · `MARYLEBONE_HINT` · `JOURNEY_HINT` · `renderJourney` · `renderChoice` · `renderWhichStation` · `renderNoStation`
 - `trains-render.js` — `DAY_NAMES` · `DAYTIME` · `changesTitle` · `HEADLINES_SHOWN` · `partialStopsNote` · `leadWords` · `renderFurtherChanges` · `SIGN_IN_ABOUT` · `renderHeadlines` · `endWords` · `renderStation` · `renderGrid` · `renderTotals` · `renderPicks` · `renderLookup` · `renderLastTrains`
 - `trains-station-search.js` — `busiestStations` · `matchStations` · `townStations` · `searchOrder`
 - `trains-stations.js` — `boardingTime` · `parseStops` · `stopsKnown` · `callsOf` · `lineOf` · `callingAt` · `endingAt` · `knowableWithoutStops` · `decemberKnown` · `summarise` · `stationView` · `stationTrains` · `stopChanges` · `stationBands` · `stoppingGrid` · `orderStations` · `pairColumns` · `lastTrains`

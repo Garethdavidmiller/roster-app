@@ -227,7 +227,12 @@ function extractAIJson(text) {
                 if (depth === 0) { end = i; break; }
             }
         }
-        if (end === -1) break;   // unbalanced from here to EOF — no complete object beyond this point
+        // Unbalanced from here to EOF: no complete object beyond this point. Deliberately a STOP, not a
+        // skip to the next `{` — a reply cut off mid-object holds complete inner objects, and one carrying
+        // `parsed` would be returned as the whole roster. A stray unclosed `{` in prose BEFORE a complete
+        // payload looks exactly the same to a brace scanner, so that reply is refused too: the admin is
+        // told the reply was unreadable and uploads again, which beats saving part of a week.
+        if (end === -1) break;
         try {
             const candidate = JSON.parse(text.slice(searchFrom, end + 1));
             if (looksLikeRoster(candidate)) return candidate;         // the payload — done

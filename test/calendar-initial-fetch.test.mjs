@@ -1274,6 +1274,31 @@ describe('visibilitychange', () => {
         t.mock.timers.tick(10 * 60_000);
         assert.equal(renders, settled, 'a locked Calendar has nothing to draw and must not read');
     });
+
+    // …NOR ON A RETURN TO A LOCKED CALENDAR (bug check, 4 Dec 2026). The ten-minute interval asked for access, the
+    // return to view and a back/forward restore did not: past ten minutes locked, or Back from another page, the page
+    // redrew "Checking this month" into the hidden grid behind the lock card, and wrote the title and month.
+    test('…nor when a locked Calendar comes back into view, or back from another page', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+        /** @type {Record<string, Function[]>} */
+        const winListeners = {};
+        /** @type {any} */ (global).addEventListener = (/** @type {string} */ evt, /** @type {Function} */ fn) => { (winListeners[evt] ??= []).push(fn); };
+        try {
+            let renders = 0;
+            initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { renders++; } });
+            await flushAsync();
+            const settled = renders;
+            _releaseImpl = () => ['2026-10'];
+            _hasAccess = false;
+            global.document.hidden = false;
+            _docListeners['visibilitychange'].at(-1)?.();
+            winListeners.pageshow.forEach(fn => fn({ persisted: true }));
+            assert.equal(renders, settled, 'a locked Calendar drew behind its card');
+        } finally {
+            delete (/** @type {any} */ (global)).addEventListener;
+            _releaseImpl = () => [];
+        }
+    });
 });
 
 // ── E1: the render path must never be gated on auth (AUTH_AND_SESSIONS.md → "The two-phase load (E1)") ───────

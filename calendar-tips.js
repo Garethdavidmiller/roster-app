@@ -50,7 +50,7 @@ export const CARD_TIPS = {
                             + '<span class="team-info-key-item"><span class="tv-key-dot tv-key-dot--rdw"></span><span aria-hidden="true">💼</span> Rest Day Working — overtime on a rest day</span>'
                             + '<span class="team-info-key-item"><span class="tv-key-dot tv-key-dot--spare"></span><span aria-hidden="true">📋</span> Spare — on standby, no shift given yet</span>'
                             + '<span class="team-info-key-item"><span class="tv-key-dot tv-key-dot--absent"></span><span aria-hidden="true">🪑</span> Absent</span>'
-                            + '<span class="team-info-key-item"><span class="tv-key-dot tv-key-dot--other"></span><span aria-hidden="true">🏷️</span> Other — training, induction, an assessment, a meeting or union duty</span>'
+                            + '<span class="team-info-key-item"><span class="tv-key-dot tv-key-dot--other"></span><span aria-hidden="true">🏷️</span> Other — training, induction, an assessment, a team day, a meeting or union duty</span>'
                             // The grid draws a rest day as a plain "–" (getTeamCellDisplay), so the key shows that, not 🏠.
                             + '<span class="team-info-key-item"><span class="tv-key-dot tv-key-dot--rest"></span><span aria-hidden="true">–</span> Rest day</span>'
                             + '</span>',

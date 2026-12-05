@@ -63,6 +63,7 @@
  */
 import { sessionReady, getSession } from './session.js';
 import { teamMembers, formatISO } from './roster-data.js';
+import { londonDate } from './date-format.js';
 import { readMemberRecords, readUploadLogs, CACHED_READ } from './al-leave-save.js';
 import { readAllowanceRows, ALLOWANCES_CACHED } from './al-allowance-read.js';
 import { setAllowanceFigures, ALLOWANCE_YEARS } from './al-allowance-figures.js';
@@ -117,7 +118,9 @@ export function initAlSheetCard(opts = {}) {
     const clearBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('alSheetClearBtn'));
     if (!fileInput || !fileName || !paste || !checkBtn || !feedback || !result || !clearBtn) return;
     const readFile = opts.fileReader ?? (f => f.text());
-    const today = opts.today ?? (() => formatISO(new Date()));
+    // London's day, as the roster's (bug check, 4 Dec 2026): a device on another zone's clock near midnight was a
+    // day out for the file's age limit and the roster-week check.
+    const today = opts.today ?? (() => formatISO(londonDate(Date.now())));
     /** @type {string|null} */ let fileText = null;
     /** Bumped by every new input; a read or check from an older one is dropped (header). */
     let generation = 0;

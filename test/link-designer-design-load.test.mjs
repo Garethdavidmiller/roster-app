@@ -244,8 +244,14 @@ describe('the coordinator keeps no second copy', () => {
         assert.match(body('createDesign'), /^\s*async function createDesign\(\) \{\s*if \(loadFailed\) \{ _designActionStatus\(LOAD_FAILED_NO_MAKE\); return; \}/,
             'createDesign must refuse first while loadFailed');
         const picker = body('renderDesignPicker');
-        assert.match(picker, /pickerBtn && \(listLoading \|\| loadFailed\)\) pickerBtn\.disabled = true/,
+        // The face's lock travels IN the masthead's state, so every `header.render` keeps it (the behaviour is driven in
+        // link-designer-design-header.test.mjs → "the picker face while the designs have not loaded").
+        assert.match(src, /const _headerState = \(\) => \(\{[\s\S]*?pickerLocked: listLoading \|\| loadFailed,[\s\S]*?\}\);/,
             'the picker would open a proposal over the failed card, and its Try again with it');
+        assert.match(body('selectDesign'), /if \(loadFailed\) \{ renderDesignPicker\(\); _designActionStatus\(LOAD_FAILED_NO_MAKE\); return; \}/,
+            'selectDesign must refuse while loadFailed, not rest on the face being shut');
+        assert.match(body('saveChanges'), /if \(loadFailed\) \{ _designActionStatus\(LOAD_FAILED_NO_MAKE\); return; \}/,
+            'saveChanges must refuse while loadFailed: a first save is named against a list that is not there');
         assert.match(picker, /\['newDesignBtn', 'importDesignBtn'\]\)[\s\S]*?b\.disabled = loadFailed;/,
             'the ··· rows that make a design are off while the read has failed');
         const handed = (/** @type {string} */ call) => {
@@ -255,5 +261,19 @@ describe('the coordinator keeps no second copy', () => {
         };
         assert.match(handed('initBuildButton'), /loadFailed: \(\) => loadFailed,/);
         assert.match(handed('createDesignLibrary'), /loadFailed: \(\) => loadFailed,/);
+    });
+
+    // A list refresh drops a design a colleague binned or removed, and the open copy keeps its id, so ✎ and Delete stay
+    // live — and both handlers returned without a word (check 140, Dec 2026). The sentences are
+    // link-designer-deletion.js's, tested there; this pins that the two handlers say one. Static: no coordinator harness.
+    test('Rename and Delete on a design no longer in the list say why, never return in silence', () => {
+        assert.match(body('renameDesign'), /if \(!d\) \{ _goneFromList\(id, 'rename'\); return; \}/,
+            'renameDesign returns in silence when its design has left the list');
+        assert.match(body('deleteDesign'), /if \(!d\) \{ _goneFromList\(id, 'delete'\); return; \}/,
+            'deleteDesign returns in silence when its design has left the list');
+        const gone = body('_goneFromList');
+        assert.match(gone, /renameRefusedLine\(name, binned\)/);
+        assert.match(gone, /deleteOutcomeLine\(binned \? 'already-deleted' : 'gone', name, binned\)/);
+        assert.match(gone, /_designActionStatus\(/, 'the line is built and never shown');
     });
 });

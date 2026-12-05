@@ -38,6 +38,24 @@
  * The bar slides out over 0.25s and stays hit-testable meanwhile, so a tap would fall through to the range
  * branch unchecked. Hiding disables Save anyway, and pressing it disables it first, so a double tap cannot
  * reach that branch either; `show` re-arms it.
+ *
+ * ── ESCAPE IS CANCEL, WHILE THE BAR IS THE TOPMOST QUESTION ─────────────────────────────────────
+ *
+ * The page's unsaved banner tells a keyboard user that Escape declines every question, so this one must too
+ * (4 Dec 2026: it ignored the key, and the question looked stuck). Only while the bar is up, and only
+ * when nothing above it owns that Escape (`escapeTakenElsewhere`): a dialog, the drawer or a picker sheet, which
+ * each close on it themselves, or the unsaved banner, which sits above the bar and answers it "Keep editing".
+ * One key answers one question.
+ *
+ * ── THE KEYBOARD GOES BACK TO THE ASKER, NOT DOWN WITH THE BAR ──────────────────────────────────
+ *
+ * "Save anyway" is disabled and hidden by its own press, so focus left on it was left nowhere: the next Tab
+ * began from the bar's place in the document, near the top of the page. Before the bar goes, focus goes back to
+ * the control that asked, as Cancel's does; and when the week grid's save, which is awaited here, has disabled
+ * that control too, on to the save's receipt line (`receipt`), as the sticky bar's Save does (admin-week-editor.js,
+ * "THE BAR GOING DOES NOT TAKE THE KEYBOARD WITH IT"). A range card's save runs from its own click, so the card
+ * hands the keyboard on itself (admin-range-booking.js); a delete's resume moves focus after its delete as it
+ * always has.
  */
 
 /** @typedef {'week'|'al'|'sick'|'saved'} BarOwner */
@@ -60,11 +78,16 @@ const RECHECK_FITS = Object.freeze({ msg: 'Now checked against the clerks’ lea
  *   saveBatch: (toSave: any[], toDelete: any[], skipped: string[], kept: string[]) => any,
  *   resumeDefault: () => void,
  *   afterCancel?: () => void,
+ *   keyTarget?: EventTarget, escapeTakenElsewhere?: () => boolean,
+ *   receipt?: () => HTMLElement|null,
  * }} deps
  *   `fallbackOpener` — the control Cancel returns to when nothing was focused (Safari focuses no button
  *   on a tap): the week's Save for a batch, else the asking range card's. `beforeShow` — an earlier
  *   success line's fade must not take the question down. `resumeDefault` — the Annual Leave card's
- *   "Save anyway" (admin-al.js), run when the asker handed no resume of its own.
+ *   "Save anyway" (admin-al.js), run when the asker handed no resume of its own. `keyTarget` — where
+ *   Escape is heard (the document); `escapeTakenElsewhere` — true while something above the bar owns
+ *   Escape (header). `receipt` — the week grid's receipt line, where focus goes after its save when the
+ *   control that asked can no longer hold it (header).
  * @returns {{ show: (q: { msg: string, sub: string, batch?: HeldBatch|null, resume?: (() => void)|null, owner?: BarOwner,
  *              recheck?: Recheck|null }) => void,
  *            hide: (onlyFor?: BarOwner) => void, owner: () => BarOwner|null, recheck: () => void }}
@@ -110,15 +133,27 @@ export function createConfirmBar(deps) {
         saveAnywayBtn.disabled = true;   // disarmed through the slide-out (header)
     }
 
+    /** Whether `el` can take the keyboard: still on the page and not disabled. @param {HTMLElement|null} el */
+    const canHold = (el) => !!el?.isConnected && !(/** @type {any} */ (el)).disabled;
+
     saveAnywayBtn.addEventListener('click', async () => {
         if (saveAnywayBtn.disabled) return;
         // ONE WRITE AT A TIME, this button too: a booking still sending holds the lock.
         if (batch && deps.isSaveInFlight()) return deps.onBusy('Another change is still saving — try again when it has finished.');
         saveAnywayBtn.disabled = true;
+        // THE KEYBOARD GOES BACK TO THE ASKER BEFORE THE BAR GOES (header), never left on this hidden button.
+        const asker = opener;
+        if (canHold(asker)) /** @type {HTMLElement} */ (asker).focus({ preventScroll: true });
         if (batch) {
             const { toSave, toDelete, skipped = [], kept = [] } = batch;
             hide();
             await deps.saveBatch(toSave, toDelete, skipped, kept);
+            // The save disabled the Save that asked (nothing left to save): its receipt takes the keyboard, unless
+            // something on the way (the sticky bar's own hand-on) has already put it somewhere real.
+            const now = deps.activeElement();
+            const lost = !now || now === deps.body || now === saveAnywayBtn || (now === asker && !canHold(asker));
+            const line = deps.receipt?.() ?? null;
+            if (lost && line?.isConnected && line.textContent?.trim()) line.focus({ preventScroll: true });
         } else {
             // A range card — delegate to the card that asked, which owns its button and flag.
             const onAnyway = resume;
@@ -127,12 +162,22 @@ export function createConfirmBar(deps) {
         }
     });
 
-    cancelBtn.addEventListener('click', () => {
+    /** Cancel: the question ends, and focus goes back to the Save that asked, not a hidden button. */
+    function cancel() {
         hide();
         deps.afterCancel?.();
-        // …and focus back to the Save that asked, not a hidden button.
-        if (opener?.isConnected && !(/** @type {any} */ (opener)).disabled) opener.focus();
-    });
+        if (canHold(opener)) /** @type {HTMLElement} */ (opener).focus();
+    }
+    cancelBtn.addEventListener('click', cancel);
+
+    // ESCAPE IS CANCEL while the bar is the topmost question (header). Heard in the CAPTURE phase, so the bar
+    // asks what is open BEFORE the drawer or the unsaved banner closes on the same key: asked after, it would
+    // find nothing above it and answer a second question with one Escape.
+    deps.keyTarget?.addEventListener('keydown', (e) => {
+        const key = /** @type {KeyboardEvent} */ (e);
+        if (key.key !== 'Escape' || !owner || key.defaultPrevented || deps.escapeTakenElsewhere?.()) return;
+        cancel();
+    }, true);
 
     /** Ask the showing question again, on the figures the page holds now (header), and say its answer. A bar
      *  that is down, or whose asker handed no re-check, is left as it is. */

@@ -9,6 +9,7 @@
  */
 import { isRecentIssue } from './newsletter-recency.js';
 import { LEAVE_FILE_MAX_AGE_DAYS } from './al-leave-file.js';
+import { SAVE_WORDS } from './al-leave-words.js';
 
 /**
  * The Newsletter card's receipt words. The ☰ button offers an issue for six weeks from its date
@@ -130,10 +131,10 @@ export const CARD_TIPS = {
             { heading: 'Saving', items: [
                 { icon: '✅', html: 'The Save <strong>adds</strong> leave the app is missing, and only for the people you tick. It never writes over work recorded there — RDW, an Other day or a Spare turn — and it asks before writing over a shift or an absence (below). Anything else is changed in Admin, with <strong>Change a Shift</strong>.' },
                 { icon: '➖', html: 'The clerks’ sheet is the authority, so the Save also <strong>removes</strong> leave the app holds that the sheet doesn’t — where the line under the day says so. It keeps leave booked after the clerks saved their copy, leave charged to another year, and every day of a person whose sheet has over-quota days with no dates, and leaves leave from the weekly roster in a week not yet worked.' },
-                { icon: '🔁', html: 'Leave the sheet doesn’t have that was recorded over a <strong>swapped or changed day</strong> is asked about, because that leave is the only record of the swap: <strong>Yes, remove it</strong> removes it and the day goes back to the base roster, <strong>No, keep it</strong> leaves it. Unanswered, nothing is removed. An Undo puts it back with the swap.' },
-                { icon: '❓', html: 'Leave on a <strong>rest day</strong> is asked about: <strong>Yes, swapped — uses a leave day</strong> books it as a day of leave, <strong>No — rest day, nothing recorded</strong> leaves it. Unanswered, it is not saved.' },
-                { icon: '🪑', html: 'Leave on a day the app shows as an <strong>absence</strong> is asked about too, because only the person who recorded it knows which is right: <strong>Yes, leave — uses a leave day</strong> writes leave over the absence, <strong>No, keep the absence</strong> leaves it. Unanswered, it is not saved. An Undo puts the absence back.' },
-                { icon: '🕘', html: 'Leave on a day the app shows as a <strong>shift</strong> is asked the same way: <strong>Yes, leave — uses a leave day</strong> writes leave over the shift, <strong>No, keep the shift</strong> leaves it. Unanswered, it is not saved. A shift from the weekly roster in a week not yet worked is not asked about: change it with <strong>Change a Shift</strong>. An Undo puts the shift back.' },
+                { icon: '🔁', html: `Leave the sheet doesn’t have that was recorded over a <strong>swapped or changed day</strong> is asked about, because that leave is the only record of the swap: <strong>${SAVE_WORDS.removeReplaced}</strong> removes it and the day goes back to the base roster, <strong>${SAVE_WORDS.keepReplaced}</strong> leaves it. Unanswered, nothing is removed. An Undo puts it back with the swap.` },
+                { icon: '❓', html: `Leave on a <strong>rest day</strong> is asked about: <strong>${SAVE_WORDS.swapped}</strong> books it as a day of leave, <strong>${SAVE_WORDS.free}</strong> leaves it. Unanswered, it is not saved.` },
+                { icon: '🪑', html: `Leave on a day the app shows as an <strong>absence</strong> is asked about too, because only the person who recorded it knows which is right: <strong>${SAVE_WORDS.leave}</strong> writes leave over the absence, <strong>${SAVE_WORDS.absence}</strong> leaves it. Unanswered, it is not saved. An Undo puts the absence back.` },
+                { icon: '🕘', html: `Leave on a day the app shows as a <strong>shift</strong> is asked the same way: <strong>${SAVE_WORDS.leave}</strong> writes leave over the shift, <strong>${SAVE_WORDS.keepShift}</strong> leaves it. Unanswered, it is not saved. A shift from the weekly roster in a week not yet worked is not asked about: change it with <strong>Change a Shift</strong>. An Undo puts the shift back.` },
                 { icon: '🛡️', html: 'Each day is checked again as it is written. If somebody changed it after your check, nothing is saved for that person, your answers are kept, and the card shows what changed.' },
                 { icon: '↩️', html: `<strong>Undo this Save</strong> takes back the leave a Save added and puts back what it removed, except any day changed since. A copy older than one already saved, or more than ${LEAVE_FILE_MAX_AGE_DAYS} days old, can be checked but not saved.` },
             ]},

@@ -584,3 +584,26 @@ test('paycalc: a "Not saved" ended by the next edit announces the recovery once'
     await expect.poll(async () => (await stored(page))?.sunM).toBe(20);
     await expect(live, 'a later keystroke\'s save is not announced').toHaveText('heard');
 });
+
+// ── A SETTING CHANGED IN ANOTHER TAB IS READ HERE, NOT WRITTEN BACK OVER (bug check, 4 Dec 2026) ──
+// Every settings save writes every setting from its own screen, so a tab left open wrote its old tax code over a
+// new one at its next keystroke in any setting — Year to Date figures included — and every payslip was priced on it.
+test('paycalc: a tax code changed in another tab is read here, and this tab\'s next setting keeps it', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await page.clock.setFixedTime(DAY);
+    await openOctober(page, { satH: 8, satM: 0 });
+    const b = await appTab(page.context());
+    await openOctober(b, null);
+    await expect(page.locator('#taxCode')).not.toHaveValue('');
+    const before = await page.locator('#taxCode').inputValue();
+    const changed = before === '1100L' ? '1150L' : '1100L';
+    const type = (/** @type {import('@playwright/test').Page} */ tab, /** @type {string} */ id, /** @type {string} */ v) =>
+        tab.locator(`#${id}`).evaluate((el, val) => { /** @type {HTMLInputElement} */ (el).value = val; el.dispatchEvent(new Event('input', { bubbles: true })); }, v);
+    await type(b, 'taxCode', changed);                               // tab B changes the tax code (the card is shut)
+    await expect.poll(() => b.evaluate(() => localStorage.getItem('myb_pc_gmiller_code'))).toBe(changed);
+    await expect(page.locator('#taxCode'), 'tab A reads it, rather than keeping its old one').toHaveValue(changed);
+    await type(page, 'ytdPay', '12345');                             // any setting in tab A now
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('myb_pc_gmiller_code')),
+        { message: 'tab A\'s save wrote its old tax code back' }).toBe(changed);
+    expect(errors).toHaveLength(0);
+});

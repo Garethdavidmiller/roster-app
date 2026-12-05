@@ -182,10 +182,16 @@ export function wireNavBell({ currentPage, _closePanelVisualOnly, _openComingSoo
         // entry, which a drawer closed during a slow toggle has given up — the bell's 🔕 says the rest when
         // it is next opened.
         else if (turning === 'on' && answer === 'off-lapsed' && drawerStillOpen()) {
-            const { ENABLE_FAILED_LINE } = await import('./notif-card-core.js');
-            if (!drawerStillOpen()) return;   // …and asked again once the import has landed
-            _closePanelVisualOnly();
-            _openComingSoon(/** @type {HTMLElement} */ (/** @type {unknown} */ (ENABLE_FAILED_PANEL)), ENABLE_FAILED_LINE);
+            // Caught as the mirror panel's import is: offline on a first visit the fetch rejects, and an
+            // uncaught rejection here would reach the error log as an app fault — the 🔕 already says it.
+            try {
+                const { ENABLE_FAILED_LINE } = await import('./notif-card-core.js');
+                if (!drawerStillOpen()) return;   // …and asked again once the import has landed
+                _closePanelVisualOnly();
+                _openComingSoon(/** @type {HTMLElement} */ (/** @type {unknown} */ (ENABLE_FAILED_PANEL)), ENABLE_FAILED_LINE);
+            } catch (err) {
+                console.warn('[Nav] Bell enable-failed panel failed:', err);
+            }
         }
     });
 

@@ -108,7 +108,7 @@ export const teamMembers = [
     { name: 'C. Reen',                 currentWeek: 1,  rosterType: 'fixed',      role: 'CEA' },
     // K. Jedlinski's row is with the CES, below.
 
-    // Training on fixed pattern 2 as the BASE roster, then the bilingual link. `currentWeek: 5` there is
+    // Fixed pattern 2 as the BASE roster, then the bilingual link. `currentWeek: 5` there is
     // REFERENCE-ANCHORED (one above T. Gherbi's 6), not a line number. No `bilingualContract`: a CEA
     // contract on a bilingual line has the CEA allowance. Shares its anchor with M. Laurencin's row on
     // purpose (this one is hidden).
@@ -116,7 +116,7 @@ export const teamMembers = [
       startDate: new Date(2026, 7, 10), proRatedAL: { 2026: 13 },
       rosterChanges: [{ from: new Date(2026, 8, 13), rosterType: 'bilingual', currentWeek: 5 }] },
 
-    // Training on fixed pattern 3 (no times) as the BASE roster, then two moves. The bilingual
+    // Fixed pattern 3 (no times) as the BASE roster, then two moves. The bilingual
     // `currentWeek: 7` is REFERENCE-ANCHORED (T. Gherbi's 6, plus one); the main `currentWeek: 10` is
     // the anchor K. Jedlinski held on that line. No `bilingualContract`: the CEA allowance.
     { name: 'M. Campbell',             currentWeek: 3,  rosterType: 'fixed',      role: 'CEA',
@@ -124,7 +124,7 @@ export const teamMembers = [
       rosterChanges: [{ from: new Date(2026, 10, 8), rosterType: 'bilingual', currentWeek: 7 },
                       { from: new Date(2026, 10, 22), rosterType: 'main', currentWeek: 10 }] },
 
-    // Training on fixed pattern 3 (no times) as the BASE roster, then the bilingual link. `currentWeek: 5`
+    // Fixed pattern 3 (no times) as the BASE roster, then the bilingual link. `currentWeek: 5`
     // there is REFERENCE-ANCHORED (T. Gherbi's 6, minus one), not the line shown on the day of the move;
     // it shares that anchor with I. Melikian's hidden row on purpose. A later move (the new CEA link) is
     // a `rosterChanges` entry ADDED then, never an edit to this one. No `bilingualContract`.
@@ -146,25 +146,25 @@ export const teamMembers = [
     { name: 'A. Murray',               currentWeek: 7,  rosterType: 'dispatcher', role: 'Dispatcher', lieuDays: { 2026: 2 } },
     { name: 'S. Clarke',               currentWeek: 8,  rosterType: 'dispatcher', role: 'Dispatcher' },
     // The base describes the line before the move onto fixed pattern 4 — SHARED with S. Faure and
-    // S. Boyle, not a pattern of his own. Never delete the entry: that redraws every date since.
+    // S. Boyle, not a pattern of their own. Never delete the entry: that redraws every date since.
     { name: 'A. Atkins',               currentWeek: 9,  rosterType: 'dispatcher', role: 'Dispatcher', lieuDays: { 2026: 2 },
       rosterChanges: [{ from: new Date(2026, 10, 15), rosterType: 'fixed', currentWeek: 4 }] },
     { name: 'K. Yeboah',               currentWeek: 10, rosterType: 'dispatcher', role: 'Dispatcher' },
 
-    // Training on fixed pattern 2 as the BASE roster — so the calendar is right whether or not the
-    // training days are recorded — then the link. `currentWeek: 4` there is REFERENCE-ANCHORED: the
-    // value S. Faure's base carries, i.e. her line.
+    // Fixed pattern 2 as the BASE roster — so the calendar is right whether or not those
+    // days are recorded — then the link. `currentWeek: 4` there is REFERENCE-ANCHORED: the
+    // value S. Faure's base carries, i.e. that line.
     { name: 'B. Toth',                 currentWeek: 2,  rosterType: 'fixed',      role: 'Dispatcher',
       startDate: new Date(2026, 5, 29), proRatedAL: { 2026: 11 },
       rosterChanges: [{ from: new Date(2026, 6, 20), rosterType: 'dispatcher', currentWeek: 4 }] },
 
-    // Training on fixed pattern 3 (no times) as the BASE roster, then the link. `currentWeek: 3` there is
+    // Fixed pattern 3 (no times) as the BASE roster, then the link. `currentWeek: 3` there is
     // REFERENCE-ANCHORED (A. Targanov's 2, plus one), not the line shown on the day of the move.
     { name: 'J. Bangi',                currentWeek: 3,  rosterType: 'fixed',      role: 'Dispatcher',
       startDate: new Date(2026, 9, 5), proRatedAL: { 2026: 5 },
       rosterChanges: [{ from: new Date(2026, 10, 8), rosterType: 'dispatcher', currentWeek: 3 }] },
 
-    // Training on fixed pattern 3 (no times) as the BASE roster, then the link. `currentWeek: 9` there is
+    // Fixed pattern 3 (no times) as the BASE roster, then the link. `currentWeek: 9` there is
     // REFERENCE-ANCHORED — A. Atkins's own base value — not the line shown on the day of the move.
     { name: 'A. Guinea',               currentWeek: 3,  rosterType: 'fixed',      role: 'Dispatcher',
       startDate: new Date(2026, 9, 5), proRatedAL: { 2026: 5 },

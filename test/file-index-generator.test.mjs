@@ -15,7 +15,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { planIndex, planFileIndex, headerSummary, diskOf, INDEX } from '../scripts/generate-file-index.mjs';
-import { renderExports, modulePaths, EXPORT_LINE, EXPORTS_START, EXPORTS_END } from '../scripts/module-exports.mjs';
+import { renderExports, modulePaths, esmExports, EXPORT_LINE, EXPORTS_START, EXPORTS_END } from '../scripts/module-exports.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -204,6 +204,16 @@ test('the export region is rewritten from the code, and nothing outside it is to
         EXPORTS_END, 'after the region']);
     for (const l of out.split('\n').slice(5, 9)) assert.match(l, EXPORT_LINE);
     assert.equal(renderExports(out, paths, p => SRC[/** @type {keyof typeof SRC} */ (p)]), out, 'a second run changes nothing');
+});
+
+test('a module that forwards another whole (`export * from`) lists the forward, in source order', () => {
+    // claim-retry.js forwards write-gate.js and own-writes.js whole; read as exporting none of either,
+    // its line under-reported the surface every page imports from it, and dropping a forward was no drift.
+    const src = "export const a = 1;\nexport * from './write-gate.js';\nexport * as ns from \"./ns.js\";\nexport function b() {}\n";
+    assert.deepEqual(esmExports(src), ['a', '* from ./write-gate.js', 'ns', 'b']);
+    const line = renderExports([EXPORTS_START, EXPORTS_END].join('\n'), ['f.js'], () => src).split('\n')[1];
+    assert.equal(line, '- `f.js` — `a` · `* from ./write-gate.js` · `ns` · `b`');
+    assert.match(line, EXPORT_LINE);
 });
 
 test('an index without the region\'s markers is refused — never given a region in a guessed place', () => {

@@ -584,6 +584,13 @@ export function init() {
         resumeDefault: triggerConfirmedALSave,
         // Staged rows govern Save: the bar is the AL card's too.
         afterCancel:   () => { saveBtn.textContent = 'Save changes'; updateSaveBtn(); },
+        // Escape is Cancel, unless something above the bar owns it: a dialog, the drawer or a sheet (`lb-open`),
+        // or the unsaved banner, which sits over the bar and answers it "Keep editing" (admin-confirm-bar.js).
+        keyTarget:     document,
+        escapeTakenElsewhere: () => document.body.classList.contains('lb-open')
+            || document.getElementById('unsavedBanner')?.style.display === 'flex',
+        // Where the keyboard goes after the week's save when its Save is disabled: the receipt, as the sticky bar's.
+        receipt:       () => document.getElementById('formFeedback'),
     });
 
     /**

@@ -182,6 +182,47 @@ export const NAMED_DAYS = Object.freeze(/** @type {Record<string, string>} */ ({
     // The ways it is mistyped (external review, 2 Dec 2026): read, never answered for today.
     tommorow: 'tomorrow', tomorow: 'tomorrow', tommorrow: 'tomorrow', tomoz: 'tomorrow', tonite: 'tonight' }));
 
+/**
+ * ── A DATE TYPED: "24 December", "on the 26th", "Dec 13", "24/12" ── NOT READ, BY DESIGN (the Tips panel): the box reads
+ * "today", "tomorrow" and a weekday (`NAMED_DAYS`) and no other date. But a date is the natural way to ask over Christmas,
+ * and its figures were read as part of the TIME: "Aylesbury 17:00 on 24 December" was told to "Type a time like 17:15",
+ * and "Aylesbury 13 Dec" to "add the minutes: 13:00" (check 140, 4 Dec 2026). So a date is taken out first, kept as typed
+ * (`Question.dateText`) and said to be unread (`Question.unread`), with the ways to ask for another day
+ * (trains-render-journey.js → `DAY_WORDS`, `unreadNote`); the time typed with it is read as if it were not there.
+ * A day of the month with a month's name either side of it, an ordinal alone ("the 26th"), or day/month ("24/12", "24/12/26").
+ * A year after a month's name is the date's ("24 December 2026"), never a time. "1st train" is not a date.
+ */
+const MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+/** The words that lead a date in, taken with it: "on 24 December", "for the 26th". */
+const DATE_LEAD = '(?:\\b(?:on|for)\\s+)?(?:\\bthe\\s+)?';
+/** A day of the month: never the minutes of a time ("17:05 dec") or a figure inside another. */
+const MONTH_DAY = '(?<![\\d:./])(?<d>\\d{1,2})';
+/** A year after the month's name, said with the date. */
+const DATE_YEAR = '(?:,?\\s+20\\d\\d(?!\\d))?';
+/** Each way a date is typed; its day is `d`, and day/month's month `m`. */
+const DATE_FORMS = [
+    `${DATE_LEAD}${MONTH_DAY}(?:st|nd|rd|th)?(?:\\s+of)?\\s+${MONTH}\\b\\.?${DATE_YEAR}`,
+    `${DATE_LEAD}\\b${MONTH}\\b\\.?\\s+(?:the\\s+)?(?<d>\\d{1,2})(?:st|nd|rd|th)?\\b(?!\\s*(?:[:.]\\d|[ap]\\.?m\\b))${DATE_YEAR}`,
+    `${DATE_LEAD}(?<![\\d:./])(?<d>\\d{1,2})\\/(?<m>\\d{1,2})(?:\\/(?:\\d{4}|\\d{2}))?(?![\\d/])`,
+    `${DATE_LEAD}${MONTH_DAY}(?:st|nd|rd|th)\\b(?!\\s+(?:trains?|services?)\\b)`,
+];
+/** A date typed, anywhere in a line: what trains-render-journey.js's `DAY_WORDS` takes as naming a day. */
+export const DATE_TYPED = new RegExp(DATE_FORMS.map(f => f.replace(/\(\?<[dm]>/g, '(')).join('|'), 'i');
+/**
+ * The line with every date typed taken out, and the dates as typed. A day past 31, or a month past 12, is no date.
+ * @param {string} text @returns {{ text: string, dateText: string }}
+ */
+function takeDates(text) {
+    /** @type {string[]} */
+    const dates = [];
+    const rest = DATE_FORMS.reduce((line, form) => line.replace(new RegExp(form, 'gi'), (whole, ...args) => {
+        const g = /** @type {Record<string, string|undefined>} */ (args[args.length - 1]);
+        const ok = Number(g.d) >= 1 && Number(g.d) <= 31 && (g.m === undefined || (Number(g.m) >= 1 && Number(g.m) <= 12));
+        if (ok) dates.push(whole.trim());
+        return ok ? ' ' : whole;
+    }), text);
+    return { text: rest, dateText: dates.join(' ') };
+}
 
 /**
  * ── A 12-HOUR TIME IS THE NEXT ONE TO COME (owner, 30 Nov 2026) ── A time 1:00–7:59 typed with no a.m./p.m.
@@ -247,7 +288,10 @@ function readTime(time, twelve, day, now, half = '') {
  * @property {''|'am'|'pm'|'night'} half  the part of the day said with the time ("evening", "Saturday night"): a night's
  *   small hours are that day's own night (trains-cards.js), never the evening before's
  * @property {string} halfText   the word that said it, as `questionText` writes it back; '' when none
- * @property {string} unread     a part of the day said with no time ("this evening"): not read, and the answer says so
+ * @property {string} unread     a part of the day said with no time ("this evening"), or a date typed (`dateText`): not read,
+ *   and the answer says so
+ * @property {string} dateText   a date typed ("on 24 December", "24/12"), as typed, '' when none: never read, and never part
+ *   of the time (`takeDates`)
  */
 
 /**
@@ -286,7 +330,9 @@ export function parseQuestion(text, now = null) {
     // "or after" "or later", and "out of Marylebone" is "from Marylebone".
     // A run of spaces is one space, first: every phrase below is matched word by word, and "no  later than" or "six forty  five"
     // typed with two spaces were each left unread, a guess (generated questions, 3 Dec 2026).
-    const spoken = spokenTime(String(text ?? '').replace(/\s+/g, ' ').replace(/\bnot? later than\b/gi, ' by ').replace(/\bat the latest\b/gi, ' latest ')
+    // A date typed is taken out first, so its figures are never read as the time (`takeDates`).
+    const dated = takeDates(String(text ?? '').replace(/\s+/g, ' '));
+    const spoken = spokenTime(dated.text.replace(/\bnot? later than\b/gi, ' by ').replace(/\bat the latest\b/gi, ' latest ')
         // "no earlier than 5pm", "not before 5pm" are AFTER 5pm — read first, or the "earlier than" below made them a deadline.
         .replace(/\bnot?\s+(?:earlier|sooner)\s+than\b/gi, ' after ').replace(/\bnot\s+before\b/gi, ' after ')
         // "not after 17:15" is BY 17:15: answered as "after", it gave the very trains ruled out (external review, 3 Dec 2026).
@@ -402,7 +448,8 @@ export function parseQuestion(text, now = null) {
     const halfSaid = exact ? tokens.map(lc).find(w => HALF_WORDS[w]) : undefined;
     const half = halfSaid ? HALF_WORDS[halfSaid] : '';
     const loose = exact ? -1 : tokens.findIndex(t => HALF_WORDS[lc(t)]);
-    const unread = loose < 0 ? '' : tokens.slice(lc(tokens[loose - 1]) === 'this' ? loose - 1 : loose, loose + 1).join(' ');
+    const unread = [dated.dateText, loose < 0 ? '' : tokens.slice(lc(tokens[loose - 1]) === 'this' ? loose - 1 : loose, loose + 1).join(' ')]
+        .filter(Boolean).join(' ');
     const read = exact && (place || half || day === 'tonight') ? readTime(exact, twelve, day, place ? now : null, half) : { time: exact, clock: false, said: false };
     const time = read.time;
     // Which way: a place opened by "from" is where the train comes from, as is one with "to Marylebone" after it. Unread words
@@ -516,7 +563,7 @@ export function parseQuestion(text, now = null) {
     const last = lastTrain && cue !== 'by' && cue !== 'leaveBy';
     const first = firstAt >= 0 && !timeText && !last;
     return { place, timeText, time, dir, cue, either, unclear, last, first, day, dayText, readAs: read.said ? timeText : '', clock: read.clock,
-        half, halfText: halfSaid ?? '', unread };
+        half, halfText: halfSaid ?? '', unread, dateText: dated.dateText };
 }
 
 /**

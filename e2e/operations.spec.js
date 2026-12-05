@@ -2278,6 +2278,28 @@ test('operations: on a Thursday the roster form offers the following week', asyn
     await expect(page.locator('#rosterUploadBody .date-trigger')).toHaveText('Sat 21 Nov 2026');
 });
 
+// …and a page left open across Thursday offers the new week, unless somebody picked one (bug check, 4 Dec 2026).
+// It was set once at load: opened on a Wednesday, Thursday's release went with this week's date.
+test('operations: an untouched roster week moves on when Thursday comes; a picked one stays', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-11-11T10:00:00Z') });   // Wednesday
+    await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { authUser: true, docs: [] }; });
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    await page.clock.runFor(2000);
+    const week = page.locator('#rosterWeekEnding');
+    await expect(week).toHaveValue('2026-11-14');
+    await page.evaluate(() => document.getElementById('rosterUploadBody')?.classList.add('open'));
+    await page.clock.setSystemTime(new Date('2026-11-12T10:00:00Z'));      // Thursday, the page still open
+    await week.evaluate(el => el.dispatchEvent(new CustomEvent('date-picker-opening')));
+    await expect(week, 'untouched, it follows the day').toHaveValue('2026-11-21');
+    await expect(page.locator('#rosterUploadBody .date-trigger')).toHaveText('Sat 21 Nov 2026');
+    // A week the admin picks is theirs: the next day does not move it.
+    await week.evaluate(el => { /** @type {HTMLInputElement} */ (el).value = '2026-11-14'; el.dispatchEvent(new Event('change', { bubbles: true })); });
+    await page.clock.setSystemTime(new Date('2026-11-13T10:00:00Z'));
+    await week.evaluate(el => el.dispatchEvent(new CustomEvent('date-picker-opening')));
+    await expect(week, 'picked, it stays').toHaveValue('2026-11-14');
+});
+
 // ── The app's own dropdown on Operations (v23.38) ──────────────────────────────────────────────
 // select-sheet-parity.test.mjs proves the RULE — that every select is enhanced or declared native.
 // It cannot prove the enhancement WORKS, and "the rule tested, the wiring not" is this repo's named

@@ -1140,14 +1140,17 @@ describe('the rough 2025/26 premium names last January\'s premium, which no reco
         assert.doesNotMatch(_els.hppBasis.textContent, /little high/);
     });
 
-    test('the rough line says what it covers — and, for a year that has ended, that a part of it may be low', (t) => {
+    // Never "may be low" alone (bug check, 4 Dec 2026): figures from a LATER payslip read against this one make it high.
+    test('the rough line says what it covers — and, for a year that has ended, which payslip it read the figures as and how to change it', (t) => {
         runYtd(t, 49, '46', 40000);                           // 19 Dec 2025's figures, viewed on 10 Nov 2026
         assert.match(_els.hppBasis.textContent, /^Rough estimate from your Year to Date pay up to your 19 December 2025 payslip:/);
-        assert.ok(_els.hppBasis.textContent.includes('It covers 2025/26 only up to that payslip, so it may be low — the Year to '
+        assert.ok(_els.hppBasis.textContent.includes('It reads your figures as coming from that payslip, so it covers 2025/26 only up to there. '
+            + 'If they are from a later payslip, choose it under “From which payslip?” in the Year to Date card — the Year to '
             + 'Date pay on your 13 March 2026 payslip covers the whole year.'), _els.hppBasis.textContent);
+        assert.doesNotMatch(_els.hppBasis.textContent, /may be low/);
         _resetDom(); t.mock.timers.reset();
         runYtd(t, 49, '49', 40000);                           // the year's LAST payslip: the whole year
-        assert.doesNotMatch(_els.hppBasis.textContent, /may be low/);
+        assert.doesNotMatch(_els.hppBasis.textContent, /only up to there/);
         _resetDom(); t.mock.timers.reset();
         runYtd(t, 58, '57', 40000);                           // 2026/27, still under way: part of it is all there is
         assert.doesNotMatch(_els.hppBasis.textContent, /may be low/);
