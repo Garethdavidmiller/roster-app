@@ -125,22 +125,9 @@
                 bottom: 6px !important;
             }
 
-            /* Legend: wider spacing on desktop, and a BALANCED wrap (owner-approved) — flex wraps greedily, so
-               the last two keys sat alone on line 2. The keys become atomic inline boxes in a centred block with
-               `text-wrap: balance`, margins for gaps; `font-size: 0` drops the source whitespace (each key sets
-               its own size). The rows stay `display: contents`, so the keys pool across them. */
-            .legend {
-                display: block;
-                text-align: center;
-                text-wrap: balance;
-                font-size: 0;
-                padding: 9px 14px;
-            }
-            .legend-item {
-                display: inline-flex;
-                vertical-align: middle;
-                margin: 3px 10px;
-            }
+            /* Legend: wider spacing on desktop. The BALANCED wrap itself is the base rule's (index.css → .legend). */
+            .legend { padding: 9px 14px; }
+            .legend-item { margin: 3px 10px; }
             .legend-text { font-size: var(--type-label); }
 
             /* Mobile-only UI: hide on desktop. `--prompt-available` is how install-prompt.js LEARNS
@@ -317,6 +304,10 @@
                 min-width: 0;
                 overflow: hidden;
             }
+            /* The 🎄 sits at the cell's foot (index.css), and a worked Christmas Day's two-line time ran under it
+               ("17:00" half hidden — 5 Dec 2026). The cell keeps the tree's own room: its size at line-height 1,
+               its 4px from the foot, and 2px clear. Only the Christmas row grows. */
+            .calendar-day.christmas-day { padding-bottom: calc(var(--type-body) + 6px); }
 
             .day-header {
                 font-size: 9px;

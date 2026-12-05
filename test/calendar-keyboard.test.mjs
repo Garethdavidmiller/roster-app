@@ -211,6 +211,20 @@ describe('the hover tooltip is a MOUSE\'s preview, never a finger\'s (17 Nov 202
         over(onDay);        // …then the compatibility mouseover every tap is followed by
         assert.equal(tip.hidden, true, 'a tap on a touchscreen laptop put the hover tip up');
     });
+
+    test('a mouseover with no move after it places the tip at THIS pointer (5 Dec 2026)', () => {
+        // A panel closing under a still pointer sends a mouseover and no mousemove: the tip came back where the
+        // last move had left it, one day's line over another day's cell.
+        const move = (/** @type {any} */ e) => { for (const fn of docListeners.mousemove || []) fn(e); };
+        pointer('mouse');
+        move({ target: onDay, clientX: 100, clientY: 100 });
+        assert.equal(tip.style.left, '114px', 'premise: a move places the tip');
+        tip.hidden = true;                                   // a panel opened over the grid
+        for (const fn of docListeners.mouseover || []) fn({ target: onDay, clientX: 600, clientY: 300 });
+        assert.equal(tip.hidden, false);
+        assert.equal(tip.style.left, '614px', 'the tip stayed where the last move left it');
+        assert.equal(tip.style.top, '316px');
+    });
 });
 
 // ── THE PAGE'S SHORTCUTS (initCalendarShortcuts, moved from calendar-app.js on 25 Nov 2026) ──────
