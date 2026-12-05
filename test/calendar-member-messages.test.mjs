@@ -18,9 +18,9 @@ const { staleMemberLine, showFirstRunPrompt } = await import('../calendar-member
 
 describe('staleMemberLine', () => {
     // Names are joined by NON-BREAKING spaces, so a name is never split across lines ("G. / Miller"; whole-app check).
-    test('a colleague\'s saved name is quoted, and the member now shown is named', () => {
+    test('a colleague\'s saved name is quoted (curly quotes, as the sentence\'s ’), and the member now shown is named', () => {
         assert.equal(staleMemberLine({ staleName: 'A. Leaver', fallbackName: 'B. Shown', ownName: 'C. Reader' }),
-            '"A.\u00a0Leaver" is no longer in the roster — showing B.\u00a0Shown’s calendar. Choose a name from the list below.');
+            '“A.\u00a0Leaver” is no longer in the roster — showing B.\u00a0Shown’s calendar. Choose a name from the list below.');
     });
 
     test('the reader\'s OWN name is said to them, not about them in quotes', () => {
@@ -30,16 +30,16 @@ describe('staleMemberLine', () => {
 
     test('a first run shows nobody, so the line names nobody', () => {
         assert.equal(staleMemberLine({ staleName: 'A. Leaver', fallbackName: null }),
-            '"A.\u00a0Leaver" is no longer in the roster. Choose a name from the list below.');
+            '“A.\u00a0Leaver” is no longer in the roster. Choose a name from the list below.');
     });
 
     test('in Team View, where the picker is hidden, it says how to reach it', () => {
         assert.equal(staleMemberLine({ staleName: 'A. Leaver', fallbackName: 'B. Shown', inTeamView: true }),
-            '"A.\u00a0Leaver" is no longer in the roster — showing B.\u00a0Shown’s calendar. Select 📅 Month, then choose a name from the list.');
+            '“A.\u00a0Leaver” is no longer in the roster — showing B.\u00a0Shown’s calendar. Select 📅 Month, then choose a name from the list.');
     });
 
     test('signed out, no name is the reader\'s own', () => {
-        assert.match(staleMemberLine({ staleName: 'A. Leaver', fallbackName: 'B. Shown', ownName: null }), /^"A\.\u00a0Leaver"/);
+        assert.match(staleMemberLine({ staleName: 'A. Leaver', fallbackName: 'B. Shown', ownName: null }), /^“A\.\u00a0Leaver”/);
     });
 });
 

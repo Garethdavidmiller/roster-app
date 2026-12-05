@@ -29,7 +29,7 @@ export function staleMemberLine({ staleName, fallbackName, inTeamView = false, o
     const where = inTeamView ? 'Select 📅 Month, then choose a name from the list.' : 'Choose a name from the list below.';
     // A name is never split across lines ("G. / Miller"): its spaces are non-breaking.
     const nb = (/** @type {string} */ s) => s.replace(/ /g, '\u00a0');
-    const who = staleName === ownName ? 'Your name' : `"${nb(staleName)}"`;
+    const who = staleName === ownName ? 'Your name' : `“${nb(staleName)}”`;
     return fallbackName
         ? `${who} is no longer in the roster — showing ${nb(fallbackName)}’s calendar. ${where}`
         : `${who} is no longer in the roster. ${where}`;

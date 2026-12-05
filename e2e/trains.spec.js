@@ -989,6 +989,14 @@ test.describe('trains — the eight improvements (v24.94)', () => {
         await expect(page.locator('[data-view="stations"]')).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('#trStationTitle')).toHaveText(name ?? '');
         await expect(page.locator('#trStation .tr-verdict')).toBeVisible();
+        // Never the same chips twice on one screen (5 Dec 2026): with a station chosen the Stations picker is folded, so
+        // the jump card stays; "Change station" opens the picker, with its own chips, and the jump card stands down.
+        await expect(card, 'a chosen station folds the picker away, so the jump chips stay').toBeVisible();
+        await page.locator('#trStationChange').click();
+        await expect(page.locator('#trStationPicks .tr-pick').first()).toBeVisible();
+        await expect(card, 'the Stations picker is open: its chips are the jump card\'s').toBeHidden();
+        await page.locator('[data-view="changes"]').click();
+        await expect(card).toBeVisible();
     });
 
     test('the Calendar\'s timetable notice opens in its final week, and its link opens this page', async ({ page }) => {
@@ -2116,16 +2124,21 @@ test.describe('trains — Find a train', () => {
     });
 
     // The plain row took the list's subgrid from 520px, and its › dropped under the words (52px → 81px tall).
+    // And at the ROW'S EDGE, as every "What's changing" row has it (5 Dec 2026): the base `.tr-head`'s three columns won
+    // the cascade, so on a desktop the › sat where the words ended.
     test('"All trains to and from" keeps its › beside its words, at a phone\'s width and a laptop\'s', async ({ page }) => {
-        for (const width of [390, 800]) {
+        for (const width of [390, 800, 1280]) {
             await page.setViewportSize({ width, height: 900 });
             await open(page, '2026-11-27T12:00:00');
             await ask(page, 'Aylesbury, after 17:15');
             const box = await page.locator('#trLookupResult .tr-jr-card').evaluate((b) => {
                 const r = (/** @type {string} */ s) => /** @type {HTMLElement} */ (b.querySelector(s)).getBoundingClientRect();
                 const text = r('.tr-head-text'), go = r('.tr-head-go');
-                return { height: b.getBoundingClientRect().height, sameRow: go.top < text.bottom && go.bottom > text.top, right: go.left >= text.right };
+                const row = b.getBoundingClientRect(), pad = parseFloat(getComputedStyle(b).paddingRight);
+                return { height: row.height, sameRow: go.top < text.bottom && go.bottom > text.top, right: go.left >= text.right,
+                    edge: row.right - pad - go.right };
             });
+            expect(box.edge, `${width}px: the › sits at the row's edge, not after the words`).toBeLessThan(2);
             expect(box.sameRow, `${width}px: the › is on the words' row`).toBe(true);
             expect(box.right, `${width}px: the › is to the right of the words`).toBe(true);
             expect(box.height, `${width}px: one line tall`).toBeLessThan(64);

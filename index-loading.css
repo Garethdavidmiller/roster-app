@@ -25,7 +25,7 @@
         }
         .sync-chip-error {
             animation: none;
-            color: var(--error-banner);
+            color: var(--error-text);
             background: color-mix(in srgb, var(--error-red) 10%, transparent);
             border-color: color-mix(in srgb, var(--error-red) 30%, transparent);
             text-decoration: underline;
@@ -93,7 +93,7 @@
             margin: 0 auto 8px;
             font-size: var(--type-micro);
             font-weight: 600;
-            color: var(--error-banner);
+            color: var(--error-text);
             background: color-mix(in srgb, var(--error-red) 10%, transparent);
             border: 1px solid color-mix(in srgb, var(--error-red) 30%, transparent);
             border-radius: var(--radius-pill);
@@ -208,7 +208,7 @@
                measured to leave the orphan. An engine without either wraps as before. */
             text-wrap: balance;
         }
-        .calendar-pending--failed h2 { color: var(--error-banner); }
+        .calendar-pending--failed h2 { color: var(--error-text); }
         /* Navy, an action (css-tokens.md), 44px, as the document viewer's `.doc-open-btn` "Try again". */
         .calendar-pending-retry,
         .tv-retry {
