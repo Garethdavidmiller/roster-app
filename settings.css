@@ -149,6 +149,9 @@ body {
 /* ---- Notifications card ---- */
 /* "You'll get:" — each kind and the "·" after it stay on one line (settings.html says why). */
 .notif-kind { white-space: nowrap; }
+/* Plain wrap, not the page's `pretty`: with items that never break, `pretty` left one item alone on a middle line
+   on desktop (5 Dec 2026). */
+#notifKinds { text-wrap: wrap; }
 /* One button at a time, on a line of its own. */
 #notifEnableBtn, #notifDisableBtn { display: block; }
 #notifEnableBtn[hidden], #notifDisableBtn[hidden] { display: none; }

@@ -88,7 +88,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     content: ""; display: block; position: sticky; bottom: 0; height: 32px; margin-top: -32px; pointer-events: none;
     align-self: stretch; background: linear-gradient(to bottom, transparent, var(--fade-ground, white));
 }
-.dialog-lb-content { --fade-ground: var(--surface); }
+.dialog-lb-content { --fade-ground: white; }
 /* The panel receives a `tabindex="-1"` so createLightbox can move focus into the dialog on open
    (WAI-ARIA) without landing a keyboard-focus ring on the ✕ (see overlay.js). It is never a Tab
    target, so suppressing its own focus outline can't affect keyboard users — it only stops an
@@ -227,7 +227,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     display: flex;
     flex-direction: column;
     gap: 12px;
-    background: var(--surface);
+    background: white;   /* Layer 2, raised above the cards, as every white dialog is (css-tokens.md → surfaces) */
     /* --radius-xl, the compact-dialog family: --radius-lg is the CARD radius, and an overlay sits ABOVE a
        card, so it must not share the card's silhouette (css-tokens.md → "An overlay never wears the card radius"). */
     border-radius: var(--radius-xl);
@@ -291,6 +291,13 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     justify-content: flex-end;
     gap: 8px;
     margin-top: 2px;
+}
+/* On a phone two long labels ("Keep editing", "Leave without saving") broke onto two lines each (5 Dec 2026):
+   the row now wraps instead, a label never does — side by side where they fit, stacked full width where they do
+   not, the confirming button last in reading order and first on screen. */
+@media (max-width: 600px) {
+    .dialog-actions { flex-wrap: wrap-reverse; }
+    .dialog-actions .dialog-btn { flex: 1 0 auto; white-space: nowrap; }
 }
 /* Buttons mirror the app's canonical .btn-primary / .btn-secondary (weight 700, 1.5px border,
    --radius-button) so the dialog's controls are identical to every other action button. */
@@ -719,8 +726,8 @@ button.lightbox-bug-link {
 
 /* The calendar's card (`.lb-content` is structure only); on a phone a sheet (`.lb-sheet`, above). */
 .dp-content {
-    background: var(--surface);
-    --sheet-ground: var(--surface);
+    background: white;   /* Layer 2, as the dialogs and the Tips panel are (css-tokens.md → surfaces) */
+    --sheet-ground: white;
     border-radius: var(--radius-xl);
     --sheet-pad-x: 20px;
     padding: var(--sheet-pad-x);
