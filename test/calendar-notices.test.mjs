@@ -3302,11 +3302,13 @@ describe('32 · a thought for Christmas (22–27 Dec): first in the queue, for e
     });
 
     test('its words: unsigned, calm, a thought rather than a notice — no link, no button, no exclamation mark', () => {
-        assert.ok(block.includes('<div class="notice-badge">🎄 Christmas</div>'), 'the neutral badge');
+        assert.ok(block.includes('<div class="notice-badge notice-badge--christmas">🎄 Christmas</div>'), 'its own gold-edged badge');
+        assert.ok(block.includes('<div id="christmasNoticeContent" class="lb-content notice-lb-content notice-lb-content--christmas">'), 'the seasonal card (owner)');
+        assert.ok(block.includes('<p class="notice-greeting">Happy Christmas</p>'), 'the greeting set apart at the foot');
         assert.ok(block.includes('<div class="lightbox-app-name">A thought for Christmas</div>'));
         assert.ok(block.includes('<div class="notice-date">Posted 22 December 2026</div>'));
         assert.match(text, /At Christmas, nearly everyone is trying to get somewhere that matters to them\. Most of the people we help on their way, we will never see again, and they will never know our names\./);
-        assert.match(text, /Some of them will remember a kind word on a cold platform for years\. Nearly two thousand years ago, Seneca wrote that wherever there is a human being, there is a chance for kindness\. Happy Christmas\./);
+        assert.match(text, /Some of them will remember a kind word on a cold platform for years\. Nearly two thousand years ago, Seneca wrote that wherever there is a human being, there is a chance for kindness\. Happy Christmas/);
         assert.doesNotMatch(block, /notice-actions|<a |Gareth|the admin|!/, 'no link, no button, no sign-off');
     });
 });
