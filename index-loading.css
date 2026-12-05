@@ -155,8 +155,9 @@
             .calendar-fetching .calendar-day::after { animation: none; }
         }
 
-        /* First-run "choose your name" prompt (Onboarding H1) — shown in #calendarDisplay
-           for a brand-new visitor (no member picked, not signed in) instead of the default
+        /* First-run "choose your name" prompt (Onboarding H1) — shown in #calendarDisplay when
+           nobody has chosen a roster to show: a new visitor, or a signed-in login with no roster
+           row of its own (Other Staff, a hidden manager; `isFirstRun`), instead of the default
            member's roster. Replaced by the real calendar as soon as a name is selected. */
         .first-run-prompt {
             text-align: center;

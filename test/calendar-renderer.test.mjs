@@ -509,6 +509,16 @@ describe('a printed saved copy keeps its label, and the sync chip stays off the 
             'the sync chip prints its words, a control a sheet cannot take');
     });
 
+    // 5 Dec 2026: the error banner ("Choose a name from the list below") and the swipe hint printed in the
+    // seconds each is up — instructions for a list and a gesture a sheet does not have.
+    for (const cls of ['.controls', '.top-prompt', '.error-banner', '.swipe-hint']) {
+        test(`paper drops ${cls}, which is screen-only`, () => {
+            const hidden = [...paper.matchAll(/([^{}]+)\{\s*display:\s*none\s*!important;\s*\}/g)]
+                .flatMap(m => m[1].split(',').map(s => s.trim()));
+            assert.ok(hidden.includes(cls), `${cls} prints: no print rule hides it`);
+        });
+    }
+
     test('paper brings the note back where a chip stood in for it', () => {
         assert.match(paper, /\.calendar-container:has\(\.sync-chip\) \.calendar-stale-note\s*\{\s*display:\s*(?!none)[a-z-]+\s*!important;\s*\}/,
             'a saved copy printed beside the chip carries no label to say it may be out of date');

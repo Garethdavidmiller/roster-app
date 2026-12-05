@@ -7,10 +7,14 @@
  * The inputs are the two call sites' (calendar-app.js): `renderCalendar` names the member it falls back to, in the
  * Calendar; the start-up block names nobody on a first run, and says Team View when the page opens there.
  */
-import { test, describe } from 'node:test';
+import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { staleMemberLine } = await import('../calendar-member-messages.js');
+/** The session the prompt reads, as session.js would answer. @type {{ name: string }|null} */
+let session = null;
+mock.module('../session.js', { namedExports: { getSession: () => session } });
+
+const { staleMemberLine, showFirstRunPrompt } = await import('../calendar-member-messages.js');
 
 describe('staleMemberLine', () => {
     // Names are joined by NON-BREAKING spaces, so a name is never split across lines ("G. / Miller"; whole-app check).
@@ -36,5 +40,47 @@ describe('staleMemberLine', () => {
 
     test('signed out, no name is the reader\'s own', () => {
         assert.match(staleMemberLine({ staleName: 'A. Leaver', fallbackName: 'B. Shown', ownName: null }), /^"A\.\u00a0Leaver"/);
+    });
+});
+
+// ── showFirstRunPrompt — whose name the first run asks for (5 Dec 2026) ──────────────────────────────────────
+//
+// Two readers meet the prompt (calendar-member.js → isFirstRun): a brand-new visitor, signed out, and a SIGNED-IN
+// login with no roster row of its own (Other Staff, a hidden manager — owner, 1 Dec 2026). The second's name is
+// not in the list, so "Choose your name" sent it looking for itself. Driven through the real prompt, against the
+// three elements it writes.
+describe('showFirstRunPrompt', () => {
+    /** @type {{ innerHTML: string }} */ let display;
+    /** @type {{ textContent: string }} */ let announcer;
+    /** @type {string[]} */ let headerAttrsRemoved;
+    beforeEach(() => {
+        session = null;
+        display = { innerHTML: '' };
+        announcer = { textContent: '' };
+        headerAttrsRemoved = [];
+        /** @type {any} */ (globalThis).document = {
+            getElementById: (/** @type {string} */ id) => (id === 'calendarDisplay' ? display : id === 'ariaAnnouncer' ? announcer : null),
+            querySelector: (/** @type {string} */ sel) => (sel === '.header' ? { removeAttribute: (/** @type {string} */ a) => headerAttrsRemoved.push(a) } : null),
+        };
+        /** @type {any} */ (globalThis).requestAnimationFrame = (/** @type {() => void} */ fn) => fn();
+    });
+    const heading = () => /<h2>([^<]*)<\/h2>/.exec(display.innerHTML)?.[1];
+    const body = () => /<p>([^<]*)<\/p>/.exec(display.innerHTML)?.[1];
+
+    test('signed out, a new visitor is asked for their own name', () => {
+        showFirstRunPrompt();
+        assert.equal(heading(), 'Choose your name to see your shifts');
+        assert.equal(body(), 'Pick your name from the list above, and your roster will appear.');
+        assert.equal(announcer.textContent, 'Choose your name from the list above to see your shifts.');
+        assert.deepEqual(headerAttrsRemoved, ['data-member-name'], 'a real member\'s name was left on the print header');
+    });
+
+    test('signed in with no roster of its own, the login is asked whose roster to see — never for "your name"', () => {
+        session = { name: 'Q. Example' };
+        showFirstRunPrompt();
+        assert.equal(heading(), 'Choose whose roster to see');
+        assert.equal(body(), 'Your sign-in has no roster of its own. Pick a colleague from the list above to see their shifts.');
+        assert.equal(announcer.textContent, 'Choose a colleague from the list above to see their shifts.');
+        assert.doesNotMatch(display.innerHTML + announcer.textContent, /your name/i);
     });
 });
