@@ -19,6 +19,8 @@ stayed on screen from the moment it loaded (`_watched`, `perf-reporter.js`).
 Design detail lives beside the code — `perf-reporter.js` and `perf-stats.js` for what is measured,
 `CALENDAR_DATA.md` for the invariants any change here must not break.
 
+**Lazy-loading behind the sign-in card: measured and declined, 5 Dec 2026** — `archive/LATENCY.md`.
+
 ## First reading — 22 Aug 2026
 
 In the archive. What it established still holds: a session restore slow enough to miss the boot's access
