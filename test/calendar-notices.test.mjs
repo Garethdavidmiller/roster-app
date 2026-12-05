@@ -533,7 +533,9 @@ describe('3 · one notice silencing another', () => {
         assert.ok(NOTICES.length >= 2, `needs two notices to be about anything, found ${NOTICES.length}`);
         // On 16 November the October notices have ended (their ends are in FOLLOWED_ENDS), so the install notice
         // waits for nothing but the timetable notice's turn, dismissed here.
-        const [first, second] = NOTICES;
+        // The first two DUE on this date: a notice wired ahead of them that starts later (the Christmas message, first
+        // in the queue from 22 December) is not about this — it would neither open nor be silenced today.
+        const [first, second] = NOTICES.filter(n => (n.starts ?? 0) <= Date.now());
         await wire({ accessType: 'named', store: { [DONE_KEY_OF(first)]: '1' } });
         await settleAccess();
         const opened = _openedViaHelper.map(lb => lb._cfg.overlay.id);
@@ -544,7 +546,7 @@ describe('3 · one notice silencing another', () => {
     test('a missing overlay element skips only its own notice', async () => {
         // With one notice this proves the skip is clean — no open, no write, no throw. With two or
         // more it proves the stronger thing: the notice whose markup IS present still runs.
-        const [first] = NOTICES;
+        const [first] = NOTICES.filter(n => (n.starts ?? 0) <= Date.now());   // the first due today (block 3, above)
         // Whatever it waits for answered on earlier loads, so its own markup is the only thing that decides.
         const waitedFor = Object.fromEntries([first.follows, first.followsPay, first.followsInstall, first.followsNewlink]
             .filter(Boolean).map(k => [/** @type {string} */ (k), '1']));
@@ -3239,5 +3241,71 @@ describe('31 · Dickens and A Christmas Carol (24 Dec): history notice twelve, t
         assert.match(text, /Published on 19 December, its 6,000 copies sold out by Christmas Eve\. The house came down in 1958; a stone panel on the building there today shows Dickens with Scrooge and his other characters\./);
         assert.doesNotMatch(text, /£|opposite|beside the station|next to the station|!/i);
         assert.match(block, /href="https:\/\/en\.wikipedia\.org\/wiki\/A_Christmas_Carol" id="carolNoticeGo" class="notice-cta" target="_blank" rel="noopener">/);
+    });
+});
+
+describe('32 · a thought for Christmas (22–27 Dec): first in the queue, for every member (owner, 5 Dec 2026)', () => {
+    // "Something to make them think, philosophical perhaps, clever" — unsigned, every member, from 22 December, FIRST:
+    // on a day it is due it opens before whatever else is, the history notice of the day included, which waits for the
+    // next load. What a wrong answer costs: a greeting stacked over another notice, one that outstays Christmas, or one
+    // App Notices offers again in March.
+    const html = readFileSync(new URL('./index.html', new URL('.', REPO_ROOT_URL)), 'utf8');
+    const at = html.indexOf('<div id="christmasNoticeLb"');
+    const block = html.slice(at, html.indexOf('\n    </div>\n', at));
+    const text = block.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+    const IIFE = /\(function \(\) \{\s*const DONE_KEY = 'myb_notice_christmas_2026_done';[\s\S]*?\}\(\)\);/.exec(SOURCE)?.[0] ?? '';
+    const KEY = 'myb_notice_christmas_2026_done';
+    const opened = () => _openedViaHelper.map(lb => lb._cfg.overlay.id);
+    // Every other notice answered, but the Project Evergreen one, due the same day and waiting its turn.
+    const EVERY_OTHER_DONE = Object.fromEntries(NOTICES.filter(n => n.overlay !== 'evergreenNoticeLb' && n.overlay !== 'christmasNoticeLb').map(n => [DONE_KEY_OF(n), '1']));
+    const ON_DESK = { accessType: /** @type {const} */ ('named'), session: { name: 'G. Miller' }, store: EVERY_OTHER_DONE };
+
+    test('its own key, members only, wired FIRST, waiting for nobody, from 22 December to the end of the 27th', () => {
+        const n = /** @type {{ overlay: string, audience: string, follows: string|null, starts: number|null }} */ (NOTICES.find(x => x.overlay === 'christmasNoticeLb'));
+        assert.equal(NOTICES[0].overlay, 'christmasNoticeLb', 'wired first, so on its days it asks for the screen before any other');
+        assert.equal(DONE_KEY_OF(n), KEY);
+        assert.equal(n.audience, 'members');
+        assert.equal(n.starts, new Date(2026, 11, 22).getTime());
+        assert.equal(n.follows, null, 'it waits for nobody');
+        assert.match(IIFE, /const LAST_DAY = '27 Dec 2026';/);
+        assert.match(IIFE, /isNoticeExpired\(LAST_DAY, 1\)\) \{ lsSet\(DONE_KEY, '1'\); return; \}/);
+        assert.doesNotMatch(IIFE, /_readAgain|_historyLightbox/, 'not offered again from App Notices: it is about this Christmas');
+        assert.ok(!READ_AGAIN.includes('christmas-2026'));
+    });
+
+    test('on 22 December it opens BEFORE the history notice due that day, which is left unflagged for the next load', async () => {
+        mock.timers.setTime(new Date(2026, 11, 21, 21, 0).getTime());
+        await wire({ ...ON_DESK, store: { ...EVERY_OTHER_DONE, myb_notice_adrian_shooter_2026_done: '1' } });
+        await settleAccess();
+        assert.ok(!opened().includes('christmasNoticeLb'), 'not the evening before');
+        mock.timers.setTime(new Date(2026, 11, 22, 9, 0).getTime());
+        await wire({ ...ON_DESK, store: { ...EVERY_OTHER_DONE, myb_notice_adrian_shooter_2026_done: '1' } });
+        await settleAccess();
+        assert.equal(opened()[0], 'christmasNoticeLb', 'first to ask for the screen');
+        const lb = /** @type {any} */ (_openedViaHelper[0]);
+        assert.deepEqual(_writes, [], 'nothing flagged by opening');
+        lb._cfg.onOpen();
+        const filed = _archived.find(r => r.id === 'christmas-2026');
+        assert.equal(filed?.section, 'General', 'filed under the neutral section');
+        assert.equal(filed?.date, '22 Dec 2026');
+        lb._cfg.onClose();
+        assert.deepEqual(_writes, [[KEY, '1']], 'closing it is the one answer');
+    });
+
+    test('after 27 December a device that never saw it is marked done without it, and it opens no more', async () => {
+        mock.timers.setTime(new Date(2026, 11, 28, 9, 0).getTime());
+        await wire({ ...ON_DESK, expired: (day, days) => day === '27 Dec 2026' && days === 1 });
+        await settleAccess();
+        assert.ok(!opened().includes('christmasNoticeLb'));
+        assert.ok(_writes.some(([k, v]) => k === KEY && v === '1'), 'flagged without being shown');
+    });
+
+    test('its words: unsigned, calm, a thought rather than a notice — no link, no button, no exclamation mark', () => {
+        assert.ok(block.includes('<div class="notice-badge">🎄 Christmas</div>'), 'the neutral badge');
+        assert.ok(block.includes('<div class="lightbox-app-name">A thought for Christmas</div>'));
+        assert.ok(block.includes('<div class="notice-date">Posted 22 December 2026</div>'));
+        assert.match(text, /At Christmas, nearly everyone is trying to get somewhere that matters to them\. Most of the people we help on their way, we will never see again, and they will never know our names\./);
+        assert.match(text, /Some of them will remember a kind word on a cold platform for years\. Nearly two thousand years ago, Seneca wrote that wherever there is a human being, there is a chance for kindness\. Happy Christmas\./);
+        assert.doesNotMatch(block, /notice-actions|<a |Gareth|the admin|!/, 'no link, no button, no sign-off');
     });
 });

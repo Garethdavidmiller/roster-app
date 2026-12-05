@@ -36,6 +36,7 @@ export const CALENDAR_NOTICE_FLAGS = Object.freeze([
     'myb_notice_adrian_shooter_2026_done',    // the Adrian Shooter history notice, 20 Dec 2026 – 31 Jan 2027
     'myb_notice_project_evergreen_2026_done', // the Project Evergreen history notice, 22 Dec 2026 – 31 Jan 2027
     'myb_notice_christmas_carol_2026_done',   // the Christmas Carol history notice, 24 Dec 2026 – 31 Jan 2027
+    'myb_notice_christmas_2026_done',         // a thought for Christmas, 22–27 Dec 2026, first in the queue
 ]);
 
 /** The other pages' notices and the panels that open by themselves on a first visit. */

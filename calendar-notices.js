@@ -270,6 +270,14 @@ const EVERGREEN_RECORD = {
         + 'at Marylebone in 2006, 100 mph running from 2011, and Oxford in 2016.',
 };
 
+/** What App Notices keeps of the Christmas message: its thought, unsigned. */
+const CHRISTMAS_RECORD = {
+    id: 'christmas-2026', section: 'General', date: '22 Dec 2026',
+    title: 'A thought for Christmas',
+    body: 'Most of the people we help on their way at Christmas we will never see again. Seneca wrote that wherever '
+        + 'there is a human being, there is a chance for kindness. Happy Christmas.',
+};
+
 /** What App Notices keeps of the Christmas Carol notice: where it was written, and how it sold. */
 const CAROL_RECORD = {
     id: 'christmas-carol-2026', section: 'History', date: '24 Dec 2026',
@@ -494,6 +502,31 @@ export function initCalendarNotices({ after } = {}) {
     _reviseMoveRecordForReader();
     // Each notice keeps its own IIFE ON PURPOSE: their early `return`s (done, snoozed, expired) in plain
     // blocks would leave THIS function, so one dismissed notice silenced every later one.
+    // ── A thought for Christmas (owner, 5 Dec 2026) ── WIRED FIRST: from 22 to 27 December it opens before whatever
+    // else is due, waiting for nobody (openNoticeIfClear leaves the rest unflagged for the next load). Every member;
+    // no link, no "Not now"; archived as it opens, but not offered again from App Notices — it is about this Christmas.
+    (function () {
+        const DONE_KEY = 'myb_notice_christmas_2026_done';
+        const STARTS   = new Date(2026, 11, 22);   // local midnight, Tuesday 22 December
+        const LAST_DAY = '27 Dec 2026';            // offered through the whole of the Sunday
+
+        const overlay = document.getElementById('christmasNoticeLb');
+        if (!overlay) return;
+        const lb = createLightbox({
+            overlay,
+            content:  /** @type {HTMLElement} */ (document.getElementById('christmasNoticeContent')),
+            closeBtn: /** @type {HTMLElement} */ (document.getElementById('christmasNoticeClose')),
+            onOpen() { archiveNotice(CHRISTMAS_RECORD); },
+            onClose() { lsSet(DONE_KEY, '1'); },
+        });
+
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+
+        _openWhenAudienceAllows(lb, 'members');
+    }());
+
     // WIRED BEFORE THE INSTALL NOTICE: in its final week (6–12 December) this waits for nobody, and the first
     // to ask for the screen takes it (openNoticeIfClear leaves the other unflagged for next load). The
     // time-critical reminder goes first.
