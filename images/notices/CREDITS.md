@@ -167,5 +167,23 @@ per photo, so the pop-out never downloads a second copy.
 - **Credited in the app:** the notice's caption, "Marylebone, 2006 · SP Smiler, public domain", links the author's name
   to the source. No licence asks for the credit; it is kept as a courtesy, and so the reader can find the source.
 
+## dickens-panel-2011.webp
+
+- **What:** the carved stone panel by Estcourt J. Clack (signed 1960) on Ferguson House, at the corner of Marylebone Road
+  and Marylebone High Street, the site of 1 Devonshire Terrace, where Dickens lived from 1839 to 1851: Dickens among his
+  characters, under the inscription "While living in a house on this site Charles Dickens wrote six of his principal
+  works". 9 August 2011. A work permanently sited in a public place, so photographs of it may be published (Copyright,
+  Designs and Patents Act 1988, s.62).
+- **Author:** Lewis Clarke
+- **Source:** <https://www.geograph.org.uk/photo/2546540> (CC BY-SA 2.0), also
+  <https://commons.wikimedia.org/wiki/File:London_,_Westminster_-_Charles_Dickens_Artwork_-_geograph.org.uk_-_2546540.jpg>
+  — the 1,280 × 850 copy of the 4,288 × 2,848 original, fetched 5 December 2026.
+- **Licence:** Creative Commons Attribution-ShareAlike 2.0 Generic (CC BY-SA 2.0),
+  <https://creativecommons.org/licenses/by-sa/2.0/>
+- **Changes:** cropped to the panel (1,008 × 850 from 272 px in, which also leaves out a passer-by), scaled to 680 × 573,
+  metadata removed and re-encoded as WebP (quality 74). This adaptation is shared under the same licence, CC BY-SA 2.0.
+- **Credited in the app:** the notice's caption, "Marylebone Road, 2011 · Lewis Clarke, CC BY-SA 2.0", links the
+  author's name to the source and the licence name to the licence.
+
 A new version of a photo goes under a NEW file name: the service worker keeps an unprecached image by its address,
 so new bytes under an old name could be served the old picture from an older cache.

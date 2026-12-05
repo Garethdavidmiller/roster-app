@@ -797,12 +797,14 @@ button.lightbox-bug-link {
    Card layout: .notice-lb-content (below) — use class="lb-content notice-lb-content".
    Badge uses .notice-badge + page modifier (not .lightbox-badge — which is the About lightbox badge).
    Title uses .lightbox-app-name (scoped to --type-large, 18px, inside .notice-lb-content).
-   All per-notice visual needs met here — do NOT add page-specific overrides. ── */
+   All per-notice visual needs met here — do NOT add page-specific overrides. The ONE exception is the Christmas
+   card (`.notice-lb-content--christmas`, index-panels.css), on the owner's word. ── */
 
 /* Page-identity badge — coloured to match the page's nav pill.
    Use class="notice-badge notice-badge--[page]" on every notice lightbox.
    Modifier classes: --pay (green) · --links (purple) · --settings (indigo) · --ops (orange)
-                     --calendar (gold) · --trains (raspberry) · --newlink (teal) · --selector (sky) · --history · none = neutral */
+                     --calendar (gold) · --trains (raspberry) · --newlink (teal) · --selector (sky) · --history
+                     · --christmas (the one seasonal card: index-panels.css) · none = neutral */
 .notice-badge {
     display: inline-flex;
     align-items: center;

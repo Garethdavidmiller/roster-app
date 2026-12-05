@@ -270,6 +270,22 @@ const EVERGREEN_RECORD = {
         + 'at Marylebone in 2006, 100 mph running from 2011, and Oxford in 2016.',
 };
 
+/** What App Notices keeps of the Christmas message: its thought, unsigned. */
+const CHRISTMAS_RECORD = {
+    id: 'christmas-2026', section: 'General', date: '22 Dec 2026', until: '27 Dec 2026',   // leaves App Notices with it
+    title: 'A thought for Christmas',
+    body: 'Most of the people we help on their way at Christmas we will never see again. Seneca wrote that wherever '
+        + 'there is a human being, there is a chance for kindness. Happy Christmas.',
+};
+
+/** What App Notices keeps of the Christmas Carol notice: where it was written, and how it sold. */
+const CAROL_RECORD = {
+    id: 'christmas-carol-2026', section: 'History', date: '24 Dec 2026',
+    title: 'Dickens and A Christmas Carol',
+    body: 'Charles Dickens wrote A Christmas Carol in 1843 at his house on the corner of Marylebone Road and Marylebone '
+        + 'High Street. Published on 19 December, its 6,000 copies sold out by Christmas Eve.',
+};
+
 /** What every notice waits for after access — set once by `initCalendarNotices`. @type {Promise<any>} */
 let _after = Promise.resolve();
 
@@ -345,6 +361,7 @@ const FOLLOWED_ENDS = {
     myb_notice_west_hampstead_2026_done: ['31 Jan 2027', 1],
     myb_notice_baker_street_bank_2026_done: ['31 Jan 2027', 1],
     myb_notice_adrian_shooter_2026_done: ['31 Jan 2027', 1],
+    myb_notice_project_evergreen_2026_done: ['31 Jan 2027', 1],
 };
 
 /**
@@ -485,6 +502,32 @@ export function initCalendarNotices({ after } = {}) {
     _reviseMoveRecordForReader();
     // Each notice keeps its own IIFE ON PURPOSE: their early `return`s (done, snoozed, expired) in plain
     // blocks would leave THIS function, so one dismissed notice silenced every later one.
+    // ── A thought for Christmas (owner, 5 Dec 2026) ── WIRED FIRST: from 22 to 27 December it opens before whatever
+    // else is due, waiting for nobody (openNoticeIfClear leaves the rest unflagged for the next load). Every member;
+    // no link, no "Not now"; archived as it opens, never offered again in full, and its record LEAVES App Notices once
+    // 27 December has passed (`until`, notice-archive.js) — it is about this Christmas.
+    (function () {
+        const DONE_KEY = 'myb_notice_christmas_2026_done';
+        const STARTS   = new Date(2026, 11, 22);   // local midnight, Tuesday 22 December
+        const LAST_DAY = '27 Dec 2026';            // offered through the whole of the Sunday
+
+        const overlay = document.getElementById('christmasNoticeLb');
+        if (!overlay) return;
+        const lb = createLightbox({
+            overlay,
+            content:  /** @type {HTMLElement} */ (document.getElementById('christmasNoticeContent')),
+            closeBtn: /** @type {HTMLElement} */ (document.getElementById('christmasNoticeClose')),
+            onOpen() { archiveNotice(CHRISTMAS_RECORD); },
+            onClose() { lsSet(DONE_KEY, '1'); },
+        });
+
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+
+        _openWhenAudienceAllows(lb, 'members');
+    }());
+
     // WIRED BEFORE THE INSTALL NOTICE: in its final week (6–12 December) this waits for nobody, and the first
     // to ask for the screen takes it (openNoticeIfClear leaves the other unflagged for next load). The
     // time-critical reminder goes first.
@@ -1020,6 +1063,24 @@ export function initCalendarNotices({ after } = {}) {
         const FOLLOWS  = 'myb_notice_adrian_shooter_2026_done';
 
         const lb = _historyLightbox(document.getElementById('evergreenNoticeLb'), 'evergreenNotice', EVERGREEN_RECORD, DONE_KEY, ['evergreenNoticeGo']);
+        if (!lb) return;
+
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+        if (!followedDone(FOLLOWS)) return;
+
+        _openWhenAudienceAllows(lb, 'members');
+    }());
+
+    // ── Dickens and A Christmas Carol: written at 1 Devonshire Terrace, 1843 ── After Project Evergreen; the last of twelve.
+    (function () {
+        const DONE_KEY = 'myb_notice_christmas_carol_2026_done';
+        const STARTS   = new Date(2026, 11, 24);   // local midnight, Thursday 24 December
+        const LAST_DAY = '31 Jan 2027';   // offered through the whole of the Sunday
+        const FOLLOWS  = 'myb_notice_project_evergreen_2026_done';
+
+        const lb = _historyLightbox(document.getElementById('carolNoticeLb'), 'carolNotice', CAROL_RECORD, DONE_KEY, ['carolNoticeGo']);
         if (!lb) return;
 
         if (lsGet(DONE_KEY)) return;

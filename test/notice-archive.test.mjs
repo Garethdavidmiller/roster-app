@@ -318,7 +318,7 @@ describe('a posting date shown in full, and a record corrected in place (App Not
 
 describe('"Read in full": which records App Notices shows again, and where it asks for one (owner, 4 Dec 2026)', () => {
     test('only the history notices and the two that explain a part of the app — never one that dates or acts', () => {
-        assert.deepEqual([...READ_AGAIN_IDS].sort(), ['adrian-shooter-2026', 'baker-street-bank-2026', 'balcombe-street-2026', 'beatles-2026', 'great-central-2026', 'links-selector-2026', 'marylebone-closure-2026', 'marylebone-platforms-2026', 'marylebone-revamp-2026', 'project-evergreen-2026', 'team-view-2026', 'watkins-tower-2026', 'west-hampstead-2026']);
+        assert.deepEqual([...READ_AGAIN_IDS].sort(), ['adrian-shooter-2026', 'baker-street-bank-2026', 'balcombe-street-2026', 'beatles-2026', 'christmas-carol-2026', 'great-central-2026', 'links-selector-2026', 'marylebone-closure-2026', 'marylebone-platforms-2026', 'marylebone-revamp-2026', 'project-evergreen-2026', 'team-view-2026', 'watkins-tower-2026', 'west-hampstead-2026']);
         assert.ok(Object.isFrozen(READ_AGAIN_IDS), 'a list no page can add to at run time');
         for (const id of READ_AGAIN_IDS) assert.equal(noticeReadsAgain(id), true, id);
         for (const id of ['install-app-2026', 'move-to-main-2026', 'timetable-soon-2026', 'newlink-vote-2026', 'ytd_2627', '', 'great-central', null, undefined, 42]) {
@@ -332,5 +332,35 @@ describe('"Read in full": which records App Notices shows again, and where it as
         assert.equal(new URL(readAgainHref('balcombe-street-2026'), 'https://garethdavidmiller.github.io/roster-app/paycalc.html').href,
             'https://garethdavidmiller.github.io/roster-app/?notice=balcombe-street-2026');
         assert.equal(readAgainHref('a&b c'), './?notice=a%26b%20c', 'an id never becomes a second parameter');
+    });
+});
+
+describe('a record with a last day of its own (`until`) leaves App Notices after it — the Christmas message (owner, 5 Dec 2026)', () => {
+    // What a wrong answer costs: "A thought for Christmas" still in the menu in March — the owner's own ask was that it
+    // expire on 27 December. The whole of that day is still offered (as `isNoticeExpired(day, 1)` counts it); from the
+    // next midnight the list stops showing it on EVERY page, whether or not anything is archived again.
+    beforeEach(() => { store.clear(); storageThrows = false; });
+    afterEach(() => mock.timers.reset());
+    const xmas = { id: 'christmas-2026', title: 'A thought for Christmas', section: 'General', date: '22 Dec 2026', body: 'Body', until: '27 Dec 2026' };
+
+    test('archived with its last day, listed through the whole of 27 December, gone from midnight on the 28th', () => {
+        mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 22, 9, 0) });
+        archiveNotice(xmas);
+        archiveNotice(notice('other'));
+        assert.equal(readArchive().find(n => n.id === 'christmas-2026')?.until, '27 Dec 2026', 'stored with the record');
+        mock.timers.setTime(new Date(2026, 11, 27, 23, 59).getTime());
+        assert.deepEqual(readArchivedNotices().map(n => n.id), ['other', 'christmas-2026'], 'still listed late on the 27th');
+        mock.timers.setTime(new Date(2026, 11, 28, 0, 1).getTime());
+        assert.deepEqual(readArchivedNotices().map(n => n.id), ['other'], 'gone on the 28th, with nothing written since');
+    });
+
+    test('the next write after its last day removes it from storage too, and leaves a record without one alone', () => {
+        mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 22, 9, 0) });
+        archiveNotice(xmas);
+        archiveNotice(notice('other'));
+        mock.timers.setTime(new Date(2027, 0, 2, 9, 0).getTime());
+        archiveNotice(notice('later'));
+        assert.deepEqual(readArchive().map(n => n.id), ['later', 'other']);
+        assert.ok(!('until' in readArchive()[0]), 'a record given no last day is stored without one');
     });
 });
