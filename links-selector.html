@@ -183,9 +183,11 @@
                 <select id="selectorLine" class="selector-week-pick"></select>
             </div>
             <!-- The Calendar's gold 📍 Today button, for this page's anchor: the week the new link starts. Its date is written
-                 by links-selector-app.js from links-selector-core.js → STARTS, so it cannot disagree with the grid. -->
+                 by links-selector-app.js from links-selector-core.js → STARTS, so it cannot disagree with the grid. The space
+                 after the flag is a no-break space INSIDE its span: the button is a flex row (index.css), which drops a space
+                 standing between two items, and "🚩17 Jan" ran together (5 Dec 2026). -->
             <div class="control-group">
-                <button type="button" id="selectorStartBtn" class="today-btn"><span aria-hidden="true">🚩</span> <span id="selectorStartDate">Start</span></button>
+                <button type="button" id="selectorStartBtn" class="today-btn"><span aria-hidden="true">🚩&nbsp;</span><span id="selectorStartDate">Start</span></button>
             </div>
         </div>
         <!-- THE WAYS TO SEE IT (owner, 28 Nov 2026: Compare, then Compare with mine, each "not as the default view"): all named,
