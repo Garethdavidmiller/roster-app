@@ -19,7 +19,7 @@ per photo, so the pop-out never downloads a second copy.
 - **Changes:** metadata removed and re-encoded as WebP (quality 72); not cropped. (Until 4 December 2026 the app
   carried a 640 × 400 crop of it, `balcombe-street.webp`.) This adaptation is shared under the same licence,
   CC BY-SA 2.0.
-- **Credited in the app:** the notice's caption, "Balcombe Street, 2007. Photo: Oxyman, CC BY-SA 2.0", links the
+- **Credited in the app:** the notice's caption, "Balcombe Street, 2007 · Oxyman, CC BY-SA 2.0", links the
   author's name to the source and the licence name to the licence.
 
 ## great-central-1961.webp
@@ -48,7 +48,7 @@ per photo, so the pop-out never downloads a second copy.
   <https://creativecommons.org/licenses/by-sa/2.0/>
 - **Changes:** metadata removed and re-encoded as WebP (quality 72); not cropped. This adaptation is shared under the
   same licence, CC BY-SA 2.0.
-- **Credited in the app:** the notice's caption, "Boston Place, 2011. Photo: N Chadwick, CC BY-SA 2.0", links the
+- **Credited in the app:** the notice's caption, "Boston Place, 2011 · N Chadwick, CC BY-SA 2.0", links the
   author's name to the source and the licence name to the licence.
 - **Why not a photo of the Beatles there:** every one found is someone's copyright — the photographers on set (Magnum,
   Robert Freeman's estate), the press agencies and the film's own stills (owner's choice, 4 Dec 2026: the street itself).
@@ -133,8 +133,8 @@ per photo, so the pop-out never downloads a second copy.
   1,920 × 1,867 original, fetched 5 December 2026. Credited under the Geograph copy's licence.
 - **Licence:** Creative Commons Attribution-ShareAlike 2.0 Generic (CC BY-SA 2.0),
   <https://creativecommons.org/licenses/by-sa/2.0/>
-- **Changes:** scaled to 680 × 661, metadata removed and re-encoded as WebP (quality 58) to stay under 80 KB; not cropped.
-  This adaptation is shared under the same licence, CC BY-SA 2.0.
+- **Changes:** cropped to the bank corner (720 × 540 of the 960 × 933 copy, from its left edge, 250 px down), scaled to
+  680 × 510, metadata removed and re-encoded as WebP (quality 62). This adaptation is shared under the same licence, CC BY-SA 2.0.
 - **Credited in the app:** the notice's caption, "Baker Street, 2014 · Oxfordian Kissuth, CC BY-SA 2.0", links the
   author's name to the source and the licence name to the licence.
 

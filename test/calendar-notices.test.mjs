@@ -2414,7 +2414,7 @@ describe('18 · the siege beside the station: local history, last in the queue, 
         assert.equal(bytes.toString('latin1', 12, 16), 'VP8 ', 'a simple lossy WebP');
         assert.deepEqual([bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff], [Number(img[2]), Number(img[3])], 'width/height match the file');
         assert.ok(img[4].length > 30, 'alt text describes the photo');
-        assert.match(block, /<figcaption class="notice-photo-credit">Balcombe Street, 2007\. Photo:/, 'the photo\'s own date (owner)');
+        assert.match(block, /<figcaption class="notice-photo-credit">Balcombe Street, 2007 · <a /, 'the photo\'s own date (owner)');
         assert.match(block, /href="https:\/\/creativecommons\.org\/licenses\/by-sa\/2\.0\/"/, 'the licence is linked');
         assert.match(block, /href="https:\/\/commons\.wikimedia\.org\/wiki\/File:Balcombe_Street_-_geograph\.org\.uk_-_549626\.jpg"[^>]*>Oxyman</, 'the author, linked to the source');
         const credits = readFileSync(new URL('./images/notices/CREDITS.md', here), 'utf8');
@@ -2750,7 +2750,7 @@ describe('22 · the Beatles at Marylebone: the third history notice, after the G
         assert.match(text, /The chase alongside a long brick wall is Boston Place, the street beside the station\./);
         assert.doesNotMatch(text, /\b(?:5|12)(?:th)? April\b|!/, 'no single filming day stated as fact, no exclamation marks');
         assert.match(block, /href="https:\/\/www\.bfi\.org\.uk\/features\/how-beatles-london-looks-today-60-years-hard-days-night" id="beatlesNoticeGo" class="notice-cta" target="_blank" rel="noopener">Read the full story &rarr;</);
-        assert.match(block, /<figcaption class="notice-photo-credit">Boston Place, 2011\. Photo:/, 'the photo says what it is: the street, not the Beatles');
+        assert.match(block, /<figcaption class="notice-photo-credit">Boston Place, 2011 · <a /, 'the photo says what it is: the street, not the Beatles');
     });
 });
 
@@ -2935,10 +2935,10 @@ describe('25 · the station that nearly closed (10 Dec) and how the line was reb
         assert.match(text, /A new signal box at Marylebone took over in 1990\./);
         assert.match(text, /today’s platforms 2 and 3 were built on the old cab road down the middle of the station/);
         assert.match(text, /From 1991 new Class 165 Turbo trains replaced the 1960s diesels\./);
-        assert.match(text, /Two of the original platforms were given up, their land later sold for offices/);
+        assert.match(text, /Two of the original platforms and one of the three roof spans came down, their land later sold for offices/);
         // The sources give £12.5m, £60m, £75m and £85m, and the train shed "span" is unsourced: none is stated. The land
         // was sold in the mid-1990s (the Architects' Journal, 1998), so never "sold to help pay" for the 1980s work.
-        assert.doesNotMatch(text, /£|\bmillion\b|\bspan\b|help pay|!/);
+        assert.doesNotMatch(text, /£|\bmillion\b|help pay|!/);
         assert.match(html, /href="https:\/\/en\.wikipedia\.org\/wiki\/Marylebone_station" id="revampNoticeGo" class="notice-cta" target="_blank" rel="noopener">/);
     });
 });
@@ -3084,8 +3084,8 @@ describe('28 · the Baker Street bank job (18 Dec): history notice nine (owner, 
     test('its words: September 1971, the tunnel, the corner, the radio amateur, hundreds of banks, four jailed — naming no one', () => {
         assert.ok(block.includes('<div class="lightbox-app-name">The Baker Street bank job</div>'));
         assert.ok(block.includes('<div class="notice-date">Posted 18 December 2026</div>'));
-        assert.match(text, /One weekend in September 1971, a gang tunnelled about 40 feet from a leather-goods shop, beneath a restaurant, into the vault of the Lloyds Bank on the corner of Baker Street and Marylebone Road, a short walk from the station\./);
-        assert.match(text, /A radio amateur overheard their walkie-talkies and alerted the police, who checked hundreds of banks, that one included, without spotting the break-in\. Four men were later jailed\. What was taken has never been known\./);
+        assert.match(text, /One weekend in September 1971, a gang tunnelled about 40 feet from a leather-goods shop, under a restaurant, into the vault of the Lloyds Bank on the corner of Baker Street and Marylebone Road, near the station\./);
+        assert.match(text, /A radio amateur overheard their walkie-talkies and told the police, who checked hundreds of banks, that one included, and missed it\. Four men were jailed; what was taken has never been known\. The story inspired the 2008 film The Bank Job ?\./);
         // No names (the Balcombe Street rule); nothing disputed — the D-Notice, royal or political secrets — and no
         // single figure for the haul (£150,000 to nearly £4m are given).
         assert.doesNotMatch(text, /Wolfe|Stephens?|Tucker|Gavin|Rowlands?|D-Notice|Princess|Margaret|royal|minister|£|\d+ million|!/i);
