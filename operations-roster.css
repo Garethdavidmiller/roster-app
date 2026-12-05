@@ -51,7 +51,7 @@
 .ro-clear  .ro-k { color: var(--primary-blue); }
 .ro-choice .ro-k { color: var(--conflict-strong); }
 .ro-read   .ro-k { color: var(--warning-amber); }
-.ro-hint { margin: 8px 0 0; font-size: 11.5px; color: var(--text-light); }
+.ro-hint { margin: 8px 0 0; font-size: var(--type-small); color: var(--text-light); }
 /* Person group: a header chip + discrete rounded row-cards with gaps — matches the
    fresh admin day-card look, rather than a bordered table of divider rows. */
 .roster-person-section {
@@ -414,7 +414,7 @@
 
 /* Per-row action tag: Update · Back to normal · Your choice · Not saved */
 .roster-act {
-    flex: 0 0 auto; font-size: 9.5px; font-weight: 700;
+    flex: 0 0 auto; font-size: var(--type-micro); font-weight: 700;
     padding: 3px 7px; border-radius: var(--radius-xs); white-space: nowrap;
 }
 .act-update { background: var(--success-green-bg); color: var(--success-green); }

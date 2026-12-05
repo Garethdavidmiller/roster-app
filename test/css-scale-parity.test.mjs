@@ -98,6 +98,30 @@ test('no app stylesheet hardcodes a font-size that already has a token', () => {
         'font-size literals that duplicate a token value — restating a size that already has a name is how the scale stopped meaning anything');
 });
 
+// ── NO HALF-PIXEL TEXT SIZE — a size BETWEEN two steps of the scale is a nudge, not a decision ──────
+//
+// Off-scale sizes are legal (css-tokens.md → Typography scale): the titles, the hero figures above the
+// scale's end, the tiny-phone calendar. What the test above cannot see is a size half a step from one
+// that HAS a name — 9.5, 10.5, 11.5px — which reads as the token's size and is not it. Four of them had
+// collected, three on the Operations roster upload and the Calendar's desktop tooltip, each a local
+// nudge; v28.26 (owner: "Do 3") put each on its token. The one fractional size that stays was MEASURED:
+// the day panel's shift line, one step down at 320px so the commonest line keeps to one line.
+const MEASURED_FRACTIONAL = new Set(['index-panels.css 17.5px']);
+
+test('no app stylesheet sets a half-pixel font-size, bar the one that was measured', () => {
+    const offenders = [];
+    for (const file of APP_CSS) {
+        // Comments blanked, not removed, so the line numbers in a failure stay true.
+        read(file).replace(/\/\*[\s\S]*?\*\//g, c => c.replace(/[^\n]/g, ' ')).split('\n').forEach((line, i) => {
+            for (const m of line.matchAll(/font-size:\s*([0-9]+\.[0-9]+px)/g)) {
+                if (!MEASURED_FRACTIONAL.has(`${file} ${m[1]}`)) offenders.push(`${file}:${i + 1}  ${m[1]}`);
+            }
+        });
+    }
+    assert.deepEqual(offenders, [],
+        'a font-size between two steps of the scale — put it on the nearest --type-* token, or measure why it cannot be');
+});
+
 // ── NO TEXT-ENTRY FIELD MAY SIT UNDER 16px ON TOUCH, INCLUDING ONE THAT DOES NOT EXIST YET ──────
 //
 // The rule is old — css-tokens.md has said "never below 16px on a focusable field" since v11.77,
@@ -375,6 +399,38 @@ test('the overlay family still uses --radius-xl (the swap did not overreach)', (
         n + [...read(f).matchAll(/var\(--radius-xl\)/g)].length, 0);
     assert.ok(uses >= 8,
         `only ${uses} uses of --radius-xl remain — the dialog/panel family should still be using it`);
+});
+
+// GREY CHIPS — one recipe per tier (owner, 5 Dec 2026: "Complete idea 2", v28.26). A chip's colour
+// says what it means — green good news, amber a warning, gold where you are, navy today — and GREY
+// means a plain fact. Grey had drifted: "Scheduled" wore a darker edge than "15 Jan", the Link
+// Designer's summary chips none. Now a grey chip is a hairline `--border-light` on its tier's fill:
+// the STANDARD tier (700, a label to scan) on `--bg-faint` in `--primary-blue`, the QUIET tier (600,
+// a reading) on `--surface-sunken` in `--text-mid`. The two tiers stay apart: that is the weight
+// table in css-tokens.md, and it carries meaning. A new grey chip joins a list here.
+const GREY_CHIPS = /** @type {const} */ ([
+    ['shared-cards.css', '.card-year-chip', 'standard'],
+    ['trains.css', '.tr-jr-sched', 'quiet'],
+    ['link-designer.css', '.sum-chip', 'quiet'],
+    ['link-designer.css', '.design-chip', 'quiet'],
+]);
+const GREY_TIER = {
+    standard: { background: 'var(--bg-faint)', color: 'var(--primary-blue)' },
+    quiet:    { background: 'var(--surface-sunken)', color: 'var(--text-mid)' },
+};
+
+test('every grey chip wears its tier\'s fill and ink, and the same hairline edge', () => {
+    const wrong = [];
+    for (const [file, sel, tier] of GREY_CHIPS) {
+        const css = stripComments(read(file));
+        const at = css.search(new RegExp(`(^|[}\\s])${sel.replace('.', '\\.')}\\s*\\{`));
+        assert.ok(at >= 0, `${file} no longer has a ${sel} rule — move this entry with it`);
+        const body = css.slice(css.indexOf('{', at) + 1, css.indexOf('}', at));
+        const decl = (/** @type {string} */ p) => (body.match(new RegExp(`(?:^|[;\\s])${p}\\s*:\\s*([^;]+)`)) || [])[1]?.trim();
+        const want = { ...GREY_TIER[tier], border: '1px solid var(--border-light)' };
+        for (const [p, v] of Object.entries(want)) if (decl(p) !== v) wrong.push(`${file} ${sel} (${tier}): ${p} is ${decl(p) ?? 'unset'}, not ${v}`);
+    }
+    assert.deepEqual(wrong, [], 'a grey chip has drifted from its tier — grey means a plain fact, so it looks the same everywhere');
 });
 
 // ═══ 4. SHADOWS — the box-shadow rule has a NUMBER in it, and the number was wrong ═══════════════════
