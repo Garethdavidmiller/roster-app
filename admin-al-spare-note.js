@@ -95,7 +95,7 @@ export function spareShiftNote(spareCount, totalDays, charged = spareCount, week
     // than its weeks charge, the note says the cap and the true figure — never "each still uses 1".
     if (Number.isFinite(charged) && charged < fresh) {
         const cap = `A Spare week uses at most ${SPARE_WEEK_MAX_DAYS} days of annual leave`;
-        if (inWeek === 1) return `📋 ${subject} ${cap}, and this week's ${SPARE_WEEK_MAX_DAYS} are already booked, so it uses none.`;
+        if (inWeek === 1) return `📋 ${subject} ${cap}, and this week’s ${SPARE_WEEK_MAX_DAYS} are already booked, so it uses none.`;
         const uses = charged === 0 ? 'none' : `${charged} day${charged === 1 ? '' : 's'}`;
         // Fewer than four of them and still not all charged, or some already booked: the rest of the week's
         // four were booked earlier, and the note says so — a lower figure with no reason reads like a mistake.

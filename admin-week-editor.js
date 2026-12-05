@@ -249,10 +249,12 @@ export function buildWeekGridInto(container, dateStr) {
         // LEAVE SAVED OVER A REST DAY THE PATTERN DOES NOT HAVE (owner, 30 Nov 2026): the Base roster column
         // shows the PATTERN, so such leave would read as leave on that shift, contradicting the leave sheet's
         // "costs nothing". The record's own evidence (`contractEvidence`) is what `consumesEntitlement`
-        // reads, so the row says so too.
+        // reads, so the row says so too. The pattern day is named as the Base roster column names it (`rosteredWords`):
+        // a time, Spare, or an Other day such as the training pattern's (5 Dec 2026: every non-time day read "Spare day").
+        const patternWords = rosteredWords(baseShift).replace('-', '–');
         const freeLeaveNote = existing?.type === 'annual_leave' && !isRestShift(baseShift) && !xmasDue && !isSunday(dateISO)
             && isContractedWorkOverride(contractEvidence(existing), baseShift) === false
-            ? `This leave was saved over a rest day, not the ${/^\d\d:\d\d-\d\d:\d\d$/.test(baseShift) ? baseShift.replace('-', '–') : 'Spare day'} on the pattern, so it uses none of the allowance`
+            ? `This leave was saved over a rest day, not the ${/\d\d:\d\d/.test(patternWords) || / day$/i.test(patternWords) ? patternWords : `${patternWords} day`} on the pattern, so it uses none of the allowance`
             : '';
 
         const row = document.createElement('div');
@@ -283,7 +285,7 @@ export function buildWeekGridInto(container, dateStr) {
             <div class="col-base">${getShiftBadge(baseShown, { showTime: true, member })}</div>
             <div class="col-pills">
                 ${PILL_TYPES.map(t => typePillHtml(t)).join('\n                ')}
-                ${isSunday(dateISO) ? `<span class="sunday-note">Sunday isn’t a contracted day — work is recorded as RDW; leave, absence and Other days can’t be recorded${christmasDayName(dateISO) ? `, nor a Spare turn on ${christmasDayName(dateISO)}` : ', but a Spare turn can'}</span>` : ''}
+                ${isSunday(dateISO) ? `<span class="sunday-note">Sunday isn’t a contracted day — work is recorded as Rest Day Working (RDW); leave, absence and Other days can’t be recorded${christmasDayName(dateISO) ? `, nor a Spare turn on ${christmasDayName(dateISO)}` : ', but a Spare turn can'}</span>` : ''}
                 ${christmasNote ? `<span class="christmas-note">${escapeHtml(christmasNote)}</span>` : ''}
                 ${freeLeaveNote ? `<span class="free-leave-note">${escapeHtml(freeLeaveNote)}</span>` : ''}
                 ${beforeStart ? `<span class="start-note">Before the start date (${formatDisplay(formatISO(/** @type {Date} */ (member.startDate)))}) — the Calendar doesn’t show changes here, so none can be recorded</span>`
@@ -465,14 +467,14 @@ export function renderWeekGrid() {
         if (weekGrid) {
             if (loadFailedFor(memberName)) {
                 weekGrid.innerHTML = '<div class="week-empty" role="alert">' + (globalThis.navigator?.onLine === false
-                    ? 'You\'re offline — this member\'s saved changes can\'t be checked until you reconnect.'
-                    : 'Couldn\'t load this member\'s saved changes.')
+                    ? 'You’re offline — this member’s saved changes can’t be checked until you reconnect.'
+                    : 'Couldn’t load this member’s saved changes.')
                     + `<br>${retryButtonHtml('id="retryWeekLink"')}</div>`;
                 const r = document.getElementById('retryWeekLink');
                 const again = () => { loadOverrides({ everyone: false, member: memberName }); };   // this member: a capped re-read never covers them
                 r?.addEventListener('click', again);   // a <button>: Enter and Space click it
             } else {
-                weekGrid.innerHTML = '<div class="week-empty" role="status">Loading this member\'s saved changes…</div>';
+                weekGrid.innerHTML = '<div class="week-empty" role="status">Loading this member’s saved changes…</div>';
             }
         }
         if (bulkBar)  bulkBar.style.display = 'none';

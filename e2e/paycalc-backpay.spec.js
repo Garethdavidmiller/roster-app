@@ -13,6 +13,7 @@ import { collectFatalErrors, seedSession, seedMember } from './helpers.js';
 // be "corrected" to whatever the page happened to show.
 import { GRADES, AWARD_RATES, TAX_YEARS, computeGross, computeTax, computeNI, getThresholds, getPensionForPeriod } from '../paycalc-calc.js';
 import { PAY_2026_27_DAY, poundsOf, PT_QUIET } from './paycalc-helpers.js';
+import { teamMembers } from '../roster-data.js';
 
 // ── THE BACK-PAY LUMP, AS THE PAGE ACTUALLY SHOWS IT (v21.82) ────────────────────────────────────
 //
@@ -47,6 +48,44 @@ test('paycalc: the back-pay lump scales the first period of the award window', a
     await expect(page.locator('#backPayTotalBasis')).toHaveText('5 payslips backdated at the rates on record');
     // Compute mode, or the figure above came from a typed one and proves nothing.
     await expect(page.locator('#bpModeCompute')).toBeChecked();
+    expect(errors, 'Uncaught JS exceptions on the back-pay card').toHaveLength(0);
+});
+
+// ── AN OLD RATE THAT IS NOT LOWER PRICES NOTHING, AND SAYS WHY (5 Dec 2026) ──────────────────────
+// A CES member's 2025/26 old rate is not on record, so that one box is theirs to type. Typed HIGHER
+// than the new rate (a one-digit slip, or the boxes swapped), the card used to run the window with no
+// rate difference and offer the London Allowance arrears alone — tens of pounds — as "Yours is
+// roughly", beside a real lump of well over £1,000. Now no figure is shown, and the card says plainly
+// that the new rate must be higher. The CES row is chosen by shape, never by name: employed all of
+// 2025/26 as a CES (payroll-anonymity.test.mjs).
+const CES_ALL_YEAR = /** @type {string} */ (teamMembers.find(m => m.role === 'CES' && !m.hidden && !m.managerOnly
+    && !m.startDate && !m.roleHistory)?.name);
+test('paycalc: a back-pay old rate typed above the new one shows no lump, and says the new rate must be higher', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await page.clock.setFixedTime(new Date('2026-10-22T09:00:00Z'));
+    await seedSession(page, CES_ALL_YEAR);
+    await page.addInitScript(() => localStorage.setItem('myb_pc_ns_migrated', '1'));
+    await page.goto('/paycalc.html?payday=2025-11-21');   // after the 24 Oct 2025 award: the 2025/26 card
+    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+    if (!await page.locator('#backPayBody').evaluate(el => el.classList.contains('open'))) {
+        await page.locator('#backPayCardToggle .collapse-chevron').click();
+    }
+    await expect(page.locator('#backPayBody')).toHaveCSS('visibility', 'visible');
+    if (await page.locator('#bpModeCompute').isVisible()) await page.locator('#bpModeCompute').check();
+    await expect(page.locator('#oldRate'), 'the premise: the old rate is the member\'s to type').not.toHaveClass(/bp-rate-locked/);
+
+    const newRate = AWARD_RATES.ces['2025/26'].rate;
+    await page.locator('#oldRate').fill((newRate + 1).toFixed(2));
+    await expect(page.locator('#backPayTotal'), 'no lump is offered from the London Allowance alone').toBeHidden();
+    await expect(page.locator('#bpAwardScope')).not.toContainText('Yours is roughly');
+    await expect(page.locator('#bpAwardScope')).toContainText('Check the two hourly rates below to work yours out.');
+    await expect(page.locator('#backPayNotice')).toContainText('the new rate must be higher than the old one');
+
+    // Corrected, the whole lump is priced: well over the London part alone.
+    await page.locator('#oldRate').fill((newRate - 0.72).toFixed(2));
+    await expect(page.locator('#backPayTotal')).toBeVisible();
+    await expect(page.locator('#bpAwardScope')).toContainText('Yours is roughly');
+    expect(poundsOf(await page.locator('#backPayTotalAmt').textContent()), 'the rate part is in the lump').toBeGreaterThan(100);
     expect(errors, 'Uncaught JS exceptions on the back-pay card').toHaveLength(0);
 });
 

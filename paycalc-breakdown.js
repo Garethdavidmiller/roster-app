@@ -407,7 +407,7 @@ export function buildProvChips(d) {
 export function buildBreakBar({ gross, pension, tax, ni, sl, net }) {
     if (!(gross > 0)) return null;
     const parts = /** @type {[string, number, string][]} */ ([['pbb-pension', pension, 'Pension'], ['pbb-tax', tax, 'Tax'],
-        ['pbb-ni', ni, 'NI'], ['pbb-sl', sl, 'Student Loan'], ['pbb-net', net, 'Take-home']]).filter(([, v]) => v > 0);
+        ['pbb-ni', ni, 'National Insurance'], ['pbb-sl', sl, 'Student Loan'], ['pbb-net', net, 'Take-home']]).filter(([, v]) => v > 0);
     const share = (/** @type {number} */ v, /** @type {number} */ dp) => ((v / gross) * 100).toFixed(dp);
     return {
         bar: parts.map(([cls, v]) => `<div class="pbb-seg ${cls}" style="flex-grow:${share(v, 2)}"></div>`).join(''),

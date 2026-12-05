@@ -1375,7 +1375,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `trains-data.js` — `CHANGE_DATE` · `FURTHER_CHANGES_UNTIL` · `DEC_VALID_UNTIL` · `BANK_HOLIDAYS` · `LEAF_FALL` · `STATIONS` · `STATION_ORDER` · `TIMETABLES`
 - `trains-grid-mirror.js` — `syncGridMirror`
 - `trains-headlines.js` — `headlineChanges`
-- `trains-journey.js` — `dayDate` · `dayKindOf` · `railwayDateAsked` · `rowsOn` · `dayKindAsked` · `isoDate` · `addDays` · `journeyDate` · `christmasTrain` · `nightEnd` · `deadlineMinutes` · `journeyDateAt` · `dayWord` · `timetableOn` · `legs` · `viaMatters` · `JOURNEY_TRAINS` · `journey`
+- `trains-journey.js` — `dayDate` · `dayKindOf` · `railwayDateAsked` · `rowsOn` · `dayKindAsked` · `isoDate` · `addDays` · `journeyDate` · `christmasTrain` · `runsIntoChristmas` · `nightEnd` · `deadlineMinutes` · `journeyDateAt` · `dayWord` · `timetableOn` · `legs` · `viaMatters` · `JOURNEY_TRAINS` · `journey`
 - `trains-question.js` — `NAMED_DAYS` · `DATE_TYPED` · `parseQuestion` · `questionText` · `findStation`
 - `trains-render-journey.js` — `holidayOf` · `NO_TRAINS_CHRISTMAS` · `CHRISTMAS_ANSWER` · `holidayNote` · `DAY_WORDS` · `unreadNote` · `timeHint` · `MARYLEBONE_HINT` · `JOURNEY_HINT` · `renderJourney` · `renderChoice` · `renderWhichStation` · `renderNoStation`
 - `trains-render.js` — `DAY_NAMES` · `DAYTIME` · `changesTitle` · `HEADLINES_SHOWN` · `partialStopsNote` · `leadWords` · `renderFurtherChanges` · `SIGN_IN_ABOUT` · `renderHeadlines` · `endWords` · `renderStation` · `renderGrid` · `renderTotals` · `renderPicks` · `renderLookup` · `renderLastTrains`

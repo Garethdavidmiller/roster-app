@@ -1180,7 +1180,7 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
             + `is worked out from this payslip alone. To sharpen this one, copy the figures from your <strong>20 Nov payslip</strong> (P${payslipPeriodNum(nov20)}).`);
     });
 
-    // ── FROM THE YEAR'S LAST PAYSLIP THEY SHARPEN NONE (bug check, 4 Dec 2026) ──────────────────
+    // ── FROM THE YEAR'S LAST PAYSLIP THEY SHARPEN NONE (4 Dec 2026) ──────────────────
     // The January premium notice sends members to copy the 13 March 2026 payslip's Year to Date figures. The note
     // then said they "only sharpen your 10 Apr payslip" — 2026/27's first, where Year to Date starts again.
     test('figures from the year\'s last payslip are said to change no payslip\'s tax, and what they are still for', () => {
@@ -1362,7 +1362,7 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
 // the line kept asking and the 23 Oct payslip — straight after the old source — counted its own pay
 // twice (£628.80 of tax for £435.00). On 16 Nov 2026 the 20 Nov payslip is next and 23 Oct is paid.
 describe('ytdSourceAfterRetype — where re-typed Year to Date figures are anchored', () => {
-    // A YEAR THAT HAS ENDED (bug check, 4 Dec 2026). The premium notice sends members to copy 2025/26's last payslip.
+    // A YEAR THAT HAS ENDED (4 Dec 2026). The premium notice sends members to copy 2025/26's last payslip.
     // Typed over figures recorded from November 2025, the source stayed there, and the premium estimate counted
     // every later payslip's basic pay as premium pay.
     test('in a year that has ended, figures typed again over an older source become the last payslip\'s', () => {

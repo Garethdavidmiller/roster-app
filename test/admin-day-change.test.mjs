@@ -146,9 +146,9 @@ test('the preview says an accepted rest day becomes leave, and what an unaccepte
     assert.match(html, /Nothing will be recorded for <strong>F\. Fixture<\/strong>:<ul/);
     assert.doesNotMatch(html, /about to change/);
     assert.match(gridPreviewHtml({ saveCount: 2, delCount: 0, memberName: 'F. Fixture', changes: free, leftAlone: 1 }).html,
-        /You're about to change <strong>1 day<\/strong> for/);
+        /You’re about to change <strong>1 day<\/strong> for/);
     assert.match(gridPreviewHtml({ saveCount: 1, delCount: 1, memberName: 'F. Fixture', changes: free, leftAlone: 1 }).html,
-        /You're about to remove <strong>1 change<\/strong> for/);
+        /You’re about to remove <strong>1 change<\/strong> for/);
 });
 
 // A DAY'S DATE AND ITS HOURS ARE EACH ONE PIECE ON A LINE (polish, 29 Nov 2026): at 320px the preview read

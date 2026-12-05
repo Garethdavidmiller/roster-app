@@ -272,8 +272,8 @@ export function initTransferCard() {
         // is (see damagedEntries).
         const damagedNote = res.damaged.length
             ? `\n\n${plural(res.damaged.length, 'saved figure')} in this backup ${res.damaged.length === 1 ? 'is' : 'are'} `
-              + `damaged and will not open after restoring (${res.damaged.map(d => d.label).slice(0, 4).join(', ')}`
-              + `${res.damaged.length > 4 ? ', and more' : ''}). Everything else will restore normally.`
+              + `damaged and will not open after restoring: ${res.damaged.map(d => d.label).slice(0, 4).join(', ')}`
+              + `${res.damaged.length > 4 ? ', and more' : ''}. Everything else will restore normally.`
             : '';
 
         // Replace, never merge. NAME BOTH SIDES: what is being destroyed is the half the member is actually

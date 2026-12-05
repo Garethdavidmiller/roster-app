@@ -561,7 +561,7 @@ test('buildBreakBar: each part of the pay as its share, in order, and a £0 shar
         + '<div class="pbb-seg pbb-net" style="flex-grow:79.00"></div>');
     assert.equal(r.legend, '<span class="pbl-item"><span class="pbl-dot pbb-pension"></span>Pension <strong>5%</strong></span>'
         + '<span class="pbl-item"><span class="pbl-dot pbb-tax"></span>Tax <strong>10%</strong></span>'
-        + '<span class="pbl-item"><span class="pbl-dot pbb-ni"></span>NI <strong>6%</strong></span>'
+        + '<span class="pbl-item"><span class="pbl-dot pbb-ni"></span>National Insurance <strong>6%</strong></span>'
         + '<span class="pbl-item"><span class="pbl-dot pbb-net"></span>Take-home <strong>79%</strong></span>');
     assert.match(buildBreakBar({ gross: 3000, pension: 0, tax: 400, ni: 160, sl: 149, net: 2291 })?.legend ?? '',
         /Student Loan <strong>5%<\/strong>/, 'a loan has a share of its own');

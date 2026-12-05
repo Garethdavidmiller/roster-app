@@ -30,11 +30,17 @@ import { withSlowSaveNotice } from './slow-save.js';
  * Account status: one per-member table joining getAllStaffContacts + getAllPasswordStatus (both admin-only) — the
  * work email (Set/Edit/Remove) and the password posture with a break-glass Reset. AUTH_AND_SESSIONS.md → "Password
  * migration status". A failed load offers Try again, which runs this again.
- * @returns {Promise<void>}
+ *
+ * Returns `refresh`, which reads the password statuses again and redraws the rows (5 Dec 2026): Set up
+ * accounts can take an account back to the surname default, and the rows read once at load went on saying
+ * "Own" until a reload. It always reaches the card that is drawn now, a Try again's included, and leaves an
+ * open email form alone (the admin may be typing in it).
+ * @returns {Promise<{ refresh: () => Promise<void> }>}
  */
 export async function initAccountStatus() {
+    const handle = { refresh: () => refreshDrawnStatus() };
     const contentEl = document.getElementById('accountStatusContent');
-    if (!contentEl) return;
+    if (!contentEl) return handle;
     const content = /** @type {HTMLElement} */ (contentEl);
     // Eligible = everybody who can sign in, grade by grade (`signInMembers`): the roster, the managers and
     // Other Staff, who are off the calendar but login-capable; no leavers. Everyone listed has Settings too,
@@ -369,11 +375,26 @@ export async function initAccountStatus() {
 
         filterSelect.addEventListener('change', () => renderForGrade(filterSelect.value));
         renderForGrade('');
+        refreshDrawnStatus = async () => {
+            try {
+                const fresh = await withClaimRetry(getAllPasswordStatus);
+                statusMap = new Map(fresh.map(/** @param {any} s */ s => [s.memberName, s]));
+                // Not under an open email form or a reset still being sent: the next draw shows the new map.
+                if (listEl.querySelector('.email-set-form, button:disabled')) return;
+                renderForGrade(filterSelect.value);
+            } catch (e) {
+                console.warn('[Operations] account status refresh failed:', e);   // best-effort: the rows stay as read
+            }
+        };
     } catch {
         content.removeAttribute('aria-busy');   // announce "finished" even on a failed load (a11y)
         _cardLoadError(content, 'Couldn’t load the account status — check your connection.', () => initAccountStatus());
     }
+    return handle;
 }
+
+/** The drawn Account status card's re-read — set once a card has drawn, so a Try again's new card replaces it. */
+let refreshDrawnStatus = async () => {};
 
 /**
  * The queue behind the sign-in's "ask the admin to reset your password": read-only plus a Clear; the reset is

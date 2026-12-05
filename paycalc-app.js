@@ -457,16 +457,19 @@ export function init() {
       updateRosterHint();
     });
     // Another tab changed a SETTING, or this year's Year to Date figures or their payslip: read them again, as Try
-    // again does (bug check, 4 Dec 2026). Every settings save writes EVERY setting from this tab's screen
+    // again does (4 Dec 2026). Every settings save writes EVERY setting from this tab's screen
     // (`saveSettings`), so a tab left open since the morning wrote its old tax code and old figures over the new ones
-    // at its next keystroke in any setting, and every payslip was priced on them. Settings save as they are typed, so
-    // this tab holds nothing unsaved for the read to lose. NOT while anything is unread: Try again is then the only
-    // read (`_loadAgain`, which reads the settings too), so a payslip nobody has read stays locked until it is pressed.
+    // at its next keystroke in any setting, and every payslip was priced on them. NOT while anything is unread: Try
+    // again is then the only read (`_loadAgain`, which reads the settings too), so a payslip nobody has read stays
+    // locked until it is pressed. AND NOT WHILE THE "NOT SAVED" LINE IS UP (5 Dec 2026): the read reloads the whole
+    // payslip, and a write that failed keeps the typed work on screen only (`_commit`), so the figures under
+    // "⚠ Not saved" were thrown away, line and all, whenever another tab merely opened the page (it stamps a Year to
+    // Date source). The line's own Retry, or the next edit, saves and merges as `_savePeriod` does.
     window.addEventListener('storage', (e) => {
       const p = periodByNum(currentPeriodNum());
       const ty = p ? taxYearForPeriod(p) : null;
       const watched = [...Object.values(SK), ...(ty ? [ytdPayKey(ty), ytdTaxKey(ty), ytdSrcKey(ty)] : [])];
-      if (_asking || unreadNow() || (e.key !== null && !watched.includes(e.key))) return;
+      if (_asking || unreadNow() || _line.text || (e.key !== null && !watched.includes(e.key))) return;
       if (loadSettings()) for (const repaint of Object.values(_sheets)) repaint();
       onPeriodChange();
     });

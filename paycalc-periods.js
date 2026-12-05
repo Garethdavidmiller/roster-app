@@ -518,7 +518,7 @@ export const YTD_SRC_EARLY = 'early';
  * names it, the picker corrects it). Unrecorded → the stamp's business; a deliberate '0' stays detached; a
  * newer source is left alone.
  *
- * A YEAR THAT HAS ENDED (bug check, 4 Dec 2026): `ytdCopyFrom` names nothing once a payslip is paid, so figures
+ * A YEAR THAT HAS ENDED (4 Dec 2026): `ytdCopyFrom` names nothing once a payslip is paid, so figures
  * typed again into a finished year kept an older source — and the January notice sends members to copy the year's
  * LAST payslip's figures for the premium estimate. Read against the older source, the estimate took every later
  * payslip's basic pay as premium pay (hundreds of pounds high). Once that last payslip is in hand, figures typed
@@ -549,7 +549,7 @@ export function ytdSourceAfterRetype(raw, { p, ty, now = new Date(), firstPNum =
  *  - From the year's LAST payslip they sharpen no payslip at all: the next is April's, where Year to Date starts
  *    again, and the take-home reads only this year's source. The note says so, and what they are still for —
  *    the Holiday Pay Premium's rough estimate, which the January notice sends members to copy them for. It named
- *    April's payslip as the one they sharpen (bug check, 4 Dec 2026).
+ *    April's payslip as the one they sharpen (4 Dec 2026).
  * @param {{ p: Period, ty: { label: string, first: number, last?: number }, src: number, hasFigures: boolean,
  *           inUse?: boolean, taxCode?: string, misfit?: boolean, now?: Date, firstPNum?: number }} a
  * @returns {{ note: string, noteLive: boolean, chip: string, chipLive: boolean }}

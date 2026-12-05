@@ -64,7 +64,7 @@ function held() {
 /** @type {string[]} */ let toasts;
 /** @type {(shown: any[]) => Promise<any>} */ let commit;
 
-function build({ sessionReady = Promise.resolve(), signedIn = () => true } = {}) {
+function build({ sessionReady = Promise.resolve(), signedIn = () => true, cleared = () => /** @type {string[]} */ ([]) } = {}) {
     return createPeriodDelete({
         getOverrides: () => overrides, members: [{ name: WHO }], isRestGap: () => false, isRead: () => true,
         showConfirm: (...a) => { confirms.push(a); },
@@ -72,7 +72,7 @@ function build({ sessionReady = Promise.resolve(), signedIn = () => true } = {})
         commit: (shown) => { commits.push(shown); order.push('commit'); return commit(shown); },
         removeFromCache: (ids) => { order.push(`removed ${[...ids].join(',')}`); },
         afterDelete: () => { order.push('redrawn'); },
-        syncWeek: () => { order.push('week'); return []; },
+        syncWeek: () => { order.push('week'); return cleared(); },
         showToast: (m) => { toasts.push(m); },
     });
 }
@@ -95,6 +95,21 @@ describe('a period delete', () => {
         assert.equal(fb.className, 'feedback success');
         assert.equal(toasts.length, 1, 'and the toast, since the line can be a screen above the row');
         assert.equal(btn.disabled, false, 'the control is given back');
+    });
+
+    // A line naming a staged change the delete cleared is meant to stay until the next message, so it starts no
+    // fade of its own — and an earlier delete's fade, still pending, must not take it down either (5 Dec 2026).
+    it('a line naming a cleared change outlives an earlier delete’s fade', async () => {
+        /** @type {string[]} */ let clears = [];
+        const del = build({ cleared: () => clears }), fb = fakeEl(), btn = fakeEl();
+        await del('annual_leave', WHO, '2026-11-02', '2026-11-02', fb, btn, 1, { resume: () => {} });
+        mock.timers.tick(5000);
+        assert.equal(fb.className, 'feedback success', 'premise: the first line is still up, its fade pending');
+        clears = ['2026-11-03'];
+        await del('annual_leave', WHO, '2026-11-03', '2026-11-03', fb, btn, 1, { resume: () => {} });
+        assert.match(fb.textContent, /cleared/, 'premise: the line names the cleared change');
+        mock.timers.tick(60000);
+        assert.equal(fb.className, 'feedback success', 'the first delete’s fade took the cleared-change line down');
     });
 
     it('is in flight from the confirming tap: a second tap during the session wait starts no second delete', async () => {

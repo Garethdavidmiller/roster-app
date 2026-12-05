@@ -2233,8 +2233,8 @@ test.describe('trains — Find a train', () => {
         await expect(result).not.toContainText('For another day');
         await ask(page, 'Aylesbury at the weekend');
         await expect(result).not.toContainText('No station matches');
-        await expect(result).toContainText('“at the weekend” is not part of this answer. For another day, type “tomorrow” or the day, such as “Saturday”, or press Weekdays, Saturdays or Sundays. '
-            + 'Weekdays answers for today, or the next weekday at a weekend; Saturdays and Sundays for the next one. For any other date, check the journey planner.');
+        await expect(result).toContainText('“at the weekend” is not part of this answer. For another day, type “tomorrow” or the day, such as “Saturday”, or press “Weekdays”, “Saturdays” or “Sundays” under Day, below. '
+            + '“Weekdays” answers for today, or the next weekday at a weekend; “Saturdays” and “Sundays” for the next one. For any other date, check the journey planner.');
         // A day named is read, and said first: Saturday's own trains, not today's (owner, 30 Nov 2026).
         await ask(page, 'Aylesbury after 17:15 on Saturday');
         await expect(result.locator('.tr-readas')).toHaveText('“on Saturday” is read as Saturday 28 November.');

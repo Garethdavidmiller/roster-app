@@ -109,9 +109,10 @@ export function classifyPayKey(tail) {
 
 /**
  * Name ONE entry the way a message about it should read — "payslip 16", "back pay 2026/27" — rather than by
- * its storage key. The payslip number is the app's internal period number, not the printed P-number: it
- * distinguishes one saved payslip from another, which is all a damage notice needs, without the period grid
- * this module has no business holding.
+ * its storage key. The payslip number is the app's internal period number, not the printed P-number, so it is
+ * only the FALLBACK for a payslip: a member reads it as a P-number and cannot find it, so a message about one
+ * the period grid holds names it by payday (paycalc-transfer.js → `nameOfEntry`, which comes here otherwise),
+ * a grid this module has no business holding.
  *
  * @param {string} tail
  * @returns {string}

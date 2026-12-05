@@ -386,8 +386,14 @@ export function updateRateForPeriod(ty, p) {
   const from      = awardFromForYear(ty.label);
   const preUnknown = !preAward && !!p && !!from && p.payday < from
     && parts.some(x => !!x.grade && awardRatesFor(x.grade, ty.label)?.pre == null);
+  // "current rate" only where it IS the current rate: today's tax year, once its rise (if any) has been
+  // paid, or a year with no rise on record (its rate carries on). A payslip of an EARLIER year paid after
+  // that year's rise shows that year's post-rise rate, which is not the member's rate today (5 Dec 2026).
+  const _todayP = periodByNum(todaysPeriodNum());
+  const _isNow  = !!_todayP && taxYearForPeriod(_todayP)?.label === ty.label && (!from || from <= new Date());
   const lbl = document.getElementById('rateYearLabel');
-  if (lbl) lbl.textContent = `${ty.label} · ${rate == null ? 'no rate' : preAward ? 'pre-rise rate' : preUnknown ? 'post-rise rate' : 'current rate'}`;
+  if (lbl) lbl.textContent = `${ty.label} · ${rate == null ? 'no rate' : preAward ? 'pre-rise rate'
+    : preUnknown || (from && !_isNow) ? 'post-rise rate' : 'current rate'}`;
   // Spell out the pre/post-rise position plainly under the field (owner: make pre vs post clear),
   // and, on a payslip that spans a change of grade, the two rates and the days behind the blend.
   const note = document.getElementById('rateStepNote');

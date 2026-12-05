@@ -99,10 +99,12 @@ let _calls = 0;
 let _setupSent = [];
 /** The claims on the admin's fresh ID token. @type {Record<string, any>} */
 let _claims = { admin: true };
+/** Whether this device has a Firebase user at all (5 Dec 2026). */
+let _signedIn = true;
 
 mock.module('../firebase-client.js', {
     namedExports: {
-        auth: { currentUser: { uid: 'admin', getIdTokenResult: async () => ({ token: 't', claims: _claims }) } },
+        auth: { get currentUser() { return _signedIn ? { uid: 'admin', getIdTokenResult: async () => ({ token: 't', claims: _claims }) } : null; } },
         getAccountSetupGaps: async () => {
             _calls += 1;
             if (_next instanceof Error) throw _next;
@@ -114,7 +116,7 @@ mock.module('../session.js', {
     namedExports: {
         sessionReady: Promise.resolve(),
         getFirebaseAuthError: () => null,
-        restoreFirstAuthUser: async () => ({ uid: 'admin' }),
+        restoreFirstAuthUser: async () => (_signedIn ? { uid: 'admin' } : null),
     },
 });
 mock.module('../fetch-timeout.js', {
@@ -123,9 +125,11 @@ mock.module('../fetch-timeout.js', {
             _setupSent.push(JSON.parse(init.body));
             const reply = Array.isArray(_setupReply) ? _setupReply.shift() : _setupReply;
             if (reply instanceof Error) throw reply;
+            // `{ status, body }` is a reply the server ANSWERED with an error (5 Dec 2026).
+            if (reply?.status) return { ok: false, status: reply.status, json: async () => JSON.parse(reply.body), text: async () => reply.body };
             return { ok: true, json: async () => reply, text: async () => '' };
         },
-        isFetchTimeout: () => false,
+        isFetchTimeout: (/** @type {any} */ e) => e?.timedOut === true,
     },
 });
 
@@ -147,9 +151,10 @@ async function wire(response) {
     _next = response;
     /** @type {any[]} */ const reported = [];
     /** @type {true[]} */ const withdrawals = [];
-    const card = initAuthSetup({ onAttention: (c) => reported.push(c), onWithdraw: () => withdrawals.push(true) });
+    /** @type {true[]} */ const runs = [];
+    const card = initAuthSetup({ onAttention: (c) => reported.push(c), onWithdraw: () => withdrawals.push(true), onRun: () => runs.push(true) });
     await drain();
-    return { reported, withdrawals, gaps: els.authSetupGaps, card };
+    return { reported, withdrawals, runs, gaps: els.authSetupGaps, card };
 }
 
 const CLEAN   = { setUp: [], leavers: [] };
@@ -159,7 +164,7 @@ const GAPPY   = {
     leavers: ['B. Khalil'],
 };
 
-beforeEach(() => { _calls = 0; _setupSent = []; _claims = { admin: true }; });
+beforeEach(() => { _calls = 0; _setupSent = []; _claims = { admin: true }; _signedIn = true; });
 
 describe('a false all-clear — the failure this card exists to prevent', () => {
     test('a FAILED check reports nothing to the strip', async () => {
@@ -552,5 +557,69 @@ describe('the audit is asked again on demand', () => {
         await drain();
         assert.equal(withdrawals.length, 1);
         assert.equal(reported.length, 1, 'the failed check reported counts nobody knows any more');
+    });
+});
+
+// ── AFTER A RUN, AND WHEN ONE FAILS (5 Dec 2026) ────────────────────────────────────────────────
+// A run can take an account back to the surname default, so the page reads Account status again
+// (`onRun`); and a run that fails says so in the admin's words, never the raw reply.
+describe('a run tells the page, and a failed one says why in words', () => {
+    test('a run the server answered asks Account status to read again', async () => {
+        const w = await wire(CLEAN);
+        _setupReply = { created: [], skipped: [], reclaimed: ['A. Test'] };
+        await els.authSetupBtn.fire('click');
+        await drain();
+        assert.equal(w.runs.length, 1, 'the reset member’s row would go on saying "Own" until a reload');
+    });
+
+    test('a run that failed asks nothing', async () => {
+        const w = await wire(CLEAN);
+        _setupReply = { status: 500, body: '{"error":"x"}' };
+        await els.authSetupBtn.fire('click');
+        await drain();
+        assert.equal(w.runs.length, 0);
+    });
+
+    test('a refusal shows the server’s sentence, not the raw reply', async () => {
+        await wire(CLEAN);
+        _setupReply = { status: 500, body: '{"error":"Server roster config has no admin — refusing to run."}' };
+        await els.authSetupBtn.fire('click');
+        await drain();
+        const text = els.authSetupResult.textContent;
+        assert.match(text, /Couldn’t set up the accounts: Server roster config has no admin — refusing to run\./);
+        assert.doesNotMatch(text, /Server responded|\{"error"/);
+    });
+
+    test('a reply with no sentence, or markup, gives the status and a next step', async () => {
+        for (const body of ['', '<html><body>Bad gateway</body></html>', '{"error":"<b>x</b>"}']) {
+            await wire(CLEAN);
+            _setupReply = { status: 502, body };
+            await els.authSetupBtn.fire('click');
+            await drain();
+            const text = els.authSetupResult.textContent;
+            assert.match(text, /Couldn’t set up the accounts: the server answered 502\. Try again in a few minutes\./, body);
+            assert.doesNotMatch(text, /<html|<b>/, body);
+        }
+    });
+
+    test('a timeout points at this card’s own check, not at Account status', async () => {
+        await wire(CLEAN);
+        _setupReply = Object.assign(new Error('aborted'), { timedOut: true });
+        await els.authSetupBtn.fire('click');
+        await drain();
+        const text = els.authSetupResult.textContent;
+        assert.match(text, /account setup may still be running\. Reload the page and read the check at the top of this card before you run it again\./);
+        assert.doesNotMatch(text, /check Account status/);
+    });
+
+    test('no sign-in on this device says what to do, without Firebase words', async () => {
+        await wire(CLEAN);
+        _signedIn = false;
+        await els.authSetupBtn.fire('click');
+        await drain();
+        const text = els.authSetupResult.textContent;
+        assert.match(text, /Your admin sign-in could not be confirmed on this device\. Sign out, sign back in, then try again\./);
+        assert.doesNotMatch(text, /Firebase/);
+        assert.deepEqual(_setupSent, []);
     });
 });

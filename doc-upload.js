@@ -29,7 +29,7 @@
  */
 
 import { formatISO, parseISODate } from './roster-data.js';
-import { formatDayMonthYear } from './date-format.js';
+import { formatDayMonthYear, londonDate } from './date-format.js';
 import { sessionReady } from './session.js';
 import { runGatedWrite, unconfirmedWriteLine } from './claim-retry.js';
 
@@ -123,12 +123,15 @@ export function initDocUploadCard(cfg) {
   // (which would misread an admin who deliberately re-picked the same date).
   let _dateTouched = false;
   ['input', 'change'].forEach(ev => dateInput.addEventListener(ev, () => { _dateTouched = true; }));
+  // LONDON's day, not the device's (5 Dec 2026), as the roster week and the leave sheet ask: a laptop on UTC
+  // between midnight and 01:00 in summer still read yesterday, and an untouched date replaced yesterday's document.
   function _refreshDateBounds() {
-    const _maxDate = new Date();
+    const _today = londonDate(Date.now());
+    const _maxDate = new Date(_today);
     _maxDate.setDate(_maxDate.getDate() + (cfg.maxDateOffsetDays || 0));
     dateInput.max = formatISO(_maxDate);
     if (!_dateTouched) {
-      const today = formatISO(new Date());
+      const today = formatISO(_today);
       if (dateInput.value !== today) {
         dateInput.value = today;
         // Tell a progressive enhancement (date-picker.js) we changed the value programmatically. A plain
@@ -195,7 +198,11 @@ export function initDocUploadCard(cfg) {
     // far-future date would, because the latest-document queries order by date desc, SHADOW the real current
     // document for every member until deleted.
     if (dateInput.max && date > dateInput.max) {
-      /** @type {HTMLElement} */ (feedback).textContent = 'That date is in the future — please choose a valid date.';
+      // The Huddle allows tomorrow, so the date it refuses is not merely "in the future".
+      /** @type {HTMLElement} */ (feedback).textContent = cfg.maxDateOffsetDays === 1
+        ? 'That date is too far ahead — choose today or tomorrow.'
+        : cfg.maxDateOffsetDays ? 'That date is too far ahead — choose an earlier date.'
+        : 'That date is in the future — choose today or an earlier date.';
       /** @type {HTMLElement} */ (feedback).className = 'huddle-feedback huddle-feedback--err';
       return;
     }

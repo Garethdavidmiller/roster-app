@@ -187,14 +187,14 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
     const writeMembers = [...new Set([memberName, ...toSave.map(e => e.memberName)].filter(Boolean))];
     if (writeMembers.some(m => !hasOverrideAuthorityFor(m))) await whenLoadSettled().catch(() => {});   // still LOADING ≠ failed
     if (writeMembers.some(m => !hasOverrideAuthorityFor(m))) {
-        _showError(globalThis.navigator?.onLine === false ? "You're offline, so this member's saved changes can't be checked — reconnect, then save."
-            : "Couldn't load your saved changes — reload the page before making changes.");
+        _showError(globalThis.navigator?.onLine === false ? "You’re offline, so this member’s saved changes can’t be checked — reconnect, then save."
+            : "Couldn’t load your saved changes — reload the page before making changes.");
         if (saveBtn) { saveBtn.textContent = 'Save changes'; }
         setSaveInFlight(false);
         return;
     }
     if (!auth.currentUser) {
-        _showError("You've been signed out — please sign in again.");
+        _showError("You’ve been signed out — please sign in again.");
         // This early return is before the try/finally — restore the button state it can't.
         if (saveBtn) { saveBtn.textContent = 'Save changes'; }
         setSaveInFlight(false);

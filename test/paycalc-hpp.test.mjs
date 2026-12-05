@@ -149,7 +149,7 @@ globalThis.document = /** @type {any} */ ({
         : null),
 });
 
-const { isDataEmpty } = await import('../paycalc-format.js');
+const { isDataEmpty, fmt: fmtPounds } = await import('../paycalc-format.js');
 const { _decodeHours, _varPayForPeriod, resolveHppForPeriod, priorHppToStore, readHppState,
         savedPeriodPension, premiumStillToEstimate, readPayslipHpp } = await import('../paycalc-hpp-reads.js');
 const { hppFromYtdTaxable, knownYtdLumps, calcHPP, restoreHppState, saveHppState } = await import('../paycalc-hpp.js');
@@ -637,6 +637,27 @@ describe('last year\'s premium says what it was built from (paycalc-2-4)', () =>
         updatePriorHpp(TY26);
         assert.equal(_els.priorHppBasis.textContent, "Couldn't read 1 saved 2025/26 payslip — open that payslip and enter the hours again, "
             + 'then check your January 2027 payslip');
+    });
+
+    // ONE READER (5 Dec 2026): the block priced last year's hours with a copy of `_hoursEstimate` that had
+    // drifted — it counted a joiner's payslips from before their start in the £ while the count beside it,
+    // which asks `_hoursEstimate`, did not, and the figure it STORED for the January payslip depended on
+    // which card the member opened first. Now the £, the stored figure and the count are one set.
+    test('a joiner\'s payslip from before their start counts in neither the £, the stored figure nor the count', (t) => {
+        saveHours(45, { sunH: 10, sunM: 0 });
+        paintAt(t, new Date(2026, 10, 10, 10), NOT_JAN);
+        const alone = _ls.get(hppEstKey(TY25));
+        assert.ok(Number(alone) > 0, 'precondition: one payslip of Sunday hours stores a premium');
+        t.mock.timers.reset();
+
+        reset();
+        _proRate = (/** @type {any} */ p) => (p.num === 44 ? 0 : 1);   // payslip 44 lies wholly before the start
+        saveHours(44, { sunH: 30, sunM: 0 });                          // hours typed there anyway
+        saveHours(45, { sunH: 10, sunM: 0 });
+        paintAt(t, new Date(2026, 10, 10, 10), NOT_JAN);
+        assert.equal(_ls.get(hppEstKey(TY25)), alone, 'hours from before the start were priced into last year\'s premium');
+        assert.equal(_els.priorHppAmt.textContent, fmtPounds(Number(alone)));
+        assert.match(_els.priorHppBasis.textContent, /^1 of 12 2025\/26 payslips entered/);
     });
 
     test('on the January payslip itself the basis survives beside the instruction', (t) => {
@@ -1140,7 +1161,7 @@ describe('the rough 2025/26 premium names last January\'s premium, which no reco
         assert.doesNotMatch(_els.hppBasis.textContent, /little high/);
     });
 
-    // Never "may be low" alone (bug check, 4 Dec 2026): figures from a LATER payslip read against this one make it high.
+    // Never "may be low" alone (4 Dec 2026): figures from a LATER payslip read against this one make it high.
     test('the rough line says what it covers — and, for a year that has ended, which payslip it read the figures as and how to change it', (t) => {
         runYtd(t, 49, '46', 40000);                           // 19 Dec 2025's figures, viewed on 10 Nov 2026
         assert.match(_els.hppBasis.textContent, /^Rough estimate from your Year to Date pay up to your 19 December 2025 payslip:/);

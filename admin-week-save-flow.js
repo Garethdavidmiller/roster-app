@@ -49,12 +49,12 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
         let toSave = collected.toSave;
         const { toDelete, errors, swapAnswers } = collected;
 
-        if (errors.length)                    return showError("Can't save — " + errors.join(' · '));
+        if (errors.length)                    return showError("Can’t save — " + errors.join(' · '));
         // DAYS THAT TAKE NO CHANGE (admin-shift-rules.js): before the start date; an Other day or a
         // Spare turn on Christmas Day or Boxing Day. Here, after the collector: it reads the member.
         const dayRules = checkDayRules({ toSave, member: teamMembers.find(m => m.name === memberName), formatDate: formatDisplay });
         dayRules.failedDates.forEach(d => weekGrid.querySelector(`.day-row[data-date="${d}"]`)?.classList.add('row-error'));
-        if (dayRules.errors.length)           return showError("Can't save — " + dayRules.errors.join(' · '));
+        if (dayRules.errors.length)           return showError("Can’t save — " + dayRules.errors.join(' · '));
         if (!toSave.length && !toDelete.length) return showError('No changes to save.');
 
         // The rest-gap check (adjacent days) and the entitlement check read the cache, so wait for the
@@ -68,8 +68,8 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
         // …and refuse unless THIS MEMBER's records were read: an unread member reads as an empty week,
         // a rest gap missed and no leave taken.
         if (!hasOverrideAuthorityFor(fieldMember?.value)) return showError(globalThis.navigator?.onLine === false
-            ? "You're offline, so this member's saved changes can't be checked — reconnect, then save."
-            : "Still loading this member's saved changes — try again in a moment.");
+            ? "You’re offline, so this member’s saved changes can’t be checked — reconnect, then save."
+            : "Still loading this member’s saved changes — try again in a moment.");
 
         // Validate shift duration and rest-gap rules
         const ruleErrors = validateShiftRules(toSave, memberName, toDelete);

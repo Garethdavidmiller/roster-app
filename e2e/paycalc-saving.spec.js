@@ -585,7 +585,7 @@ test('paycalc: a "Not saved" ended by the next edit announces the recovery once'
     await expect(live, 'a later keystroke\'s save is not announced').toHaveText('heard');
 });
 
-// ── A SETTING CHANGED IN ANOTHER TAB IS READ HERE, NOT WRITTEN BACK OVER (bug check, 4 Dec 2026) ──
+// ── A SETTING CHANGED IN ANOTHER TAB IS READ HERE, NOT WRITTEN BACK OVER (4 Dec 2026) ──
 // Every settings save writes every setting from its own screen, so a tab left open wrote its old tax code over a
 // new one at its next keystroke in any setting — Year to Date figures included — and every payslip was priced on it.
 test('paycalc: a tax code changed in another tab is read here, and this tab\'s next setting keeps it', async ({ page }) => {
@@ -605,5 +605,61 @@ test('paycalc: a tax code changed in another tab is read here, and this tab\'s n
     await type(page, 'ytdPay', '12345');                             // any setting in tab A now
     await expect.poll(() => page.evaluate(() => localStorage.getItem('myb_pc_gmiller_code')),
         { message: 'tab A\'s save wrote its old tax code back' }).toBe(changed);
+    expect(errors).toHaveLength(0);
+});
+
+// ── …BUT NEVER OVER FIGURES STILL ONLY ON SCREEN (5 Dec 2026) ───────────────────────────────────
+// The read above reloads the whole payslip from storage. While "⚠ Not saved" is up, the typed figures are
+// on screen only — the failed write kept them there (`_commit`) — so a setting written in another tab
+// threw them away, and the line with them, without a word. Another tab writes a setting without the
+// member doing anything there: opening the page stamps a Year to Date source. So the read stands aside
+// while the line is up, as it does while anything is unread, and the line's own Retry saves the figures.
+//
+// HOW THE NOT-SAVED STATE IS MADE: in tab A only, `Storage.prototype.setItem` is replaced so that every
+// write of THIS payslip's key throws a QuotaExceededError (a full device, as the test above does), and
+// every other key — the settings among them — is written as normal. Typing Saturday hours then fails
+// the payslip's write and puts up "⚠ Not saved — try again" with 7 on screen and 3 in storage. Tab B
+// (its own window, so the replacement does not reach it) then changes the tax code, which fires
+// tab A's `storage` listener. The real `setItem` is put back before Retry.
+test('paycalc: a setting changed in another tab never reloads over figures still under "Not saved"', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await page.clock.setFixedTime(DAY);
+    await openOctober(page, { satH: 3, satM: 0 });
+    const b = await appTab(page.context());
+    await openOctober(b, null);
+    await expect(page.locator('#taxCode')).not.toHaveValue('');
+    const before = await page.locator('#taxCode').inputValue();
+    const changed = before === '1100L' ? '1150L' : '1100L';
+
+    await page.evaluate((k) => {
+        const real = Storage.prototype.setItem;
+        /** @type {any} */ (window).__realSetItem = real;
+        Storage.prototype.setItem = function (key, value) {
+            if (key === k) throw new DOMException('quota', 'QuotaExceededError');
+            return real.call(this, key, value);
+        };
+    }, KEY);
+    await page.locator('#satH').fill('7');
+    await expect(page.locator('#saveStatus')).toHaveText('⚠ Not saved — try again');
+    expect((await stored(page)).satH, 'premise: storage still holds the old figure').toBe(3);
+    await page.evaluate(() => window.addEventListener('storage', (e) => {
+        if (e.key === 'myb_pc_gmiller_code') /** @type {any} */ (window).__heardCode = true;
+    }));
+
+    await b.locator('#taxCode').evaluate((el, val) => {             // tab B changes the tax code (the card is shut)
+        /** @type {HTMLInputElement} */ (el).value = val; el.dispatchEvent(new Event('input', { bubbles: true }));
+    }, changed);
+    await expect.poll(() => b.evaluate(() => localStorage.getItem('myb_pc_gmiller_code'))).toBe(changed);
+    // Listeners run in the order they were added, so once this one has heard the tax code, the page's own has run.
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__heardCode === true),
+        { message: 'tab A never heard tab B\'s setting' }).toBe(true);
+    await expect(page.locator('#satH'), 'the figure typed under "Not saved" is still on screen').toHaveValue('7');
+    await expect(page.locator('#saveStatus'), 'and the line still says it is not saved').toHaveText('⚠ Not saved — try again');
+    await expect(page.locator('#saveRetryBtn')).toBeVisible();
+
+    await page.evaluate(() => { Storage.prototype.setItem = /** @type {any} */ (window).__realSetItem; });
+    await page.locator('#saveRetryBtn').click();
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    expect((await stored(page)).satH, 'Retry saved what the screen showed').toBe(7);
     expect(errors).toHaveLength(0);
 });

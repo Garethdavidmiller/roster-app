@@ -169,7 +169,7 @@ test('a booking past a Spare week\'s four says the cap and what it does use', ()
     assert.match(spareShiftNote(2, 2, 0), /, counting the days already booked that week, so they use none\.$/);
     assert.match(spareShiftNote(3, 3, 2), /counting the days already booked that week, so they use 2 days\.$/,
         'three Spare days charging two: the reason is the earlier booking, and the note says so');
-    assert.match(spareShiftNote(1, 1, 0), /^📋 This is a Spare day — .* this week's 4 are already booked, so it uses none\.$/);
+    assert.match(spareShiftNote(1, 1, 0), /^📋 This is a Spare day — .* this week’s 4 are already booked, so it uses none\.$/);
     assert.doesNotMatch(spareShiftNote(6, 6, 4), /Each still uses 1 day/);
     assert.equal(spareShiftNote(3, 6, 3), spareShiftNote(3, 6), 'charged in full reads as before');
 });
@@ -198,7 +198,7 @@ test('the note\'s figure for a partly assigned week is the week\'s, as the headl
 test('a booking of assigned days alone that the cap frees still says why it costs nothing', () => {
     // One assigned day, the week's other four already booked: free on balance, so the line is the reason.
     assert.equal(spareShiftNote(0, 1, 0, { days: 1, weeks: 1 }),
-        '📋 This day is in a Spare week, with its shift since assigned. A Spare week uses at most 4 days of annual leave, and this week\'s 4 are already booked, so it uses none.');
+        '📋 This day is in a Spare week, with its shift since assigned. A Spare week uses at most 4 days of annual leave, and this week’s 4 are already booked, so it uses none.');
     assert.match(spareShiftNote(0, 3, 1, { days: 2, weeks: 1 }),
         /^📋 2 of these days are in a Spare week, with their shifts since assigned\. .*counting the days already booked that week, so they use 1 day\.$/);
     assert.match(spareShiftNote(0, 12, 8, { days: 12, weeks: 2 }), /in Spare weeks, .* so they use 8 days\.$/);

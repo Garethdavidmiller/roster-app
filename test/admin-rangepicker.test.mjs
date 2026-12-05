@@ -146,6 +146,10 @@ class FakeEl {
         return null;
     }
     focus() { fakeDoc.activeElement = this; }
+    /** The swipe captures the pointer on the grid and measures the clip; neither matters to the fake. */
+    setPointerCapture() {}
+    releasePointerCapture() {}
+    getBoundingClientRect() { return { width: 320 }; }
 }
 
 const fakeDoc = {
@@ -160,7 +164,7 @@ const fakeDoc = {
 };
 
 /** Build a picker on the fake DOM, run `fn`, and put the real globals back. */
-async function withPicker(/** @type {(p: { clear: FakeEl, grid: FakeEl, from: FakeEl }) => void} */ fn) {
+async function withPicker(/** @type {(p: { clear: FakeEl, grid: FakeEl, from: FakeEl }) => void | Promise<void>} */ fn) {
     const prev = { document: globalThis.document, window: globalThis.window };
     fakeDoc.byId.clear(); fakeDoc.activeElement = null;
     globalThis.document = /** @type {any} */ (fakeDoc);
@@ -168,7 +172,7 @@ async function withPicker(/** @type {(p: { clear: FakeEl, grid: FakeEl, from: Fa
     try {
         const { buildRangePicker } = await import('../admin-rangepicker.js');
         buildRangePicker('al');
-        fn({ clear: fakeDoc.getElementById('alRpClear'), grid: fakeDoc.getElementById('alRpGrid'), from: fakeDoc.getElementById('alFrom') });
+        await fn({ clear: fakeDoc.getElementById('alRpClear'), grid: fakeDoc.getElementById('alRpGrid'), from: fakeDoc.getElementById('alFrom') });
     } finally {
         globalThis.document = prev.document; globalThis.window = prev.window;
     }
@@ -197,5 +201,63 @@ test('Clear: a press that did not hold focus leaves focus where it was', async (
         elsewhere.focus();
         clear.click();
         assert.equal(fakeDoc.activeElement, elsewhere);
+    });
+});
+
+// ── A TAP AFTER A TOUCH SWIPE CHOOSES ITS DAY (5 Dec 2026) ─────────────────────────────────────
+// A swipe that turns the month sets a flag that swallows the click a MOUSE drag ends with — its press
+// and release both land on the captured grid, so the browser sends one. A TOUCH drag past the tap slop
+// sends no click at all (Chrome Android cancels the tap; iOS Safari sends none after a touchmove), so the
+// flag would wait for the NEXT click — the manager's first tap on a day in the new month — and eat it:
+// the chip would still say "Choose start". The press that starts that tap clears the flag. These drive the
+// picker's real pointer handlers with the events each device sends, and nothing else.
+
+/** A pointer event as the grid's handlers read it. */
+const pointer = (/** @type {string} */ type, /** @type {string} */ pointerType, /** @type {number} */ x, /** @type {number} */ t) =>
+    /** @type {any} */ ({ type, pointerType, isPrimary: true, button: 0, pointerId: 1, clientX: x, clientY: 100, timeStamp: t });
+
+/** A sideways drag across the grid that turns the month, towards whichever neighbour exists. Sends
+ *  press, move and release only — never a click; `withClick` adds the click a mouse drag ends with.
+ *  @param {FakeEl} grid @param {string} pointerType @param {boolean} [withClick] */
+function dragAcross(grid, pointerType, withClick = false) {
+    const canGoBack = fakeDoc.getElementById('alRpPrev').attrs['aria-disabled'] !== 'true';
+    const end = canGoBack ? 290 : 10;                       // rightwards = the previous month
+    grid.dispatchEvent(pointer('pointerdown', pointerType, 150, 0));
+    grid.dispatchEvent(pointer('pointermove', pointerType, (150 + end) / 2, 40));
+    grid.dispatchEvent(pointer('pointermove', pointerType, end, 80));
+    grid.dispatchEvent(pointer('pointerup',   pointerType, end, 100));
+    // On the day the press began, bubbling: whichever element a browser aims that click at, it is not a pick.
+    if (withClick) grid.children.filter(c => c.dataset.iso)[13].click();
+}
+
+/** The swipe's commit redraws the grid and ends its cooldown on a timer (50 ms under reduced motion,
+ *  which the fake `matchMedia` reports); a press during the cooldown is ignored, as on a phone. */
+const afterTheSwipeSettles = () => new Promise(r => setTimeout(r, 120));
+
+test('swipe: the first tap on a day after a TOUCH swipe chooses it — the swipe sent no click to swallow', async () => {
+    await withPicker(async ({ grid, from }) => {
+        const label = fakeDoc.getElementById('alRpLabel');
+        const before = label.textContent;
+        dragAcross(grid, 'touch');
+        await afterTheSwipeSettles();
+        assert.notEqual(label.textContent, before, 'premise: the swipe turned the month');
+        const day = grid.children.filter(c => c.dataset.iso)[13];
+        grid.dispatchEvent(pointer('pointerdown', 'touch', 150, 500));
+        grid.dispatchEvent(pointer('pointerup',   'touch', 150, 560));
+        day.click();
+        assert.equal(from.value, day.dataset.iso, 'the first tap after the swipe chose its day');
+    });
+});
+
+test('swipe: a MOUSE drag’s own click is still swallowed — releasing the drag picks no day', async () => {
+    await withPicker(async ({ grid, from }) => {
+        dragAcross(grid, 'mouse', true);
+        assert.equal(from.value, '', 'the click that ended the drag chose nothing');
+        await afterTheSwipeSettles();
+        const day = grid.children.filter(c => c.dataset.iso)[13];
+        grid.dispatchEvent(pointer('pointerdown', 'mouse', 150, 500));
+        grid.dispatchEvent(pointer('pointerup',   'mouse', 150, 560));
+        day.click();
+        assert.equal(from.value, day.dataset.iso, 'the next click chose its day');
     });
 });

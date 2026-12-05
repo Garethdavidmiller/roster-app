@@ -526,7 +526,7 @@ export function init() {
             // A hidden member is not in the dropdown, and going on would edit whoever IS selected.
             if (!_setSelectValue(fieldMember, memberName)) {
                 // The admin reads this too, and is the one who puts a member back: not told to ask themselves.
-                showError(`${memberName} isn't in the staff list (hidden or left) — can't edit their entry here. Delete it from Saved Changes, or ${currentIsAdmin ? 'put the member back on the staff list first' : 'ask the admin to put the member back on the staff list'}.`);
+                showError(`${memberName} isn’t in the staff list (hidden or left) — can’t edit their entry here. Delete it from Saved Changes, or ${currentIsAdmin ? 'put the member back on the staff list first' : 'ask the admin to put the member back on the staff list'}.`);
                 return;
             }
             fieldDate.value   = date;

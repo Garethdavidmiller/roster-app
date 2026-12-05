@@ -18,7 +18,7 @@ import { lsGet, lsSet } from './ls.js';
 import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, LEAF_FALL } from './trains-data.js';
 import { daysUntil, timetablePhase, dateWords, railwayToday, londonNow, serviceMinutes, JOURNEY_PLANNER_URL } from './trains-change.js';
 import { parseQuestion, questionText, findStation } from './trains-question.js';
-import { journeyDateAt, journey, isoDate, dayDate, dayWord, dayKindAsked, dayKindOf, timetableOn, railwayDateAsked, addDays, nightEnd, christmasTrain } from './trains-journey.js';
+import { journeyDateAt, journey, isoDate, dayDate, dayWord, dayKindAsked, dayKindOf, timetableOn, railwayDateAsked, addDays, nightEnd, christmasTrain, runsIntoChristmas } from './trains-journey.js';
 import { stationView, stoppingGrid, stopsKnown, stationBands, lastTrains } from './trains-stations.js';
 import { busiestStations, matchStations, searchOrder } from './trains-station-search.js';
 import { headlineChanges } from './trains-headlines.js';
@@ -283,11 +283,11 @@ function answerLookup(state, submit) {
         // No day typed, with today's kind of day chosen, on the RAILWAY day's Christmas or Boxing Day: today's question too
         // — the books hold an ordinary day's trains, and on Christmas Day none run (00:00–03:00 on the 26th included).
         // Which date that is, as a station's question reads it (`journeyDateAt`): at 01:00 on the 26th, "17:30" is Boxing Day's.
-        // And a time after midnight on Christmas Eve's railway day, which is Christmas Day's (`christmasTrain`; check 140,
-        // 4 Dec 2026: "00:05" was the 00:05 to Banbury, which leaves on Christmas Day). An earlier time keeps the kind of
-        // day's trains, undated, as on any other day.
+        // And Christmas Eve's railway day, whose trains after midnight leave on Christmas Day (`runsIntoChristmas`; 4 Dec 2026:
+        // "00:05" was the 00:05 to Banbury). Christmas Eve's railway day is dated too, so no train listed near midnight leaves
+        // on Christmas Day (5 Dec 2026: "23:50" listed the 00:01 to Oxford and the 00:05 to Banbury).
         const bare = at ? journeyDateAt(now, kind, at) : today;
-        const holidayToday = !named && !todayWord && kind === dayKindOf(today) && (!!holidayOf(bare) || (!!at && christmasTrain(bare, at)));
+        const holidayToday = !named && !todayWord && kind === dayKindOf(today) && (!!holidayOf(bare) || runsIntoChristmas(bare));
         const on = named ?? (todayWord && at ? journeyDateAt(now, dayKindOf(today), at) : holidayToday ? bare : null);
         const onKind = on ? dayKindOf(on) : kind;
         // The calendar date the time falls on: after midnight, the day after the railway day (`renderLookup`, `askedOn`).
@@ -297,9 +297,12 @@ function answerLookup(state, submit) {
         // Christmas Eve lists none after midnight.
         const runs = (/** @type {import('./trains-change.js').TrainRow[]} */ rows) => on ? rows.filter(r => !christmasTrain(on, r[0])) : rows;
         // A date typed is not read (trains-question.js → `takeDates`): said first, with how to ask for another day — never
-        // "Type a time like 17:15" when a time was typed with it (check 140, 4 Dec 2026).
+        // "Type a time like 17:15" when a time was typed with it (4 Dec 2026).
         const dateSaid = unreadNote(ask.dateText);
-        setHTML(result, !at ? dateSaid || timeHint(ask.timeText, typed)
+        // A time that cannot be read says so after the date's sentence, so neither is lost ("24 December 5", as a station's
+        // question does); a date alone ("25 December") has only its own. Christmas Day's answer, by the rule a station's
+        // question asks too (`christmasTrain`; trains-render-journey.js → `renderJourney`): the time typed leaves on Christmas Day.
+        setHTML(result, !at ? dateSaid + (ask.timeText || !dateSaid ? timeHint(ask.timeText, typed) : '')
             : dateSaid + (on && christmasTrain(on, at) ? CHRISTMAS_ANSWER
             : (on ? holidayNote(on) : '') + lookupHtml({ at, day: onKind, nowRows: runs(TIMETABLES.now[onKind].dep), decRows: runs(TIMETABLES.dec[onKind].dep),
                 started, ended: on ? timetableOn(on, DATES).ended : p.phase === 'ended', labels: { old: p.oldLabel, new: p.newLabel }, change: CHANGE_DATE,

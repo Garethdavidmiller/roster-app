@@ -50,7 +50,7 @@ export function savedChangeCardHtml(o, formatDisplay) {
 export function unreadListHtml(failed, offline) {
     return failed
         ? `<div class="override-state">${offline
-            ? 'You\'re offline — saved changes can\'t be checked until you reconnect.' : 'Couldn\'t load saved changes.'}`
+            ? 'You’re offline — saved changes can’t be checked until you reconnect.' : 'Couldn’t load saved changes.'}`
           + `<br>${retryButtonHtml('data-retry-member')}</div>`
         : '<div role="status"><span class="visually-hidden">Loading saved changes…</span></div>'
           + '<div class="skeleton-row" aria-hidden="true"></div>'.repeat(3);
@@ -80,7 +80,7 @@ export function emptyListHtml(member, monthFiltered) {
 export function listCountText(n, showAll, cap) {
     const label   = `${n} saved change${n !== 1 ? 's' : ''}`;
     const context = showAll ? ' (all staff)' : '';
-    const capped  = cap ? ` — showing the ${cap} most recent; older changes aren't listed` : '';
+    const capped  = cap ? ` — showing the ${cap} most recent; older changes aren’t listed` : '';
     return label + context + capped;
 }
 

@@ -736,6 +736,29 @@ describe('a grade change never prices one grade\'s figure in another\'s box', ()
         } finally { setGrade('cea'); }
     });
 
+    test('with both rates typed but the old one NOT lower, there is NO total — never the London Allowance alone as "yours"', () => {
+        // A one-digit typo (22.81 for 21.81) or swapped boxes: both rates are present, so a guard on
+        // PRESENCE let the loop run with no rate difference and offered the London arrears alone
+        // (£56.10) as "Yours is roughly" — against a real lump of well over £1,000.
+        try {
+            openCard({ viewed: VIEW_25, mode: 'compute' });
+            setGrade('ces');
+            els.oldRate.value = '22.81';                      // higher than the new rate CES is on record at
+            assert.ok(Number(els.newRateInput.value) < 22.81, 'precondition: the new rate is the lower box');
+            assert.ok(Number(els.newLondon.value) > Number(els.oldLondon.value), 'precondition: the London pair is on record');
+            const out = calcBackPay();
+            assert.equal(out.bpAmount, 0, 'the London arrears alone were offered as the lump');
+            assert.equal(out.bpPNum, 0);
+            assert.equal(els.backPayTotal.style.display, 'none');
+            assert.doesNotMatch(els.bpAwardScope.innerHTML, /Yours is roughly/);
+            assert.match(els.bpAwardScope.innerHTML, /Check the two hourly rates below to work yours out/);
+            assert.match(els.backPayNotice.textContent, /the new rate must be higher than the old one/);
+
+            els.oldRate.value = '21.09';                      // corrected: the whole lump is priced again
+            assert.ok(calcBackPay().bpAmount > 100, 'a corrected pair prices the whole lump');
+        } finally { setGrade('cea'); }
+    });
+
     test('a CES member\'s card opens filled from CES\'s record, so the box CES has none for opens blank', () => {
         // The card as the page opens it: prefillBackPay fills the boxes, then calcBackPay re-checks
         // them against the record of the grade the award's months were worked under (awardGrade).

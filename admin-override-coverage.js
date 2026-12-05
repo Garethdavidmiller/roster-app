@@ -147,8 +147,9 @@ export function replaceMemberSlice(docs, member, fresh) {
  * The cache after a CAPPED collection read, for the members still vouched for individually.
  * `withAll({ complete: false })` keeps an individually-read member authoritative, so their documents from BEYOND the
  * cap, which the capped read never returns, must stay in the cache — replacing it wholesale would leave
- * coverage vouching for a member whose older history had gone. Only documents older than the read's oldest
- * date are kept: one inside the window that the read did not return has been deleted.
+ * coverage vouching for a member whose older history had gone. Only documents dated on or before the read's
+ * oldest date are kept — the cap can cut through that date's documents; one inside the window that the read
+ * did not return has been deleted.
  * @param {Array<{id?: string, memberName?: string, date?: string}>} docs the cache before the read
  * @param {Array<{id?: string, memberName?: string, date?: string}>} fresh the capped read, newest first
  * @param {string[]} members the members `Coverage.members` vouches for

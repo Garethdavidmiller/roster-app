@@ -253,7 +253,7 @@
 
   <!-- THE ROSTER NAMES A DIFFERENT GRADE (owner, 10 Nov 2026). A saved grade outranks the roster
        role, so a member moved between CEA and CES kept the old rates silently. One line asks; the
-       words and both answers are paycalc-settings.js → renderGradePrompt. The first-run banner's
+       words and both answers are paycalc-grade-setting.js → renderGradePrompt. The first-run banner's
        panel, so the two things this page asks of a member look alike. Hidden in print with it. -->
   <div class="setup-banner grade-prompt" id="gradePrompt" hidden>
     <p id="gradePromptText"></p>
@@ -266,7 +266,7 @@
 
   <!-- THE ROSTER CHANGES THIS MEMBER'S GRADE (v26.00). Each payslip is priced at the grade held on its
        days (paycalc-grade.js), so there is nothing to ask — this says so, once per change, on this
-       device. Words and the answer: paycalc-settings.js → renderGradeNote. The grade prompt's panel,
+       device. Words and the answer: paycalc-grade-setting.js → renderGradeNote. The grade prompt's panel,
        and hidden in print with it. -->
   <div class="setup-banner grade-prompt" id="gradeNote" hidden>
     <p id="gradeNoteText"></p>
@@ -307,7 +307,7 @@
           <option value="cea">CEA</option>
           <option value="ces">CES</option>
         </select>
-        <!-- What the roster says, with its dates — written by paycalc-settings.js →
+        <!-- What the roster says, with its dates — written by paycalc-grade-setting.js →
              renderGradeRosterLine. Empty, and hidden, with nobody signed in. -->
         <div class="field-hint" id="gradeRosterLine" hidden></div>
         <!-- Static copy that names the two grades; nothing writes it. The rate itself is the read-only
@@ -425,7 +425,7 @@
                slack at 320px, against 40px for the longest payslip option beside it. -->
           <option value="">No — still deducted</option>
         </select>
-        <div class="field-hint">If your payslip <strong>stopped</strong> showing a student loan deduction — repaid in full, or moved to direct debit — pick the <strong>first payslip that had no deduction</strong>. Earlier payslips keep theirs, so they still match. This is one-way: if deductions later <strong>restart</strong>, leave this as No and instead tick "not deducted this period" on each payslip in the gap.</div>
+        <div class="field-hint">If your payslip <strong>stopped</strong> showing a student loan deduction — repaid in full, or moved to direct debit — pick the <strong>first payslip that had no deduction</strong>. Earlier payslips keep theirs, so they still match. This is one-way: if deductions later <strong>restart</strong>, leave this as No and instead tick “Student loan was not deducted on this payslip” (Hours → Unusual deductions or corrections) on each payslip in the gap.</div>
       </div>
 
       <button type="button" class="btn-action btn-primary" id="saveSettingsBtn">Save settings</button>
@@ -496,7 +496,7 @@
           <span class="roster-state-badge" id="rosterStateBadge"></span>
         </div>
         <div class="roster-rows" id="rosterRows"></div>
-        <p class="roster-card-note" id="rosterHintText">Likely special-rate hours only — Saturday, Sunday, bank holidays, RDW, and Boxing Day. Standard contracted hours are already included in basic pay. Check against what you actually worked.</p>
+        <p class="roster-card-note" id="rosterHintText"></p>
         <!-- What a fill did, for a screen reader (paycalc-3-14): the receipt above is a plain paragraph,
              rewritten on every refresh, so it cannot be the live region without talking over the
              member. paycalc-roster-hint.js writes the same words here, and clears them with it. -->
@@ -985,7 +985,7 @@
       <!-- Year to Date estimate (shown in "ytd" mode): no input — it reads the Year to Date Figures
            card's Taxable Pay and works out the premium portion automatically. -->
       <div class="field-hint" id="hppYtdWrap" hidden>
-        A <strong>rough</strong> figure from the <strong>Taxable Pay</strong> on your Year to Date Figures card (the part of your Year to Date Taxable Pay above the basic pay and London Allowance you'd expect after pension, × 7.69%). It updates with that card — the first option is the accurate one.
+        A <strong>rough</strong> figure from the <strong>Taxable Pay</strong> on your Year to Date Figures card (the part of your Year to Date Taxable Pay above the basic pay and London Allowance you'd expect after pension, × 7.69%). It updates with that card — “From your payslips in the calculator” is the accurate one.
       </div>
 
       <!-- Enter the figure yourself (shown in "exact" mode) -->

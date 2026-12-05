@@ -39,8 +39,8 @@ import { isDataEmpty } from './paycalc-format.js';
  * estimate. Absence of the actual (never entered / cleared) falls back to the estimate. Negatives
  * clamp to 0 (a payslip HPP can't be negative). Stored text that is not a figure confirms nothing —
  * read as a confirmed £0 it would take the estimate out of the January payslip. PURE — the single source of the
- * "actual beats estimate" rule, shared by calcHPP's take-home add (paycalc-app.js) and the
- * prior-year display (updatePriorHpp).
+ * "actual beats estimate" rule, shared by the January take-home add (`readPayslipHpp`, read by paycalc-calculate.js) and
+ * the prior-year display (updatePriorHpp).
  * @param {string|null|undefined} actualRaw - raw stored actual ('' / null = not confirmed)
  * @param {string|null|undefined} estRaw    - raw stored estimate
  * @returns {{ amount: number, isEstimate: boolean, hasActual: boolean }}

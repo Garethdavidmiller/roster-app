@@ -524,7 +524,7 @@ describe('what the admin is told', () => {
         // the admin checking rather than repeating.
         const fb = await failWith(Object.assign(new Error('boom'), { partialCommit: true }));
         assert.match(fb.textContent, /may already be saved/i);
-        assert.doesNotMatch(fb.textContent, /couldn't save/i);
+        assert.doesNotMatch(fb.textContent, /couldn['’]t save/i);
         assert.equal(fb.className, 'feedback error');
     });
 
@@ -792,7 +792,7 @@ describe('F. a save on a member whose records have not been read is refused, not
         await save();
         assert.equal(_writes.length, 0, 'the write must not run on two pictures of the member');
         assert.equal(calls.preSave.length, 0, 'the allowance check must not run on records that have not arrived');
-        assert.match(el('alFeedback').textContent, /Still loading this member's saved changes — try again in a moment/);
+        assert.match(el('alFeedback').textContent, /Still loading this member’s saved changes — try again in a moment/);
         assert.equal(el('alFeedback').className, 'feedback error');
     });
 
@@ -824,7 +824,7 @@ describe('F. a save on a member whose records have not been read is refused, not
         setRange(section, '2026-10-05', '2026-10-07');
         assert.equal(drawn.length, 0, 'nothing is drawn from records that have not been read');
         assert.equal(el('alPreview').className, 'al-preview empty');
-        assert.equal(el('alPreview').textContent, "Loading this member's saved changes…", 'it redraws itself, so it asks nothing of the reader');
+        assert.equal(el('alPreview').textContent, "Loading this member’s saved changes…", 'it redraws itself, so it asks nothing of the reader');
         assert.equal(el('alSaveBtn').disabled, true);
         _loadFailed = true;
         section.updatePreview();
@@ -1047,7 +1047,7 @@ describe('L. days that already hold leave are counted apart from the new ones', 
         const { m, days } = /** @type {any} */ (run);
         book(m, days);
         assert.match(el('alPreview').innerHTML, /<strong>2 new days<\/strong> of Annual Leave/);
-        assert.match(el('alPreview').innerHTML, /\. <em>Also: 3 already booked<\/em>/);
+        assert.match(el('alPreview').innerHTML, /\. Also: 3 already booked/);
         assert.doesNotMatch(el('alPreview').innerHTML, /<strong>5 days<\/strong>/);
     });
 

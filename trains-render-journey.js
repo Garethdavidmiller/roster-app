@@ -15,7 +15,7 @@ import { escapeHtml as esc, isBankHoliday } from './roster-data.js';
 import { JOURNEY_PLANNER_URL, dateWords, serviceMinutes, viaWords, railwayToday } from './trains-change.js';
 import { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, BANK_HOLIDAYS } from './trains-data.js';
 import { questionText, NAMED_DAYS, DATE_TYPED } from './trains-question.js';
-import { isoDate, dayWord } from './trains-journey.js';
+import { isoDate, dayWord, christmasTrain } from './trains-journey.js';
 import { DAY_NAMES, renderFurtherChanges } from './trains-render.js';
 
 /**
@@ -59,7 +59,7 @@ export const holidayNote = (date) => {
 
 /** Words that name a day — "tomorrow", "Monday", "sat", "weekend" — for which the day tabs are the way to ask: the words the
  *  box reads (trains-question.js → `NAMED_DAYS`), and the ones it does not — "new year's day" and a date typed ("24 December",
- *  `DATE_TYPED`) among them: each was answered for today with no word of how to ask for another day (check 140, 4 Dec 2026). */
+ *  `DATE_TYPED`) among them: each was answered for today with no word of how to ask for another day (4 Dec 2026). */
 export const DAY_WORDS = new RegExp(`\\b(?:${[...Object.keys(NAMED_DAYS), 'yesterday', 'weekends?', 'weekdays?', 'christmas', 'boxing',
     'new\\s*years?', 'nye'].join('|')})\\b|${DATE_TYPED.source}`, 'i');
 
@@ -73,9 +73,11 @@ export const DAY_WORDS = new RegExp(`\\b(?:${[...Object.keys(NAMED_DAYS), 'yeste
  */
 export function unreadNote(unused, via = false) {
     if (!unused) return '';
+    // The tabs by their names, quoted, and where they are: "Weekdays answers for today" read as a slip (5 Dec 2026).
+    const tabs = [DAY_NAMES.SX, DAY_NAMES.SO, DAY_NAMES.SU].map(n => `“${esc(n)}”`);
     return `<p class="card-explainer tr-note tr-unread">This box reads a station and a time, so “${esc(unused)}” is not part of this answer.`
-        + (DAY_WORDS.test(unused) ? ` For another day, type “tomorrow” or the day, such as “Saturday”, or press ${esc(Object.values(DAY_NAMES).join(', ').replace(/, (?=[^,]*$)/, ' or '))}. `
-            + 'Weekdays answers for today, or the next weekday at a weekend; Saturdays and Sundays for the next one. '
+        + (DAY_WORDS.test(unused) ? ` For another day, type “tomorrow” or the day, such as “Saturday”, or press ${tabs.join(', ').replace(/, (?=[^,]*$)/, ' or ')} under Day, below. `
+            + `${tabs[0]} answers for today, or the next weekday at a weekend; ${tabs[1]} and ${tabs[2]} for the next one. `
             + `For any other date, check ${PLANNER}.` : '')
         + (/\bvia\b/i.test(unused) && via ? ' This answer takes trains by either route, and each one says which it takes.' : '')
         + '</p>';
@@ -254,8 +256,14 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
     // Past the books' last day: no train, and where to look instead (`beyond`; trains-journey.js → `journey`).
     const past = (/** @type {Date} */ d) => `The timetables on this page end on ${dateWords(DEC_VALID_UNTIL, 0, { weekday: true })}, so they have no trains for ${on(d)}.`;
     if (j.beyond) return unread + readas + `<p class="tr-answer"><strong>${esc(past(j.date))}</strong> Check ${planner}.</p>` + card + choose;
-    // Christmas Day: no train runs, so none is offered (the header).
-    if (holidayOf(j.date) === 'Christmas Day') return unread + readas + meta(j) + CHRISTMAS_ANSWER + card + choose;
+    // Christmas Day: no train runs, so none is offered (the header). Asked by the rule a time alone is (`christmasTrain`;
+    // trains-cards.js → `renderLookup`): Christmas Day's railway day, or a time typed to leave at that falls on Christmas Day —
+    // after midnight on Christmas Eve's railway day. "Aylesbury Friday 00:05" asked on 23 December said "No more trains to
+    // Aylesbury on Thursday 24 December leaving after 00:05", as if Thursday had none, where "Friday 00:05" gave this answer
+    // (5 Dec 2026). A deadline, or a time to arrive after, can still be met before midnight, so only a time to leave at counts.
+    // The date line is Christmas Day's own: Christmas Eve's would read "Thursday 24 December · Scheduled" above "No Chiltern trains run".
+    const leaveAt = asked === 'time' && !deadline && !j.arriveAfter ? j.at : null;
+    if (christmasTrain(j.date, leaveAt)) return unread + readas + (holidayOf(j.date) ? meta(j) : '') + CHRISTMAS_ANSWER + card + choose;
     // The books cannot answer this question: said, with where to look — never another question's trains (the header).
     if (j.missing) {
         const cannot = j.missing === 'direction' ? `This page cannot answer trains ${out ? `to ${name}` : `from ${name} to ${london}`}: `

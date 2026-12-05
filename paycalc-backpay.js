@@ -380,12 +380,12 @@ export function raiseByPercent(oldVal, pct) {
  * is app-internal (tax-year labels, paydays, computed amounts), so no escaping is needed.
  *
  * @param {{ label: string, fromDate: Date|null, payday: Date|null, pNum: number, amount: number,
- *           state: 'computed'|'manual'|'manual-empty'|'no-figures'|'needs-rate'|'empty-window'|'joined-after',
+ *           state: 'computed'|'manual'|'manual-empty'|'no-figures'|'needs-rate'|'rate-order'|'empty-window'|'joined-after',
  *           now?: Date }} o
  *   state — which sentence-2 to append: 'computed' (rate×hours estimate → "roughly £X"),
  *   'manual' (figure typed from the payslip → exact), 'manual-empty' (prompt for the figure),
  *   'no-figures' (compute mode with no rates yet → award facts only), 'needs-rate' (an hourly rate
- *   is missing, so no figure), 'empty-window' (no periods accrued), 'joined-after' (the member
+ *   is missing, so no figure), 'rate-order' (both rates typed, the new one not higher — no figure), 'empty-window' (no periods accrued), 'joined-after' (the member
  *   started after the whole window — the payslip is "the", not "your", and nothing is "yet").
  *   `now` is injectable for tests; defaults to the real clock.
  * @returns {string}
@@ -410,6 +410,7 @@ export function bpStoryHtml(o) {
     : ` You've entered <span class="bp-story-amt">${fmt(o.amount)}</span> as your figure.`;
   else if (o.state === 'manual-empty') s2 = ' Enter your figure from that payslip below.';
   else if (o.state === 'needs-rate')   s2 = ' Fill in both hourly rates below to work yours out.';
+  else if (o.state === 'rate-order')   s2 = ' Check the two hourly rates below to work yours out.';
   else if (o.state === 'empty-window') s2 = ' Nothing to backdate for you yet.';
   else if (o.state === 'joined-after') s2 = ' You started after the period it covers, so there is nothing to backdate for you.';
   return s1 + s2;   // 'no-figures' → the award facts alone
@@ -478,7 +479,7 @@ export function calcBackPay() {
 
   // The story strip — written on EVERY exit path below so it can never show a stale £.
   const _storyEl = /** @type {HTMLElement|null} */ (document.getElementById('bpAwardScope'));
-  const _story = /** @param {'computed'|'manual'|'manual-empty'|'no-figures'|'needs-rate'|'empty-window'|'joined-after'} state
+  const _story = /** @param {'computed'|'manual'|'manual-empty'|'no-figures'|'needs-rate'|'rate-order'|'empty-window'|'joined-after'} state
                      @param {number} [amount] */ (state, amount = 0) => {
     if (_storyEl) _storyEl.innerHTML = bpStoryHtml({
       label: awardTy?.label || '', fromDate: _awardFromDate, payday: bpP?.payday || null,
@@ -638,11 +639,16 @@ export function calcBackPay() {
     return { bpAmount: 0, bpVarAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded };
   }
 
-  // An hourly rate is MISSING (CES 2025/26's unrecorded old rate, untyped): the London arrears alone
-  // are a sliver (£56.10 there) and must not pose as "Yours is roughly". No total; the card says what
-  // it needs (paycalc-2-5; invariant 1). A swapped pair is #bpOrderWarn's.
-  if (!(oldRate > 0) || !(newRate > 0)) {
-    _renderNoLump('needs-rate', 'ℹ️ Fill in both hourly rates above to work out your lump sum — the London Allowance part alone would leave out most of it.');
+  // No usable hourly-rate pair: the London arrears alone are a sliver (£56.10 for CES 2025/26) and must
+  // not pose as "Yours is roughly". No total; the card says what it needs (paycalc-2-5; invariant 1).
+  // Two ways in, so two sentences: a rate MISSING (CES 2025/26's unrecorded old rate, untyped), or both
+  // typed with the new one not higher (a typo or swapped boxes), which priced the London part alone as
+  // the lump until it was guarded on `hasRate` rather than on presence (5 Dec 2026).
+  if (!hasRate) {
+    const _bothTyped = oldRate > 0 && newRate > 0;
+    _renderNoLump(_bothTyped ? 'rate-order' : 'needs-rate', _bothTyped
+      ? 'ℹ️ Check the two hourly rates above — the new rate must be higher than the old one. The London Allowance part alone would leave out most of the lump sum.'
+      : 'ℹ️ Fill in both hourly rates above to work out your lump sum — the London Allowance part alone would leave out most of it.');
     return { bpAmount: 0, bpVarAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded };
   }
 

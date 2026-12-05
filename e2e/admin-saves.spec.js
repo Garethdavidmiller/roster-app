@@ -501,7 +501,7 @@ test('admin: the first read of saved changes waits for the silent sign-in, and t
     await page.waitForFunction(() => document.body.classList.contains('auth-ready'));
     await expect.poll(() => page.evaluate(() => (/** @type {any} */ (window).__E2E.signIns || []).length),
         { message: 'premise: the silent sign-in is out' }).toBeGreaterThan(0);
-    await expect(page.locator('#weekGrid')).toContainText("Loading this member's saved changes");
+    await expect(page.locator('#weekGrid')).toContainText("Loading this member’s saved changes");
     expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.docReads || 0), 'no read before the session is there').toBe(0);
 });
 

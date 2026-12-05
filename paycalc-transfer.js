@@ -313,7 +313,9 @@ export function validateBackup(text, { currentSlug }) {
         ok: true, blob, unnamespaced, srcSlug,
         counts: summarise(keys, srcPrefix),
         inventory: inventoryOf(keys, srcPrefix),
-        damaged: damagedEntries(blob.data, srcPrefix),
+        // Each named as the member knows it — a payslip by its payday, never the internal number a member
+        // reads as a printed P-number and cannot find (5 Dec 2026) — as a backup that could not be MADE names it.
+        damaged: damagedEntries(blob.data, srcPrefix).map(d => ({ ...d, label: nameOfEntry(d.key, srcPrefix) })),
     };
 }
 

@@ -116,7 +116,7 @@
    matches the field"). The address keeps 200px, so on a narrow phone Save wraps beneath it — where it sat as a
    56px stub at the left, 28px tall on a thumb's screen. Asked of the form: under 280px (the field's 200, the
    gap and Save's own width, with room for larger text) the two cannot share a line, so Save takes the line's
-   width; on touch it takes the compact 36px floor every lone control on this card has (the end of this file). */
+   width; on touch it takes the compact 36px floor every lone control on this card has (the TOUCH TARGETS block at the end of operations-reports.css). */
 .email-set-form { container: email-set / inline-size; }
 @container email-set (width < 280px) { .email-set-save { flex: 1 1 100%; } }
 .email-set-save:disabled { opacity: 0.6; cursor: not-allowed; }
@@ -454,7 +454,7 @@
     font-size: var(--type-small);
     color: var(--text-mid);
     /* NOT nowrap. A nowrap label with no flex-shrink held its full ~219px and starved the
-       name column to 18px at 375px, breaking names mid-word ("K." / "Jedlinski") and shredding
+       name column to 18px at 375px, breaking names mid-word ("A." / "Surname") and shredding
        timestamps into one-word columns. Let it wrap and let the row stack instead. */
     /* basis 0, not auto. With `auto` the label's max-content width is its hypothetical
        size, so the LONGEST remedy ("No account yet — run Set up accounts", bold) overflowed the

@@ -17,7 +17,7 @@ import {
 } from '../paycalc-transfer.js';
 import { PAY_DATA_GENERATION, keyOwnerSlug, memberSlug } from '../paycalc-migrations.js';
 import { teamMembers } from '../roster-data.js';
-import { periodByNum } from '../paycalc-periods.js';
+import { periodByNum, payslipPeriodNum } from '../paycalc-periods.js';
 import { fdLong } from '../paycalc-format.js';
 
 /** The ROSTER's name for a slug the fixtures below use — read, never written here. @param {string} slug */
@@ -218,7 +218,18 @@ describe('the semantic preflight — what is damaged, named before it is written
         blob.data[`${PREFIX}p16`] = '{"satH":7,';
         const res = validateBackup(JSON.stringify(blob), { currentSlug: SLUG });
         assert.equal(res.ok, true, 'damage must not refuse the restore');
-        assert.deepEqual(res.damaged.map(d => d.label), ['payslip 16']);
+        assert.deepEqual(res.damaged.map(d => d.label), ['payslip 16'], 'a payslip the grid does not hold keeps the plain name');
+    });
+
+    test('a damaged payslip the grid holds is named by its payday, never by the internal number (5 Dec 2026)', () => {
+        // "payslip 53" reads as a printed P-number a member cannot find; the payday is what they remember.
+        const blob = JSON.parse(makeBlob());
+        blob.data[`${PREFIX}p53`] = '{"satH":7,';
+        const res = validateBackup(JSON.stringify(blob), { currentSlug: SLUG });
+        assert.equal(res.ok, true);
+        const p = /** @type {any} */ (periodByNum(53));
+        assert.deepEqual(res.damaged.map(d => d.label), [`the payslip paid ${fdLong(p.payday)} (P${payslipPeriodNum(p)})`]);
+        assert.doesNotMatch(res.damaged[0].label, /payslip 53/);
     });
 
     test('the pension TIMELINE is checked, and the pension AMOUNT is not', () => {
