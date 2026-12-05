@@ -98,6 +98,30 @@ test('no app stylesheet hardcodes a font-size that already has a token', () => {
         'font-size literals that duplicate a token value — restating a size that already has a name is how the scale stopped meaning anything');
 });
 
+// ── NO HALF-PIXEL TEXT SIZE — a size BETWEEN two steps of the scale is a nudge, not a decision ──────
+//
+// Off-scale sizes are legal (css-tokens.md → Typography scale): the titles, the hero figures above the
+// scale's end, the tiny-phone calendar. What the test above cannot see is a size half a step from one
+// that HAS a name — 9.5, 10.5, 11.5px — which reads as the token's size and is not it. Four of them had
+// collected, three on the Operations roster upload and the Calendar's desktop tooltip, each a local
+// nudge; v28.26 (owner: "Do 3") put each on its token. The one fractional size that stays was MEASURED:
+// the day panel's shift line, one step down at 320px so the commonest line keeps to one line.
+const MEASURED_FRACTIONAL = new Set(['index-panels.css 17.5px']);
+
+test('no app stylesheet sets a half-pixel font-size, bar the one that was measured', () => {
+    const offenders = [];
+    for (const file of APP_CSS) {
+        // Comments blanked, not removed, so the line numbers in a failure stay true.
+        read(file).replace(/\/\*[\s\S]*?\*\//g, c => c.replace(/[^\n]/g, ' ')).split('\n').forEach((line, i) => {
+            for (const m of line.matchAll(/font-size:\s*([0-9]+\.[0-9]+px)/g)) {
+                if (!MEASURED_FRACTIONAL.has(`${file} ${m[1]}`)) offenders.push(`${file}:${i + 1}  ${m[1]}`);
+            }
+        });
+    }
+    assert.deepEqual(offenders, [],
+        'a font-size between two steps of the scale — put it on the nearest --type-* token, or measure why it cannot be');
+});
+
 // ── NO TEXT-ENTRY FIELD MAY SIT UNDER 16px ON TOUCH, INCLUDING ONE THAT DOES NOT EXIST YET ──────
 //
 // The rule is old — css-tokens.md has said "never below 16px on a focusable field" since v11.77,

@@ -285,6 +285,8 @@ their own sizes; a new card/field/button reuses these. **`css-scale-parity.test.
 `--type-badge` was minted *because* 11px was the most-repeated off-scale size — a repeated off-scale
 value earns its OWN token, never an existing one. Genuinely off-scale sizes (9px, 20px, 22px …) remain
 legal and unguarded.
+**Never a half step** (v28.26): 11.5px reads as 12 and is not it, so it takes the token. Only the
+day panel's measured 17.5px stays; `css-scale-parity.test.mjs` refuses any other.
 
 **The scale deliberately ENDS at `--type-xl` — do not add a display step** (decided after measuring).
 Every size above 24px is a hero figure sized to its own container (the month heading, the take-home

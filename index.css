@@ -600,7 +600,7 @@
             position: fixed;
             background: var(--primary-blue);
             color: white;
-            font-size: 11.5px;
+            font-size: var(--type-small);
             line-height: 1.5;
             padding: 6px 10px;
             border-radius: var(--radius-xs);
