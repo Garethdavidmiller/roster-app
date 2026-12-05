@@ -388,7 +388,10 @@ const CAPS = {
     // 1100 → 1150 on 5 Dec 2026 (owner's go-ahead), a RAISE at 1,107: the last three of the twelve (Adrian Shooter,
     // Project Evergreen, Dickens) took seven lines more than the 1100 allowed for. The series is now complete, so
     // nothing more is coming; all twelve leave with the clean-up after 31 January 2027, and the ceiling with them.
-    'calendar-notices.js':     1150,
+    // 1150 → 1200 on 5 Dec 2026 (owner: "Perfect. Merge it", asked with this raise as the one thing failing), at 1,175:
+    // the Christmas and New Year messages came after "nothing more is coming". Both leave by 3 January; the history
+    // notices after 31 January — and the ceiling comes down with them.
+    'calendar-notices.js':     1200,
                                        //   ← 1320 until v23.69, when the month LEGEND left for calendar-legend.js (1264 then)
     'roster-data.js':          1050,   // mostly data, not logic
     // 1250 → 1200 on 16 Nov 2026 (v26.2x), an EXTRACT at 1250 of 1250: the seam the v22.50 note below names,
