@@ -269,8 +269,13 @@ fi
 # them. Adding to a documented API is the COMMON case; leaving it unchecked meant the
 # gate fired on the rare direction and slept through the frequent one.
 if [[ -n "$HAVE_NODE" ]]; then
-  node - << 'NODEEOF'
-const { execSync } = require('child_process');
+  node --input-type=module - << 'NODEEOF'
+import { execSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+// The generator's OWN reader (scripts/module-exports.mjs), never a copy: the export lines in the index are
+// written by `esmExports`, so drift is judged by the same rule that wrote them. A second parser here had already
+// drifted (no line-start anchor, no comments stripped inside `export { }`) — 5 Dec 2026.
+const { esmExports } = await import(pathToFileURL(`${process.cwd()}/scripts/module-exports.mjs`).href);
 const sh = c => { try { return execSync(c, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] }); } catch { return null; } };
 
 // The path comes from the hook's own DOC_FILE_INDEX, never a literal — the heredoc is quoted, so an
@@ -283,32 +288,7 @@ const indexStaged = list('STAGED_FILES').includes(INDEX);
 const jsFiles = list('STAGED_MODULES');
 const renamedFrom = new Map(list('STAGED_RENAMES').map(l => l.split('\t')).map(([from, to]) => [to, from]));
 
-function exportsOf(src) {
-    const names = new Set();
-    // export [async] function|const|let|var|class NAME
-    const declRe = /export\s+(?:async\s+)?(?:function\*?|const|let|var|class)\s+([A-Za-z0-9_$]+)/g;
-    let m;
-    while ((m = declRe.exec(src))) names.add(m[1]);
-    // export { a, b as c } and re-exports export { x as y } from '...'.
-    // Re-exported names are part of the module's documented surface too
-    // (e.g. firebase-client.js re-exports the Firestore helpers listed in
-    // the export lines), so removing one should also trip this gate.
-    // export * from '...' — the whole of another module forwarded, named as scripts/module-exports.mjs
-    // names it, so adding or dropping a forward is drift too (`export * as ns` is the one name ns).
-    const starRe = /export\s*\*\s*(?:as\s+([A-Za-z0-9_$]+)\s+)?from\s*['"]([^'"]+)['"]/g;
-    while ((m = starRe.exec(src))) names.add(m[1] || `* from ${m[2]}`);
-    const blockRe = /export\s*\{([^}]*)\}/g;
-    while ((m = blockRe.exec(src))) {
-        for (const part of m[1].split(',')) {
-            const seg = part.trim();
-            if (!seg) continue;
-            const as = seg.match(/\bas\s+([A-Za-z0-9_$]+)/);
-            const name = as ? as[1] : seg.split(/\s+/)[0];
-            if (name && name !== 'default') names.add(name);
-        }
-    }
-    return names;
-}
+const exportsOf = (src) => new Set(esmExports(src));
 
 const offenders = [];
 for (const f of jsFiles) {

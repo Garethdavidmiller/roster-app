@@ -264,7 +264,7 @@ describe('the coordinator keeps no second copy', () => {
     });
 
     // A list refresh drops a design a colleague binned or removed, and the open copy keeps its id, so ✎ and Delete stay
-    // live — and both handlers returned without a word (check 140, Dec 2026). The sentences are
+    // live — and both handlers returned without a word (4 Dec 2026). The sentences are
     // link-designer-deletion.js's, tested there; this pins that the two handlers say one. Static: no coordinator harness.
     test('Rename and Delete on a design no longer in the list say why, never return in silence', () => {
         assert.match(body('renameDesign'), /if \(!d\) \{ _goneFromList\(id, 'rename'\); return; \}/,
@@ -275,5 +275,15 @@ describe('the coordinator keeps no second copy', () => {
         assert.match(gone, /renameRefusedLine\(name, binned\)/);
         assert.match(gone, /deleteOutcomeLine\(binned \? 'already-deleted' : 'gone', name, binned\)/);
         assert.match(gone, /_designActionStatus\(/, 'the line is built and never shown');
+    });
+
+    // Delete is live while the open design's own save is in flight, and the design is dirty until that save lands, so
+    // "Save, then delete" called a `saveChanges` that returned at once and said "Couldn’t save … so nothing was
+    // deleted" of a save that may yet succeed (5 Dec 2026). Static: no coordinator harness. The e2e
+    // "Delete while the design's own save is in flight" drives it in the page.
+    test('Delete during the design\'s own save says it is still saving — asked before any dialog', () => {
+        assert.match(body('_deleteDesign'),
+            /^\s*async function _deleteDesign\(id, d\) \{\s*if \(savingKeys\.has\(id\)\) \{ _designActionStatus\(`“\$\{d\.name\}” is still saving — delete it once its save has finished\.`, ''\); return; \}/,
+            '_deleteDesign must refuse first while its design is saving, before the "Save, then delete" dialog');
     });
 });

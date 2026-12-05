@@ -700,7 +700,7 @@ test.describe('new link', () => {
         await expect(page.locator('#pdfViewer')).toHaveClass(/\bopen\b/);
         await expect(page.locator('#pdfViewerTitle')).toHaveText(file.label);
         await expect(page.locator('#pdfViewerStatus')).toHaveText(
-            'This phone’s software is too old to show files inside the app. Use ‘Open the PDF on its own’, below, to read it.');
+            'This device’s software is too old to show files inside the app. Use ‘Open the PDF on its own’, below, to read it.');
         await expect(page.locator('#pdfViewerRetry'), 'a Try again would fail the same way').toBeHidden();
         await expect(page.locator('#pdfViewerFoot')).toBeVisible();
         await expect(page.locator('#pdfViewerOutside')).toHaveAttribute('href', MIRROR_PACK + file.path);

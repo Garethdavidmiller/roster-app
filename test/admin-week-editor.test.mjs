@@ -271,7 +271,7 @@ describe('the Save button counts the same rows _hasStagedEdits does', () => {
         _previewLines = new Map([['2026-12-02', 'rest day — no leave needed, nothing to record']]);
         _leftAlone = ['2026-12-02'];
         try { saveEnabledFor([row({ type: 'annual_leave' }), row({ type: 'rdw' })]); } finally { _previewLines = new Map(); _leftAlone = []; }
-        assert.match(byId.get('gridPreview').innerHTML, /You're about to change <strong>1 day<\/strong> for/);
+        assert.match(byId.get('gridPreview').innerHTML, /You’re about to change <strong>1 day<\/strong> for/);
     });
 
     // THE BAR MAY NOT CONTRADICT THE PREVIEW (28 Nov 2026): "Unsaved: 3 days" sat under "You're about to change
@@ -292,7 +292,7 @@ describe('the Save button counts the same rows _hasStagedEdits does', () => {
     test('a rest day waiting for “Use a leave day” is not counted as a change, and the count says it waits', () => {
         _waiting = ['2026-12-05'];
         try { saveEnabledFor([row({ type: 'annual_leave' }), row({ type: 'rdw' })]); } finally { _waiting = []; }
-        assert.match(byId.get('gridPreview').innerHTML, /You're about to change <strong>1 day<\/strong> for <strong>G\. Miller<\/strong> \(1 waiting for “Use a leave day”\)\./);
+        assert.match(byId.get('gridPreview').innerHTML, /You’re about to change <strong>1 day<\/strong> for <strong>G\. Miller<\/strong> \(1 waiting for “Use a leave day”\)\./);
         assert.equal(byId.get('stagedCount').textContent, '2 days (1 to record, 1 waiting for “Use a leave day”)');
         _waiting = ['2026-12-05'];
         try { saveEnabledFor([row({ type: 'annual_leave' })]); } finally { _waiting = []; }
@@ -609,6 +609,24 @@ describe('the "Base roster" column says what the day WAS', () => {
         const xmas = buildWeek(resting.name, '2026-12-25').slice(1).find(r => r.dataset.date === '2026-12-25');
         assert.ok(xmas.innerHTML.includes(`<div class="col-base">${getShiftBadge('RD', { showTime: true })}</div>`));
         assert.match(xmas.innerHTML, /On their roster this is a rest day — if they worked it, choose <strong>RDW<\/strong> \(Rest Day Working\)/);
+    });
+
+    // Leave saved over a rest day the pattern does not have names the pattern's day as the Base roster column does.
+    // Every day that was not a time read "Spare day" — the training pattern's Training days included (5 Dec 2026).
+    test('leave saved over a rest day names the pattern’s Training day, not a Spare day', () => {
+        const campbell = teamMembers.find(m => m.name === 'M. Campbell');
+        assert.equal(getBaseShift(campbell, new Date(2026, 8, 22)), 'TRG', 'premise: Tue 22 Sep 2026 is a Training day on her pattern');
+        _dateMap = new Map([['2026-09-22', { memberName: 'M. Campbell', date: '2026-09-22', type: 'annual_leave', value: 'AL', replacedType: 'correction' }]]);
+        try {
+            const tue = buildWeek('M. Campbell', '2026-09-22').slice(1).find(r => r.dataset.date === '2026-09-22');
+            assert.match(tue.innerHTML,
+                /class="free-leave-note">This leave was saved over a rest day, not the Training day on the pattern, so it uses none of the allowance</);
+        } finally { _dateMap = new Map(); }
+    });
+
+    test('the Sunday note expands Rest Day Working on first sight (5 Dec 2026)', () => {
+        const sunday = buildWeek('G. Miller', '2026-09-20').slice(1).find(r => r.dataset.date === '2026-09-20');
+        assert.match(sunday.innerHTML, /class="sunday-note">Sunday isn’t a contracted day — work is recorded as Rest Day Working \(RDW\); leave/);
     });
 
     test('a worked Boxing Day names the NEXT year as the allowance its day in lieu goes into (15 Nov 2026)', () => {

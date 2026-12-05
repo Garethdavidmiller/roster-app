@@ -55,7 +55,7 @@ test('paycalc: the payslip check is there while the payslip is in hand, and name
     // A code the calculator cannot read is priced on the standard allowance, so it is never quoted as
     // the code in use (v24.89) — "OT" with a letter O beside a payslip's 0T was the case found.
     await page.locator('#taxCode').fill('OT');
-    await expect(verdict).toContainText("The tax code in Your Settings, OT, isn't one the calculator recognises");
+    await expect(verdict).toContainText("The tax code in Your Settings, OT, isn’t one the calculator recognises");
     await expect(verdict).not.toContainText('this estimate uses tax code OT');
 
     // The NEXT payslip has not been cut off yet, so it cannot be in anybody's hand.
@@ -87,7 +87,7 @@ test('paycalc: an unrecognised tax code is named under Income Tax and the box, a
     await expect(line, 'premise: with 1257L the line asks for the figures').toBeVisible();
 
     await page.locator('#taxCode').fill('OT');
-    await expect(page.locator('#summary')).toContainText("Tax code OT isn't one the calculator recognises");
+    await expect(page.locator('#summary')).toContainText("Tax code OT isn’t one the calculator recognises");
     await expect(line, 'with a wrong code the figures make the estimate worse').toBeHidden();
     await expect(page.locator('#taxCodeWarn.show'), 'nothing flashes while the box is being typed in').toHaveCount(0);
     await page.locator('#taxCode').blur();
@@ -263,7 +263,7 @@ test('paycalc: Year to Date figures sharpen ONLY the payslip after their source'
     // THE ANCHORED PAYSLIP — source + 1. The figures are in use, and removing them moves the £.
     await page.locator('#periodSelect').selectOption(String(SRC + 1));
     await expect(page.locator('#ytdStatusChip')).toHaveText('✓ in use');
-    await expect(page.locator('#ytdUptoNote')).toContainText("sharpen this payslip's tax estimate");
+    await expect(page.locator('#ytdUptoNote')).toContainText("sharpen this payslip’s tax estimate");
     const anchored = await netWithAndWithoutFigures();
     expect(anchored.withFigures,
         'on source + 1 the entered totals must actually change the estimate — without this the '
@@ -274,7 +274,7 @@ test('paycalc: Year to Date figures sharpen ONLY the payslip after their source'
     for (const pNum of [SRC + 2, SRC + 3]) {
         await page.locator('#periodSelect').selectOption(String(pNum));
         await expect(page.locator('#ytdStatusChip')).toHaveText('not in use');
-        await expect(page.locator('#ytdUptoNote')).toContainText("This payslip's tax is worked out from this payslip alone");
+        await expect(page.locator('#ytdUptoNote')).toContainText("This payslip’s tax is worked out from this payslip alone");
         const other = await netWithAndWithoutFigures();
         expect(other.withFigures,
             `p${pNum} is not the payslip these totals came from, so they must not reach the estimate`)
@@ -312,7 +312,7 @@ test('paycalc: Year to Date figures typed before the year\'s first payslip is in
     await page.fill('#ytdTax', '7400');
     await page.dispatchEvent('#ytdTax', 'input');
     await expect.poll(() => page.evaluate(k => localStorage.getItem(k), `${LONG_SERVING_PC}ytd_tax_2026_27`),
-        'premise: the figures are saved in the new year\'s card').toBe('7400');
+        'premise: the figures are saved in the new year’s card').toBe('7400');
 
     /** The take-home on the 8 May 2026 payslip (p51), loaded on 20 Apr — after p50's cut-off. */
     const netOnMay8 = async () => {
@@ -332,7 +332,7 @@ test('paycalc: Year to Date figures typed before the year\'s first payslip is in
         localStorage.removeItem(`${pc}ytd_tax_2026_27`);
     }, LONG_SERVING_PC);
     const withoutFigures = await netOnMay8();
-    expect(withFigures, 'March\'s totals must not reach the 8 May payslip\'s take-home').toBe(withoutFigures);
+    expect(withFigures, 'March’s totals must not reach the 8 May payslip’s take-home').toBe(withoutFigures);
     expect(chip, 'nor is the card to call them in use').not.toBe('✓ in use');
     expect(note, 'nor to say they are from the 10 Apr payslip').not.toContain('10 Apr');
 
@@ -371,7 +371,7 @@ test('paycalc: a mistyped Tax Paid never makes the take-home negative, and the s
     await page.goto('/paycalc.html');
     await expect(page.locator('#pensionAmt')).toBeVisible();
     await page.locator('#periodSelect').selectOption('58');
-    await expect(page.locator('#summary')).toContainText("Your Year to Date figures don't fit tax code 1257L");
+    await expect(page.locator('#summary')).toContainText("Your Year to Date figures don’t fit tax code 1257L");
     await expect(page.locator('#summary')).toContainText('Check the code on that payslip matches Your Settings');
     const net = await page.locator('#netDisplay').textContent();
     expect(poundsOf(net), `the take-home reads ${net}`).toBeGreaterThanOrEqual(0);
@@ -402,18 +402,18 @@ test('paycalc: Year to Date figures that cannot come from the tax code are not u
     await expect(page.locator('#pensionAmt')).toBeVisible();
     await page.locator('#periodSelect').selectOption('58');
     const summary = page.locator('#summary');
-    await expect(summary).toContainText("Your Year to Date figures don't fit tax code 1257L: it would have taken about "
-        + '£2,451.80 by your 23 Oct payslip, not £9,000.00. So this payslip\'s tax is worked out on its own.');
+    await expect(summary).toContainText("Your Year to Date figures don’t fit tax code 1257L: it would have taken about "
+        + '£2,451.80 by your 23 Oct payslip, not £9,000.00. So this payslip’s tax is worked out on its own.');
     await expect(summary).not.toContainText('may be due on this payslip');
     await expect(page.locator('#ytdStatusChip')).toHaveText('not in use');
-    await expect(page.locator('#ytdUptoNote')).toContainText("they don't fit your tax code");
+    await expect(page.locator('#ytdUptoNote')).toContainText("they don’t fit your tax code");
     await expect(page.locator('#provChips')).not.toContainText('Year to Date figures ·');
-    await expect(page.locator('#netYtdNudge'), 'the figures are the right payslip\'s already: nothing to ask for').toBeHidden();
+    await expect(page.locator('#netYtdNudge'), 'the figures are the right payslip’s already: nothing to ask for').toBeHidden();
 
     // THE £ — the figures do not reach it. Emptied, the take-home must not move, and the line under it
     // then asks for figures: it was quiet above because of the misfit, not because it could not speak.
     const withFigures = poundsOf(await page.locator('#netDisplay').textContent());
-    expect(withFigures, 'a payslip\'s tax was taken: the take-home is not the whole pay after NI').toBeGreaterThan(0);
+    expect(withFigures, 'a payslip’s tax was taken: the take-home is not the whole pay after NI').toBeGreaterThan(0);
     await page.locator('#payslipCardToggle .collapse-chevron').click();
     for (const id of ['#ytdPay', '#ytdTax']) {
         await page.fill(id, '');
@@ -421,7 +421,7 @@ test('paycalc: Year to Date figures that cannot come from the tax code are not u
     }
     await expect(page.locator('#netYtdNudge')).toBeVisible();
     expect(poundsOf(await page.locator('#netDisplay').textContent()), 'the same £ with no figures at all').toBe(withFigures);
-    await expect(summary).not.toContainText("don't fit");
+    await expect(summary).not.toContainText("don’t fit");
     expect(errors).toHaveLength(0);
 });
 
@@ -450,7 +450,7 @@ test('paycalc: after figures that fit, a short-paid payslip still says a refund 
     await page.locator('#periodSelect').selectOption('58');
     await expect(page.locator('#ytdStatusChip')).toHaveText('✓ in use');
     await expect(page.locator('#summary')).toContainText('may be due on this payslip');
-    await expect(page.locator('#summary')).not.toContainText("don't fit");
+    await expect(page.locator('#summary')).not.toContainText("don’t fit");
     expect(errors).toHaveLength(0);
 });
 

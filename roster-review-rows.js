@@ -78,7 +78,7 @@ export function reviewRow({ key, s, date, dayName, dateStr, shiftDisplay, manual
     } else if (s.state === 'GUARDED') {
         // Said / did / why, plus the rest-day swap question (v24.42) — roster-review-states.js.
         cls.push('roster-change-guarded');
-        html = guardedRowHtml({ key, s, dayName, dateStr, badgeHtml: shiftDisplay(s.parsedShift, date), esc });
+        html = guardedRowHtml({ key, s, dayName, dateStr, badgeHtml: shiftDisplay(s.parsedShift, date), esc, heldDisplay: manualShiftDisplay });
     } else if (s.state === 'UNREADABLE' && s.options) {
         // The two reads disagreed and we know BOTH readings — offer them rather than a dead end (owner, Jul
         // 2026: "there is no way to choose the correct option from the results screen"). Same control as a
@@ -93,7 +93,7 @@ export function reviewRow({ key, s, date, dayName, dateStr, shiftDisplay, manual
                         <span class="roster-day-abbr">${dayName}</span>
                         <span class="roster-day-date">${dateStr}</span>
                     </div>
-                    <span class="roster-act ${unreadableTagClass(s)}">${picked < 0 && s.chosen !== 'entered' ? "Couldn't read" : 'Your choice'}</span>
+                    <span class="roster-act ${unreadableTagClass(s)}">${picked < 0 && s.chosen !== 'entered' ? 'Couldn’t read' : 'Your choice'}</span>
                 </div>
                 ${s.isManual && s.manualValue ? `<div class="roster-cb-opt">
                     <span class="roster-cb-lab">Saved</span>
@@ -119,7 +119,7 @@ export function reviewRow({ key, s, date, dayName, dateStr, shiftDisplay, manual
                     <span class="roster-day-abbr">${dayName}</span>
                     <span class="roster-day-date">${dateStr}</span>
                 </div>
-                <span class="roster-act ${entryLeftAsRest(s) ? 'act-none' : unreadableTagClass(s)}">${s.chosen === 'entered' && s.entered ? 'Your entry' : entryLeftAsRest(s) ? 'Not recorded' : "Couldn't read"}</span>
+                <span class="roster-act ${entryLeftAsRest(s) ? 'act-none' : unreadableTagClass(s)}">${s.chosen === 'entered' && s.entered ? 'Your entry' : entryLeftAsRest(s) ? 'Not recorded' : 'Couldn’t read'}</span>
                 <div class="roster-chg-vals">
                     ${shiftDisplay(s.parsedShift)}
                     <span class="roster-remove-note">${s.chosen === 'entered' && s.entered

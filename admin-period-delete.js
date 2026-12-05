@@ -104,7 +104,7 @@ export function createPeriodDelete(deps) {
             if (!deps.signedIn()) {
                 if (feedbackEl) {
                     holdFeedback(feedbackEl);
-                    setStatus(feedbackEl, "⚠ You've been signed out — please sign in again.");
+                    setStatus(feedbackEl, '⚠ You’ve been signed out — please sign in again.');
                     feedbackEl.className = 'feedback error';
                 }
                 feedbackEl?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
@@ -118,6 +118,8 @@ export function createPeriodDelete(deps) {
             // The week follows the delete (admin-own-write.js): a change staged on a deleted day is cleared, named below.
             const cleared = deps.syncWeek(shown);
             if (feedbackEl) {
+                // An earlier delete's fade must not take this line down: one naming a cleared change stays (admin-2-7).
+                holdFeedback(feedbackEl);
                 setStatus(feedbackEl, withClearedDays(said, cleared));
                 feedbackEl.className = 'feedback success';
                 if (!cleared.length) fadeFeedback(feedbackEl, 'feedback', 6000);   // the line's ONE fade, which a later message cancels (admin-2-7)

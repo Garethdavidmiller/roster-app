@@ -116,7 +116,8 @@
         .bulk-type-group { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-start; }
 
         /* Type pills — outline when idle, filled when active. Their heights are a pointer's: 34px
-           for a mouse (the `pointer: fine` rule and `.col-pills`), 36–38px on touch (the touch block). */
+           for a mouse (the `pointer: fine` rule and `.col-pills`), 44px on touch (admin-layouts.css's
+           coarse-pointer block, the touch-target rule). */
         .type-pill-btn {
             border: 1.5px solid currentColor;
             background: transparent;

@@ -118,7 +118,7 @@ export function initAlSheetCard(opts = {}) {
     const clearBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('alSheetClearBtn'));
     if (!fileInput || !fileName || !paste || !checkBtn || !feedback || !result || !clearBtn) return;
     const readFile = opts.fileReader ?? (f => f.text());
-    // London's day, as the roster's (bug check, 4 Dec 2026): a device on another zone's clock near midnight was a
+    // London's day, as the roster's (4 Dec 2026): a device on another zone's clock near midnight was a
     // day out for the file's age limit and the roster-week check.
     const today = opts.today ?? (() => formatISO(londonDate(Date.now())));
     /** @type {string|null} */ let fileText = null;
@@ -361,7 +361,7 @@ function render(root, file, c, todayStr, review) {
     }
     if (c.absent.length) {
         root.append(el('h3', 'al-sheet-heading', CARD_WORDS.absent));
-        // Each name one piece (polish, 29 Nov 2026): the list broke "J." / "Davies" across lines at 320px.
+        // Each name one piece (polish, 29 Nov 2026): the list broke "A." / "Surname" across lines at 320px.
         const names = el('p', 'al-sheet-names');
         c.absent.forEach((/** @type {string} */ n, /** @type {number} */ i) => names.append(...(i ? [', '] : []), el('span', 'al-sheet-whole', n)));
         root.append(names);

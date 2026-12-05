@@ -71,7 +71,7 @@ const NO_SERVER = new Set(['unavailable', 'deadline-exceeded']);
 
 /** What the admin reads, after "Couldn't save — ", when this device's earlier saves have not reached
  *  the server in time and the part that deletes was never started (v25.95). */
-export const UNSENT_SAVES_DETAIL = "this device has earlier changes it hasn't sent yet. Check the connection, then save again.";
+export const UNSENT_SAVES_DETAIL = 'this device has earlier changes it hasn’t sent yet. Check the connection, then save again.';
 
 /**
  * @typedef {{memberName: string, date: string, value: string|null, baseShift: string, replaceId?: string|null,

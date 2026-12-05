@@ -17,7 +17,7 @@ import {
 } from '../paycalc-transfer.js';
 import { PAY_DATA_GENERATION, keyOwnerSlug, memberSlug } from '../paycalc-migrations.js';
 import { teamMembers } from '../roster-data.js';
-import { periodByNum } from '../paycalc-periods.js';
+import { periodByNum, payslipPeriodNum } from '../paycalc-periods.js';
 import { fdLong } from '../paycalc-format.js';
 
 /** The ROSTER's name for a slug the fixtures below use — read, never written here. @param {string} slug */
@@ -218,7 +218,18 @@ describe('the semantic preflight — what is damaged, named before it is written
         blob.data[`${PREFIX}p16`] = '{"satH":7,';
         const res = validateBackup(JSON.stringify(blob), { currentSlug: SLUG });
         assert.equal(res.ok, true, 'damage must not refuse the restore');
-        assert.deepEqual(res.damaged.map(d => d.label), ['payslip 16']);
+        assert.deepEqual(res.damaged.map(d => d.label), ['payslip 16'], 'a payslip the grid does not hold keeps the plain name');
+    });
+
+    test('a damaged payslip the grid holds is named by its payday, never by the internal number (5 Dec 2026)', () => {
+        // "payslip 53" reads as a printed P-number a member cannot find; the payday is what they remember.
+        const blob = JSON.parse(makeBlob());
+        blob.data[`${PREFIX}p53`] = '{"satH":7,';
+        const res = validateBackup(JSON.stringify(blob), { currentSlug: SLUG });
+        assert.equal(res.ok, true);
+        const p = /** @type {any} */ (periodByNum(53));
+        assert.deepEqual(res.damaged.map(d => d.label), [`the payslip paid ${fdLong(p.payday)} (P${payslipPeriodNum(p)})`]);
+        assert.doesNotMatch(res.damaged[0].label, /payslip 53/);
     });
 
     test('the pension TIMELINE is checked, and the pension AMOUNT is not', () => {
@@ -332,7 +343,7 @@ describe('the trust boundary — a backup must not write arbitrary storage', () 
 
     test('a key outside the paycalc namespace is refused', () => {
         const err = reject({ 'myb_notif_prompt_done': '1' }, 'a foreign key must not be written');
-        assert.match(err, /isn't pay data/);
+        assert.match(err, /isn’t pay data/);
     });
 
     test('a DEVICE key smuggled into the data is refused', () => {
@@ -343,7 +354,7 @@ describe('the trust boundary — a backup must not write arbitrary storage', () 
         // validateBackup left this green. Naming the refusal is what makes it bite; the legacy blob
         // below is where the rule is actually the only thing standing there.
         const err = reject({ 'myb_pc_ns_migrated': '1' }, 'device flags must never be importable');
-        assert.match(err, /isn't pay data/, 'refused for the wrong reason — the device-key rule was not what stopped it');
+        assert.match(err, /isn’t pay data/, 'refused for the wrong reason — the device-key rule was not what stopped it');
     });
 
     test('a LEGACY backup carrying a device flag is refused — the one blob where nothing else would', () => {
@@ -361,8 +372,8 @@ describe('the trust boundary — a backup must not write arbitrary storage', () 
                 exportedAt: '2026-07-28T16:40:00.000Z', prefix: 'myb_pc_',
             }));
             const res = validateBackup(legacy, { currentSlug: SLUG });
-            assert.equal(res.ok, false, `${flag} reached the member's namespace`);
-            assert.match(res.error, /isn't pay data/);
+            assert.equal(res.ok, false, `${flag} reached the member’s namespace`);
+            assert.match(res.error, /isn’t pay data/);
             assert.match(res.error, new RegExp(flag), 'the refusal must name the key, or the member cannot fix the file');
         }
     });
@@ -378,7 +389,7 @@ describe('the trust boundary — a backup must not write arbitrary storage', () 
         }));
         const res = validateBackup(legacy, { currentSlug: SLUG });
         assert.equal(res.ok, false);
-        assert.match(res.error, /isn't pay data/);
+        assert.match(res.error, /isn’t pay data/);
     });
 
     test('…and a legacy blob with no device flag still restores — this is a gate, not a ban on legacy files', () => {
@@ -420,10 +431,10 @@ describe('the trust boundary — a backup must not write arbitrary storage', () 
     test('a pathological KEY is capped before any refusal quotes it', () => {
         const long = (/** @type {string} */ c) => c.repeat(5000);
         const cases = [
-            ['not pay data', makeBlob({ data: { [`myb_pc_${long('a')}-`]: '1' } }), /isn't pay data/],
+            ['not pay data', makeBlob({ data: { [`myb_pc_${long('a')}-`]: '1' } }), /isn’t pay data/],
             ['damaged', makeBlob({ data: { [`${PREFIX}${long('b')}`]: /** @type {any} */ ({ nested: true }) } }), /damaged/],
             ['not under the slug', makeBlob({ data: { [`myb_pc_${long('c')}`]: '1' } }), /inconsistent/],
-            ['the importer\'s own keys, slug stripped', makeBlob({ slug: '', member: '', data: { [`${PREFIX}${long('d')}`]: '1' } }), /inconsistent/],
+            ['the importer’s own keys, slug stripped', makeBlob({ slug: '', member: '', data: { [`${PREFIX}${long('d')}`]: '1' } }), /inconsistent/],
         ];
         for (const [name, blob, refusal] of cases) {
             const res = validateBackup(/** @type {string} */ (blob), { currentSlug: SLUG });
@@ -458,8 +469,8 @@ describe('the identity rule (option A — refuse a different member)', () => {
         });
         const res = validateBackup(other, { currentSlug: SLUG });
         assert.equal(res.ok, false);
-        assert.ok(rosterNameOf('ssilva'), 'premise: the slug is a roster member\'s');
-        assert.ok(!res.error.includes(crafted) && !res.error.includes('restore it anyway'), `the file's words reached the card: ${res.error}`);
+        assert.ok(rosterNameOf('ssilva'), 'premise: the slug is a roster member’s');
+        assert.ok(!res.error.includes(crafted) && !res.error.includes('restore it anyway'), `the file’s words reached the card: ${res.error}`);
         assert.equal(res.error, `That backup belongs to ${rosterNameOf('ssilva')}. Sign in as them to restore it.`);
     });
 
@@ -471,7 +482,7 @@ describe('the identity rule (option A — refuse a different member)', () => {
         // history, then wrote the payload unnamespaced. Verified in a browser, both ways.
         const res = validateBackup(makeBlob(), { currentSlug: '' });
         assert.equal(res.ok, false);
-        assert.match(res.error, /can't tell whose pay data/);
+        assert.match(res.error, /can’t tell whose pay data/);
     });
 
     test("a foreign backup is refused even against an empty slug — the check can't be bypassed", () => {
@@ -550,7 +561,7 @@ describe('the identity rule (option A — refuse a different member)', () => {
         });
         const res = validateBackup(stripped, { currentSlug: SLUG });
         assert.equal(res.ok, false);
-        assert.match(res.error, /doesn't recognise/);
+        assert.match(res.error, /doesn’t recognise/);
     });
 
     test('…while genuine legacy keys — underscores, unknown kinds and all — still restore', () => {
@@ -601,11 +612,11 @@ describe('the identity rule (option A — refuse a different member)', () => {
 
 describe('malformed input is refused in the member\'s own terms', () => {
     const cases = [
-        ['not json at all',              'x', /couldn't be read/],
-        ['a truncated paste',            makeBlob().slice(0, 60), /couldn't be read/],
-        ['a JSON array',                 '[]', /doesn't look like a backup/],
-        ['null',                         'null', /doesn't look like a backup/],
-        ['someone else\'s JSON file',    '{"hello":"world"}', /not a pay calculator backup/],
+        ['not json at all',              'x', /couldn’t be read/],
+        ['a truncated paste',            makeBlob().slice(0, 60), /couldn’t be read/],
+        ['a JSON array',                 '[]', /doesn’t look like a backup/],
+        ['null',                         'null', /doesn’t look like a backup/],
+        ['someone else’s JSON file',    '{"hello":"world"}', /not a pay calculator backup/],
         ['no data block',                JSON.stringify({ format: BACKUP_FORMAT, version: 1 }), /no pay data/],
         ['an empty backup',              JSON.stringify({ format: BACKUP_FORMAT, version: 1, data: {} }), /nothing to restore/],
     ];
@@ -884,30 +895,30 @@ describe('collectBackupEntries and the line a refused backup ends on', () => {
     test('a payslip is named by its payday first, as every payslip list names one', () => {
         assert.equal(fdLong(periodByNum(53).payday), '3 July 2026', 'premise: internal payslip 53 is paid 3 July 2026');
         assert.equal(unreadableBackupLine({ reason: 'read-failed', unreadable: [P53] }, PREFIX, 'Download backup', 'Nothing was saved.'),
-            "The payslip paid 3 July 2026 (P16) couldn't be read on this device, so a backup made now would be missing it. "
+            "The payslip paid 3 July 2026 (P16) couldn’t be read on this device, so a backup made now would be missing it. "
             + 'Nothing was saved. Select Download backup to try again.');
     });
 
     test('several are listed, other kinds by their own names, and a long list is cut short', () => {
         const two = unreadableBackupLine({ reason: 'read-failed', unreadable: [P52, `${PREFIX}bp_state_2026_27`] },
             PREFIX, 'Copy as text', 'Nothing was copied.');
-        assert.equal(two, "The payslip paid 5 June 2026 (P12) and back pay 2026/27 couldn't be read on this device, so a "
+        assert.equal(two, "The payslip paid 5 June 2026 (P12) and back pay 2026/27 couldn’t be read on this device, so a "
             + 'backup made now would be missing them. Nothing was copied. Select Copy as text to try again.');
         const six = unreadableBackupLine({ reason: 'read-failed', unreadable: [50, 51, 52, 53, 54, 55].map(n => `${PREFIX}p${n}`) },
             PREFIX, 'Download backup', 'Nothing was saved.');
-        assert.match(six, /^The payslip paid 10 April 2026 \(P4\), the payslip paid 8 May 2026 \(P8\), .* and 2 more couldn't be read/);
+        assert.match(six, /^The payslip paid 10 April 2026 \(P4\), the payslip paid 8 May 2026 \(P8\), .* and 2 more couldn’t be read/);
         const snap = unreadableBackupLine({ reason: 'read-failed', unreadable: [`${PREFIX}snap_53`] }, PREFIX, 'Download backup', 'Nothing was saved.');
-        assert.match(snap, /^The figures filled from your calendar for the payslip paid 3 July 2026 \(P16\) couldn't be read/);
+        assert.match(snap, /^The figures filled from your calendar for the payslip paid 3 July 2026 \(P16\) couldn’t be read/);
     });
 
     test('a payslip number the grid does not hold falls back to its plain name', () => {
         assert.match(unreadableBackupLine({ reason: 'read-failed', unreadable: [`${PREFIX}p16`] }, PREFIX, 'Download backup', 'Nothing was saved.'),
-            /^Payslip 16 couldn't be read on this device/);
+            /^Payslip 16 couldn’t be read on this device/);
     });
 
     test('a refused list says so, and offers the same retry', () => {
         assert.equal(unreadableBackupLine({ reason: 'list-failed' }, PREFIX, 'Download backup', 'Nothing was saved.'),
-            "This device wouldn't list the pay data saved on it, so a backup made now could be missing some of it. "
+            "This device wouldn’t list the pay data saved on it, so a backup made now could be missing some of it. "
             + 'Nothing was saved. Select Download backup to try again.');
     });
 });

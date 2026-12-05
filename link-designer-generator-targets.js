@@ -33,8 +33,8 @@
  * (the verdict), `link-designer-default-targets.js` and `link-designer-seed.js` (the two reset tables). This module
  * owns only which is on screen, and what happens when one replaces another.
  *
- * The GENERATE button stays in the coordinator (it writes patterns, re-renders the grid and marks the design dirty); it
- * reads the table through `getTable()`.
+ * The **Build the link** press is `link-designer-build-button.js` (the coordinator's `applyBuilt` writes the patterns,
+ * or opens them as a new unsaved design, marks the design dirty and redraws); it reads the table through `getTable()`.
  */
 
 import { enhanceSelect } from './select-sheet.js';
@@ -307,7 +307,7 @@ export function createTargetPanel(deps) {
 
     /**
      * Show the active design's remembered targets, or the DEFAULT table when it has none. The default is not the roster
-     * seed: `link-designer-default-targets.js` pays the contract exactly, so Generate works on arrival instead of
+     * seed: `link-designer-default-targets.js` pays the contract exactly, so Build the link works on arrival instead of
      * meeting a refusal before anything is typed; the seed is one button away and answers a different question.
      */
     function refreshGenTargetsForDesign() {
@@ -733,10 +733,10 @@ export function createTargetPanel(deps) {
                 if (!fromId) lsSet(from, '');
             } catch { /* quota / private mode — the default remains the fallback */ }
         },
-        /** The table the Generate button runs against. LIVE, not a copy — the loop reads it once
+        /** The table the Build the link press runs against. LIVE, not a copy — the loop reads it once
          *  per press and must see what is on screen at that moment. */
         getTable: () => ({ slots: genSlots, spareLines: genSpareLines }),
-        /** The hours/coverage totals, recomputed. The Generate button asks before running so it can
+        /** The hours/coverage totals, recomputed. The Build the link press asks before running so it can
          *  refuse a table that does not pay the contract. */
         totals: updateGenTotals,
     };

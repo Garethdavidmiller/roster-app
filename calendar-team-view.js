@@ -264,9 +264,9 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         const tableBody = _withheld
             ? `<tr><td colspan="8" class="tv-empty tv-pending" role="${_weekDisplay === 'unavailable' ? 'alert' : 'status'}">`
               + (_weekDisplay === 'unavailable'
-                  ? '<span aria-hidden="true">⚠️</span> Couldn’t check this week — Annual Leave, absences '
+                  ? '<span aria-hidden="true">⚠️</span> Couldn’t check this week — annual leave, absences '
                     + 'and shift changes couldn’t be loaded.<button type="button" class="tv-retry" id="tvRetry">Try again</button>'
-                  : '<span aria-hidden="true">⏳</span> Checking this week — loading Annual Leave, absences and shift changes.')
+                  : '<span aria-hidden="true">⏳</span> Checking this week — loading annual leave, absences and shift changes.')
               + '</td></tr>'
             : gradeMembers.length === 0
             ? `<tr><td colspan="8" class="tv-empty">No staff in this grade</td></tr>`

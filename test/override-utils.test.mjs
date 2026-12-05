@@ -1161,7 +1161,7 @@ describe('composeOtherValue', () => {
     it('rejects malformed or impossible times', () => {
         for (const [s, e] of [['8:00', '16:00'], ['08:00', '16:0'], ['24:00', '16:00'], ['08:60', '16:00'], ['abc', 'def']]) {
             assert.match(composeOtherValue({ flavour: 'TRG', start: s, end: e }).error,
-                /times must be in HH:MM format/, `${s}-${e} must be rejected`);
+                /type each time as four figures on the 24-hour clock/, `${s}-${e} must be rejected`);
         }
     });
 
@@ -1329,8 +1329,8 @@ describe('what may not be recorded on a Sunday', () => {
                 save([makeRow({ date: MONDAY, type: 'shift', start, end })]).errors[0] ?? null;
             assert.equal(one('07:00', '15:00'), null);
             assert.equal(one('07:00', ''), `${MONDAY}: fill in the start and end time`);
-            assert.equal(one('7:00', '15:00'), `${MONDAY}: times must be in HH:MM format (e.g. 07:00)`);
-            assert.equal(one('24:00', '15:00'), `${MONDAY}: times must be in HH:MM format (e.g. 07:00)`);
+            assert.equal(one('7:00', '15:00'), `${MONDAY}: type each time as four figures on the 24-hour clock, like 07:00 or 22:30`);
+            assert.equal(one('24:00', '15:00'), `${MONDAY}: type each time as four figures on the 24-hour clock, like 07:00 or 22:30`);
             assert.equal(one('07:00', '07:00'), `${MONDAY}: start and end times are the same`);
             assert.deepEqual(composeOtherValue({ flavour: 'TRG', start: '07:00', end: '07:00' }), composeTimedValue({ start: '07:00', end: '07:00' }),
                 'one rule: an Other day refuses equal times in the same words');

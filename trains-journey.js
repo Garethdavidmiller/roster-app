@@ -122,7 +122,7 @@ export function journeyDate(today, kind) {
  * or its railway day is Christmas Day's (whose small hours, on the 26th, the page already answers as Christmas Day). The
  * books file the 00:01 to Oxford, the 00:05 to Banbury and the 00:10 to Aylesbury under the evening before, so on Christmas
  * Eve's railway day they leave on Christmas Day — and were offered as "Scheduled": "Last train to Oxford" on 24 December
- * was the 00:01 (check 140, 4 Dec 2026). A time from 00:00 to 02:59 is the calendar day after its railway day
+ * was the 00:01 (4 Dec 2026). A time from 00:00 to 02:59 is the calendar day after its railway day
  * (`serviceMinutes`); a time not known (`null`, coming back) is taken as the railway day's own.
  * @param {Date} date  the railway day
  * @param {string|null} dep  'HH:MM'
@@ -132,6 +132,16 @@ export function christmasTrain(date, dep) {
     const christmas = (/** @type {Date} */ d) => d.getMonth() === 11 && d.getDate() === 25;
     return christmas(date) || (!!dep && Number(dep.slice(0, 2)) < 3 && christmas(addDays(date, 1)));
 }
+
+/**
+ * Whether some trains the books hold for the railway day `date` leave on Christmas Day (`christmasTrain`): Christmas Eve's
+ * railway day, whose after-midnight trains do, and Christmas Day's own. A time alone with no day typed on such a day is
+ * dated, as Boxing Day's is (trains-cards.js → `renderLookup`), so none of those trains is listed near midnight
+ * (5 Dec 2026: "23:50" on Christmas Eve listed the 00:05 to Banbury, and "00:05" then said it does not run).
+ * @param {Date} date  the railway day
+ * @returns {boolean}
+ */
+export const runsIntoChristmas = (date) => christmasTrain(date, '00:00');
 
 /** A clock time as 'HH:MM'. @param {Date} d */
 const clockOf = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;

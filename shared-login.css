@@ -154,7 +154,7 @@
     border-radius: var(--radius-sm);
 }
 @media (hover: hover) and (pointer: fine) { .login-pw-toggle:hover { color: var(--primary-blue); } }
-/* Login overlay form fields — styled HERE in shared.css so every page's login renders them
+/* Login overlay form fields — styled HERE in shared-login.css so every page's login renders them
    identically. Previously only pages with a generic `select, input {}` rule (admin/operations)
    styled these; settings fell back to raw browser controls — the "settings login looks weird on
    desktop" report. Scoped to `.login-field` so it touches only the login overlay. */

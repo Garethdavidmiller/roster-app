@@ -122,9 +122,9 @@ export const CARD_TIPS = {
                 // The chips' own words (al-leave-words.js → CHIP_WORDS, TOTAL_WORDS).
                 { icon: '🔀', html: '<strong>From another year’s allowance</strong> — the app charges that day to a different year’s allowance (a January day counted in the year before).' },
                 { icon: '↔️', html: '<strong>Differs</strong> — the app has a shift, an absence or a rest day recorded there instead.' },
-                { icon: '💼', html: '<strong>With work recorded</strong> — the app has RDW, an Other day or a Spare turn there. That is pay evidence: never overwrite it just to make the two agree.' },
+                { icon: '💼', html: '<strong>With work recorded</strong> — the app has Rest Day Working (RDW), an Other day or a Spare turn there. That is pay evidence: never overwrite it just to make the two agree.' },
                 { icon: '➕', html: '<strong>Only in the app</strong> — leave the app holds that the sheet does not. Often it was booked after the clerks last saved; the line under each day says whether a Save removes it.' },
-                { icon: '📋', html: '<strong>Past a Spare week’s 4</strong> — leave on a Spare day after that week’s first four. It costs nothing in the app, but the sheet may still charge it, so tell the clerks.' },
+                { icon: '📋', html: '<strong>Past the first 4 days of leave in a Spare week</strong> — leave on a Spare day after that week’s first four days of leave. It costs nothing in the app, but the sheet may still charge it, so tell the clerks.' },
                 { icon: '🧮', html: '<strong>Allowance differs</strong> or <strong>figures differ</strong> — the two disagree on the person’s totals, not on one day. <strong>Before their start date</strong>, <strong>after the sheet ends</strong> and <strong>undated over quota</strong> are days only one side can place: leave on the sheet before the person’s start date in the app, leave in the app after the sheet’s last date, and over-quota days the sheet lists with no date.' },
                 { icon: '📅', html: 'The clerks mark some <strong>Sundays</strong> with a tag. A Sunday is never contracted, so it is never leave on either side; each one is listed with what the app has that day.' },
             ]},

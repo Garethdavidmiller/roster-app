@@ -45,7 +45,7 @@ test('paycalc: a Tab stop wears the ring drawn for the surface it is on', async 
     await expect(page.locator('#tipsLightbox.visible')).toBeVisible();
     const close = page.locator('#tipsLightboxClose');
     for (let i = 0; i < 6 && !(await close.evaluate(e => e === document.activeElement)); i++) await page.keyboard.press('Tab');
-    expect(await ring(close), 'the ? panel\'s ✕ on the white sheet').toEqual({ focus: true, style: 'solid', colour: await pcColour(page, 'var(--primary-blue)') });
+    expect(await ring(close), 'the ? panel’s ✕ on the white sheet').toEqual({ focus: true, style: 'solid', colour: await pcColour(page, 'var(--primary-blue)') });
 });
 
 test('paycalc: the Training Days stepper draws its focus ring whole', async ({ page }, info) => {
@@ -69,7 +69,7 @@ test('paycalc: the Training Days stepper draws its focus ring whole', async ({ p
                           box.top - out < sr.top + edge - 0.5, box.bottom + out > sr.bottom - edge + 0.5] };
         });
         expect(g.focus && g.style === 'solid', `#${id} shows a ring`).toBe(true);
-        expect(g.clipped, `#${id}'s ring runs past the stepper's clip on [left, right, top, bottom]`).toEqual([false, false, false, false]);
+        expect(g.clipped, `#${id}'s ring runs past the stepper’s clip on [left, right, top, bottom]`).toEqual([false, false, false, false]);
     }
 });
 
@@ -259,7 +259,7 @@ test('paycalc: a notice sheet\'s two answers are one width, from tablet up', asy
         await expect(page.locator('#dataOwnerLightbox.visible')).toBeVisible();
         await settle();
         const [mine, fresh] = await boxes(['dataOwnerMine', 'dataOwnerFresh']);
-        expect(mine, `${width}px: "Yes, it's mine" against "No — delete it" under it`).toEqual(fresh);
+        expect(mine, `${width}px: "Yes, it’s mine" against "No — delete it" under it`).toEqual(fresh);
 
         await page.locator('#dataOwnerClose').click();   // decide later
         await expect(page.locator('#dataOwnerLightbox')).not.toHaveClass(/visible/);
@@ -294,7 +294,7 @@ test('paycalc: a primary button and the secondary under it are drawn by one reci
     await page.goto('/paycalc.html');
     await expect(page.locator('#dataOwnerLightbox.visible')).toBeVisible();
     const [mine, fresh] = await shape(['dataOwnerMine', 'dataOwnerFresh']);
-    expect(mine, '"Yes, it\'s mine" against "No — delete it"').toBe(fresh);
+    expect(mine, '"Yes, it’s mine" against "No — delete it"').toBe(fresh);
     await page.locator('#dataOwnerClose').click();
     await expect(page.locator('#dataOwnerLightbox')).not.toHaveClass(/visible/);
     if (!await page.locator('#payTransferBody').evaluate(el => el.classList.contains('open'))) {
@@ -332,7 +332,7 @@ test('paycalc: Save settings sits one field gap under the field above it', async
             return { gap: Math.round(btn.getBoundingClientRect().top - field.getBoundingClientRect().bottom),
                      fieldGap: parseFloat(getComputedStyle(field).marginBottom) };
         });
-        expect(m.gap, `at ${width}px, the gap above Save settings against the field's own`).toBe(m.fieldGap);
+        expect(m.gap, `at ${width}px, the gap above Save settings against the field’s own`).toBe(m.fieldGap);
     }
 });
 
@@ -603,7 +603,7 @@ test('paycalc: a shut card keeps its controls out of the Tab order and the acces
     await expect(page.locator('#settingsBody')).toHaveClass(/open/);
     await page.keyboard.press('Tab');
     await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('#settingsBody')),
-        { message: 'Tab from the open card\'s arrow goes into the card' }).toBe(true);
+        { message: 'Tab from the open card’s arrow goes into the card' }).toBe(true);
     await expect(page.getByRole('checkbox', { name: /not in the pension scheme/i })).toHaveCount(1);
 });
 
@@ -669,9 +669,9 @@ test('paycalc: a control reached with Tab is never under the take-home bar, and 
         return { want, colour: s.outlineColor, style: s.outlineStyle, offset: parseFloat(s.outlineOffset), fill: s.backgroundColor };
     });
     expect(ring.style).toBe('solid');
-    expect(ring.colour, 'the light token, which shows on the bar\'s navy').toBe(ring.want);
+    expect(ring.colour, 'the light token, which shows on the bar’s navy').toBe(ring.want);
     expect(ring.colour).not.toBe(ring.fill);
-    expect(ring.offset, 'drawn inside the bar: its bottom edge is the window\'s').toBeLessThan(0);
+    expect(ring.offset, 'drawn inside the bar: its bottom edge is the window’s').toBeLessThan(0);
 });
 
 // PAY5 — the setup banner asked a member to check "⚙️ Your Settings below", and on a desktop the card is
@@ -865,7 +865,7 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its 
         expect(m.rows.length, `${label}: premise — hours rows on screen`).toBeGreaterThan(3);
         for (const r of m.rows) {
             expect(r.stacked, `${label}: the boxes sit under the words`).toBe(true);
-            expect(r.share, `${label}: the words take the row's width`).toBeGreaterThan(0.95);
+            expect(r.share, `${label}: the words take the row’s width`).toBeGreaterThan(0.95);
         }
     }
     await page.setViewportSize({ width: 375, height: 800 });

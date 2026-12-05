@@ -169,10 +169,11 @@ export function initALSection({
      * the save writes; nothing here may call a date skipped when Save will count it. The rest days it
      * skips are NAMED, not only counted (owner, 30 Nov 2026), so the reader sees which days get nothing.
      *
-     * Three states, in the order a reader meets them:
-     *   something still to answer → say so, and say nothing about totals that are not settled yet;
-     *   everything answered       → how many days of leave this will record;
-     *   days that cost nothing    → named separately, never folded into the total.
+     * Two parts, in the order a reader meets them:
+     *   how many days of leave this will record;
+     *   days that cost nothing → named separately, never folded into the total.
+     * Nothing is ever left to answer: the card projects with `skipRestDays` (`project` below), so a rest day
+     * is skipped and named rather than asked (owner, 30 Nov 2026).
      *
      * `projection` is always given: `project` below is always supplied, and `projectAlBooking`
      * returns counts even with no member resolved.
@@ -201,61 +202,51 @@ export function initALSection({
         const spareCharged = Math.max(0, spareCounted.filter(d => projection.consuming.includes(d) && !held.has(d)).length - capFreed);
         const c = projection.counts;
         const heldNote = held.size ? `${held.size} already booked` : '';
-        const days = (/** @type {number} */ n, /** @type {string} */ tail = '') =>
-            `${n}${held.size ? ' new' : ''} day${n === 1 ? '' : 's'}${tail}`;
-        let label, restNote;
-        if (c.unanswered > 0) {
-            // Unanswered days are not counted in or out yet, so the total is deliberately withheld —
-            // a figure that is about to change is worse than no figure.
-            const settled = c.consuming + c.freeWritten - held.size;
-            label = days(settled, ' so far');
-            restNote = alsoNote([heldNote, `${c.unanswered} rest day${c.unanswered > 1 ? 's' : ''} to answer below`]);
-        } else {
-            // WHAT THE BALANCE MOVES BY — the projection's `charged`: the new days charged, except where a
-            // Spare week's four moved between days already booked and days booked now. …by the years that
-            // RISE (`spent`): a day given back to one year does not cancel a day taken from another.
-            const charged = tally.charged ?? 0;
-            label = charged === 0 ? 'No days' : days(charged);
-            const parts = heldNote ? [heldNote] : [];
-            const shift = yearShiftWords(projection.byYear);
-            if (shift) parts.push(shift);
-            // A written day that costs nothing is an RDW day — worked, but declining overtime is not leave —
-            // or a Spare day past its week's four (owner, 21 Nov 2026). It is reported because it IS being
-            // recorded, just not charged.
-            // …EXCEPT A WORKED BOXING DAY: its leave is free, but the work it replaces earned a day in lieu,
-            // which goes with it, so it is named on its own and the over-allowance check counts the day it
-            // takes back. Only a lieu day that is also free comes out of "at no cost" (a Dispatcher's worked
-            // bank holiday also earns one, and its leave is charged).
-            const lieuDays = /** @type {string[]} */ (projection.lieuLost ?? []);
-            // …and a new day charged that only moves the week's four (`capFreed`), which is free on balance.
-            const free = tally.free;
-            if (free > 0) parts.push(`${free} day${free > 1 ? 's' : ''} recorded at no cost`);
-            if (lieuDays.length) parts.push(lieuGoesWords(lieuDays));
-            // Christmas Day and Boxing Day are named as themselves: never counted, and for a member due at
-            // work already shown as leave, so "rest day" would be the wrong word. A worked Sunday is not
-            // skipped either: the save sets it as a rest day. Nor is a day before the member's start date a
-            // rest day: they had not started (10 Nov 2026); the range writer never writes one, so it is
-            // skipped all the same.
-            // NAMED (owner, 30 Nov 2026): the card skips every rest day and asks nothing, so the preview says
-            // which — "Sat 13 Jun", as the range's own chips say it, the WEEKDAY being what tells a rest day.
-            // From the ONE list the receipt names too (`rangeSkippedDays`), and a rest day already holding
-            // leave apart: it stays.
-            const left = rangeSkippedDays({ projection, member: memberObj, sundays, ovByDate: memberOvByDate });
-            const beforeStart = left.beforeStart.length;
-            const named = (/** @type {string[]} */ ds) => ds.map(d => `<span class="keep-whole">${esc(fmtPeriodDate(d))}</span>`).join(', ');
-            const bare = left.rest.filter(d => !left.keptLeave.includes(d));
-            const kept = left.rest.filter(d => left.keptLeave.includes(d));
-            if (bare.length > 0)   parts.push(`${bare.length} rest day${bare.length > 1 ? 's' : ''} not counted, nothing recorded: ${named(bare)}`);
-            if (kept.length > 0)   parts.push(`${kept.length} rest day${kept.length > 1 ? 's' : ''} not counted, the leave already recorded there stays: ${named(kept)}`);
-            if (beforeStart > 0)   parts.push(`${beforeStart} day${beforeStart > 1 ? 's' : ''} skipped before the start date`);
-            if (sundayNote)        parts.push(sundayNote);
-            if (c.christmas > 0) {
-                const names = [.../** @type {Set<string>} */ (new Set(projection.christmas.map(/** @param {string} d */ d =>
-                    d.endsWith('-12-25') ? 'Christmas Day' : 'Boxing Day')))];
-                parts.push(`${names.join(' and ')}, never counted`);
-            }
-            restNote = alsoNote(parts);
+        const days = (/** @type {number} */ n) => `${n}${held.size ? ' new' : ''} day${n === 1 ? '' : 's'}`;
+        // WHAT THE BALANCE MOVES BY — the projection's `charged`: the new days charged, except where a
+        // Spare week's four moved between days already booked and days booked now. …by the years that
+        // RISE (`spent`): a day given back to one year does not cancel a day taken from another.
+        const charged = tally.charged ?? 0;
+        const label = charged === 0 ? 'No days' : days(charged);
+        const parts = heldNote ? [heldNote] : [];
+        const shift = yearShiftWords(projection.byYear);
+        if (shift) parts.push(shift);
+        // A written day that costs nothing is an RDW day — worked, but declining overtime is not leave —
+        // or a Spare day past its week's four (owner, 21 Nov 2026). It is reported because it IS being
+        // recorded, just not charged.
+        // …EXCEPT A WORKED BOXING DAY: its leave is free, but the work it replaces earned a day in lieu,
+        // which goes with it, so it is named on its own and the over-allowance check counts the day it
+        // takes back. Only a lieu day that is also free comes out of "at no cost" (a Dispatcher's worked
+        // bank holiday also earns one, and its leave is charged).
+        const lieuDays = /** @type {string[]} */ (projection.lieuLost ?? []);
+        // …and a new day charged that only moves the week's four (`capFreed`), which is free on balance.
+        const free = tally.free;
+        if (free > 0) parts.push(`${free} day${free > 1 ? 's' : ''} recorded at no cost`);
+        if (lieuDays.length) parts.push(lieuGoesWords(lieuDays));
+        // Christmas Day and Boxing Day are named as themselves: never counted, and for a member due at
+        // work already shown as leave, so "rest day" would be the wrong word. A worked Sunday is not
+        // skipped either: the save sets it as a rest day. Nor is a day before the member's start date a
+        // rest day: they had not started (10 Nov 2026); the range writer never writes one, so it is
+        // skipped all the same.
+        // NAMED (owner, 30 Nov 2026): the card skips every rest day and asks nothing, so the preview says
+        // which — "Sat 13 Jun", as the range's own chips say it, the WEEKDAY being what tells a rest day.
+        // From the ONE list the receipt names too (`rangeSkippedDays`), and a rest day already holding
+        // leave apart: it stays.
+        const left = rangeSkippedDays({ projection, member: memberObj, sundays, ovByDate: memberOvByDate });
+        const beforeStart = left.beforeStart.length;
+        const named = (/** @type {string[]} */ ds) => ds.map(d => `<span class="keep-whole">${esc(fmtPeriodDate(d))}</span>`).join(', ');
+        const bare = left.rest.filter(d => !left.keptLeave.includes(d));
+        const kept = left.rest.filter(d => left.keptLeave.includes(d));
+        if (bare.length > 0)   parts.push(`${bare.length} rest day${bare.length > 1 ? 's' : ''} not counted, nothing recorded: ${named(bare)}`);
+        if (kept.length > 0)   parts.push(`${kept.length} rest day${kept.length > 1 ? 's' : ''} not counted, the leave already recorded there stays: ${named(kept)}`);
+        if (beforeStart > 0)   parts.push(`${beforeStart} day${beforeStart > 1 ? 's' : ''} skipped before the start date`);
+        if (sundayNote)        parts.push(sundayNote);
+        if (c.christmas > 0) {
+            const names = [.../** @type {Set<string>} */ (new Set(projection.christmas.map(/** @param {string} d */ d =>
+                d.endsWith('-12-25') ? 'Christmas Day' : 'Boxing Day')))];
+            parts.push(`${names.join(' and ')}, never counted`);
         }
+        const restNote = alsoNote(parts);
         // BY THE GRADE HELD ON THE DAY, as the cap reads it: read off today's `role`, a CEA that week and a
         // Dispatcher now would have the week capped at four with no line saying why.
         const isSpareRole = !!memberObj && dates.some(d => ['CEA', 'CES'].includes(String(roleOn(memberObj, parseISODate(d)))));
@@ -280,7 +271,7 @@ export function initALSection({
         logLabel: 'AL',
         // Range is validated (incl. the too-long case) in the preview; max 60 days.
         validateRange: (dates) => dates.length > 60
-            ? `That's ${dates.length} days — maximum range is 60 days.`
+            ? `That’s ${dates.length} days — maximum range is 60 days.`
             : null,
         renderReady,
         // A day that already held leave is written again but is not a new day (renderReady says why).

@@ -3,8 +3,9 @@
  * admin-time-inputs.js — the Admin week grid's time boxes: what each keystroke shows, where focus goes once a
  * time is complete, and how an unfinished or impossible time is flagged.
  *
- * Owns: two DELEGATED `document` listeners for every `.time-input` (the per-row start/end boxes and
- *   the bulk bar's `#bulkStart`/`#bulkEnd`).
+ * Owns: three DELEGATED `document` listeners for every `.time-input` (the per-row start/end boxes and
+ *   the bulk bar's `#bulkStart`/`#bulkEnd`) — `beforeinput` (what the box held), `input` (shape and move
+ *   on) and `focusout` (settle and flag).
  * Does NOT own: the typing RULES (`formatClockInput` / `finaliseClockInput`, clock-input.js —
  *   "0730" → "07:30", "630" → "06:30" as typed, "240" → "02:40" once the box is left) or what a valid
  *   time is (`isClockTime`, clock-input.js); nor the row's staged state, which the editor marks from its
@@ -25,7 +26,7 @@ import { shapeClockBoxInPlace, readClockBox, noteClockBoxBefore, isClockTime } f
 let _formatting = false;
 let _wired = false;
 
-/** Attach the two delegated listeners, once per page life. @returns {void} */
+/** Attach the three delegated listeners, once per page life. @returns {void} */
 export function initTimeInputs() {
     if (_wired) return;
     _wired = true;

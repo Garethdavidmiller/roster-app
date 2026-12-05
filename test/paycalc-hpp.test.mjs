@@ -149,7 +149,7 @@ globalThis.document = /** @type {any} */ ({
         : null),
 });
 
-const { isDataEmpty } = await import('../paycalc-format.js');
+const { isDataEmpty, fmt: fmtPounds } = await import('../paycalc-format.js');
 const { _decodeHours, _varPayForPeriod, resolveHppForPeriod, priorHppToStore, readHppState,
         savedPeriodPension, premiumStillToEstimate, readPayslipHpp } = await import('../paycalc-hpp-reads.js');
 const { hppFromYtdTaxable, knownYtdLumps, calcHPP, restoreHppState, saveHppState } = await import('../paycalc-hpp.js');
@@ -630,13 +630,34 @@ describe('last year\'s premium says what it was built from (paycalc-2-4)', () =>
         saveHours(45, { sunH: 10, sunM: 0 });
         _fail.add(periodKey(45));
         paintAt(t, new Date(2026, 10, 10, 10), NOT_JAN);
-        assert.equal(_els.priorHppBasis.textContent, "Couldn't read 1 saved 2025/26 payslip — open that payslip to load it again, "
+        assert.equal(_els.priorHppBasis.textContent, "Couldn’t read 1 saved 2025/26 payslip — open that payslip to load it again, "
             + 'then check your January 2027 payslip');
         _fail.clear();
         _ls.set(periodKey(45), 'not json{');
         updatePriorHpp(TY26);
-        assert.equal(_els.priorHppBasis.textContent, "Couldn't read 1 saved 2025/26 payslip — open that payslip and enter the hours again, "
+        assert.equal(_els.priorHppBasis.textContent, "Couldn’t read 1 saved 2025/26 payslip — open that payslip and enter the hours again, "
             + 'then check your January 2027 payslip');
+    });
+
+    // ONE READER (5 Dec 2026): the block priced last year's hours with a copy of `_hoursEstimate` that had
+    // drifted — it counted a joiner's payslips from before their start in the £ while the count beside it,
+    // which asks `_hoursEstimate`, did not, and the figure it STORED for the January payslip depended on
+    // which card the member opened first. Now the £, the stored figure and the count are one set.
+    test('a joiner\'s payslip from before their start counts in neither the £, the stored figure nor the count', (t) => {
+        saveHours(45, { sunH: 10, sunM: 0 });
+        paintAt(t, new Date(2026, 10, 10, 10), NOT_JAN);
+        const alone = _ls.get(hppEstKey(TY25));
+        assert.ok(Number(alone) > 0, 'precondition: one payslip of Sunday hours stores a premium');
+        t.mock.timers.reset();
+
+        reset();
+        _proRate = (/** @type {any} */ p) => (p.num === 44 ? 0 : 1);   // payslip 44 lies wholly before the start
+        saveHours(44, { sunH: 30, sunM: 0 });                          // hours typed there anyway
+        saveHours(45, { sunH: 10, sunM: 0 });
+        paintAt(t, new Date(2026, 10, 10, 10), NOT_JAN);
+        assert.equal(_ls.get(hppEstKey(TY25)), alone, 'hours from before the start were priced into last year’s premium');
+        assert.equal(_els.priorHppAmt.textContent, fmtPounds(Number(alone)));
+        assert.match(_els.priorHppBasis.textContent, /^1 of 12 2025\/26 payslips entered/);
     });
 
     test('on the January payslip itself the basis survives beside the instruction', (t) => {
@@ -869,7 +890,7 @@ describe('the rough Year to Date premium pro-rates a joiner\'s plain pay', () =>
             + (getLondonAllowanceForPeriod(p, TY26) - 147.36) * factorOf(p), 0);
         runYtd(t, carrier.num, String(carrier.num - 1), plain + 500);
         assert.equal(_els.hppAmount.textContent, `£${(500 * HPP_FRACTION).toFixed(2)}`,
-            'the joiner\'s London Allowance or pension was counted for payslips they were not paid');
+            'the joiner’s London Allowance or pension was counted for payslips they were not paid');
     });
 });
 
@@ -884,7 +905,7 @@ describe('with the Year to Date figures detached, only PAID payslips count (payc
         for (const p of getPeriods()) if (p.num >= 48 + TY26.first && p.num <= last.num) taxable += plainPay(TY26, p);
         runYtd(t, 58, '0', taxable);
         assert.doesNotMatch(_els.hppBasis.textContent, /looks lower/,
-            'counting the unpaid payslip\'s basic made a correct figure read as too low');
+            'counting the unpaid payslip’s basic made a correct figure read as too low');
         assert.equal(_els.hppAmount.textContent, '£0.00');
     });
 });
@@ -932,14 +953,14 @@ describe('an unreadable choice never silently replaces the member\'s own figure 
         _ls.set(hppModeKey(TY26), '{"mode":"exact","exact":"15');   // the choice is damaged
         restoreHppState(TY26);
         calcHPP();
-        assert.equal(_ls.get(hppEstKey(TY26)), '1500.00', 'the member\'s figure was replaced by an estimate nobody chose');
-        assert.match(_els.hppBasis.textContent, /saved choice of where this figure comes from couldn't be read/);
+        assert.equal(_ls.get(hppEstKey(TY26)), '1500.00', 'the member’s figure was replaced by an estimate nobody chose');
+        assert.match(_els.hppBasis.textContent, /saved choice of where this figure comes from couldn’t be read/);
         assert.match(_els.hppBasis.textContent, /£1,500\.00 stays in use until you choose an option above/);
 
         saveHppState(TY26);                                   // the member picks an option (hours is ticked)
         calcHPP();
         assert.notEqual(_ls.get(hppEstKey(TY26)), '1500.00', 'once chosen, the card works normally again');
-        assert.doesNotMatch(_els.hppBasis.textContent, /couldn't be read/);
+        assert.doesNotMatch(_els.hppBasis.textContent, /couldn’t be read/);
     });
 
     // A READ STORAGE REFUSED (paycalc-unread.js) answered "no saved choice", so the card ran in hours mode
@@ -954,8 +975,8 @@ describe('an unreadable choice never silently replaces the member\'s own figure 
         assert.deepEqual(readHppState(TY26), { mode: null, exact: '', damaged: true });
         restoreHppState(TY26);
         calcHPP();
-        assert.equal(_ls.get(hppEstKey(TY26)), '1500.00', 'the member\'s figure was replaced by an estimate nobody chose');
-        assert.match(_els.hppBasis.textContent, /saved choice of where this figure comes from couldn't be read/);
+        assert.equal(_ls.get(hppEstKey(TY26)), '1500.00', 'the member’s figure was replaced by an estimate nobody chose');
+        assert.match(_els.hppBasis.textContent, /saved choice of where this figure comes from couldn’t be read/);
     });
 });
 
@@ -1066,7 +1087,7 @@ describe('premiumStillToEstimate — the reader the January notice is for (v26.2
 
 describe('figures typed before the year\'s first payslip give no rough premium (YTD_SRC_EARLY)', () => {
     beforeEach(reset);
-    const SAYS = 'Your Year to Date figures were entered before your first 2026/27 payslip, so they can\'t be used for this. '
+    const SAYS = 'Your Year to Date figures were entered before your first 2026/27 payslip, so they can’t be used for this. '
         + 'In the Year to Date Figures card above, choose which payslip they came from, or copy in the figures from your latest payslip.';
 
     test('last year\'s totals typed in March are not priced as this year\'s premium pay', (t) => {
@@ -1140,7 +1161,7 @@ describe('the rough 2025/26 premium names last January\'s premium, which no reco
         assert.doesNotMatch(_els.hppBasis.textContent, /little high/);
     });
 
-    // Never "may be low" alone (bug check, 4 Dec 2026): figures from a LATER payslip read against this one make it high.
+    // Never "may be low" alone (4 Dec 2026): figures from a LATER payslip read against this one make it high.
     test('the rough line says what it covers — and, for a year that has ended, which payslip it read the figures as and how to change it', (t) => {
         runYtd(t, 49, '46', 40000);                           // 19 Dec 2025's figures, viewed on 10 Nov 2026
         assert.match(_els.hppBasis.textContent, /^Rough estimate from your Year to Date pay up to your 19 December 2025 payslip:/);
@@ -1174,7 +1195,7 @@ describe('the January notice\'s dates and link are the payslip grid\'s own (v26.
 
     test('its link and words name the LAST payslip of 2025/26 — whose Year to Date box holds the whole year', () => {
         const iso = `${last.payday.getFullYear()}-${String(last.payday.getMonth() + 1).padStart(2, '0')}-${String(last.payday.getDate()).padStart(2, '0')}`;
-        assert.equal(iso, '2026-03-13', 'premise: the grid\'s last 2025/26 payday');
+        assert.equal(iso, '2026-03-13', 'premise: the grid’s last 2025/26 payday');
         assert.ok(NOTICE.includes(`href="./paycalc.html?payday=${iso}#payslipCard"`), 'the link opens that payslip, at the Year to Date card');
         // Words, not spacing: the dates are held together with &nbsp; (and \u00a0 in App Notices) so a
         // phone never breaks "13 March 2026" across a line, and that must not hide which payslip is named.
@@ -1194,7 +1215,7 @@ describe('the January notice\'s dates and link are the payslip grid\'s own (v26.
         // LAST_DAY is never shown: it is read by `isNoticeExpired`, whose parser takes the notice system's
         // "8 Jan 2027" form — so it is checked in that form, not in the full one the copy uses.
         assert.equal(literal('LAST_DAY'), `${_fdShort(dayBefore)} ${dayBefore.getFullYear()}`,
-            'LAST_DAY is the eve of the January payslip\'s cut-off');
+            'LAST_DAY is the eve of the January payslip’s cut-off');
         // Asked of the app's own rule (`payslipMayBeInHand`, from the cut-off — noon, the grid's anchor
         // hour): not in hand at any moment of the notice's last day, so it never runs beside the box that
         // takes the real figure; in hand from the cut-off on the 9th.
@@ -1227,7 +1248,7 @@ describe('a calculation held by an unread read stores and deletes no premium', (
         whileUnread(() => calcHPP({ hold: true, ytdRead: false }));
         assert.equal(_ls.get(hppEstKey(TY26)), '150.00', 'deleted because an unread box read as £0');
         assert.equal(_els.hppAmount.textContent, '£–');
-        assert.equal(_els.hppBasis.textContent, "No estimate until this tax year's Year to Date figures have loaded.");
+        assert.equal(_els.hppBasis.textContent, "No estimate until this tax year’s Year to Date figures have loaded.");
     });
 
     test('held with the figures read: a blank Taxable Pay box deletes nothing either', (t) => {

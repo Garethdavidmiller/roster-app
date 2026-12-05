@@ -294,8 +294,8 @@ describe('the sheet\'s own week — read from its printed heading, never guessed
         assert.equal(checkSheetWeek(geo('2026-09-05'), '2026-09-05').status, 'match');
         const c = checkSheetWeek(geo('2026-09-05'), '2026-09-12');
         assert.equal(c.status, 'mismatch');
-        assert.equal(c.message, 'This roster is for the week ending Saturday 5 September 2026, but the week chosen is '
-            + 'Saturday 12 September 2026. Choose the matching week and upload it again.');
+        assert.equal(c.message, 'This roster is for the week ending Saturday 5 September 2026, but you chose the week ending '
+            + 'Saturday 12 September 2026. Choose the week this roster is for and upload it again.');
         assert.equal(c.sheetWeek, '2026-09-05');
         const two = checkSheetWeek(geo('2026-09-05', '2026-09-12'), '2026-09-12');
         assert.equal(two.status, 'mismatch', 'a PDF holding two weeks is refused, even when one is the week chosen');

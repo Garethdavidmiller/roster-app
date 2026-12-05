@@ -113,8 +113,8 @@ export function getSelectedMemberIndex() {
         if (staleSessIdx !== -1) { saveSelectedMember(staleSessIdx); return staleSessIdx; }
         return _defaultSelection();
     }
-    // No saved selection — auto-select from the admin session if present so the
-    // logged-in staff member sees their own calendar without triggering a cache clear.
+    // No saved selection — auto-select the signed-in member, so they see their own calendar without
+    // triggering a cache clear.
     const sessIdx = _sessionMemberIndex();
     if (sessIdx !== -1) {
         saveSelectedMember(sessIdx);
@@ -175,7 +175,9 @@ export function populateTeamMemberDropdown() {
     if (firstRun) {
         const ph = document.createElement('option');
         ph.value = '';
-        ph.textContent = 'Choose your name';   // no dashes: inside the picker's 200px it read "— Choose your n…"
+        // no dashes: inside the picker's 200px it read "— Choose your n…". A signed-in login with no roster row
+        // (Other Staff, a hidden manager) has no name of its own in the list, so it is asked for A name (5 Dec 2026).
+        ph.textContent = getSession()?.name ? 'Choose a name' : 'Choose your name';
         ph.selected = true;
         ph.disabled = true;
         select.appendChild(ph);

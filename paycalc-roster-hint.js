@@ -232,7 +232,7 @@ export function updateRosterHint() {
       setStatus(badge, '✓ Includes recorded changes');
       badge.className    = 'roster-state-badge loaded';
     } else if (getOverridesFetchState(p) === 'base-only') {
-      setStatus(badge, '⚠ Scheduled only');
+      setStatus(badge, '⚠ Usual pattern only');
       badge.className    = 'roster-state-badge base-only';
     } else {
       badge.textContent  = '';
@@ -326,7 +326,7 @@ export function updateRosterHint() {
   if (hintTextEl) {
     hintTextEl.textContent = getOverridesFetchState(p) === 'loaded'
       ? 'Likely special-rate hours only — Saturday, Sunday, bank holidays, overtime, Rest Day Working and Boxing Day. Standard contracted hours are already included in basic pay. Check against what you actually worked.'
-      : 'Calendar (base pattern only) — recorded shift changes not yet loaded. Special-rate hours only; standard contracted hours are already included in basic pay.';
+      : 'Your usual shift pattern only — the changes recorded on your calendar haven’t loaded yet. Special-rate hours only; standard contracted hours are already included in basic pay.';
   }
 
   const fillBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('fillFromRosterBtn'));

@@ -174,7 +174,8 @@ export function openCardNamedByHash(cardId, bodyId, toggleId) {
     let userMoved = false;
     /** @type {ResizeObserver | null} */ let observer = null;
     /** @type {any} */ let watch = null;
-    const gestures = ['wheel', 'touchstart', 'keydown'];
+    // `pointerdown` too, as guide-chips.js has: a desktop scrollbar drag fires none of the other three.
+    const gestures = ['pointerdown', 'wheel', 'touchstart', 'keydown'];
     const stop = () => {
         gestures.forEach(e => window.removeEventListener(e, mark));
         observer?.disconnect();

@@ -47,7 +47,9 @@
 .selector-link-note[hidden] { display: none; }
 .selector-link-note::before { content: "🔗" / ""; flex-shrink: 0; }
 
-/* The note and its ? share the strip: the words take the width, the ? sits at their top right (shared.css draws it). */
+/* The note and its ? share the strip: the ? sits at the words' top right (shared.css draws it). The body is sized by
+   its words, not grown to the strip: grown, it held the ? at the far edge of a desktop, ~600px from a 72ch note
+   (5 Dec 2026). Narrower than the words, it still shrinks to the room left beside the ?. */
 #selectorNoteBox { display: flex; align-items: flex-start; gap: 10px; }
 .selector-note-text { margin: 0; max-width: 72ch; }   /* the reading measure: one 170-character line on a desktop */
 
@@ -79,7 +81,7 @@
 /* THE WAY TO NEW CEA LINK, AT THE TOP, in the note strip (owner, 28 Nov 2026: under the key it was "badly positioned and
    worded"): a compact white button on the navy strip — the strip's one action — with the page it opens named in that page's
    own teal pill (New CEA Link's drawer colour), as New CEA Link names this page in its sky blue. */
-.selector-note-body { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.selector-note-body { flex: 0 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .selector-onward {
     display: inline-flex;
     align-items: center;
@@ -265,8 +267,10 @@ body.selector-compare-active .selector-pay-key { display: none; }
 .yr-day.tv-night { box-shadow: inset 0 0 0 1.5px var(--night-cell-border); }
 .yr-day.tv-spare { box-shadow: inset 0 0 0 1.5px var(--purple); }
 .yr-day.tv-al    { box-shadow: inset 0 0 0 1.5px var(--al); }
-/* Before the link starts: a date and nothing else, as the month leaves it — no fill, no edge. */
-.yr-day.yr-blank { background: none; color: var(--text-light); font-weight: 400; }
+/* Before the link starts: a date inside a DASHED edge and no fill, as the month draws it (.calendar-day.selector-blank)
+   and the key's swatch shows it; bare, it read as a day with nothing set (5 Dec 2026). A border, since a dash cannot be
+   an inset shadow; the table's border-spacing gives it room. */
+.yr-day.yr-blank { background: none; color: var(--text-light); font-weight: 400; border: 1px dashed var(--border-mid); }
 /* Today: the Calendar's gold, as a ring drawn inside the square (never an outline, which is the keyboard's). */
 .yr-day.yr-today { box-shadow: inset 0 0 0 2px var(--accent-gold); }
 /* The Year draws no holiday or pay markers, so its key does not name them. */

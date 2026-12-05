@@ -158,7 +158,7 @@ test('paycalc: with no estimate, confirming last year\'s premium offers it on th
     await expect(page.locator('#hppActiveBanner')).toBeVisible();
     await expect(page.locator('#hppBannerText'))
         .toHaveText('ℹ️ Your Holiday Pay Premium of £500.00 is on this payslip — not added to this estimate');
-    await expect(page.locator('#hppBannerTick'), 'offered, not added: the tick is the member\'s to give').not.toBeChecked();
+    await expect(page.locator('#hppBannerTick'), 'offered, not added: the tick is the member’s to give').not.toBeChecked();
     expect(errors).toHaveLength(0);
 });
 

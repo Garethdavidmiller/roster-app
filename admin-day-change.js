@@ -179,7 +179,7 @@ export function gridPreviewHtml({ saveCount, delCount, memberName, changes, left
         .map(([d, words]) => `<li>${keepWholeHtml(`${formatDisplay(d)}: ${words}`)}</li>`).join('');
     const who = `<strong>${escapeHtml(memberName)}</strong>`;
     const held = waiting ? ` (${waiting} waiting for “${USE_A_LEAVE_DAY}”)` : '';
-    const lead = bits.length ? `You're about to ${bits.join(' and ')} for ${who}${held}.`
+    const lead = bits.length ? `You’re about to ${bits.join(' and ')} for ${who}${held}.`
         : `Nothing will be recorded for ${who}${held}${dayLines ? ':' : '.'}`;
     // A list inside a <span> is invalid HTML (phrasing content may not hold one): the sentence's wrapper is a <div>.
     return { sig: `${writes}|${delCount}|${waiting}|${memberName}|${dayLines}`,

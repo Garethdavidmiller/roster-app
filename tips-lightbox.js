@@ -10,8 +10,8 @@
  * Content shape (keyed by the data-card attribute on each .btn-card-tips):
  *   { title, sections: [{ heading?, adminOnly?, staffOnly?,
  *       items: [{ icon, html, adminOnly?, staffOnly? }] }] }
- * adminOnly/staffOnly filtering only applies when getIsAdmin is supplied (admin.html shows different tips to
- * admins and staff).
+ * With no getIsAdmin the reader is treated as staff: adminOnly items are hidden and staffOnly items shown
+ * (admin.html supplies one, to show different tips to admins and staff).
  *
  * THE GLOSSARY OPENS IN THE SAME PANEL (26 Nov 2026). "Glossary" (glossary.js) is one more set of tips, keyed
  * `GLOSSARY_KEY`: a panel whose text uses one of its words ends with a "What these words mean" button that

@@ -227,6 +227,7 @@ describe('a first run asks for a name where a name can be chosen', () => {
     test('in the month view, "choose your name"; in Team View, where the picker is hidden, back to 📅 Month first', () => {
         firstRun = true;
         shown = null;   // as the real selector answers on a first run: nobody's
+        session = null; // a brand-new visitor, signed out: asked for their OWN name
         openLeavePanel();
         assert.equal(byId('alLbError').textContent, 'Choose your name first to see your leave.');
         teamViewOn = true;
@@ -237,6 +238,22 @@ describe('a first run asks for a name where a name can be chosen', () => {
         // The words name the button that leaves Team View, as Team View labels it.
         assert.match(readFileSync(new URL('./calendar-team-chrome.js', REPO_ROOT_URL), 'utf8'),
             /'<span class="btn-ico" aria-hidden="true">📅<\/span> Month'/, 'the month view\'s button is no longer "📅 Month"');
+    });
+});
+
+// 5 Dec 2026: a SIGNED-IN login on a first run has no roster row of its own (Other Staff, a hidden manager —
+// isFirstRun), so its name is not in the list. "Choose your name first" sent it looking for itself.
+describe('a signed-in login with no roster of its own is asked for A name, and told whose leave it shows', () => {
+    test('month view and Team View alike say "a name" and "that person’s leave", never "your name"', () => {
+        firstRun = true;
+        shown = null;
+        session = { name: 'Q. Example' };   // signed in, with no row: the reason this is a first run at all
+        openLeavePanel();
+        assert.equal(byId('alLbError').textContent, 'Choose a name first to see that person’s leave.');
+        teamViewOn = true;
+        openLeavePanel();
+        assert.equal(byId('alLbError').textContent, 'Go back to 📅 Month and choose a name to see that person’s leave.');
+        assert.equal(reads.length, 0, 'nobody\'s leave was read');
     });
 });
 
@@ -319,7 +336,9 @@ describe('a year with no allowance says why, and ‹ stops at the member\'s firs
         openLeavePanel();
         await answer();
         assert.equal(byId('alLbError').hidden, false, 'four dashes and no words');
-        assert.match(byId('alLbError').textContent, new RegExp(`^No allowance on record for ${THIS_YEAR}: .*CEA, CES and Dispatcher`));
+        // The grades are named in full, with their short forms: this panel may be where a reader first meets them.
+        assert.equal(byId('alLbError').textContent, `No allowance on record for ${THIS_YEAR}: the app keeps leave figures only for `
+            + 'Customer Experience Ambassadors (CEA), Customer Experience Supervisors (CES) and Dispatchers.');
     });
 });
 

@@ -367,7 +367,7 @@
             /* On the navy body canvas — on-navy (light) text, not the card greys. */
             text-align: center; font-size: var(--type-badge); color: var(--on-navy-muted);
             padding: 2px 12px 8px; opacity: 1;
-            transition: opacity var(--dur-slower) var(--ease-standard);   /* calendar-app.js reads this back, and hides the line once it has run */
+            transition: opacity var(--dur-slower) var(--ease-standard);   /* calendar-swipe-hint.js reads this back (`dismissSwipeHint`), and hides the line once it has run */
             pointer-events: none; -webkit-user-select: none; user-select: none;
         }
         .swipe-hint.fade-out { opacity: 0; pointer-events: none; }
@@ -786,22 +786,26 @@
             padding: 10px 16px;
             border-radius: var(--radius-lg);
             box-shadow: var(--shadow-2);
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px 14px;
-            justify-content: center;
-            align-items: center;
+            /* A BALANCED wrap at every width (desktop and print had it first; a phone left "💷 Payday" alone on a
+               line of its own — 5 Dec 2026). Flex wraps greedily, so the keys are atomic inline boxes in a centred
+               block with `text-wrap: balance`, their margins the gaps; `font-size: 0` drops the source whitespace
+               (each key sets its own size). */
+            display: block;
+            text-align: center;
+            text-wrap: balance;
+            font-size: 0;
         }
 
         /* Each row's wrapper is removed from layout — items flow directly into the .legend container, so
-           all visible items wrap together as one pool. Pooling alone does not stop the LAST key wrapping
-           alone (flex wraps greedily): the desktop and print rules balance the lines (text-wrap: balance). */
+           all visible items wrap together as one pool, and the pool's lines are balanced (above). */
         .legend-row {
             display: contents;
         }
 
         .legend-item {
-            display: flex;
+            display: inline-flex;
+            vertical-align: middle;
+            margin: 3px 7px;
             align-items: center;
             gap: 5px;
             flex-shrink: 0;

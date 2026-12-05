@@ -28,8 +28,9 @@ body {
 /* The desktop's two columns, ONE definition: the content's columns, the views-and-day row and the overview
    card's halves all split here, so the page's right-hand edge is one line (three splits left three edges). */
 .app { --tr-side: 420px; --tr-gap: 24px; }
-/* A desktop's measure for the station box and the lookup's single list: one value, two places. */
-.app { --tr-field-max: 480px; }
+/* A desktop's measure for the station box and the lookup's single list: one value, two places. It IS the side column's
+   width (5 Dec 2026): the Find box fills that column, and a 480px station box one card beneath it read as assembled. */
+.app { --tr-field-max: var(--tr-side); }
 .app-header { margin-bottom: 4px; }
 
 .card {
@@ -244,6 +245,10 @@ navy type, the chosen one the page's raspberry like every other choice here. */
     .tr-find { grid-template-columns: var(--tr-side) minmax(0, 1fr); column-gap: var(--tr-gap); align-items: start; }
     .tr-find .tr-input.tr-input--wide { max-width: none; }
     .tr-jump { display: block; }
+    /* The same busiest-station chips twice on one screen, 300px apart (5 Dec 2026): while the Stations view shows its own
+       picker, open, the jump card stands down. Once a station is chosen the picker folds away, and the jump card is
+       back, so a chip is always a click away; a jump chip pressed opens a chosen station, so it never hides itself. */
+    body:has(#trViewStations:not([hidden]) #trStationsBody.open #trStationPicker:not([hidden])) .tr-jump { display: none; }
 }
 .tr-find-eg { margin-top: 8px; }
 .tr-jump .tr-picks, .tr-jr-others { margin-bottom: 0; }
@@ -273,7 +278,9 @@ navy type, the chosen one the page's raspberry like every other choice here. */
 .tr-jr-stoplist li { padding: 3px 0; border-bottom: 1px solid var(--border-light); }
 .tr-jr-stoplist li:last-child { border-bottom: 0; }
 /* The station's own card, a press away: a changes row with no chip. */
-.tr-head--plain { grid-template-columns: minmax(0, 1fr) auto; margin-top: 12px; }
+/* Two classes, so the base `.tr-head` below (three columns, one class) cannot win by coming later: it did, and on a
+   desktop the › sat where the words ended, not at the row's edge (5 Dec 2026). */
+.tr-head.tr-head--plain { grid-template-columns: minmax(0, 1fr) auto; margin-top: 12px; }
 
 /* ── Chips ──────────────────────────────────────────────────────────────────── */
 .tr-chip {
@@ -588,7 +595,7 @@ hairline and a LEFT EDGE in the answer's colour; the words stay dark, so "no lon
     text-align: left;
     border-bottom: 1px solid var(--border-light);
 }
-.tr-st-table tbody th { font-weight: 600; color: var(--text-mid); width: 40%; }
+.tr-st-table tbody th { font-weight: 600; color: var(--text-mid); width: 40%; text-wrap: balance; }   /* no one-word second line (5 Dec 2026) */
 .tr-st-table td { font-weight: 700; }
 /* The station's name takes focus when a chip is chosen (trains-app.js), so a keyboard reader lands
 on the answer: the app's ring, not the browser's orange one. */

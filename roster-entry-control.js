@@ -109,7 +109,7 @@ export function entryControlHtml(key, s, date) {
     // `isForbiddenOnSunday`.
     const sunNote = !sun ? '' : `<p class="roster-entry-sunday">Only ${
         esc(PILL_TYPES.filter(t => !isForbiddenOnSunday(t)).map(t => TYPES[t].pill).join(' and '))
-    } can be recorded on a Sunday — Sunday work is always RDW.</p>`;
+    } can be recorded on a Sunday — Sunday work is always Rest Day Working (RDW).</p>`;
     const isOther   = d.type === 'other';
     const needsTime = d.type === 'shift' || d.type === 'rdw' || isOther;
     const baseIsRd  = isRestShift(s.baseShift);
@@ -230,7 +230,7 @@ export function patchEntryRow(rowEl, done, st) {
     const left = entryLeftAsRest(st);
     const act = rowEl.querySelector('.roster-act');
     if (act) {
-        act.textContent = done ? 'Your entry' : left ? 'Not recorded' : (cls === 'act-choice' ? 'Your choice' : "Couldn't read");
+        act.textContent = done ? 'Your entry' : left ? 'Not recorded' : (cls === 'act-choice' ? 'Your choice' : 'Couldn’t read');
         act.classList.toggle('act-choice', !left && cls === 'act-choice');
         act.classList.toggle('act-read', !left && cls === 'act-read');
         act.classList.toggle('act-none', left);

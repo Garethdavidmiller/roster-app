@@ -57,7 +57,7 @@ export function wireHppInputs({ calculate }) {
     document.getElementById('hppExactAmt')?.addEventListener('input', () => { _saveHppForViewedYear(); calculate(); });
 
     // The prior year's confirmed premium commits on `change` (leaving the field), NEVER on `input`:
-    // commitPriorHppActual (paycalc-hpp.js) says what per-keystroke commits did to a confirmed figure.
+    // commitPriorHppActual (paycalc-hpp-prior.js) says what per-keystroke commits did to a confirmed figure.
     // NO GUARD OF ITS OWN: while anything is unread its box may be blank because its own read failed, and
     // the write gate refuses the store or delete (paycalc-store.js); calculate() then locks the box again.
     /** @type {HTMLElement} */ (document.getElementById('priorHppActualInput')).addEventListener('change', () => {

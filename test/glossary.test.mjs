@@ -44,6 +44,16 @@ describe('the words', () => {
         assert.match(GLOSSARY.find(g => g.term === 'HPP')?.line ?? '', /each January for the tax year before/);
     });
 
+    test('Christmas leave is never on a Sunday, as the calendar draws it (5 Dec 2026)', async () => {
+        // christmas-leave.js rule 2: a Sunday 25 or 26 December is not contracted, so it is never shown as leave —
+        // 26 December 2027 is one. The line promised leave on it to anybody whose pattern had them at work.
+        const { isChristmasDueByPattern } = await import('../christmas-leave.js');
+        const sunday = new Date(2027, 11, 26);
+        assert.equal(sunday.getDay(), 0, 'premise: 26 December 2027 is a Sunday');
+        assert.equal(isChristmasDueByPattern(sunday, '06:00-14:00'), false, 'premise: the calendar shows no Christmas leave on it');
+        assert.match(GLOSSARY.find(g => g.term === 'Christmas leave')?.line ?? '', /\(never on a Sunday\)/);
+    });
+
     test('Spare is not a day at work: a Spare week works four of its days', () => {
         // It said "you are at work that day", and a Spare week off uses four days of leave, not six (admin-tips.js).
         const spare = GLOSSARY.find(g => g.term === 'Spare')?.line ?? '';

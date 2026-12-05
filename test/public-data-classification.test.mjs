@@ -37,7 +37,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import * as rosterData from '../roster-data.js';
 import * as rosterMemberData from '../roster-member-data.js';
 import * as rosterCycleData from '../roster-cycle-data.js';
@@ -389,5 +389,60 @@ describe('roster-member-data.js is world-readable, and so are its comments', () 
             'a comment in the WORLD-READABLE member table says something about a person (a date, history, a '
             + 'quote, a leave figure or where one came from). State only the technical rule the row needs: a '
             + 'reference-anchored currentWeek, an entry never to delete, a shared fixed pattern.');
+    });
+});
+
+// ── THE OPERATIONS PAGE'S SERVED FILES NAME NOBODY (5 Dec 2026) ─────────────────────────────────
+//
+// The Operations page handles what is NOT public: the clerks' leave file (who is missing from it, whose
+// leave is being added or removed) and the password-reset queue. Its modules and stylesheets are served
+// from both origins like every other file, comments included, so a comment that explains a wrapping fix
+// by quoting the colleague's name as it wrapped ("A." / "Surname") records that person beside a leave or
+// reset fact. Four such comments shipped, in a JavaScript module and three stylesheets, and no check read
+// them. The rule is blunt on purpose: the page's own files carry NO roster surname at all, in code,
+// copy or comment, because every name it shows comes from data at run time. A comment that needs an
+// example uses an invented one ("A." / "Surname"). A failure names line numbers only.
+
+/** The Operations page's served files: its page, styles and modules, the leave sheet's and the roster review's. */
+const OPERATIONS_FILE = /^(operations[\w-]*\.(js|css|html)|al-leave-[\w-]+\.js|doc-upload\.js|roster-review-[\w-]+\.js|roster-entry-control\.js|roster-import-[\w-]+\.js|roster-alignment\.js|upload-commit\.js)$/;
+
+/**
+ * Every line of a text that carries one of these surnames as a whole word, in either name form
+ * ("A. Surname", or a quote split across a wrap, "A." / "Surname"). Case-sensitive: a surname is
+ * written with its capital, and lower-case words of the same spelling are ordinary prose.
+ * @param {string} text @param {string[]} surnames
+ * @returns {number[]} 1-based line numbers
+ */
+function surnameLines(text, surnames) {
+    const res = surnames.map(s => new RegExp(`(^|[^\\w-])${s.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')}(?![\\w-])`));
+    /** @type {number[]} */
+    const out = [];
+    text.split('\n').forEach((line, i) => { if (res.some(re => re.test(line))) out.push(i + 1); });
+    return out;
+}
+
+/** Every roster surname, hidden rows included: a leaver is still a person. */
+const SURNAMES = [...new Set(teamMembers.map(m => /^[A-Z]\.\s*(.+)$/.exec(m.name)?.[1]).filter(Boolean))];
+
+describe('the Operations page handles leave and reset facts, so its served files name nobody', () => {
+    test('the detector catches a name in either form, and lets a lower-case word through', () => {
+        const fake = ['Example', 'Smith-Jones'];
+        assert.deepEqual(surnameLines('/* the list broke "Q." / "Example" across lines */', fake), [1]);
+        assert.deepEqual(surnameLines('// …leave for Q. Smith-Jones at 320px', fake), [1]);
+        assert.deepEqual(surnameLines('a\n.x { } /* names mid-word ("Q." / "Example") */', fake), [2]);
+        assert.deepEqual(surnameLines('// for example, an Examples list, a Jones-ish word', fake), []);
+        assert.deepEqual(surnameLines('// "A." / "Surname" broke across two', fake), []);
+    });
+
+    test('no served Operations file carries a roster surname, in code, copy or comment', () => {
+        assert.ok(SURNAMES.length > 20, 'the roster’s surnames were not read: this test is checking nothing');
+        const root = new URL('../', import.meta.url);
+        const files = readdirSync(root).filter(f => OPERATIONS_FILE.test(f));
+        assert.ok(files.length > 25, `only ${files.length} Operations files were found: this test is checking nothing`);
+        const hits = files.flatMap(f => surnameLines(readFileSync(new URL(f, root), 'utf8'), SURNAMES).map(n => `${f}:${n}`));
+        assert.deepEqual(hits, [],
+            'a served Operations file names a colleague. The page shows leave-file and reset-queue facts, so a '
+            + 'name in its code or comments sits beside them on a public URL. Use an invented example '
+            + '("A." / "Surname") or "a member".');
     });
 });

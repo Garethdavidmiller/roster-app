@@ -62,8 +62,10 @@ export function lookupLine() {
         : after?.matches('.tr-jr-ask') ? Math.max(at, kids.findIndex((n, k) => k > at && n.matches('.tr-jr-first')))
         : after?.matches('.tr-lead') ? at + 1 : at;
     // A note said BEFORE the answer — the timetables ended, Boxing Day's, Christmas Day's, a time after midnight — is said,
-    // and then the answer's own first line, never the note in its place (a Boxing Day time alone said only the note).
-    const note = '.tr-ended, .tr-jr-holiday, .tr-lead-note';
+    // and then the answer's own first line, never the note in its place (a Boxing Day time alone said only the note). Words the
+    // box did not read (`.tr-unread`, a date typed with a time alone) are such a note: "24/12 17:00" was said only as "This
+    // box reads a station and a time…", never "No weekday train leaves at exactly 17:00" (5 Dec 2026).
+    const note = '.tr-ended, .tr-jr-holiday, .tr-lead-note, .tr-unread';
     const lines = at < 0 ? [...kids.filter(n => n.matches(note)), kids.find(n => n.matches(`p:not(${note})`))]
         : kids.slice(0, end + 1).filter((n, k) => k === at || k === end || n.matches('.tr-lead, .tr-unread, .tr-readas, .tr-reading, .tr-festive, .tr-jr-ask'));
     // A train's own lines, one sentence each — its stops are on tap, not read; of the Christmas line, its first sentence;

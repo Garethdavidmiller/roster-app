@@ -648,15 +648,15 @@ describe('the card and the fill ask about the payslip on screen, not the last on
         assert.equal(_els.fillFromRosterBtn.disabled, false,
             '"Nothing to fill this payslip" was stated on another payslip\'s answer, and the retry that would find out was locked');
         assert.doesNotMatch(_els.rosterStateBadge.textContent, /recorded changes/, "the badge vouched for this payslip's changes");
-        assert.match(_els.rosterHintText.textContent, /not yet loaded/);
+        assert.match(_els.rosterHintText.textContent, /haven’t loaded yet/);
     });
 
-    test('a payslip whose own fetch failed is marked as scheduled only, though another payslip loaded', () => {
+    test('a payslip whose own fetch failed is marked as the usual pattern only, though another payslip loaded', () => {
         card({ ...NONE_SPECIAL, otH: 5, otCount: 1 });
         _fetchState = 'loaded';
         _stateByNum.set(Number(A), 'base-only');
         updateRosterHint();
-        assert.match(_els.rosterStateBadge.textContent, /Scheduled only/, "this payslip's own failure went unmarked");
+        assert.match(_els.rosterStateBadge.textContent, /Usual pattern only/, "this payslip's own failure went unmarked");
     });
 
     test("a payslip with no calendar answer of its own shows no card, though another payslip's map said none", () => {

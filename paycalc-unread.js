@@ -59,13 +59,16 @@
  */
 
 /** The status line while the payslip could not be loaded; Try again sits beside it. */
-export const UNREAD_LINE = "⚠ We couldn't load this payslip — try again";
+export const UNREAD_LINE = "⚠ We couldn’t load this payslip — try again";
 /** The same line while the member's settings could not be loaded. */
-export const SETTINGS_UNREAD_LINE = "⚠ We couldn't load your settings — try again";
+export const SETTINGS_UNREAD_LINE = "⚠ We couldn’t load your settings — try again";
 /** The same line while the Holiday Pay Premium a January payslip carries could not be loaded. */
-export const HPP_UNREAD_LINE = "⚠ We couldn't load this payslip's Holiday Pay Premium — try again";
+export const HPP_UNREAD_LINE = "⚠ We couldn’t load this payslip’s Holiday Pay Premium — try again";
 /** The same line while the tax year's Pay Rise Back Pay card could not be loaded. */
-const BP_UNREAD_LINE = "⚠ We couldn't load this tax year's Pay Rise Back Pay — try again";
+const BP_UNREAD_LINE = "⚠ We couldn’t load this tax year’s Pay Rise Back Pay — try again";
+/** The same line while the tax year's Year to Date figures could not be loaded: their own words, never "this
+ *  payslip", whose entries are fine (5 Dec 2026). */
+const YTD_UNREAD_LINE = "⚠ We couldn’t load this tax year’s Year to Date figures — try again";
 
 /** 'hpp' — the premium the payslip on screen carries (its confirmed figure, its estimate, and whether
  *  it is ticked into the take-home). calculate() reads it on every run, so a refusal there puts the page
@@ -95,7 +98,7 @@ export function unreadPart({ entriesRead, ytdRead, settingsRead = true }) {
  */
 export function unreadLine(part) {
   return part === 'settings' ? SETTINGS_UNREAD_LINE : part === 'hpp' ? HPP_UNREAD_LINE
-    : part === 'backpay' ? BP_UNREAD_LINE : UNREAD_LINE;
+    : part === 'backpay' ? BP_UNREAD_LINE : part === 'ytd' ? YTD_UNREAD_LINE : UNREAD_LINE;
 }
 
 /**
@@ -104,11 +107,11 @@ export function unreadLine(part) {
  * @returns {string}
  */
 export function unreadNote(part) {
-  if (part === 'entries') return "No estimate until this payslip's saved entries have loaded.";
-  if (part === 'ytd') return "No estimate until this tax year's Year to Date figures have loaded.";
+  if (part === 'entries') return "No estimate until this payslip’s saved entries have loaded.";
+  if (part === 'ytd') return "No estimate until this tax year’s Year to Date figures have loaded.";
   if (part === 'settings') return 'No estimate until your settings have loaded.';
-  if (part === 'hpp') return "No estimate until this payslip's Holiday Pay Premium has loaded.";
-  if (part === 'backpay') return "No estimate until this tax year's Pay Rise Back Pay has loaded.";
+  if (part === 'hpp') return "No estimate until this payslip’s Holiday Pay Premium has loaded.";
+  if (part === 'backpay') return "No estimate until this tax year’s Pay Rise Back Pay has loaded.";
   return '';
 }
 
@@ -121,12 +124,13 @@ export function unreadNote(part) {
 export function notSavedWhileUnread(part) {
   const what = part === 'settings' ? 'your settings'
     : part === 'hpp' ? 'this payslip’s Holiday Pay Premium'
-    : part === 'backpay' ? 'this tax year’s Pay Rise Back Pay' : 'this payslip';
+    : part === 'backpay' ? 'this tax year’s Pay Rise Back Pay'
+    : part === 'ytd' ? 'this tax year’s Year to Date figures' : 'this payslip';
   return `⚠ Not saved — ${what} couldn’t be loaded. Select Try again first.`;
 }
 
 /** Every line `notSavedWhileUnread` says, so a read that has worked takes its own line down. */
-const NOT_SAVED_WHILE_UNREAD = new Set(/** @type {UnreadPart[]} */ (['entries', 'settings', 'hpp', 'backpay']).map(notSavedWhileUnread));
+const NOT_SAVED_WHILE_UNREAD = new Set(/** @type {UnreadPart[]} */ (['entries', 'ytd', 'settings', 'hpp', 'backpay']).map(notSavedWhileUnread));
 
 /**
  * What to do about saved payslips a total had to leave out (the year so far, the Holiday Pay Premium,
@@ -142,7 +146,7 @@ export function skippedAdvice({ unread, damaged }, { noun = 'payslip', where = '
   const them = many ? `those ${noun}s` : `that ${noun}`;
   if (!damaged) return `open ${them}${where} to load ${many ? 'them' : 'it'} again`;
   if (!unread) return `open ${them}${where} and enter the hours again`;
-  return `open ${them}${where} to load them again, and enter the hours again on any that still can't be read`;
+  return `open ${them}${where} to load them again, and enter the hours again on any that still can’t be read`;
 }
 
 /** The cards whose every control writes pay data through the gate: made `inert` while anything is unread. */

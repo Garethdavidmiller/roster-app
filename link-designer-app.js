@@ -488,7 +488,7 @@ export function init() {
     /**
      * Rename or Delete pressed for a design that is no longer in `designs`: a list refresh (`mergeListAnswer`) drops a
      * row a colleague binned or removed, while the open working copy keeps its id, so ✎ and Delete stay live — and both
-     * once returned without a word (check 140, Dec 2026). The same sentences as a rename or delete that found it gone
+     * once returned without a word (4 Dec 2026). The same sentences as a rename or delete that found it gone
      * itself: binned (its row is in the bin the same refresh read) or removed for good. While it is still on screen,
      * the way to keep it is said too: Save a copy as… takes the working copy. @param {string} id @param {'rename'|'delete'} action
      */
@@ -568,6 +568,10 @@ export function init() {
     const deleting = new Set();
     /** @param {string} id @param {any} d its entry in `designs` */
     async function _deleteDesign(id, d) {
+        // A SAVE STILL IN FLIGHT is asked about before any dialog: the design is dirty until it lands, so "Save, then
+        // delete" met a `saveChanges` that returns at once, and said "Couldn’t save" of a save that may yet succeed
+        // (5 Dec 2026). The same words `selectDesign` uses for a design still saving.
+        if (savingKeys.has(id)) { _designActionStatus(`“${d.name}” is still saving — delete it once its save has finished.`, ''); return; }
         // UNSAVED WORK IS NOT IN THE BIN, which holds the last SAVED version, so it SAVES first rather than warns:
         // restoring brings back what was on screen. No "delete without saving" — that needs a three-action dialog in
         // overlay.js, and cancelling then switching away already discards.
@@ -988,7 +992,7 @@ export function init() {
             if (nameRestored !== null) {
                 if (nameRestored) header?.render(_headerState());
                 // Signed out mid-save: an online transaction may or may not have landed, so say check, and keep it unsaved.
-                _saveRowStatus(unconfirmedWriteLine(err, 'this save', 'the design') ?? 'Save failed — try again', 'err');
+                _saveRowStatus(unconfirmedWriteLine(err, 'this save', 'the design') ?? 'Not saved — check your connection and try again. Your changes are still here.', 'err');
             }
         } finally {
             savingKeys.delete(key);

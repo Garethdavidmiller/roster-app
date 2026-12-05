@@ -119,7 +119,7 @@
 
 .al-sheet-person-body { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px 32px; }
 .al-sheet-explain, .al-sheet-names { font-size: var(--type-label); color: var(--text-dark); }
-/* A colleague's name is one piece on a line: "J." / "Davies" broke across two (polish, 29 Nov 2026). */
+/* A colleague's name is one piece on a line: "A." / "Surname" broke across two (polish, 29 Nov 2026). */
 .al-sheet-whole { white-space: nowrap; }
 .al-sheet-subhead { font-size: var(--type-small); font-weight: 700; color: var(--text-mid); }
 .al-sheet-days { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }

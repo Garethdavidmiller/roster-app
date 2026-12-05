@@ -118,6 +118,11 @@
    lines at 375px. From 18em to 30em (MEASURED: every phone, and the 400–420px columns at 1280px, never a 640px
    card) the title block's plain div lets its box go — h2 and hint keep their roles — so the hint takes row 2
    at full width. The `?` hangs 2px over its row, making it 20px, not 26. e2e/pages.spec.js pins it. */
+/* Wider than 30em the title keeps its own row, so the cluster is lifted the same 2px as below, or its chip sat
+   about 5px under the title's line on a wide desktop card (5 Dec 2026). */
+@container card-head (width > 30em) {
+    :is(.card-header-toggle, .card-header--row):has(> .card-header-actions .card-year-chip:not(:empty):not([hidden])) > .card-header-actions { padding-top: 0; margin-block: -2px; }
+}
 @container card-head (width > 18em) and (width <= 30em) {
     :is(.card-header-toggle, .card-header--row):has(> .card-header-actions .card-year-chip:not(:empty):not([hidden])) > .card-header-actions { padding-top: 0; margin-block: -2px; }
     :is(.card-header-toggle, .card-header--row):has(> .card-header-actions .card-year-chip:not(:empty):not([hidden])) > div:first-child { display: contents; }
@@ -148,7 +153,7 @@
 /* Context chip in a card header — names the card's tax year / balance / count even when
    collapsed. :empty hides it until JS fills it. */
 .card-year-chip {
-    font-size: var(--type-small); font-weight: 700; letter-spacing: .02em;
+    font-size: var(--type-small); font-weight: 700;
     color: var(--primary-blue); background: var(--bg-faint);
     border: 1px solid var(--border-light); border-radius: var(--radius-pill);
     padding: 2px 7px; white-space: nowrap; font-variant-numeric: tabular-nums;

@@ -271,8 +271,9 @@ function retryMonth(year, month) {
 // Sets data-member-name for print header then builds and inserts fresh container.
 function renderCalendar() {
     try {
-        // First run (no member picked, not signed in): the choose-your-name prompt instead of the default
-        // member's roster. Guarding renderCalendar itself covers EVERY render path (init, the initial fetch's
+        // First run (nobody has chosen a roster to show — a new visitor, or a signed-in login with no roster
+        // row of its own: Other Staff, a hidden manager; `isFirstRun`): the choose-a-name prompt instead of
+        // the default member's roster. Guarding renderCalendar itself covers EVERY render path (init, the initial fetch's
         // re-render, swipe), so the prompt is never overwritten. (H1)
         // The legend is asked too: leaving Team View has just un-hidden it, and a prompt has no key.
         if (isFirstRun()) { updateLegend(); showFirstRunPrompt(); return; }

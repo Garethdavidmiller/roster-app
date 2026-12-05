@@ -257,7 +257,7 @@ test('paycalc: a pension typed on a payslip survives edits inside an opt-out spe
     // An hours edit on that payslip, and Save settings, while it is locked.
     await page.locator('#otH').fill('2');
     await expect.poll(() => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '{}').otH, `myb_pc_gmiller_p${mid}`)).toBe(2);
-    expect(await saved(), 'the edit stored the lock\'s £0.00 over her figure').toBe(140);
+    expect(await saved(), 'the edit stored the lock’s £0.00 over her figure').toBe(140);
     await page.locator('#saveSettingsBtn').click();
     expect(await saved(), 'Save settings wrote over her figure').toBe(140);
 

@@ -289,7 +289,7 @@ describe('the control that fixes the emptiness', () => {
             'precondition: this year genuinely has no periods');
         render({ ty: notOnTheCalendarYet });
         assert.equal(_block.hidden, true, 'nothing to say means hidden');
-        assert.equal(_block.innerHTML, '', 'and the previous year\'s block is cleared, not left up');
+        assert.equal(_block.innerHTML, '', 'and the previous year’s block is cleared, not left up');
     });
 
     test('every payslip of the year entered: no projection — there is no "rest" of it (paycalc-2-20)', () => {
@@ -309,12 +309,12 @@ describe('the control that fixes the emptiness', () => {
         assert.equal(_block.hidden, false);
         assert.doesNotMatch(_block.innerHTML, /yearso-row/);
         assert.doesNotMatch(_block.innerHTML, /If the rest of/);
-        assert.match(_block.innerHTML, /Couldn't read 1 saved payslip, so there is nothing to total yet/);
+        assert.match(_block.innerHTML, /Couldn’t read 1 saved payslip, so there is nothing to total yet/);
         // …and with EVERY payslip unreadable, nothing is missing — the block must still say so.
         for (const p of TY_PERIODS) localStorage.setItem(periodKey(p.num), '{corrupt');
         render();
         assert.equal(_block.hidden, false, 'a year of unreadable payslips hid the block that says so');
-        assert.match(_block.innerHTML, /Couldn't read 13 saved payslips/);
+        assert.match(_block.innerHTML, /Couldn’t read 13 saved payslips/);
     });
 
     test('every paid payslip is NAMED, not just counted', () => {
@@ -358,7 +358,7 @@ describe('a control that never comes back', () => {
             'the block must be RE-RENDERED after the failure — that is the whole restore mechanism');
         assert.match(_block.innerHTML, /id="fillYearBtn"/, 'and the rebuilt block carries a live button');
         assert.match(_block.innerHTML, /yearso-receipt/, 'the member must be told it failed');
-        assert.match(_block.innerHTML, /Couldn't finish filling/);
+        assert.match(_block.innerHTML, /Couldn’t finish filling/);
         // MUTATION: removing the `catch` in `_runFill` fails this case. Moving the re-render out of
         // the catch and into the `finally` does NOT fail it, and that is correct — either position
         // restores the control; the catch is where the message is composed.
@@ -388,7 +388,7 @@ describe('a control that never comes back', () => {
         // it, which made this case pass against a build that had no failure message at all.
         const receipt = _block.innerHTML.match(/yearso-receipt[^>]*>([\s\S]*?)<\/div><\/div>/)?.[1];
         assert.ok(receipt, 'precondition: a receipt is on screen to read');
-        assert.match(receipt, /Couldn't finish filling/, 'precondition: it is the FAILURE receipt');
+        assert.match(receipt, /Couldn’t finish filling/, 'precondition: it is the FAILURE receipt');
         assert.doesNotMatch(receipt, /[Nn]othing was (changed|lost|written)/,
             'a partial write must not be reported as no write');
     });
@@ -511,7 +511,7 @@ describe('a receipt that speaks for the wrong year', () => {
         const other = /** @type {any} */ (CONFIG.TAX_YEARS.find((/** @type {any} */ t) => t.label !== TY.label));
         render({ ty: other });
         assert.doesNotMatch(_block.innerHTML, /yearso-receipt/,
-            "last year's receipt must not stand under this year");
+            "last year’s receipt must not stand under this year");
         // MUTATION: dropping the `_receipt.tyLabel === ty.label` test fails this case.
     });
 

@@ -314,9 +314,12 @@
   .roster-day-chip--ot    { background: var(--ot);              color: white; }
   .roster-view-link {
     display: block; margin-top: 8px; align-self: stretch;   /* left-aligned like the lines round it, not centred on a phone */
-    font-size: var(--type-small); color: var(--primary-blue); text-decoration: none;
+    /* The prose link's recipe, underlined at rest (5 Dec 2026): a phone never hovers, so it was the one text link on
+       the page without one. Hover thickens the line instead. */
+    font-size: var(--type-small); font-weight: 600; color: var(--primary-blue);
+    text-decoration: underline; text-underline-offset: 2px;
   }
-  @media (hover: hover) and (pointer: fine) { .roster-view-link:hover { text-decoration: underline; } }
+  @media (hover: hover) and (pointer: fine) { .roster-view-link:hover { text-decoration-thickness: 2px; } }
   /* THE GOLD "FROM YOUR CALENDAR" FILL: the base `.hhmm-field input:not(…):not(…)` rule is (0,3,1), so at
      (0,2,1) this silently lost. `:not(:focus-visible)` makes it (0,3,1), where source order wins, AND keeps a
      focused field on its white "filling in" state. */

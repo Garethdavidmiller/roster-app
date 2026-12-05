@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { sheetFiles } from '../scripts/app-pages.mjs';
 
-const { isFestive, markFestive, londonDate, FESTIVE_FROM, FESTIVE_UNTIL } = await import('../festive.js');
+const { isFestive, markFestive, londonDayKey, FESTIVE_FROM, FESTIVE_UNTIL } = await import('../festive.js');
 
 describe('the window — London’s calendar date, 1 to 31 December 2026', () => {
     test('on from the first minute of 1 December to the last of 31 December, London time', () => {
@@ -23,7 +23,7 @@ describe('the window — London’s calendar date, 1 to 31 December 2026', () =>
 
     test('the day is London’s, whatever zone the device is set to', () => {
         // 00:30 on 1 Jan in London is still 31 Dec in New York: London's date decides.
-        assert.equal(londonDate(new Date('2027-01-01T00:30:00Z')), '2027-01-01');
+        assert.equal(londonDayKey(new Date('2027-01-01T00:30:00Z')), '2027-01-01');
         assert.equal(isFestive(new Date('2027-01-01T00:30:00Z')), false);
     });
 

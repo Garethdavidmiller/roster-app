@@ -74,6 +74,14 @@ h2.section:first-of-type { margin-top: 4px; }
     color: var(--mid);
 }
 .key-item { display: inline-flex; align-items: center; gap: 5px; }
+/* FROM 641px THE KEY IS TWO COLUMNS, ONE PER KIND OF MARK (5 Dec 2026): as one wrapping run the entries packed where
+   they fell, a token on the end of a badge's line and a pill alone, so the three kinds lost their grouping. Filled
+   down, five rows: the left column is the five Marylebone/Chiltern badges, the right the two tokens and the two
+   evidence pills. A key line added or removed changes that count, and `grid-template-rows` with it. A phone keeps
+   the run, where a column would be too narrow. */
+@media screen and (min-width: 641px) {
+    .key { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, auto); grid-auto-flow: column; }
+}
 
 /* The two tokens carry meaning and must stay distinguishable without colour — the glyph is the
    signal, the colour is reinforcement (WCAG 1.4.1, the same rule the app's badges follow). */

@@ -183,16 +183,17 @@ export function libraryCanRun(env = globalThis) {
 }
 
 /**
- * What the viewer says on a phone that cannot run it (libraryCanRun), by whether "Open the PDF on its own" is offered
+ * What the viewer says on a device that cannot run it (libraryCanRun), by whether "Open the PDF on its own" is offered
  * beneath (canOpenOutside). Where it is, that link is the way to the file. Where it is not — the app installed, the file
- * inside its scope — the browser is: a page opened there is a browser tab, and the link appears.
+ * inside its scope — the browser is: a page opened there is a browser tab, and the link appears. It says "device", not
+ * "phone": nothing here asks the platform, and a Mac's Safari before 17.4 meets the same words (5 Dec 2026).
  * @param {{ outside: boolean }} p
  * @returns {string}
  */
 export function unsupportedText({ outside }) {
     return outside
-        ? 'This phone’s software is too old to show files inside the app. Use ‘Open the PDF on its own’, below, to read it.'
-        : 'This phone’s software is too old to show files inside the app. To read it now, open Marylebone Roster in your phone’s browser instead of from the home screen. Updating the phone’s software will let files open here.';
+        ? 'This device’s software is too old to show files inside the app. Use ‘Open the PDF on its own’, below, to read it.'
+        : 'This device’s software is too old to show files inside the app. To read it now, open Marylebone Roster in your browser instead of from the home screen. Updating the device’s software will let files open here.';
 }
 
 /**

@@ -41,8 +41,23 @@ import { holdFeedback, fadeFeedback } from './feedback-line.js';
 
 const BULK_DELETE_CHUNK = 200;   // per transaction — under Firestore's 500, as the range booking's are
 
-/** The receipt's account of a duplicate cleared alongside: said, never silent. @param {number} n */
-const _olderCopies = (n) => n > 0 ? `, and ${n} earlier entr${n === 1 ? 'y' : 'ies'} for that day` : '';
+/**
+ * The receipt's account of a duplicate cleared alongside: said, never silent. `where` names the day or days
+ * they were on: one row's delete is "that day"; Delete selected's says which of the days it picked (`_olderWhere`).
+ * @param {number} n @param {string} [where]
+ */
+const _olderCopies = (n, where = 'that day') => n > 0 ? `, and ${n} earlier entr${n === 1 ? 'y' : 'ies'} for ${where}` : '';
+/**
+ * Which of a bulk delete's days its older copies were on — "for that day" about five days named none of them
+ * (5 Dec 2026).
+ * @param {Array<{ memberName?: string, date?: string }|undefined>} picked the rows ticked
+ * @param {Array<{ memberName?: string, date?: string }|undefined>} older their older copies
+ */
+const _olderWhere = (picked, older) => {
+    const days = (/** @type {Array<{ memberName?: string, date?: string }|undefined>} */ rs) => new Set(rs.map(r => `${r?.memberName}|${r?.date}`)).size;
+    const pickedDays = days(picked), olderDays = days(older);
+    return pickedDays <= 1 ? 'that day' : olderDays === pickedDays ? 'those days' : olderDays === 1 ? 'one of those days' : `${olderDays} of those days`;
+};
 /** Newest first, then by name, whichever path last touched the cache. @param {any} a @param {any} b */
 const _newestFirst = (a, b) => (b.date || '').localeCompare(a.date || '')
     || (a.memberName || '').localeCompare(b.memberName || '') || String(a.id).localeCompare(String(b.id));
@@ -245,7 +260,7 @@ async function _handleDelete(e) {
  */
 async function _deleteRow(btn, confirmed, atPress) {
     // Signed out: say so, not "check your connection" — the write would be refused anyway.
-    if (!auth.currentUser) { disarmConfirm(btn, '✕'); _sayList("⚠ You've been signed out — please sign in again.", 'error'); return; }
+    if (!auth.currentUser) { disarmConfirm(btn, '✕'); _sayList("⚠ You’ve been signed out — please sign in again.", 'error'); return; }
     const deleted = getAllOverrides().find(o => o.id === btn.dataset.id);
     // The row AND any older manual copy of the day, or the older resurfaces — one transaction.
     const ids = atPress?.ids ?? [...withManualDuplicates([btn.dataset.id ?? ''])];
@@ -334,7 +349,7 @@ function _initOverridesTable() {
      *  @param {{ chunks: string[][], shown: Map<string, any> }} [atPress] */
     async function _bulkDelete(bulkDeleteBtn, picked, confirmed, atPress) {
         if (!auth.currentUser) {   // as the single delete
-            _sayList("⚠ You've been signed out — please sign in again.", 'error');
+            _sayList("⚠ You’ve been signed out — please sign in again.", 'error');
             return;
         }
         const chunks = atPress?.chunks ?? deleteChunks(picked, BULK_DELETE_CHUNK), ids = chunks.flat();   // with their older copies, a day never split
@@ -369,7 +384,9 @@ function _initOverridesTable() {
             renderTable();
             const cleared = _onOwnWrite([...shown.values()]);   // the week follows, as after one delete (_handleDelete)
             _onAfterSave();
-            _sayList(withClearedDays(`✓ Deleted ${picked.length} saved change${picked.length !== 1 ? 's' : ''}${_olderCopies(ids.length - picked.length)}`, cleared),
+            const older = ids.filter(id => !picked.includes(id)).map(id => shown.get(id));
+            _sayList(withClearedDays(`✓ Deleted ${picked.length} saved change${picked.length !== 1 ? 's' : ''}${_olderCopies(older.length,
+                _olderWhere(picked.map(id => shown.get(id)), older))}`, cleared),
                 'success', cleared.length ? 0 : 6000);
             refocus = document.getElementById('listFeedback');
         } catch (err) {

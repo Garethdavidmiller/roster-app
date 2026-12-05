@@ -165,10 +165,10 @@ describe('a stale target — the silent way the two get crossed', () => {
         els.unpricedPayslipNote = { textContent: '', hidden: true };
         /** @type {any} */ (globalThis.document).body = { classList: { toggle() {} } };
         renderResultHeadline({ actual: null, net: 2900, payday: PAYDAY, bpThisPeriod: 512.34 });
-        assert.match(els.netLabel.textContent, /inc\. back pay/, 'premise: the payslip before said what it includes');
+        assert.match(els.netLabel.textContent, /includes back pay/, 'premise: the payslip before said what it includes');
         renderUnpricedPayslip('No estimate for this payslip.');
         assert.equal(els.netLabel.textContent, headlineLabels({ hasActual: false, payday: null }).netLabel);
-        assert.doesNotMatch(els.netLabel.textContent, /inc\./);
+        assert.doesNotMatch(els.netLabel.textContent, /includes/);
         assert.equal(els.netDisplay.textContent, '£–');
         assert.equal(els.stickyAmount.textContent, '£–');
         assert.equal(els.unpricedPayslipNote.hidden, false, 'and the line says why');
@@ -234,17 +234,21 @@ describe('the take-home bar is named by what it shows', () => {
 describe('what the estimate says it INCLUDES', () => {
     const L = (o) => headlineLabels({ hasActual: false, payday: PAYDAY, ...o }).netLabel;
 
-    test('back pay and HPP together, each hedged only when unconfirmed', () => {
-        assert.match(L({ bpThisPeriod: 500, hppForPeriod: 200 }), /inc\. back pay & HPP/);
-        assert.match(L({ bpThisPeriod: 500, hppForPeriod: 200, bpIsEstimate: true }), /inc\. estimated back pay & HPP\)/);
-        assert.match(L({ bpThisPeriod: 500, hppForPeriod: 200, hppIsEstimate: true }), /inc\. back pay & estimated HPP\)/,
+    test('back pay and the Holiday Pay Premium together, each hedged only when unconfirmed', () => {
+        assert.match(L({ bpThisPeriod: 500, hppForPeriod: 200 }), /\(includes back pay and Holiday Pay Premium\)/);
+        assert.match(L({ bpThisPeriod: 500, hppForPeriod: 200, bpIsEstimate: true }), /includes estimated back pay and Holiday Pay Premium\)/);
+        assert.match(L({ bpThisPeriod: 500, hppForPeriod: 200, hppIsEstimate: true }), /includes back pay and estimated Holiday Pay Premium\)/,
             'an estimated premium beside confirmed back pay was described as confirmed');
     });
 
     test('either alone', () => {
-        assert.match(L({ bpThisPeriod: 500 }), /\(inc\. back pay\)/);
-        assert.match(L({ hppForPeriod: 200 }), /\(inc\. HPP\)/);
-        assert.match(L({ hppForPeriod: 200, hppIsEstimate: true }), /\(inc\. estimated HPP\)/);
+        assert.match(L({ bpThisPeriod: 500 }), /\(includes back pay\)/);
+        assert.match(L({ hppForPeriod: 200 }), /\(includes Holiday Pay Premium\)/);
+        assert.equal(L({ hppForPeriod: 200, hppIsEstimate: true }), '💷 Estimated take-home pay (includes estimated Holiday Pay Premium)');
+    });
+
+    test('the most-read line spells out what it includes — no "HPP", no "inc." (5 Dec 2026)', () => {
+        assert.doesNotMatch(L({ bpThisPeriod: 500, hppForPeriod: 200, hppIsEstimate: true }), /\bHPP\b|\binc\./);
     });
 
     test('neither — no empty parenthesis', () => {
@@ -255,7 +259,7 @@ describe('what the estimate says it INCLUDES', () => {
         // Deliberate: the strip stays compact, and what has to survive scrolling is WHICH payslip,
         // not what the figure is made of.
         const s = headlineLabels({ hasActual: false, payday: PAYDAY, bpThisPeriod: 500, hppForPeriod: 200 });
-        assert.ok(!/inc\./.test(s.stickyLabelHtml));
+        assert.ok(!/includes/.test(s.stickyLabelHtml));
     });
 
     test('…but the no-payday fallback DOES carry it, and that asymmetry is inherited', () => {
@@ -267,7 +271,7 @@ describe('what the estimate says it INCLUDES', () => {
         // reason for the difference; if it is ever made consistent, that is a product decision and
         // this test is where it gets made.
         const s = headlineLabels({ hasActual: false, payday: null, bpThisPeriod: 500, hppForPeriod: 200 });
-        assert.match(s.stickyLabelHtml, /Estimated take-home \(inc\. back pay & HPP\)/);
+        assert.match(s.stickyLabelHtml, /Estimated take-home \(includes back pay and Holiday Pay Premium\)/);
     });
 });
 

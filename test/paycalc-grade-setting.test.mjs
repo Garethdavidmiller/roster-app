@@ -228,7 +228,7 @@ describe('the one-time note: a change of grade on the roster needs nothing doing
         page.gradeNoteOk.click();
         assert.equal(_ls.get(SK.gradeNote), '2026-11-22');
         assert.equal(page.gradeNoteDone.hidden, false);
-        assert.equal(page.gradeNoteDone.textContent, "✓ Your grade's dates are in Your Settings, under Grade.");
+        assert.equal(page.gradeNoteDone.textContent, "✓ Your grade’s dates are in Your Settings, under Grade.");
         assert.equal(focused, 'gradeNoteDone', 'the button pressed is gone, so focus goes to what happened');
         assert.equal(page.gradeNoteText.hidden, true);
 
@@ -323,12 +323,12 @@ describe('saving the setting from the Grade box', () => {
         load(CEA_ALL_YEAR, { grade: 'roster' }, t, DEC_20);
         _session = { name: CEA_ALL_YEAR };
         const today = String(P.todaysPeriodNum());
-        assert.equal(page.gradeFrom.value, today, 'premise: built before the selector existed, with today\'s payslip');
+        assert.equal(page.gradeFrom.value, today, 'premise: built before the selector existed, with today’s payslip');
         page.periodSelect = { value: '57' };       // the selector is built, and the 23 Oct payslip is on screen
-        assert.notEqual(today, '57', 'premise: today\'s payslip is another one');
+        assert.notEqual(today, '57', 'premise: today’s payslip is another one');
         page.gradeSelect.value = 'ces';
         G.saveGradeSetting(57);
-        assert.equal(_ls.get(SK.gradeFrom), '57', 'dated from today\'s payslip, not the one on screen');
+        assert.equal(_ls.get(SK.gradeFrom), '57', 'dated from today’s payslip, not the one on screen');
         assert.equal(page.gradeFrom.value, '57', 'and the box beneath the grade says so');
         assert.deepEqual(G.getGradeSetting(), { grade: 'ces', from: 57 });
     });
@@ -341,7 +341,7 @@ describe('saving the setting from the Grade box', () => {
         assert.equal(_ls.get(SK.gradeFrom), '57', 'the pick was replaced by a default');
         page.gradeSelect.value = 'ces';
         G.saveGradeSetting(58);
-        assert.equal(_ls.get(SK.gradeFrom), '57', 'a recorded date is the member\'s answer, not a default');
+        assert.equal(_ls.get(SK.gradeFrom), '57', 'a recorded date is the member’s answer, not a default');
     });
 
     // THE STORED GRADE, READ, DECIDES WHETHER A CHOICE IS THE FIRST (review of v27.75). Storage refusing it
@@ -376,9 +376,9 @@ describe('saving the setting from the Grade box', () => {
         _fail.add(SK.grade);
         S.periodRate(taxYearForPeriod(p), p);      // what calculate() asks first
         _fail.clear();
-        assert.equal(S.settingsRead(), false, 'a payslip was priced at the roster\'s grade as though it were the member\'s');
+        assert.equal(S.settingsRead(), false, 'a payslip was priced at the roster’s grade as though it were the member’s');
         S.periodRate(taxYearForPeriod(p), p);      // a later ask reads ...
-        assert.equal(S.settingsRead(), false, '... but what was priced in between is still not the member\'s');
+        assert.equal(S.settingsRead(), false, '... but what was priced in between is still not the member’s');
         assert.equal(G.loadGradeSetting(), true);  // Try again: a load
         assert.equal(S.settingsRead(), true);
         assert.equal(G.gradeSettingRead(), true);

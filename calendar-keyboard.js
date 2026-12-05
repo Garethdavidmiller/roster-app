@@ -39,6 +39,15 @@ export function initCalendarTooltip() {
   for (const type of ['pointerover', 'pointermove', 'pointerdown']) document.addEventListener(type, /** @type {EventListener} */ (notePointer), true);
 
   let _tipW = 0, _tipH = 0;
+  /** Put the tip beside the pointer, kept inside the window. @param {MouseEvent} e */
+  const place = e => {
+    tip.style.left = Math.min(e.clientX + 14, window.innerWidth  - _tipW - 8) + 'px';
+    tip.style.top  = Math.min(e.clientY + 16, window.innerHeight - _tipH - 8) + 'px';
+  };
+
+  // A MOUSEOVER PLACES THE TIP TOO (5 Dec 2026). A panel closing under a still pointer sends a mouseover and no
+  // mousemove, so a tip placed only on a move came back where the LAST move left it: one day's line drawn over
+  // the next day's cell.
   document.addEventListener('mouseover', e => {
     if (!_byMouse) { tip.hidden = true; return; }
     const cell = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.calendar-day[data-tooltip]'));
@@ -48,6 +57,7 @@ export function initCalendarTooltip() {
     const r = tip.getBoundingClientRect();
     _tipW = r.width;
     _tipH = r.height;
+    place(e);
   });
 
   document.addEventListener('mousemove', e => {
@@ -63,8 +73,7 @@ export function initCalendarTooltip() {
       const r = tip.getBoundingClientRect();
       _tipW = r.width; _tipH = r.height;
     }
-    tip.style.left = Math.min(e.clientX + 14, window.innerWidth  - _tipW - 8) + 'px';
-    tip.style.top  = Math.min(e.clientY + 16, window.innerHeight - _tipH - 8) + 'px';
+    place(e);
   });
 }
 

@@ -186,7 +186,7 @@ export const NAMED_DAYS = Object.freeze(/** @type {Record<string, string>} */ ({
  * ── A DATE TYPED: "24 December", "on the 26th", "Dec 13", "24/12" ── NOT READ, BY DESIGN (the Tips panel): the box reads
  * "today", "tomorrow" and a weekday (`NAMED_DAYS`) and no other date. But a date is the natural way to ask over Christmas,
  * and its figures were read as part of the TIME: "Aylesbury 17:00 on 24 December" was told to "Type a time like 17:15",
- * and "Aylesbury 13 Dec" to "add the minutes: 13:00" (check 140, 4 Dec 2026). So a date is taken out first, kept as typed
+ * and "Aylesbury 13 Dec" to "add the minutes: 13:00" (4 Dec 2026). So a date is taken out first, kept as typed
  * (`Question.dateText`) and said to be unread (`Question.unread`), with the ways to ask for another day
  * (trains-render-journey.js → `DAY_WORDS`, `unreadNote`); the time typed with it is read as if it were not there.
  * A day of the month with a month's name either side of it, an ordinal alone ("the 26th"), or day/month ("24/12", "24/12/26").
@@ -197,8 +197,9 @@ const MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|jul
 const DATE_LEAD = '(?:\\b(?:on|for)\\s+)?(?:\\bthe\\s+)?';
 /** A day of the month: never the minutes of a time ("17:05 dec") or a figure inside another. */
 const MONTH_DAY = '(?<![\\d:./])(?<d>\\d{1,2})';
-/** A year after the month's name, said with the date. */
-const DATE_YEAR = '(?:,?\\s+20\\d\\d(?!\\d))?';
+/** A year after the month's name, said with the date: 2026 to 2039 only. Any other "20xx" is a time, typed the way the box
+ *  teaches "1715" for 17:15: "Aylesbury 24 Dec 2015" lost its 20:15 (5 Dec 2026). From 2026 to 2039, after a date, the year. */
+const DATE_YEAR = '(?:,?\\s+20(?:2[6-9]|3\\d)(?!\\d))?';
 /** Each way a date is typed; its day is `d`, and day/month's month `m`. */
 const DATE_FORMS = [
     `${DATE_LEAD}${MONTH_DAY}(?:st|nd|rd|th)?(?:\\s+of)?\\s+${MONTH}\\b\\.?${DATE_YEAR}`,

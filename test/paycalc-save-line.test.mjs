@@ -13,10 +13,11 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createSaveLine, saveStatusWords } from '../paycalc-save-line.js';
 
 const NOT_SAVED = '⚠ Not saved — try again';
-const NOT_CLEARED = "⚠ Couldn't clear this payslip — its saved entries are still there. Try again";
+const NOT_CLEARED = "⚠ Couldn’t clear this payslip — its saved entries are still there. Try again";
 
 /** A fake page: the status line, the Retry button and the live region, sharing one activeElement. */
 function fakePage() {
@@ -200,7 +201,7 @@ describe('saveStatusWords — what the status line says about a payslip', () => 
     test('entries that cannot be read say so, never "No entries saved"', () => {
         const w = saveStatusWords({ failure: null, saved: { data: null, error: 'bad' }, defaultPension: DEF });
         assert.equal(w.cls, 'corrupt');
-        assert.match(w.text, /Couldn't read this payslip's saved entries/);
+        assert.match(w.text, /Couldn’t read this payslip’s saved entries/);
     });
 
     test('entries, or a pension of the payslip\'s own, are "saved"; the default pension alone is not', () => {
@@ -221,5 +222,37 @@ describe('saveStatusWords — what the status line says about a payslip', () => 
         const no = { text: 'No entries saved for this payslip', cls: 'unsaved' };
         assert.deepEqual(saveStatusWords({ failure: null, saved: null, defaultPension: DEF }), no);
         assert.deepEqual(saveStatusWords({ failure: null, saved: saved({ satH: 0, slSkip: false }), defaultPension: DEF }), no);
+    });
+});
+
+// ── A READ FROM ANOTHER TAB NEVER RELOADS OVER THE LINE (5 Dec 2026) ─────────────────────────────
+// paycalc-app.js's settings `storage` listener re-runs the whole payslip load (`onPeriodChange`). While this
+// line is up the typed figures are on screen only, so that load threw them away, line and all. The listener
+// lives inside the coordinator's init() and cannot be reached without a page, so this pins its guard by its
+// source, as paycalc-notice-order.test.mjs pins its order; the behaviour is e2e/paycalc-saving.spec.js's
+// ("a setting changed in another tab never reloads over figures still under \"Not saved\"").
+describe('another tab\'s setting is not read over a "Not saved" line', () => {
+    const app = readFileSync(new URL('../paycalc-app.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
+    const listeners = app.split("window.addEventListener('storage'").slice(1);
+    const settingsRead = listeners.filter(body => /loadSettings\(\)/.test(body.slice(0, body.indexOf('});'))));
+
+    test('exactly one storage listener reads the settings and reloads the payslip', () => {
+        assert.equal(settingsRead.length, 1, 'expected one settings `storage` listener in paycalc-app.js');
+        assert.match(settingsRead[0].slice(0, settingsRead[0].indexOf('});')), /onPeriodChange\(\)/);
+    });
+
+    test('its early return stands aside while the line holds text, as it does while anything is unread', () => {
+        const body = settingsRead[0].slice(0, settingsRead[0].indexOf('});'));
+        const guard = body.split('\n').find(l => /\)\s*return;/.test(l) && /unreadNow\(\)/.test(l)) ?? '';
+        assert.match(guard, /_line\.text/, 'the settings read reloads over figures still under "Not saved"');
+    });
+
+    test('the line holds text for as long as the failure stands, and none once a write lands', () => {
+        const line = createSaveLine();
+        assert.equal(line.text, null);
+        line.fail(NOT_SAVED, { retry: () => {} });
+        assert.equal(line.text, NOT_SAVED);
+        line.stored();
+        assert.equal(line.text, null);
     });
 });

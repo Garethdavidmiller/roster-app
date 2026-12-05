@@ -14,7 +14,7 @@
  */
 
 import { SW_UPDATE_RELOAD as SW_RELOAD_KEY } from './storage-keys.js';
-// claim-retry.js imports nothing, so this file stays free of the Firebase SDK and still loads in Node
+// claim-retry.js imports nothing but the two pure modules it re-exports, so this file stays free of the Firebase SDK and still loads in Node
 // with no mocks (sw-register.test.mjs runs in test:hygiene).
 import { backgroundWritesInFlight } from './claim-retry.js';
 // Christmas 2026's background pattern, until 31 December (festive.js): every app page loads this module at start-up.

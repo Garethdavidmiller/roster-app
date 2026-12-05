@@ -2,14 +2,15 @@
 /**
  * admin-period-dates.js — what a run of booked dates IS, and what it reads as.
  *
- * Owns: the four pure answers the Recorded-dates lists are built from — step a date (`addDays`),
+ * Owns: the pure answers the Recorded-dates lists and the receipts are built from — step a date (`addDays`),
  *   decide whether a day between two bookings breaks the run (`isRestGap`), and put a date
  *   (`fmtPeriodDate`) or a range (`fmtPeriodRange`) into the words a manager reads — and name the
  *   days a refused save found changed (`namedDays`), in the same words — and keep a date, a pair of
  *   times or a name on one line where the page writes them (`keepWholeParts`, `keepWholeHtml`,
  *   `receiptListNode`), and a failed read's ↻ Try again (`retryButtonHtml`).
- * Does NOT own: the list, its year selector, the merge, or any DOM. Those are
- *   `admin-booked-periods.js`, which takes all four as injected handles.
+ * Does NOT own: the list, its year selector, the merge, or any DOM of its own. Those are
+ *   `admin-booked-periods.js`, which takes `addDays` and `isRestGap` as injected handles; the rest are
+ *   imported directly by the modules that word a date, a list or a receipt.
  * Edit here for: what counts as a gap, or how a period is worded.
  * Nothing here touches a DOM, a session or Firestore, so it loads in Node and is tested directly.
  *

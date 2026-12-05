@@ -215,6 +215,7 @@ export function init() {
         // A REFRESH, not a re-open: the admin may have closed the card. The list and the chip still update.
         initResetRequests({ autoOpen: false });
         authSetup.refresh();
+        accountStatus.then(c => c.refresh());
     });
 
     // The Needs-attention strip — an index the cards feed; it runs no reads of its own (operations-attention.js).
@@ -229,11 +230,12 @@ export function init() {
     const authSetup = initAuthSetup({
         onAttention: (counts) => reportLoginAccounts(attention, counts),   // operations-attention.js
         onWithdraw: () => withdrawLoginAccounts(attention),
+        onRun: () => accountStatus.then(c => c.refresh()),   // a run can reset somebody: their row must not stay "Own"
     });
 
     // Account status (operations-accounts.js). Its collapse toggle is wired ONCE above, not in the card: its
     // retry re-runs the card, and initCardCollapse has no idempotency guard (an even number of retries → a dead toggle).
-    initAccountStatus();
+    const accountStatus = initAccountStatus();
 
     // The reset-request queue (operations-accounts.js): it reports to the strip, and opens its card when somebody waits.
     const initResetRequests = createResetRequests({ attention, card: resetRequestsCard });

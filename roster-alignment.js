@@ -186,7 +186,7 @@ export function driftCopy(drift, escapedName) {
     const lead = '<span aria-hidden="true">⚠️</span> <strong>These days may be one day out — nothing here is selected.</strong> ';
     const tail = ' Check each day against the PDF and tick only what you have confirmed, or read the roster again.';
     if (drift === 'geometry') {
-        return `${lead}A day was read for ${escapedName} where the PDF's own table has an empty cell, which usually means the row was read a column out.${tail}`;
+        return `${lead}A day was read for ${escapedName} where the PDF’s own table has an empty cell, which usually means the row was read a column out.${tail}`;
     }
     // 'left' = each parsed value really belongs to the NEXT day (parsed[d] matches base[d+1]) — i.e. the
     // usual pattern appears a day EARLIER than it should.
@@ -212,14 +212,14 @@ export function stopCopy(alignment, who) {
     const shifted = alignment.direction === null ? [] : alignment.suspects.filter(name => (alignment.byMember
         ? alignment.byMember.get(name) === alignment.direction : !refused.has(name)));
     if (!shifted.length) {
-        return `${lead} On ${n} staff rows a day was read where the PDF's own table has an empty cell — ${who}. That is a sign the roster was read a column out — not everyone changing their week at once.${close}`;
+        return `${lead} On ${n} staff rows a day was read where the PDF’s own table has an empty cell — ${who}. That is a sign the roster was read a column out — not everyone changing their week at once.${close}`;
     }
     const likely = alignment.direction === 'left'
         ? 'usually the blank Sunday column being skipped when the roster is read'
         : 'a sign a cell was misread when the roster was read';
     const s = shifted.length, g = n - s, both = shifted.filter(name => refused.has(name)).length;
-    const more = g ? `, and on ${g} more ${g === 1 ? 'row' : 'rows'} a day was read where the PDF's own table has an empty cell` : '';
-    const also = both ? ` On ${both} of the shifted rows the PDF's own table also shows an empty cell where a day was read.` : '';
+    const more = g ? `, and on ${g} more ${g === 1 ? 'row' : 'rows'} a day was read where the PDF’s own table has an empty cell` : '';
+    const also = both ? ` On ${both} of the shifted rows the PDF’s own table also shows an empty cell where a day was read.` : '';
     return `${lead} ${s} ${s === 1 ? 'person’s week lines up' : 'staff line up'} with their usual pattern shifted a day ${alignment.direction === 'left' ? 'earlier' : 'later'}${more} — ${who}.${also} That is ${likely} — not everyone changing their week at once.${close}`;
 }
 

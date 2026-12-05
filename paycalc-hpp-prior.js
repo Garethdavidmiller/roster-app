@@ -16,17 +16,14 @@
  * the failed one.
  */
 
-import { HPP_FRACTION } from './paycalc-calc.js';
 import { CONFIG, getPeriods, currentPeriodNum, periodByNum, isTaxYearVisible, payslipMayBeInHand } from './paycalc-periods.js';
-import { getLoggedMember, settledRateFor, isPeriodPriced } from './paycalc-settings.js';
 import { lsGet } from './ls.js';
 import { paySet, payDel } from './paycalc-store.js';
-import { readSavedPeriod, hppEstKey, hppActualKey, readPayslipActuals, isActualsDev } from './paycalc-migrations.js';
-import { formatISO } from './roster-data.js';
-import { fmt, fdLong, isDataEmpty } from './paycalc-format.js';
+import { hppEstKey, hppActualKey } from './paycalc-migrations.js';
+import { fmt, fdLong } from './paycalc-format.js';
 import { skippedAdvice } from './paycalc-unread.js';
 import { hppPayslipForTaxYear, periodsInTaxYear } from './paycalc-hpp-schedule.js';
-import { resolveHppForPeriod, readHppState, _varPayForPeriod, _hoursEstimate, priorHppToStore, _typedByMember, _sourceOf } from './paycalc-hpp-reads.js';
+import { resolveHppForPeriod, readHppState, _hoursEstimate, priorHppToStore, _typedByMember, _sourceOf } from './paycalc-hpp-reads.js';
 /** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
 /** @typedef {import('./paycalc-periods.js').Period} Period */
 
@@ -81,7 +78,7 @@ function _priorSourcePrompt(priorTy, source) {
     const where = last ? `your ${fdLong(last.payday)} payslip` : `your last ${year} payslip`;
     return `No figure yet — you chose a rough estimate from your ${year} Year to Date pay. Open ${where} and copy its Year to Date Taxable Pay into Year to Date Figures.`;
   }
-  return `Your saved choice of where the ${year} figure comes from couldn't be read — open any ${year} payslip and choose an option in this card.`;
+  return `Your saved choice of where the ${year} figure comes from couldn’t be read — open any ${year} payslip and choose an option in this card.`;
 }
 
 /**
@@ -136,35 +133,16 @@ export function updatePriorHpp(ty, { hold = false } = {}) {
   // payslip — a figure not on record, dressed as one (paycalc.md invariant 1). Nothing is computed; the block
   // asks for theirs.
   if (est === 0 && !hasActual && source === 'hours') {
-    const _priorPeriods = periodsInTaxYear(priorTy, getPeriods());
-
-    if (isActualsDev(getLoggedMember())) {
-      const _act = readPayslipActuals();
-      const _priorVar = _priorPeriods.reduce((/** @type {number} */ sum, /** @type {Period} */ p) => {
-        const a = _act[formatISO(p.payday)];
-        return a?.varPay != null ? sum + a.varPay : sum;
-      }, 0);
-      if (_priorVar > 0) est = _priorVar * HPP_FRACTION;
-    } else {
-      // The PRIOR year's settled rate — derived from AWARD_RATES per tax year, so last
-      // year prices at last year's rate, never the current one — and per payslip, by the grades its
-      // days were worked under (settledRateFor).
-      let _priorVar = 0;
-      _priorPeriods.forEach(/** @param {Period} p */ p => {
-        try {
-          const parsed = readSavedPeriod(p.num);
-          if (parsed.error) { _priorSkipped++; if (parsed.unread) _priorUnread++; console.warn('[PayCalc] HPP prior-year unreadable period', p.num); return; }
-          if (!parsed.data) return;
-          const d = parsed.data;
-          if (isDataEmpty(d) || !isPeriodPriced(p)) return;   // never priced as CEA's (pay-audience.js)
-          _priorVar += _varPayForPeriod(p, d, /** @type {number} */ (settledRateFor(p, priorTy)));
-        } catch (e) {
-          _priorSkipped++;
-          console.warn('[PayCalc] HPP prior-year skipped period', p.num, e);
-        }
-      });
-      if (_priorVar > 0) est = _priorVar * HPP_FRACTION;
-    }
+    // ONE reader, the year's own card's (`_hoursEstimate`, as calcHPP and _priorSourcePhrase ask): a copy
+    // here had drifted from it (5 Dec 2026) — it priced a joiner's payslips from before their start, and the
+    // developer actuals replaced EVERY saved payslip rather than only those with actuals — so the "N of M
+    // entered" line described a different set from the £ above it, and the figure stored for the January
+    // payslip depended on which card the member happened to open first. Each payslip is priced at the
+    // PRIOR year's settled rate for the grades its days were worked under (settledRateFor), never today's.
+    const h = _hoursEstimate(priorTy, getPeriods());
+    est = h.hpp;
+    _priorSkipped = h.skipped.length;
+    _priorUnread = h.unread;
 
     // Persist only a CLEAN prior-year estimate — a partial (skipped-period) figure is understated
     // and must not overwrite a good stored value or the January take-home add (mirrors calcHPP).
@@ -215,12 +193,12 @@ export function updatePriorHpp(ty, { hold = false } = {}) {
     if (basisEl)  basisEl.textContent  = source !== 'hours'
       ? _priorSourcePrompt(priorTy, source)
       : _priorSkipped > 0
-        ? `Couldn't read ${_priorSkipped} saved ${priorTy.label} payslip${_priorSkipped > 1 ? 's' : ''} — ${skippedAdvice({ unread: _priorUnread, damaged: _priorSkipped - _priorUnread }, { where: '' })}, then check your January ${priorTy.hppPaidJan} payslip`
+        ? `Couldn’t read ${_priorSkipped} saved ${priorTy.label} payslip${_priorSkipped > 1 ? 's' : ''} — ${skippedAdvice({ unread: _priorUnread, damaged: _priorSkipped - _priorUnread }, { where: '' })}, then check your January ${priorTy.hppPaidJan} payslip`
         : `No overtime, Rest Day Working or other extra pay entered for ${priorTy.label} — check your January ${priorTy.hppPaidJan} payslip`;
   }
   // Corrupt periods behind a PARTIAL estimate: the figure shown may be too low — say so.
   if (_priorSkipped > 0 && !hasActual && est > 0 && basisEl) {
-    basisEl.innerHTML += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn't read ${_priorSkipped} saved payslip${_priorSkipped > 1 ? 's' : ''}, so this may be too low.</span>`;
+    basisEl.innerHTML += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn’t read ${_priorSkipped} saved payslip${_priorSkipped > 1 ? 's' : ''}, so this may be too low.</span>`;
   }
 
   const input = document.getElementById('priorHppActualInput');
@@ -240,7 +218,7 @@ export function updatePriorHpp(ty, { hold = false } = {}) {
   if (actHint) actHint.innerHTML = hasActual
     ? 'Entered from your January payslip — clear the box to go back to the estimate.'
     : inHand
-      ? `Find the <strong>Holiday Pay Premium</strong> line on your January ${priorTy.hppPaidJan} payslip and enter it here — it replaces the estimate above. To count it in that payslip's take-home, tick the box in its green note.`
+      ? `Find the <strong>Holiday Pay Premium</strong> line on your January ${priorTy.hppPaidJan} payslip and enter it here — it replaces the estimate above. To count it in that payslip’s take-home, tick the box in its green note.`
       : `Unlocks when your January ${priorTy.hppPaidJan} payslip arrives — the confirmed <strong>Holiday Pay Premium</strong> figure on it replaces the estimate above.`;
 
   section.classList.remove('hidden');

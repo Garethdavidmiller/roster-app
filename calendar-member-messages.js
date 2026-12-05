@@ -2,7 +2,7 @@
 /**
  * calendar-member-messages.js — what the Calendar says when it cannot show the member a reader expected: the
  * one-time banner for a saved name the roster no longer holds, and the first-run "Choose your name" prompt
- * drawn in the grid's place.
+ * drawn in the grid's place (in its own words for a signed-in login with no roster row of its own).
  *
  * Owns: the banner's words (`staleMemberLine`, pure and unit-tested) and the line it adds and later takes
  * away (`showStaleMemberBanner`), and the first-run prompt's markup and announcement (`showFirstRunPrompt`).
@@ -12,6 +12,8 @@
  * users, and the prompt from `renderCalendar` (calendar.md → `_staleMemberName`).
  * Edit here for: either message. calendar-member-messages.test.mjs holds the words.
  */
+
+import { getSession } from './session.js';
 
 /**
  * The banner's sentence for a saved name the roster no longer holds.
@@ -27,7 +29,7 @@ export function staleMemberLine({ staleName, fallbackName, inTeamView = false, o
     const where = inTeamView ? 'Select 📅 Month, then choose a name from the list.' : 'Choose a name from the list below.';
     // A name is never split across lines ("G. / Miller"): its spaces are non-breaking.
     const nb = (/** @type {string} */ s) => s.replace(/ /g, '\u00a0');
-    const who = staleName === ownName ? 'Your name' : `"${nb(staleName)}"`;
+    const who = staleName === ownName ? 'Your name' : `“${nb(staleName)}”`;
     return fallbackName
         ? `${who} is no longer in the roster — showing ${nb(fallbackName)}’s calendar. ${where}`
         : `${who} is no longer in the roster. ${where}`;
@@ -60,18 +62,42 @@ export function showStaleMemberBanner(staleName, fallbackName, inTeamView = fals
 }
 
 /**
- * First run (H1): no member picked and not signed in. A prompt to choose a name INSTEAD of the default
- * member's roster, which a new user could mistake for their own. Picking a name → saveSelectedMember →
- * renderCalendar, which replaces it.
+ * The first-run prompt's words, for the two readers `isFirstRun` (calendar-member.js) lets through.
+ * A brand-new visitor, signed out, is asked for their own name. A SIGNED-IN login with no roster row of
+ * its own (Other Staff, a hidden manager) is asked whose roster to see instead: its name is not in the
+ * list (`populateTeamMemberDropdown` leaves hidden rows out), and "your name" sent it looking for itself
+ * and concluding its account was broken (5 Dec 2026). A signed-in reader WITH a visible row never meets the
+ * prompt — `isFirstRun` selects their own calendar — so any session name here means "no row of its own".
+ */
+const FIRST_RUN_WORDS = {
+    signedOut: {
+        heading: 'Choose your name to see your shifts',
+        body:    'Pick your name from the list above, and your roster will appear.',
+        spoken:  'Choose your name from the list above to see your shifts.',
+    },
+    noRosterOfItsOwn: {
+        heading: 'Choose whose roster to see',
+        body:    'Your sign-in has no roster of its own. Pick a colleague from the list above to see their shifts.',
+        spoken:  'Choose a colleague from the list above to see their shifts.',
+    },
+};
+
+/**
+ * First run (H1): nobody has chosen a roster to show — a new visitor, or a signed-in login with no roster
+ * row of its own (Other Staff, a hidden manager; `isFirstRun`). A prompt to choose a name INSTEAD of the
+ * default member's roster, which the reader could mistake for their own; its words are chosen by whether
+ * anybody is signed in (`FIRST_RUN_WORDS`). Picking a name → saveSelectedMember → renderCalendar, which
+ * replaces it.
  */
 export function showFirstRunPrompt() {
     const el = document.getElementById('calendarDisplay');
     if (!el) return;
+    const words = getSession()?.name ? FIRST_RUN_WORDS.noRosterOfItsOwn : FIRST_RUN_WORDS.signedOut;
     el.innerHTML =
         '<div class="first-run-prompt">' +
           '<div class="first-run-emoji" aria-hidden="true">👋</div>' +
-          '<h2>Choose your name to see your shifts</h2>' +
-          '<p>Pick your name from the list above, and your roster will appear.</p>' +
+          `<h2>${words.heading}</h2>` +
+          `<p>${words.body}</p>` +
         '</div>';
     // Don't leave a real member's name on the print header while no one is selected.
     document.querySelector('.header')?.removeAttribute('data-member-name');
@@ -80,7 +106,7 @@ export function showFirstRunPrompt() {
     if (announcer) {
         announcer.textContent = '';
         requestAnimationFrame(() => {
-            announcer.textContent = 'Choose your name from the list above to see your shifts.';
+            announcer.textContent = words.spoken;
         });
     }
 }
