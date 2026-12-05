@@ -517,6 +517,8 @@ test('paycalc: a CES period before the 2025 award says the rate before it is not
     await expect(page.locator('#rateYearLabel')).toContainText('post-rise rate');
     await expect(page.locator('#rateStepNote')).toContainText("isn't on record");
     await page.goto('/paycalc.html?payday=2025-11-21');
-    await expect(page.locator('#rateYearLabel')).toContainText('current rate');
+    // After the 2025 award, in a year that has ended: that year's post-rise rate, never "current rate" —
+    // the member's rate today is 2026/27's (5 Dec 2026).
+    await expect(page.locator('#rateYearLabel')).toContainText('2025/26 · post-rise rate');
     await expect(page.locator('#rateStepNote')).toBeHidden();
 });

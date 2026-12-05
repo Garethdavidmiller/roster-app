@@ -350,7 +350,7 @@ function renderGradeNote() {
     ok.addEventListener('click', () => {
       lsSet(SK.gradeNote, box.dataset.key || '');
       box.dataset.answered = '1';
-      setStatus(done, '✓ Your grade\'s dates are in Your Settings, under Grade.');
+      setStatus(done, '✓ Your grade’s dates are in Your Settings, under Grade.');
       for (const id of ['gradeNoteText', 'gradeNoteActions']) {
         const el = document.getElementById(id);
         if (el) el.hidden = true;

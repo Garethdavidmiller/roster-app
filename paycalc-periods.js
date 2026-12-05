@@ -345,7 +345,7 @@ function _populatePeriodSelect(/** @type {HTMLElement|null} */ el, /** @type {Pe
  */
 export function periodLinkMissNote(askedFor, periods) {
   if (!askedFor || !periods.length) return '';
-  return `There's no payslip for ${askedFor} in the calculator — it covers payslips paid `
+  return `There’s no payslip for ${askedFor} in the calculator — it covers payslips paid `
     + `${fdLong(periods[0].payday)} to ${fdLong(periods[periods.length - 1].payday)}.`;
 }
 
@@ -563,7 +563,7 @@ export function ytdAnchorStatus({ p, ty, src, hasFigures, inUse = false, taxCode
   if (first) return { ...out, note: `This is the first payslip of ${ty.label} — Year to Date starts fresh in April, so you can leave these blank.` };
   if (!srcP || !hasFigures) return { ...out, note: '' };
   const from = `your <strong>${fdShort(srcP.payday)} payslip</strong> (P${payslipPeriodNum(srcP)})`;
-  if (inUse) return { ...out, note: `<span aria-hidden="true">✓</span> Your Year to Date figures are from ${from} — they sharpen <strong>this payslip's</strong> tax estimate.` };
+  if (inUse) return { ...out, note: `<span aria-hidden="true">✓</span> Your Year to Date figures are from ${from} — they sharpen <strong>this payslip’s</strong> tax estimate.` };
   // Never "the standard method": a term the member has no way to know. Each note says what happens.
   if (next) return { ...out, note: readTaxCode(taxCode).nonCumulative
     ? `Your Year to Date figures are from ${from}, but a tax code ending in W1, M1 or X works out each payslip on its own, so these figures are not used.`
@@ -571,8 +571,8 @@ export function ytdAnchorStatus({ p, ty, src, hasFigures, inUse = false, taxCode
       // The figures and the code disagree (owner, 15 Nov 2026): the code in Your Settings or the source
       // payslip may be wrong (a source one payslip out reads like a wrong code). The source first,
       // because it is on this card; the Income Tax line carries the two figures.
-      ? `Your Year to Date figures are from ${from}, but they don't fit your tax code, so this payslip's tax is worked out from this payslip alone. Check they came from that payslip, and that the code in Your Settings is the one printed on it.`
-      : `Your Year to Date figures are from ${from} — fill in both <strong>Taxable Pay</strong> and <strong>Tax Paid</strong> to sharpen this payslip's tax estimate.` };
+      ? `Your Year to Date figures are from ${from}, but they don’t fit your tax code, so this payslip’s tax is worked out from this payslip alone. Check they came from that payslip, and that the code in Your Settings is the one printed on it.`
+      : `Your Year to Date figures are from ${from} — fill in both <strong>Taxable Pay</strong> and <strong>Tax Paid</strong> to sharpen this payslip’s tax estimate.` };
   // The payslip to copy from is ytdCopyFrom's — the take-home line's own rule — so the card and the
   // line never offer different payslips. Only one NEWER than the source is worth it: an older one
   // would replace good figures with stale ones.
@@ -582,12 +582,12 @@ export function ytdAnchorStatus({ p, ty, src, hasFigures, inUse = false, taxCode
     : '';
   // The year's last payslip: April starts Year to Date again, so no payslip takes them.
   if (ty.last !== undefined && periodInTaxYear(srcP, ty) >= ty.last - ty.first + 1) {
-    return { ...out, note: `Your Year to Date figures are from ${from}, the last payslip of ${ty.label}. Year to Date starts again in April, so they change no payslip's tax — the Holiday Pay Premium card can still use your <strong>Taxable Pay</strong> for its rough estimate.` };
+    return { ...out, note: `Your Year to Date figures are from ${from}, the last payslip of ${ty.label}. Year to Date starts again in April, so they change no payslip’s tax — the Holiday Pay Premium card can still use your <strong>Taxable Pay</strong> for its rough estimate.` };
   }
   // The payslip they DO sharpen is named, not "it".
   const nextP = periodByNum(src + 1);
   const sharpens = nextP ? `your <strong>${fdShort(nextP.payday)} payslip</strong>` : 'the payslip straight after it';
-  return { ...out, note: `Your Year to Date figures are from ${from}, so they only sharpen ${sharpens}. This payslip's tax is worked out from this payslip alone.${upd}` };
+  return { ...out, note: `Your Year to Date figures are from ${from}, so they only sharpen ${sharpens}. This payslip’s tax is worked out from this payslip alone.${upd}` };
 }
 
 /**

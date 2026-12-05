@@ -262,7 +262,7 @@ function _hppLabelText(ty, mode = 'hours') {
 
 /** The "how it's calculated" explainer, shared by both modes (it describes what HPP IS). @param {TaxYear} ty */
 function _hppNoteHtml(ty) {
-  return `<strong>How it's calculated (confirmed by Chiltern payroll):</strong> Your pay above basic — all your overtime, Rest Day Working, Sunday, Bank Holiday Overtime and Boxing Day pay, and the extra quarter on rostered Saturdays and bank holidays — × 7.69% (that's 4 weeks' leave out of 52). Basic pay, London Allowance, peer training, expenses and bonuses are not included. This estimate covers the <strong>tax year ${ty.label}</strong> — Chiltern will pay it in <strong>January ${ty.hppPaidJan}</strong>, and it shows as <strong>Holiday Pay Premium</strong> on that payslip. The more of your payslips you enter above, the closer this gets to the full-year figure.`;
+  return `<strong>How it’s calculated (confirmed by Chiltern payroll):</strong> Your pay above basic — all your overtime, Rest Day Working, Sunday, Bank Holiday Overtime and Boxing Day pay, and the extra quarter on rostered Saturdays and bank holidays — × 7.69% (that’s 4 weeks' leave out of 52). Basic pay, London Allowance, peer training, expenses and bonuses are not included. This estimate covers the <strong>tax year ${ty.label}</strong> — Chiltern will pay it in <strong>January ${ty.hppPaidJan}</strong>, and it shows as <strong>Holiday Pay Premium</strong> on that payslip. The more of your payslips you enter above, the closer this gets to the full-year figure.`;
 }
 
 /** Render the current-year card from a NON-hours source and persist its figure to hppEstKey, used by the
@@ -292,7 +292,7 @@ function _renderHppManual(ty, mode, { ytdRead = true } = {}) {
     if (y.early) {
       keep(0);
       if (amountEl) amountEl.textContent = '£–';
-      if (basisEl)  basisEl.textContent  = `Your Year to Date figures were entered before your first ${ty.label} payslip, so they can't be used for this. In the Year to Date Figures card above, choose which payslip they came from, or copy in the figures from your latest payslip.`;
+      if (basisEl)  basisEl.textContent  = `Your Year to Date figures were entered before your first ${ty.label} payslip, so they can’t be used for this. In the Year to Date Figures card above, choose which payslip they came from, or copy in the figures from your latest payslip.`;
       return;
     }
     // Zero covered periods (a tax year that hasn't started yet — reachable once next year is added
@@ -301,14 +301,14 @@ function _renderHppManual(ty, mode, { ytdRead = true } = {}) {
     if (y.count === 0) {
       keep(0);
       if (amountEl) amountEl.textContent = '£–';
-      if (basisEl)  basisEl.textContent  = `No ${ty.label} payslips have been paid yet, so there's nothing to estimate from — try again once the year is under way.`;
+      if (basisEl)  basisEl.textContent  = `No ${ty.label} payslips have been paid yet, so there’s nothing to estimate from — try again once the year is under way.`;
       return;
     }
     // A covered payslip under a role with no rates: its basic pay cannot come out, so no figure.
     if (y.unpriced) {
       keep(0);
       if (amountEl) amountEl.textContent = '£–';
-      if (basisEl)  basisEl.textContent  = `Your Year to Date pay includes your ${fdLong(y.unpriced.payday)} payslip, which this calculator can't estimate for your grade then, so it can't work out the premium from it — enter the figure yourself instead.`;
+      if (basisEl)  basisEl.textContent  = `Your Year to Date pay includes your ${fdLong(y.unpriced.payday)} payslip, which this calculator can’t estimate for your grade then, so it can’t work out the premium from it — enter the figure yourself instead.`;
       return;
     }
     const { extra, hpp } = y;
@@ -318,7 +318,7 @@ function _renderHppManual(ty, mode, { ytdRead = true } = {}) {
       // A back-pay lump in the figure that the record cannot split is SAID, never guessed out (owner).
       const c = y.unpricedAward;
       const lumpNote = c
-        ? ` <span class="hpp-partial-hint">This may include back pay: the pay-rise lump on your ${fdLong(c.payday)} payslip is part of your Year to Date pay, and the rates needed to take it out aren't on record, so this figure may be too high.</span>`
+        ? ` <span class="hpp-partial-hint">This may include back pay: the pay-rise lump on your ${fdLong(c.payday)} payslip is part of your Year to Date pay, and the rates needed to take it out aren’t on record, so this figure may be too high.</span>`
         : '';
       // Last year's premium inside the figure, when no record says how much it was: said, never guessed out.
       const u = y.unrecordedPremium;
@@ -332,8 +332,8 @@ function _renderHppManual(ty, mode, { ytdRead = true } = {}) {
         // read against it make it HIGH — so the sentence names the payslip it assumed and how to change it.
         ? ` <span class="hpp-partial-hint">It reads your figures as coming from that payslip, so it covers ${ty.label} only up to there. If they are from a later payslip, choose it under “From which payslip?” in the Year to Date card — the Year to Date pay on your ${fdLong(yearLast.payday)} payslip covers the whole year.</span>` : '';
       basisEl.innerHTML = !y.below
-        ? `Rough estimate from your Year to Date pay up to your ${fdLong(y.upTo.payday)} payslip: ${fmt(extra)} premium pay (the part of your Year to Date Taxable Pay above the basic pay and London Allowance you'd expect after pension) × 7.69% · due January ${ty.hppPaidJan} <span class="hpp-partial-hint">This is an approximation from your Year to Date pay — for the accurate figure, fill in your hours on each payslip in the calculator and choose “From your payslips in the calculator”.</span>${part}${lumpNote}${premiumNote}`
-        : `Your Year to Date Taxable Pay looks lower than the expected basic pay, so there's no premium to estimate from it — fill in your hours on each payslip in the calculator instead, or enter the figure yourself.`;
+        ? `Rough estimate from your Year to Date pay up to your ${fdLong(y.upTo.payday)} payslip: ${fmt(extra)} premium pay (the part of your Year to Date Taxable Pay above the basic pay and London Allowance you’d expect after pension) × 7.69% · due January ${ty.hppPaidJan} <span class="hpp-partial-hint">This is an approximation from your Year to Date pay — for the accurate figure, fill in your hours on each payslip in the calculator and choose “From your payslips in the calculator”.</span>${part}${lumpNote}${premiumNote}`
+        : `Your Year to Date Taxable Pay looks lower than the expected basic pay, so there’s no premium to estimate from it — fill in your hours on each payslip in the calculator instead, or enter the figure yourself.`;
     }
     return;
   }
@@ -425,7 +425,7 @@ export function calcHPP({ hold = false, ytdRead = true } = {}) {
     // EVERY readable period failed to parse — the worst case must not be the silent one (the
     // partial-corruption warning below only renders on the non-empty branch).
     if (_skipped.length && basisEl) {
-      basisEl.innerHTML += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn't read ${_skipped.length} saved payslip${_skipped.length > 1 ? 's' : ''}, so no premium could be calculated — ${_skipAdvice}.</span>`;
+      basisEl.innerHTML += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn’t read ${_skipped.length} saved payslip${_skipped.length > 1 ? 's' : ''}, so no premium could be calculated — ${_skipAdvice}.</span>`;
     }
   } else {
     if (amountEl) amountEl.textContent = fmt(hpp);
@@ -449,18 +449,18 @@ export function calcHPP({ hold = false, ytdRead = true } = {}) {
         const _miss = hoursRes.missingPaid;
         basisEl.innerHTML += ` <span class="hpp-partial-hint">${_miss.length
           ? `Not entered yet: ${fdList(_miss)}. For the full-year figure, fill in your hours on each payslip of the year.`
-          : `You're up to date — later payslips join the estimate as the year goes on.`}</span>`;
+          : `You’re up to date — later payslips join the estimate as the year goes on.`}</span>`;
       }
     }
     // A corrupt saved period was excluded, so this premium may be too low — surface it rather than
     // quietly under-stating money (no-silent-caps). Rare: only malformed localStorage trips it.
     if (_skipped.length && basisEl) {
-      basisEl.innerHTML += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn't read ${_skipped.length} saved payslip${_skipped.length > 1 ? 's' : ''}, so this may be too low — ${_skipAdvice}.</span>`;
+      basisEl.innerHTML += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn’t read ${_skipped.length} saved payslip${_skipped.length > 1 ? 's' : ''}, so this may be too low — ${_skipAdvice}.</span>`;
     }
   }
   if (_choiceLost && basisEl) {
     const kept = resolveHppForPeriod(null, lsGet(hppEstKey(ty))).amount;
-    basisEl.innerHTML += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Your saved choice of where this figure comes from couldn't be read, so this shows the estimate from your hours. ${kept > 0
+    basisEl.innerHTML += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Your saved choice of where this figure comes from couldn’t be read, so this shows the estimate from your hours. ${kept > 0
       ? `Your saved figure of ${fmt(kept)} stays in use until you choose an option above.`
       : 'Choose an option above to keep one.'}</span>`;
   }

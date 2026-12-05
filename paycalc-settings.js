@@ -401,7 +401,7 @@ export function updateRateForPeriod(ty, p) {
     const step = preAward && from
       ? `This payslip was paid before the ${fdShort(from)} pay rise — later payslips switch to the new rate automatically.`
       : preUnknown && from
-        ? `This payslip was paid before the ${fdShort(from)} pay rise, and the rate before it isn't on record for your grade — so this estimate uses the later rate, and your payslip will show less basic pay.`
+        ? `This payslip was paid before the ${fdShort(from)} pay rise, and the rate before it isn’t on record for your grade — so this estimate uses the later rate, and your payslip will show less basic pay.`
         : '';
     const split = p
       ? gradeSplitLine({ parts, rateOf: g => getRateForPeriod(p, g, ty.label, settledRate(g, ty)), start: p.start, today: new Date() })
@@ -686,7 +686,7 @@ export function paintSettingsForYear(ty, p) {
   if (yearNotice) {
     yearNotice.dataset.ty = ty.label;
     yearNotice.textContent = ty.rateUnconfirmed
-      ? `New tax year ${ty.label} — a pay award has been accepted but isn't on payslips yet. Your rate stays on last year's until the award lands on a payslip, then it updates automatically. Check your tax code, then select Save settings.`
+      ? `New tax year ${ty.label} — a pay award has been accepted but isn’t on payslips yet. Your rate stays on last year’s until the award lands on a payslip, then it updates automatically. Check your tax code, then select Save settings.`
       : `New tax year ${ty.label} — your hourly rate updates automatically. Check your tax code and pension, then select Save settings.`;
     yearNotice.classList.remove('hidden');
   }

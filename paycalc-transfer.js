@@ -21,7 +21,7 @@ export const BACKUP_FORMAT = 'myb-paycalc-backup';
 
 /** The refusal for figures saved under a name this roster does not hold: there is nobody to sign in
  *  as, and the one owner who can fix it — a member renamed since — needs the admin. */
-const NOT_ON_ROSTER = "That backup was saved under a name this device doesn't recognise, so it can't be restored "
+const NOT_ON_ROSTER = "That backup was saved under a name this device doesn’t recognise, so it can’t be restored "
     + 'as yours. Nothing was changed. If it is yours from before a change of name, contact the admin.';
 
 /** The ROSTER's name for a member slug `keyOwnerSlug` has matched — never the file's words for it. A
@@ -125,7 +125,7 @@ function nameOfEntry(key, prefix) {
 export function unreadableBackupLine(failure, prefix, button, nothing) {
     const retry = `${nothing} Select ${button} to try again.`;
     if (failure.reason === 'list-failed') {
-        return "This device wouldn't list the pay data saved on it, so a backup made now could be missing "
+        return "This device wouldn’t list the pay data saved on it, so a backup made now could be missing "
             + `some of it. ${retry}`;
     }
     const names = failure.unreadable.map(k => nameOfEntry(k, prefix));
@@ -134,7 +134,7 @@ export function unreadableBackupLine(failure, prefix, button, nothing) {
     const list = more > 0 ? `${shown.join(', ')} and ${more} more`
         : shown.length > 1 ? `${shown.slice(0, -1).join(', ')} and ${shown[shown.length - 1]}`
         : shown[0];
-    return `${list.charAt(0).toUpperCase()}${list.slice(1)} couldn't be read on this device, so a backup made now `
+    return `${list.charAt(0).toUpperCase()}${list.slice(1)} couldn’t be read on this device, so a backup made now `
         + `would be missing ${names.length === 1 ? 'it' : 'them'}. ${retry}`;
 }
 
@@ -191,16 +191,16 @@ export function validateBackup(text, { currentSlug }) {
     // Reachable when the session name is no longer on the roster (a leaver or a rename): `getLoggedMember()`
     // then returns null and the namespace never activates.
     if (!currentSlug) {
-        return { ok: false, error: "This device can't tell whose pay data this is, so nothing was changed. Sign in again, or contact the admin." };
+        return { ok: false, error: "This device can’t tell whose pay data this is, so nothing was changed. Sign in again, or contact the admin." };
     }
     /** @type {any} */ let blob;
     try {
         blob = JSON.parse(String(text));
     } catch {
-        return { ok: false, error: "That doesn't look like a backup file — it couldn't be read." };
+        return { ok: false, error: "That doesn’t look like a backup file — it couldn’t be read." };
     }
     if (!blob || typeof blob !== 'object' || Array.isArray(blob)) {
-        return { ok: false, error: "That doesn't look like a backup file." };
+        return { ok: false, error: "That doesn’t look like a backup file." };
     }
     if (blob.format !== BACKUP_FORMAT) {
         return { ok: false, error: 'That file is not a pay calculator backup.' };
@@ -236,7 +236,7 @@ export function validateBackup(text, { currentSlug }) {
     // shape, never a device flag, and only string values.
     const badKey = keys.find(k => !KEY_RE.test(k) || DEVICE_KEYS.has(k));
     if (badKey) {
-        return { ok: false, error: `That backup contains something that isn't pay data (${shownKey(badKey)}). Nothing was changed.` };
+        return { ok: false, error: `That backup contains something that isn’t pay data (${shownKey(badKey)}). Nothing was changed.` };
     }
     const badValue = keys.find(k => typeof blob.data[k] !== 'string');
     if (badValue) {

@@ -211,13 +211,13 @@ export function unitValueText(u, v) {
 export function periodSaveQuestion(plan) {
     if (plan.kind === 'cleared') return {
         title: 'Cleared in another tab',
-        message: 'This payslip\'s entries were cleared in another tab after this one opened it. '
+        message: 'This payslip’s entries were cleared in another tab after this one opened it. '
             + 'Keep what is on this screen, or leave the payslip cleared?',
-        confirmLabel: 'Keep this screen\'s', cancelLabel: 'Leave it cleared',
+        confirmLabel: 'Keep this screen’s', cancelLabel: 'Leave it cleared',
     };
     if (plan.kind === 'unreadable') return {
         title: 'Changed in another tab',
-        message: 'This payslip\'s saved entries were changed in another tab, and this tab cannot read them. '
+        message: 'This payslip’s saved entries were changed in another tab, and this tab cannot read them. '
             + 'Replace them with what is on this screen?',
         confirmLabel: 'Replace them', cancelLabel: 'Not now',
     };
@@ -231,6 +231,6 @@ export function periodSaveQuestion(plan) {
         title: 'Changed in another tab',
         message: lead + plan.conflicts.map(say).join('; ') + '. Which do you want to keep? '
             + 'Anything else either tab changed is kept.',
-        confirmLabel: 'Keep this screen\'s', cancelLabel: 'Keep the other tab\'s',
+        confirmLabel: 'Keep this screen’s', cancelLabel: 'Keep the other tab’s',
     };
 }

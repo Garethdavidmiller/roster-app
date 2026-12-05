@@ -183,6 +183,36 @@ describe('periodRate — the rate a payslip was PAID at', () => {
     });
 });
 
+// ── THE RATE'S LABEL SAYS "current rate" ONLY FOR THE RATE PAID TODAY (5 Dec 2026) ───────────────
+// A 2025/26 payslip after that year's award showed "2025/26 · current rate" beside its post-rise rate while
+// the member's rate today is 2026/27's. Through the real updateRateForPeriod, at a pinned clock.
+describe('updateRateForPeriod — "current rate" only for the rate paid today', () => {
+    const TY = (/** @type {string} */ l) => /** @type {any} */ (PERIOD_CONFIG.TAX_YEARS.find((/** @type {any} */ t) => t.label === l));
+    const P = (/** @type {number} */ n) => /** @type {any} */ (getPeriods().find((/** @type {any} */ p) => p.num === n));
+    /** The label the field shows for payslip `n` of `year`, on day `now`. */
+    const labelAt = async (/** @type {Date} */ now, /** @type {string} */ year, /** @type {number} */ n) => {
+        const { updateRateForPeriod } = await import('../paycalc-settings.js');
+        const els = /** @type {Record<string, any>} */ ({});
+        global.document = /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => (els[id] ??= { value: '', textContent: '', hidden: false }) });
+        mock.timers.enable({ apis: ['Date'], now });
+        try { updateRateForPeriod(TY(year), P(n)); } finally { mock.timers.reset(); }
+        return els.rateYearLabel.textContent;
+    };
+    const NOV_2026 = new Date(2026, 10, 25, 12);   // 2026/27, after its 28 Aug award
+    test('an earlier year\'s payslip after its award: that year\'s post-rise rate, never "current"', async () => {
+        assert.equal(await labelAt(NOV_2026, '2025/26', 48), '2025/26 · post-rise rate');
+    });
+    test('this year\'s payslip after its award: the current rate', async () => {
+        assert.equal(await labelAt(NOV_2026, '2026/27', 58), '2026/27 · current rate');
+    });
+    test('this year\'s payslip before its award: the pre-rise rate', async () => {
+        assert.equal(await labelAt(NOV_2026, '2026/27', 54), '2026/27 · pre-rise rate');
+    });
+    test('this year\'s award not yet paid: a payslip after it shows the post-rise rate, not today\'s', async () => {
+        assert.equal(await labelAt(new Date(2026, 6, 15, 12), '2026/27', 58), '2026/27 · post-rise rate');
+    });
+});
+
 describe('getPensionDefault — delegates to getPensionForPeriod for a dated period', () => {
     test('a period with a payday returns that period-step pension (not just the flat default)', () => {
         // A payday in an OLDER pension era must return the historic step, proving the payday branch

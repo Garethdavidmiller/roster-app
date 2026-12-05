@@ -80,7 +80,7 @@ let _bpUnreadYear = null;
 function _surfaceCorruptReset(noticeEl, label) {
   if (!label || _bpCorruptYear !== label) return;
   noticeEl.hidden = false;
-  noticeEl.innerHTML += `<span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Your saved back-pay entries couldn't be read and were reset — re-check the figures and the tick above.</span>`;
+  noticeEl.innerHTML += `<span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Your saved back-pay entries couldn’t be read and were reset — re-check the figures and the tick above.</span>`;
 }
 
 // ── TAX YEAR HELPER ───────────────────────────────────────────────────────────
@@ -401,13 +401,13 @@ export function bpStoryHtml(o) {
       ? `The <strong>${o.label} pay award</strong> was paid from ${slip} but backdated to <strong>${apr}</strong> — everything owed in between arrived as one lump sum on that payslip.`
       : `The <strong>${o.label} pay award</strong> is paid from ${slip} but backdated to <strong>${apr}</strong> — everything owed in between arrives as one lump sum on that payslip.`;
   } else {
-    s1 = `The <strong>${o.label} pay award</strong> hasn't been paid yet — when it lands, it's backdated to <strong>${apr}</strong> and everything owed arrives as one lump sum.`;
+    s1 = `The <strong>${o.label} pay award</strong> hasn’t been paid yet — when it lands, it’s backdated to <strong>${apr}</strong> and everything owed arrives as one lump sum.`;
   }
   let s2 = '';
   if (o.state === 'computed')          s2 = ` Yours is roughly <span class="bp-story-amt">${fmt(o.amount)}</span>.`;
   else if (o.state === 'manual')       s2 = past
     ? ` Yours was <span class="bp-story-amt">${fmt(o.amount)}</span>, from your payslip.`
-    : ` You've entered <span class="bp-story-amt">${fmt(o.amount)}</span> as your figure.`;
+    : ` You’ve entered <span class="bp-story-amt">${fmt(o.amount)}</span> as your figure.`;
   else if (o.state === 'manual-empty') s2 = ' Enter your figure from that payslip below.';
   else if (o.state === 'needs-rate')   s2 = ' Fill in both hourly rates below to work yours out.';
   else if (o.state === 'rate-order')   s2 = ' Check the two hourly rates below to work yours out.';
@@ -784,7 +784,7 @@ export function calcBackPay() {
     noticeEl.hidden = false;
     setStatus(noticeEl, _joinedAfter
       ? 'ℹ️ You started after the period this award covers, so there is nothing to backdate for you.'
-      : 'ℹ️ Nothing to backdate yet — there are no paid payslips between April and the selected payslip.');
+      : 'ℹ️ Nothing to backdate yet — there are no paid payslips between April and the payslip the lump sum lands on.');
     rowsEl.innerHTML = '';
     _resetBreakdown(rowsEl, breakdownBtn);
   }
@@ -793,7 +793,7 @@ export function calcBackPay() {
   // noticeEl is already visible in both branches above, so append to it.
   if (_skipped.length) {
     noticeEl.hidden = false;
-    noticeEl.innerHTML += `<span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn't read ${_skipped.length} saved payslip${_skipped.length > 1 ? 's' : ''} (${_skipped.join(', ')}), so this total may be too low. ${skippedAdvice({ unread: _unread, damaged: _skipped.length - _unread }, { where: ' on the calculator' }).replace(/^o/, 'O')}, then check again.</span>`;
+    noticeEl.innerHTML += `<span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn’t read ${_skipped.length} saved payslip${_skipped.length > 1 ? 's' : ''} (${_skipped.join(', ')}), so this total may be too low. ${skippedAdvice({ unread: _unread, damaged: _skipped.length - _unread }, { where: ' on the calculator' }).replace(/^o/, 'O')}, then check again.</span>`;
   }
 
   // Surface a CORRUPT saved-CARD-state reset (Finding #7) until the member changes the card — shared

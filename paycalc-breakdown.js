@@ -39,9 +39,9 @@ export function taxCodeNotRecognised(code) {
         : '';
     return {
         row: plain
-            ? `Tax code <strong>${shownTaxCode(plain)}</strong> isn't one the calculator recognises, so this uses the standard 1257L allowance — check it in Your Settings.${hint}`
-            : "The tax code in Your Settings isn't one the calculator recognises, so this uses the standard 1257L allowance — check it there.",
-        field: `⚠ The calculator doesn't recognise this tax code, so it works out your tax on the standard 1257L allowance.${hint}`,
+            ? `Tax code <strong>${shownTaxCode(plain)}</strong> isn’t one the calculator recognises, so this uses the standard 1257L allowance — check it in Your Settings.${hint}`
+            : "The tax code in Your Settings isn’t one the calculator recognises, so this uses the standard 1257L allowance — check it there.",
+        field: `⚠ The calculator doesn’t recognise this tax code, so it works out your tax on the standard 1257L allowance.${hint}`,
     };
 }
 
@@ -160,8 +160,8 @@ export function ytdMisfitNote(misfit, code, from = '') {
     const plain = plainTaxCode(code);
     const theCode = plain ? `tax code <strong>${shownTaxCode(plain)}</strong>` : 'your tax code';
     const thePayslip = from ? `your ${from} payslip` : 'the payslip they came from';
-    const head = `Your Year to Date figures don't fit ${theCode}: it would have taken about ${fmt(misfit.expected)} by ${thePayslip}, `
-        + `not ${fmt(misfit.paid)}. So this payslip's tax is worked out on its own.`;
+    const head = `Your Year to Date figures don’t fit ${theCode}: it would have taken about ${fmt(misfit.expected)} by ${thePayslip}, `
+        + `not ${fmt(misfit.paid)}. So this payslip’s tax is worked out on its own.`;
     // LESS PAID THAN THE CODE TAKES (owner, 21 Nov 2026) is most often a different code on that
     // payslip, or figures from another payslip than the one chosen — so the line names both first.
     // The case where payroll really is owed more, a code lowered since, comes last.
@@ -301,27 +301,27 @@ export function buildActualCheck(actual, estimated, used = {}) {
     if (knowsCode && used.recognised === false) {
         const zeroNotO = plainCode?.includes('O') ? ' — 0T and D0 are written with a zero, not the letter O' : '';
         const notKnown = plainCode
-            ? `The tax code in Your Settings, <strong>${shownCode}</strong>, isn't one the calculator recognises, so this estimate uses the standard allowance instead. Check it against the Tax Code on your payslip${zeroNotO}.`
-            : "The tax code in Your Settings isn't one the calculator recognises, so this estimate uses the standard allowance instead. Check it against the Tax Code on your payslip.";
+            ? `The tax code in Your Settings, <strong>${shownCode}</strong>, isn’t one the calculator recognises, so this estimate uses the standard allowance instead. Check it against the Tax Code on your payslip${zeroNotO}.`
+            : "The tax code in Your Settings isn’t one the calculator recognises, so this estimate uses the standard allowance instead. Check it against the Tax Code on your payslip.";
         if (ad <= 25)
             return `<div class="check-actual-line check-near">Close — your payslip pays ${gap} ${notKnown}</div>`;
         const pensionNote = typeof used.pension === 'number' && Number.isFinite(used.pension)
             ? ` This estimate also takes ${used.pension > 0 ? `a pension of <strong>${fmt(used.pension)}</strong>` : '<strong>no pension</strong>'} — compare it with the "Smart RPS CR Scheme" line.`
             : '';
-        return `<div class="check-actual-line check-near">Your payslip pays ${gap} ${notKnown}${pensionNote} If both are right, check this payslip's hours are complete, and look for absence, back pay, a payroll correction, or a student loan deduction that isn't on the payslip.</div>`;
+        return `<div class="check-actual-line check-near">Your payslip pays ${gap} ${notKnown}${pensionNote} If both are right, check this payslip’s hours are complete, and look for absence, back pay, a payroll correction, or a student loan deduction that isn’t on the payslip.</div>`;
     }
     if (ad <= 25) {
         if (!knowsCode)
             return `<div class="check-actual-line check-near">Close — your payslip pays ${gap} Small gaps usually come from tax adjustments; entering your Year to Date figures sharpens the next estimate.</div>`;
         const codeCheck = plainCode
-            ? `First check that this estimate's tax code, <strong>${shownCode}</strong>, matches the Tax Code on your payslip — you can change it in Your Settings.`
+            ? `First check that this estimate’s tax code, <strong>${shownCode}</strong>, matches the Tax Code on your payslip — you can change it in Your Settings.`
             : 'First check that the tax code in Your Settings matches the Tax Code on your payslip.';
         if (ytdFrom)
             return `<div class="check-actual-line check-near">Close — your payslip pays ${gap} ${codeCheck} If it does, small gaps usually come from tax adjustments.</div>`;
         return `<div class="check-actual-line check-near">Close — your payslip pays ${gap} ${codeCheck} If it does, small gaps usually come from tax adjustments; entering your Year to Date figures sharpens the next estimate.</div>`;
     }
     const pension = used.pension;
-    const lookFurther = "this payslip's hours are complete, and look for absence, back pay, a payroll correction, or a student loan deduction that isn't on the payslip.";
+    const lookFurther = "this payslip’s hours are complete, and look for absence, back pay, a payroll correction, or a student loan deduction that isn’t on the payslip.";
     if (!knowsCode || typeof pension !== 'number' || !Number.isFinite(pension))
         return `<div class="check-actual-line check-near">Your payslip pays ${gap} Check ${lookFurther}</div>`;
     const code = plainCode ? `tax code <strong>${shownCode}</strong>` : 'the tax code in Your Settings';

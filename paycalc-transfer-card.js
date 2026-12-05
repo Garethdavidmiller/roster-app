@@ -115,7 +115,7 @@ export function initTransferCard() {
 
     /** The line for a restore stopped because what is on this device could not be read — shown only
      *  on paths that have written nothing, so "nothing was changed" is true wherever it appears. */
-    const UNREAD_BEFORE_RESTORE = "This device couldn't read the pay data already saved on it, so nothing was "
+    const UNREAD_BEFORE_RESTORE = "This device couldn’t read the pay data already saved on it, so nothing was "
         + 'changed. Your backup is still fine — try the restore again.';
 
     /** Render an inventory as the card's detail list. @param {string[]} lines */
@@ -137,7 +137,7 @@ export function initTransferCard() {
             // A session IS signed in (the page's guard), so this is a session name no longer on the roster (a
             // leaver, a rename): `pcPrefix()` stays the bare `myb_pc_` and every control here would act
             // across EVERY member on the device. Say what is wrong rather than "sign in".
-            summaryEl.textContent = "This device can't tell whose pay data is saved here, so saving and "
+            summaryEl.textContent = "This device can’t tell whose pay data is saved here, so saving and "
                 + 'restoring are turned off. Contact the admin.';
             paintInventory([]);
             allControls.forEach(b => { if (b) b.disabled = true; });
@@ -201,7 +201,7 @@ export function initTransferCard() {
                     + 'treat that file like a payslip.', 'ok'),
                 (err) => saveStatus(err?.name === 'AbortError'
                     ? 'Not saved — the share sheet was closed. Tap Download backup again and choose Save to Files.'
-                    : "Couldn't open the share sheet. Try Download backup again, or use Copy as text.", 'warn'));
+                    : "Couldn’t open the share sheet. Try Download backup again, or use Copy as text.", 'warn'));
             return;
         }
         const url = URL.createObjectURL(new Blob([b.text], { type: 'application/json' }));
@@ -217,7 +217,7 @@ export function initTransferCard() {
         // WHAT TO EXPECT, NOT A RESULT THIS PAGE CANNOT SEE: a download's outcome never comes back to the
         // page, so the line is NEUTRAL, never a green "Saved as …". The filename stays (the paragraph above
         // the button cannot know it), with a one-clause reminder of how to treat it.
-        saveStatus(`Downloading ${b.name}. If you're asked, choose Download — it goes to your Downloads. `
+        saveStatus(`Downloading ${b.name}. If you’re asked, choose Download — it goes to your Downloads. `
             + 'Treat that file like a payslip.');
     });
 
@@ -233,7 +233,7 @@ export function initTransferCard() {
             saveStatus('Copied. Paste it into the Restore box on the new web address, then copy something '
                  + 'else — this is your pay data in readable text and some devices keep clipboard history.', 'ok');
         } catch {
-            saveStatus("Couldn't copy — use Download backup instead.", 'warn');
+            saveStatus("Couldn’t copy — use Download backup instead.", 'warn');
         }
     });
 
@@ -246,7 +246,7 @@ export function initTransferCard() {
         /** @type {string} */
         let text;
         try { text = await file.text(); }
-        catch { status("Couldn't read that file.", 'warn'); return; }
+        catch { status("Couldn’t read that file.", 'warn'); return; }
         await applyRestore(text);
     });
 
@@ -348,13 +348,13 @@ export function initTransferCard() {
             }
             // 'part-restored' — and anything else a read-back did not prove restored.
             if (!outcome.restored) {
-                status("This device's storage stopped the restore part-way and could not put everything back, so "
+                status("This device’s storage stopped the restore part-way and could not put everything back, so "
                      + 'some of your pay data here may now be from the backup and some from before. Keep your backup '
                      + 'file and restore from the same file again. If that fails too, free up some space on the '
                      + 'phone and try once more, and if it still fails, contact the admin.', 'warn');
                 return;
             }
-            status("This device's storage refused the restore, so nothing was changed. Free up some space on the "
+            status("This device’s storage refused the restore, so nothing was changed. Free up some space on the "
                  + 'phone and try again — your backup is still fine.', 'warn');
             return;
         }

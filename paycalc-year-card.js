@@ -111,7 +111,7 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
         el.innerHTML =
             `<div class="yearso-head">This tax year so far <span class="yearso-count">0 of ${y.paid} paid payslip${y.paid !== 1 ? 's' : ''} entered</span></div>` +
             (y.missing.length ? `<div class="yearso-proj">Not entered yet: ${fdList(y.missing)}.</div>` : '') +
-            (y.skipped ? `<div class="yearso-proj pay-skip-warn">⚠️ Couldn't read ${y.skipped} saved payslip${plural(y.skipped)}, so there is nothing to total yet — ${skippedAdvice({ unread: y.unread, damaged: y.skipped - y.unread })}.</div>` : '') +
+            (y.skipped ? `<div class="yearso-proj pay-skip-warn">⚠️ Couldn’t read ${y.skipped} saved payslip${plural(y.skipped)}, so there is nothing to total yet — ${skippedAdvice({ unread: y.unread, damaged: y.skipped - y.unread })}.</div>` : '') +
             fillControl + receiptHtml;
         _restoreFocus(el, hadFocus);
         return;
@@ -123,7 +123,7 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
         `<div class="yearso-head">This tax year so far <span class="yearso-count">${y.entered} of ${y.paid} paid payslip${y.paid !== 1 ? 's' : ''} entered</span></div>` +
         // Said because the Year to Date card beside it asks for "Taxable Pay" and "Tax Paid": these are
         // this calculator's own sums, and copying them there would feed the estimate back to itself.
-        `<div class="yearso-proj">Added up from what you've entered here — not the figures printed on your payslip.</div>` +
+        `<div class="yearso-proj">Added up from what you’ve entered here — not the figures printed on your payslip.</div>` +
         row('Taxable pay', y.taxable) + row('Tax', y.tax) + row('National Insurance', y.ni) +
         (y.sl > 0 ? row('Student Loan', y.sl) : '') +
         row('Take-home', y.net) +
@@ -136,7 +136,7 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
         (y.entered < y.employed
             ? `<div class="yearso-proj">If the rest of ${ty.label} looks similar: take-home ≈ <strong>${fmt(y.projectedNet)}</strong> for the year (rough — based on your entered payslips).</div>`
             : '') +
-        (y.skipped ? `<div class="yearso-proj pay-skip-warn">⚠️ Couldn't read ${y.skipped} saved payslip${plural(y.skipped)}, so these totals may be too low.</div>` : '') +
+        (y.skipped ? `<div class="yearso-proj pay-skip-warn">⚠️ Couldn’t read ${y.skipped} saved payslip${plural(y.skipped)}, so these totals may be too low.</div>` : '') +
         // Payslips under a role with no rates are in none of the figures (pay-audience.js) — said, not hidden.
         // The count stands alone: "leave out 4 2026/27 payslips" read as two numbers side by side, and the
         // whole block is about the one tax year on screen already ("This tax year so far").
@@ -262,7 +262,7 @@ async function _runFill(btn) {
         // "nothing was changed" would be false exactly when it matters. Same rule as the range writer's
         // `partialCommit`: a failure may never claim it did not happen.
         console.error('[PayCalc] Fill year failed', err);
-        _receipt = { tyLabel: ty.label, lines: ["Couldn't finish filling from your calendar. "
+        _receipt = { tyLabel: ty.label, lines: ["Couldn’t finish filling from your calendar. "
             + 'Any payslips it did fill have been saved; the others are untouched. Try again.'] };
         _filling = false;        // before the re-render, so the button it draws is live
         _focusReceiptNext = _focusIsFree();

@@ -244,7 +244,7 @@ export function unpricedPayslipLine({ stretches, start, cutoff, nearest = null }
   if (!off.role) return 'No estimate for this payslip: this calculator only has rates for CEA and CES.';
   const fromStart = dayKey(off.from) <= dayKey(start), toEnd = dayKey(off.until) >= dayKey(cutoff);
   const from = formatWeekdayDate(off.from, true), until = formatWeekdayDate(off.until, true);
-  const when = fromStart && toEnd ? 'For this payslip\'s days'
+  const when = fromStart && toEnd ? 'For this payslip’s days'
     : fromStart ? `Until ${until}` : toEnd ? `From ${from}` : `From ${from} to ${until}`;
   return `No estimate for this payslip. ${when} the roster lists you as ${off.role}, and this calculator `
     + 'only has rates for CEA and CES.'

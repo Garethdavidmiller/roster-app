@@ -78,7 +78,7 @@ function _priorSourcePrompt(priorTy, source) {
     const where = last ? `your ${fdLong(last.payday)} payslip` : `your last ${year} payslip`;
     return `No figure yet — you chose a rough estimate from your ${year} Year to Date pay. Open ${where} and copy its Year to Date Taxable Pay into Year to Date Figures.`;
   }
-  return `Your saved choice of where the ${year} figure comes from couldn't be read — open any ${year} payslip and choose an option in this card.`;
+  return `Your saved choice of where the ${year} figure comes from couldn’t be read — open any ${year} payslip and choose an option in this card.`;
 }
 
 /**
@@ -193,12 +193,12 @@ export function updatePriorHpp(ty, { hold = false } = {}) {
     if (basisEl)  basisEl.textContent  = source !== 'hours'
       ? _priorSourcePrompt(priorTy, source)
       : _priorSkipped > 0
-        ? `Couldn't read ${_priorSkipped} saved ${priorTy.label} payslip${_priorSkipped > 1 ? 's' : ''} — ${skippedAdvice({ unread: _priorUnread, damaged: _priorSkipped - _priorUnread }, { where: '' })}, then check your January ${priorTy.hppPaidJan} payslip`
+        ? `Couldn’t read ${_priorSkipped} saved ${priorTy.label} payslip${_priorSkipped > 1 ? 's' : ''} — ${skippedAdvice({ unread: _priorUnread, damaged: _priorSkipped - _priorUnread }, { where: '' })}, then check your January ${priorTy.hppPaidJan} payslip`
         : `No overtime, Rest Day Working or other extra pay entered for ${priorTy.label} — check your January ${priorTy.hppPaidJan} payslip`;
   }
   // Corrupt periods behind a PARTIAL estimate: the figure shown may be too low — say so.
   if (_priorSkipped > 0 && !hasActual && est > 0 && basisEl) {
-    basisEl.innerHTML += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn't read ${_priorSkipped} saved payslip${_priorSkipped > 1 ? 's' : ''}, so this may be too low.</span>`;
+    basisEl.innerHTML += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn’t read ${_priorSkipped} saved payslip${_priorSkipped > 1 ? 's' : ''}, so this may be too low.</span>`;
   }
 
   const input = document.getElementById('priorHppActualInput');
@@ -218,7 +218,7 @@ export function updatePriorHpp(ty, { hold = false } = {}) {
   if (actHint) actHint.innerHTML = hasActual
     ? 'Entered from your January payslip — clear the box to go back to the estimate.'
     : inHand
-      ? `Find the <strong>Holiday Pay Premium</strong> line on your January ${priorTy.hppPaidJan} payslip and enter it here — it replaces the estimate above. To count it in that payslip's take-home, tick the box in its green note.`
+      ? `Find the <strong>Holiday Pay Premium</strong> line on your January ${priorTy.hppPaidJan} payslip and enter it here — it replaces the estimate above. To count it in that payslip’s take-home, tick the box in its green note.`
       : `Unlocks when your January ${priorTy.hppPaidJan} payslip arrives — the confirmed <strong>Holiday Pay Premium</strong> figure on it replaces the estimate above.`;
 
   section.classList.remove('hidden');
