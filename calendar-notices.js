@@ -246,6 +246,54 @@ const WEST_HAMPSTEAD_RECORD = {
         + 'Thameslink and the Overground. The scheme was deferred in 2007, and nobody was found to fund it.',
 };
 
+/** What App Notices keeps of the bank job notice: what happened and where, naming no one. */
+const BANK_JOB_RECORD = {
+    id: 'baker-street-bank-2026', section: 'History', date: '18 Dec 2026',
+    title: 'The Baker Street bank job',
+    body: 'One weekend in September 1971 a gang tunnelled into the vault of the Lloyds Bank on the corner of Baker Street '
+        + 'and Marylebone Road. A radio amateur overheard them, but the police could not find which bank in time.',
+};
+
+/** What App Notices keeps of the Adrian Shooter notice: what he did for Chiltern. */
+const SHOOTER_RECORD = {
+    id: 'adrian-shooter-2026', section: 'History', date: '20 Dec 2026',
+    title: 'The founder of Chiltern Railways',
+    body: 'Adrian Shooter led Chiltern from 1994, took it over from British Rail in 1996 and won it a 20-year franchise to '
+        + 'rebuild the line. His bust stands beside platform 1 at Marylebone.',
+};
+
+/** What App Notices keeps of the Project Evergreen notice: what Chiltern rebuilt, 1998 to 2016. */
+const EVERGREEN_RECORD = {
+    id: 'project-evergreen-2026', section: 'History', date: '22 Dec 2026',
+    title: 'Project Evergreen',
+    body: 'Project Evergreen was Chiltern rebuilding its own railway: the second track back from 1998, platforms 5 and 6 '
+        + 'at Marylebone in 2006, 100 mph running from 2011, and Oxford in 2016.',
+};
+
+/** What App Notices keeps of the Christmas message: its thought, unsigned. */
+const CHRISTMAS_RECORD = {
+    id: 'christmas-2026', section: 'General', date: '22 Dec 2026', until: '27 Dec 2026',   // leaves App Notices with it
+    title: 'A thought for Christmas',
+    body: 'Most of the people we help on their way at Christmas we will never see again. Seneca wrote that wherever '
+        + 'there is a human being, there is a chance for kindness. Happy Christmas.',
+};
+
+/** What App Notices keeps of the New Year message: its thought, unsigned, until the 3rd. */
+const NEW_YEAR_RECORD = {
+    id: 'new-year-2027', section: 'General', date: '31 Dec 2026', until: '3 Jan 2027',   // leaves App Notices with it
+    title: 'A thought for the New Year',
+    body: 'Every town once kept its own time, until Britain gave up its own noons so that people could meet. Every '
+        + 'departure is a promise that someone will be met: may the year ahead keep its promises to you.',
+};
+
+/** What App Notices keeps of the Christmas Carol notice: where it was written, and how it sold. */
+const CAROL_RECORD = {
+    id: 'christmas-carol-2026', section: 'History', date: '24 Dec 2026',
+    title: 'Dickens and A Christmas Carol',
+    body: 'Charles Dickens wrote A Christmas Carol in 1843 at his house on the corner of Marylebone Road and Marylebone '
+        + 'High Street. Published on 19 December, its 6,000 copies sold out by Christmas Eve.',
+};
+
 /** What every notice waits for after access — set once by `initCalendarNotices`. @type {Promise<any>} */
 let _after = Promise.resolve();
 
@@ -318,6 +366,10 @@ const FOLLOWED_ENDS = {
     myb_notice_marylebone_closure_2026_done: ['31 Jan 2027', 1],
     myb_notice_marylebone_revamp_2026_done: ['31 Jan 2027', 1],
     myb_notice_marylebone_platforms_2026_done: ['31 Jan 2027', 1],
+    myb_notice_west_hampstead_2026_done: ['31 Jan 2027', 1],
+    myb_notice_baker_street_bank_2026_done: ['31 Jan 2027', 1],
+    myb_notice_adrian_shooter_2026_done: ['31 Jan 2027', 1],
+    myb_notice_project_evergreen_2026_done: ['31 Jan 2027', 1],
 };
 
 /**
@@ -458,6 +510,58 @@ export function initCalendarNotices({ after } = {}) {
     _reviseMoveRecordForReader();
     // Each notice keeps its own IIFE ON PURPOSE: their early `return`s (done, snoozed, expired) in plain
     // blocks would leave THIS function, so one dismissed notice silenced every later one.
+    // ── A thought for Christmas (owner, 5 Dec 2026) ── WIRED FIRST: from 22 to 27 December it opens before whatever
+    // else is due, waiting for nobody (openNoticeIfClear leaves the rest unflagged for the next load). Every member;
+    // no link, no "Not now"; archived as it opens, never offered again in full, and its record LEAVES App Notices once
+    // 27 December has passed (`until`, notice-archive.js) — it is about this Christmas.
+    (function () {
+        const DONE_KEY = 'myb_notice_christmas_2026_done';
+        const STARTS   = new Date(2026, 11, 22);   // local midnight, Tuesday 22 December
+        const LAST_DAY = '27 Dec 2026';            // offered through the whole of the Sunday
+
+        const overlay = document.getElementById('christmasNoticeLb');
+        if (!overlay) return;
+        const lb = createLightbox({
+            overlay,
+            content:  /** @type {HTMLElement} */ (document.getElementById('christmasNoticeContent')),
+            closeBtn: /** @type {HTMLElement} */ (document.getElementById('christmasNoticeClose')),
+            onOpen() { archiveNotice(CHRISTMAS_RECORD); },
+            onClose() { lsSet(DONE_KEY, '1'); },
+        });
+
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+
+        _openWhenAudienceAllows(lb, 'members');
+    }());
+
+    // ── A thought for the New Year (owner, 5 Dec 2026) ── The Christmas message's sibling: wired SECOND, behind it
+    // (whose days are over by then), ahead of every other notice; from 05:00 on 31 December through the whole of
+    // 3 January it waits for nobody. Every member; no link, no "Not now"; archived as it opens, never offered again in
+    // full, and its record leaves App Notices once the 3rd has passed (`until`).
+    (function () {
+        const DONE_KEY = 'myb_notice_new_year_2027_done';
+        const STARTS   = new Date(2026, 11, 31, 5, 0);   // 05:00 on Thursday 31 December (owner)
+        const LAST_DAY = '3 Jan 2027';                   // offered through the whole of the Sunday
+
+        const overlay = document.getElementById('newYearNoticeLb');
+        if (!overlay) return;
+        const lb = createLightbox({
+            overlay,
+            content:  /** @type {HTMLElement} */ (document.getElementById('newYearNoticeContent')),
+            closeBtn: /** @type {HTMLElement} */ (document.getElementById('newYearNoticeClose')),
+            onOpen() { archiveNotice(NEW_YEAR_RECORD); },
+            onClose() { lsSet(DONE_KEY, '1'); },
+        });
+
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+
+        _openWhenAudienceAllows(lb, 'members');
+    }());
+
     // WIRED BEFORE THE INSTALL NOTICE: in its final week (6–12 December) this waits for nobody, and the first
     // to ask for the screen takes it (openNoticeIfClear leaves the other unflagged for next load). The
     // time-critical reminder goes first.
@@ -939,6 +1043,78 @@ export function initCalendarNotices({ after } = {}) {
         const FOLLOWS  = 'myb_notice_marylebone_platforms_2026_done';
 
         const lb = _historyLightbox(document.getElementById('westHampsteadNoticeLb'), 'westHampsteadNotice', WEST_HAMPSTEAD_RECORD, DONE_KEY, ['westHampsteadNoticeGo']);
+        if (!lb) return;
+
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+        if (!followedDone(FOLLOWS)) return;
+
+        _openWhenAudienceAllows(lb, 'members');
+    }());
+
+    // ── The Baker Street bank job: the Lloyds Bank vault, September 1971 ── After West Hampstead. Names no one.
+    (function () {
+        const DONE_KEY = 'myb_notice_baker_street_bank_2026_done';
+        const STARTS   = new Date(2026, 11, 18);   // local midnight, Friday 18 December
+        const LAST_DAY = '31 Jan 2027';   // offered through the whole of the Sunday
+        const FOLLOWS  = 'myb_notice_west_hampstead_2026_done';
+
+        const lb = _historyLightbox(document.getElementById('bankJobNoticeLb'), 'bankJobNotice', BANK_JOB_RECORD, DONE_KEY, ['bankJobNoticeGo']);
+        if (!lb) return;
+
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+        if (!followedDone(FOLLOWS)) return;
+
+        _openWhenAudienceAllows(lb, 'members');
+    }());
+
+    // ── The founder of Chiltern Railways: Adrian Shooter, what he did for Chiltern ── After the bank job.
+    (function () {
+        const DONE_KEY = 'myb_notice_adrian_shooter_2026_done';
+        const STARTS   = new Date(2026, 11, 20);   // local midnight, Sunday 20 December
+        const LAST_DAY = '31 Jan 2027';   // offered through the whole of the Sunday
+        const FOLLOWS  = 'myb_notice_baker_street_bank_2026_done';
+
+        const lb = _historyLightbox(document.getElementById('shooterNoticeLb'), 'shooterNotice', SHOOTER_RECORD, DONE_KEY, ['shooterNoticeGo']);
+        if (!lb) return;
+
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+        if (!followedDone(FOLLOWS)) return;
+
+        _openWhenAudienceAllows(lb, 'members');
+    }());
+
+    // ── Project Evergreen: Chiltern rebuilding its own railway, 1998–2016 ── After the Adrian Shooter notice.
+    (function () {
+        const DONE_KEY = 'myb_notice_project_evergreen_2026_done';
+        const STARTS   = new Date(2026, 11, 22);   // local midnight, Tuesday 22 December
+        const LAST_DAY = '31 Jan 2027';   // offered through the whole of the Sunday
+        const FOLLOWS  = 'myb_notice_adrian_shooter_2026_done';
+
+        const lb = _historyLightbox(document.getElementById('evergreenNoticeLb'), 'evergreenNotice', EVERGREEN_RECORD, DONE_KEY, ['evergreenNoticeGo']);
+        if (!lb) return;
+
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+        if (!followedDone(FOLLOWS)) return;
+
+        _openWhenAudienceAllows(lb, 'members');
+    }());
+
+    // ── Dickens and A Christmas Carol: written at 1 Devonshire Terrace, 1843 ── After Project Evergreen; the last of twelve.
+    (function () {
+        const DONE_KEY = 'myb_notice_christmas_carol_2026_done';
+        const STARTS   = new Date(2026, 11, 24);   // local midnight, Thursday 24 December
+        const LAST_DAY = '31 Jan 2027';   // offered through the whole of the Sunday
+        const FOLLOWS  = 'myb_notice_project_evergreen_2026_done';
+
+        const lb = _historyLightbox(document.getElementById('carolNoticeLb'), 'carolNotice', CAROL_RECORD, DONE_KEY, ['carolNoticeGo']);
         if (!lb) return;
 
         if (lsGet(DONE_KEY)) return;

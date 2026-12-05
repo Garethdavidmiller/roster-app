@@ -404,6 +404,59 @@
         </div>
     </div>
 
+    <!-- One-time notice: a thought for Christmas (owner, 5 Dec 2026: "something to make them think, philosophical
+         perhaps, clever"; unsigned). FIRST in the Calendar's queue, for every member, 22 to 27 December 2026 — on any
+         of those days it opens before whatever else is due, the history notice of the day included, which waits for the
+         next load. No photo, no link, no "Not now". Not re-readable from App Notices: it is about this Christmas.
+         Seneca, On the Happy Life (De Vita Beata) 24: "ubicumque homo est, ibi beneficii locus est" — wherever there is
+         a human being, there is room for a kindness; written about AD 58, so "nearly two thousand years ago". ITS OWN
+         LOOK (owner, 5 Dec 2026: "traditional seasonal, classy, mature"): `.notice-lb-content--christmas`, index-panels.css. -->
+    <div id="christmasNoticeLb" class="lb-overlay" role="dialog" aria-label="A thought for Christmas" aria-modal="true">
+        <div id="christmasNoticeContent" class="lb-content notice-lb-content notice-lb-content--christmas">
+            <button id="christmasNoticeClose" class="lb-close" type="button" aria-label="Close">✕</button>
+            <div class="notice-head">
+                <div class="notice-badge notice-badge--season">🎄 Christmas</div>
+                <div class="lightbox-app-name">A thought for Christmas</div>
+                <div class="notice-date">Posted 22 December 2026</div>
+            </div>
+            <div class="notice-ornament" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><path d="M8 0 9.6 6.4 16 8 9.6 9.6 8 16 6.4 9.6 0 8 6.4 6.4Z"/></svg></div>
+            <div class="notice-main">
+                <p class="notice-body">At Christmas, nearly everyone is trying to get somewhere that matters to them. Most of the people we help on their way, we will never see again, and they will never know our names.</p>
+                <p class="notice-body">Some of them will remember a kind word on a cold platform for years. Nearly two thousand years ago, Seneca wrote that wherever there is a human being, there is a chance for kindness.</p>
+                <p class="notice-greeting">Happy Christmas</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- One-time notice: a thought for the New Year (owner, 5 Dec 2026: "similarly intelligent classy", the
+         Christmas message's sibling, unsigned). Every member, from 05:00 on 31 December 2026 through the whole of
+         3 January 2027, second in the Calendar's queue after the Christmas message (whose days are over by then), so
+         it opens before whatever else is due. Its record leaves App Notices after the 3rd (`until`). No photo, link or
+         "Not now". Sources: Wikipedia, "Railway time" and "The Exchange, Bristol" — Bristol "ten minutes behind" London
+         (11 is also given, so "about ten"); the GWR first, in November 1840, the rest "progressively" over seven
+         years, town by town — Bristol, whose Exchange clock still shows both, not until 1852; "a unified standard time for the whole of Great
+         Britain achieved legal status" with the Statutes (Definition of Time) Act, 2 August 1880. New Year's midnight
+         falls in Greenwich Mean Time, the railway's time. Never "tonight": it shows until the 3rd. The turn (owner, 5 Dec
+         2026: the first draft lacked "the x factor"): what each town GAVE UP, and why — and that staff keep that time
+         for a living, a departure being a promise that someone will be met.
+         ITS OWN LOOK: `.notice-lb-content--newyear`, index-panels.css. -->
+    <div id="newYearNoticeLb" class="lb-overlay" role="dialog" aria-label="A thought for the New Year" aria-modal="true">
+        <div id="newYearNoticeContent" class="lb-content notice-lb-content notice-lb-content--newyear">
+            <button id="newYearNoticeClose" class="lb-close" type="button" aria-label="Close">✕</button>
+            <div class="notice-head">
+                <div class="notice-badge notice-badge--season">🕛 New Year</div>
+                <div class="lightbox-app-name">A thought for the New Year</div>
+                <div class="notice-date">Posted 31 December 2026</div>
+            </div>
+            <div class="notice-ornament" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="8" cy="8" r="6.6"/><path d="M8 8V3.4"/><circle cx="8" cy="8" r="0.9" fill="currentColor" stroke="none"/></svg></div>
+            <div class="notice-main">
+                <p class="notice-body">Until the railways came, every town kept its own time, and Bristol ran about ten minutes behind London. Trains needed one clock, so town by town Britain gave up its own noon, and in 1880 the law followed: one time, so that people could meet.</p>
+                <p class="notice-body">We still keep that time for a living. Every departure on the board is a promise that someone, somewhere, will be met. As the country counts down to one shared midnight, may the year ahead keep its promises to you.</p>
+                <p class="notice-greeting">Happy New Year</p>
+            </div>
+        </div>
+    </div>
+
     <!-- One-time notice: the Balcombe Street siege, beside the station, 6–12 December 1975 (calendar-notices.js). In
          the Calendar's queue for every member, 2 December 2026 to 31 January 2027. Local history, under its own 📜 History
          badge; it names nobody. The photo is VENDORED (images/notices/, its licence in CREDITS.md there), because the
@@ -418,13 +471,13 @@
             <div class="notice-head">
                 <div class="notice-badge notice-badge--history">📜 History</div>
                 <div class="lightbox-app-name">The siege beside the station</div>
-                <div class="notice-date">Posted 2 December 2026</div>
+                <div class="notice-date">Posted 2 December 2026 <span class="notice-series">· 1 of 12</span></div>
             </div>
             <div class="notice-main">
                 <figure class="notice-photo">
                     <button type="button" class="notice-photo-open"><span class="visually-hidden">Show the whole photo: </span><img src="./images/notices/balcombe-street-full.webp" width="640" height="480" loading="lazy" decoding="async" style="--photo-focus: 50% 25%"
                          alt="Balcombe Street: tall brick mansion flats on both sides of a quiet street lined with parked cars."><span class="notice-photo-expand" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></span></button>
-                    <figcaption class="notice-photo-credit">Balcombe Street, 2007. Photo:&nbsp;<a href="https://commons.wikimedia.org/wiki/File:Balcombe_Street_-_geograph.org.uk_-_549626.jpg" target="_blank" rel="noopener">Oxyman</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener">CC&nbsp;BY&#8209;SA&nbsp;2.0</a></figcaption>
+                    <figcaption class="notice-photo-credit">Balcombe Street, 2007 · <a href="https://commons.wikimedia.org/wiki/File:Balcombe_Street_-_geograph.org.uk_-_549626.jpg" target="_blank" rel="noopener">Oxyman</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener">CC&nbsp;BY&#8209;SA&nbsp;2.0</a></figcaption>
                 </figure>
                 <p class="notice-body">On 6&nbsp;December 1975, four IRA gunmen on the run from police burst into a flat at 22b Balcombe Street, beside Marylebone station, and held the couple living there hostage.</p>
                 <p class="notice-body">Police sealed off the street, and millions watched the stand-off on television. After six days the men gave themselves up, on 12&nbsp;December, and the couple were freed.</p>
@@ -446,7 +499,7 @@
             <div class="notice-head">
                 <div class="notice-badge notice-badge--history">📜 History</div>
                 <div class="lightbox-app-name">When Marylebone ran to Manchester</div>
-                <div class="notice-date">Posted 4 December 2026</div>
+                <div class="notice-date">Posted 4 December 2026 <span class="notice-series">· 2 of 12</span></div>
             </div>
             <div class="notice-main">
                 <figure class="notice-photo">
@@ -475,13 +528,13 @@
             <div class="notice-head">
                 <div class="notice-badge notice-badge--history">📜 History</div>
                 <div class="lightbox-app-name">The Beatles at Marylebone</div>
-                <div class="notice-date">Posted 6 December 2026</div>
+                <div class="notice-date">Posted 6 December 2026 <span class="notice-series">· 3 of 12</span></div>
             </div>
             <div class="notice-main">
                 <figure class="notice-photo">
                     <button type="button" class="notice-photo-open"><span class="visually-hidden">Show the whole photo: </span><img src="./images/notices/boston-place-2011.webp" width="640" height="430" loading="lazy" decoding="async" style="--photo-focus: 50% 60%"
                          alt="Boston Place: a long brick wall runs down one side of a quiet street beside Marylebone station."><span class="notice-photo-expand" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></span></button>
-                    <figcaption class="notice-photo-credit">Boston Place, 2011. Photo:&nbsp;<a href="https://www.geograph.org.uk/photo/2601471" target="_blank" rel="noopener">N&nbsp;Chadwick</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener">CC&nbsp;BY&#8209;SA&nbsp;2.0</a></figcaption>
+                    <figcaption class="notice-photo-credit">Boston Place, 2011 · <a href="https://www.geograph.org.uk/photo/2601471" target="_blank" rel="noopener">N&nbsp;Chadwick</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener">CC&nbsp;BY&#8209;SA&nbsp;2.0</a></figcaption>
                 </figure>
                 <p class="notice-body">The opening of <em>A Hard Day’s Night</em>, the Beatles running from screaming fans to catch a train, was filmed here on Sundays in April 1964, while the station was closed.</p>
                 <p class="notice-body">The chase alongside a long brick wall is Boston Place, the street beside the station. The film came out that July.</p>
@@ -503,7 +556,7 @@
             <div class="notice-head">
                 <div class="notice-badge notice-badge--history">📜 History</div>
                 <div class="lightbox-app-name">Wembley’s tower that never was</div>
-                <div class="notice-date">Posted 8 December 2026</div>
+                <div class="notice-date">Posted 8 December 2026 <span class="notice-series">· 4 of 12</span></div>
             </div>
             <div class="notice-main">
                 <figure class="notice-photo">
@@ -533,7 +586,7 @@
             <div class="notice-head">
                 <div class="notice-badge notice-badge--history">📜 History</div>
                 <div class="lightbox-app-name">The station that nearly closed</div>
-                <div class="notice-date">Posted 10 December 2026</div>
+                <div class="notice-date">Posted 10 December 2026 <span class="notice-series">· 5 of 12</span></div>
             </div>
             <div class="notice-main">
                 <figure class="notice-photo">
@@ -556,8 +609,11 @@
          13 March 1991), Wikipedia and London Reconnections (platforms 2 and 3 on the old cab road, in 1989; two western
          platforms given up for development). The land was LATER sold: the Architects' Journal (29 Jan 1998) has the
          permission still with Railtrack in 1994, and Banque Paribas building its headquarters there, 10 Harewood Avenue,
-         from 1995 to 1997 — so the words say "later sold", never "sold to pay for it". LEFT OUT on purpose: a cost
-         (£75m, £85m and others are given), and the train shed "span". Photo: Ben Brooksbank, 10 January 1992 — a new Class 165 and a 1960s Class 115 side by
+         from 1995 to 1997 — so the words say "later sold", never "sold to pay for it". THE ROOF SPAN (owner, 5 Dec
+         2026): photos from 1966 and 1969 show three spans and a canopy, and 1992 and 2020 two spans and the same canopy
+         (salvaged for platform 4: Great Central Railway Society, Forward 194) — as Wikipedia's "the third span of the
+         train shed" has it; the 1996 listing's "three train sheds" was the one source against. LEFT OUT on purpose: a
+         cost (£75m, £85m and others are given). Photo: Ben Brooksbank, 10 January 1992 — a new Class 165 and a 1960s Class 115 side by
          side — CC BY-SA 2.0. -->
     <div id="revampNoticeLb" class="lb-overlay" role="dialog" aria-label="How the line was rebuilt" aria-modal="true">
         <div id="revampNoticeContent" class="lb-content notice-lb-content notice-lb-content--photo">
@@ -565,7 +621,7 @@
             <div class="notice-head">
                 <div class="notice-badge notice-badge--history">📜 History</div>
                 <div class="lightbox-app-name">How the line was rebuilt</div>
-                <div class="notice-date">Posted 12 December 2026</div>
+                <div class="notice-date">Posted 12 December 2026 <span class="notice-series">· 6 of 12</span></div>
             </div>
             <div class="notice-main">
                 <figure class="notice-photo">
@@ -574,7 +630,7 @@
                     <figcaption class="notice-photo-credit">Marylebone, 1992 · <a href="https://www.geograph.org.uk/photo/3784357" target="_blank" rel="noopener">Ben&nbsp;Brooksbank</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener">CC&nbsp;BY&#8209;SA&nbsp;2.0</a></figcaption>
                 </figure>
                 <p class="notice-body">After the reprieve the Chiltern line was rebuilt as a whole, track, signals and trains together. A new signal box at Marylebone took over in 1990.</p>
-                <p class="notice-body">Two of the original platforms were given up, their land later sold for offices, and today’s platforms 2 and 3 were built on the old cab road down the middle of the station. From 1991 new Class 165 Turbo trains replaced the 1960s diesels.</p>
+                <p class="notice-body">Two of the original platforms and one of the three roof spans came down, their land later sold for offices, and today’s platforms 2 and 3 were built on the old cab road down the middle of the station. From 1991 new Class 165 Turbo trains replaced the 1960s diesels.</p>
             </div>
             <div class="notice-actions">
                 <a href="https://en.wikipedia.org/wiki/Marylebone_station" id="revampNoticeGo" class="notice-cta" target="_blank" rel="noopener">Read the full story &rarr;</a>
@@ -597,7 +653,7 @@
             <div class="notice-head">
                 <div class="notice-badge notice-badge--history">📜 History</div>
                 <div class="lightbox-app-name">The station meant to be twice the size</div>
-                <div class="notice-date">Posted 14 December 2026</div>
+                <div class="notice-date">Posted 14 December 2026 <span class="notice-series">· 7 of 12</span></div>
             </div>
             <div class="notice-main">
                 <figure class="notice-photo">
@@ -632,7 +688,7 @@
             <div class="notice-head">
                 <div class="notice-badge notice-badge--history">📜 History</div>
                 <div class="lightbox-app-name">The interchange that never was</div>
-                <div class="notice-date">Posted 16 December 2026</div>
+                <div class="notice-date">Posted 16 December 2026 <span class="notice-series">· 8 of 12</span></div>
             </div>
             <div class="notice-main">
                 <figure class="notice-photo">
@@ -645,6 +701,142 @@
             </div>
             <div class="notice-actions">
                 <a href="https://en.wikipedia.org/wiki/Stations_in_West_Hampstead" id="westHampsteadNoticeGo" class="notice-cta" target="_blank" rel="noopener">Read the full story &rarr;</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- One-time notice: the Baker Street bank job — the Lloyds Bank vault at 185 Baker Street, September 1971 (owner,
+         5 Dec 2026; calendar-notices.js). After the West Hampstead notice, for every member, 18 December 2026 to
+         31 January 2027. NAMES NO ONE, as the Balcombe Street notice set. Sources: the National Archives, MEPO 26/418
+         ("Lloyds Bank, 185 Baker Street ... between 10 and 13 September 1971"); Wikipedia, "Baker Street robbery" (the
+         40-foot tunnel from Le Sac under the Chicken Inn; the radio amateur; police checked hundreds of banks, this one
+         included; four men jailed in 1973). The branch, at the corner of Marylebone Road in Berkeley Court, closed in
+         2025. LEFT OUT on purpose: any single figure for what was taken (£150,000 to nearly £4m are given), the
+         "D-Notice" and the royal or political secrets in the boxes (disputed or dismissed), and the film's plot.
+         Photo: Oxfordian Kissuth, September 2014, Geograph 4779257, CC BY-SA 2.0. -->
+    <div id="bankJobNoticeLb" class="lb-overlay" role="dialog" aria-label="The Baker Street bank job" aria-modal="true">
+        <div id="bankJobNoticeContent" class="lb-content notice-lb-content notice-lb-content--photo">
+            <button id="bankJobNoticeClose" class="lb-close" type="button" aria-label="Close">✕</button>
+            <div class="notice-head">
+                <div class="notice-badge notice-badge--history">📜 History</div>
+                <div class="lightbox-app-name">The Baker Street bank job</div>
+                <div class="notice-date">Posted 18 December 2026 <span class="notice-series">· 9 of 12</span></div>
+            </div>
+            <div class="notice-main">
+                <figure class="notice-photo">
+                    <button type="button" class="notice-photo-open"><span class="visually-hidden">Show the whole photo: </span><img src="./images/notices/baker-street-2014.webp" width="680" height="510" loading="lazy" decoding="async" style="--photo-focus: 25% 80%"
+                         alt="The corner of Baker Street and Marylebone Road in 2014: a Lloyds Bank on the ground floor of a tall block of flats, with traffic and people crossing in front."><span class="notice-photo-expand" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></span></button>
+                    <figcaption class="notice-photo-credit">Baker Street, 2014 · <a href="https://www.geograph.org.uk/photo/4779257" target="_blank" rel="noopener">Oxfordian&nbsp;Kissuth</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener">CC&nbsp;BY&#8209;SA&nbsp;2.0</a></figcaption>
+                </figure>
+                <p class="notice-body">One weekend in September 1971, a gang tunnelled about 40 feet from a leather-goods shop, under a restaurant, into the vault of the Lloyds Bank on the corner of Baker Street and Marylebone Road, near the station.</p>
+                <p class="notice-body">A radio amateur overheard their walkie-talkies and told the police, who checked hundreds of banks, that one included, and missed it. Four men were jailed; what was taken has never been known. The story inspired the 2008 film <em>The Bank Job</em>.</p>
+            </div>
+            <div class="notice-actions">
+                <a href="https://en.wikipedia.org/wiki/Baker_Street_robbery" id="bankJobNoticeGo" class="notice-cta" target="_blank" rel="noopener">Read the full story &rarr;</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- One-time notice: the founder of Chiltern Railways, Adrian Shooter CBE (owner, 5 Dec 2026; calendar-notices.js).
+         After the bank job notice, for every member, 20 December 2026 to 31 January 2027. WHAT HE DID FOR CHILTERN
+         only (owner): not his garden railway, nor Vivarail. Sources: Wikipedia, "Adrian Shooter" and "M40 Trains"
+         (director of the Chiltern business from 1994 — Chiltern's own tribute says 1994 to 2011; the management buyout,
+         M40 Trains, which took over on 21 July 1996; the Class 168 Clubman, ordered in 1996, which Chiltern calls the
+         first train ordered by a private operator after privatisation); Railway Gazette, "First 20-year franchise"
+         (2002: the SRA's first, tied to investment); Railstaff and Railnews obituaries (passenger numbers doubled; died
+         13 December 2022, aged 74); Chiltern Railways press release, 30 August 2022 (the bust beside platform 1, by Luke
+         Perry). He was CBE (2010), never "Sir". LEFT OUT on purpose: any passenger figure (no checked 1996 or 2011
+         number), "most punctual" (sourced for one four-week period in 2010 only), Oxford (it opened after he retired),
+         and the illness he died of. Photo: Mike Peel, 14 April 2024, CC BY-SA 4.0. -->
+    <div id="shooterNoticeLb" class="lb-overlay" role="dialog" aria-label="The founder of Chiltern Railways" aria-modal="true">
+        <div id="shooterNoticeContent" class="lb-content notice-lb-content notice-lb-content--photo">
+            <button id="shooterNoticeClose" class="lb-close" type="button" aria-label="Close">✕</button>
+            <div class="notice-head">
+                <div class="notice-badge notice-badge--history">📜 History</div>
+                <div class="lightbox-app-name">The founder of Chiltern Railways</div>
+                <div class="notice-date">Posted 20 December 2026 <span class="notice-series">· 10 of 12</span></div>
+            </div>
+            <div class="notice-main">
+                <figure class="notice-photo">
+                    <button type="button" class="notice-photo-open"><span class="visually-hidden">Show the whole photo: </span><img src="./images/notices/adrian-shooter-bust-2024.webp" width="680" height="510" loading="lazy" decoding="async" style="--photo-focus: 45% 8%"
+                         alt="The bronze bust of Adrian Shooter at Marylebone station, with the station's red-brick wall and glass roof behind."><span class="notice-photo-expand" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></span></button>
+                    <figcaption class="notice-photo-credit">Marylebone, 2024 · <a href="https://commons.wikimedia.org/wiki/File:Bust_of_Adrian_Shooter,_Marylebone_station_2024_01.jpg" target="_blank" rel="noopener">Mike&nbsp;Peel</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC&nbsp;BY&#8209;SA&nbsp;4.0</a></figcaption>
+                </figure>
+                <p class="notice-body">Adrian Shooter took charge of Chiltern in 1994, and in July 1996 led the managers who took it over from British Rail. Its Clubman trains, ordered that year, were the first new trains ordered after privatisation.</p>
+                <p class="notice-body">He won Chiltern a 20-year franchise in return for rebuilding the line, and passenger numbers doubled. He retired in 2011. His bust beside platform 1 was unveiled in August 2022, months before he died.</p>
+            </div>
+            <div class="notice-actions">
+                <a href="https://en.wikipedia.org/wiki/Adrian_Shooter" id="shooterNoticeGo" class="notice-cta" target="_blank" rel="noopener">Read the full story &rarr;</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- One-time notice: Project Evergreen, Chiltern rebuilding its own railway, 1998–2016 (owner, 5 Dec 2026;
+         calendar-notices.js). After the Adrian Shooter notice, for every member, 22 December 2026 to 31 January 2027.
+         Sources: Network Rail, 15 January 2010 ("reinstated the double track that had been torn up by British Rail";
+         Evergreen 1 "completed in 2002"); Wikipedia, "Chiltern Main Line" (singled in 1968; Princes Risborough–Bicester
+         redoubled 1998, Bicester–Aynho 2001–02); Railway Gazette, 1 February 2005 (two platforms "on the site of DMU
+         servicing tracks", freed by a new depot near Wembley) and 1 January 2007 (completed 12 December 2006); Wikipedia,
+         "Chiltern Railways (1996–2026)" (100 mph timetable from 5 September 2011); Network Rail, 26 October 2015 and
+         12 December 2016 (Oxford Parkway, then Oxford; Chris Grayling: "the first new rail link between a major British
+         city and the capital in 100 years"). The "twice the size" notice (14 Dec) already says the two platforms took the
+         station to six, so this one names them without repeating it. LEFT OUT on purpose: every cost (the sources
+         disagree, and the phases' figures overlap), journey times in minutes (90, 92 and 94 are all given), and how it
+         was paid for (largely private, but the Oxford stage was partly public money). Photo: SP Smiler, December 2006,
+         public domain. -->
+    <div id="evergreenNoticeLb" class="lb-overlay" role="dialog" aria-label="Project Evergreen" aria-modal="true">
+        <div id="evergreenNoticeContent" class="lb-content notice-lb-content notice-lb-content--photo">
+            <button id="evergreenNoticeClose" class="lb-close" type="button" aria-label="Close">✕</button>
+            <div class="notice-head">
+                <div class="notice-badge notice-badge--history">📜 History</div>
+                <div class="lightbox-app-name">Project Evergreen</div>
+                <div class="notice-date">Posted 22 December 2026 <span class="notice-series">· 11 of 12</span></div>
+            </div>
+            <div class="notice-main">
+                <figure class="notice-photo">
+                    <button type="button" class="notice-photo-open"><span class="visually-hidden">Show the whole photo: </span><img src="./images/notices/marylebone-platforms-5-6-2006.webp" width="680" height="510" loading="lazy" decoding="async" style="--photo-focus: 55% 55%"
+                         alt="Marylebone's new platforms 5 and 6 in December 2006: an island platform under a grey canopy on red columns, with two Chiltern trains alongside and the old train shed behind."><span class="notice-photo-expand" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></span></button>
+                    <figcaption class="notice-photo-credit">Marylebone, 2006 · <a href="https://commons.wikimedia.org/wiki/File:Marylebone-stn-plats-5%2B6.jpg" target="_blank" rel="noopener">SP&nbsp;Smiler</a>, public&nbsp;domain</figcaption>
+                </figure>
+                <p class="notice-body">Project Evergreen was Chiltern rebuilding its own railway. From 1998 to 2002 it put back the second track between Princes Risborough and Aynho Junction, which British Rail had cut to a single line in 1968.</p>
+                <p class="notice-body">In 2006 it added platforms 5 and 6 at Marylebone, on old train-servicing sidings. From 2011 trains ran at 100 mph, and in 2016 Chiltern reached Oxford, billed as the first new rail link between a major British city and London in 100 years.</p>
+            </div>
+            <div class="notice-actions">
+                <a href="https://en.wikipedia.org/wiki/Chiltern_Railways_(1996%E2%80%932026)" id="evergreenNoticeGo" class="notice-cta" target="_blank" rel="noopener">Read the full story &rarr;</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- One-time notice: Dickens and A Christmas Carol, written at 1 Devonshire Terrace, Marylebone (owner, 5 Dec 2026;
+         calendar-notices.js). After the Project Evergreen notice, for every member, Christmas Eve 2026 to 31 January
+         2027 — the last of the twelve. Sources: English Heritage and London Remembers (1 Devonshire Terrace, 1839–1851,
+         at the corner of Marylebone Road and Marylebone High Street); Forster's Life and the Morgan Library ("only six
+         weeks", October–November 1843); Wikipedia, "A Christmas Carol" (published 19 December 1843, five shillings,
+         the first 6,000 copies sold out by Christmas Eve); Hansard, 26 February 1957, and English Heritage (the house
+         demolished in 1958); London Remembers (the panel on Ferguson House, signed "Estcourt J Clack FRBS, 1960").
+         DISTANCE: about 1 km, 14 minutes' walk east along Marylebone Road by an OpenStreetMap walking route — so "about
+         15 minutes' walk", never "beside" or "opposite" the station. LEFT OUT on purpose: what he earned (£230 and
+         £137 are both given), the move-in month (November or December 1839), and the other five books written there
+         (he was often abroad). Photo: Lewis Clarke, 9 August 2011, Geograph 2546540, CC BY-SA 2.0. -->
+    <div id="carolNoticeLb" class="lb-overlay" role="dialog" aria-label="Dickens and A Christmas Carol" aria-modal="true">
+        <div id="carolNoticeContent" class="lb-content notice-lb-content notice-lb-content--photo">
+            <button id="carolNoticeClose" class="lb-close" type="button" aria-label="Close">✕</button>
+            <div class="notice-head">
+                <div class="notice-badge notice-badge--history">📜 History</div>
+                <div class="lightbox-app-name">Dickens and A Christmas Carol</div>
+                <div class="notice-date">Posted 24 December 2026 <span class="notice-series">· 12 of 12</span></div>
+            </div>
+            <div class="notice-main">
+                <figure class="notice-photo">
+                    <button type="button" class="notice-photo-open"><span class="visually-hidden">Show the whole photo: </span><img src="./images/notices/dickens-panel-2011.webp" width="680" height="573" loading="lazy" decoding="async" style="--photo-focus: 35% 68%"
+                         alt="A large carved stone panel on a Marylebone Road building: the bearded head of Charles Dickens among his characters, under an inscription saying he wrote six of his principal works in a house on this site."><span class="notice-photo-expand" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></span></button>
+                    <figcaption class="notice-photo-credit">Marylebone Road, 2011 · <a href="https://www.geograph.org.uk/photo/2546540" target="_blank" rel="noopener">Lewis&nbsp;Clarke</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener">CC&nbsp;BY&#8209;SA&nbsp;2.0</a></figcaption>
+                </figure>
+                <p class="notice-body">Charles Dickens wrote <em>A Christmas Carol</em> in about six weeks in late 1843, at his house on the corner of Marylebone Road and Marylebone High Street, about 15 minutes’ walk from the station.</p>
+                <p class="notice-body">Published on 19 December, its 6,000 copies sold out by Christmas Eve. The house came down in 1958; a stone panel on the building there today shows Dickens with Scrooge and his other characters.</p>
+            </div>
+            <div class="notice-actions">
+                <a href="https://en.wikipedia.org/wiki/A_Christmas_Carol" id="carolNoticeGo" class="notice-cta" target="_blank" rel="noopener">Read the full story &rarr;</a>
             </div>
         </div>
     </div>

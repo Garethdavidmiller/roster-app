@@ -198,6 +198,19 @@
     /* 📜 History notices (no page; owner, 2 Dec 2026): a calm sepia, a hue no badge wears, low chroma so it reads brown. */
     --history:      oklch(52.0% 0.080 45.0deg);   /* white on it 5.6:1 */
 
+    /* 🎄 The Christmas message's card (owner, 5 Dec 2026: "traditional seasonal, classy, mature"): evergreen and
+       antique gold, measured on the ground — the body's white at 82% 10.0:1, the date's 70% 7.7:1, the gold 8.1:1. */
+    --christmas-ground:      oklch(28.0% 0.055 165deg);
+    --christmas-ground-lift: oklch(33.0% 0.060 165deg);   /* the top of the sheet's gradient */
+    --christmas-gold:        oklch(82.0% 0.100 85deg);
+
+    /* 🕛 The New Year message's card (owner, 5 Dec 2026): midnight and champagne — a near-black with a cool indigo
+       tint, so it reads as night beside the app's navy. Measured on the ground: the body's white at 82% 12.9:1, the
+       date's 70% 9.5:1, the champagne 12.9:1. */
+    --newyear-ground:        oklch(17.0% 0.030 285deg);
+    --newyear-ground-lift:   oklch(24.0% 0.045 280deg);   /* the top of the sheet's gradient */
+    --newyear-champagne:     oklch(87.0% 0.045 85deg);
+
     /* Settings page */
     --indigo:       oklch(48.0% 0.175 272.0deg);
     --indigo-hover: color-mix(in oklch, var(--indigo) 91%, black);
@@ -395,6 +408,10 @@
     --shadow-1: 0 1px 2px rgba(0,22,48,0.08), 0 2px 8px rgba(0,22,48,0.10);   /* resting / small chips */
     --shadow-2: 0 1px 2px rgba(0,22,48,0.14), 0 6px 20px rgba(0,22,48,0.16);  /* cards, sticky bar, today */
     --shadow-3: 0 2px 6px rgba(0,22,48,0.16), 0 16px 40px rgba(0,22,48,0.22); /* floating: lightboxes, drawer */
+    /* The card height cast UPWARD, for a bar pinned to the bottom of the screen (Admin's staged-changes
+       and leave-confirm bars, Pay's take-home bar), which sits above the page the way a card does. They
+       carried three different hand-rolled shadows before this (v28.25). */
+    --shadow-up: 0 -1px 2px rgba(0,22,48,0.14), 0 -6px 20px rgba(0,22,48,0.16);
     /* ── Overlay sizing ───────────────────────────────────────────
        THREE sizes, ONE viewport cap, ONE idiom. Pick a size when adding an overlay; do not invent a
        new width (five widths and three caps once meant nothing).

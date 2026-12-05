@@ -147,10 +147,12 @@ const NEUTRAL_RGB = /^(0\s*[, ]\s*0\s*[, ]\s*0|255\s*[, ]\s*255\s*[, ]\s*255)(\s
 /** Coloured rgb() literals each sheet held on 3 Nov 2026 — may only go DOWN (see the rgb() test). The
  *  guides' joined on 17 Nov 2026, when the guide sheets came under this file: every one is the navy
  *  card shadow (`rgba(0, 30, 60, …)`), the same tint the app sheets' baselines hold. */
-const RGB_BASELINE = /** @type {Record<string, number>} */ ({ 'index.css': 4, 'link-designer.css': 6,
+const RGB_BASELINE = /** @type {Record<string, number>} */ ({ 'link-designer.css': 6,
     // 3 Dec 2026, MOVED, not added: index.css's 8 and shared.css's 3 went with their rules when each sheet was cut
     // into files (STYLESHEET_PARTS, scripts/app-pages.mjs), and shared.css itself now holds none.
-    'index-team.css': 3, 'index-viewers.css': 1, 'shared-login.css': 1, 'shared-nav.css': 1, 'shared-overlays.css': 1,
+    // 5 Dec 2026 (v28.25): index.css 4 → 0, index-team.css 3 → 0 and shared-login.css 1 → 0, their navy
+    // shadows moved onto the --shadow-* presets (the three levels of depth, css-tokens.md).
+    'index-viewers.css': 1, 'shared-nav.css': 1, 'shared-overlays.css': 1,
     // Railcard 8 → 0, Rangers 10 → 0 and FIP 5 → 1 (Nov 2026): the card shadow is guide-shell.css's
     // `--shadow-card` token now, a definition (exemption 1).
     'fip-guide.css': 1, 'guide-doc.css': 2, 'guide-shell.css': 2, 'paycalc-guide.css': 1, 'staff-guide.css': 5 });

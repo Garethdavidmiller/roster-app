@@ -21,7 +21,7 @@
             background: var(--primary-blue);
             border-top: 2px solid var(--on-navy-raised-strong);
             padding: 10px max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-            box-shadow: 0 -4px 16px rgba(0,0,0,0.18);
+            box-shadow: var(--shadow-up);
         }
         #stagedBar[hidden] { display: none; }
         /* While the bar is up nothing may land under it (desktop audit, Nov 2026): the save error, scrolled

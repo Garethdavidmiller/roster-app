@@ -18,7 +18,7 @@
    roster" onto two lines at ordinary size, so its value sat a line above the label's end. The
    guarded row's "Roster" / "Saved now" share it, so a value starts at the same place on both. */
 .roster-cb-lab, .roster-guard-lab { flex: 0 0 auto; min-width: 7em; white-space: nowrap; }
-.roster-cb-lab { font-size: 10.5px; font-weight: 700;
+.roster-cb-lab { font-size: var(--type-badge); font-weight: 700;
                  color: var(--conflict-text); }
 .roster-cv-manual, .roster-cv-pdf { font-size: var(--type-small); font-weight: 600; }
 /* Strikethrough only (the dims note): this is the option the admin may switch TO.

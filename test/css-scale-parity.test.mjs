@@ -98,6 +98,30 @@ test('no app stylesheet hardcodes a font-size that already has a token', () => {
         'font-size literals that duplicate a token value — restating a size that already has a name is how the scale stopped meaning anything');
 });
 
+// ── NO HALF-PIXEL TEXT SIZE — a size BETWEEN two steps of the scale is a nudge, not a decision ──────
+//
+// Off-scale sizes are legal (css-tokens.md → Typography scale): the titles, the hero figures above the
+// scale's end, the tiny-phone calendar. What the test above cannot see is a size half a step from one
+// that HAS a name — 9.5, 10.5, 11.5px — which reads as the token's size and is not it. Four of them had
+// collected, three on the Operations roster upload and the Calendar's desktop tooltip, each a local
+// nudge; v28.26 (owner: "Do 3") put each on its token. The one fractional size that stays was MEASURED:
+// the day panel's shift line, one step down at 320px so the commonest line keeps to one line.
+const MEASURED_FRACTIONAL = new Set(['index-panels.css 17.5px']);
+
+test('no app stylesheet sets a half-pixel font-size, bar the one that was measured', () => {
+    const offenders = [];
+    for (const file of APP_CSS) {
+        // Comments blanked, not removed, so the line numbers in a failure stay true.
+        read(file).replace(/\/\*[\s\S]*?\*\//g, c => c.replace(/[^\n]/g, ' ')).split('\n').forEach((line, i) => {
+            for (const m of line.matchAll(/font-size:\s*([0-9]+\.[0-9]+px)/g)) {
+                if (!MEASURED_FRACTIONAL.has(`${file} ${m[1]}`)) offenders.push(`${file}:${i + 1}  ${m[1]}`);
+            }
+        });
+    }
+    assert.deepEqual(offenders, [],
+        'a font-size between two steps of the scale — put it on the nearest --type-* token, or measure why it cannot be');
+});
+
 // ── NO TEXT-ENTRY FIELD MAY SIT UNDER 16px ON TOUCH, INCLUDING ONE THAT DOES NOT EXIST YET ──────
 //
 // The rule is old — css-tokens.md has said "never below 16px on a focusable field" since v11.77,
@@ -377,6 +401,38 @@ test('the overlay family still uses --radius-xl (the swap did not overreach)', (
         `only ${uses} uses of --radius-xl remain — the dialog/panel family should still be using it`);
 });
 
+// GREY CHIPS — one recipe per tier (owner, 5 Dec 2026: "Complete idea 2", v28.26). A chip's colour
+// says what it means — green good news, amber a warning, gold where you are, navy today — and GREY
+// means a plain fact. Grey had drifted: "Scheduled" wore a darker edge than "15 Jan", the Link
+// Designer's summary chips none. Now a grey chip is a hairline `--border-light` on its tier's fill:
+// the STANDARD tier (700, a label to scan) on `--bg-faint` in `--primary-blue`, the QUIET tier (600,
+// a reading) on `--surface-sunken` in `--text-mid`. The two tiers stay apart: that is the weight
+// table in css-tokens.md, and it carries meaning. A new grey chip joins a list here.
+const GREY_CHIPS = /** @type {const} */ ([
+    ['shared-cards.css', '.card-year-chip', 'standard'],
+    ['trains.css', '.tr-jr-sched', 'quiet'],
+    ['link-designer.css', '.sum-chip', 'quiet'],
+    ['link-designer.css', '.design-chip', 'quiet'],
+]);
+const GREY_TIER = {
+    standard: { background: 'var(--bg-faint)', color: 'var(--primary-blue)' },
+    quiet:    { background: 'var(--surface-sunken)', color: 'var(--text-mid)' },
+};
+
+test('every grey chip wears its tier\'s fill and ink, and the same hairline edge', () => {
+    const wrong = [];
+    for (const [file, sel, tier] of GREY_CHIPS) {
+        const css = stripComments(read(file));
+        const at = css.search(new RegExp(`(^|[}\\s])${sel.replace('.', '\\.')}\\s*\\{`));
+        assert.ok(at >= 0, `${file} no longer has a ${sel} rule — move this entry with it`);
+        const body = css.slice(css.indexOf('{', at) + 1, css.indexOf('}', at));
+        const decl = (/** @type {string} */ p) => (body.match(new RegExp(`(?:^|[;\\s])${p}\\s*:\\s*([^;]+)`)) || [])[1]?.trim();
+        const want = { ...GREY_TIER[tier], border: '1px solid var(--border-light)' };
+        for (const [p, v] of Object.entries(want)) if (decl(p) !== v) wrong.push(`${file} ${sel} (${tier}): ${p} is ${decl(p) ?? 'unset'}, not ${v}`);
+    }
+    assert.deepEqual(wrong, [], 'a grey chip has drifted from its tier — grey means a plain fact, so it looks the same everywhere');
+});
+
 // ═══ 4. SHADOWS — the box-shadow rule has a NUMBER in it, and the number was wrong ═══════════════════
 //
 // `.claude/rules/css-tokens.md` says existing shadows are deliberately NOT routed through
@@ -397,6 +453,13 @@ test('the overlay family still uses --radius-xl (the swap did not overreach)', (
 //      v17.58 and nothing enforced it. A ratchet, like `coordinator-ratchet.test.mjs`: removing one is
 //      free, adding one fails here, and the doc's figure comes down with the count.
 //
+// v28.25 MADE THE MIGRATION (owner: "Do 4", the three levels of depth). Every shadow that LIFTS something
+// went onto a preset, and the three bars pinned to the bottom of the screen onto one `--shadow-up`; 25
+// became 7. What is left is not depth: two white RINGS round the app icon, and five EDGE shadows that mark
+// where content scrolls under something pinned (the drawer's side, Admin's sticky member bar, the Link
+// Designer's save row, sticky column and table head). Each has a direction or a negative spread that no
+// preset has, and the ratchet holds them at seven.
+//
 // WHAT COUNTS. A `box-shadow` whose value carries a literal `rgba(`/`rgb(` colour and no token. Not
 // counted: `none`, the `--shadow-*` presets, the `--focus-*` rings (focus-ring-parity owns those), and
 // recipes built entirely from colour tokens (`var(--gold-glow)`, an `oklch(...)` today glow, an inset rule
@@ -409,7 +472,7 @@ test('the overlay family still uses --radius-xl (the swap did not overreach)', (
 // guides.
 
 /** The ratchet's ceiling. It only ever moves down. */
-const SHADOW_CEILING = 28;
+const SHADOW_CEILING = 7;
 
 /** @param {string} value the declaration's value, trimmed */
 function isHandRolled(value) {
@@ -441,10 +504,10 @@ function documentedShadowCount() {
 
 test('the --shadow-* presets are defined once, in shared.css', () => {
     const root = stripComments(read('shared.css'));
-    for (const t of ['--shadow-1', '--shadow-2', '--shadow-3']) {
+    for (const t of ['--shadow-1', '--shadow-2', '--shadow-3', '--shadow-up']) {
         assert.match(root, new RegExp(`${t}:\\s*[^;]+;`), `${t} missing from shared.css`);
     }
-    assert.deepEqual(redefinitions(/--shadow-[123]:/g), [], 'a page stylesheet redefines a shadow preset — that forks the depth system');
+    assert.deepEqual(redefinitions(/--shadow-(?:[123]|up):/g), [], 'a page stylesheet redefines a shadow preset — that forks the depth system');
 });
 
 test('css-tokens.md states the hand-rolled shadow count the stylesheets actually carry', () => {
@@ -461,7 +524,7 @@ test('no NEW hand-rolled shadow — new depth uses the --shadow-* tokens', () =>
     const shadows = handRolledShadows();
     assert.ok(shadows.length <= SHADOW_CEILING,
         `a hand-rolled box-shadow has been added (${shadows.length} against a ceiling of ${SHADOW_CEILING}). New ` +
-        'shadows use var(--shadow-1|2|3) — see css-tokens.md. If a fourth preset is genuinely ' +
+        'shadows use var(--shadow-1|2|3|up) — see css-tokens.md. If a fourth preset is genuinely ' +
         'needed, add it to shared.css rather than a one-off recipe:\n  ' + shadows.join('\n  '));
 });
 

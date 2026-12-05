@@ -267,7 +267,7 @@
             background: var(--primary-blue);
             color: white;
             border-color: var(--primary-blue);
-            box-shadow: 0 2px 4px rgba(0, 30, 60, 0.2);
+            box-shadow: var(--shadow-1);
         }
 
         .controls select, .controls .fieldpick, .controls button {
@@ -308,7 +308,7 @@
                 background: var(--primary-blue-dark);
                 border-color: var(--primary-blue-dark);
                 transform: translateY(-1px);
-                box-shadow: 0 4px 8px rgba(0, 30, 60, 0.3);
+                box-shadow: var(--shadow-2);
             }
 
             .controls button.today-btn:hover {
@@ -331,7 +331,7 @@
         .controls button:not(.fieldpick):where(:not([aria-disabled="true"])):active {
             transform: scale(var(--press-scale));
             opacity: 0.8;
-            box-shadow: 0 2px 4px rgba(0, 30, 60, 0.2);
+            box-shadow: var(--shadow-1);
         }
         /* A month arrow at the first or last month is `aria-disabled` and faded (calendar-app.js,
            updateNavButtonState) — never `disabled`, which would drop a keyboard user's focus. It does
@@ -555,7 +555,7 @@
             font-size: var(--type-small);
             border-radius: var(--radius-sm);
             letter-spacing: 0.5px;
-            box-shadow: 0 2px 4px rgba(0, 30, 60, 0.15);
+            box-shadow: none;
         }
 
         .calendar-day {
@@ -578,7 +578,7 @@
         @media (hover: hover) and (pointer: fine) {
             .calendar-day:hover {
                 transform: translateY(-2px);
-                box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+                box-shadow: var(--shadow-2);
                 z-index: 2;
             }
             /* A DAY IS A BUTTON ON A MOUSE TOO: a click opens the day panel on every pointer type, so
@@ -600,14 +600,14 @@
             position: fixed;
             background: var(--primary-blue);
             color: white;
-            font-size: 11.5px;
+            font-size: var(--type-small);
             line-height: 1.5;
             padding: 6px 10px;
             border-radius: var(--radius-xs);
             max-width: 210px;
             z-index: var(--z-splash);
             pointer-events: none;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.22);
+            box-shadow: var(--shadow-2);
         }
         #calTooltip[hidden] { display: none; }
         /* An overlay takes the tooltip down with it — BELT AND BRACES (MEASURED: deleting this line
@@ -757,7 +757,7 @@
             margin-bottom: 8px;
             text-transform: uppercase;
             letter-spacing: 0.5px;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            box-shadow: none;
             white-space: nowrap;
             min-width: 80%;
             transition: transform var(--dur-fast) var(--ease-spring),

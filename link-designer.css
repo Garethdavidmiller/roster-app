@@ -210,6 +210,7 @@ body:not(.auth-ready) .app-header { display: none; }
     border-radius: var(--radius-pill);
     font-size: var(--type-badge);
     font-weight: 600;                    /* quiet-status tier — a reading, not a label to scan */
+    border: 1px solid var(--border-light);   /* the grey chip's hairline (css-tokens.md → Chips) */
     background: var(--surface-sunken);
     color: var(--text-mid);
     /* The words WRAP inside the pill at large text, where a nowrap chip ran off the strip uncut. */

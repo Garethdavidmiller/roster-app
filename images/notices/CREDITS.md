@@ -19,7 +19,7 @@ per photo, so the pop-out never downloads a second copy.
 - **Changes:** metadata removed and re-encoded as WebP (quality 72); not cropped. (Until 4 December 2026 the app
   carried a 640 × 400 crop of it, `balcombe-street.webp`.) This adaptation is shared under the same licence,
   CC BY-SA 2.0.
-- **Credited in the app:** the notice's caption, "Balcombe Street, 2007. Photo: Oxyman, CC BY-SA 2.0", links the
+- **Credited in the app:** the notice's caption, "Balcombe Street, 2007 · Oxyman, CC BY-SA 2.0", links the
   author's name to the source and the licence name to the licence.
 
 ## great-central-1961.webp
@@ -48,7 +48,7 @@ per photo, so the pop-out never downloads a second copy.
   <https://creativecommons.org/licenses/by-sa/2.0/>
 - **Changes:** metadata removed and re-encoded as WebP (quality 72); not cropped. This adaptation is shared under the
   same licence, CC BY-SA 2.0.
-- **Credited in the app:** the notice's caption, "Boston Place, 2011. Photo: N Chadwick, CC BY-SA 2.0", links the
+- **Credited in the app:** the notice's caption, "Boston Place, 2011 · N Chadwick, CC BY-SA 2.0", links the
   author's name to the source and the licence name to the licence.
 - **Why not a photo of the Beatles there:** every one found is someone's copyright — the photographers on set (Magnum,
   Robert Freeman's estate), the press agencies and the film's own stills (owner's choice, 4 Dec 2026: the street itself).
@@ -121,6 +121,68 @@ per photo, so the pop-out never downloads a second copy.
 - **Changes:** scaled to 680 × 523, metadata removed and re-encoded as WebP (quality 60) to stay under 80 KB (a
   busy, motion-blurred scene); not cropped.
 - **Credited in the app:** the notice's caption, "West Hampstead, 2021 · London Less Travelled, CC BY 2.0", links the
+  author's name to the source and the licence name to the licence.
+
+## baker-street-2014.webp
+
+- **What:** the crossroads of Baker Street and Marylebone Road, September 2014, looking north-north-west: the Lloyds Bank
+  branch (185 Baker Street, where the 1971 robbery happened; closed in 2025) on the corner of Berkeley Court, on the left.
+- **Author:** Oxfordian Kissuth
+- **Source:** <https://www.geograph.org.uk/photo/4779257> (CC BY-SA 2.0), also
+  <https://commons.wikimedia.org/wiki/File:Marylebone_Road_and_Baker_Street.jpg> (CC BY-SA 3.0) — a 960 × 933 copy of the
+  1,920 × 1,867 original, fetched 5 December 2026. Credited under the Geograph copy's licence.
+- **Licence:** Creative Commons Attribution-ShareAlike 2.0 Generic (CC BY-SA 2.0),
+  <https://creativecommons.org/licenses/by-sa/2.0/>
+- **Changes:** cropped to the bank corner (720 × 540 of the 960 × 933 copy, from its left edge, 250 px down), scaled to
+  680 × 510, metadata removed and re-encoded as WebP (quality 62). This adaptation is shared under the same licence, CC BY-SA 2.0.
+- **Credited in the app:** the notice's caption, "Baker Street, 2014 · Oxfordian Kissuth, CC BY-SA 2.0", links the
+  author's name to the source and the licence name to the licence.
+
+## adrian-shooter-bust-2024.webp
+
+- **What:** the bronze bust of Adrian Shooter CBE, founder of Chiltern Railways, beside platform 1 at Marylebone
+  station, 14 April 2024 (the bust by Luke Perry, unveiled 30 August 2022). A public sculpture permanently sited in a
+  place open to the public, so photographs of it may be published (Copyright, Designs and Patents Act 1988, s.62).
+- **Author:** Mike Peel (www.mikepeel.net) — the author line the source asks for.
+- **Source:** <https://commons.wikimedia.org/wiki/File:Bust_of_Adrian_Shooter,_Marylebone_station_2024_01.jpg> — the
+  1,280 × 1,707 copy of the 3,024 × 4,032 original, fetched 5 December 2026.
+- **Licence:** Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0),
+  <https://creativecommons.org/licenses/by-sa/4.0/>
+- **Changes:** cropped to the head and shoulders (1,280 × 960 from 130 px down), scaled to 680 × 510, metadata removed
+  and re-encoded as WebP (quality 62) to stay under 80 KB. This adaptation is shared under the same licence, CC BY-SA 4.0.
+- **Credited in the app:** the notice's caption, "Marylebone, 2024 · Mike Peel, CC BY-SA 4.0", links the author's name
+  to the source and the licence name to the licence.
+
+## marylebone-platforms-5-6-2006.webp
+
+- **What:** Marylebone's new island platform, 5 and 6, in December 2006, the month Project Evergreen 2 was completed:
+  the grey canopy on red columns, two Chiltern Class 165s, and the original train shed behind on the left.
+- **Author:** SP Smiler (Commons user Spsmiler), "Photographed by SP Smiler".
+- **Source:** <https://commons.wikimedia.org/wiki/File:Marylebone-stn-plats-5%2B6.jpg> — the 1,250 × 889 original,
+  fetched 5 December 2026.
+- **Licence:** public domain — released into the public domain by its author (Commons: "I, the copyright holder of this
+  work, release this work into the public domain").
+- **Changes:** cropped to 1,185 × 889 (30 px from the left), scaled to 680 × 510, metadata removed and re-encoded as
+  WebP (quality 62).
+- **Credited in the app:** the notice's caption, "Marylebone, 2006 · SP Smiler, public domain", links the author's name
+  to the source. No licence asks for the credit; it is kept as a courtesy, and so the reader can find the source.
+
+## dickens-panel-2011.webp
+
+- **What:** the carved stone panel by Estcourt J. Clack (signed 1960) on Ferguson House, at the corner of Marylebone Road
+  and Marylebone High Street, the site of 1 Devonshire Terrace, where Dickens lived from 1839 to 1851: Dickens among his
+  characters, under the inscription "While living in a house on this site Charles Dickens wrote six of his principal
+  works". 9 August 2011. A work permanently sited in a public place, so photographs of it may be published (Copyright,
+  Designs and Patents Act 1988, s.62).
+- **Author:** Lewis Clarke
+- **Source:** <https://www.geograph.org.uk/photo/2546540> (CC BY-SA 2.0), also
+  <https://commons.wikimedia.org/wiki/File:London_,_Westminster_-_Charles_Dickens_Artwork_-_geograph.org.uk_-_2546540.jpg>
+  — the 1,280 × 850 copy of the 4,288 × 2,848 original, fetched 5 December 2026.
+- **Licence:** Creative Commons Attribution-ShareAlike 2.0 Generic (CC BY-SA 2.0),
+  <https://creativecommons.org/licenses/by-sa/2.0/>
+- **Changes:** cropped to the panel (1,008 × 850 from 272 px in, which also leaves out a passer-by), scaled to 680 × 573,
+  metadata removed and re-encoded as WebP (quality 74). This adaptation is shared under the same licence, CC BY-SA 2.0.
+- **Credited in the app:** the notice's caption, "Marylebone Road, 2011 · Lewis Clarke, CC BY-SA 2.0", links the
   author's name to the source and the licence name to the licence.
 
 A new version of a photo goes under a NEW file name: the service worker keeps an unprecached image by its address,

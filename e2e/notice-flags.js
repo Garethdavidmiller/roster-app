@@ -32,6 +32,12 @@ export const CALENDAR_NOTICE_FLAGS = Object.freeze([
     'myb_notice_marylebone_revamp_2026_done',  // the rebuilding history notice, 12 Dec 2026 – 31 Jan 2027
     'myb_notice_marylebone_platforms_2026_done', // the eight-platforms history notice, 14 Dec 2026 – 31 Jan 2027
     'myb_notice_west_hampstead_2026_done',    // the West Hampstead history notice, 16 Dec 2026 – 31 Jan 2027
+    'myb_notice_baker_street_bank_2026_done', // the Baker Street bank job history notice, 18 Dec 2026 – 31 Jan 2027
+    'myb_notice_adrian_shooter_2026_done',    // the Adrian Shooter history notice, 20 Dec 2026 – 31 Jan 2027
+    'myb_notice_project_evergreen_2026_done', // the Project Evergreen history notice, 22 Dec 2026 – 31 Jan 2027
+    'myb_notice_christmas_carol_2026_done',   // the Christmas Carol history notice, 24 Dec 2026 – 31 Jan 2027
+    'myb_notice_christmas_2026_done',         // a thought for Christmas, 22–27 Dec 2026, first in the queue
+    'myb_notice_new_year_2027_done',          // a thought for the New Year, 05:00 31 Dec 2026 – 3 Jan 2027, second
 ]);
 
 /** The other pages' notices and the panels that open by themselves on a first visit. */

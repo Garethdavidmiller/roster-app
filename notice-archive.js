@@ -53,11 +53,22 @@ export function isNoticeExpired(dateStr, days = 28) {
 }
 
 /**
+ * Has a record's own last day ("D Mon YYYY", `until`) passed? The whole of that day is still offered, as
+ * `isNoticeExpired(day, 1)` counts it. A record without one keeps only the 180-day limit.
+ * @param {{ until?: unknown }} n
+ */
+const _pastItsLastDay = n => typeof n.until === 'string' && isNoticeExpired(n.until, 1);
+
+/**
  * Archive a notice so it appears in the App Notices panel. Call this when the user dismisses a notice
  * lightbox. Entries older than ARCHIVE_EXPIRY_DAYS (180) are pruned automatically.
- * @param {{ id: string, title: string, section: string, date: string, body: string }} notice
+ * A RECORD MAY END ON A DAY OF ITS OWN (`until`, owner, 5 Dec 2026): the Christmas message leaves App Notices
+ * once its last day has passed, on every page, rather than sitting in the list into the spring. It is read
+ * here and in `readArchivedNotices`, so the list stops showing it at that midnight whether or not anything
+ * is archived again.
+ * @param {{ id: string, title: string, section: string, date: string, body: string, until?: string }} notice
  */
-export function archiveNotice({ id, title, section, date, body }) {
+export function archiveNotice({ id, title, section, date, body, until }) {
     try {
         const expiryMs = ARCHIVE_EXPIRY_DAYS * 86_400_000;
         const now    = Date.now();
@@ -78,7 +89,7 @@ export function archiveNotice({ id, title, section, date, body }) {
             .map(n => n.archivedAt ? n : { ...n, archivedAt: nowIso })
             .filter(n => {
                 const t = new Date(n.archivedAt).getTime();
-                return Number.isFinite(t) && (now - t) < expiryMs;
+                return Number.isFinite(t) && (now - t) < expiryMs && !_pastItsLastDay(n);
             });
 
         // A RE-POST REPLACES ITS OLD RECORD. The same id with a DIFFERENT posting date is the notice run
@@ -87,7 +98,7 @@ export function archiveNotice({ id, title, section, date, body }) {
         // must not refresh its age or move it to the top.
         const existing = kept.filter(n => n.id !== id || n.date === date);
         if (!existing.some(n => n.id === id)) {
-            existing.unshift({ id, title, section, date, body, archivedAt: nowIso });
+            existing.unshift({ id, title, section, date, body, ...(until ? { until } : {}), archivedAt: nowIso });
         }
         // Always write back so the legacy migration and expiry pruning persist even on
         // the idempotent path (the same notice id archived again).
@@ -138,6 +149,7 @@ export function readArchivedNotices() {
         // next write stamps with today (above), so it is kept here too; one whose `archivedAt` cannot be read
         // is DROPPED here, as the next write drops it.
         const fresh = (/** @type {any} */ n) => {
+            if (_pastItsLastDay(n)) return false;   // its own last day has passed (`until`)
             if (!n.archivedAt) return true;
             const t = new Date(n.archivedAt).getTime();
             return Number.isFinite(t) && (now - t) < expiryMs;
@@ -156,7 +168,7 @@ export function readArchivedNotices() {
  * A notice's 180-day clean-up takes its id off this list with its markup, so a record that outlives it goes back to
  * its summary alone.
  */
-export const READ_AGAIN_IDS = Object.freeze(['west-hampstead-2026', 'marylebone-platforms-2026', 'marylebone-revamp-2026', 'marylebone-closure-2026', 'watkins-tower-2026', 'beatles-2026', 'great-central-2026', 'balcombe-street-2026', 'links-selector-2026', 'team-view-2026']);
+export const READ_AGAIN_IDS = Object.freeze(['christmas-carol-2026', 'project-evergreen-2026', 'adrian-shooter-2026', 'baker-street-bank-2026', 'west-hampstead-2026', 'marylebone-platforms-2026', 'marylebone-revamp-2026', 'marylebone-closure-2026', 'watkins-tower-2026', 'beatles-2026', 'great-central-2026', 'balcombe-street-2026', 'links-selector-2026', 'team-view-2026']);
 
 /** Can App Notices show this record's notice again in full? @param {unknown} id @returns {boolean} */
 export function noticeReadsAgain(id) {

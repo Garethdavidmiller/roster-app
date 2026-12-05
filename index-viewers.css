@@ -265,7 +265,7 @@
             --sheet-pad-x: 28px;   /* its side padding, which the phone sheet's handle spans (shared.css, `.lb-sheet`) */
             padding: 24px var(--sheet-pad-x) 20px;
             min-width: 260px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+            box-shadow: var(--shadow-3);
             text-align: center;
             max-height: var(--modal-max-h);   /* capped, as every panel is (lightbox review R1-5) */
         }

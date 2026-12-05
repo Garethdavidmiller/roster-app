@@ -366,7 +366,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     width: 100px;
     height: 100px;
     border-radius: 22px;
-    box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+    box-shadow: var(--shadow-3);
     object-fit: cover;
     margin-bottom: 8px;
 }
@@ -733,7 +733,7 @@ button.lightbox-bug-link {
     padding: var(--sheet-pad-x);
     width: min(var(--modal-standard), var(--modal-cap));   /* the one idiom (css-tokens.md → Overlay sizing) */
     max-height: var(--modal-max-h);
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+    box-shadow: var(--shadow-3);
 }
 /* Left, as the dropdown sheets' and the month picker's titles (owner, 29 Nov 2026: one look for a picker's title);
    the right margin keeps it clear of the ✕. */
@@ -804,12 +804,14 @@ button.lightbox-bug-link {
    Card layout: .notice-lb-content (below) — use class="lb-content notice-lb-content".
    Badge uses .notice-badge + page modifier (not .lightbox-badge — which is the About lightbox badge).
    Title uses .lightbox-app-name (scoped to --type-large, 18px, inside .notice-lb-content).
-   All per-notice visual needs met here — do NOT add page-specific overrides. ── */
+   All per-notice visual needs met here — do NOT add page-specific overrides. The ONE exception is the two
+   seasonal cards, Christmas and the New Year (index-panels.css), on the owner's word. ── */
 
 /* Page-identity badge — coloured to match the page's nav pill.
    Use class="notice-badge notice-badge--[page]" on every notice lightbox.
    Modifier classes: --pay (green) · --links (purple) · --settings (indigo) · --ops (orange)
-                     --calendar (gold) · --trains (raspberry) · --newlink (teal) · --selector (sky) · --history · none = neutral */
+                     --calendar (gold) · --trains (raspberry) · --newlink (teal) · --selector (sky) · --history
+                     · --season (the two seasonal cards: index-panels.css) · none = neutral */
 .notice-badge {
     display: inline-flex;
     align-items: center;

@@ -629,3 +629,54 @@
             text-wrap: balance;
         }
         .al-lb-carry[hidden] { display: none !important; }
+
+/* THE SEASONAL CARDS — the two notices with a look of their own (owner, 5 Dec 2026: "traditional seasonal, classy,
+   mature, in line with the wording"), an exception to "no per-notice CSS" made on the owner's word; each leaves with
+   its notice (Christmas after 27 December, New Year after 3 January). A printed card's grammar, kept quiet: a sheet
+   of the season's colour, a hairline frame in its metal inset from the edge, the masthead centred over a drawn ornament
+   between two rules, and the greeting set apart at the foot. ONE recipe, read through three custom properties each
+   card sets (`--season-ground`, `--season-lift`, `--season-metal`), so the two cannot drift: Christmas is evergreen
+   and antique gold, the New Year midnight and champagne. The PROSE stays left-aligned — paragraphs of five lines
+   ("Prose is left-aligned once it passes ~2 lines", css-tokens.md); only the short masthead and the one-line greeting
+   centre, as About's masthead does. Inter only, no snow, no clip-art. Contrast is measured on each ground beside its
+   tokens (shared.css). After the opaque sheet rule, which it re-grounds at equal specificity: HERE, in the Calendar's
+   own sheet, because the cards are only ever on the Calendar, and this sheet is linked after the shared ones. */
+.notice-lb-content--christmas { --season-ground: var(--christmas-ground); --season-lift: var(--christmas-ground-lift); --season-metal: var(--christmas-gold); }
+.notice-lb-content--newyear   { --season-ground: var(--newyear-ground);   --season-lift: var(--newyear-ground-lift);   --season-metal: var(--newyear-champagne); }
+.notice-lb-content--christmas,
+.notice-lb-content--newyear {
+    --lb-close-disc: var(--season-ground);
+    background-color: var(--season-ground);
+    background-image: linear-gradient(180deg, var(--season-lift), var(--season-ground) 60%);
+    border-color: color-mix(in oklch, var(--season-metal) 35%, transparent);
+}
+.notice-lb-content--christmas::before,
+.notice-lb-content--newyear::before {   /* the inset frame: drawn over the sheet, never in the way of a tap */
+    content: '';
+    position: absolute;
+    inset: 7px;
+    border: 1px solid color-mix(in oklch, var(--season-metal) 45%, transparent);
+    border-radius: calc(var(--radius-panel) - 7px);
+    pointer-events: none;
+}
+.notice-lb-content--christmas .notice-head,
+.notice-lb-content--newyear .notice-head { align-items: center; text-align: center; border-bottom: 0; padding-bottom: 8px; }
+.notice-lb-content--christmas .notice-date,
+.notice-lb-content--newyear .notice-date { text-align: center; }
+.notice-badge--season {   /* inside a seasonal card, so it reads that card's metal */
+    background: transparent;
+    color: var(--season-metal);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--season-metal) 60%, transparent);
+}
+/* The rule under the masthead: a drawn ornament between two hairlines — Christmas's four-point star, the New Year's
+   clock at twelve (drawn, so no font decides its shape). */
+.notice-ornament { display: flex; align-items: center; gap: 10px; padding: 2px var(--space-5) 0; color: var(--season-metal); }
+.notice-ornament::before,
+.notice-ornament::after { content: ''; flex: 1; height: 1px; background: color-mix(in oklch, var(--season-metal) 45%, transparent); }
+.notice-ornament svg { display: block; flex: none; }
+/* The greeting at the foot, apart from the prose: one centred line in the card's metal. */
+.notice-greeting { margin: 4px 0 2px; text-align: center; color: var(--season-metal); font-size: var(--type-medium); font-weight: 600; letter-spacing: 0.2px; }
+
+/* A history notice's place in its series, after the posting date ("· 9 of 12"; owner, 5 Dec 2026): in the History
+   badge's sepia, as read on navy (`--on-navy-history`, 9.4:1), so it reads as the series' own note, not a second date. */
+.notice-series { color: var(--on-navy-history); }

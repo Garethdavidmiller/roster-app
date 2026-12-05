@@ -181,6 +181,10 @@ three weights only (below, "Sentence case, three weights"), and a chip takes one
 
 Collapsing 700 into 600 would destroy the information. Match the tier when adding a chip.
 
+**A chip's colour is its meaning** (v28.26): green good news, amber a warning, gold where you are, navy
+today, **grey a plain fact** — a 1px `--border-light` edge on its tier's fill: standard `--bg-faint` in
+`--primary-blue`, quiet `--surface-sunken` in `--text-mid` (`GREY_CHIPS`, css-scale-parity).
+
 **Padding is deliberately NOT unified** — a cell's shift badge must be tiny, a nav pill clear 44px. **Squarer chips stay squarer:** `.conf-badge` (3px),
 `.source-pill` (8px) and `.list-type-pill` (`--radius`) read as "data tag, not pill"; rounding them
 would change meaning, not tidy it.
@@ -285,6 +289,8 @@ their own sizes; a new card/field/button reuses these. **`css-scale-parity.test.
 `--type-badge` was minted *because* 11px was the most-repeated off-scale size — a repeated off-scale
 value earns its OWN token, never an existing one. Genuinely off-scale sizes (9px, 20px, 22px …) remain
 legal and unguarded.
+**Never a half step** (v28.26): 11.5px reads as 12 and is not it, so it takes the token. Only the
+day panel's measured 17.5px stays; `css-scale-parity.test.mjs` refuses any other.
 
 **The scale deliberately ENDS at `--type-xl` — do not add a display step** (decided after measuring).
 Every size above 24px is a hero figure sized to its own container (the month heading, the take-home
@@ -527,13 +533,14 @@ hues would cost more than they gain.
 - **`--blue-sky` = Late shift AND assorted admin accents** (source pill, overwrite-active) — labelled,
   low co-visibility.
 
-**Box-shadows are deliberately NOT routed through `--shadow-1/2/3`**: the app stylesheets
-(`css-scale-parity.test.mjs` reads them from `scripts/app-pages.mjs`) carry **25** hand-rolled `rgba()` shadows with varied values,
-and forcing them onto the three presets would visibly restyle depth across the app — a redesign, not
-hygiene. Use the `--shadow-*` tokens for NEW shadows; leave existing ones unless intentionally
-redesigning that surface. **The figure is measured, not remembered** — `css-scale-parity.test.mjs` fails
-if this sentence disagrees with the stylesheets or a new one-off is added (a ratchet: migrate one to a
-token and bring the number down). It counts hand-rolled recipes only — not shadows on the presets,
+**Depth is three levels** (owner, "Do 4", v28.25). **Flat**: inside a card (day headers, shift
+badges) — no shadow. **Card**: `--shadow-1` at rest, `--shadow-2` lifted (a hover, tooltip, banner).
+**Sheet**: `--shadow-3`, anything floating over the page. A bar pinned to the screen's foot takes
+`--shadow-up`. The app stylesheets (`css-scale-parity.test.mjs` reads them from `scripts/app-pages.mjs`)
+carry **7** hand-rolled `rgba()` shadows, none of them depth: two white rings round the app icon and
+five EDGE shadows where content scrolls under something pinned. **The figure is measured, not remembered** —
+`css-scale-parity.test.mjs` fails if this sentence disagrees with the stylesheets or a new one-off is
+added (a ratchet: it only comes down). It counts hand-rolled recipes only — not shadows on the presets,
 focus rings on their own tokens, or `none`. The guide stylesheets are out of scope: they do not load
 `shared.css`, so there is no token to route to.
 
