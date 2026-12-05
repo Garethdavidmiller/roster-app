@@ -65,7 +65,7 @@ for (const { name, seed, topVisible } of [
     { name: 'a first visit shows it at the top', seed: {}, topVisible: true },
     { name: 'saved settings hide the top copy', seed: { myb_pc_gmiller_setup: '1' }, topVisible: false },
     { name: 'saved hours hide the top copy', seed: { myb_pc_gmiller_p3: JSON.stringify({ basic: '140' }) }, topVisible: false },
-    { name: "another member's data does not hide it", seed: { myb_pc_ssilva_setup: '1', myb_pc_ssilva_p3: '{}' }, topVisible: true },
+    { name: "another member’s data does not hide it", seed: { myb_pc_ssilva_setup: '1', myb_pc_ssilva_p3: '{}' }, topVisible: true },
 ]) {
     test(`paycalc privacy note: ${name}`, async ({ page }) => {
         const errors = collectFatalErrors(page);
@@ -193,9 +193,9 @@ test('paycalc: a link to a payday outside the calculator says so, and a covered 
     await page.goto('/paycalc.html?payday=2027-04-09');
     const note = page.locator('#periodLinkNote');
     await expect(note).toBeVisible();
-    await expect(note).toContainText("There's no payslip for 9 April 2027 in the calculator");
+    await expect(note).toContainText("There’s no payslip for 9 April 2027 in the calculator");
     await page.goto('/paycalc.html?month=2027-06');
-    await expect(note).toContainText("There's no payslip for June 2027 in the calculator");
+    await expect(note).toContainText("There’s no payslip for June 2027 in the calculator");
     await page.goto('/paycalc.html?payday=2026-10-23');
     await expect(page.locator('#pensionAmt')).toBeVisible();
     await expect(note).toBeHidden();
@@ -229,7 +229,7 @@ test('paycalc: from 768px the period buttons are as tall as the select beside th
             return { select: tall('#periodSelectTrigger') ?? tall('#periodSelect'), earlier: tall('#prevBtn'), later: tall('#nextBtn') };
         });
         expect(h.select, `premise: the select is drawn at ${width}px`).toBeGreaterThanOrEqual(44);
-        expect([h.earlier, h.later], `${width}px: Earlier and Later against the select's ${h.select}px`).toEqual([h.select, h.select]);
+        expect([h.earlier, h.later], `${width}px: Earlier and Later against the select’s ${h.select}px`).toEqual([h.select, h.select]);
     }
 });
 
@@ -420,7 +420,7 @@ test('paycalc: a joiner\'s first payslip pays their share of the basic and the L
     expect(fullLondon, 'premise: a whole payslip pays a London Allowance').toBeGreaterThan(0);
 
     await page.locator('#periodSelect').selectOption(String(JOINING));
-    await expect.poll(() => row('London Allowance'), 'the joining payslip\'s allowance is their share of it')
+    await expect.poll(() => row('London Allowance'), 'the joining payslip’s allowance is their share of it')
         .toBeCloseTo(fullLondon * share, 1);
     const basic = await row('Basic pay — Mon–Fri');
     expect(basic, 'and its basic pay is for fewer than the full contracted hours').toBeLessThan(fullBasic);

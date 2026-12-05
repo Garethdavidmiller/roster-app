@@ -32,7 +32,7 @@ test('paycalc: changing a setting never saves the calendar\'s suggestion as ente
     await seedSession(page);
     await page.addInitScript(() => localStorage.setItem('myb_pc_ns_migrated', '1'));
     await page.goto('/paycalc.html?payday=2026-10-23');
-    await expect(page.locator('#satH'), 'premise: the calendar\'s Saturday is shown, not saved').toHaveClass(/roster-suggested/);
+    await expect(page.locator('#satH'), 'premise: the calendar’s Saturday is shown, not saved').toHaveClass(/roster-suggested/);
     const saved = () => page.evaluate(() => localStorage.getItem('myb_pc_gmiller_p57'));
     expect(await saved()).toBeNull();
     await changeSettings(page);
@@ -48,7 +48,7 @@ test('paycalc: tapping into a Saturday box and leaving it never saves the calend
     await seedSession(page);
     await page.addInitScript(() => localStorage.setItem('myb_pc_ns_migrated', '1'));
     await page.goto('/paycalc.html?payday=2026-10-23');
-    await expect(page.locator('#satH'), 'premise: the calendar\'s Saturday is shown, not saved').toHaveClass(/roster-suggested/);
+    await expect(page.locator('#satH'), 'premise: the calendar’s Saturday is shown, not saved').toHaveClass(/roster-suggested/);
     const saved = () => page.evaluate(() => localStorage.getItem('myb_pc_gmiller_p57'));
     await page.locator('#satH').focus();
     await page.locator('#satM').focus();      // leaves the hours box…
@@ -88,7 +88,7 @@ test('paycalc: a saved payslip that is a list, not a record, shows the damaged w
     });
     await page.goto('/paycalc.html?payday=2026-10-23');
     await expect(page.locator('.save-status.corrupt')).toBeVisible();
-    await expect(page.locator('#saveStatus')).toContainText("Couldn't read this payslip's saved entries");
+    await expect(page.locator('#saveStatus')).toContainText("Couldn’t read this payslip’s saved entries");
     await changeSettings(page);
     expect(await page.evaluate(() => localStorage.getItem('myb_pc_gmiller_p57')),
         'a damaged period was rewritten without the member typing').toBe('[]');
@@ -266,8 +266,8 @@ test('paycalc: a pay award not on payslips yet is said on the result card — on
     await page.addInitScript(() => localStorage.setItem('myb_pc_ns_migrated', '1'));
     await page.goto('/paycalc.html');
     const notice = page.locator('#resultRateNotice');
-    await expect(notice, 'today\'s payslip: the award is not on payslips yet').toBeVisible();
-    await expect(notice).toContainText("isn't confirmed on payslips yet");
+    await expect(notice, 'today’s payslip: the award is not on payslips yet').toBeVisible();
+    await expect(notice).toContainText("isn’t confirmed on payslips yet");
     await clickInView(page.locator('#prevBtn'));
     await expect(notice, 'an earlier payslip is not the one about to be paid at the old rate').toBeHidden();
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);

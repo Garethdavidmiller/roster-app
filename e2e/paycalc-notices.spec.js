@@ -326,7 +326,7 @@ test('paycalc: one Back from the payslip the premium notice opened leaves the no
     await page.goBack();
     await expect(page).toHaveURL(/\/paycalc\.html$/);
     expect(await page.evaluate(() => history.state?.mybOverlay ?? null),
-        'Back landed on the notice\'s own entry, whose next Back nothing answers').toBeNull();
+        'Back landed on the notice’s own entry, whose next Back nothing answers').toBeNull();
     await page.goBack();
     await expect(page, 'one more Back leaves Pay').toHaveURL(/\/railcard-guide\.html$/);
     expect(errors).toHaveLength(0);
@@ -580,7 +580,7 @@ test('paycalc: the HPP card calls your own figure yours, and an estimate an esti
 
     await page.locator('#hppModeExact').check();
     await page.locator('#hppExactAmt').fill('320');
-    await expect(label, "the member's own figure is not called an estimate").not.toHaveText(/estimat/i);
+    await expect(label, "the member’s own figure is not called an estimate").not.toHaveText(/estimat/i);
     await expect(label).toHaveText(/^Your /);
     await expect(page.locator('#hppAmount')).toHaveText('£320.00');
 

@@ -378,7 +378,7 @@ export async function initAccountStatus() {
         refreshDrawnStatus = async () => {
             try {
                 const fresh = await withClaimRetry(getAllPasswordStatus);
-                statusMap = new Map(fresh.map(/** @param {any} s */ s => [s.memberName, s]));
+                statusMap = new Map(fresh.map(s => [s.memberName, s]));
                 // Not under an open email form or a reset still being sent: the next draw shows the new map.
                 if (listEl.querySelector('.email-set-form, button:disabled')) return;
                 renderForGrade(filterSelect.value);

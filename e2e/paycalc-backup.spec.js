@@ -414,7 +414,7 @@ test('paycalc: a payslip that cannot be read stops the backup, and the card name
 
     const status = page.locator('#ptSaveStatus');
     await page.locator('#ptDownload').click();
-    await expect(status).toHaveText("The payslip paid 3 July 2026 (P16) couldn't be read on this device, so a backup made "
+    await expect(status).toHaveText("The payslip paid 3 July 2026 (P16) couldn’t be read on this device, so a backup made "
         + 'now would be missing it. Nothing was saved. Select Download backup to try again.');
     await expect(status).toHaveClass(/pt-status--warn/);
     await page.locator('#ptCopy').click();
@@ -457,7 +457,7 @@ test('paycalc: a restore that cannot read an original it would replace writes no
         };
     });
     await page.locator('.dialog-btn-confirm').click();
-    await expect(page.locator('#ptStatus')).toHaveText("This device couldn't read the pay data already saved on it, so "
+    await expect(page.locator('#ptStatus')).toHaveText("This device couldn’t read the pay data already saved on it, so "
         + 'nothing was changed. Your backup is still fine — try the restore again.');
     expect(await page.evaluate(() => localStorage.getItem('myb_pc_gmiller_p52')), 'the original is still here').toBe('ORIG-52');
     expect(await page.evaluate(() => localStorage.getItem('myb_pc_gmiller_p53'))).toBe('ORIG-53');
@@ -470,7 +470,7 @@ test('paycalc: a restore over pay data it cannot read or list does not even ask,
     await expect(page.locator('#payTransferBody')).toHaveClass(/open/);
     await page.evaluate(() => localStorage.setItem('myb_pc_gmiller_p52', 'ORIG-52'));
     await refuseReads(page);
-    const unread = "This device couldn't read the pay data already saved on it, so nothing was changed. "
+    const unread = "This device couldn’t read the pay data already saved on it, so nothing was changed. "
         + 'Your backup is still fine — try the restore again.';
     // An unreadable value…
     await page.evaluate(() => /** @type {any} */ (window).__unreadable.add('myb_pc_gmiller_p52'));
@@ -510,9 +510,9 @@ test('paycalc: pay data that becomes unreadable while the replace question is op
         w.__unreadable.add('myb_pc_gmiller_p52');
     });
     await page.locator('.dialog-btn-confirm').click();
-    await expect(page.locator('#ptStatus')).toHaveText("This device couldn't read the pay data already saved on it, so "
+    await expect(page.locator('#ptStatus')).toHaveText("This device couldn’t read the pay data already saved on it, so "
         + 'nothing was changed. Your backup is still fine — try the restore again.');
-    expect(await page.evaluate(() => /** @type {any} */ (window).__said)).toEqual([expect.stringContaining("couldn't read")]);
+    expect(await page.evaluate(() => /** @type {any} */ (window).__said)).toEqual([expect.stringContaining("couldn’t read")]);
     await page.evaluate(() => /** @type {any} */ (window).__unreadable.clear());
     expect(await page.evaluate(() => localStorage.getItem('myb_pc_gmiller_p52'))).toBe('ORIG-52');
 });
@@ -616,7 +616,7 @@ test('paycalc: away from an iPhone, Download backup stays a download and says wh
     expect(download.suggestedFilename()).toMatch(/^myb-pay-backup-gmiller-\d{4}-\d{2}-\d{2}\.json$/);
     expect(await page.evaluate(() => /** @type {any} */ (window).__shares.length), 'Android is never sent to the share sheet').toBe(0);
     const status = page.locator('#ptSaveStatus');
-    await expect(status).toContainText(`If you're asked, choose Download`);
+    await expect(status).toContainText(`If you’re asked, choose Download`);
     await expect(status, 'the page cannot see a download finish, so it must not claim one').not.toContainText('Saved as');
     await expect(status, 'and it is not dressed as a confirmation either').not.toHaveClass(/pt-status--ok/);
     expect(errors).toHaveLength(0);
@@ -667,7 +667,7 @@ test('paycalc: a browser that will not save says so where it used to promise "Sa
     await expect(page.locator('#periodSelect option').first()).toBeAttached();
     const header = page.locator('#hoursCard .card-header');
     await expect(header.locator('.hours-save-blocked')).toBeVisible();
-    await expect(header).toContainText("This browser isn't letting the app save, so figures you enter here will be lost when you close the page.");
+    await expect(header).toContainText("This browser isn’t letting the app save, so figures you enter here will be lost when you close the page.");
     await expect(header.locator('.hours-save-ok'), 'the promise it cannot keep is gone').toBeHidden();
     // Nothing is saved here, so this is an "empty calculator" — but a restore needs the same
     // writes, so it is not pointed at one.

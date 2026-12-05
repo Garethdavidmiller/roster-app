@@ -100,7 +100,7 @@ describe('rule 2 — a corrupt period is never written', () => {
         const r = await fillYearFromCalendar({ periods: PERIODS, member: { name: 'G. Miller' }, now: NOW, deps });
         assert.ok(!writes.some(w => w.pNum === 1), 'the corrupt period must not be written');
         assert.deepEqual(r.corrupt.map(p => p.num), [1]);
-        assert.match(fillYearReceipt(r, d => String(d.getDate())).join(' '), /couldn't be read and was left untouched/);
+        assert.match(fillYearReceipt(r, d => String(d.getDate())).join(' '), /couldn’t be read and was left untouched/);
     });
 });
 
@@ -115,7 +115,7 @@ describe('rule 3 — no base-only fills into invisible periods', () => {
         assert.deepEqual(writes.map(w => w.pNum), [1, 3]);
         assert.deepEqual(r.unreached.map(p => p.num), [2]);
         assert.deepEqual(r.checked.map(p => p.num), [3]);
-        assert.match(fillYearReceipt(r, d => String(d.getDate())).join(' '), /Couldn't check your recorded shift changes/);
+        assert.match(fillYearReceipt(r, d => String(d.getDate())).join(' '), /Couldn’t check your recorded shift changes/);
     });
 
     test('a fetch that THROWS is the same answer as base-only', async () => {
@@ -325,7 +325,7 @@ describe('rule 5 — a fill preserves every field the calendar does not own', ()
             actualGross: 3800.44, actualNet: 2900.12, actualTax: 512.30,
             actualNi: 205.10, actualPension: 151.86, pension: 123.45,
         })) {
-            assert.equal(d[k], v, `${k} is the member's own figure and must survive the fill`);
+            assert.equal(d[k], v, `${k} is the member’s own figure and must survive the fill`);
         }
     });
 
@@ -393,7 +393,7 @@ describe('rule 6 — a write that did not persist is never counted as filled', (
         deps.write = () => false;                                     // storage refuses everything
         const r = await fillYearFromCalendar({ periods: PERIODS, member: { name: 'G. Miller' }, now: NOW, deps });
         const text = fillYearReceipt(r, (/** @type {Date} */ d) => `D${d.getDate()}`).join(' ');
-        assert.match(text, /Couldn't save/, 'the failure must be stated, not swallowed');
+        assert.match(text, /Couldn’t save/, 'the failure must be stated, not swallowed');
         assert.doesNotMatch(text, /^Filled/, 'nothing was filled, so nothing may be claimed');
         assert.match(text, /Nothing was lost/, 'and the member needs to know the old data survived');
     });
@@ -408,7 +408,7 @@ describe('rule 6 — a write that did not persist is never counted as filled', (
         assert.deepEqual(r.unsaved.map((/** @type {any} */ p) => p.num), [1, 2, 3], 'every paid payslip was attempted and refused');
         assert.equal(r.checked.length, 0, 'a payslip the device refused to store is not entered');
         const text = fillYearReceipt(r, (/** @type {Date} */ d) => `D${d.getDate()}`).join(' ');
-        assert.match(text, /Couldn't save/);
+        assert.match(text, /Couldn’t save/);
         assert.doesNotMatch(text, /now count as entered/);
     });
 });

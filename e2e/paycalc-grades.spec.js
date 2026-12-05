@@ -51,7 +51,7 @@ test('paycalc: a Dispatcher is told the calculator does not cover their pay, and
     // ...at the sign-in card's width (a box dropped from the shared panel recipe is full-width, and
     // a full-width box is centred too — so the centre alone cannot tell the two apart).
     const standard = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--modal-standard')));
-    expect(cardBox?.width, 'the refusal card is the sign-in card\'s width').toBeCloseTo(standard, 0);
+    expect(cardBox?.width, 'the refusal card is the sign-in card’s width').toBeCloseTo(standard, 0);
     // WITHHELD, not captioned — the form's whole output is one confident £ figure, and a member
     // told "this may not apply" and then handed one will use it.
     await expect(page.locator('.pc-work')).toBeHidden();
@@ -159,7 +159,7 @@ test('paycalc: a CES promoted into management keeps the CES payslips — and a p
         await expect(page.locator(`#${id}`), `#${id} kept a £ rate on a payslip with none`).toHaveText(mult);
     }
     await expect(page.locator('#netLabel'), 'the figure slot keeps its plain name').toHaveText('💷 Estimated take-home pay');
-    await expect(page.locator('#ytdStatusChip'), 'the last payslip\'s Year to Date verdict beside £–').toHaveText('');
+    await expect(page.locator('#ytdStatusChip'), 'the last payslip’s Year to Date verdict beside £–').toHaveText('');
     await expect(page.locator('#ytdUptoNote'), 'a note about sharpening an estimate that is not there').toHaveText('');
     for (const sel of ['#summary', '#bdBtn', '#stickyTotal', '#ytdYearSoFar']) {
         await expect(page.locator(sel), `${sel} is fed by a figure, so it goes`).toBeHidden();
@@ -398,7 +398,7 @@ test('paycalc: the change of grade is said once — before the day, then never a
         + 'Sun 22 November 2026. Each payslip is priced at the grade you held while you worked it, so there is nothing for you to change.');
     await note.getByRole('button', { name: 'OK' }).click();
     const done = page.locator('#gradeNoteDone');
-    await expect(done).toHaveText("✓ Your grade's dates are in Your Settings, under Grade.");
+    await expect(done).toHaveText("✓ Your grade’s dates are in Your Settings, under Grade.");
     await expect(done, 'the button pressed is gone, so focus goes to what happened').toBeFocused();
     expect(await page.evaluate(k => localStorage.getItem(k), `${PROMOTED_PC}grade_note`)).toBe('2026-11-22');
 
@@ -447,7 +447,7 @@ for (const [name, confirmed] of /** @type {const} */ ([['settings confirmed', tr
                 resultOffset: Math.round(r('.result-card').top - stack[0].top),
             };
         });
-        expect(m.edges.every(e => e.left === 0 && e.width === 0), `each note shares the period band's left edge and width: ${JSON.stringify(m.edges)}`).toBe(true);
+        expect(m.edges.every(e => e.left === 0 && e.width === 0), `each note shares the period band’s left edge and width: ${JSON.stringify(m.edges)}`).toBe(true);
         expect(m.steps.every(s => s === 16), `one 16px gap from note to note to the band: ${JSON.stringify(m.steps)}`).toBe(true);
         expect(m.resultOffset, 'the take-home heads column 3, level with the first note').toBe(0);
         expect(errors).toHaveLength(0);
@@ -467,7 +467,7 @@ test('paycalc: a grade chosen by hand covers whole payslips from the one named; 
     await expect(page.locator('#rateStepNote')).toBeHidden();
     // The roster gives CES for that payslip and the member chose CEA, so the page asks — once.
     await expect(page.locator('#gradePrompt')).toBeVisible();
-    await expect(page.locator('#gradeNote'), 'a chosen grade is the question\'s business, not the note\'s').toBeHidden();
+    await expect(page.locator('#gradeNote'), 'a chosen grade is the question’s business, not the note’s').toBeHidden();
 
     // And choosing it is done in Settings: CES from the payslip on screen.
     await page.locator('#settingsToggle .collapse-chevron').click();
@@ -495,7 +495,7 @@ test('paycalc: a grade chosen by hand starts from the payslip on screen', async 
     await page.goto('/paycalc.html?payday=2026-10-23');
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     const onScreen = await page.locator('#periodSelect').inputValue();
-    await expect(page.locator('#hourlyRate'), 'premise: priced as the roster\'s CEA').toHaveValue(GRADES.cea.rate.toFixed(2));
+    await expect(page.locator('#hourlyRate'), 'premise: priced as the roster’s CEA').toHaveValue(GRADES.cea.rate.toFixed(2));
     await page.locator('#settingsToggle .collapse-chevron').click();
     await page.locator('#gradeSelect').selectOption('ces');
     await expect(page.locator('#gradeFromField')).toBeVisible();
@@ -515,7 +515,7 @@ test('paycalc: a CES period before the 2025 award says the rate before it is not
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); });
     await page.goto('/paycalc.html?payday=2025-07-04');
     await expect(page.locator('#rateYearLabel')).toContainText('post-rise rate');
-    await expect(page.locator('#rateStepNote')).toContainText("isn't on record");
+    await expect(page.locator('#rateStepNote')).toContainText("isn’t on record");
     await page.goto('/paycalc.html?payday=2025-11-21');
     // After the 2025 award, in a year that has ended: that year's post-rise rate, never "current rate" —
     // the member's rate today is 2026/27's (5 Dec 2026).
