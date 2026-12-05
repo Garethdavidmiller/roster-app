@@ -86,7 +86,7 @@
     height: 72px;
     border-radius: var(--radius-md);
     margin-bottom: 16px;
-    box-shadow: 0 4px 16px rgba(0,30,60,0.25);
+    box-shadow: var(--shadow-2);
 }
 .login-app-name {
     font-size: 22px;

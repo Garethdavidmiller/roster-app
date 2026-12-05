@@ -527,13 +527,17 @@ hues would cost more than they gain.
 - **`--blue-sky` = Late shift AND assorted admin accents** (source pill, overwrite-active) — labelled,
   low co-visibility.
 
-**Box-shadows are deliberately NOT routed through `--shadow-1/2/3`**: the app stylesheets
-(`css-scale-parity.test.mjs` reads them from `scripts/app-pages.mjs`) carry **25** hand-rolled `rgba()` shadows with varied values,
-and forcing them onto the three presets would visibly restyle depth across the app — a redesign, not
-hygiene. Use the `--shadow-*` tokens for NEW shadows; leave existing ones unless intentionally
-redesigning that surface. **The figure is measured, not remembered** — `css-scale-parity.test.mjs` fails
-if this sentence disagrees with the stylesheets or a new one-off is added (a ratchet: migrate one to a
-token and bring the number down). It counts hand-rolled recipes only — not shadows on the presets,
+**Depth is three levels, and every shadow that lifts something uses one** (owner, 5 Dec 2026: "Do 4",
+v28.25). **Flat**: things inside a card — day cells, day headers, shift badges — cast no shadow.
+**Card**: `--shadow-1` at rest (the Calendar's controls, Team View's arrows), `--shadow-2` lifted (a
+hover, a tooltip, a banner, a logo). **Sheet**: `--shadow-3` for anything that floats over the page
+(every dialog and lightbox). A bar pinned to the bottom of the screen takes `--shadow-up`, the card
+height cast upward. The app stylesheets (`css-scale-parity.test.mjs` reads them from
+`scripts/app-pages.mjs`) carry **7** hand-rolled `rgba()` shadows, and none of them is depth: two white
+rings round the app icon, and five EDGE shadows marking where content scrolls under something pinned,
+each with a direction or a negative spread no preset has. **The figure is measured, not remembered** —
+`css-scale-parity.test.mjs` fails if this sentence disagrees with the stylesheets or a new one-off is
+added (a ratchet: it only comes down). It counts hand-rolled recipes only — not shadows on the presets,
 focus rings on their own tokens, or `none`. The guide stylesheets are out of scope: they do not load
 `shared.css`, so there is no token to route to.
 

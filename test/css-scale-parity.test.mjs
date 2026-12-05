@@ -397,6 +397,13 @@ test('the overlay family still uses --radius-xl (the swap did not overreach)', (
 //      v17.58 and nothing enforced it. A ratchet, like `coordinator-ratchet.test.mjs`: removing one is
 //      free, adding one fails here, and the doc's figure comes down with the count.
 //
+// v28.25 MADE THE MIGRATION (owner: "Do 4", the three levels of depth). Every shadow that LIFTS something
+// went onto a preset, and the three bars pinned to the bottom of the screen onto one `--shadow-up`; 25
+// became 7. What is left is not depth: two white RINGS round the app icon, and five EDGE shadows that mark
+// where content scrolls under something pinned (the drawer's side, Admin's sticky member bar, the Link
+// Designer's save row, sticky column and table head). Each has a direction or a negative spread that no
+// preset has, and the ratchet holds them at seven.
+//
 // WHAT COUNTS. A `box-shadow` whose value carries a literal `rgba(`/`rgb(` colour and no token. Not
 // counted: `none`, the `--shadow-*` presets, the `--focus-*` rings (focus-ring-parity owns those), and
 // recipes built entirely from colour tokens (`var(--gold-glow)`, an `oklch(...)` today glow, an inset rule
@@ -409,7 +416,7 @@ test('the overlay family still uses --radius-xl (the swap did not overreach)', (
 // guides.
 
 /** The ratchet's ceiling. It only ever moves down. */
-const SHADOW_CEILING = 28;
+const SHADOW_CEILING = 7;
 
 /** @param {string} value the declaration's value, trimmed */
 function isHandRolled(value) {
@@ -441,10 +448,10 @@ function documentedShadowCount() {
 
 test('the --shadow-* presets are defined once, in shared.css', () => {
     const root = stripComments(read('shared.css'));
-    for (const t of ['--shadow-1', '--shadow-2', '--shadow-3']) {
+    for (const t of ['--shadow-1', '--shadow-2', '--shadow-3', '--shadow-up']) {
         assert.match(root, new RegExp(`${t}:\\s*[^;]+;`), `${t} missing from shared.css`);
     }
-    assert.deepEqual(redefinitions(/--shadow-[123]:/g), [], 'a page stylesheet redefines a shadow preset — that forks the depth system');
+    assert.deepEqual(redefinitions(/--shadow-(?:[123]|up):/g), [], 'a page stylesheet redefines a shadow preset — that forks the depth system');
 });
 
 test('css-tokens.md states the hand-rolled shadow count the stylesheets actually carry', () => {
@@ -461,7 +468,7 @@ test('no NEW hand-rolled shadow — new depth uses the --shadow-* tokens', () =>
     const shadows = handRolledShadows();
     assert.ok(shadows.length <= SHADOW_CEILING,
         `a hand-rolled box-shadow has been added (${shadows.length} against a ceiling of ${SHADOW_CEILING}). New ` +
-        'shadows use var(--shadow-1|2|3) — see css-tokens.md. If a fourth preset is genuinely ' +
+        'shadows use var(--shadow-1|2|3|up) — see css-tokens.md. If a fourth preset is genuinely ' +
         'needed, add it to shared.css rather than a one-off recipe:\n  ' + shadows.join('\n  '));
 });
 

@@ -408,6 +408,10 @@
     --shadow-1: 0 1px 2px rgba(0,22,48,0.08), 0 2px 8px rgba(0,22,48,0.10);   /* resting / small chips */
     --shadow-2: 0 1px 2px rgba(0,22,48,0.14), 0 6px 20px rgba(0,22,48,0.16);  /* cards, sticky bar, today */
     --shadow-3: 0 2px 6px rgba(0,22,48,0.16), 0 16px 40px rgba(0,22,48,0.22); /* floating: lightboxes, drawer */
+    /* The card height cast UPWARD, for a bar pinned to the bottom of the screen (Admin's staged-changes
+       and leave-confirm bars, Pay's take-home bar), which sits above the page the way a card does. They
+       carried three different hand-rolled shadows before this (v28.25). */
+    --shadow-up: 0 -1px 2px rgba(0,22,48,0.14), 0 -6px 20px rgba(0,22,48,0.16);
     /* ── Overlay sizing ───────────────────────────────────────────
        THREE sizes, ONE viewport cap, ONE idiom. Pick a size when adding an overlay; do not invent a
        new width (five widths and three caps once meant nothing).
