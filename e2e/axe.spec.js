@@ -490,7 +490,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     // THE "FROM YOUR CALENDAR" CARD IN THE STATES THAT ASK THE MEMBER TO CHECK SOMETHING (whole-app
     // check, 10 Nov 2026). The two scans above answer the recorded-changes read and type no hours, so
     // they never drew the four orange pairs these states draw — and all four failed AA: the
-    // "⚠ Scheduled only" badge (2.85:1), a row's "16h 30m entered" once the hours differ (3.04:1), the
+    // "⚠ Usual pattern only" badge (2.85:1), a row's "16h 30m entered" once the hours differ (3.04:1), the
     // "Includes an 8h estimate — check" / "Possible overtime" chip (4.31:1) and the white "Overtime"
     // chip under Show days (3.2:1). Thu 9 Jul 2026 is a rest day for G. Miller and Tue 30 Jun a worked
     // one, so an untimed Training day and a two-hour longer shift give the estimate chip and the OT day.
