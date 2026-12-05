@@ -346,7 +346,7 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
             content.innerHTML = '<div class="link-designer-empty-panel">' +
                 // Deliberately NOT a green tick — see the note beside the same markup in link-designer.html.
                 '<span class="link-designer-empty-icon" aria-hidden="true">📋</span>' +
-                '<p class="link-designer-empty-msg">Quality checks and the ORR fatigue factors appear here once a design is loaded or created.</p>' +
+                '<p class="link-designer-empty-msg">Quality checks and the Office of Rail and Road (ORR) fatigue factors appear here once a design is loaded or created.</p>' +
                 '</div>';
             return;
         }
@@ -490,8 +490,11 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
             const onTarget = withinTolerance && wh.complete;
             // Within the tolerance but PARTIAL, the gap is not why the tick is withheld — the partial reading is. Its
             // sign then says nothing: a figure of exactly 35h read as "0h 00m a week over contract … remove or shorten
-            // duties" (check 140, Dec 2026), a surplus that is not there and a remedy that does not apply.
-            const partialOnly = withinTolerance && !wh.complete;
+            // duties" (4 Dec 2026), a surplus that is not there and a remedy that does not apply.
+            // BELOW the tolerance a partial figure is no shortfall either: it is a FLOOR, and the very days that make it
+            // partial carry the missing hours, so "add duties" could push the design over contract once they have times
+            // (5 Dec 2026). Only a floor ABOVE the tolerance is a definite verdict — over, whatever those days add.
+            const partialOnly = !wh.complete && off <= 0.5;
             // Read by the triage block below. Assigned from the row's OWN verdict, never recomputed
             // there — a second copy of `Math.abs(off) <= 0.5` is how a summary and its evidence
             // start disagreeing, which is the one thing this block must not do.
@@ -504,8 +507,10 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
                 (hoursFigure(wh).partial ? ` <strong>(partial)</strong>` : '') +
                 `<span class="check-note"> (contracted: ${CONTRACTED_HOURS_PER_WEEK}h, Sundays excluded)</span>` +
                 (onTarget ? '' :
-                    `<div class="check-sub">${partialOnly
+                    `<div class="check-sub">${partialOnly && withinTolerance
                         ? `<strong>On contract as far as it can be measured, but the figure is partial.</strong> The days noted below added no hours, so the tick waits until they have times.`
+                        : partialOnly
+                        ? `<strong>Up to ${hm(Math.abs(off))} a week short of contract, but the figure is partial.</strong> The days noted below add hours once they have times — give them times before deciding whether duties are missing.`
                         : off < 0
                         ? `<strong>${hm(Math.abs(off))} a week short of contract.</strong> Add duties or lengthen them — or fill any line not yet designed.`
                         : `<strong>${hm(off)} a week over contract.</strong> A permanent surplus is overtime nobody has agreed to — remove or shorten duties.`}</div>`) +
@@ -593,7 +598,7 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
         );
 
         fatRows.push(
-            `<div class="check-section-head"><span>Fatigue factors <span class="check-note">ORR Fatigue Factors (good-practice guidelines, December 2021)</span></span>` +
+            `<div class="check-section-head"><span>Fatigue factors <span class="check-note">Office of Rail and Road (ORR) Fatigue Factors (good-practice guidelines, December 2021)</span></span>` +
             `<span class="check-section-meta">${escapeHtml(meta)}</span></div>`,
             `<div class="check-row check-neutral"><span class="check-icon check-info-icon" aria-hidden="true">ℹ</span>` +
             `<div class="check-body check-prose">These are <strong>not pass/fail limits</strong>. The more factors a pattern features, ` +

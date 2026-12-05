@@ -91,7 +91,7 @@ export function checkDesignName(name, { designs = [], proposalNames = [], except
 }
 
 /**
- * A free name for a copy: "X copy", then "X copy 2", "X copy 3"… — unnumbered first, as a person writes it. Bounded,
+ * A free name for a copy: "X — copy", then "X — copy 2", "X — copy 3"… — unnumbered first, as a person writes it. Bounded,
  * returning the last candidate if every one is taken; the caller still runs `checkName`, so exhaustion is an ordinary
  * refusal, not a loop.
  *

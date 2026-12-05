@@ -32,7 +32,7 @@ describe('the save conversation\'s questions', () => {
     test('your OWN name is another tab or device: there is no "them"', () => {
         const q = overwriteQuestion({ by: 'G. Miller', at: at1405 }, 'G. Miller');
         assert.equal(q.title, 'This design changed');
-        assert.match(q.message, /^A different version was saved at 14:05 after you opened this page — from another tab or device, or under a rename\./);
+        assert.match(q.message, /^A different version was saved at 14:05 after you opened this page — from another tab or device, or by a rename this page could not confirm with the server\./);
         assert.match(q.message, /replace that version\?$/);
     });
 

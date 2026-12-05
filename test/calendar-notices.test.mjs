@@ -411,7 +411,7 @@ describe('1 · a notice reaching somebody it is not addressed to', () => {
     test('at least one live notice follows another — or the rows below prove nothing', () => {
         assert.ok(NOTICES.some(n => n.follows), 'no live notice follows another');
     });
-    // AND ON ITS OWN FIRST MORNING (bug check, 4 Dec 2026). The clock above is 22 October, before most of these start,
+    // AND ON ITS OWN FIRST MORNING (4 Dec 2026). The clock above is 22 October, before most of these start,
     // so for a notice not yet due the last assertion only ever proved "not shown before its start" — whatever the
     // access type. Each row now runs at 09:00 on the day its notice starts (or 22 October, if that is later), and says so.
     for (const f of NOTICES.filter(n => n.follows || n.followsInstall || n.followsNewlink || n.followsTeam || n.followsSelector
@@ -2560,7 +2560,7 @@ describe('20 · every notice photo: the whole file, small, credited, a button th
             assert.match(fig, /<button type="button" class="notice-photo-open"><span class="visually-hidden">Show the whole photo: <\/span><img /, 'the photo is the button, and says what it does');
             assert.match(fig, /<span class="notice-photo-expand" aria-hidden="true"><svg /, 'the ⤢ mark is drawn, and silent');
             // Six photos, ~313 KB, in overlays nobody may open on this load: a hidden overlay's image is still fetched
-            // unless it waits to be shown (bug check, 4 Dec 2026). The viewer reads `currentSrc || src`, so one never drawn still opens.
+            // unless it waits to be shown (4 Dec 2026). The viewer reads `currentSrc || src`, so one never drawn still opens.
             assert.match(fig, /<img src="[^"]+" width="\d+" height="\d+" loading="lazy" /, 'the photo waits to be shown before it downloads');
             // Three credits, by licence: CC BY-SA and CC BY name the author (linked to the source) and the licence
             // (linked), and "BY‑SA" never breaks at its hyphen; a public-domain photo of an unknown author links "public

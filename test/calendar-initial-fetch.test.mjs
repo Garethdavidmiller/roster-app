@@ -1275,7 +1275,7 @@ describe('visibilitychange', () => {
         assert.equal(renders, settled, 'a locked Calendar has nothing to draw and must not read');
     });
 
-    // …NOR ON A RETURN TO A LOCKED CALENDAR (bug check, 4 Dec 2026). The ten-minute interval asked for access, the
+    // …NOR ON A RETURN TO A LOCKED CALENDAR (4 Dec 2026). The ten-minute interval asked for access, the
     // return to view and a back/forward restore did not: past ten minutes locked, or Back from another page, the page
     // redrew "Checking this month" into the hidden grid behind the lock card, and wrote the title and month.
     test('…nor when a locked Calendar comes back into view, or back from another page', async (t) => {

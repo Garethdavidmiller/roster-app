@@ -948,7 +948,7 @@ test('Read in full: from another page it leads to the Calendar, which opens the 
 
 test('Read in full: not offered where storage will not keep a write, since the Calendar would open nothing', async ({ page }) => {
     // A full quota reads but refuses writes; the Calendar then wires no notice (`initCalendarNotices`), so the
-    // button would close App Notices and open nothing (bug check, 4 Dec 2026). The list itself still reads.
+    // button would close App Notices and open nothing (4 Dec 2026). The list itself still reads.
     await page.clock.setFixedTime(GREAT_CENTRAL_DAY);
     await seedArchive(page);
     await page.goto('/settings.html');

@@ -84,7 +84,7 @@ export function overwriteQuestion(c, currentUser) {
     return {
         title: mine ? 'This design changed' : 'Someone else saved',
         message: (mine
-            ? `A different version was saved${when ? ` at ${when}` : ''} after you opened this page — from another tab or device, or under a rename.\n\nSave anyway and replace that version?`
+            ? `A different version was saved${when ? ` at ${when}` : ''} after you opened this page — from another tab or device, or by a rename this page could not confirm with the server.\n\nSave anyway and replace that version?`
             : `${c.by} saved a different version${when ? ` at ${when}` : ''} after you opened this page.\n\nSave anyway and replace their changes?`),
         confirmLabel: 'Replace',
         danger: true,
