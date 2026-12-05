@@ -192,16 +192,9 @@ body {
 }
 
 /* Password card (AUTH_AND_SESSIONS.md → "Chosen passwords") */
-.pw-nudge {
-    text-wrap: var(--wrap-prose);   /* a div, out of reach of the global p rule: its last line was one word (polish review, 26 Nov 2026) */
-    background: var(--gold-wash-bg);
-    border: 1px solid var(--gold-wash-border);
-    border-radius: var(--radius-lg);
-    padding: 10px 12px;
-    font-size: var(--type-small);
-    line-height: 1.4;
-    margin-bottom: 12px;
-}
+/* The shared note (`.note-box note-box--gold`, settings.html), which draws the bar, tint, size and wrap; the page
+   keeps only its margin (css-tokens.md → "Notes, group labels and error words", 5 Dec 2026). */
+.pw-nudge { margin-bottom: 12px; }
 
 /* Install affordance (iPhone branch v22.40) — the card is `hidden` until there is an
    install to offer. On Android/Chromium that is when `beforeinstallprompt` fires. WebKit fires no
