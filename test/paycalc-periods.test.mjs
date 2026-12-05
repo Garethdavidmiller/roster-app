@@ -217,7 +217,7 @@ describe('periodLinkMissNote', () => {
     const periods = [{ payday: new Date(2025, 3, 11, 12) }, { payday: new Date(2027, 2, 12, 12) }];
     test('names what was asked for and the range on offer', () => {
         assert.equal(periodLinkMissNote('9 April 2027', periods),
-            "There's no payslip for 9 April 2027 in the calculator — it covers payslips paid 11 April 2025 to 12 March 2027.");
+            "There’s no payslip for 9 April 2027 in the calculator — it covers payslips paid 11 April 2025 to 12 March 2027.");
     });
     test('says nothing when the link matched, or when there is no list', () => {
         assert.equal(periodLinkMissNote('', periods), '');
@@ -243,7 +243,7 @@ describe('periodPaidInMonth — the payslip a month on the Calendar means', () =
         assert.equal(paidOn(periodPaidInMonth(periods, 2026, 11, new Date(2026, 10, 19, 23))), '2026-11-20', 'the day before: still to come');
         assert.equal(paidOn(periodPaidInMonth(periods, 2026, 11, new Date(2026, 10, 20, 9))), '2026-11-20', 'payday morning: still to come');
         assert.equal(paidOn(periodPaidInMonth(periods, 2026, 11, new Date(2026, 10, 20, 13))), '2026-12-18',
-            'paid from payday\'s midday, as the calculator\'s own default reads it');
+            'paid from payday’s midday, as the calculator’s own default reads it');
         assert.equal(paidOn(periodPaidInMonth(periods, 2026, 11, new Date(2026, 10, 21, 9))), '2026-12-18');
         assert.equal(paidOn(periodPaidInMonth(periods, 2026, 11, new Date(2026, 10, 27, 9))), '2026-12-18', 'the reported day');
         assert.equal(paidOn(periodPaidInMonth(periods, 2026, 11, new Date(2026, 10, 30, 23))), '2026-12-18', 'the last evening of the month');
@@ -280,7 +280,7 @@ describe('periodPaidInMonth — the payslip a month on the Calendar means', () =
         assert.equal(periodPaidInMonth(periods, 2027, 4, now), null, 'after the last payslip, 12 Mar 2027');
         assert.equal(periodPaidInMonth(periods, 2027, 3, now)?.num, periods[periods.length - 1].num, 'March 2027 is the last one');
         const fromJoinYear = periods.filter((/** @type {any} */ p) => p.num >= 48 + PC_CONFIG.TAX_YEARS[1].first);
-        assert.equal(periodPaidInMonth(fromJoinYear, 2025, 11, now), null, 'before a new starter\'s join year');
+        assert.equal(periodPaidInMonth(fromJoinYear, 2025, 11, now), null, 'before a new starter’s join year');
         assert.equal(periodPaidInMonth([], 2026, 11, now), null);
     });
 });
@@ -932,7 +932,7 @@ describe('bpStoryHtml', () => {
 
     test('undecided award: no payslip named, future-facts sentence', () => {
         const h = bpStoryHtml({ label: '2027/28', fromDate: null, payday: null, pNum: 0, amount: 0, state: 'no-figures' });
-        assert.match(h, /hasn't been paid yet/);
+        assert.match(h, /hasn’t been paid yet/);
         assert.match(h, /1 April 2027/);
         assert.ok(!/\(P\d/.test(h), 'no P-number without a payslip');
     });
@@ -941,7 +941,7 @@ describe('bpStoryHtml', () => {
         const future = bpStoryHtml({ ...decided, amount: 535.37, state: 'manual' });
         assert.match(future, /£535\.37/);
         assert.ok(!/roughly/.test(future), 'a payslip figure is exact, not an estimate');
-        assert.match(future, /You've entered/, 'future payslip → present-tense entry, not "was"');
+        assert.match(future, /You’ve entered/, 'future payslip → present-tense entry, not "was"');
         const pastSlip = bpStoryHtml({ ...decided, payday: new Date(2026, 5, 5), amount: 535.37, state: 'manual' });
         assert.match(pastSlip, /Yours was/, 'past payslip → past tense');
         assert.match(bpStoryHtml({ ...decided, amount: 0, state: 'manual-empty' }), /Enter your figure/);
@@ -1168,15 +1168,15 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
 
     test('where computeTax used the figures — note and chip agree they are in use', () => {
         assert.deepEqual(status({ inUse: true }), { noteLive: true, chip: '✓ in use', chipLive: true,
-            note: `<span aria-hidden="true">✓</span> Your Year to Date figures are from ${from} — they sharpen <strong>this payslip's</strong> tax estimate.` });
+            note: `<span aria-hidden="true">✓</span> Your Year to Date figures are from ${from} — they sharpen <strong>this payslip’s</strong> tax estimate.` });
     });
 
     test('on any other payslip they are not, and the note offers the payslip before it once that is paid', () => {
         const later = status({ p: dec18 });
         assert.deepEqual([later.chip, later.chipLive, later.noteLive], ['not in use', false, false]);
-        assert.equal(later.note, `Your Year to Date figures are from ${from}, so they only sharpen your <strong>20 Nov payslip</strong>. This payslip's tax is worked out from this payslip alone.`,
+        assert.equal(later.note, `Your Year to Date figures are from ${from}, so they only sharpen your <strong>20 Nov payslip</strong>. This payslip’s tax is worked out from this payslip alone.`,
             'on 7 Nov the 20 Nov payslip has not been paid, so there is nothing newer to copy');
-        assert.equal(status({ p: dec18, now: NOV21 }).note, `Your Year to Date figures are from ${from}, so they only sharpen your <strong>20 Nov payslip</strong>. This payslip's tax `
+        assert.equal(status({ p: dec18, now: NOV21 }).note, `Your Year to Date figures are from ${from}, so they only sharpen your <strong>20 Nov payslip</strong>. This payslip’s tax `
             + `is worked out from this payslip alone. To sharpen this one, copy the figures from your <strong>20 Nov payslip</strong> (P${payslipPeriodNum(nov20)}).`);
     });
 
@@ -1186,12 +1186,12 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
     test('figures from the year\'s last payslip are said to change no payslip\'s tax, and what they are still for', () => {
         const LAST_YEAR = /** @type {any} */ (PC_CONFIG.TAX_YEARS.find((/** @type {any} */ t) => t.label === '2025/26'));
         const mar13 = byNum(48 + LAST_YEAR.last), feb13 = byNum(48 + LAST_YEAR.last - 1);   // `last` is an offset from internal 48
-        assert.equal(mar13.payday.getMonth(), 2, 'premise: the year\'s last payslip is paid in March');
+        assert.equal(mar13.payday.getMonth(), 2, 'premise: the year’s last payslip is paid in March');
         const fromMar = `your <strong>${mar13.payday.getDate()} Mar payslip</strong> (P${payslipPeriodNum(mar13)})`;
         const said = ytdAnchorStatus({ p: feb13, ty: LAST_YEAR, src: mar13.num, hasFigures: true, inUse: false, now: NOV7 });
         assert.equal(said.note, `Your Year to Date figures are from ${fromMar}, the last payslip of 2025/26. Year to Date starts again in April, `
-            + 'so they change no payslip\'s tax — the Holiday Pay Premium card can still use your <strong>Taxable Pay</strong> for its rough estimate.');
-        assert.doesNotMatch(said.note, /Apr payslip/, 'never April\'s payslip, which is the next tax year\'s');
+            + 'so they change no payslip’s tax — the Holiday Pay Premium card can still use your <strong>Taxable Pay</strong> for its rough estimate.');
+        assert.doesNotMatch(said.note, /Apr payslip/, 'never April’s payslip, which is the next tax year’s');
         assert.equal(said.chip, 'not in use');
         // One before the last still names the payslip it sharpens, which is in the same year.
         assert.match(ytdAnchorStatus({ p: byNum(48 + LAST_YEAR.last - 3), ty: LAST_YEAR, src: feb13.num, hasFigures: true, now: NOV7 }).note,
@@ -1203,7 +1203,7 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
     // held. The note told a member with 23 Oct figures, looking back at 23 Oct, to update them from
     // 25 Sep — and following it put stale totals in, which the next payslip then found misfitting.
     test('on the source payslip or an earlier one, nothing older is offered to update from', () => {
-        const plain = `Your Year to Date figures are from ${from}, so they only sharpen your <strong>20 Nov payslip</strong>. This payslip's tax is worked out from this payslip alone.`;
+        const plain = `Your Year to Date figures are from ${from}, so they only sharpen your <strong>20 Nov payslip</strong>. This payslip’s tax is worked out from this payslip alone.`;
         for (const p of [oct23, byNum(56), byNum(55)]) {
             assert.equal(status({ p, now: NOV21 }).note, plain, `viewing ${p.payday.toDateString()} with figures from 23 Oct`);
         }
@@ -1253,7 +1253,7 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
         const half = status();
         assert.deepEqual([half.chip, half.chipLive, half.noteLive], ['not in use', false, false]);
         assert.equal(half.note, `Your Year to Date figures are from ${from} — fill in both <strong>Taxable Pay</strong> and `
-            + '<strong>Tax Paid</strong> to sharpen this payslip\'s tax estimate.');
+            + '<strong>Tax Paid</strong> to sharpen this payslip’s tax estimate.');
     });
 
     test('a week 1 / month 1 code: not in use, and the note says the code is why', () => {
@@ -1279,7 +1279,7 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
                 assert.equal(s.chipLive, usingCumulative, at);
                 assert.equal(s.noteLive, usingCumulative, at);
                 assert.equal(/they sharpen/.test(s.note), usingCumulative, at);
-                assert.equal(/don't fit your tax code/.test(s.note), !!ytdMisfit, at);
+                assert.equal(/don’t fit your tax code/.test(s.note), !!ytdMisfit, at);
                 assert.equal(s.chip, hasFigures ? (usingCumulative ? '✓ in use' : 'not in use') : '', at);
             }
         }
@@ -1292,7 +1292,7 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
     test('figures that do not fit the tax code: not in use, and the note says to check the code', () => {
         const s = status({ misfit: true });
         assert.deepEqual([s.chip, s.chipLive, s.noteLive], ['not in use', false, false]);
-        assert.equal(s.note, `Your Year to Date figures are from ${from}, but they don't fit your tax code, so this payslip's tax `
+        assert.equal(s.note, `Your Year to Date figures are from ${from}, but they don’t fit your tax code, so this payslip’s tax `
             + 'is worked out from this payslip alone. Check they came from that payslip, and that the code in Your Settings is the one printed on it.');
         assert.match(status({ misfit: true, taxCode: '1257L M1' }).note, /W1, M1 or X/, 'a week 1 / month 1 code is the stronger reason');
     });
@@ -1333,7 +1333,7 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
     // was charged the whole year's tax again.
     test('figures typed before the year\'s first payday are not filed against a payslip not yet issued', () => {
         const MAR20 = new Date(2026, 2, 20, 10);
-        assert.equal(ytdAutoSource(TY, MAR20), first.num, 'premise: the assumption clamps to the year\'s first payslip');
+        assert.equal(ytdAutoSource(TY, MAR20), first.num, 'premise: the assumption clamps to the year’s first payslip');
         assert.equal(ytdSourceOffered(first, TY, MAR20, 37), false, 'premise: which the picker does not offer yet');
         assert.equal(ytdSourceToStamp(null, true, TY, MAR20, 37), YTD_SRC_EARLY, 'so they are recorded as from no payslip of the year');
         assert.equal(ytdSourceToStamp(null, true, TY, NOV7, 37), oct23.num, 'and the ordinary stamp is untouched');

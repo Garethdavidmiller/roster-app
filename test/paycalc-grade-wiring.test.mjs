@@ -177,7 +177,7 @@ describe('the promoted member\'s whole year: every payslip at its own grade, thr
                 return s + Math.max(0, pennies(pennies(g.gross) - pennies(savedPeriodPension(p, HOURS, 1))));
             }, 0);
             const want = priced(RATES);
-            assert.ok(Math.abs(out.taxable - want) < 1e-6, `the year's pay ${out.taxable}, want ${want}`);
+            assert.ok(Math.abs(out.taxable - want) < 1e-6, `the year’s pay ${out.taxable}, want ${want}`);
             // What makes it a test: priced at one grade all year, the same hours come to another figure.
             assert.ok(Math.abs(priced(RATES.map(() => rate2627('cea'))) - want) > 100, 'premise: the grades are far apart');
             assert.ok(Math.abs(priced(RATES.map(() => rate2627('ces'))) - want) > 100, 'premise: the grades are far apart');
@@ -245,7 +245,7 @@ describe('the promoted member\'s whole year: every payslip at its own grade, thr
         assert.ok(ces, 'premise: a CES who has been here since before last year');
         const prior = /** @type {any} */ (TAX_YEARS.find(t => t.label === '2025/26'));
         const lastYears = getPeriods().find((/** @type {any} */ p) => taxYearForPeriod(p) === prior && p.num === 48);
-        assert.ok(lastYears, 'premise: payslip 48 is last year\'s');
+        assert.ok(lastYears, 'premise: payslip 48 is last year’s');
         assert.notEqual(settledRate('ces', prior), settledRate('cea', prior), 'premise: the two grades are priced apart');
         _session = { name: ces.name };
         _periodSelect.value = String(P[2].num);
@@ -334,7 +334,7 @@ describe('a member promoted OUT of a priced grade: CES payslips priced, the rest
             assert.equal(unpricedLineFor(BEFORE), '', 'a payslip that can be priced says nothing');
             assert.equal(unpricedLineFor(ACROSS), 'No estimate for this payslip. From Sun 22 November 2026 the roster lists you as '
                 + 'Management, and this calculator only has rates for CEA and CES. The nearest payslip it can estimate is the one paid Fri 20 November 2026.');
-            assert.match(unpricedLineFor(AFTER), /^No estimate for this payslip\. For this payslip's days the roster lists you as Management,/);
+            assert.match(unpricedLineFor(AFTER), /^No estimate for this payslip\. For this payslip’s days the roster lists you as Management,/);
             assert.equal(settingsSummary(TY, ACROSS), '✓ 2026/27 — no rate for this payslip');
             assert.equal(settingsSummary(TY, BEFORE), `✓ 2026/27 — £${rate2627('ces').toFixed(2)}/hr`);
         });
@@ -406,7 +406,7 @@ describe('a member promoted OUT of a priced grade: CES payslips priced, the rest
         _members.push(always);
         try {
             _session = { name: always.name };
-            assert.equal(awardGrade(TY2627), null, 'never CEA\'s in its place');
+            assert.equal(awardGrade(TY2627), null, 'never CEA’s in its place');
         } finally {
             _members.pop();
         }
@@ -463,7 +463,7 @@ describe('THE DATA — no grade on the roster changes inside an award\'s backdat
             windows++;
             for (const m of teamMembers.filter(x => x.roleHistory?.length)) {
                 const parts = months.flatMap((/** @type {any} */ p) => gradeDays(m, p, { grade: FROM_ROSTER, from: 0 }));
-                assert.equal(windowGrade(parts).mixed, false, `${m.name} changes grade inside the ${ty.label} award's backdated months`);
+                assert.equal(windowGrade(parts).mixed, false, `${m.name} changes grade inside the ${ty.label} award’s backdated months`);
             }
         }
         assert.ok(windows >= 2, `premise: the award table was read (${windows} windows)`);

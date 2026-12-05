@@ -43,8 +43,8 @@ describe('two tabs — the three-way merge', () => {
         const form = period({ satH: 8, sunH: 5 });        // tab B, still showing 8h, typed Sunday 5h
         const plan = /** @type {any} */ (planPeriodSave({ base: base(was), diskRaw: raw(disk), form }));
         assert.equal(plan.kind, 'write');
-        assert.equal(plan.data.satH, 3, 'the other tab\'s Saturday is kept, not the stale form\'s');
-        assert.equal(plan.data.sunH, 5, 'this tab\'s Sunday is written');
+        assert.equal(plan.data.satH, 3, 'the other tab’s Saturday is kept, not the stale form’s');
+        assert.equal(plan.data.sunH, 5, 'this tab’s Sunday is written');
         assert.deepEqual(plan.fromDisk, ['sat'], 'the form is told which rows to bring up to storage');
     });
 
@@ -55,9 +55,9 @@ describe('two tabs — the three-way merge', () => {
         const plan = /** @type {any} */ (planPeriodSave({ base: base(was), diskRaw: raw(disk), form }));
         assert.equal(plan.kind, 'conflict');
         assert.deepEqual(plan.conflicts.map((/** @type {any} */ c) => c.unit.id), ['sat']);
-        assert.equal(plan.mine.satH, 6, 'keep-mine keeps this screen\'s Saturday');
+        assert.equal(plan.mine.satH, 6, 'keep-mine keeps this screen’s Saturday');
         assert.equal(plan.theirs.satH, 3, 'keep-theirs keeps the stored Saturday');
-        assert.equal(plan.mine.sunH, 2, 'either answer keeps the other tab\'s Sunday');
+        assert.equal(plan.mine.sunH, 2, 'either answer keeps the other tab’s Sunday');
         assert.equal(plan.theirs.sunH, 2);
         assert.deepEqual(plan.fromDisk, ['sun']);
     });
@@ -163,7 +163,7 @@ describe('the question — plain UK English, naming the row and both figures', (
             message: 'Another tab saved a different entry on this payslip after this one opened it. '
                 + 'Rostered Saturday: 3 hrs in the other tab, 6 hrs on this screen. Which do you want to keep? '
                 + 'Anything else either tab changed is kept.',
-            confirmLabel: 'Keep this screen\'s', cancelLabel: 'Keep the other tab\'s',
+            confirmLabel: 'Keep this screen’s', cancelLabel: 'Keep the other tab’s',
         });
     });
 
