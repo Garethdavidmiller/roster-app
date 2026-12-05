@@ -49,10 +49,12 @@ const BULK_DELETE_CHUNK = 200;   // per transaction — under Firestore's 500, a
 const _olderCopies = (n, where = 'that day') => n > 0 ? `, and ${n} earlier entr${n === 1 ? 'y' : 'ies'} for ${where}` : '';
 /**
  * Which of a bulk delete's days its older copies were on — "for that day" about five days named none of them
- * (5 Dec 2026). @param {any[]} picked the rows ticked @param {any[]} older their older copies
+ * (5 Dec 2026).
+ * @param {Array<{ memberName?: string, date?: string }|undefined>} picked the rows ticked
+ * @param {Array<{ memberName?: string, date?: string }|undefined>} older their older copies
  */
 const _olderWhere = (picked, older) => {
-    const days = (/** @type {any[]} */ rs) => new Set(rs.map(r => `${r?.memberName}|${r?.date}`)).size;
+    const days = (/** @type {Array<{ memberName?: string, date?: string }|undefined>} */ rs) => new Set(rs.map(r => `${r?.memberName}|${r?.date}`)).size;
     const pickedDays = days(picked), olderDays = days(older);
     return pickedDays <= 1 ? 'that day' : olderDays === pickedDays ? 'those days' : olderDays === 1 ? 'one of those days' : `${olderDays} of those days`;
 };
