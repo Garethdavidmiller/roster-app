@@ -949,7 +949,7 @@ button.lightbox-bug-link {
 .notice-actions .btn-action { width: 100%; }
 
 /* Notice titles are informational, not a hero app-name — use a tighter card scale.
-   Context rule keeps the About lightbox .lightbox-app-name at its full 22px. */
+   Context rule keeps the About lightbox .lightbox-app-name at its full size (--type-xl). */
 .notice-lb-content .lightbox-app-name {
     font-size: var(--type-large);   /* content-panel title role — unified across overlays */
     letter-spacing: -0.2px;

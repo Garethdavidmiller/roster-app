@@ -203,7 +203,9 @@ body {
 /* Install affordance (iPhone branch v22.40) — the card is `hidden` until there is an
    install to offer. On Android/Chromium that is when `beforeinstallprompt` fires. WebKit fires no
    such event and gives a browser page no push at all, so on an iPhone the card shows itself and
-   states the taps instead. Never in an already-installed PWA, and never on the Pages mirror. */
+   states the taps instead. Never in an already-installed PWA. On the Pages mirror no install button is
+   offered, but an iPhone there still gets the card, its steps starting at the main address
+   (`installNeed` → `from: 'main-address'`, settings-status.js). */
 .install-note {
     /* --type-label, the size every sibling card's opening line uses (`.card-explainer`). It was
        --type-small, so the one conditional card read a step smaller than the four beside it. */

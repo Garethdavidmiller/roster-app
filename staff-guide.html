@@ -143,7 +143,7 @@
                 </div>
                 <div class="feature-card">
                     <span class="feature-label feature-label--team">👥 Team</span>
-                    <div class="feature-desc">The whole team's shifts for any week. Switch <strong>CEA · CES · Dispatcher</strong>; use ← → to change week.</div>
+                    <div class="feature-desc">The whole team&rsquo;s shifts for any week. Switch <strong>CEA · CES · Dispatcher</strong>; use ← → to change week.</div>
                 </div>
                 <div class="feature-card">
                     <span class="feature-label feature-label--al">🏖️ AL</span>
@@ -151,11 +151,11 @@
                 </div>
                 <div class="feature-card">
                     <span class="feature-label feature-label--admin">📝 Admin</span>
-                    <div class="feature-desc">Staff self-service — record annual leave that's already been agreed, or an absence, and view your saved changes. The <strong>Admin Guide</strong> on the next page covers it.</div>
+                    <div class="feature-desc">Staff self-service — record annual leave that&rsquo;s already been agreed, or an absence, and view your saved changes. The <strong>Admin Guide</strong> on the next page covers it.</div>
                 </div>
                 <div class="feature-card">
                     <span class="feature-label feature-label--pay">💷 Pay</span>
-                    <div class="feature-desc">The Pay Calculator — estimate your take-home for any 4-week period. See the separate <a href="./paycalc-guide.html">Pay Calculator Guide</a>.</div>
+                    <div class="feature-desc">The Pay Calculator — estimate your take-home for any payslip. See the separate <a href="./paycalc-guide.html">Pay Calculator Guide</a>.</div>
                 </div>
             </div>
 
@@ -221,15 +221,17 @@
                 <p>Installed, it opens full-screen from your home screen, and your saved roster is still there without a signal.</p>
             <div class="info">
                 <!-- The wording the Settings card and the Calendar's strip share (tips-content.test.mjs). No timetable
-                     change: Settings lists that only until its reminder has gone, and this page cannot know the date. -->
-                <strong>Notifications</strong>: get a notification for each new Daily Huddle, Weekly Retail Circular and Marylebone Newsletter, and the pay reminder (CEA and CES). Turn them on with the menu&rsquo;s bell or in <strong>☰ → ⚙️ Settings</strong>.
+                     change: Settings lists that only until its reminder has gone, and this page cannot know the date.
+                     When the pay reminder comes is screen-only (5 Dec 2026): the printed sheet has about 4px to spare
+                     (staff-guide.css, the print block), and "a pay reminder (CEA and CES)" is still true on paper. -->
+                <strong>Notifications</strong>: get a notification for each new Daily Huddle, Weekly Retail Circular and Marylebone Newsletter, and a pay reminder<span class="no-print"> on each pay cut-off day</span> (CEA and CES). Turn them on with the menu&rsquo;s bell or in <strong>☰ → ⚙️ Settings</strong>.
                 On iPhone, <em>Add to Home Screen first</em><span class="no-print"> and open it from there</span> — a browser tab gets none.
             </div>
 
             <h2 id="sg-your-account">Your account</h2>
             <p><strong>☰ → ⚙️ Settings</strong> is a checklist, not a form. It opens with a short <strong>&ldquo;things to finish&rdquo;</strong> summary, and each card carries its own status — <em>Not saved</em>, <em>Using surname</em>, <em>Blocked</em> — so you can see at a glance what is left.</p>
             <div class="info tip"><strong>🔑 Set your own password.</strong> Enter your current one, then a new one of <strong>at least 8 characters</strong>, not your surname, twice. Until then it is your surname — anyone who knows your name could guess it.</div>
-            <div class="info"><strong>📧 Work email.</strong> Type just the <strong>firstname.surname</strong> part — the <code>@chilternrailways.co.uk</code> is already there. It is for account recovery. Self-service recovery isn't available yet. For now, ask the admin if you forget your password. Only you and the admin can see this email, and it doesn't change how you sign in.</div>
+            <div class="info"><strong>📧 Work email.</strong> Type just the <strong>firstname.surname</strong> part — the <code>@chilternrailways.co.uk</code> is already there. It is for account recovery. Self-service recovery isn&rsquo;t available yet. For now, ask the admin if you forget your password. Only you and the admin can see this email, and it doesn&rsquo;t change how you sign in.</div>
         </div>
     </div>
 
@@ -261,7 +263,7 @@
             <p>Admin asks you to sign in only if you haven&rsquo;t. It keeps your leave and changes under your own name, so you sign in as yourself.</p>
             <ol class="steps">
                 <li>Pick your <strong>grade</strong>, then <strong>your name</strong></li>
-                <li>Enter your <strong>password</strong> — your <strong>surname</strong> by default (lowercase, no spaces or punctuation), or a password you've set yourself</li>
+                <li>Enter your <strong>password</strong> — your <strong>surname</strong> by default (lowercase, no spaces or punctuation), or a password you&rsquo;ve set yourself</li>
                 <li>Tap <strong>Sign in</strong>. In the app on your Home Screen you stay signed in for as long as you open it at least once every <strong>60 days</strong>; in a browser or on a computer, for up to 60 days. On an iPhone, a Safari tab you haven&rsquo;t opened for a week or so signs you out; the app on your Home Screen keeps you signed in</li>
             </ol>
             <div class="info"><strong>Example:</strong> "D. Smith" → the default password is <code>smith</code></div>
@@ -282,7 +284,7 @@
                 <li>Read the <strong>&ldquo;You're about to…&rdquo;</strong> line — it names the member and counts both what will change and what will be removed</li>
                 <li>Tap <strong>Save changes</strong></li>
             </ol>
-            <div class="info tip"><strong>Check the receipt.</strong> After saving, the message lists <strong>one line per day</strong>, in date order, saying what each one now is — including days it <em>removed</em>. A count can't tell you whether you changed the days you meant to; the list can.</div>
+            <div class="info tip"><strong>Check the receipt.</strong> After saving, the message lists <strong>one line per day</strong>, in date order, saying what each one now is — including days it <em>removed</em>. A count can&rsquo;t tell you whether you changed the days you meant to; the list can.</div>
             <div class="info"><strong>Leave on a rest day.</strong> AL on a day shown as rest warns that it <strong>uses a leave day</strong>: select <strong>Use a leave day</strong>, or that day is not saved. A rest day holding RDW, an Other day or a Spare turn is not warned about.</div>
             <div class="info"><strong>Already recorded?</strong> A day that already has a saved change opens with a <strong>✓ Saved</strong> badge. Change it and it reads <strong>⚠ Updating</strong>; select its type again and it reads <strong>⚠ Removing</strong> — nothing is written until you Save.</div>
 
@@ -325,11 +327,11 @@
 
             <h2 id="sg-the-other-family">The "Other" family</h2>
             <p>Tap <strong>Other</strong> and a small menu appears — pick <strong>Training, Induction, Assessment, Team Day, Union</strong> or <strong>Meeting</strong>. These <em>pay as the day underneath</em> (the shift they replace), so times are optional. On a rest day <strong>Pay as Rest Day Working (RDW)</strong> is always ticked for you. On a working day, tick it only if the day was worked as a rest day — it then pays as RDW, not as the rostered shift.</p>
-            <div class="info"><strong>📋 Spare</strong> also lives in the Other menu. It's a rarely used placeholder for a standby day whose shift isn't set yet — it keeps its own purple badge and doesn't pay a premium.</div>
+            <div class="info"><strong>📋 Spare</strong> also lives in the Other menu. It&rsquo;s a rarely used placeholder for a standby day whose shift isn&rsquo;t set yet — it keeps its own purple badge and doesn&rsquo;t pay a premium.</div>
 
             <h2 id="sg-weekly-roster-upload-admins-only">Weekly Roster Upload <span class="admins-only">Admins only</span></h2>
-            <p>Admins upload the weekly roster PDF in <strong>Operations</strong> — an admin-only page most staff won't see. The app reads it and shows a <strong>review</strong> grouped by person: ticked rows will save, and where a day clashes with something already recorded it asks <strong>Keep saved</strong> or <strong>Use new roster</strong>. Nothing is written until you confirm, and the PDF itself is on the review to check against.</p>
-            <div class="info tip"><strong>Rows can arrive unticked, and that is the app being careful.</strong> If somebody's week lines up better with their own pattern <em>shifted a day</em>, their rows start unticked with a warning — check each day against the PDF and tick only what you've confirmed. If <strong>several</strong> people drift the same way it isn't a coincidence, it's a misread: the whole upload is refused, nothing is selected and there is no Save button. Read the roster again rather than looking for a way round it.</div>
+            <p>Admins upload the weekly roster PDF in <strong>Operations</strong> — an admin-only page most staff won&rsquo;t see. The app reads it and shows a <strong>review</strong> grouped by person: ticked rows will save, and where a day clashes with something already recorded it asks <strong>Keep saved</strong> or <strong>Use new roster</strong>. Nothing is written until you confirm, and the PDF itself is on the review to check against.</p>
+            <div class="info tip"><strong>Rows can arrive unticked, and that is the app being careful.</strong> If somebody&rsquo;s week lines up better with their own pattern <em>shifted a day</em>, their rows start unticked with a warning — check each day against the PDF and tick only what you&rsquo;ve confirmed. If <strong>several</strong> people drift the same way it isn&rsquo;t a coincidence, it&rsquo;s a misread: the whole upload is refused, nothing is selected and there is no Save button. Read the roster again rather than looking for a way round it.</div>
             <div class="info">A cell the app <strong>couldn't read</strong> gets a row you can answer in place — tap a type, and add times for Shift or RDW. Leave it alone and nothing is written for that day.</div>
         </div>
     </div>

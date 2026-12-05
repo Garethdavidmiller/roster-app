@@ -90,7 +90,7 @@ export function init() {
             if (el) {
                 setStatus(el, chip);
                 // The chip's colour is the state that wrote its words, set here and only here so the two
-                // cannot disagree: a report without a chip leaves both alone. shared.css (THE STATUS STRIP)
+                // cannot disagree: a report without a chip leaves both alone. shared-overlays.css (THE STATUS STRIP)
                 // colours `ok` and `action`/`blocked`; every other tone — `'plain'` included — stays neutral.
                 el.dataset.tone = tone;
             }
