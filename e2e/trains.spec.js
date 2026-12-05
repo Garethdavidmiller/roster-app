@@ -2191,6 +2191,10 @@ test.describe('trains — Find a train', () => {
         await open(page, '2026-12-25T10:00:00');
         await ask(page, '17:30');
         await expect(page.locator('#trLookupStatus')).toHaveText(/^No Chiltern trains run on Christmas Day\./);
+        // A date typed is such a note too: said, and then the answer, never the note alone (5 Dec 2026).
+        await open(page, '2026-12-05T12:00:00');
+        await ask(page, '24/12 17:00');
+        await expect(page.locator('#trLookupStatus')).toHaveText(/^This box reads a station and a time, so “24\/12” is not part of this answer\. .* No Saturday train leaves at exactly 17:00/);
     });
 
     // A whole question fits the box: at 60 characters the end was cut off unseen and the rest answered — today's next train

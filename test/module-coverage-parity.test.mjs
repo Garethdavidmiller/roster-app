@@ -93,7 +93,6 @@ const UNNAMED_BY_DESIGN = {
     // Added 1 Dec 2026: two pieces of the Link Designer's page, moved out of link-designer-app.js verbatim.
     'link-designer-paused.js': 'driven by e2e/link-designer.spec.js ("links: the paused card\'s Back to calendar lines up with the words above it")',
     'link-designer-save-row.js': 'driven by e2e/link-designer.spec.js ("links: after a save with no server stamp, the masthead and the save row show the same new time", "links: \\"Start with a blank grid\\" says what happened on the empty state, and the line goes once a design opens")',
-    'trains-status.js':      'driven by e2e/trains.spec.js ("a screen reader is told one short line per press, and the cards themselves are not read out"): every line it makes is read back from #trStatus after a real press',
 
     // ── NO GENUINE GAPS REMAIN ──────────────────────────────────────────────────────────────────
     // `paycalc-year-card.js` sat here from v23.69 as the one entry that was debt rather than a
