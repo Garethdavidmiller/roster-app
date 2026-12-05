@@ -6,7 +6,7 @@
 //   Anything under docs/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '28.20';
+const APP_VERSION = '28.21';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -529,6 +529,8 @@ const IMAGE_ASSETS = [
     "./images/notices/marylebone-2020.webp",
     "./images/notices/west-hampstead-2021.webp",
     "./images/notices/baker-street-2014.webp",
+    "./images/notices/adrian-shooter-bust-2024.webp",
+    "./images/notices/marylebone-platforms-5-6-2006.webp",
 ];
 
 const ICON_ASSETS = [

@@ -318,7 +318,7 @@ describe('a posting date shown in full, and a record corrected in place (App Not
 
 describe('"Read in full": which records App Notices shows again, and where it asks for one (owner, 4 Dec 2026)', () => {
     test('only the history notices and the two that explain a part of the app — never one that dates or acts', () => {
-        assert.deepEqual([...READ_AGAIN_IDS].sort(), ['baker-street-bank-2026', 'balcombe-street-2026', 'beatles-2026', 'great-central-2026', 'links-selector-2026', 'marylebone-closure-2026', 'marylebone-platforms-2026', 'marylebone-revamp-2026', 'team-view-2026', 'watkins-tower-2026', 'west-hampstead-2026']);
+        assert.deepEqual([...READ_AGAIN_IDS].sort(), ['adrian-shooter-2026', 'baker-street-bank-2026', 'balcombe-street-2026', 'beatles-2026', 'great-central-2026', 'links-selector-2026', 'marylebone-closure-2026', 'marylebone-platforms-2026', 'marylebone-revamp-2026', 'project-evergreen-2026', 'team-view-2026', 'watkins-tower-2026', 'west-hampstead-2026']);
         assert.ok(Object.isFrozen(READ_AGAIN_IDS), 'a list no page can add to at run time');
         for (const id of READ_AGAIN_IDS) assert.equal(noticeReadsAgain(id), true, id);
         for (const id of ['install-app-2026', 'move-to-main-2026', 'timetable-soon-2026', 'newlink-vote-2026', 'ytd_2627', '', 'great-central', null, undefined, 42]) {
