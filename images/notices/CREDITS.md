@@ -138,5 +138,34 @@ per photo, so the pop-out never downloads a second copy.
 - **Credited in the app:** the notice's caption, "Baker Street, 2014 · Oxfordian Kissuth, CC BY-SA 2.0", links the
   author's name to the source and the licence name to the licence.
 
+## adrian-shooter-bust-2024.webp
+
+- **What:** the bronze bust of Adrian Shooter CBE, founder of Chiltern Railways, beside platform 1 at Marylebone
+  station, 14 April 2024 (the bust by Luke Perry, unveiled 30 August 2022). A public sculpture permanently sited in a
+  place open to the public, so photographs of it may be published (Copyright, Designs and Patents Act 1988, s.62).
+- **Author:** Mike Peel (www.mikepeel.net) — the author line the source asks for.
+- **Source:** <https://commons.wikimedia.org/wiki/File:Bust_of_Adrian_Shooter,_Marylebone_station_2024_01.jpg> — the
+  1,280 × 1,707 copy of the 3,024 × 4,032 original, fetched 5 December 2026.
+- **Licence:** Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0),
+  <https://creativecommons.org/licenses/by-sa/4.0/>
+- **Changes:** cropped to the head and shoulders (1,280 × 960 from 130 px down), scaled to 680 × 510, metadata removed
+  and re-encoded as WebP (quality 62) to stay under 80 KB. This adaptation is shared under the same licence, CC BY-SA 4.0.
+- **Credited in the app:** the notice's caption, "Marylebone, 2024 · Mike Peel, CC BY-SA 4.0", links the author's name
+  to the source and the licence name to the licence.
+
+## marylebone-platforms-5-6-2006.webp
+
+- **What:** Marylebone's new island platform, 5 and 6, in December 2006, the month Project Evergreen 2 was completed:
+  the grey canopy on red columns, two Chiltern Class 165s, and the original train shed behind on the left.
+- **Author:** SP Smiler (Commons user Spsmiler), "Photographed by SP Smiler".
+- **Source:** <https://commons.wikimedia.org/wiki/File:Marylebone-stn-plats-5%2B6.jpg> — the 1,250 × 889 original,
+  fetched 5 December 2026.
+- **Licence:** public domain — released into the public domain by its author (Commons: "I, the copyright holder of this
+  work, release this work into the public domain").
+- **Changes:** cropped to 1,185 × 889 (30 px from the left), scaled to 680 × 510, metadata removed and re-encoded as
+  WebP (quality 62).
+- **Credited in the app:** the notice's caption, "Marylebone, 2006 · SP Smiler, public domain", links the author's name
+  to the source. No licence asks for the credit; it is kept as a courtesy, and so the reader can find the source.
+
 A new version of a photo goes under a NEW file name: the service worker keeps an unprecached image by its address,
 so new bytes under an old name could be served the old picture from an older cache.

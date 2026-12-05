@@ -813,6 +813,8 @@ for (const [prefix, day, title, href] of /** @type {const} */ ([
     ['platformsNotice', '2026-12-14', 'The station meant to be twice the size', 'https://en.wikipedia.org/wiki/Marylebone_station'],
     ['westHampsteadNotice', '2026-12-16', 'The interchange that never was', 'https://en.wikipedia.org/wiki/Stations_in_West_Hampstead'],
     ['bankJobNotice', '2026-12-18', 'The Baker Street bank job', 'https://en.wikipedia.org/wiki/Baker_Street_robbery'],
+    ['shooterNotice', '2026-12-20', 'The founder of Chiltern Railways', 'https://en.wikipedia.org/wiki/Adrian_Shooter'],
+    ['evergreenNotice', '2026-12-22', 'Project Evergreen', 'https://en.wikipedia.org/wiki/Chiltern_Railways_(1996%E2%80%932026)'],
 ])) {
     for (const [width, height] of [[360, 740], [375, 667], [390, 844]]) {
         test(`${title}: fits a ${width}x${height} phone without scrolling, and its article opens in a new page`, async ({ page }) => {
@@ -824,7 +826,8 @@ for (const [prefix, day, title, href] of /** @type {const} */ ([
             await seedMemberSession(page, NEWLINK_COLLEAGUE);
             const key = { closureNotice: 'myb_notice_marylebone_closure_2026_done', revampNotice: 'myb_notice_marylebone_revamp_2026_done',
                           platformsNotice: 'myb_notice_marylebone_platforms_2026_done', westHampsteadNotice: 'myb_notice_west_hampstead_2026_done',
-                          bankJobNotice: 'myb_notice_baker_street_bank_2026_done' }[prefix];
+                          bankJobNotice: 'myb_notice_baker_street_bank_2026_done', shooterNotice: 'myb_notice_adrian_shooter_2026_done',
+                          evergreenNotice: 'myb_notice_project_evergreen_2026_done' }[prefix];
             await clearNoticeFlags(page, [key]);   // every notice before it stays answered
             await page.goto('/');
             const notice = page.locator(`#${prefix}Lb`);

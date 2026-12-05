@@ -254,6 +254,22 @@ const BANK_JOB_RECORD = {
         + 'and Marylebone Road. A radio amateur overheard them, but the police could not find which bank in time.',
 };
 
+/** What App Notices keeps of the Adrian Shooter notice: what he did for Chiltern. */
+const SHOOTER_RECORD = {
+    id: 'adrian-shooter-2026', section: 'History', date: '20 Dec 2026',
+    title: 'The founder of Chiltern Railways',
+    body: 'Adrian Shooter led Chiltern from 1994, took it over from British Rail in 1996 and won it a 20-year franchise to '
+        + 'rebuild the line. His bust stands beside platform 1 at Marylebone.',
+};
+
+/** What App Notices keeps of the Project Evergreen notice: what Chiltern rebuilt, 1998 to 2016. */
+const EVERGREEN_RECORD = {
+    id: 'project-evergreen-2026', section: 'History', date: '22 Dec 2026',
+    title: 'Project Evergreen',
+    body: 'Project Evergreen was Chiltern rebuilding its own railway: the second track back from 1998, platforms 5 and 6 '
+        + 'at Marylebone in 2006, 100 mph running from 2011, and Oxford in 2016.',
+};
+
 /** What every notice waits for after access — set once by `initCalendarNotices`. @type {Promise<any>} */
 let _after = Promise.resolve();
 
@@ -327,6 +343,8 @@ const FOLLOWED_ENDS = {
     myb_notice_marylebone_revamp_2026_done: ['31 Jan 2027', 1],
     myb_notice_marylebone_platforms_2026_done: ['31 Jan 2027', 1],
     myb_notice_west_hampstead_2026_done: ['31 Jan 2027', 1],
+    myb_notice_baker_street_bank_2026_done: ['31 Jan 2027', 1],
+    myb_notice_adrian_shooter_2026_done: ['31 Jan 2027', 1],
 };
 
 /**
@@ -966,6 +984,42 @@ export function initCalendarNotices({ after } = {}) {
         const FOLLOWS  = 'myb_notice_west_hampstead_2026_done';
 
         const lb = _historyLightbox(document.getElementById('bankJobNoticeLb'), 'bankJobNotice', BANK_JOB_RECORD, DONE_KEY, ['bankJobNoticeGo']);
+        if (!lb) return;
+
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+        if (!followedDone(FOLLOWS)) return;
+
+        _openWhenAudienceAllows(lb, 'members');
+    }());
+
+    // ── The founder of Chiltern Railways: Adrian Shooter, what he did for Chiltern ── After the bank job.
+    (function () {
+        const DONE_KEY = 'myb_notice_adrian_shooter_2026_done';
+        const STARTS   = new Date(2026, 11, 20);   // local midnight, Sunday 20 December
+        const LAST_DAY = '31 Jan 2027';   // offered through the whole of the Sunday
+        const FOLLOWS  = 'myb_notice_baker_street_bank_2026_done';
+
+        const lb = _historyLightbox(document.getElementById('shooterNoticeLb'), 'shooterNotice', SHOOTER_RECORD, DONE_KEY, ['shooterNoticeGo']);
+        if (!lb) return;
+
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+        if (!followedDone(FOLLOWS)) return;
+
+        _openWhenAudienceAllows(lb, 'members');
+    }());
+
+    // ── Project Evergreen: Chiltern rebuilding its own railway, 1998–2016 ── After the Adrian Shooter notice.
+    (function () {
+        const DONE_KEY = 'myb_notice_project_evergreen_2026_done';
+        const STARTS   = new Date(2026, 11, 22);   // local midnight, Tuesday 22 December
+        const LAST_DAY = '31 Jan 2027';   // offered through the whole of the Sunday
+        const FOLLOWS  = 'myb_notice_adrian_shooter_2026_done';
+
+        const lb = _historyLightbox(document.getElementById('evergreenNoticeLb'), 'evergreenNotice', EVERGREEN_RECORD, DONE_KEY, ['evergreenNoticeGo']);
         if (!lb) return;
 
         if (lsGet(DONE_KEY)) return;
