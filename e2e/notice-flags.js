@@ -32,6 +32,7 @@ export const CALENDAR_NOTICE_FLAGS = Object.freeze([
     'myb_notice_marylebone_revamp_2026_done',  // the rebuilding history notice, 12 Dec 2026 – 31 Jan 2027
     'myb_notice_marylebone_platforms_2026_done', // the eight-platforms history notice, 14 Dec 2026 – 31 Jan 2027
     'myb_notice_west_hampstead_2026_done',    // the West Hampstead history notice, 16 Dec 2026 – 31 Jan 2027
+    'myb_notice_baker_street_bank_2026_done', // the Baker Street bank job history notice, 18 Dec 2026 – 31 Jan 2027
 ]);
 
 /** The other pages' notices and the panels that open by themselves on a first visit. */

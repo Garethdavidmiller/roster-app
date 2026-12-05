@@ -1342,7 +1342,7 @@ describe('11 · the New link notice: only where the page would let them in, afte
         // member who answered the timetable notice before this was posted), this asks for the screen first, and that
         // one comes the load after — a vote that closes soon goes first.
         const after = NOTICES.slice(NOTICES.findIndex(n => n.overlay === NL.overlay) + 1).map(n => n.overlay);
-        assert.deepEqual(after, ['teamNoticeLb', 'selectorNoticeLb', 'historyNoticeLb', 'greatCentralNoticeLb', 'beatlesNoticeLb', 'watkinNoticeLb', 'closureNoticeLb', 'revampNoticeLb', 'platformsNoticeLb', 'westHampsteadNoticeLb'], 'wired before the ten that follow it');
+        assert.deepEqual(after, ['teamNoticeLb', 'selectorNoticeLb', 'historyNoticeLb', 'greatCentralNoticeLb', 'beatlesNoticeLb', 'watkinNoticeLb', 'closureNoticeLb', 'revampNoticeLb', 'platformsNoticeLb', 'westHampsteadNoticeLb', 'bankJobNoticeLb'], 'wired before the eleven that follow it');
     });
 
     test('before 4 December nothing in the matrix is about it — it gets its rows here instead', () => {
@@ -1946,7 +1946,7 @@ describe('16 · see who you are on duty with: Team View, last in the queue, for 
         assert.equal(TV.followsInstall, DONE_KEY_OF(INST));
         assert.match(IIFE, /if \(!followedDone\(FOLLOWS\)\) return;/, 'the timetable notice, through its END too — never its flag alone');
         const after = NOTICES.slice(NOTICES.findIndex(n => n.overlay === TV.overlay) + 1);
-        assert.deepEqual(after.map(n => n.overlay), ['selectorNoticeLb', 'historyNoticeLb', 'greatCentralNoticeLb', 'beatlesNoticeLb', 'watkinNoticeLb', 'closureNoticeLb', 'revampNoticeLb', 'platformsNoticeLb', 'westHampsteadNoticeLb'], 'wired last but for the Links Selector and eight history notices, so it yields to every other one');
+        assert.deepEqual(after.map(n => n.overlay), ['selectorNoticeLb', 'historyNoticeLb', 'greatCentralNoticeLb', 'beatlesNoticeLb', 'watkinNoticeLb', 'closureNoticeLb', 'revampNoticeLb', 'platformsNoticeLb', 'westHampsteadNoticeLb', 'bankJobNoticeLb'], 'wired last but for the Links Selector and nine history notices, so it yields to every other one');
         assert.equal(after[0].follows, DONE, 'and the first follows this, so the two never share a load');
         assert.equal(after[1].followsTeam, DONE, '…and the second follows this too, where it is the member\'s');
         assert.equal(after[1].followsSelector, DONE_KEY_OF(after[0]), '…and the first, where that one is the member\'s');
@@ -2102,7 +2102,7 @@ describe('17 · see the proposals as a calendar: the Links Selector, last in the
         assert.match(IIFE, /canOpenSelector\(getSession\(\)\?\.name\)/);
         // Wired last but for the history notice (block 18), which follows THIS one, so the two never share a load.
         const after = NOTICES.slice(NOTICES.findIndex(n => n.overlay === SEL.overlay) + 1);
-        assert.deepEqual(after.map(n => n.overlay), ['historyNoticeLb', 'greatCentralNoticeLb', 'beatlesNoticeLb', 'watkinNoticeLb', 'closureNoticeLb', 'revampNoticeLb', 'platformsNoticeLb', 'westHampsteadNoticeLb'], 'wired last but for the eight history notices, the first following this, so it yields to every other one');
+        assert.deepEqual(after.map(n => n.overlay), ['historyNoticeLb', 'greatCentralNoticeLb', 'beatlesNoticeLb', 'watkinNoticeLb', 'closureNoticeLb', 'revampNoticeLb', 'platformsNoticeLb', 'westHampsteadNoticeLb', 'bankJobNoticeLb'], 'wired last but for the nine history notices, the first following this, so it yields to every other one');
         assert.equal(after[0].followsSelector, DONE, 'and that one follows this, wherever this is the member\'s');
     });
 
@@ -2286,7 +2286,7 @@ describe('18 · the siege beside the station: local history, last in the queue, 
         assert.match(IIFE, /\(teamNoticeDone \|\| !signedInRowIsNotOtherStaff\(\)\)/, 'Team View\'s own audience question, asked at OPEN time');
         assert.match(IIFE, /\(selectorNoticeDone \|\| !canOpenSelector\(getSession\(\)\?\.name\)\)/, 'the Selector page\'s own question, at OPEN time');
         assert.equal(HIST.followsInstall, DONE_KEY_OF(INST));
-        assert.equal(NOTICES[NOTICES.length - 8].overlay, HIST.overlay, 'wired last but for the seven history notices that follow it in turn (block 24)');
+        assert.equal(NOTICES[NOTICES.length - 9].overlay, HIST.overlay, 'wired last but for the eight history notices that follow it in turn (block 24)');
     });
 
     // EVERYONE GETS IT, STRAIGHT AFTER THEIR OWN PREVIOUS NOTICE (owner, 2 Dec 2026): each kind of member, with exactly
@@ -2455,7 +2455,7 @@ describe('19 · when Marylebone ran to Manchester: the second history notice, la
         assert.equal(GC.follows, DONE_KEY_OF(HIST), 'after the Balcombe Street notice, which waits for the rest of this member\'s queue');
         assert.match(IIFE, /if \(!followedDone\(FOLLOWS\)\) return;/, 'through that notice\'s END too — never its flag alone');
         assert.match(SOURCE, /myb_notice_balcombe_street_2026_done: \['31 Jan 2027', 1\]/, 'whose end FOLLOWED_ENDS records, so it outlives that code');
-        assert.equal(NOTICES[NOTICES.length - 7].overlay, GC.overlay, 'wired last but for the six history notices that follow it in turn (block 24)');
+        assert.equal(NOTICES[NOTICES.length - 8].overlay, GC.overlay, 'wired last but for the seven history notices that follow it in turn (block 24)');
     });
 
     test('straight after the Balcombe Street notice — and NOT on the load that one is answered, nor before 4 December — unflagged', async () => {
@@ -2538,15 +2538,15 @@ describe('20 · every notice photo: the whole file, small, credited, a button th
     const figures = [...html.matchAll(/<figure class="notice-photo">[\s\S]*?<\/figure>/g)].map(m => m[0]);
 
     test('every history notice carries one, and every card that does is marked to take the extra room', () => {
-        assert.equal(figures.length, 8, 'the Balcombe Street, Great Central, Boston Place, Wembley Tower, 1981, 1992, 2020 and West Hampstead photos');
-        for (const id of ['historyNoticeContent', 'greatCentralNoticeContent', 'beatlesNoticeContent', 'watkinNoticeContent', 'closureNoticeContent', 'revampNoticeContent', 'platformsNoticeContent', 'westHampsteadNoticeContent']) {
+        assert.equal(figures.length, 9, 'the Balcombe Street, Great Central, Boston Place, Wembley Tower, 1981, 1992, 2020, West Hampstead and Baker Street photos');
+        for (const id of ['historyNoticeContent', 'greatCentralNoticeContent', 'beatlesNoticeContent', 'watkinNoticeContent', 'closureNoticeContent', 'revampNoticeContent', 'platformsNoticeContent', 'westHampsteadNoticeContent', 'bankJobNoticeContent']) {
             assert.match(html, new RegExp(`id="${id}" class="lb-content notice-lb-content notice-lb-content--photo"`), `${id} may take 92%`);
         }
         const cards = (html.match(/class="lb-content notice-lb-content notice-lb-content--photo"/g) ?? []).length;
         assert.equal(cards, figures.length, 'one marked card per photo — never the extra room without the photo it is for');
     });
 
-    for (const [i, name] of [[0, 'Balcombe Street'], [1, 'Great Central'], [2, 'Boston Place (the Beatles)'], [3, 'Wembley Tower (public domain)'], [4, 'Marylebone 1981 (CC BY)'], [5, 'Marylebone 1992'], [6, 'Marylebone 2020'], [7, 'West Hampstead 2021 (CC BY)']]) {
+    for (const [i, name] of [[0, 'Balcombe Street'], [1, 'Great Central'], [2, 'Boston Place (the Beatles)'], [3, 'Wembley Tower (public domain)'], [4, 'Marylebone 1981 (CC BY)'], [5, 'Marylebone 1992'], [6, 'Marylebone 2020'], [7, 'West Hampstead 2021 (CC BY)'], [8, 'Baker Street 2014']]) {
         test(`${name}: the app's own WebP, its real size in the markup, under 80 KB, a button with words for a screen reader, credited`, () => {
             const fig = figures[i];
             const img = /<img src="\.\/(images\/notices\/([\w-]+\.webp))" width="(\d+)" height="(\d+)"[^>]*\balt="([^"]+)"/.exec(fig);
@@ -2589,7 +2589,7 @@ describe('21 · App Notices shows a notice again in full — through the one gat
     // device; one stacked over another overlay shares its Escape; a notice whose words have gone out of date, or whose
     // button acts, shown "again" misleads. And "Read in full" on a record this page cannot open is a dead button.
     const BY_ID = /** @type {Record<string, string>} */ ({
-        'west-hampstead-2026': 'westHampsteadNoticeLb', 'marylebone-platforms-2026': 'platformsNoticeLb', 'marylebone-revamp-2026': 'revampNoticeLb', 'marylebone-closure-2026': 'closureNoticeLb',
+        'baker-street-bank-2026': 'bankJobNoticeLb', 'west-hampstead-2026': 'westHampsteadNoticeLb', 'marylebone-platforms-2026': 'platformsNoticeLb', 'marylebone-revamp-2026': 'revampNoticeLb', 'marylebone-closure-2026': 'closureNoticeLb',
         'watkins-tower-2026': 'watkinNoticeLb', 'beatles-2026': 'beatlesNoticeLb', 'great-central-2026': 'greatCentralNoticeLb', 'balcombe-street-2026': 'historyNoticeLb',
         'links-selector-2026': 'selectorNoticeLb', 'team-view-2026': 'teamNoticeLb',
     });
@@ -2704,7 +2704,7 @@ describe('22 · the Beatles at Marylebone: the third history notice, after the G
         assert.match(IIFE, /isNoticeExpired\(LAST_DAY, 1\)/);
         assert.equal(BT.follows, DONE_KEY_OF(GC), 'after the Great Central notice, which follows the Balcombe Street one');
         assert.match(SOURCE, /myb_notice_great_central_2026_done: \['31 Jan 2027', 1\]/, 'whose end FOLLOWED_ENDS records');
-        assert.equal(NOTICES[NOTICES.length - 6].overlay, BT.overlay, 'wired last but for the five history notices that follow it in turn (block 24)');
+        assert.equal(NOTICES[NOTICES.length - 7].overlay, BT.overlay, 'wired last but for the six history notices that follow it in turn (block 24)');
     });
 
     test('straight after the Great Central notice — not before it, not on 5 December — and unflagged until answered', async () => {
@@ -2780,7 +2780,7 @@ describe('23 · Wembley’s tower that never was: the fourth history notice, aft
         assert.match(IIFE, /isNoticeExpired\(LAST_DAY, 1\)/);
         assert.equal(WT.follows, DONE_KEY_OF(BT), 'after the Beatles notice, which follows the Great Central one');
         assert.match(SOURCE, /myb_notice_beatles_2026_done: \['31 Jan 2027', 1\]/, 'whose end FOLLOWED_ENDS records');
-        assert.equal(NOTICES[NOTICES.length - 5].overlay, WT.overlay, 'wired last but for the four history notices that follow it (blocks 25–27)');
+        assert.equal(NOTICES[NOTICES.length - 6].overlay, WT.overlay, 'wired last but for the five history notices that follow it (blocks 25–28)');
     });
 
     test('straight after the Beatles notice — not before it, not on 7 December — and unflagged until answered', async () => {
@@ -2845,7 +2845,7 @@ describe('24 · every 📜 History notice is built by the one builder, `_history
         assert.ok(history.length >= 4, `found ${history.length}`);
     });
     test('they are the last notices wired, in their order, each straight after the one before', () => {
-        const ORDER = ['historyNoticeLb', 'greatCentralNoticeLb', 'beatlesNoticeLb', 'watkinNoticeLb', 'closureNoticeLb', 'revampNoticeLb', 'platformsNoticeLb', 'westHampsteadNoticeLb'];
+        const ORDER = ['historyNoticeLb', 'greatCentralNoticeLb', 'beatlesNoticeLb', 'watkinNoticeLb', 'closureNoticeLb', 'revampNoticeLb', 'platformsNoticeLb', 'westHampsteadNoticeLb', 'bankJobNoticeLb'];
         assert.deepEqual(NOTICES.slice(-ORDER.length).map(n => n.overlay), ORDER, 'the tail of the queue');
         assert.deepEqual([...history].sort(), [...ORDER].sort(), 'every history notice in the markup is in it');
         for (let i = 1; i < ORDER.length; i++) {
@@ -2962,7 +2962,7 @@ describe('26 · the station meant to be twice the size (14 Dec): history notice 
         assert.equal(n.audience, 'members');
         assert.equal(n.starts, new Date(2026, 11, 14).getTime());
         assert.equal(n.follows, FOLLOWS);
-        assert.equal(NOTICES[NOTICES.length - 2].overlay, 'platformsNoticeLb', 'wired last but for the West Hampstead notice (block 27)');
+        assert.equal(NOTICES[NOTICES.length - 3].overlay, 'platformsNoticeLb', 'wired last but for the two history notices after it (blocks 27, 28)');
         mock.timers.setTime(new Date(2026, 11, 13, 21, 0).getTime());
         await wire(ON_DESK);
         await settleAccess();
@@ -3013,7 +3013,7 @@ describe('27 · the interchange that never was (16 Dec): history notice eight, W
         assert.equal(n.audience, 'members');
         assert.equal(n.starts, new Date(2026, 11, 16).getTime());
         assert.equal(n.follows, FOLLOWS);
-        assert.equal(NOTICES[NOTICES.length - 1].overlay, 'westHampsteadNoticeLb', 'wired last, so it yields to every other notice');
+        assert.equal(NOTICES[NOTICES.length - 2].overlay, 'westHampsteadNoticeLb', 'wired last but for the bank job notice (block 28)');
         mock.timers.setTime(new Date(2026, 11, 15, 21, 0).getTime());
         await wire(ON_DESK);
         await settleAccess();
@@ -3041,5 +3041,54 @@ describe('27 · the interchange that never was (16 Dec): history notice eight, W
         // Chiltern's commercial motive is unsourced; nothing says the idea is dead for good.
         assert.doesNotMatch(text, /Baker Street|Metropolitan|passengers a (day|year)|profit|never will|!/);
         assert.match(block, /href="https:\/\/en\.wikipedia\.org\/wiki\/Stations_in_West_Hampstead" id="westHampsteadNoticeGo" class="notice-cta" target="_blank" rel="noopener">/);
+    });
+});
+
+describe('28 · the Baker Street bank job (18 Dec): history notice nine (owner, 5 Dec 2026)', () => {
+    // The order, the builder and the photo are blocks 20 and 24. Here: its day, and its words against the sources —
+    // naming no one (the Balcombe Street rule), and never the disputed D-Notice, the royal secrets or one figure for the haul.
+    const html = readFileSync(new URL('./index.html', new URL('.', REPO_ROOT_URL)), 'utf8');
+    const at = html.indexOf('<div id="bankJobNoticeLb"');
+    const block = html.slice(at, html.indexOf('\n    </div>\n', at));
+    const text = block.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+    const KEY = 'myb_notice_baker_street_bank_2026_done';
+    const FOLLOWS = 'myb_notice_west_hampstead_2026_done';
+    const opened = () => /** @type {any} */ (_openedViaHelper.find(lb => lb._cfg.overlay.id === 'bankJobNoticeLb'));
+    const ON_DESK = { accessType: /** @type {const} */ ('named'), route: null, session: { name: 'G. Miller' },
+                      store: { [FOLLOWS]: '1' }, present: ['bankJobNoticeLb', 'bankJobNoticeGo'] };
+
+    test('its own key, members only, from Friday 18 December to the end of 31 January, after West Hampstead; not the evening before', async () => {
+        const n = /** @type {{ overlay: string, audience: string, follows: string|null, starts: number|null }} */ (NOTICES.find(x => x.overlay === 'bankJobNoticeLb'));
+        assert.equal(DONE_KEY_OF(n), KEY);
+        assert.equal(n.audience, 'members');
+        assert.equal(n.starts, new Date(2026, 11, 18).getTime());
+        assert.equal(n.follows, FOLLOWS);
+        assert.equal(NOTICES[NOTICES.length - 1].overlay, 'bankJobNoticeLb', 'wired last, so it yields to every other notice');
+        mock.timers.setTime(new Date(2026, 11, 17, 21, 0).getTime());
+        await wire(ON_DESK);
+        await settleAccess();
+        assert.equal(opened(), undefined, 'the evening before its day');
+        mock.timers.setTime(new Date(2026, 11, 18, 9, 0).getTime());
+        await wire(ON_DESK);
+        await settleAccess();
+        const lb = opened();
+        assert.ok(lb);
+        assert.deepEqual(_writes, []);
+        lb._cfg.onOpen();
+        const filed = _archived.find(r => r.id === 'baker-street-bank-2026');
+        assert.equal(filed?.section, 'History');
+        assert.equal(filed?.date, '18 Dec 2026');
+        assert.doesNotMatch(filed.title + filed.body, /\btoday\b|\bthis (week|month)\b|\banniversary\b|\byears? ago\b|!/i);
+    });
+
+    test('its words: September 1971, the tunnel, the corner, the radio amateur, hundreds of banks, four jailed — naming no one', () => {
+        assert.ok(block.includes('<div class="lightbox-app-name">The Baker Street bank job</div>'));
+        assert.ok(block.includes('<div class="notice-date">Posted 18 December 2026</div>'));
+        assert.match(text, /One weekend in September 1971, a gang tunnelled about 40 feet from a leather-goods shop, beneath a restaurant, into the vault of the Lloyds Bank on the corner of Baker Street and Marylebone Road, a short walk from the station\./);
+        assert.match(text, /A radio amateur overheard their walkie-talkies and alerted the police, who checked hundreds of banks, that one included, without spotting the break-in\. Four men were later jailed\. What was taken has never been known\./);
+        // No names (the Balcombe Street rule); nothing disputed — the D-Notice, royal or political secrets — and no
+        // single figure for the haul (£150,000 to nearly £4m are given).
+        assert.doesNotMatch(text, /Wolfe|Stephens?|Tucker|Gavin|Rowlands?|D-Notice|Princess|Margaret|royal|minister|£|\d+ million|!/i);
+        assert.match(block, /href="https:\/\/en\.wikipedia\.org\/wiki\/Baker_Street_robbery" id="bankJobNoticeGo" class="notice-cta" target="_blank" rel="noopener">/);
     });
 });

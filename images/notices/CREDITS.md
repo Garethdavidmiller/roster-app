@@ -123,5 +123,20 @@ per photo, so the pop-out never downloads a second copy.
 - **Credited in the app:** the notice's caption, "West Hampstead, 2021 · London Less Travelled, CC BY 2.0", links the
   author's name to the source and the licence name to the licence.
 
+## baker-street-2014.webp
+
+- **What:** the crossroads of Baker Street and Marylebone Road, September 2014, looking north-north-west: the Lloyds Bank
+  branch (185 Baker Street, where the 1971 robbery happened; closed in 2025) on the corner of Berkeley Court, on the left.
+- **Author:** Oxfordian Kissuth
+- **Source:** <https://www.geograph.org.uk/photo/4779257> (CC BY-SA 2.0), also
+  <https://commons.wikimedia.org/wiki/File:Marylebone_Road_and_Baker_Street.jpg> (CC BY-SA 3.0) — a 960 × 933 copy of the
+  1,920 × 1,867 original, fetched 5 December 2026. Credited under the Geograph copy's licence.
+- **Licence:** Creative Commons Attribution-ShareAlike 2.0 Generic (CC BY-SA 2.0),
+  <https://creativecommons.org/licenses/by-sa/2.0/>
+- **Changes:** scaled to 680 × 661, metadata removed and re-encoded as WebP (quality 58) to stay under 80 KB; not cropped.
+  This adaptation is shared under the same licence, CC BY-SA 2.0.
+- **Credited in the app:** the notice's caption, "Baker Street, 2014 · Oxfordian Kissuth, CC BY-SA 2.0", links the
+  author's name to the source and the licence name to the licence.
+
 A new version of a photo goes under a NEW file name: the service worker keeps an unprecached image by its address,
 so new bytes under an old name could be served the old picture from an older cache.

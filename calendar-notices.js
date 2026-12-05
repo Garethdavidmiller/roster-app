@@ -246,6 +246,14 @@ const WEST_HAMPSTEAD_RECORD = {
         + 'Thameslink and the Overground. The scheme was deferred in 2007, and nobody was found to fund it.',
 };
 
+/** What App Notices keeps of the bank job notice: what happened and where, naming no one. */
+const BANK_JOB_RECORD = {
+    id: 'baker-street-bank-2026', section: 'History', date: '18 Dec 2026',
+    title: 'The Baker Street bank job',
+    body: 'One weekend in September 1971 a gang tunnelled into the vault of the Lloyds Bank on the corner of Baker Street '
+        + 'and Marylebone Road. A radio amateur overheard them, but the police could not find which bank in time.',
+};
+
 /** What every notice waits for after access — set once by `initCalendarNotices`. @type {Promise<any>} */
 let _after = Promise.resolve();
 
@@ -318,6 +326,7 @@ const FOLLOWED_ENDS = {
     myb_notice_marylebone_closure_2026_done: ['31 Jan 2027', 1],
     myb_notice_marylebone_revamp_2026_done: ['31 Jan 2027', 1],
     myb_notice_marylebone_platforms_2026_done: ['31 Jan 2027', 1],
+    myb_notice_west_hampstead_2026_done: ['31 Jan 2027', 1],
 };
 
 /**
@@ -939,6 +948,24 @@ export function initCalendarNotices({ after } = {}) {
         const FOLLOWS  = 'myb_notice_marylebone_platforms_2026_done';
 
         const lb = _historyLightbox(document.getElementById('westHampsteadNoticeLb'), 'westHampsteadNotice', WEST_HAMPSTEAD_RECORD, DONE_KEY, ['westHampsteadNoticeGo']);
+        if (!lb) return;
+
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+        if (!followedDone(FOLLOWS)) return;
+
+        _openWhenAudienceAllows(lb, 'members');
+    }());
+
+    // ── The Baker Street bank job: the Lloyds Bank vault, September 1971 ── After West Hampstead. Names no one.
+    (function () {
+        const DONE_KEY = 'myb_notice_baker_street_bank_2026_done';
+        const STARTS   = new Date(2026, 11, 18);   // local midnight, Friday 18 December
+        const LAST_DAY = '31 Jan 2027';   // offered through the whole of the Sunday
+        const FOLLOWS  = 'myb_notice_west_hampstead_2026_done';
+
+        const lb = _historyLightbox(document.getElementById('bankJobNoticeLb'), 'bankJobNotice', BANK_JOB_RECORD, DONE_KEY, ['bankJobNoticeGo']);
         if (!lb) return;
 
         if (lsGet(DONE_KEY)) return;
