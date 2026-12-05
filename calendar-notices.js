@@ -272,7 +272,7 @@ const EVERGREEN_RECORD = {
 
 /** What App Notices keeps of the Christmas message: its thought, unsigned. */
 const CHRISTMAS_RECORD = {
-    id: 'christmas-2026', section: 'General', date: '22 Dec 2026',
+    id: 'christmas-2026', section: 'General', date: '22 Dec 2026', until: '27 Dec 2026',   // leaves App Notices with it
     title: 'A thought for Christmas',
     body: 'Most of the people we help on their way at Christmas we will never see again. Seneca wrote that wherever '
         + 'there is a human being, there is a chance for kindness. Happy Christmas.',
@@ -504,7 +504,8 @@ export function initCalendarNotices({ after } = {}) {
     // blocks would leave THIS function, so one dismissed notice silenced every later one.
     // ── A thought for Christmas (owner, 5 Dec 2026) ── WIRED FIRST: from 22 to 27 December it opens before whatever
     // else is due, waiting for nobody (openNoticeIfClear leaves the rest unflagged for the next load). Every member;
-    // no link, no "Not now"; archived as it opens, but not offered again from App Notices — it is about this Christmas.
+    // no link, no "Not now"; archived as it opens, never offered again in full, and its record LEAVES App Notices once
+    // 27 December has passed (`until`, notice-archive.js) — it is about this Christmas.
     (function () {
         const DONE_KEY = 'myb_notice_christmas_2026_done';
         const STARTS   = new Date(2026, 11, 22);   // local midnight, Tuesday 22 December

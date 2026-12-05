@@ -3288,6 +3288,7 @@ describe('32 · a thought for Christmas (22–27 Dec): first in the queue, for e
         const filed = _archived.find(r => r.id === 'christmas-2026');
         assert.equal(filed?.section, 'General', 'filed under the neutral section');
         assert.equal(filed?.date, '22 Dec 2026');
+        assert.equal(filed?.until, '27 Dec 2026', 'and leaves App Notices after 27 December (notice-archive.js)');
         lb._cfg.onClose();
         assert.deepEqual(_writes, [[KEY, '1']], 'closing it is the one answer');
     });
