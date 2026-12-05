@@ -3371,13 +3371,13 @@ describe('33 · a thought for the New Year (05:00 31 Dec – 3 Jan): the Christm
         assert.ok(_writes.some(([k, v]) => k === KEY && v === '1'), 'flagged without being shown');
     });
 
-    test('its words: railway time, sourced; "every New Year\'s Eve", never "tonight"; its own card; unsigned', () => {
+    test('its words: railway time, sourced; what each town gave up, and the promise staff keep; never "tonight"; unsigned', () => {
         assert.ok(block.includes('<div id="newYearNoticeContent" class="lb-content notice-lb-content notice-lb-content--newyear">'), 'the seasonal card (owner)');
         assert.ok(block.includes('<div class="notice-badge notice-badge--season">🕛 New Year</div>'));
         assert.ok(block.includes('<div class="lightbox-app-name">A thought for the New Year</div>'));
         assert.ok(block.includes('<div class="notice-date">Posted 31 December 2026</div>'));
-        assert.match(text, /Until the railways came, every town kept its own time\. Bristol ran about ten minutes behind London, and the clock on its Exchange still has two minute hands, one for each\./);
-        assert.match(text, /Trains needed one time, and it spread with them, becoming law across Britain in 1880\. So every New Year’s Eve, as the country counts down to one midnight, it keeps the railway’s time\. What we make of the year after is our own\. Happy New Year/);
+        assert.match(text, /Until the railways came, every town kept its own time, and Bristol ran about ten minutes behind London\. Trains needed one clock, so town by town Britain gave up its own noon, and in 1880 the law followed: one time, so that people could meet\./);
+        assert.match(text, /We still keep that time for a living\. Every departure on the board is a promise that someone, somewhere, will be met\. As the country counts down to one shared midnight, may the year ahead keep its promises to you\. Happy New Year/);
         // Shown until the 3rd, so never "tonight"; the building is "the Exchange", not the Corn Exchange.
         assert.doesNotMatch(text, /\btonight\b|Corn Exchange|notice-actions|<a |!/i);
     });

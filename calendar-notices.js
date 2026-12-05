@@ -282,8 +282,8 @@ const CHRISTMAS_RECORD = {
 const NEW_YEAR_RECORD = {
     id: 'new-year-2027', section: 'General', date: '31 Dec 2026', until: '3 Jan 2027',   // leaves App Notices with it
     title: 'A thought for the New Year',
-    body: 'Until the railways came, every town kept its own time. Every New Year’s Eve, as the country counts down to '
-        + 'one midnight, it keeps the railway’s time. Happy New Year.',
+    body: 'Every town once kept its own time, until Britain gave up its own noons so that people could meet. Every '
+        + 'departure is a promise that someone will be met: may the year ahead keep its promises to you.',
 };
 
 /** What App Notices keeps of the Christmas Carol notice: where it was written, and how it sold. */
