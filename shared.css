@@ -204,6 +204,13 @@
     --christmas-ground-lift: oklch(33.0% 0.060 165deg);   /* the top of the sheet's gradient */
     --christmas-gold:        oklch(82.0% 0.100 85deg);
 
+    /* 🕛 The New Year message's card (owner, 5 Dec 2026): midnight and champagne — a near-black with a cool indigo
+       tint, so it reads as night beside the app's navy. Measured on the ground: the body's white at 82% 12.9:1, the
+       date's 70% 9.5:1, the champagne 12.9:1. */
+    --newyear-ground:        oklch(17.0% 0.030 285deg);
+    --newyear-ground-lift:   oklch(24.0% 0.045 280deg);   /* the top of the sheet's gradient */
+    --newyear-champagne:     oklch(87.0% 0.045 85deg);
+
     /* Settings page */
     --indigo:       oklch(48.0% 0.175 272.0deg);
     --indigo-hover: color-mix(in oklch, var(--indigo) 91%, black);

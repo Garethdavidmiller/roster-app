@@ -293,12 +293,13 @@ function FOLLOWS_NEWLINK_OF(/** @type {string} */ overlay) {
     return /const FOLLOWS_NEWLINK\s*=\s*'([^']+)'/.exec(IIFE_OF(overlay))?.[1] ?? null;
 }
 
-/** The local midnight a notice starts on (`const STARTS = new Date(y, m, d)`), as a time, or null for one
- *  that starts when it ships (v24.94 — the second timetable notice was the first to have one). A notice
- *  not yet due is left out of the rows below and gets rows of its own with the clock moved to its week. */
+/** The local moment a notice starts (`const STARTS = new Date(y, m, d)`, or `new Date(y, m, d, h, min)` for one that
+ *  starts at an hour — the New Year message, 05:00), as a time, or null for one that starts when it ships (v24.94 —
+ *  the second timetable notice was the first to have one). A notice not yet due is left out of the rows below and
+ *  gets rows of its own with the clock moved to its week. */
 function STARTS_OF(/** @type {string} */ overlay) {
-    const m = /const STARTS\s*=\s*new Date\((\d+),\s*(\d+),\s*(\d+)\)/.exec(IIFE_OF(overlay));
-    return m ? new Date(+m[1], +m[2], +m[3]).getTime() : null;
+    const m = /const STARTS\s*=\s*new Date\((\d+),\s*(\d+),\s*(\d+)(?:,\s*(\d+),\s*(\d+))?\)/.exec(IIFE_OF(overlay));
+    return m ? new Date(+m[1], +m[2], +m[3], +(m[4] ?? 0), +(m[5] ?? 0)).getTime() : null;
 }
 /** Is this notice's start behind the (mocked) clock? */
 const due = (/** @type {{ starts: number|null }} */ n) => n.starts === null || Date.now() >= n.starts;
@@ -3302,7 +3303,7 @@ describe('32 · a thought for Christmas (22–27 Dec): first in the queue, for e
     });
 
     test('its words: unsigned, calm, a thought rather than a notice — no link, no button, no exclamation mark', () => {
-        assert.ok(block.includes('<div class="notice-badge notice-badge--christmas">🎄 Christmas</div>'), 'its own gold-edged badge');
+        assert.ok(block.includes('<div class="notice-badge notice-badge--season">🎄 Christmas</div>'), 'its own gold-edged badge');
         assert.ok(block.includes('<div id="christmasNoticeContent" class="lb-content notice-lb-content notice-lb-content--christmas">'), 'the seasonal card (owner)');
         assert.ok(block.includes('<p class="notice-greeting">Happy Christmas</p>'), 'the greeting set apart at the foot');
         assert.ok(block.includes('<div class="lightbox-app-name">A thought for Christmas</div>'));
@@ -3310,5 +3311,74 @@ describe('32 · a thought for Christmas (22–27 Dec): first in the queue, for e
         assert.match(text, /At Christmas, nearly everyone is trying to get somewhere that matters to them\. Most of the people we help on their way, we will never see again, and they will never know our names\./);
         assert.match(text, /Some of them will remember a kind word on a cold platform for years\. Nearly two thousand years ago, Seneca wrote that wherever there is a human being, there is a chance for kindness\. Happy Christmas/);
         assert.doesNotMatch(block, /notice-actions|<a |Gareth|the admin|!/, 'no link, no button, no sign-off');
+    });
+});
+
+describe('33 · a thought for the New Year (05:00 31 Dec – 3 Jan): the Christmas message\'s sibling (owner, 5 Dec 2026)', () => {
+    // "Similarly intelligent classy", from 05:00 on New Year's Eve, "come down after the 3rd of January". Second in the
+    // queue, behind the Christmas message (over by then), ahead of every other notice. What a wrong answer costs: a
+    // greeting a day early, one that says "tonight" on New Year's Day, or one still in App Notices in February.
+    const html = readFileSync(new URL('./index.html', new URL('.', REPO_ROOT_URL)), 'utf8');
+    const at = html.indexOf('<div id="newYearNoticeLb"');
+    const block = html.slice(at, html.indexOf('\n    </div>\n', at));
+    const text = block.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+    const IIFE = /\(function \(\) \{\s*const DONE_KEY = 'myb_notice_new_year_2027_done';[\s\S]*?\}\(\)\);/.exec(SOURCE)?.[0] ?? '';
+    const KEY = 'myb_notice_new_year_2027_done';
+    const opened = () => _openedViaHelper.map(lb => lb._cfg.overlay.id);
+    // Every other notice answered but a history notice still due, which must wait its turn.
+    const EVERY_OTHER_DONE = Object.fromEntries(NOTICES.filter(n => !['carolNoticeLb', 'newYearNoticeLb'].includes(n.overlay)).map(n => [DONE_KEY_OF(n), '1']));
+    const ON_DESK = { accessType: /** @type {const} */ ('named'), session: { name: 'G. Miller' }, store: EVERY_OTHER_DONE };
+
+    test('its own key, members only, wired second (behind Christmas), waiting for nobody, from 05:00 on 31 December to the end of the 3rd', () => {
+        const n = /** @type {{ overlay: string, audience: string, follows: string|null, starts: number|null }} */ (NOTICES.find(x => x.overlay === 'newYearNoticeLb'));
+        assert.deepEqual(NOTICES.slice(0, 2).map(x => x.overlay), ['christmasNoticeLb', 'newYearNoticeLb']);
+        assert.equal(DONE_KEY_OF(n), KEY);
+        assert.equal(n.audience, 'members');
+        assert.equal(n.starts, new Date(2026, 11, 31, 5, 0).getTime(), '05:00 on New Year\'s Eve (owner)');
+        assert.equal(n.follows, null, 'it waits for nobody');
+        assert.match(IIFE, /const LAST_DAY = '3 Jan 2027';/);
+        assert.match(IIFE, /isNoticeExpired\(LAST_DAY, 1\)\) \{ lsSet\(DONE_KEY, '1'\); return; \}/);
+        assert.doesNotMatch(IIFE, /_readAgain|_historyLightbox/, 'not offered again in full: it is about this New Year');
+        assert.ok(!READ_AGAIN.includes('new-year-2027'));
+    });
+
+    test('not at 04:59 on New Year\'s Eve; at 05:00 it opens before the history notice still due, which waits', async () => {
+        mock.timers.setTime(new Date(2026, 11, 31, 4, 59).getTime());
+        await wire(ON_DESK);
+        await settleAccess();
+        assert.ok(!opened().includes('newYearNoticeLb'), 'not a minute early');
+        assert.equal(opened()[0], 'carolNoticeLb', 'the Dickens notice, still due, has the screen at 04:59');
+        mock.timers.setTime(new Date(2026, 11, 31, 5, 0).getTime());
+        await wire(ON_DESK);
+        await settleAccess();
+        assert.equal(opened()[0], 'newYearNoticeLb', 'first to ask for the screen from 05:00');
+        const lb = /** @type {any} */ (_openedViaHelper[0]);
+        assert.deepEqual(_writes, [], 'nothing flagged by opening');
+        lb._cfg.onOpen();
+        const filed = _archived.find(r => r.id === 'new-year-2027');
+        assert.equal(filed?.section, 'General');
+        assert.equal(filed?.date, '31 Dec 2026');
+        assert.equal(filed?.until, '3 Jan 2027', 'and leaves App Notices after the 3rd (notice-archive.js)');
+        lb._cfg.onClose();
+        assert.deepEqual(_writes, [[KEY, '1']], 'closing it is the one answer');
+    });
+
+    test('after 3 January a device that never saw it is marked done without it, and it opens no more', async () => {
+        mock.timers.setTime(new Date(2027, 0, 4, 9, 0).getTime());
+        await wire({ ...ON_DESK, expired: (day, days) => day === '3 Jan 2027' && days === 1 });
+        await settleAccess();
+        assert.ok(!opened().includes('newYearNoticeLb'));
+        assert.ok(_writes.some(([k, v]) => k === KEY && v === '1'), 'flagged without being shown');
+    });
+
+    test('its words: railway time, sourced; what each town gave up, and the promise staff keep; never "tonight"; unsigned', () => {
+        assert.ok(block.includes('<div id="newYearNoticeContent" class="lb-content notice-lb-content notice-lb-content--newyear">'), 'the seasonal card (owner)');
+        assert.ok(block.includes('<div class="notice-badge notice-badge--season">🕛 New Year</div>'));
+        assert.ok(block.includes('<div class="lightbox-app-name">A thought for the New Year</div>'));
+        assert.ok(block.includes('<div class="notice-date">Posted 31 December 2026</div>'));
+        assert.match(text, /Until the railways came, every town kept its own time, and Bristol ran about ten minutes behind London\. Trains needed one clock, so town by town Britain gave up its own noon, and in 1880 the law followed: one time, so that people could meet\./);
+        assert.match(text, /We still keep that time for a living\. Every departure on the board is a promise that someone, somewhere, will be met\. As the country counts down to one shared midnight, may the year ahead keep its promises to you\. Happy New Year/);
+        // Shown until the 3rd, so never "tonight"; the building is "the Exchange", not the Corn Exchange.
+        assert.doesNotMatch(text, /\btonight\b|Corn Exchange|notice-actions|<a |!/i);
     });
 });

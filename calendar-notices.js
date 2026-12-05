@@ -278,6 +278,14 @@ const CHRISTMAS_RECORD = {
         + 'there is a human being, there is a chance for kindness. Happy Christmas.',
 };
 
+/** What App Notices keeps of the New Year message: its thought, unsigned, until the 3rd. */
+const NEW_YEAR_RECORD = {
+    id: 'new-year-2027', section: 'General', date: '31 Dec 2026', until: '3 Jan 2027',   // leaves App Notices with it
+    title: 'A thought for the New Year',
+    body: 'Every town once kept its own time, until Britain gave up its own noons so that people could meet. Every '
+        + 'departure is a promise that someone will be met: may the year ahead keep its promises to you.',
+};
+
 /** What App Notices keeps of the Christmas Carol notice: where it was written, and how it sold. */
 const CAROL_RECORD = {
     id: 'christmas-carol-2026', section: 'History', date: '24 Dec 2026',
@@ -518,6 +526,32 @@ export function initCalendarNotices({ after } = {}) {
             content:  /** @type {HTMLElement} */ (document.getElementById('christmasNoticeContent')),
             closeBtn: /** @type {HTMLElement} */ (document.getElementById('christmasNoticeClose')),
             onOpen() { archiveNotice(CHRISTMAS_RECORD); },
+            onClose() { lsSet(DONE_KEY, '1'); },
+        });
+
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+
+        _openWhenAudienceAllows(lb, 'members');
+    }());
+
+    // ── A thought for the New Year (owner, 5 Dec 2026) ── The Christmas message's sibling: wired SECOND, behind it
+    // (whose days are over by then), ahead of every other notice; from 05:00 on 31 December through the whole of
+    // 3 January it waits for nobody. Every member; no link, no "Not now"; archived as it opens, never offered again in
+    // full, and its record leaves App Notices once the 3rd has passed (`until`).
+    (function () {
+        const DONE_KEY = 'myb_notice_new_year_2027_done';
+        const STARTS   = new Date(2026, 11, 31, 5, 0);   // 05:00 on Thursday 31 December (owner)
+        const LAST_DAY = '3 Jan 2027';                   // offered through the whole of the Sunday
+
+        const overlay = document.getElementById('newYearNoticeLb');
+        if (!overlay) return;
+        const lb = createLightbox({
+            overlay,
+            content:  /** @type {HTMLElement} */ (document.getElementById('newYearNoticeContent')),
+            closeBtn: /** @type {HTMLElement} */ (document.getElementById('newYearNoticeClose')),
+            onOpen() { archiveNotice(NEW_YEAR_RECORD); },
             onClose() { lsSet(DONE_KEY, '1'); },
         });
 
