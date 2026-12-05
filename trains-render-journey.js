@@ -7,8 +7,9 @@
  * "leave by or arrive by" chips. What the box SAYS lives here: the answer (`renderJourney`), a place it
  * cannot find (`renderNoStation`), a time it cannot read (`timeHint`) and the words those share.
  *
- * It borrows two things from trains-render.js, which never imports this file: the day tabs' names
- * (`DAY_NAMES`) and the overview's Christmas line (`renderFurtherChanges`), so each is still written once.
+ * It borrows three things from trains-render.js, which never imports this file: the day tabs' names
+ * (`DAY_NAMES`), the overview's Christmas line (`renderFurtherChanges`) and the rule that keeps a station's
+ * name whole on a line (`keepWhole`), so each is still written once.
  */
 
 import { escapeHtml as esc, isBankHoliday } from './roster-data.js';
@@ -16,7 +17,7 @@ import { JOURNEY_PLANNER_URL, dateWords, serviceMinutes, viaWords, railwayToday 
 import { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, BANK_HOLIDAYS } from './trains-data.js';
 import { questionText, NAMED_DAYS, DATE_TYPED } from './trains-question.js';
 import { isoDate, dayWord, christmasTrain } from './trains-journey.js';
-import { DAY_NAMES, renderFurtherChanges } from './trains-render.js';
+import { DAY_NAMES, renderFurtherChanges, keepWhole } from './trains-render.js';
 
 /**
  * The day a date is when the books hold an ordinary day's trains for it that may not run: 'Christmas Day',
@@ -185,8 +186,9 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
         const route = via && t.via ? `<span class="tr-jr-via">, ${esc(viaWords(t.via))}</span>` : '';
         // A later train that gets there sooner, said with the train it beats (the header); never of a deadline's earlier trains.
         const sooner = !lastFirst && first?.arrives && t.arrives && serviceMinutes(t.arrives) < serviceMinutes(first.arrives) ? `, before the ${first.dep}` : '';
-        const gets = j.by || j.arriveAfter ? `Arrives at ${dest} at ${t.arrives}`
-            : !out ? `Gets to ${london} at ${t.arrives}` : t.to === crs ? `Gets there at ${t.arrives}` : `Gets to ${name} at ${t.arrives}`;
+        // Each place kept whole on its line (`keepWhole`): "Gets to Stratford-upon- / Avon" broke the name, not the sentence.
+        const gets = j.by || j.arriveAfter ? `Arrives at ${keepWhole(dest)} at ${t.arrives}`
+            : !out ? `Gets to ${keepWhole(london)} at ${t.arrives}` : t.to === crs ? `Gets there at ${t.arrives}` : `Gets to ${keepWhole(name)} at ${t.arrives}`;
         const arr = t.arrives ? `<p class="tr-jr-arr">${esc(gets)}${esc(sooner)}</p>` : '';
         const stop = (/** @type {string} */ time, /** @type {string} */ at) => at === crs
             ? `<li class="tr-jr-here"><span class="tr-near-time">${esc(time)}</span> <strong>${esc(stations[at] ?? at)}</strong><span class="sr-only">, the station asked about</span></li>`
@@ -198,14 +200,14 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
             ? `<details class="tr-jr-stops"><summary>Where it stops<span class="sr-only">, the ${esc(dep)}</span></summary><ol class="tr-jr-stoplist">`
                 + list + '</ol></details>'
             : '';
-        const line = out ? ` to ${esc(to)}` : ` from ${esc(name)} to ${esc(london)}`;
+        const line = out ? ` to ${esc(keepWhole(to))}` : ` from ${esc(keepWhole(name))} to ${esc(keepWhole(london))}`;
         return `<p class="tr-jr-line"><span class="tr-jr-time">${esc(dep)}</span>${line}${route}</p>${arr}${stops}`;
     };
     const first = (/** @type {import('./trains-journey.js').JourneyDay} */ day) =>
         `<div class="tr-answer tr-jr-first">${train(day.trains[0], day.via, null)}</div>`;
     // The station's own card, a press away — what "Jump to a station" did, for the station asked about.
     const card = `<button type="button" class="tr-head tr-head--plain tr-jr-card" data-station="${esc(crs)}"><span class="tr-head-text">`
-        + `<span class="tr-head-lead">All trains to and from ${esc(name)}</span></span><span class="tr-head-go" aria-hidden="true">›</span></button>`;
+        + `<span class="tr-head-lead">All trains to and from ${esc(keepWhole(name))}</span></span><span class="tr-head-go" aria-hidden="true">›</span></button>`;
     const choose = others.length
         ? `<div class="tr-picks tr-jr-others"><p class="tr-picks-label">Or did you mean</p>${others.map(c =>
             `<button type="button" class="tr-pick" data-journey="${esc(c)}">${esc(stations[c] ?? c)}</button>`).join('')}</div>`

@@ -23,12 +23,18 @@ import { busiestStations, matchStations } from '../trains-station-search.js';
 import { aRealDay, runsOn, onWeekday, weekdayGroups, weekdayWords, onWeekdayWords, daysCode, WEEKDAYS, REAL_DAY } from '../trains-weekdays.js';
 import { verdictFor, minutesWords, hourWords, hourNote, rateWords, balanceFacts, EDGE_SHIFT_MIN, JOURNEY_SHIFT_MIN } from '../trains-verdict.js';
 import { headlineChanges } from '../trains-headlines.js';
-import { renderHeadlines, renderStation, renderGrid, endWords, renderLookup, renderTotals, renderLastTrains, renderPicks,
-    leadWords, changesTitle, renderFurtherChanges, SIGN_IN_ABOUT, HEADLINES_SHOWN, partialStopsNote } from '../trains-render.js';
+import { renderHeadlines, renderStation, renderGrid, endWords, renderLookup as renderLookupHtml, renderTotals, renderLastTrains, renderPicks,
+    leadWords, changesTitle, renderFurtherChanges, SIGN_IN_ABOUT, HEADLINES_SHOWN, partialStopsNote, keepWhole, keepNamesWhole } from '../trains-render.js';
 import { changeLabel, timetablePhase, dateWords, JOURNEY_PLANNER_URL, daysLabel, serviceMinutes, parseTypedTime } from '../trains-change.js';
 import { CARD_TIPS } from '../trains-tips.js';
 import { lastTrains } from '../trains-stations.js';
 import { TIMETABLES, STATIONS, STATION_ORDER, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from '../trains-data.js';
+
+/** The lookup's words as a reader hears them: its station names are kept whole on screen with a non-breaking space and
+ *  hyphen (`keepNamesWhole`, 5 Dec 2026), which these tests read as the plain space and hyphen they were written
+ *  with. That rule has tests of its own ("a station's name is one unit on screen"), on the raw HTML.
+ *  @param {Parameters<typeof renderLookupHtml>[0]} o */
+const renderLookup = (o) => renderLookupHtml(o).replace(/\u00a0/g, ' ').replace(/\u2011/g, '-');
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -1901,5 +1907,34 @@ describe('the station search splits on punctuation (the Trains page check, round
         assert.equal(matchStations(STATIONS, 'denham:', 4)[0], 'DNM');
         assert.equal(matchStations(STATIONS, 'islip)', 4)[0], 'ISP');
         assert.equal(matchStations(STATIONS, 'warwick/', 4)[0], 'WRW');
+    });
+});
+
+// ── A STATION'S NAME IS ONE UNIT ON SCREEN (5 Dec 2026) ─────────────────────────────────────────────────────────
+// The browser broke "Stratford-upon- / Avon", "Harrow-on- / the-Hill" and "on to Snow / Hill" in the changes list and
+// the lookup. Inside a NAME a space is non-breaking and a hyphen a non-breaking hyphen; the sentence around it, and a
+// near list's destination (a phone column narrower than "Birmingham Moor Street"), still wrap.
+describe('a station\'s name is one unit on screen', () => {
+    const NB = ' ', NH = '‑';
+    test('every multi-word name in a sentence is kept whole, and nothing else is', () => {
+        assert.equal(keepNamesWhole('they also stop at Harrow-on-the-Hill, Chalfont & Latimer and Stoke Mandeville · 4 more go on to Snow Hill', STATIONS),
+            `they also stop at Harrow${NH}on${NH}the${NH}Hill, Chalfont${NB}&${NB}Latimer and Stoke${NB}Mandeville · 4 more go on to Snow${NB}Hill`);
+        // The longest name wins, so the Parkway is not cut after "Aylesbury Vale"; a name is never matched inside a word.
+        assert.equal(keepNamesWhole('Aylesbury Vale Parkway', STATIONS), `Aylesbury${NB}Vale${NB}Parkway`);
+        assert.equal(keepNamesWhole('High Wycombes', STATIONS), 'High Wycombes');
+        assert.equal(keepWhole('Stratford-upon-Avon'), `Stratford${NH}upon${NH}Avon`);
+    });
+    test('the changes list keeps a name whole in its lead and its detail', () => {
+        const html = renderHeadlines([{ crs: 'SAV', tone: 'more', text: 'T', lead: 'A new direct train to Stratford-upon-Avon, the 09:31',
+            detail: 'they also stop at Harrow-on-the-Hill', chip: 'New route' }], { showAll: true, partial: false });
+        assert.ok(html.includes(`A new direct train to Stratford${NH}upon${NH}Avon, the 09:31`), html);
+        assert.ok(html.includes(`they also stop at Harrow${NH}on${NH}the${NH}Hill`), html);
+    });
+    test('the lookup keeps a name whole in its answer and its "on to" words, and leaves a near list\'s destination to wrap', () => {
+        const html = renderLookupHtml({ at: '09:31', day: 'SX', nowRows: TIMETABLES.now.SX.dep, decRows: TIMETABLES.dec.SX.dep, started: false,
+            labels: { old: 'Now', new: 'From 13 Dec' }, change: CHANGE_DATE, stations: STATIONS });
+        assert.match(html, new RegExp(`the 09:31 is a new train to Stratford${NH}upon${NH}Avon\\.`));
+        assert.match(html, new RegExp(`<span class="tr-near-on">on to Snow${NB}Hill</span>`));
+        assert.match(html, /<\/span> Birmingham Moor Street <span class="tr-near-on">/, 'the destination in a narrow column still wraps');
     });
 });

@@ -180,7 +180,7 @@
            (`.sunday-note`, `.bp-mode-why`, the roster review's Sunday note) this one was dropped without a
            replacement, so the tick simply went grey with no reason given. It renders only on a base rest
            day, which is the only state that locks it. */
-        .other-rdw-auto { flex-basis: 100%; color: var(--text-light); font-size: var(--type-badge); }
+        .other-rdw-auto { flex-basis: 100%; color: var(--text-mid); font-size: var(--type-small); text-wrap: var(--wrap-prose); }
         /* The Sunday reason, said in the row — replaces four `title` tooltips on the disabled
            pills, which a phone never showed. Sits on its own line under the pills (the row wraps). */
         .sunday-note,
@@ -194,7 +194,8 @@
         .free-leave-note { flex-basis: 100%; font-size: var(--type-small); font-weight: 400; color: var(--text-mid); margin-top: 2px; }
         .other-rdw-warn { flex-basis: 100%; color: var(--warning-amber); font-weight: 600; font-size: var(--type-badge); }
         .other-rdw-warn[hidden] { display: none; }
-        .other-opts-hint { flex-basis: 100%; color: var(--text-light); font-size: var(--type-badge); }
+        /* The row notes' size and ink (`.sunday-note` above): 11px `--text-light` on `--other-light` cleared AA by 0.01. */
+        .other-opts-hint { flex-basis: 100%; color: var(--text-mid); font-size: var(--type-small); text-wrap: var(--wrap-prose); }
         /* A THUMB'S HEIGHT ON TOUCH. The flavour chips and the "Rest day (RDW)" tick measured ~20px tall under a
            coarse pointer, and the touch gate never saw them, because it scans with this submenu closed. 44px, as the
            type pills above them. Gated on the POINTER, not the width, as the Link Designer paint chips are

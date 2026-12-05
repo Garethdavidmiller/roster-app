@@ -38,7 +38,7 @@
             }
 
             /* The Saved Changes toolbar and the unsaved banner's two buttons: 36px suits a mouse, not a thumb. */
-            .override-selectall, .btn-show-all-overrides, .btn-bulk-delete,
+            .override-selectall, .btn-show-all-overrides, .btn-bulk-delete, .overrides-month-filter,
             .unsaved-discard-btn, .unsaved-keep-btn { min-height: 44px; }
 
             /* EDIT AND DELETE ARE ONE CLUSTER AND MUST BE ONE SIZE. This block has raised
@@ -149,7 +149,20 @@
         .unsaved-keep-btn {
             background: transparent; color: white;
             border: 1.5px solid rgba(255,255,255,0.6); border-radius: var(--radius-button);
-            padding: 10px 16px; min-height: 36px; font-family: inherit; font-size: var(--type-button); cursor: pointer;
+            padding: 10px 16px; min-height: 36px; font-family: inherit; font-size: var(--type-button); font-weight: 600; cursor: pointer;
+        }
+        /* THE BANNER COVERS THE HEADER WHOLE, OR NOT AT ALL (5 Dec 2026). It is shorter than the chrome it lies
+           over, so the logo tile's foot showed under it on a desktop, and on a phone the foot of the Staff member
+           field: a sliced control reads as a rendering fault at the moment the page asks about losing work. Its
+           height is its words', so no figure can match it; instead, while it is up, what it would slice steps
+           back. `visibility` keeps every box where it is (nothing moves), and takes the covered controls out of
+           the Tab order too. Below 1024px the member bar is the header's second row; from 1024px it is a card
+           in the side column, clear of the banner. `[style*="flex"]` is the shown state admin-app.js sets and
+           reads. Answered, the banner hides first and focus returns after, so a control is back before it is
+           focused again. */
+        body:has(#unsavedBanner[style*="flex"]) .app-header { visibility: hidden; }
+        @media (max-width: 1023px) {
+            body:has(#unsavedBanner[style*="flex"]) .member-context-bar { visibility: hidden; }
         }
         .unsaved-discard-btn:focus-visible,
         .unsaved-keep-btn:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }

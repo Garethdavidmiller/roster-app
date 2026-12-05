@@ -42,6 +42,12 @@
     gap: 8px;
     margin-top: 3px;
 }
+/* FOUR OPTIONS ARE TWO BY TWO (5 Dec 2026). In the wide desktop column three tracks fit, so the fourth,
+   "Neither — enter it", took a row alone. A track's minimum is at least half the row less half the gap, so
+   at most two fit; the 10em floor still stacks them under larger text. */
+.roster-pick:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(10em, calc(50% - 4px))), 1fr));
+}
 .roster-choice-btn {
     flex: 1 1 auto;
     font-family: inherit; font-size: var(--type-badge); font-weight: 700;

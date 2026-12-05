@@ -67,6 +67,7 @@
             flex: 1 1 auto;
             min-width: 150px;
             max-width: 240px;
+            align-content: center;   /* its words stay centred when a thumb's 44px makes the box taller (admin-layouts.css, touch) */
             border: var(--field-border);
             border-radius: var(--radius-field);
             font-size: var(--type-medium); /* 16px minimum — iOS Safari zooms viewport on focus below this */

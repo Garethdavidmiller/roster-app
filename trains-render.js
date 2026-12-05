@@ -20,7 +20,7 @@ import { pairColumns, lineOf, orderStations, stopChanges, parseStops } from './t
 import { aRealDay, weekdayGroups, weekdayWords, onWeekdayWords, WEEKDAYS, runsOn, REAL_DAY } from './trains-weekdays.js';
 import { rowsOn, isoDate } from './trains-journey.js';
 import { minutesWords, hourNote, hourWords, andList } from './trains-verdict.js';
-import { CHANGE_DATE } from './trains-data.js';
+import { CHANGE_DATE, STATIONS } from './trains-data.js';
 
 /** The three kinds of day in words, as the day tabs name them — one copy for every sentence that names one. */
 export const DAY_NAMES = /** @type {Readonly<Record<'SX'|'SO'|'SU', string>>} */ (Object.freeze({ SX: 'Weekdays', SO: 'Saturdays', SU: 'Sundays' }));
@@ -31,6 +31,37 @@ const SHORT = /** @type {Record<string, string>} */ ({
     AYS: 'Aylesbury', AVP: 'Aylesbury Vale', BAN: 'Banbury', WRU: 'W Ruislip', GER: 'Gerrards X',
     PRR: 'Risborough', BIT: 'Bicester V', SAV: 'Stratford', LMS: 'Leamington', KGS: 'Kings Sutton',
 });
+
+/**
+ * A PLACE NAME IS ONE UNIT ON SCREEN (5 Dec 2026). A colleague reads a station's name to a customer whole, and the
+ * grid already keeps it so (`.tr-grid-end` is `nowrap`); in a sentence the browser broke "Stratford-upon- / Avon" and
+ * "on to Snow / Hill". Inside a NAME only, a space becomes a non-breaking space and a hyphen a non-breaking hyphen,
+ * so the sentence around it still wraps. Kept out of the near lists' destinations, whose phone column is narrower
+ * than "Birmingham Moor Street", and out of the pure modules, whose words a test pins as typed.
+ * @param {string} name @returns {string}
+ */
+export const keepWhole = (name) => name.replace(/ /g, '\u00a0').replace(/-/g, '\u2011');
+
+/** @type {WeakMap<object, RegExp|null>} every multi-word name of a station list, longest first */
+const NAME_PATTERNS = new WeakMap();
+
+/**
+ * `keepWhole` for every station name in a sentence the pure modules wrote — the stations' own names and the short
+ * names a line runs on to ("Aylesbury Vale", "Snow Hill"). A name is matched whole, never inside a longer word.
+ * @param {string} text @param {Readonly<Record<string, string>>} stations @returns {string}
+ */
+export function keepNamesWhole(text, stations) {
+    let re = NAME_PATTERNS.get(stations);
+    if (re === undefined) {
+        const names = [...new Set([...Object.values(stations), ...Object.values(LINES).flatMap(l => l.onward.map(o => o.short))])]
+            .filter(n => /[ -]/.test(n));
+        re = names.length
+            ? new RegExp(`(?<![\\w-])(?:${names.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\w-])`, 'g')
+            : null;
+        NAME_PATTERNS.set(stations, re);
+    }
+    return re ? text.replace(re, keepWhole) : text;
+}
 
 /** The daytime window in words — "10:00 to 16:00" — from the constant, never typed. */
 export const DAYTIME = `${String(PATTERN_HOURS.from).padStart(2, '0')}:00 to ${String(PATTERN_HOURS.to).padStart(2, '0')}:00`;
@@ -140,8 +171,8 @@ export function renderHeadlines(items, { showAll, partial }) {
     const list = shown.length
         ? `<ul class="tr-heads">${shown.map(h => `<li><button type="button" class="tr-head" data-station="${esc(h.crs)}">`
             + `<span class="tr-chip tr-chip--${h.tone === 'more' ? 'new' : h.tone === 'less' ? 'gone' : 'moved'}">${esc(h.chip ?? word[h.tone] ?? '')}</span>`
-            + `<span class="tr-head-text"><span class="tr-head-lead">${esc(h.lead ?? h.text)}</span>`
-            + (h.detail ? `<span class="tr-head-detail">${esc(h.detail)}</span>` : '')
+            + `<span class="tr-head-text"><span class="tr-head-lead">${esc(keepNamesWhole(h.lead ?? h.text, STATIONS))}</span>`
+            + (h.detail ? `<span class="tr-head-detail">${esc(keepNamesWhole(h.detail, STATIONS))}</span>` : '')
             + `</span><span class="tr-head-go" aria-hidden="true">›</span></button></li>`).join('')}</ul>`
         : '<p class="card-explainer tr-lead">No big changes found for this day.</p>';
     // "Show all 10 changes" read as the whole list, when every retimed train is on a station's card instead:
@@ -509,6 +540,8 @@ export function renderPicks(offered, { typed, selected, stations, last = null })
 export function renderLookup({ at, day, nowRows: allNow, decRows: allDec, started, ended = false, labels, change, stations, date = null, askedOn = date }) {
     const nowRows = date ? rowsOn(allNow, date) : allNow, decRows = date ? rowsOn(allDec, date) : allDec;
     const near = trainsNear(nowRows, decRows, at);
+    /** A sentence's words, its station names kept whole (`keepNamesWhole`), escaped. @param {string} s */
+    const say = (s) => esc(keepNamesWhole(s, stations));
     const from = dateWords(change), until = dateWords(change, -1);
     const rowOf = (/** @type {TrainRow[]} */ rows, /** @type {string|null} */ time, /** @type {string|undefined} */ end, /** @type {string|undefined} */ days = undefined) =>
         time ? rows.find(x => x[0] === time && x[1] === end && (days === undefined || x[3] === days)) : undefined;
@@ -569,8 +602,8 @@ export function renderLookup({ at, day, nowRows: allNow, decRows: allDec, starte
             // With a stop changed, the TIME is what has not: "No change. From 13 December it also stops at
             // Kings Sutton." contradicted itself, while the Kings Sutton card called the same train "Will stop here".
             const head = moved || (label === 'No change' && stops ? 'Same time' : label);
-            return `<p class="tr-answer"><strong>The ${esc(at)} to ${esc(named(r, t.nowTo))}${days ? ` (${esc(days)})` : ''}:</strong> `
-                + `${esc(head)}${esc(when)}.${esc(stops)}</p>`;
+            return `<p class="tr-answer"><strong>The ${esc(at)} to ${say(named(r, t.nowTo))}${days ? ` (${esc(days)})` : ''}:</strong> `
+                + `${say(head)}${esc(when)}.${say(stops)}</p>`;
         }
         // From the change, the same pairing read the other way: what the running train used to be. The days
         // in the cards' own words (trains-weekdays.js), never typed here — "from Tuesday to Thursday",
@@ -584,7 +617,7 @@ export function renderLookup({ at, day, nowRows: allNow, decRows: allDec, starte
             : t.kind === 'new' ? `New from ${from}`
             : t.kind === 'terminus' ? `Until ${until}${on ? `,${on},` : ''} it ${t.shift ? `left at ${t.now} and ` : ''}${lineDepth(/** @type {string} */ (t.decTo)) > lineDepth(/** @type {string} */ (t.nowTo)) ? 'ended at' : 'went on to'} ${stations[/** @type {string} */ (t.nowTo)] ?? t.nowTo}`
             : o ? `Until ${until} this was the ${o.time} to ${routeName(stations, o.station, o.via)}` : `New from ${from}`;
-        return `<p class="tr-answer"><strong>The ${esc(at)} to ${esc(named(r, t.decTo))}:</strong> ${esc(was)}.${esc(stopsWords(n, d))}${esc(newOn(t, 'it is'))}</p>`;
+        return `<p class="tr-answer"><strong>The ${esc(at)} to ${say(named(r, t.decTo))}:</strong> ${say(was)}.${say(stopsWords(n, d))}${esc(newOn(t, 'it is'))}</p>`;
     }).join('');
     const adj = askedOn ? askedOn.toLocaleDateString('en-GB', { weekday: 'long' }) : /** @type {Record<string, string>} */ ({ SX: 'weekday', SO: 'Saturday', SU: 'Sunday' })[day];
     // NO TRAIN AT THAT TIME IN THE RUNNING TIMETABLE — BUT ONE IN THE OTHER. Before the change, 09:31
@@ -615,7 +648,7 @@ export function renderLookup({ at, day, nowRows: allNow, decRows: allDec, starte
         return `${was}. From ${from} it leaves at ${t.dec} instead${endMove(t, to)}.`;
     });
     const noExact = answer ? '' : `<p class="card-explainer tr-lead">No ${adj} train leaves at exactly ${esc(at)}${started ? '' : ' in the current timetable'}.`
-        + `${otherSide.map(w => ` ${esc(w)}`).join('')}</p>`;
+        + `${otherSide.map(w => ` ${say(w)}`).join('')}</p>`;
     const where = (/** @type {string} */ st, /** @type {string} */ via) => {
         // A train that runs on past its line's station is named by the line, then where it goes on to —
         // "Birmingham Moor Street, on to Stourbridge": "Stourbridge Junction" alone reads as a train that
@@ -624,7 +657,7 @@ export function renderLookup({ at, day, nowRows: allNow, decRows: allDec, starte
         if (line && line.station !== st) {
             const on = endWords(st, line.station, stations, true);
             // The LINE's route: a row run on to Aylesbury Vale Parkway carries no route of its own, and its "via Amersham" went unsaid.
-            if (on) return `${esc(routeName(stations, line.station, line.via || via))} <span class="tr-near-on">${esc(on)}</span>`;
+            if (on) return `${esc(routeName(stations, line.station, line.via || via))} <span class="tr-near-on">${say(on)}</span>`;
         }
         return esc(routeName(stations, st, via));
     };

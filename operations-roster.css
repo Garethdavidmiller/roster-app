@@ -31,6 +31,10 @@
     cursor: pointer;
     box-sizing: border-box;
 }
+/* …and the date's type size, on the visible menu only (5 Dec 2026): at 16px "CEA / Bilingual" read a size larger
+   than "Sat 18 Jul 2026" on the same line. Both are buttons, which open no keyboard, so iOS's 16px focus-zoom rule
+   does not reach them; the hidden native `<select>` (`.fieldpick-native`) keeps its 16px from the rule above. */
+.huddle-row > .fieldpick.roster-type-select { font-size: var(--type-body); }
 .roster-review-label { font-size: var(--type-label); font-weight: 700; color: var(--primary-blue); margin: 0 0 10px; }
 #rosterChangeList { margin-bottom: 14px; }
 

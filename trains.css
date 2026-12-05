@@ -595,7 +595,7 @@ hairline and a LEFT EDGE in the answer's colour; the words stay dark, so "no lon
     text-align: left;
     border-bottom: 1px solid var(--border-light);
 }
-.tr-st-table tbody th { font-weight: 600; color: var(--text-mid); width: 40%; }
+.tr-st-table tbody th { font-weight: 600; color: var(--text-mid); width: 40%; text-wrap: balance; }   /* no one-word second line (5 Dec 2026) */
 .tr-st-table td { font-weight: 700; }
 /* The station's name takes focus when a chip is chosen (trains-app.js), so a keyboard reader lands
 on the answer: the app's ring, not the browser's orange one. */
