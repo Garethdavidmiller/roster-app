@@ -1921,6 +1921,8 @@ describe('a station\'s name is one unit on screen', () => {
             `they also stop at Harrow${NH}on${NH}the${NH}Hill, Chalfont${NB}&${NB}Latimer and Stoke${NB}Mandeville · 4 more go on to Snow${NB}Hill`);
         // The longest name wins, so the Parkway is not cut after "Aylesbury Vale"; a name is never matched inside a word.
         assert.equal(keepNamesWhole('Aylesbury Vale Parkway', STATIONS), `Aylesbury${NB}Vale${NB}Parkway`);
+        assert.equal(keepNamesWhole('to Aylesbury Vale Parkway', { AV: 'Aylesbury Vale', AVP: 'Aylesbury Vale Parkway' }),
+            `to Aylesbury${NB}Vale${NB}Parkway`, 'a shorter name listed first still loses to the longer');
         assert.equal(keepNamesWhole('High Wycombes', STATIONS), 'High Wycombes');
         assert.equal(keepWhole('Stratford-upon-Avon'), `Stratford${NH}upon${NH}Avon`);
     });

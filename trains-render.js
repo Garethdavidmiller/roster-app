@@ -54,7 +54,7 @@ export function keepNamesWhole(text, stations) {
     let re = NAME_PATTERNS.get(stations);
     if (re === undefined) {
         const names = [...new Set([...Object.values(stations), ...Object.values(LINES).flatMap(l => l.onward.map(o => o.short))])]
-            .filter(n => /[ -]/.test(n));
+            .filter(n => /[ -]/.test(n)).sort((a, b) => b.length - a.length);
         re = names.length
             ? new RegExp(`(?<![\\w-])(?:${names.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\w-])`, 'g')
             : null;

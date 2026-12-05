@@ -47,7 +47,8 @@ test.describe('trains', () => {
 
         // What's changing: sentences, biggest first, and a tap opens that station.
         const heads = page.locator('#trChanges .tr-head');
-        await expect(heads.first()).toHaveText(/A new direct train to Stratford-upon-Avon, the 09:31/);
+        // The name's hyphens are non-breaking on screen (U+2011, trains-render.js → keepWhole; 5 Dec 2026).
+        await expect(heads.first()).toHaveText(/A new direct train to Stratford\u2011upon\u2011Avon, the 09:31/);
         // Both timetables come from Chiltern's books since v24.80: nothing says it is waiting for stops.
         await expect(page.locator('#trChanges')).not.toContainText('once Chiltern publishes');
         await expect(page.locator('#trPartial')).toBeHidden();
@@ -59,7 +60,7 @@ test.describe('trains', () => {
         await page.locator('#trHeadsMore').click();
         const ays = page.locator('#trChanges .tr-head', { hasText: 'to Aylesbury' });
         await expect(ays).toContainText('they also stop at Amersham, Great Missenden, Wendover and Stoke Mandeville');
-        await expect(ays).toContainText('5 of them also stop at Harrow-on-the-Hill');
+        await expect(ays).toContainText('5 of them also stop at Harrow\u2011on\u2011the\u2011Hill');   // keepWhole
         await expect(page.locator('#trChanges .tr-head', { hasText: /trains a day to (Amersham|Great Missenden|Harrow)/ })).toHaveCount(0);
         await ays.click();
         await expect(page.locator('[data-view="stations"]')).toHaveAttribute('aria-pressed', 'true');
@@ -483,7 +484,7 @@ test.describe('trains', () => {
         await page.goto('/trains.html');
         const first = page.locator('#trChanges .tr-head').first();
         await expect(first.locator('.tr-chip')).toHaveText('New route');
-        await expect(first.locator('.tr-head-lead')).toHaveText('A new direct train to Stratford-upon-Avon, the 09:31');
+        await expect(first.locator('.tr-head-lead')).toHaveText('A new direct train to Stratford\u2011upon\u2011Avon, the 09:31');   // a name's hyphens do not break (keepWhole)
         await expect(first.locator('.tr-head-detail')).toHaveCount(0);
         const ays = page.locator('#trChanges .tr-head', { hasText: 'to Aylesbury' });
         await expect(ays.locator('.tr-chip')).toHaveText('+6 a day');
@@ -1653,7 +1654,7 @@ test.describe('trains: the words review', () => {
         await openLookup(page);
         const result = page.locator('#trLookupResult');
         await page.locator('#trLookupInput').fill('0931');
-        await expect(result.locator('.tr-lead').first()).toHaveText('No weekday train leaves at exactly 09:31 in the current timetable. From 13 December the 09:31 is a new train to Stratford-upon-Avon.');
+        await expect(result.locator('.tr-lead').first()).toHaveText('No weekday train leaves at exactly 09:31 in the current timetable. From 13 December the 09:31 is a new train to Stratford\u2011upon\u2011Avon.');   // keepWhole
         await expect(result.locator('.tr-near-only').first()).toBeVisible();
         await expect(result.locator('.tr-note')).toHaveText('A bar at the left marks a train in only one of the two lists: a new train, one that stops running, or one whose time or destination is different.');
         await page.locator('#trLookupInput').fill('1637');
