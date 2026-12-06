@@ -26,11 +26,13 @@ are EXAMPLE days**, rewritten in the page so every colour shows. Everything else
 
 | File | What it is |
 |---|---|
-| `livery-month.css` | **A**, "Colour is the shift": the month grid (`body.shiftfill`) |
+| `livery-month.css` | **A**, "Colour is the shift": the month grid (`body.shiftfill`); the **Gloss** finish |
 | `livery-team.css` | Team Week View (`body.team2`) |
 | `livery-craft.css` | **B**, the material: canvas, cards, enamel on every filled control (`body.craft`) |
 | `livery-pages.css` | Livery across the other pages: Admin, Pay, Settings, Trains, Operations (`body.livery`) |
 | `render.spec.mjs` | Boots the Calendar, rebuilds the cells' insides as Livery would, measures, screenshots |
+| `livery-month-satin.css`, `livery-month-matt.css` | The two quieter month finishes (below) |
+| `finishes.spec.mjs` | The month in all four looks, side by side |
 | `pages.spec.mjs` | Each other page, as it is and as Livery (`out/page-<name>-{today,livery}.png`); `LIVERY_PAGES` and `LIVERY_MODES` narrow it |
 
 The spec rebuilds each cell in the browser (`dress`, `teamTiles`). A real build would emit that markup
@@ -52,6 +54,20 @@ from `calendar-renderer.js` and `calendar-team-view.js` instead.
 4. **One material.** Every filled thing (a day, a button, a tab, the today pill) wears the same enamel:
    a faint light at the top, a darker foot, a fine highlight. Cards sit on a lit navy canvas like card
    stock. Tokens only, Inter only, nothing moves position.
+
+## Three finishes for the month: Gloss, Satin, Matt
+
+A livery is paint, so the month's variations are named after paint finishes. All three share the
+page's material (`livery-craft.css`); only the day cells differ. `finishes.spec.mjs` draws the four
+side by side (`out/finishes.png`), quietest to boldest:
+
+| Finish | File | The cell |
+|---|---|---|
+| **Matt** | `livery-month-matt.css` (`body.matt`) | **The current cell**, with its tint, badge, capital word and two-line time, and only the three FAULTS fixed: today keeps its shift colour inside a gold ring (no gold fill), a rest day is quiet paper with an outlined badge (no black pill), and today's date is a navy pill. |
+| **Satin** | `livery-month-satin.css` (`body.satin`) | **Soft tints with dark words, and the words back.** The kind of day in its own colour ("Early", "Late"), the start time in navy and the finish beneath; rest says "Rest" small and light; today as Gloss. Made after the first colleague feedback. |
+| **Gloss** | `livery-month.css` (`body.shiftfill`) | **Solid colour, white times**, the words gone: the first Livery month. Judged "too in my face" by the first colleague who saw it. |
+
+Every finish keeps the colour meanings and today's gold ring. They differ only in how LOUD the month is.
 
 ## Livery across the app
 
