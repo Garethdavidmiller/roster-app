@@ -130,6 +130,22 @@
     #selectorControls .controls-row > .control-group--stacked .fieldpick { width: 100%; max-width: none; }
 }
 
+/* ONCE ONE IS CHOSEN its name stands where the proposal picker was (links-selector-app.js): words, not a field, since
+   there is nothing left to choose — a box drawn like the picker would look pressable and do nothing. At the picker's
+   height, so the row between ← Prev and Next → does not move when the page changes over (6 Dec 2026). */
+.selector-chosen-name {
+    margin: 0;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-dark);
+    font-size: var(--type-medium);
+    font-weight: 700;
+    text-align: center;
+    text-wrap: balance;
+}
+
 /* THE VIEWS: one segmented switch (the Trains page's, trains.css → .tr-tabs--seg) in the pickers' grey well and at their
    height, the one shown filled with the page's colour. Plain words, no emoji: each view is named once, here. */
 .selector-view {

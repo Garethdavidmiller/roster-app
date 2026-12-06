@@ -73,8 +73,13 @@ test('the page\'s own modules are loaded by the page alone', () => {
         const src = read(file);
         for (const m of own) if (file !== m && new RegExp(`['"]\\./${m.replace('.', '\\.')}['"]`).test(src)) (importers[m] ??= []).push(file);
     }
-    const strangers = Object.entries(importers).flatMap(([m, fs]) => fs.filter(f => !f.startsWith('newlink')).map(f => `${f} → ${m}`));
-    assert.deepEqual(strangers, [], 'only the new link page may load its modules');
+    // THE ONE SHARED DECISION (6 Dec 2026): which proposal was chosen (newlink-config.js → `chosenProposal`) is read by the
+    // Links Selector too, so the two pages cannot disagree about it — and that page is behind this same boundary (the
+    // walks above). Its settings file alone: the page's words, figures and coordinator stay its own.
+    const shared = (/** @type {string} */ f, /** @type {string} */ m) => m === 'newlink-config.js' && f.startsWith('links-selector');
+    const strangers = Object.entries(importers).flatMap(([m, fs]) => fs.filter(f => !f.startsWith('newlink') && !shared(f, m)).map(f => `${f} → ${m}`));
+    assert.deepEqual(strangers, [], 'only the new link page may load its modules (and the Links Selector its settings)');
+    assert.ok(importers['newlink-config.js']?.includes('links-selector-app.js'), 'premise: the Links Selector reads the chosen design from the one setting');
     assert.deepEqual(importers['newlink-app.js'], ['newlink-boot.js'], 'the coordinator is started by its boot shim alone');
 });
 

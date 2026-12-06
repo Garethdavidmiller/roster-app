@@ -155,7 +155,10 @@ export function renderStatus({ proposals, closes, starts = null, timetable = nul
     // Each tile LOOKS pressable (white, raised, the page's button recipe), so it is one: it opens that proposal's weeks
     // — raised tiles that did nothing broke the page's own rule. The name only: the sheet code told a colleague nothing
     // and took a second line on a phone, so it lives on the weeks' caption.
-    const tiles = aToZ(proposals).map(p => `<li><button type="button" class="nl-name" data-open-weeks="${esc(p.id)}"><span class="nl-name-title">${esc(designName(p))}</span><span class="nl-name-go">See its weeks</span></button></li>`).join('');
+    // THE THREE STATES (`statusPhase`), read once: what the lead says, below, and — ONCE ONE IS CHOSEN — its tile, in the
+    // A to Z order the three were shown in.
+    const { phase, chosen: picked } = statusPhase({ proposals, chosen, starts, today });
+    const tiles = aToZ(proposals).map(p => `<li><button type="button" class="nl-name" data-open-weeks="${esc(p.id)}"><span class="nl-name-title">${esc(designName(p))}</span>${p === picked ? '<span class="nl-name-won">Chosen</span>' : ''}<span class="nl-name-go">See its weeks</span></button></li>`).join('');
     // "Have your say" is a way there, as the name tiles are. The link and the timetable change on DIFFERENT dates
     // (owner, 2 Nov 2026), and the gap is the next question — which link do I work in between? Today's, until the new
     // one starts.
@@ -175,7 +178,6 @@ export function renderStatus({ proposals, closes, starts = null, timetable = nul
     // come: "starts" through a month whose day is unknown, "started" once that month (or the set day) is past. With
     // nothing chosen by the start the page WAITS: it neither invents an outcome nor goes on saying nothing is decided,
     // only who will confirm it (owner, 10 Nov 2026).
-    const { phase, chosen: picked } = statusPhase({ proposals, chosen, starts, today });
     const began = phase === 'decided' && from && reached(starts) ? ` The new link ${startIsPast(/** @type {string} */ (starts), /** @type {string} */ (today)) ? 'started' : 'starts'} ${held(from)}.` : '';
     const lead = phase === 'decided' ? `<strong>${esc(designName(/** @type {Proposal} */ (picked)))} has been chosen.</strong>${when}${began}
         These were the three on the shortlist, in alphabetical order.`
@@ -195,7 +197,7 @@ export function renderStatus({ proposals, closes, starts = null, timetable = nul
     const until = dated ? `by <strong>${esc(closesWords(closes))}</strong>` : 'before the decision is made';
     const say = passed || phase !== 'open' ? '' : ` <button type="button" class="nl-inline" data-open-card="nlSay">Have your say</button> ${until}.`;
     return `<p class="nl-callout note-box note-box--gold">${lead}</p>
-    <div class="nl-picks"><ul class="nl-names" aria-label="The three proposals">${tiles}</ul>${calendar ? selectorRow('See one as a calendar', SELECTOR_URL) : ''}</div>
+    <div class="nl-picks"><ul class="nl-names" aria-label="The three proposals">${tiles}</ul>${calendar ? selectorRow(picked ? 'See the new link as a calendar' : 'See one as a calendar', SELECTOR_URL) : ''}</div>
     ${weeksShape(proposals)}
     <p class="nl-lead">Nothing on this page changes your roster.${say}</p>`;
 }
@@ -405,10 +407,11 @@ function dayCell(s) {
  * One proposal's weeks, Sunday to Saturday as the paper rosters run. A cover week (`isCoverWeek`: SPARE Monday to
  * Saturday) is one cell across the week, its four shifts not yet set. Its Sunday is not contracted, so one written as
  * anything but SPARE keeps its own cell beside it. `calendar`: end with the way to see these weeks as a calendar in the
- * Links Selector.
- * @param {Proposal} p @param {{ calendar?: boolean }} [opts]
+ * Links Selector. `winner`: the id of the proposal chosen as the new link, whose flag says so — still not anybody's
+ * roster until it starts — while the other two keep theirs.
+ * @param {Proposal} p @param {{ calendar?: boolean, winner?: string|null }} [opts]
  */
-export function renderWeeks(p, { calendar = false } = {}) {
+export function renderWeeks(p, { calendar = false, winner = null } = {}) {
     const weeks = Object.keys(p.patterns).sort((a, b) => +a - +b);
     const head = `<thead><tr><th scope="col">${short('Wk', 'Week')}</th>${DAYS.map(d => `<th scope="col">${short(DAY_SHORT(d), DAY_LONG(d))}</th>`).join('')}</tr></thead>`;
     const rows = weeks.map(w => {
@@ -420,7 +423,7 @@ export function renderWeeks(p, { calendar = false } = {}) {
         }
         return `<tr>${lead}${DAYS.map(d => dayCell(row[d])).join('')}</tr>`;
     }).join('');
-    return `<p class="nl-flag"><span aria-hidden="true">⚠️</span> A proposal — not your roster</p>
+    return `<p class="nl-flag"><span aria-hidden="true">⚠️</span> ${p.id === winner ? 'The new link — not on your roster yet' : 'A proposal — not your roster'}</p>
     <div class="nl-weeks-wrap" tabindex="0" role="group" aria-label="${esc(designName(p))}’s ${weeks.length} weeks"><table class="nl-weeks">
         <caption>${esc(designName(p))} <span class="nl-ref">${esc(p.ref)}</span></caption>
         ${head}<tbody>${rows}</tbody>
@@ -432,7 +435,7 @@ export function renderWeeks(p, { calendar = false } = {}) {
  * all three side by side with no tabs (newlink.css) — a default tab gave the first name in the alphabet the first look.
  * Each keeps its own flag, so any one cropped still says what it is. Under each grid, for a reader the Links Selector
  * admits (`calendar`), the way to see it on dates.
- * @param {ReadonlyArray<Proposal>} proposals @param {string} chosen  a proposal id @param {{ calendar?: boolean }} [opts]
+ * @param {ReadonlyArray<Proposal>} proposals @param {string} chosen  a proposal id @param {{ calendar?: boolean, winner?: string|null }} [opts]
  */
 export function renderAllWeeks(proposals, chosen, opts = {}) {
     return `<div class="nl-weeks-all">${aToZ(proposals).map(p => `<div class="nl-weeks-one${p.id === chosen ? ' is-chosen' : ''}" data-weeks="${esc(p.id)}" tabindex="-1">${renderWeeks(p, opts)}</div>`).join('')}</div>`;

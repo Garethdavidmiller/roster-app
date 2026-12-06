@@ -948,3 +948,77 @@ test.describe('links selector — the first visit', () => {
         await expect(page.locator('#selectorNoteBox')).toHaveCount(0);
     });
 });
+
+// ONCE ONE IS CHOSEN, THE PAGE SHOWS THAT ONE ALONE (owner, 6 Dec 2026: "Winner only"). CHOSEN is one line in
+// newlink-config.js; the browser is served a copy with it set (as newlink.spec.js does for its decided page), so the page is
+// driven through its real coordinator — once for EACH of the three, as the vote could name any.
+test.describe('links selector — once one is chosen', () => {
+    /** Serve newlink-config.js with `name` chosen. @param {import('@playwright/test').Page} page @param {string} name */
+    const choose = (page, name) => page.route('**/newlink-config.js', async (route) => {
+        const res = await route.fetch();
+        const served = await res.text();
+        const body = served.replace(/export const CHOSEN = null;/, `export const CHOSEN = '${name}';`);
+        if (body === served) throw new Error('newlink-config.js no longer declares `CHOSEN = null` — this test would check nothing');
+        await route.fulfill({ response: res, body });
+    });
+    test.beforeEach(async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-12-08T09:00:00Z'));
+        await page.addInitScript((key) => localStorage.setItem(key, '1'), WELCOME_KEY);
+    });
+
+    for (const won of proposalsAtoZ()) {
+        const name = proposalDisplayName(won);
+        const other = /** @type {any} */ (proposalsAtoZ().find(p => p !== won));
+        test(`${name} chosen: its name in the picker's place, no Compare all, and a link to another opens it, said`, async ({ page }) => {
+            const errors = collectFatalErrors(page);
+            await choose(page, name);
+            await seedSession(page, ADMIN);
+            // a link sent before the vote: another proposal, Compare all, a week and a month
+            await page.goto(`/links-selector.html?proposal=${other.code}&line=7&view=compare&month=2027-02`);
+            await expect(page.locator('#selectorChosenName')).toHaveText(name);
+            await expect(page.locator('#selectorProposalTrigger')).toHaveCount(0);   // the picker is never built: nothing to choose
+            await expect(page.locator('#selectorControls .fieldpick')).toHaveCount(1);   // the week's picker alone
+            await expect(page.locator('#selectorViewCompare')).toBeHidden();
+            await expect(page.locator('#selectorViewMonth')).toHaveAttribute('aria-pressed', 'true');
+            await expect(page.locator('#selectorLinkNote')).toHaveText(`The link you opened names another proposal. ${name} was chosen as the new link, so this shows it.`);
+            await expect(page.locator('#selectorNote')).toContainText('The new link, not on your roster yet.');
+            await expect(page.locator('#selectorNote')).not.toContainText(/proposal/i);
+            await expect(page).toHaveURL(new RegExp(`\\?proposal=${won.code}&line=7&month=2027-02$`));
+            // the month is the chosen one's, cell for cell, from week 7
+            const want = /** @type {any} */ (dayOn(won, 7, new Date(2027, 1, 1)));
+            await expect(page.locator('.calendar-day[data-detail-day="Monday 1 February 2027"]')).toHaveAttribute('data-detail-shift-value', want.shift);
+            // its day panel, printout, About and ? panel all say the same
+            await page.locator('.calendar-day[data-detail-day="Monday 1 February 2027"]').click();
+            await expect(page.locator('#dayDetailWho')).toHaveText(name);
+            await expect(page.locator('#selectorDayNote')).toHaveText('The new link, not on your roster yet.');
+            await page.locator('#dayDetailClose').click();
+            await expect(page.locator('#selectorPrintChoice')).toContainText(`${name} (${won.ref}) · starting in week 7 · the new link, not on your roster yet`);
+            await expect(page.locator('#selectorOnwardWords')).toHaveText('Read about the new link');
+            await expect(page.locator('#selectorOnward')).toHaveAttribute('href', `./newlink.html?weeks=${encodeURIComponent(won.code)}`);
+            await expect(page.locator('#selectorTipCompare')).toHaveCount(0);
+            await expect(page.locator('#selectorNewlinkWords')).toHaveText('Read about the new link on New CEA Link');
+            await page.locator('#selectorNoteBox .btn-card-tips').click();
+            const tips = page.locator('#tipsLightbox');
+            await expect(tips).toContainText(`The new CEA link, ${name}, drawn on dates`);
+            await expect(tips).not.toContainText(/Compare all|Choose a proposal/);
+            await page.locator('#tipsLightboxClose').click();
+            // a device that kept another proposal opens the chosen one too, with nothing said (it is not a link)
+            await page.evaluate((code) => localStorage.setItem('myb_links_selector_choice', JSON.stringify({ proposal: code, line: 4 })), other.code);
+            await page.goto('/links-selector.html');
+            await expect(page.locator('#selectorChosenName')).toHaveText(name);
+            await expect(page).toHaveURL(new RegExp(`\\?proposal=${won.code}&line=4&month=`));
+            await expect(page.locator('#selectorLinkNote')).toBeHidden();
+            expect(errors).toEqual([]);
+        });
+    }
+
+    test('nothing chosen: the page is as it was — three to pick, Compare all, "a proposal"', async ({ page }) => {
+        await seedSession(page, ADMIN);
+        await page.goto('/links-selector.html');
+        await expect(page.locator('#selectorChosenName')).toHaveCount(0);
+        await expect(page.locator('#selectorProposal option')).toHaveCount(3);
+        await expect(page.locator('#selectorViewCompare')).toBeVisible();
+        await expect(page.locator('#selectorNote')).toContainText('A proposal, not your roster.');
+        await expect(page.locator('#selectorOnwardWords')).toHaveText('Read about each proposal');
+    });
+});
