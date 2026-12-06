@@ -9,7 +9,7 @@ const CSS = readFileSync(new URL('./livery-page-satin.css', import.meta.url), 'u
 const EXAMPLES = { 22: ['night-shift', 'badge-night', '🦉', 'Night', '22:00-06:30'], 23: ['al-day', 'badge-al', '🏖️', 'AL'], 24: ['al-day', 'badge-al', '🏖️', 'AL'],
   25: ['rdw-day', 'badge-rdw', '💼', 'RDW', '06:20-14:50'], 26: ['sick-day', 'badge-sick', '🪑', 'Absent'], 27: ['other-day', 'badge-other', '🏷️', 'Train'] };
 test.use({ deviceScaleFactor: 3, hasTouch: true, isMobile: true });
-for (const width of [375, 320]) for (const mode of ['current', 'satinpage']) test(`${mode} ${width}`, async ({ page }) => {
+for (const width of [375, 320]) for (const mode of ['current', 'satinpage', 'satinbar']) test(`${mode} ${width}`, async ({ page }) => {
   await page.setViewportSize({ width, height: 812 });
   await page.clock.setFixedTime(new Date(2027, 1, 10, 9, 0));
   await page.route('**/__sp.css', r => r.fulfill({ status: 200, contentType: 'text/css', body: CSS }));
@@ -26,12 +26,19 @@ for (const width of [375, 320]) for (const mode of ['current', 'satinpage']) tes
       if (ex[4]) { const t = document.createElement('div'); t.className = 'shift-time'; t.innerHTML = ex[4].replace('-', '-<wbr>'); c.append(t); }
     }
   }, EXAMPLES);
-  if (mode === 'satinpage') {
-    await page.evaluate(() => {
+  if (mode !== 'current') {
+    await page.evaluate((MODE) => {
       const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/__sp.css'; document.head.append(l);
       document.body.classList.add('satinpage');
+      if (MODE === 'satinbar') {
+        // THE BOTTOM BAR: the real buttons moved (their handlers come with them), Today in the middle.
+        document.body.classList.add('spbar');
+        const bar = Object.assign(document.createElement('nav'), { className: 'sp-bar' }); bar.setAttribute('aria-label', 'Calendar actions');
+        for (const id of ['teamViewBtn', 'alBtn', 'todayBtn', 'adminBtn', 'payBtn']) bar.append(document.getElementById(id));
+        document.body.append(bar);
+      }
       // WHO + NOW on one row; the month arrows beside the month (a build does this in the renderer).
-      document.getElementById('navRow').append(document.getElementById('todayBtn'));
+      if (MODE !== 'satinbar') document.getElementById('navRow').append(document.getElementById('todayBtn'));
       // The masthead: the name in two weights, and today's date (a build renders both).
       const h1 = document.querySelector('.header h1'); const icon = h1.querySelector('img');
       h1.replaceChildren(icon, Object.assign(document.createElement('span'), { className: 'sp-brand',
@@ -56,7 +63,7 @@ for (const width of [375, 320]) for (const mode of ['current', 'satinpage']) tes
         if (marks) { const m = document.createElement('span'); m.className = 'sf-mark'; m.setAttribute('aria-hidden', 'true'); m.textContent = marks; c.querySelector('.day-number').append(m); }
         c.append(body);
       }
-    });
+    }, mode);
     await page.waitForTimeout(600);
     // Anything cut off, and the lowest text contrast, read off the page.
     const report = await page.evaluate(() => {
@@ -71,7 +78,7 @@ for (const width of [375, 320]) for (const mode of ['current', 'satinpage']) tes
         const k = (el.closest('.calendar-day')?.className.match(/\b[a-z]+-(shift|day)\b/)?.[0] || el.id || el.className.split(' ')[0]) + ' ' + el.className.split(' ')[0];
         const r = ratio(el); if (!(k in out) || r < out[k]) out[k] = r;
       }
-      const clipped = [...document.querySelectorAll('.sf-body > span, .controls button')].filter(e => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > (e.closest('.calendar-day, .controls').getBoundingClientRect().right + 0.5)).map(e => e.textContent.trim());
+      const clipped = [...document.querySelectorAll('.sf-body > span, .controls button, .sp-bar button')].filter(e => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > (e.closest('.calendar-day, .controls, .sp-bar').getBoundingClientRect().right + 0.5)).map(e => e.textContent.trim());
       return { lowest: Object.entries(out).sort((a, b) => a[1] - b[1]).slice(0, 5), clipped, pageWidth: document.documentElement.scrollWidth };
     });
     console.log('SP', width, JSON.stringify(report));

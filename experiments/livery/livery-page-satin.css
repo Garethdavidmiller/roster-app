@@ -236,3 +236,39 @@ body.satinpage .legend-color.today { background: var(--surface); border: 0; box-
   body.satinpage .sf-kind, body.satinpage .sf-word { font-size: var(--type-micro); }
   body.satinpage .controls .control-group--actions button:not(.today-btn) { font-size: var(--type-small); }
 }
+
+/* ── THE BOTTOM BAR (body.spbar): the frequent controls where the thumb already is ─────────────────────
+   The owner asked the right question: the controls you use most sat at the top of the screen, the part a
+   thumb reaches worst. So Team, AL, Today, Admin and Pay move to a bar along the foot. It is NAVY — the
+   frame — so the light sheet is held between the masthead and the bar. TODAY is the gold circle in the
+   middle, the one spot both a right and a left thumb reach equally (gold = now; a circle = a control).
+   The name stays at the top as the page's title: read every time, changed rarely. */
+body.spbar { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+body.spbar .controls-row:not(#navRow) { display: none; }
+/* With the buttons gone, the top of the sheet is your name alone: a title's padding, no more. */
+body.spbar .controls { padding: 14px 16px 6px; gap: 0; }
+body.spbar .sp-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end;
+  padding: 6px 6px calc(8px + env(safe-area-inset-bottom));
+  background: var(--primary-blue);
+  border-top: 1px solid var(--on-navy-hairline);
+  box-shadow: var(--shadow-up);
+}
+body.spbar .sp-bar button {
+  height: 52px; padding: 0; border: 0; border-radius: var(--radius-button); background: none; box-shadow: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  color: var(--on-navy-muted); font-size: var(--type-badge); font-weight: 600; letter-spacing: 0;
+}
+body.spbar .sp-bar .btn-ico { font-size: 21px; line-height: 1; }
+/* Today: the raised gold circle, its word beneath it like its neighbours'. */
+body.spbar .sp-bar button.today-btn {
+  position: relative; justify-self: center; align-self: start;
+  width: 56px; height: 56px; margin-top: -24px; border-radius: 50%;
+  background: var(--accent-gold); color: var(--primary-blue); font-size: 24px;
+  box-shadow: 0 0 0 5px var(--primary-blue), 0 6px 16px color-mix(in srgb, black 35%, transparent);
+}
+body.spbar .sp-bar button.today-btn .today-word {
+  display: block; position: absolute; top: calc(100% + 1px); left: 50%; transform: translateX(-50%);
+  margin: 0; color: var(--accent-gold); font-size: var(--type-badge); font-weight: 600;
+}
