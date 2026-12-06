@@ -20,8 +20,9 @@ export const SATIN_TIPS = [
 ];
 
 export /** @param {import('@playwright/test').Page} page @param {string} mode */
-async function openAdmin(page, mode, sections = false) {
+async function openAdmin(page, mode, sections = false, extraDocs = []) {
   if (sections) await page.addInitScript(() => { /** @type {any} */ (window).__ADM_SECTIONS = true; });
+  if (extraDocs.length) await page.addInitScript(d => { /** @type {any} */ (window).__ADM_EXTRA = d; }, extraDocs);
   await page.setViewportSize({ width: Number(process.env.ADM_W || 375), height: Number(process.env.SATIN_VH || 812) });
   await page.clock.setFixedTime(new Date(2027, 1, 10, 9, 0));
   await page.addInitScript(() => {
@@ -33,6 +34,7 @@ async function openAdmin(page, mode, sections = false) {
       { id: 'ovFeb23', memberName: 'G. Miller', date: '2027-02-23', type: 'annual_leave', value: 'AL', note: '' },
       { id: 'ovFeb24', memberName: 'G. Miller', date: '2027-02-24', type: 'annual_leave', value: 'AL', note: '' },
       { id: 'ovMar02', memberName: 'G. Miller', date: '2027-03-02', type: 'sick', value: 'SICK', note: '' });
+    if (/** @type {any} */ (window).__ADM_EXTRA) w.__E2E.docs.push(.../** @type {any} */ (window).__ADM_EXTRA);
   });
   await page.route('**/__adm.css', r => r.fulfill({ status: 200, contentType: 'text/css', body: CSS() }));
   if (mode === 'satin') await page.route('**/admin-tips.js', async r => {

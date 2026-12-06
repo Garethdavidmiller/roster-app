@@ -186,6 +186,26 @@ Titles carry `letter-spacing: -0.02em`. Sentence case everywhere; **shift badge 
 **No box inside a tinted thing.** A note, a warning or a question inside a day row (already tinted with what it is
 becoming) is a quiet line under a hairline, never a third coloured layer.
 
+### 6.0 The messages an edit gives — the states above, applied
+
+Every box Admin shows while you change something, in the words of the table above (`adminstates.spec.mjs` photographs
+each beside today's; `livery-admin-satin.css` → "THE EDITING MESSAGES").
+
+| Message | Today | Satin |
+|---|---|---|
+| A saved day **being changed** | grey row, navy "Updating" tag | the tint of what it becomes; the navy tag |
+| A saved day **being removed** (its pill un-pressed) | grey row, orange "⚠ Removing" tag | **paper, edged in the error's colour**: it destroys a record; the tag stays |
+| A time the save refuses | red box round the row | the error's tint + edge on the row, ⚠ in error ink under its hairline |
+| A save that **failed** | red banner under Save | the error's quiet-tint tile, under Save |
+| A save that **worked** | green banner, a receipt to open | the green tile; the receipt opens inside it |
+| An Other day **paid as RDW** | amber block | ⚠ and the warning ink, a quiet line in the row |
+| A range's **preview** ("2 days of Annual Leave…") | teal / grey box | leave's (absence's) quiet-tint tile, its words in that kind's ink |
+| The year **running low** / **over the allowance** | amber / red figure; a red strip "3 over allowance" | the figure in the warning / error ink; the note the **error pill**; the folded section's datum the same pill colours |
+| A change **deleted** from the list | green line hard against the card's edges | the green tile, 16px in from the card's edges like every receipt |
+
+**Nothing new was invented for these** — every one is a row of the table above. A message that needs a look this
+table does not have is the signal to stop and ask, not to add a colour.
+
 ### 6.1 Every pop-up is one recipe
 
 Today the app's pop-ups are four families — navy glass (the day sheet), solid navy (About, notices, App Notices),

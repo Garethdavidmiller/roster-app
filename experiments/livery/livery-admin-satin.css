@@ -825,3 +825,41 @@ body.satinadmin .bulk-sel-count:not(:empty) {
    stand 12px apart; "Delete selected" stands 44px like every action. (A sheet's ✕: livery-overlays-satin.css.) */
 body.satinadmin .other-flavour-group { row-gap: 12px; }
 body.satinadmin .btn-bulk-delete { min-height: 44px; }
+
+/* ══ THE EDITING MESSAGES (owner: "what about various error or change boxes when editing in admin?"). Ten more
+   states photographed beside today's (adminstates.spec.mjs: updating, removing, save-error, receipt-open,
+   bulk-applied, other-rdw, leave-preview, leave-recorded, over-allowance-card, deleted). Where today's look
+   survived, it now says what it means in Satin's words:
+   · A SAVED DAY BEING REMOVED goes back to its roster: the row drops its kind's tint for paper, edged in the
+     error's colour — it destroys a record — with today's "⚠ Removing" tag in the error's tint.
+   · "PAID AS RDW" ON AN OTHER DAY is a warning: ⚠ and the warning ink, a quiet line — not today's amber block.
+   · A RANGE'S PREVIEW is leave's (or absence's) quiet tint tile, like the year card, the words in its ink.
+   · THE YEAR'S FIGURES RUNNING LOW say it in the warning ink, OVER THE ALLOWANCE in the error's — the leave
+     sheet's colours — and the "N over allowance" note is the error's pill; the folded section's datum the same.
+   · THE ALLOWANCE'S LABEL ("2027 allowance") is set a step smaller so it holds its own column.
+   · A RECEIPT under a list keeps the card's 16px edges, as every receipt does. */
+body.satinadmin .day-row.has-override:not(.active):not(.prefilled-existing) {
+  background: white; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--error-red) 45%, white);
+}
+body.satinadmin .other-rdw-warn { color: var(--orange-text); font-size: var(--type-small); font-weight: 600; line-height: 1.45; margin-top: 4px; }
+body.satinadmin .other-rdw-warn::before { content: '⚠ '; }
+body.satinadmin .al-preview { border-radius: 10px; padding: 10px 14px; font-size: var(--type-label); line-height: 1.5; border: 0; }
+body.satinadmin .al-preview.ready {
+  background: color-mix(in oklab, var(--al) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 34%, white); color: var(--al-text);
+}
+body.satinadmin .al-preview.ready strong { color: var(--primary-blue); }
+body.satinadmin .sick-preview.ready {
+  background: color-mix(in oklab, var(--absence) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--absence) 34%, white); color: var(--absence-text);
+}
+body.satinadmin .al-preview.error { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
+body.satinadmin .al-banner.al-banner-low .stat-remaining .stat-val { color: var(--orange-text); }
+body.satinadmin .al-banner.al-banner-warning .stat-remaining .stat-val { color: var(--error-text); }
+body.satinadmin .al-banner-warning-msg:not([hidden]) {
+  display: inline-block; margin: 8px 10px 0; padding: 1px 9px; border-radius: var(--radius-pill);
+  background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white);
+  color: var(--error-text); font-size: var(--type-small); font-weight: 600;
+}
+body.satinadmin .hint > .al-left-chip.balance-low  { color: var(--orange-text); background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
+body.satinadmin .hint > .al-left-chip.balance-none { color: var(--error-text); background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); }
+body.satinadmin .al-banner .stat-lbl { font-size: var(--type-badge); }
+body.satinadmin .list-feedback.success:not(:empty), body.satinadmin .list-feedback:not(:empty) { margin: 10px 16px 14px; }
