@@ -653,3 +653,252 @@ body.satinadmin .card-header .hint { font-size: var(--type-small); line-height: 
 /* The datum's words ran together ("2027:32left"): a flex box drops the spaces between its parts. An inline
    block keeps them, and the pill still sits on the hint's line. */
 body.satinadmin .hint > .card-year-chip { display: inline-block; }
+
+/* ══════════════════════════════════════════════════════════════════════════════════════════════════════════
+   THE PICKERS AND THE LESS COMMON STATES (owner: "do the pickers and less common states in admin … highly
+   polished cohesive satin design"). Laid beside today's (adminstates.spec.mjs), each was today's design
+   under a Satin page. One sentence each:
+   ══════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* ── EVERY SHEET THAT OPENS: paper, its title 18px left, its ✕ the quiet 36px circle — the day sheet's. ── */
+body.satinadmin .picker-sheet, body.satinadmin .dp-content, body.satinadmin #tipsLightboxContent {
+  background: var(--surface); --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); border-radius: var(--radius-panel);
+}
+body.satinadmin .lb-sheet .picker-sheet, body.satinadmin .lb-sheet .dp-content { border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
+body.satinadmin .picker-top, body.satinadmin .picker-search, body.satinadmin .tips-lb-top { background: var(--surface); }
+body.satinadmin .picker-sheet .lb-close, body.satinadmin .dp-content .lb-close, body.satinadmin #tipsLightboxClose {
+  --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue);
+  width: 36px; height: 36px; min-width: 0; min-height: 0; border-radius: 50%; display: grid; place-items: center;
+  background: color-mix(in oklab, var(--primary-blue) 6%, white); font-size: var(--type-body);
+}
+body.satinadmin .picker-sheet .lb-close::before, body.satinadmin .dp-content .lb-close::before, body.satinadmin #tipsLightboxClose::before {
+  content: ''; position: absolute; inset: -4px;
+}
+body.satinadmin .picker-head b, body.satinadmin .dp-title, body.satinadmin .tips-lb-title {
+  font-size: var(--type-large); letter-spacing: -0.02em; color: var(--primary-blue); font-weight: 700;
+}
+body.satinadmin .picker-head span { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
+body.satinadmin .picker-head { border-bottom: 0; }
+
+/* ── A LIST TO CHOOSE FROM (the name, the month): rows, not boxes; the one you have is a breath of navy and
+   a navy ✓ — "chosen" is navy everywhere in Satin (a ticked day, a picked tab), and gold is only now. ── */
+body.satinadmin .picker-search { border-bottom: 1px solid var(--border-light); padding-bottom: 10px; }
+body.satinadmin .picker-search-input {
+  background-color: white; border: 0; box-shadow: inset 0 0 0 1px var(--border-light); border-radius: var(--radius-field);
+  color: var(--primary-blue); font-weight: 600;
+}
+body.satinadmin .picker-search-input:focus { box-shadow: inset 0 0 0 1.5px var(--primary-blue); }
+body.satinadmin .picker-search-input:focus-visible { box-shadow: inset 0 0 0 1.5px var(--primary-blue), var(--focus-ring); }
+body.satinadmin .picker-group-label { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; padding: 12px 12px 4px; }
+body.satinadmin .picker-opt { min-height: 48px; padding: 8px 12px; border-radius: 10px; }
+body.satinadmin .picker-opt-name { color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
+body.satinadmin .picker-opt.is-current { background: color-mix(in oklab, var(--primary-blue) 7%, white); }
+body.satinadmin .picker-opt.is-current .picker-opt-name { font-weight: 700; }
+body.satinadmin .picker-opt-tick { color: var(--primary-blue); }
+
+/* ── THE WEEK PICKER: the month's heading (title between the navy circles), today the navy date pill with
+   gold digits, the chosen week a breath of navy across its row — chosen, not now. ── */
+body.satinadmin .dp-nav { margin-bottom: 4px; }
+body.satinadmin .dp-nav-btn {
+  width: 36px; height: 36px; position: relative; background: var(--primary-blue); color: white;
+  font-size: 20px; font-weight: 600; border-radius: 50%;
+}
+body.satinadmin .dp-nav-btn::before { content: ''; position: absolute; inset: -4px; }
+body.satinadmin .dp-month { color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; }
+body.satinadmin .dp-dow { color: var(--text-light); }
+body.satinadmin .dp-day { color: var(--primary-blue); font-weight: 600; font-variant-numeric: tabular-nums; }
+body.satinadmin .dp-day.dp-off { color: var(--border-mid); }
+body.satinadmin .dp-day.dp-today::after { content: none; }
+body.satinadmin .dp-week .dp-day.dp-inweek:not(.dp-off) { background: color-mix(in oklab, var(--primary-blue) 8%, white); }
+body.satinadmin .dp-week .dp-day.dp-hoverweek:not(.dp-off) { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
+body.satinadmin .dp-day.dp-sel, body.satinadmin .dp-week .dp-day.dp-inweek.dp-sel {
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--primary-blue) 18%, white) 62%, transparent 66%), color-mix(in oklab, var(--primary-blue) 8%, white);
+  color: var(--primary-blue); font-weight: 700;
+}
+body.satinadmin .dp-day.dp-today, body.satinadmin .dp-week .dp-day.dp-inweek.dp-today {
+  color: var(--accent-gold); font-weight: 700;
+  background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%), color-mix(in oklab, var(--primary-blue) 8%, white);
+}
+body.satinadmin .dp-day.dp-today:not(.dp-inweek) { background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%); }
+
+/* ── THE TIPS PANEL: the same paper sheet, its title the sheet's title. (Its WORDS still describe today's
+   colours — "the row turns gold" — and change with the colours in a build: SATIN_DESIGN_LANGUAGE.md.) ── */
+body.satinadmin #tipsLightboxContent { box-shadow: var(--shadow-3); }
+
+/* ── NOTES INSIDE A ROW: no box inside a tinted thing. A note is a quiet line under a hairline; a warning
+   says so with its ⚠ and the warning ink; an answer to a question is a pill in the meaning's colour. ── */
+body.satinadmin .col-rd-hint {
+  background: none; border: 0; border-radius: 0; padding: 8px 0 0; margin-top: 2px;
+  border-top: 1px solid color-mix(in oklab, var(--k) 18%, white);
+  color: var(--text-mid); font-size: var(--type-small); line-height: 1.45;
+}
+body.satinadmin .col-rd-hint strong { color: var(--rdw-text); }
+body.satinadmin .col-al-swap {
+  background: none; border: 0; border-radius: 0; padding: 8px 0 0; margin-top: 2px; gap: 8px;
+  border-top: 1px solid color-mix(in oklab, var(--k) 18%, white);
+}
+body.satinadmin .al-swap-q { color: var(--text-mid); font-size: var(--type-small); line-height: 1.45; }
+body.satinadmin .al-swap-q::before { content: '⚠ '; color: var(--orange-text); }
+body.satinadmin .al-swap-btn {
+  min-height: 40px; border: 0; border-radius: var(--radius-pill); position: relative;
+  background: color-mix(in oklab, var(--al) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 46%, white);
+  color: var(--al-text); font-size: var(--type-label); font-weight: 700;
+}
+body.satinadmin .al-swap-btn::before { content: ''; position: absolute; inset: -2px 0; }
+body.satinadmin .al-swap-btn[aria-pressed="true"] { background: var(--al); color: white; box-shadow: none; }
+body.satinadmin .sunday-note {
+  flex-basis: 100%; margin-top: 4px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.45;
+  background: none; border: 0; padding: 0;
+}
+/* A pill that cannot be chosen today: drawn, not filled — an outline of dashes, its word struck. */
+body.satinadmin .type-pill-btn:disabled {
+  background: none; box-shadow: none; outline: 1px dashed var(--border-mid); outline-offset: -1px;
+  color: var(--text-light); text-decoration: line-through; opacity: 1;
+}
+
+/* ── OTHER: its kinds are a second row of the same pills, in Other's colour, under a hairline — no box in
+   the tinted row. ── */
+body.satinadmin .other-opts {
+  background: none; border: 0; border-radius: 0; padding: 10px 0 0; margin-top: 2px;
+  border-top: 1px solid color-mix(in oklab, var(--k) 18%, white);
+}
+body.satinadmin .other-flavour-group { gap: 6px; }
+body.satinadmin .other-flavour-btn {
+  min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--radius-pill); position: relative;
+  background: color-mix(in oklab, var(--other) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--other) 46%, white);
+  color: var(--other-text); font-size: var(--type-label); font-weight: 700;
+}
+body.satinadmin .other-flavour-btn::before { content: ''; position: absolute; inset: -4px 0; }
+body.satinadmin .other-flavour-btn[aria-pressed="true"], body.satinadmin .other-flavour-btn.active { background: var(--other); color: white; box-shadow: none; }
+body.satinadmin .other-flavour-spare { --other: var(--purple); --other-text: var(--purple); }
+body.satinadmin .other-rdw-label { color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; min-height: 44px; }
+body.satinadmin .other-opts-hint { color: var(--text-mid); font-size: var(--type-small); line-height: 1.45; }
+
+/* ── AN ERROR: the row says it in the error's tint and edge, the box at fault wears the error's edge, the
+   words the error ink — as every error in the app does. ── */
+body.satinadmin .day-row.row-error { background: var(--error-bg) !important; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--error-red) 60%, white) !important; }
+body.satinadmin .time-input.input-error { box-shadow: inset 0 0 0 1.5px var(--error-red); border-color: var(--error-red) !important; }
+body.satinadmin .time-error-msg { color: var(--error-text); font-size: var(--type-small); font-weight: 600; }
+body.satinadmin .time-error-msg::before { content: '⚠ '; }
+
+/* ── WHAT YOU ARE ABOUT TO DO, AND WHAT YOU DID: the preview a quiet 10px tile on paper; the receipt the same
+   tile in good news's green (an error's in its red), its words that colour's ink. ── */
+body.satinadmin .grid-preview {
+  background: white; border: 0; box-shadow: inset 0 0 0 1px var(--border-light); border-radius: 10px;
+  color: var(--text-mid); font-size: var(--type-label); padding: 10px 14px;
+}
+body.satinadmin .grid-preview strong { color: var(--primary-blue); }
+body.satinadmin .grid-preview-days { color: var(--primary-blue); }
+body.satinadmin :is(.feedback.success, .list-feedback.success):not(:empty) {
+  background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white);
+  border: 0; border-radius: 10px; color: var(--success-text);
+}
+body.satinadmin .feedback.error:not(:empty) {
+  background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); border: 0; border-radius: 10px; color: var(--error-text);
+}
+/* The toast: the frame's navy, a pill while it is one line — the "Changed" tag, grown. */
+body.satinadmin #saveToast { border-radius: 22px; font-size: var(--type-label); font-weight: 600; padding: 11px 18px; }
+
+/* ── A QUESTION BEFORE A SAVE (over the allowance): a sheet from the foot like every sheet — paper, the warning
+   as a tile in its own tint (a tile = a thing, as the leave sheet's heading has), the question as the title,
+   navy for the act, a quiet circle-less button for "Cancel". ── */
+body.satinadmin .al-confirm-bar {
+  background: var(--surface); border: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; box-shadow: var(--shadow-3);
+  color: var(--text-dark); padding: 18px 16px max(16px, env(safe-area-inset-bottom)); gap: 12px; align-items: flex-start;
+}
+body.satinadmin .al-confirm-bar .al-confirm-icon {
+  width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: 19px; flex: none;
+  background: color-mix(in oklab, var(--orange) 14%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 46%, white);
+}
+body.satinadmin .al-confirm-bar .al-confirm-msg { color: var(--primary-blue); font-size: var(--type-button); line-height: 1.35; margin-bottom: 3px; }
+body.satinadmin .al-confirm-bar .al-confirm-sub { color: var(--text-mid); font-size: var(--type-label); margin-bottom: 12px; }
+body.satinadmin .al-confirm-bar .al-confirm-btns { gap: 8px; }
+body.satinadmin .al-confirm-bar .btn-confirm-save,
+body.satinadmin .al-confirm-bar .btn-confirm-cancel {
+  min-height: 44px; padding: 0 18px; border-radius: var(--radius-button); font-size: var(--type-body); font-weight: 600; border: 0;
+}
+body.satinadmin .al-confirm-bar .btn-confirm-save { background: var(--primary-blue); color: white; }
+body.satinadmin .al-confirm-bar .btn-confirm-cancel { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
+
+/* ── LEAVING WITH WORK UNSAVED: the frame's navy, from the top, rounded beneath — the Unsaved bar's twin at the
+   other edge. "Keep editing" is the safe act, so it is the white one; "Discard" the raised navy, as the bar's. ── */
+body.satinadmin #unsavedBanner {
+  background: var(--primary-blue); color: white; border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+  box-shadow: var(--shadow-3); padding-bottom: 14px; gap: 10px;
+}
+body.satinadmin #unsavedBannerMsg { font-size: var(--type-body); font-weight: 600; line-height: 1.4; }
+body.satinadmin .unsaved-banner-btns { width: 100%; }
+body.satinadmin .unsaved-discard-btn, body.satinadmin .unsaved-keep-btn {
+  flex: 1; min-height: 44px; border: 0; border-radius: var(--radius-button); font-size: var(--type-body); font-weight: 600;
+}
+body.satinadmin .unsaved-discard-btn { background: var(--on-navy-raised); color: white; }
+body.satinadmin .unsaved-keep-btn { background: white; color: var(--primary-blue); order: 2; }
+
+/* ── DELETING SEVERAL: the error's colour is the act's colour when the act destroys. ── */
+body.satinadmin .btn-bulk-delete {
+  min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--radius-button);
+  background: var(--error-red); color: white; font-size: var(--type-label); font-weight: 700;
+}
+
+/* ── THE RECORDED LEAVE LIST: the year a segmented track (raised paper = the one picked, Team's grade tabs);
+   each month a quiet label; each period a row with its count as leave's 7px chip and the quiet ✕ circle. ── */
+body.satinadmin .al-booked-body { padding: 4px 12px 12px; }
+body.satinadmin .al-year-bar {
+  display: inline-grid; grid-auto-flow: column; gap: 2px; padding: 3px; margin: 4px 0 8px;
+  background: color-mix(in oklab, var(--primary-blue) 8%, white); border-radius: 10px;
+}
+body.satinadmin .al-year-chip {
+  min-height: 34px; min-width: 64px; padding: 0 12px; border: 0; border-radius: 7px; background: none; box-shadow: none; position: relative;
+  color: var(--text-mid); font-size: var(--type-label); font-weight: 600;
+}
+body.satinadmin .al-year-chip::before { content: ''; position: absolute; inset: -5px 0; }
+body.satinadmin .al-year-chip.is-active { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1); }
+body.satinadmin .al-period-month { border: 0; border-radius: 0; background: none; margin-bottom: 6px; }
+body.satinadmin .al-period-month-hdr { background: none; border: 0; padding: 8px 2px 4px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
+body.satinadmin .al-period-row {
+  border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light);
+  min-height: 52px; padding: 6px 6px 6px 12px; margin-bottom: 6px;
+}
+body.satinadmin .al-period-dates { color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
+body.satinadmin .al-period-note { color: var(--text-mid); font-weight: 600; }
+body.satinadmin .al-period-count, body.satinadmin .al-period-free {
+  border: 0; border-radius: 7px; padding: 2px 7px; font-size: var(--type-badge); font-weight: 700;
+  background: color-mix(in oklab, var(--al) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 46%, white); color: var(--al-text);
+}
+body.satinadmin .al-period-free { background: none; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid); }
+body.satinadmin .btn-period-delete {
+  width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; position: relative;
+  display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue);
+}
+body.satinadmin .btn-period-delete::before { content: ''; position: absolute; inset: -4px; }
+body.satinadmin .btn-period-delete.confirming {
+  width: auto; padding: 0 12px; border-radius: var(--radius-pill);
+  background: var(--error-bg); color: var(--error-text); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white);
+}
+/* The chosen week vanished: the week under the finger is ALSO the hovered week, and the hover's 4% came later
+   and won. The chosen band (12%) is declared after it and wins; a hovered other week stays at 5%. */
+body.satinadmin .dp-week .dp-day.dp-hoverweek:not(.dp-off) { background: color-mix(in oklab, var(--primary-blue) 5%, white); }
+body.satinadmin .dp-week .dp-day.dp-inweek:not(.dp-off) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+body.satinadmin .dp-week .dp-day.dp-inweek.dp-today {
+  background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%), color-mix(in oklab, var(--primary-blue) 12%, white);
+}
+/* Measured beside today's: Other's kinds at 36px tall wrapped "Spare" onto a third line and the row stood 30px
+   taller. They are today's 32px (their reach is still 44: the ::before) at the day-row pills' type size. */
+body.satinadmin .other-flavour-btn { min-height: 32px; padding: 0 11px; font-size: var(--type-small); }
+body.satinadmin .other-flavour-btn::before { inset: -6px 0; }
+/* "1 day selected" kept today's sky-blue chip: a count is a plain fact — the grey chip (a pill: a state). */
+body.satinadmin .bulk-sel-count:not(:empty) {
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px var(--border-light); border: 0;
+  color: var(--primary-blue); border-radius: var(--radius-pill); padding: 1px 9px; font-size: var(--type-small); font-weight: 600;
+}
+/* The touch audit of the states: a sheet's ✕ sits against the sheet's top edge, so it reaches down into the
+   sheet instead (the day sheet's ✕ does the same); two rows of Other's kinds 6px apart cut each other's reach to
+   38px, so the rows stand 12px apart; "Delete selected" stands 44px like every action. */
+body.satinadmin .picker-sheet .lb-close::before, body.satinadmin .dp-content .lb-close::before { inset: -4px -4px -9px; }
+body.satinadmin .other-flavour-group { row-gap: 12px; }
+body.satinadmin .btn-bulk-delete { min-height: 44px; }
+body.satinadmin .picker-sheet .lb-close::before, body.satinadmin .dp-content .lb-close::before { inset: -4px -4px -13px; }
+/* …but on the week picker the month's › sits just under the ✕, and that longer reach covered it: there the ✕
+   keeps a plain 4px reach, and the month row stands 6px lower so each control has its own 44px. */
+body.satinadmin .dp-content .lb-close::before { inset: -4px; }
+body.satinadmin .dp-nav { margin-top: 6px; }
