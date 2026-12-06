@@ -94,6 +94,12 @@ colour-blind readers, and already declined once. **Before building Satin:** dark
 contrast, and test it on four or five colleagues of mixed ages, on their own phones, early in the
 morning. **Matt changes the gold-filled today cell, a long-standing convention: the owner's call.**
 
+**Team Week View with Matt** needs nothing more: it already keeps today's shift colours (gold BORDERS down
+the column) and draws rest as a quiet "–". The one optional detail (`livery-team-matt.css`,
+`teammatt.spec.mjs`): today's heading becomes a navy band like its neighbours, with the date in a pill. On
+the navy heading the pill is GOLD with navy digits (a navy pill would vanish there): the month's
+navy-and-gold pill, reversed for its ground.
+
 ## Livery across the app
 
 The other pages are mostly forms, so they take no new layout and no new content. They take the same
