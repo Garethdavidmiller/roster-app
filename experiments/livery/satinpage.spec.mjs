@@ -9,7 +9,7 @@ const CSS = readFileSync(new URL('./livery-page-satin.css', import.meta.url), 'u
 const EXAMPLES = { 22: ['night-shift', 'badge-night', '🦉', 'Night', '22:00-06:30'], 23: ['al-day', 'badge-al', '🏖️', 'AL'], 24: ['al-day', 'badge-al', '🏖️', 'AL'],
   25: ['rdw-day', 'badge-rdw', '💼', 'RDW', '06:20-14:50'], 26: ['sick-day', 'badge-sick', '🪑', 'Absent'], 27: ['other-day', 'badge-other', '🏷️', 'Train'] };
 test.use({ deviceScaleFactor: 3, hasTouch: true, isMobile: true });
-for (const width of [375, 320]) for (const mode of ['current', 'satinpage', 'satinbar', 'satinmast']) test(`${mode} ${width}`, async ({ page }) => {
+for (const width of [375, 320]) for (const mode of ['current', 'satinpage', 'satinbar', 'satinsub']) test(`${mode} ${width}`, async ({ page }) => {
   await page.setViewportSize({ width, height: 812 });
   await page.clock.setFixedTime(new Date(2027, 1, 10, 9, 0));
   await page.route('**/__sp.css', r => r.fulfill({ status: 200, contentType: 'text/css', body: CSS }));
@@ -30,7 +30,7 @@ for (const width of [375, 320]) for (const mode of ['current', 'satinpage', 'sat
     await page.evaluate((MODE) => {
       const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/__sp.css'; document.head.append(l);
       document.body.classList.add('satinpage');
-      if (MODE === 'satinbar' || MODE === 'satinmast') {
+      if (MODE === 'satinbar' || MODE === 'satinsub') {
         // THE BOTTOM BAR: the real buttons moved (their handlers come with them), Today in the middle.
         document.body.classList.add('spbar');
         const bar = Object.assign(document.createElement('nav'), { className: 'sp-bar' }); bar.setAttribute('aria-label', 'Calendar actions');
@@ -43,17 +43,21 @@ for (const width of [375, 320]) for (const mode of ['current', 'satinpage', 'sat
       const h1 = document.querySelector('.header h1'); const icon = h1.querySelector('img');
       h1.replaceChildren(icon, Object.assign(document.createElement('span'), { className: 'sp-brand',
         innerHTML: '<span class="sp-name"><span class="sp-w1">Marylebone</span><span class="sp-w2">Roster</span></span>' }));
-      if (MODE === 'satinmast') {
-        // The masthead carries the name: the picker moves under the app's name (a build renders it there).
-        document.body.classList.add('spmast');
-        h1.querySelector('.sp-brand').append(document.querySelector('#navRow .control-group--stacked'));
-      }
+
       const h = document.querySelector('.calendar-header');
       const title = document.createElement('div'); title.className = 'sp-title';
       title.append(...h.querySelectorAll('.month-year, .week-info'));
       const prev = document.getElementById('prevMonth'), next = document.getElementById('nextMonth');
       prev.textContent = '‹'; next.textContent = '›';
       h.replaceChildren(prev, title, next);
+      if (MODE === 'satinsub') {
+        // The name joins the month's subtitle: "G. Miller ▾ · CEA Weeks 14–18" (a build renders it there).
+        document.body.classList.add('spsub');
+        const sub = Object.assign(document.createElement('div'), { className: 'sp-sub' });
+        const dot = Object.assign(document.createElement('span'), { className: 'sp-dot', textContent: '·' }); dot.setAttribute('aria-hidden', 'true');
+        sub.append(document.querySelector('#navRow .control-group--stacked'), dot, title.querySelector('.week-info'));
+        title.append(sub);
+      }
       // The cells: date + emoji, the word on one line, the times even beneath.
       for (const c of document.querySelectorAll('.calendar-day:not(.other-month)')) {
         const b = c.querySelector('.shift-badge'); if (!b) continue;
