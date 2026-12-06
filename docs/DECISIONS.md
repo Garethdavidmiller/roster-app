@@ -449,6 +449,14 @@ Audience: one switch, `CONFIG.LINKS_SELECTOR_OPEN`. Built from the Calendar's ce
 lead to each other; the other views (Year, Compare all, Compare with mine) open only from a tab or an address,
 never remembered; "Your roster today" reads the base roster only, no Firestore.
 
+## The vote's result: Level Crossing is the new CEA link (7 Dec 2026)
+
+`CHOSEN` switched both pages through one function, `chosenProposal` (owner, 6 Dec 2026): **New CEA Link —
+the winner leads** (its tile outlined, its weeks first; the other two kept as the record) and **the Links
+Selector — the winner only** (no picker, no Compare all; a link naming another opens the winner, said).
+"Vote now" became a two-week result notice on a new key. **No push** (owner). The Calendar, Team Week and
+Pay draw today's link until the rotation is on the roster (`ROADMAP.md`).
+
 ## Leave on a rest day: a warning on one day, skipped in a range, counted from the roster (owner, 30 Nov 2026)
 
 1. **The range card skips rest days, and asks nothing** (`skipRestDays`, `admin-al.js`).
