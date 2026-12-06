@@ -1,0 +1,185 @@
+/* ── SATIN, THE WHOLE CALENDAR PAGE: a design language, not a finish. ─────────────────────────────────
+   Three colleagues preferred Satin's month (6 Dec 2026). On its own it was the quietest thing on the
+   page, under a row of loud solid buttons, so the owner asked for the PAGE to be rethought in its
+   language. Four rules, and nothing on the page outside them:
+     TINT  = a meaning.  A kind of day, a page you can go to. A pale ground, a coloured edge, a coloured word.
+     NAVY  = an action.  Something you press that DOES something here: the month arrows. Nothing else solid.
+     GOLD  = now.        Today, and only today: the Today button and today's ring.
+     PAPER = nothing.    A rest day, an empty space. No fill, no edge.
+   And one STRUCTURE rule: the page is ONE SHEET. The navy is the frame (the header); everything you read
+   sits on a single light sheet beneath it, divided by hairlines, not three cards floating on navy.
+   Prototype only (experiments/livery): it moves the month arrows beside the month in the DOM, which a
+   build would do in calendar-renderer.js. Tokens only. */
+
+body.satinpage { background: var(--primary-blue); }
+body.satinpage .header { margin-bottom: 0; padding-bottom: 14px; }
+
+/* ── THE SHEET ─────────────────────────────────────────────────────────────────────────────────────── */
+body.satinpage .controls,
+body.satinpage #swipeHint,
+body.satinpage #calendarDisplay,
+body.satinpage .calendar-container,
+body.satinpage .legend {
+  background: var(--surface); box-shadow: none; border: 0; margin: 0; border-radius: 0;
+}
+body.satinpage .controls {
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  padding: 18px 16px 14px; gap: 12px; align-items: stretch;
+}
+body.satinpage #swipeHint {
+  color: var(--text-light); font-size: var(--type-badge); padding: 0 16px 2px; text-align: center;
+}
+body.satinpage .calendar-container { padding: 6px 12px 14px; border-top: 1px solid var(--border-light); }
+body.satinpage .legend {
+  border-top: 1px solid var(--border-light);
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+  padding: 12px 14px 20px;
+}
+
+/* ── WHO, AND NOW: your name is the page's title; Today is the only gold ─────────────────────────────── */
+body.satinpage #navRow { display: flex; align-items: center; gap: 10px; width: 100%; }
+body.satinpage #navRow .control-group--stacked { flex: 1; min-width: 0; display: flex; justify-content: flex-start; }
+body.satinpage .controls .fieldpick,
+body.satinpage .controls select {
+  width: fit-content !important; min-width: 0; max-width: 100%; height: 40px; padding: 0 28px 0 2px;
+  background-color: transparent; border: 0; box-shadow: none;
+  font-size: var(--type-large); font-weight: 700; letter-spacing: -0.015em; color: var(--primary-blue);
+  text-align: left; justify-content: flex-start;
+  background-position: right 8px center;
+}
+/* The picker keeps one width whoever it shows (select-sheet.js sizes it to the widest name, owner's rule);
+   the name sits at its LEFT, as a title does, so the arrow follows the column, not the name. */
+body.satinpage .controls .fieldpick { justify-items: start; align-content: center; background-image: none; padding-right: 4px; }
+/* The arrow follows the NAME, not the widest name: it is part of the title's line. */
+body.satinpage .controls .fieldpick .fieldpick-face { text-align: left; line-height: 1.2; }
+body.satinpage .controls .fieldpick .fieldpick-face::after {
+  content: ''; display: inline-block; width: 0.8em; height: 0.8em; margin-left: 7px; vertical-align: 0.05em;
+  background: var(--caret-chevron) no-repeat center / contain;
+}
+body.satinpage .controls button.today-btn {
+  height: 38px; padding: 0 14px; border-radius: var(--radius-pill); flex: none;
+  background: var(--accent-gold); border: 0; color: var(--primary-blue);
+  font-size: var(--type-body); font-weight: 600; box-shadow: none;
+}
+body.satinpage .controls button.today-btn .today-word { display: inline; margin-left: 5px; }
+
+/* ── WHERE: four tinted tiles, each its page's own colour (tint = a meaning) ──────────────────────────── */
+body.satinpage .controls-row:not(#navRow) { width: 100%; }
+body.satinpage .control-group--actions {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%;
+}
+body.satinpage .control-group--pair { display: contents; }
+/* The colour is set per page below; the default sits in its own weaker rule so those can win. */
+body.satinpage .controls button { --k: var(--primary-blue); --ink: var(--primary-blue); }
+body.satinpage .controls .control-group--actions button:not(.today-btn) {
+  height: 44px; padding: 0 4px; min-width: 0;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  background: color-mix(in oklab, var(--k) 9%, white);
+  border: 1px solid color-mix(in oklab, var(--k) 26%, white);
+  border-radius: var(--radius-button); box-shadow: none;
+  color: var(--ink); font-size: var(--type-body); font-weight: 600; letter-spacing: -0.005em;
+}
+body.satinpage .controls .control-group--actions button.al-btn    { --k: var(--al);          --ink: var(--al-text); }
+body.satinpage .controls .control-group--actions button.admin-btn { --k: var(--accent-gold); --ink: var(--gold-text); }
+body.satinpage .controls .control-group--actions button.pay-btn   { --k: var(--green);       --ink: var(--success-text); }
+body.satinpage .controls .btn-ico { font-size: 15px; }
+
+/* ── THE MONTH BAR: the arrows live beside the month they move (navy = an action) ─────────────────────── */
+body.satinpage .calendar-header {
+  display: grid; grid-template-columns: 40px 1fr 40px; align-items: center;
+  gap: 6px; border-bottom: 0; margin: 4px 0 10px; padding: 0;
+}
+body.satinpage .calendar-header > .sp-title { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+body.satinpage .month-year { font-size: 22px; letter-spacing: -0.025em; line-height: 1.15; }
+body.satinpage .week-info { font-size: var(--type-small); font-weight: 600; color: var(--text-mid); margin: 1px 0 0; }
+body.satinpage .calendar-header button#prevMonth,
+body.satinpage .calendar-header button#nextMonth {
+  width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 0;
+  display: grid; place-items: center;
+  background: var(--primary-blue); color: white; box-shadow: var(--shadow-1);
+  font-size: 22px; font-weight: 600; line-height: 1;
+}
+
+/* ── THE MONTH: Satin, with the pattern given back ────────────────────────────────────────────────────── */
+body.satinpage .day-header {
+  background: none; color: var(--text-light); box-shadow: none;
+  font-size: var(--type-badge); font-weight: 600; letter-spacing: 0; padding: 0 0 4px;
+}
+body.satinpage .calendar-grid { gap: 4px; }
+body.satinpage .calendar-day {
+  --k: var(--border-mid); --ink: var(--text-dark);
+  position: relative; display: block; min-height: 70px; padding: 0; overflow: hidden; text-align: center;
+  /* A working day: a tint strong enough to read as a SHAPE against the paper, and an edge in its colour. */
+  background: color-mix(in oklab, var(--k) 16%, white);
+  border: 1px solid color-mix(in oklab, var(--k) 46%, white);
+  border-radius: 10px; box-shadow: none; transform: none;
+}
+body.satinpage .calendar-day.early-shift { --k: var(--orange);   --ink: var(--orange-text); }
+/* Late's word on its tint was 4.63:1 at the bare token; a share of navy takes it clear of AA. */
+body.satinpage .calendar-day.late-shift  { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+body.satinpage .calendar-day.night-shift { --k: var(--night);    --ink: var(--night); }
+body.satinpage .calendar-day.spare-day   { --k: var(--purple);   --ink: var(--purple); }
+body.satinpage .calendar-day.rdw-day     { --k: var(--rdw);      --ink: var(--rdw-text); }
+body.satinpage .calendar-day.al-day      { --k: var(--al);       --ink: var(--al-text); }
+body.satinpage .calendar-day.sick-day    { --k: var(--absence);  --ink: var(--absence-text); }
+body.satinpage .calendar-day.other-day   { --k: var(--other);    --ink: var(--other-text); }
+/* PAPER = nothing: a rest day has no fill and no edge, so the working days are the shapes on the page. */
+body.satinpage .calendar-day.rest-day    { background: transparent; border-color: transparent; --ink: var(--text-light); }
+body.satinpage .calendar-day.other-month { opacity: 1; background: none; border-color: transparent; }
+body.satinpage .calendar-day.other-month .day-number { color: var(--border-mid); }
+
+body.satinpage .day-number {
+  position: absolute; top: 6px; left: 6px; width: auto; margin: 0; padding: 0 !important;
+  font-size: var(--type-badge); font-weight: 700; line-height: 1; color: var(--text-dark); text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+body.satinpage .calendar-day.rest-day .day-number { color: var(--text-light); }
+body.satinpage .calendar-day .shift-badge,
+body.satinpage .calendar-day .shift-time,
+body.satinpage .calendar-day::before { display: none; }
+body.satinpage .sf-glyph { position: absolute; top: 5px; right: 5px; font-size: 9px; line-height: 1; }
+body.satinpage .sf-mark  { margin-left: 2px; font-size: 8px; vertical-align: 1px; }
+/* One line for every kind of day's word, the times even beneath it (owner, 6 Dec 2026). */
+body.satinpage .sf-body {
+  position: absolute; top: 22px; left: 0; right: 0;
+  display: flex; flex-direction: column; align-items: center; line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+body.satinpage .sf-kind,
+body.satinpage .sf-word { font-size: var(--type-badge); font-weight: 600; color: var(--ink); margin-bottom: 3px; }
+body.satinpage .sf-start,
+body.satinpage .sf-end  { font-size: var(--type-label); font-weight: 600; color: var(--primary-blue); letter-spacing: -0.015em; }
+
+/* GOLD = now: today keeps its own tint inside a gold ring no wider than the gap, the date a navy pill. */
+body.satinpage .calendar-day.today {
+  z-index: 2; overflow: visible;
+  box-shadow: 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold), 0 4px 12px var(--gold-glow);
+}
+body.satinpage .calendar-day.today .day-number {
+  top: 4px; left: 4px; padding: 2px 5px !important; border-radius: var(--radius-pill);
+  background: var(--primary-blue); color: var(--accent-gold);
+}
+
+/* ── THE KEY: the same tints, small, as the last line of the sheet ─────────────────────────────────────── */
+body.satinpage .legend-text { font-size: var(--type-small); font-weight: 600; color: var(--text-mid); }
+body.satinpage .legend-color {
+  --k: var(--border-mid);
+  width: 13px; height: 13px; border-radius: 4px; border-width: 1px;
+  background: color-mix(in oklab, var(--k) 16%, white);
+  border-color: color-mix(in oklab, var(--k) 46%, white);
+}
+body.satinpage .legend-color.early { --k: var(--orange); }
+body.satinpage .legend-color.late  { --k: var(--blue-sky); }
+body.satinpage .legend-color.night { --k: var(--night); }
+body.satinpage .legend-color.spare { --k: var(--purple); }
+body.satinpage .legend-color.rdw   { --k: var(--rdw); }
+body.satinpage .legend-color.al    { --k: var(--al); }
+body.satinpage .legend-color.sick  { --k: var(--absence); }
+body.satinpage .legend-color.other { --k: var(--other); }
+body.satinpage .legend-color.rest  { background: var(--surface); border: 1px dashed var(--border-mid); }
+body.satinpage .legend-color.today { background: var(--surface); border: 0; box-shadow: inset 0 0 0 2.5px var(--accent-gold); }
+
+@media (max-width: 370px) {
+  body.satinpage .sf-kind, body.satinpage .sf-word { font-size: var(--type-micro); }
+  body.satinpage .controls .control-group--actions button:not(.today-btn) { font-size: var(--type-small); }
+}
