@@ -3,7 +3,7 @@
 // `sections` adds a fuller record (a shift change, two days' leave, an absence).
 import { seedMemberSession, waitForReadsToLand } from '../../e2e/helpers.js';
 import { readFileSync } from 'node:fs';
-const CSS = () => readFileSync(new URL('./livery-admin-satin.css', import.meta.url), 'utf8');
+const CSS = () => ['./livery-admin-satin.css', './livery-overlays-satin.css'].map(f => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
 
 /* THE TIPS' WORDS, AS APPROVED FOR SATIN (owner, 6 Dec 2026 — SATIN_DESIGN_LANGUAGE.md → Words). Today's three lines
    describe today's colours (a gold row, a gold edge, cream rows) and stay true of the live app until Satin's colours

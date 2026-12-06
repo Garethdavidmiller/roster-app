@@ -65,7 +65,9 @@ const SCENES = {
 for (const [scene, s] of Object.entries(SCENES)) for (const mode of ['current', 'satin']) test(`${scene} ${mode}`, async ({ page }) => {
   await openAdmin(page, mode, !!s.sections);
   await s.act(page);
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(s.shot === 'screen' ? 1000 : 500);   // a pop-up's dim fades in
+  if (mode === 'satin') await page.evaluate(() => { for (const g of document.querySelectorAll('.picker-group')) {
+    const l = g.querySelector('.picker-group-label'); if (l) l.dataset.count = String(g.querySelectorAll('.picker-opt').length); } });
   const path = `${OUT}state-${scene}-${mode}.png`;
   if (s.shot === 'screen') await page.screenshot({ path });
   else if (s.shot.length === 1 && scene !== 'other' && scene !== 'rest-leave' && scene !== 'rest-shift' && scene !== 'sunday') await page.locator(s.shot[0]).screenshot({ path });

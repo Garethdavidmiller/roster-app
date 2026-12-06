@@ -186,6 +186,28 @@ Titles carry `letter-spacing: -0.02em`. Sentence case everywhere; **shift badge 
 **No box inside a tinted thing.** A note, a warning or a question inside a day row (already tinted with what it is
 becoming) is a quiet line under a hairline, never a third coloured layer.
 
+### 6.1 Every pop-up is one recipe
+
+Today the app's pop-ups are four families — navy glass (the day sheet), solid navy (About, notices, App Notices),
+white dialogs (Tips, questions) and white sheets (the pickers) — with four title sizes. In Satin they are **one
+recipe, in one file, `livery-overlays-satin.css`, loaded by every Satin page**: a pop-up cannot drift from its
+siblings because it has no rules of its own.
+
+| Part | The rule |
+|---|---|
+| **Ground** | the page under it dimmed to 45% navy; no blur |
+| **Shell** | paper (`--surface`), 24px corners (a phone's sheet: top only), the sheet shadow |
+| **Head** | the title 18px/700, left; **one** quiet line under it (13px/600); the ✕ the quiet 36px circle at the right |
+| **A page's pop-up** | the page's **tile** (40px, the page's colour) leads the head — a notice: tile + "Trains · Posted 16 November 2026", then the title full width beneath; About: the app's tile and name, then **the page you are on as the menu draws it** (its tile, the gold ring, "You are here") |
+| **Body** | prose 14px dark, bold in navy; a section is a quiet 12px label with a hairline above it; a list of things is rows whose icon sits in a **32px tile** (the menu's Latest rows, Tips' lessons, About's links) |
+| **A list to choose from** | 48px rows; the group label carries a **count pill** ("CEA 25"); the one you have is a breath of navy and a navy ✓ |
+| **A month to choose from** | headed like the month: the title between the 36px navy circles; today the navy date pill; the chosen week a navy band |
+| **Acts** | 44px, 12px corners: navy for the act, a quiet navy tint for "Cancel"/"Not now", red for a destroying act; full width, stacked, in a notice |
+| **"More below"** | the fade reaches the panel's edge (with an 18px foot it must be moved down by 18px) |
+
+**Exempt, by reason:** a photograph's credit links are inline text links (WCAG's inline exception, as today); the
+⤢ on a photograph is the rows' 32px icon tile, not a circle — the whole photo is the control.
+
 ---
 
 ## 7. Size, touch and height
@@ -299,7 +321,8 @@ Specs that compare today's and Satin's: `satinpage` (the month), `teamsatin`, `d
    18px title, left; quiet line; ✕ circle.
 4. **Colour by meaning only** (§3). Ask of each colour: *what does it mean?* If the answer is "nothing", it is paper.
 5. **Shape by role only** (§4). Ask of each round thing: *is it a button?*
-6. **States from §6**, never new ones. A new state is a decision: write it into §6 first.
+6. **States from §6**, never new ones. A new state is a decision: write it into §6 first. **A pop-up takes the
+   recipe in §6.1 by loading `livery-overlays-satin.css` — it has no rules of its own.**
 7. **No box inside a tinted thing.**
 8. **Run the five checks** (§10) at 375px and 320px, ×1 and ×1.3, and 667px tall. Fix, re-run.
 9. **Compare** today's and Satin's side by side, the whole screen and the box heights.
@@ -327,6 +350,6 @@ Specs that compare today's and Satin's: `satinpage` (the month), `teamsatin`, `d
 ## 13. Not yet designed
 
 So nobody assumes it is: desktop and print; Pay, Settings, Operations, Trains, the Links pages and the guides; the
-sign-in screen, notices and About; the Calendar's month-jump and name sheets (Admin's are done; the recipe is the
-same); Safari on iPhone and screen readers (unchecked); and real people doing real tasks — the recommended next step
+sign-in screen; the Huddle / Circular / Newsletter viewers and the photo viewer; Safari on iPhone and screen
+readers (unchecked); and real people doing real tasks — the recommended next step
 before any of this ships.

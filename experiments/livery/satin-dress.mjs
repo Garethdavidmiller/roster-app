@@ -1,6 +1,7 @@
 // THE SATIN CALENDAR PAGE, built on the real app for a screenshot: the example days, the stylesheet, and the
 // DOM moves a build would make in the renderer. Shared by satinpage.spec.mjs and navpanel.spec.mjs.
 // mode: 'current' (the live page, example days only) · 'satinpage' · 'satinbar' · 'satinsub'.
+import { readFileSync } from 'node:fs';
 import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices } from '../../e2e/helpers.js';
 const EXAMPLES = { 22: ['night-shift', 'badge-night', '🦉', 'Night', '22:00-06:30'], 23: ['al-day', 'badge-al', '🏖️', 'AL'], 24: ['al-day', 'badge-al', '🏖️', 'AL'],
   25: ['rdw-day', 'badge-rdw', '💼', 'RDW', '06:20-14:50'], 26: ['sick-day', 'badge-sick', '🪑', 'Absent'], 27: ['other-day', 'badge-other', '🏷️', 'Train'] };
@@ -9,7 +10,9 @@ const EXAMPLES = { 22: ['night-shift', 'badge-night', '🦉', 'Night', '22:00-06
 export async function openSatinCalendar(page, { width = 375, mode = 'satinsub', CSS = '', away = false } = {}) {
   await page.setViewportSize({ width, height: Number(process.env.SATIN_VH || 812) });
   await page.clock.setFixedTime(new Date(2027, 1, 10, 9, 0));
-  await page.route('**/__sp.css', r => r.fulfill({ status: 200, contentType: 'text/css', body: CSS }));
+  // Every pop-up's Satin recipe is shared with Admin (livery-overlays-satin.css), after the page's own.
+  const OVERLAYS = readFileSync(new URL('./livery-overlays-satin.css', import.meta.url), 'utf8');
+  await page.route('**/__sp.css', r => r.fulfill({ status: 200, contentType: 'text/css', body: CSS + '\n' + OVERLAYS }));
   await suppressCalendarNotices(page);
   await page.addInitScript(() => { try { localStorage.setItem('myb_notif_prompt_done', '1'); } catch {} });
   await seedSession(page, 'G. Miller'); await seedMemberSession(page, 'G. Miller'); await seedCalendarMember(page);

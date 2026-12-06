@@ -660,70 +660,7 @@ body.satinadmin .hint > .card-year-chip { display: inline-block; }
    under a Satin page. One sentence each:
    ══════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 
-/* ── EVERY SHEET THAT OPENS: paper, its title 18px left, its ✕ the quiet 36px circle — the day sheet's. ── */
-body.satinadmin .picker-sheet, body.satinadmin .dp-content, body.satinadmin #tipsLightboxContent {
-  background: var(--surface); --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); border-radius: var(--radius-panel);
-}
-body.satinadmin .lb-sheet .picker-sheet, body.satinadmin .lb-sheet .dp-content { border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
-body.satinadmin .picker-top, body.satinadmin .picker-search, body.satinadmin .tips-lb-top { background: var(--surface); }
-body.satinadmin .picker-sheet .lb-close, body.satinadmin .dp-content .lb-close, body.satinadmin #tipsLightboxClose {
-  --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue);
-  width: 36px; height: 36px; min-width: 0; min-height: 0; border-radius: 50%; display: grid; place-items: center;
-  background: color-mix(in oklab, var(--primary-blue) 6%, white); font-size: var(--type-body);
-}
-body.satinadmin .picker-sheet .lb-close::before, body.satinadmin .dp-content .lb-close::before, body.satinadmin #tipsLightboxClose::before {
-  content: ''; position: absolute; inset: -4px;
-}
-body.satinadmin .picker-head b, body.satinadmin .dp-title, body.satinadmin .tips-lb-title {
-  font-size: var(--type-large); letter-spacing: -0.02em; color: var(--primary-blue); font-weight: 700;
-}
-body.satinadmin .picker-head span { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
-body.satinadmin .picker-head { border-bottom: 0; }
-
-/* ── A LIST TO CHOOSE FROM (the name, the month): rows, not boxes; the one you have is a breath of navy and
-   a navy ✓ — "chosen" is navy everywhere in Satin (a ticked day, a picked tab), and gold is only now. ── */
-body.satinadmin .picker-search { border-bottom: 1px solid var(--border-light); padding-bottom: 10px; }
-body.satinadmin .picker-search-input {
-  background-color: white; border: 0; box-shadow: inset 0 0 0 1px var(--border-light); border-radius: var(--radius-field);
-  color: var(--primary-blue); font-weight: 600;
-}
-body.satinadmin .picker-search-input:focus { box-shadow: inset 0 0 0 1.5px var(--primary-blue); }
-body.satinadmin .picker-search-input:focus-visible { box-shadow: inset 0 0 0 1.5px var(--primary-blue), var(--focus-ring); }
-body.satinadmin .picker-group-label { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; padding: 12px 12px 4px; }
-body.satinadmin .picker-opt { min-height: 48px; padding: 8px 12px; border-radius: 10px; }
-body.satinadmin .picker-opt-name { color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
-body.satinadmin .picker-opt.is-current { background: color-mix(in oklab, var(--primary-blue) 7%, white); }
-body.satinadmin .picker-opt.is-current .picker-opt-name { font-weight: 700; }
-body.satinadmin .picker-opt-tick { color: var(--primary-blue); }
-
-/* ── THE WEEK PICKER: the month's heading (title between the navy circles), today the navy date pill with
-   gold digits, the chosen week a breath of navy across its row — chosen, not now. ── */
-body.satinadmin .dp-nav { margin-bottom: 4px; }
-body.satinadmin .dp-nav-btn {
-  width: 36px; height: 36px; position: relative; background: var(--primary-blue); color: white;
-  font-size: 20px; font-weight: 600; border-radius: 50%;
-}
-body.satinadmin .dp-nav-btn::before { content: ''; position: absolute; inset: -4px; }
-body.satinadmin .dp-month { color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; }
-body.satinadmin .dp-dow { color: var(--text-light); }
-body.satinadmin .dp-day { color: var(--primary-blue); font-weight: 600; font-variant-numeric: tabular-nums; }
-body.satinadmin .dp-day.dp-off { color: var(--border-mid); }
-body.satinadmin .dp-day.dp-today::after { content: none; }
-body.satinadmin .dp-week .dp-day.dp-inweek:not(.dp-off) { background: color-mix(in oklab, var(--primary-blue) 8%, white); }
-body.satinadmin .dp-week .dp-day.dp-hoverweek:not(.dp-off) { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
-body.satinadmin .dp-day.dp-sel, body.satinadmin .dp-week .dp-day.dp-inweek.dp-sel {
-  background: radial-gradient(closest-side, color-mix(in oklab, var(--primary-blue) 18%, white) 62%, transparent 66%), color-mix(in oklab, var(--primary-blue) 8%, white);
-  color: var(--primary-blue); font-weight: 700;
-}
-body.satinadmin .dp-day.dp-today, body.satinadmin .dp-week .dp-day.dp-inweek.dp-today {
-  color: var(--accent-gold); font-weight: 700;
-  background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%), color-mix(in oklab, var(--primary-blue) 8%, white);
-}
-body.satinadmin .dp-day.dp-today:not(.dp-inweek) { background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%); }
-
-/* ── THE TIPS PANEL: the same paper sheet, its title the sheet's title. (Its WORDS still describe today's
-   colours — "the row turns gold" — and change with the colours in a build: SATIN_DESIGN_LANGUAGE.md.) ── */
-body.satinadmin #tipsLightboxContent { box-shadow: var(--shadow-3); }
+/* ── EVERY POP-UP (the pickers, the week picker, Tips, …) is livery-overlays-satin.css, shared with the Calendar. ── */
 
 /* ── NOTES INSIDE A ROW: no box inside a tinted thing. A note is a quiet line under a hairline; a warning
    says so with its ⚠ and the warning ink; an answer to a question is a pill in the meaning's colour. ── */
@@ -875,13 +812,6 @@ body.satinadmin .btn-period-delete.confirming {
   width: auto; padding: 0 12px; border-radius: var(--radius-pill);
   background: var(--error-bg); color: var(--error-text); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white);
 }
-/* The chosen week vanished: the week under the finger is ALSO the hovered week, and the hover's 4% came later
-   and won. The chosen band (12%) is declared after it and wins; a hovered other week stays at 5%. */
-body.satinadmin .dp-week .dp-day.dp-hoverweek:not(.dp-off) { background: color-mix(in oklab, var(--primary-blue) 5%, white); }
-body.satinadmin .dp-week .dp-day.dp-inweek:not(.dp-off) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
-body.satinadmin .dp-week .dp-day.dp-inweek.dp-today {
-  background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%), color-mix(in oklab, var(--primary-blue) 12%, white);
-}
 /* Measured beside today's: Other's kinds at 36px tall wrapped "Spare" onto a third line and the row stood 30px
    taller. They are today's 32px (their reach is still 44: the ::before) at the day-row pills' type size. */
 body.satinadmin .other-flavour-btn { min-height: 32px; padding: 0 11px; font-size: var(--type-small); }
@@ -891,14 +821,7 @@ body.satinadmin .bulk-sel-count:not(:empty) {
   background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px var(--border-light); border: 0;
   color: var(--primary-blue); border-radius: var(--radius-pill); padding: 1px 9px; font-size: var(--type-small); font-weight: 600;
 }
-/* The touch audit of the states: a sheet's ✕ sits against the sheet's top edge, so it reaches down into the
-   sheet instead (the day sheet's ✕ does the same); two rows of Other's kinds 6px apart cut each other's reach to
-   38px, so the rows stand 12px apart; "Delete selected" stands 44px like every action. */
-body.satinadmin .picker-sheet .lb-close::before, body.satinadmin .dp-content .lb-close::before { inset: -4px -4px -9px; }
+/* The touch audit of the states: two rows of Other's kinds 6px apart cut each other's reach to 38px, so the rows
+   stand 12px apart; "Delete selected" stands 44px like every action. (A sheet's ✕: livery-overlays-satin.css.) */
 body.satinadmin .other-flavour-group { row-gap: 12px; }
 body.satinadmin .btn-bulk-delete { min-height: 44px; }
-body.satinadmin .picker-sheet .lb-close::before, body.satinadmin .dp-content .lb-close::before { inset: -4px -4px -13px; }
-/* …but on the week picker the month's › sits just under the ✕, and that longer reach covered it: there the ✕
-   keeps a plain 4px reach, and the month row stands 6px lower so each control has its own 44px. */
-body.satinadmin .dp-content .lb-close::before { inset: -4px; }
-body.satinadmin .dp-nav { margin-top: 6px; }

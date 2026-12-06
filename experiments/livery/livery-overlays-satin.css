@@ -1,0 +1,329 @@
+/* ── EVERY POP-UP, IN THE SATIN LANGUAGE (body.satinpage on the Calendar, body.satinadmin on Admin) ─────────
+   Owner, 6 Dec 2026: "some of the pop up boxes look like legacy design and not satin". They did: the Admin pass gave
+   the pickers Satin's paper, title and ✕ and left their insides as they were, and the Calendar's own pop-ups — About,
+   App Notices, the one-time notices, the month jump, the name list, the confirm dialog — had not been touched. Today
+   they are four families (navy glass, solid navy, white dialog, white sheet) with four title sizes. In Satin they are
+   ONE recipe, loaded by both pages from this file, so a pop-up cannot drift from its siblings:
+
+     · THE SHELL: paper, 24px corners (a sheet's: top only on a phone), the sheet shadow, over a dimmed navy page.
+     · THE HEAD: the TITLE 18px left; ONE QUIET LINE beneath (13px); the ✕ the quiet 36px circle. Where the pop-up is
+       about a page (a notice, About), the page's TILE leads the head, as the leave sheet's does.
+     · THE BODY: prose 14px in the dark ink, its bold in navy; section labels the quiet 12px label with a hairline
+       between sections; a list of things is rows whose icon sits in a 32px tile (the menu's Latest rows).
+     · THE ACTS: navy for the act, a quiet navy-tint button beside it for "Cancel"/"Not now", red for a destroying
+       act; all 44px, 12px corners, full width on a phone.
+     · CHOSEN in a list: a breath of navy and a navy ✓. NOW: the gold ring / the navy date pill. Gold for nothing else.
+   Specificity: every rule is `body:is(.satinpage, .satinadmin) …`, (0,1,1) + the component, so it beats today's
+   component rule and loses to nothing a page's own Satin file says later. Tokens only. */
+
+/* ════ THE SHELL ═══════════════════════════════════════════════════════════════════════════════════════════════ */
+body:is(.satinpage, .satinadmin) .lb-overlay:is(#iconLightbox, #tipsLightbox, #monthJumpOverlay, #navNoticesLightbox,
+  #navComingSoonLightbox, .picker-sheet-overlay, .dp-overlay, .dialog-overlay),
+body:is(.satinpage, .satinadmin) .lb-overlay:has(> .notice-lb-content, > .dialog-lb-content) {
+  background: color-mix(in srgb, var(--primary-blue) 45%, transparent);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+body:is(.satinpage, .satinadmin) :is(.picker-sheet, .dp-content, #tipsLightboxContent, #monthJumpCard, #iconLightboxContent,
+  .notice-lb-content, #navNoticesContent, #navComingSoonContent, .dialog-lb-content) {
+  --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); --fade-ground: var(--surface);
+  --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue);
+  background: var(--surface); color: var(--text-dark); border: 0; border-radius: var(--radius-panel);
+  -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); text-align: left;
+}
+body:is(.satinpage, .satinadmin) .lb-sheet :is(.picker-sheet, .dp-content, #monthJumpCard) { border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
+body:is(.satinpage, .satinadmin) :is(.picker-top, .picker-search, .tips-lb-top) { background: var(--surface); }
+
+/* The ✕: the quiet circle, its reach 44 (down into the sheet where the sheet's edge stops it reaching up). */
+body:is(.satinpage, .satinadmin) :is(.picker-sheet, .dp-content, #tipsLightboxContent, #iconLightboxContent,
+  .notice-lb-content, #navNoticesContent, #navComingSoonContent) .lb-close {
+  width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 6%, white);
+  color: var(--primary-blue); font-size: var(--type-body);
+}
+body:is(.satinpage, .satinadmin) :is(.picker-sheet, .dp-content, #tipsLightboxContent, #iconLightboxContent,
+  .notice-lb-content, #navNoticesContent, #navComingSoonContent) .lb-close::before { content: ''; position: absolute; inset: -4px; }
+body:is(.satinpage, .satinadmin) .picker-sheet .lb-close::before { inset: -4px -4px -13px; }
+
+/* ════ THE HEAD: the title, its one quiet line ═════════════════════════════════════════════════════════════════ */
+body:is(.satinpage, .satinadmin) :is(.picker-head b, .dp-title, .tips-lb-title, #monthJumpCard > h2, .dialog-title,
+  .notice-lb-content .lightbox-app-name, #navNoticesContent > .nav-cs-title, #navComingSoonContent .nav-cs-title) {
+  color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25;
+  text-align: left; text-wrap: balance;
+}
+body:is(.satinpage, .satinadmin) :is(.picker-head span, .notice-date, .lightbox-version, .nav-notices-intro) {
+  color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-align: left;
+}
+body:is(.satinpage, .satinadmin) .picker-head { border-bottom: 0; }
+
+/* A page's TILE leading a head (a notice's section, About's app): the masthead's tile on paper. */
+body:is(.satinpage, .satinadmin) .sp-ptile {
+  --k: var(--border-mid);
+  width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: 20px; flex: none;
+  background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+}
+body:is(.satinpage, .satinadmin) .sp-ptile[data-page="trains"]   { --k: var(--raspberry); }
+body:is(.satinpage, .satinadmin) .sp-ptile[data-page="calendar"] { --k: var(--accent-gold); }
+body:is(.satinpage, .satinadmin) .sp-ptile[data-page="pay"]      { --k: var(--green); }
+body:is(.satinpage, .satinadmin) .sp-ptile[data-page="settings"] { --k: var(--indigo); }
+body:is(.satinpage, .satinadmin) .sp-ptile[data-page="ops"]      { --k: var(--orange); }
+body:is(.satinpage, .satinadmin) .sp-ptile[data-page="links"]    { --k: var(--purple); }
+body:is(.satinpage, .satinadmin) .sp-ptile[data-page="newlink"]  { --k: var(--al); }
+body:is(.satinpage, .satinadmin) .sp-ptile[data-page="selector"] { --k: var(--blue-sky); }
+body:is(.satinpage, .satinadmin) .sp-ptile[data-page="history"]  { --k: var(--history); }
+body:is(.satinpage, .satinadmin) .sp-ptile[data-page="season"]   { --k: var(--accent-gold); }
+body:is(.satinpage, .satinadmin) .sp-ptile[data-page="admin"]    { --k: var(--primary-blue); }
+
+/* ════ THE ACTS ══════════════════════════════════════════════════════════════════════════════════════════════ */
+body:is(.satinpage, .satinadmin) :is(.notice-cta, .dialog-btn, #monthJumpConfirm, #monthJumpCancel, .notice-later) {
+  min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--radius-button); box-shadow: none;
+  display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
+  font-size: var(--type-body); font-weight: 600; letter-spacing: 0;
+}
+body:is(.satinpage, .satinadmin) :is(.notice-cta, .dialog-btn-confirm, #monthJumpConfirm) { background: var(--primary-blue); color: white; }
+body:is(.satinpage, .satinadmin) .dialog-btn-confirm.danger { background: var(--error-red); }
+body:is(.satinpage, .satinadmin) :is(.notice-later, .dialog-btn-cancel, #monthJumpCancel) {
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue);
+}
+
+/* ════ A LIST TO CHOOSE FROM (a name, a month, a member) ═══════════════════════════════════════════════════════ */
+body:is(.satinpage, .satinadmin) .picker-search { border-bottom: 1px solid var(--border-light); padding-bottom: 10px; }
+body:is(.satinpage, .satinadmin) .picker-search-input {
+  background-color: white; border: 0; box-shadow: inset 0 0 0 1px var(--border-light); border-radius: var(--radius-field);
+  color: var(--primary-blue); font-weight: 600;
+  background-image: var(--sp-search, none);
+}
+body:is(.satinpage, .satinadmin) .picker-search-input:focus { box-shadow: inset 0 0 0 1.5px var(--primary-blue); }
+body:is(.satinpage, .satinadmin) .picker-search-input:focus-visible { box-shadow: inset 0 0 0 1.5px var(--primary-blue), var(--focus-ring); }
+/* A group's label: "Who's on with me"'s role label — the quiet word and a count pill (the count: data-count). */
+body:is(.satinpage, .satinadmin) .picker-group-label {
+  display: flex; align-items: baseline; gap: 6px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; padding: 12px 12px 4px;
+}
+body:is(.satinpage, .satinadmin) .picker-group-label[data-count]::after {
+  content: attr(data-count); padding: 0 6px; border-radius: var(--radius-pill);
+  background: var(--bg-faint); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-badge); line-height: 1.6;
+}
+body:is(.satinpage, .satinadmin) .picker-opt { min-height: 48px; padding: 8px 12px; border-radius: 10px; }
+body:is(.satinpage, .satinadmin) .picker-opt-name { color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
+body:is(.satinpage, .satinadmin) .picker-opt small { color: var(--text-mid); }
+body:is(.satinpage, .satinadmin) .picker-opt.is-current { background: color-mix(in oklab, var(--primary-blue) 7%, white); }
+body:is(.satinpage, .satinadmin) .picker-opt.is-current .picker-opt-name { font-weight: 700; }
+body:is(.satinpage, .satinadmin) .picker-opt-tick { color: var(--primary-blue); }
+
+/* ════ A MONTH TO PICK FROM (the week picker, any date picker) ═════════════════════════════════════════════════ */
+body:is(.satinpage, .satinadmin) .dp-nav { margin: 6px 0 4px; }
+body:is(.satinpage, .satinadmin) .dp-nav-btn {
+  width: 36px; height: 36px; position: relative; background: var(--primary-blue); color: white;
+  font-size: 20px; font-weight: 600; border-radius: 50%;
+}
+body:is(.satinpage, .satinadmin) .dp-nav-btn::before { content: ''; position: absolute; inset: -4px; }
+body:is(.satinpage, .satinadmin) .dp-month { color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; }
+body:is(.satinpage, .satinadmin) .dp-dow { color: var(--text-light); }
+body:is(.satinpage, .satinadmin) .dp-day { color: var(--primary-blue); font-weight: 600; font-variant-numeric: tabular-nums; }
+body:is(.satinpage, .satinadmin) .dp-day.dp-off { color: var(--border-mid); }
+body:is(.satinpage, .satinadmin) .dp-day.dp-today::after { content: none; }
+body:is(.satinpage, .satinadmin) .dp-week .dp-day.dp-hoverweek:not(.dp-off) { background: color-mix(in oklab, var(--primary-blue) 5%, white); }
+body:is(.satinpage, .satinadmin) .dp-week .dp-day.dp-inweek:not(.dp-off) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+body:is(.satinpage, .satinadmin) .dp-day.dp-sel {
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--primary-blue) 18%, white) 62%, transparent 66%);
+  color: var(--primary-blue); font-weight: 700; border-radius: 0;
+}
+body:is(.satinpage, .satinadmin) .dp-week .dp-day.dp-inweek.dp-sel {
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--primary-blue) 22%, white) 62%, transparent 66%), color-mix(in oklab, var(--primary-blue) 12%, white);
+}
+body:is(.satinpage, .satinadmin) .dp-day.dp-today { color: var(--accent-gold); font-weight: 700;
+  background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%); }
+body:is(.satinpage, .satinadmin) .dp-week .dp-day.dp-inweek.dp-today {
+  background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%), color-mix(in oklab, var(--primary-blue) 12%, white);
+}
+
+/* ════ THE MONTH JUMP (the Calendar's month heading): two pickers as tiles, then the acts ══════════════════════ */
+body:is(.satinpage, .satinadmin) #monthJumpCard { padding: 18px 16px max(16px, env(safe-area-inset-bottom)); }
+body:is(.satinpage, .satinadmin) #monthJumpCard > h2 { margin: 2px 0 14px; }
+body:is(.satinpage, .satinadmin) .month-jump-selects { gap: 8px; }
+body:is(.satinpage, .satinadmin) .month-jump-selects :is(select, .fieldpick) {
+  min-height: 48px; border: 0; border-radius: 10px; background-color: white; box-shadow: inset 0 0 0 1px var(--border-light);
+  color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; text-align: left; padding-left: 14px;
+}
+body:is(.satinpage, .satinadmin) .month-jump-actions { gap: 8px; margin-top: 14px; }
+body:is(.satinpage, .satinadmin) .month-jump-actions > button { flex: 1; }
+
+/* ════ TIPS: a sheet of short lessons ═══════════════════════════════════════════════════════════════════════ */
+body:is(.satinpage, .satinadmin) #tipsLightboxContent { padding: 20px 18px 18px; }
+body:is(.satinpage, .satinadmin) .tips-lb-top { margin: -20px -18px 0; padding: 20px 18px 6px; top: -20px; }
+/* A section's label: the quiet label, a hairline above every section but the first. */
+body:is(.satinpage, .satinadmin) .tips-lb-section {
+  color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none; margin: 12px 0 8px;
+}
+body:is(.satinpage, .satinadmin) .tips-lb-section:not(:first-child) { border-top: 1px solid var(--border-light); padding-top: 14px; margin-top: 14px; }
+/* A lesson: its emoji in the menu's 32px tile, its words beside it. */
+body:is(.satinpage, .satinadmin) .tips-lb-item { display: flex; gap: 12px; align-items: flex-start; color: var(--text-dark); font-size: var(--type-body); line-height: 1.5; margin-bottom: 10px; }
+body:is(.satinpage, .satinadmin) .tips-lb-icon {
+  flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: 16px; margin: -4px 0 0;
+  background: color-mix(in oklab, var(--primary-blue) 6%, white);
+}
+body:is(.satinpage, .satinadmin) .tips-lb-glossary {
+  display: flex; align-items: center; gap: 12px; min-height: 44px; width: 100%; padding: 4px 12px 4px 4px; margin-top: 6px;
+  border: 0; border-radius: 10px; background: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-align: left;
+}
+body:is(.satinpage, .satinadmin) .tips-lb-glossary > span[aria-hidden="true"] {
+  flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: 16px;
+  background: color-mix(in oklab, var(--primary-blue) 6%, white);
+}
+body:is(.satinpage, .satinadmin) #tipsLbBody strong { color: var(--primary-blue); }
+
+/* ════ A ONE-TIME NOTICE: the head is the page's tile, the title, and "Section · Posted …" ═════════════════════ */
+body:is(.satinpage, .satinadmin) .notice-lb-content { padding: 0; }
+body:is(.satinpage, .satinadmin) .notice-head {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: center;
+  padding: 20px 60px 12px 18px; background: none; border: 0; text-align: left;
+}
+body:is(.satinpage, .satinadmin) .notice-head > .sp-ptile { grid-row: 1 / span 2; }
+body:is(.satinpage, .satinadmin) .notice-head > .notice-badge { display: none; }
+body:is(.satinpage, .satinadmin) .notice-head > .lightbox-app-name { grid-column: 2; align-self: end; margin: 0; }
+body:is(.satinpage, .satinadmin) .notice-head > .notice-date { grid-column: 2; align-self: start; margin: 0; }
+body:is(.satinpage, .satinadmin) .notice-head:not(:has(.notice-date)) > .lightbox-app-name { grid-row: 1 / span 2; align-self: center; }
+body:is(.satinpage, .satinadmin) .notice-main { padding: 4px 18px 6px; background: none; }
+body:is(.satinpage, .satinadmin) .notice-body { color: var(--text-dark); font-size: var(--type-body); line-height: 1.55; text-align: left; }
+body:is(.satinpage, .satinadmin) .notice-body strong { color: var(--primary-blue); }
+body:is(.satinpage, .satinadmin) .notice-body a { color: var(--primary-blue); font-weight: 600; }
+body:is(.satinpage, .satinadmin) .notice-actions {
+  display: grid; gap: 8px; padding: 12px 18px max(18px, env(safe-area-inset-bottom)); background: none; border: 0;
+}
+body:is(.satinpage, .satinadmin) .notice-actions > * { width: 100%; }
+
+/* ════ ABOUT: the app's tile and name, the page you are on as the menu draws it, then rows ═════════════════════ */
+body:is(.satinpage, .satinadmin) #iconLightboxContent {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: center;
+  padding: 20px 18px 18px; width: min(var(--modal-standard), var(--modal-cap));
+}
+body:is(.satinpage, .satinadmin) #iconLightboxContent > * { grid-column: 1 / -1; }
+body:is(.satinpage, .satinadmin) #lightboxAppIcon {
+  grid-column: 1; grid-row: 1 / span 2; width: 44px; height: 44px; border-radius: 10px; margin: 0;
+  box-shadow: 0 0 0 1px var(--border-light), 0 2px 6px color-mix(in srgb, black 18%, transparent);
+}
+body:is(.satinpage, .satinadmin) #iconLightboxContent > .lightbox-app-name {
+  grid-column: 2; grid-row: 1; align-self: end; color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; text-align: left;
+}
+body:is(.satinpage, .satinadmin) #iconLightboxContent > .lightbox-app-name .sp-w2 { color: var(--text-mid); font-weight: 600; }
+body:is(.satinpage, .satinadmin) #iconLightboxContent > .lightbox-version { grid-column: 2; grid-row: 2; align-self: start; }
+body:is(.satinpage, .satinadmin) #iconLightboxContent > .lightbox-status {
+  margin-top: 10px; padding: 8px 12px; border-radius: 10px; font-size: var(--type-label); font-weight: 600; text-align: left;
+  background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text);
+}
+body:is(.satinpage, .satinadmin) #iconLightboxContent > .lightbox-status:empty { display: none; }
+body:is(.satinpage, .satinadmin) #iconLightboxContent > .lightbox-app-name .sp-w1 { color: var(--primary-blue); }
+/* The page you are on: the menu's current row — its tile, its name, the gold ring, "You are here". */
+body:is(.satinpage, .satinadmin) #iconLightboxContent > .lightbox-badge:not([hidden]) {
+  display: flex; align-items: center; gap: 12px; margin-top: 12px;
+  min-height: 48px; padding: 4px 12px 4px 4px; border: 0; border-radius: 10px;
+  background: color-mix(in oklab, var(--accent-gold) 10%, white); box-shadow: inset 0 0 0 2px var(--accent-gold);
+  color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; position: relative;
+}
+body:is(.satinpage, .satinadmin) #iconLightboxContent > .lightbox-badge .badge-glyph {
+  order: -1; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; margin: 0;
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 26%, white);
+}
+body:is(.satinpage, .satinadmin) #iconLightboxContent > .lightbox-badge::after {
+  content: 'You are here'; margin-left: auto; color: var(--gold-text); font-size: var(--type-badge); font-weight: 600;
+}
+/* The page's own tips: a section under a hairline — the quiet label, then plain lines; a key a 7px chip. */
+body:is(.satinpage, .satinadmin) #iconLightboxContent > .lightbox-tips:not([hidden]) {
+  margin-top: 14px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--border-light); background: none; text-align: left;
+}
+body:is(.satinpage, .satinadmin) .lightbox-tips-title { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none; margin-bottom: 6px; text-align: left; }
+body:is(.satinpage, .satinadmin) .lightbox-tip { color: var(--text-dark); font-size: var(--type-label); line-height: 1.5; justify-content: space-between; text-align: left; padding: 2px 0; }
+body:is(.satinpage, .satinadmin) .lightbox-tip strong { color: var(--primary-blue); }
+body:is(.satinpage, .satinadmin) .lightbox-tip-key {
+  border: 0; border-radius: 7px; padding: 1px 7px; background: var(--bg-faint); box-shadow: inset 0 0 0 1px var(--border-light);
+  color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700;
+}
+/* Print, and the links: the menu's rows — the emoji in a 32px tile, the words in navy; a hairline above them. */
+body:is(.satinpage, .satinadmin) #iconLightboxContent > .lightbox-print-wrap {
+  margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-light); display: grid; gap: 2px;
+}
+body:is(.satinpage, .satinadmin) :is(.lightbox-print-btn, #iconLightboxContent > .lightbox-bug-link) {
+  display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 12px 4px 4px; margin: 0; border: 0; border-radius: 10px;
+  width: 100%; box-sizing: border-box; background: none; box-shadow: none;
+  color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-align: left; text-decoration: none;
+}
+body:is(.satinpage, .satinadmin) :is(.lightbox-print-btn, #iconLightboxContent > .lightbox-bug-link) > span[aria-hidden="true"] {
+  flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: 16px;
+  background: color-mix(in oklab, var(--primary-blue) 6%, white);
+}
+body:is(.satinpage, .satinadmin) .lightbox-print-hint { color: var(--text-mid); font-size: var(--type-small); padding-left: 48px; margin-top: -6px; text-align: left; }
+body:is(.satinpage, .satinadmin) #iconLightboxContent > .lightbox-bug-link { margin-top: 2px; }
+body:is(.satinpage, .satinadmin) #iconLightboxContent > .lightbox-print-wrap ~ .lightbox-bug-link:first-of-type,
+body:is(.satinpage, .satinadmin) #iconLightboxContent > .lightbox-badge + .lightbox-bug-link { margin-top: 10px; }
+
+/* ════ APP NOTICES: a list of what has been said, each a tile ═════════════════════════════════════════════════ */
+body:is(.satinpage, .satinadmin) #navNoticesContent { padding: 20px 18px 18px; }
+body:is(.satinpage, .satinadmin) #navNoticesContent > .nav-cs-title { padding-inline: 0 48px; margin-bottom: 2px; }
+body:is(.satinpage, .satinadmin) .nav-notices-intro { margin: 0 0 12px; }
+body:is(.satinpage, .satinadmin) .nav-notices-list { gap: 6px; }
+body:is(.satinpage, .satinadmin) .notices-item {
+  background: white; border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--border-light); padding: 10px 12px; margin: 0 0 6px;
+}
+body:is(.satinpage, .satinadmin) .notices-item-section { font-size: var(--type-small); font-weight: 700; letter-spacing: 0; text-transform: none; }
+body:is(.satinpage, .satinadmin) .notices-item-section--pay      { color: var(--success-text); }
+body:is(.satinpage, .satinadmin) .notices-item-section--links    { color: var(--purple); }
+body:is(.satinpage, .satinadmin) .notices-item-section--settings { color: var(--indigo); }
+body:is(.satinpage, .satinadmin) .notices-item-section--ops      { color: var(--orange-text); }
+body:is(.satinpage, .satinadmin) .notices-item-section--calendar { color: var(--gold-text); }
+body:is(.satinpage, .satinadmin) .notices-item-section--trains   { color: var(--raspberry); }
+body:is(.satinpage, .satinadmin) .notices-item-section--newlink  { color: var(--al-text); }
+body:is(.satinpage, .satinadmin) .notices-item-section--selector { color: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+body:is(.satinpage, .satinadmin) .notices-item-section--history  { color: var(--history); }
+body:is(.satinpage, .satinadmin) .notices-item-date { color: var(--text-mid); font-size: var(--type-small); }
+body:is(.satinpage, .satinadmin) .notices-item-title { color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
+body:is(.satinpage, .satinadmin) .notices-item-body { color: var(--text-dark); font-size: var(--type-label); line-height: 1.5; }
+body:is(.satinpage, .satinadmin) .notices-item-more {
+  min-height: 36px; padding: 0 14px; margin-top: 8px; border: 0; border-radius: var(--radius-button); position: relative;
+  background: var(--primary-blue); color: white; font-size: var(--type-label); font-weight: 600;
+}
+body:is(.satinpage, .satinadmin) .notices-item-more::before { content: ''; position: absolute; inset: -4px 0; }
+body:is(.satinpage, .satinadmin) .notices-item-more:focus-visible { outline: var(--focus-outline); }
+
+/* ════ A QUESTION (confirm, prompt) ═══════════════════════════════════════════════════════════════════════════ */
+body:is(.satinpage, .satinadmin) .dialog-lb-content { padding: 20px 18px 18px; }
+body:is(.satinpage, .satinadmin) .dialog-message { color: var(--text-dark); font-size: var(--type-body); line-height: 1.55; }
+body:is(.satinpage, .satinadmin) .dialog-actions { gap: 8px; margin-top: 16px; }
+body:is(.satinpage, .satinadmin) .dialog-actions .dialog-btn { flex: 1; }
+body:is(.satinpage, .satinadmin) .dialog-input {
+  border: 0; border-radius: var(--radius-field); background-color: white; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue);
+}
+
+/* ══ SEAMS, FIRST RENDER OF THE NOTICES AND THE QUESTION ═════════════════════════════════════════════════════
+   · A notice's title, squeezed between its tile and the ✕, broke into three short lines. The head is two rows
+     now: the page's tile with its quiet line ("Trains · Posted 16 November 2026") beside it, then the TITLE the
+     full width beneath — the order a reader wants: whose, when, what.
+   · A photo's credit and the "3 of 12" counter kept today's on-navy greys and vanished on paper.
+   · A destroying confirm ("Delete") came out navy: the acts' shared rule names an id, so it out-ranked today's
+     `.danger`. The danger rule names one too. */
+body:is(.satinpage, .satinadmin) .notice-head {
+  grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: auto auto; row-gap: 10px; padding: 18px 18px 10px;
+}
+body:is(.satinpage, .satinadmin) .notice-head > .sp-ptile { grid-row: 1; grid-column: 1; }
+body:is(.satinpage, .satinadmin) .notice-head > .notice-date { grid-row: 1; grid-column: 2; align-self: center; margin-right: 44px; }
+body:is(.satinpage, .satinadmin) .notice-head > .lightbox-app-name { grid-row: 2; grid-column: 1 / -1; align-self: start; }
+body:is(.satinpage, .satinadmin) .notice-head:not(:has(.notice-date)) > .lightbox-app-name { grid-row: 1; grid-column: 2; align-self: center; margin-right: 44px; }
+body:is(.satinpage, .satinadmin) .notice-photo-credit { color: var(--text-mid); }
+body:is(.satinpage, .satinadmin) .notice-photo-credit a { color: var(--primary-blue); }
+body:is(.satinpage, .satinadmin) .notice-series { color: var(--text-mid); }
+body:is(.satinpage, .satinadmin) .notice-photo-open { border-radius: 10px; overflow: hidden; }
+body:is(.satinpage, .satinadmin) .dialog-lb-content .dialog-btn-confirm.danger:not(#sp-x) { background: var(--error-red); color: white; }
+/* Measured (SATIN_CHECK, SATIN_HEIGHTS against today's): a list's ✕ reached 35px — the title block, later in the
+   page, lay over its reach (today's measured 39 for the same reason), so the ✕ stands above it; Print's hint was
+   pulled up over its row; App Notices stood 25px taller than today's, its tiles padded more than a list needs. */
+body:is(.satinpage, .satinadmin) .picker-top > .lb-close { z-index: 2; }
+body:is(.satinpage, .satinadmin) .lightbox-print-hint { margin-top: 0; }
+body:is(.satinpage, .satinadmin) .notices-item { padding: 8px 12px; }
+body:is(.satinpage, .satinadmin) .notices-item-body { line-height: 1.45; }
+body:is(.satinpage, .satinadmin) .nav-notices-intro { margin-bottom: 10px; line-height: 1.45; }
+/* The ⤢ on a notice's photo was a 28px CIRCLE — the shape of a control, on a mark that is not one (the whole
+   photo is the button). It is the rows' 32px icon tile, in the frame's navy so it reads on any photograph. */
+body:is(.satinpage, .satinadmin) .notice-photo-expand {
+  width: 32px; height: 32px; border-radius: 10px; background: color-mix(in srgb, var(--primary-blue) 78%, transparent); color: white;
+}
+/* "More below": the fade sticks to the panel's PADDING edge, so with Satin's 18px foot a line of words showed
+   beneath it. It reaches the panel's edge. */
+body:is(.satinpage, .satinadmin) :is(#tipsLightboxContent, .dialog-lb-content).has-more::after { bottom: -18px; margin-top: -50px; height: 50px; }
