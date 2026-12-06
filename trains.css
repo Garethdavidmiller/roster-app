@@ -265,7 +265,9 @@ navy type, the chosen one the page's raspberry like every other choice here. */
 .tr-jr-time { font-weight: 700; font-variant-numeric: tabular-nums; }
 .tr-jr-first .tr-jr-time { font-size: var(--type-large); }
 .tr-jr-via { color: var(--text-mid); font-weight: 600; }
-.tr-jr-arr { color: var(--text-mid); font-size: var(--type-label); font-variant-numeric: tabular-nums; }
+/* A sentence, so no equal-width figures: they widen Inter's hyphen, and "Gets to Harrow-on-the-Hill" read
+   "Harrow - on - the - Hill" (css-tokens.md; 6 Dec 2026). The same in the two boxes and the tables' name cells below. */
+.tr-jr-arr { color: var(--text-mid); font-size: var(--type-label); }
 .tr-jr-list, .tr-jr-stoplist { margin: 0; padding: 0; list-style: none; }
 .tr-jr-list > li { padding: 8px 0; border-bottom: 1px solid var(--border-light); }
 /* Where one train stops, on tap: its arrow drawn as Train by train's is. */
@@ -595,7 +597,7 @@ hairline and a LEFT EDGE in the answer's colour; the words stay dark, so "no lon
     text-align: left;
     border-bottom: 1px solid var(--border-light);
 }
-.tr-st-table tbody th { font-weight: 600; color: var(--text-mid); width: 40%; text-wrap: balance; }   /* no one-word second line (5 Dec 2026) */
+.tr-st-table tbody th { font-weight: 600; color: var(--text-mid); width: 40%; text-wrap: balance; font-variant-numeric: normal; }   /* no one-word second line (5 Dec 2026); words, not a column of figures */
 .tr-st-table td { font-weight: 700; }
 /* The station's name takes focus when a chip is chosen (trains-app.js), so a keyboard reader lands
 on the answer: the app's ring, not the browser's orange one. */
@@ -668,8 +670,10 @@ on the answer: the app's ring, not the browser's orange one. */
 /* Inset: the tallest head is flush with the top of the scroll box, which clipped an outside ring's top edge. */
 .tr-grid-colbtn:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
 /* The whole cell is the button (v24.96): the head's padding sits on the button, not the cell, so a
-   thumb has the 51px cell rather than the 28px of text inside it — the one new control members are
-   told to tap had the page's smallest target. */
+   thumb has the whole cell rather than the 28px of text inside it — the one new control members are
+   told to tap had the page's smallest target. The cell is 51px wide on a desktop; on a phone it is 33–40px wide
+   and 44px or taller (measured, 6 Dec 2026), by the decision above that a phone shows as many of the hour's trains
+   as it can. */
 .tr-grid thead th.tr-grid-colhead { padding: 0; }
 .tr-grid-colbtn { padding: 5px 6px; }
 /* A phone's tighter cells, AFTER the rule above: in the ≤480px block further up it lost on source order. */
@@ -829,7 +833,6 @@ size or colour here would win over shared.css at equal specificity (until v24.93
     color: var(--text-dark);
     font-family: var(--font-sans);
     font-size: var(--type-medium); /* 16px — prevents iOS zoom on focus */
-    font-variant-numeric: tabular-nums;
 }
 .tr-input:focus-visible {
     border-color: var(--primary-blue);
@@ -863,7 +866,7 @@ size or colour here would win over shared.css at equal specificity (until v24.93
 /* Last trains: the station table's recipe, with the grid's band rows between the two lines. */
 .tr-last { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .tr-last th, .tr-last td { padding: 7px 8px 7px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border-light); }
-.tr-last tbody th { font-weight: 600; color: var(--text-mid); }
+.tr-last tbody th { font-weight: 600; color: var(--text-mid); font-variant-numeric: normal; }   /* a station's name: its hyphens stay a hyphen's width */
 .tr-last td { font-weight: 600; white-space: nowrap; }
 .tr-last td:last-child { white-space: normal; }
 .tr-last .tr-chip { white-space: normal; border-radius: var(--radius-sm); }
@@ -912,6 +915,14 @@ size or colour here would win over shared.css at equal specificity (until v24.93
 }
 @container tr-last (max-width: 17em) { .tr-last tbody th { overflow-wrap: anywhere; } .tr-last td { white-space: normal; } }
 @container tr-station (max-width: 12em) { .tr-st-table tbody th { overflow-wrap: anywhere; } }
+/* A station's name is one unit on a line (`.tr-name`; trains-render.js → `wholeNameHtml`) — until the box is too narrow
+   for its text to hold the longest, "Haddenham & Thame Parkway", when a name wraps like any words rather than run past
+   its card. Each threshold is below what a 320px phone measures at the normal size, so that page is unchanged. */
+.tr-name { white-space: nowrap; }
+#trLookupResult { container: tr-lookup / inline-size; }
+#trChanges { container: tr-heads / inline-size; }
+@container tr-lookup (max-width: 17em) { .tr-name { white-space: normal; } }
+@container tr-heads (max-width: 17em) { .tr-name { white-space: normal; } }
 
 /* A thumb's target (v24.83): on a phone the tabs, the station chips and the "Show…" buttons were
    27–31px tall. After the base rules, so it wins. */
@@ -941,6 +952,10 @@ size or colour here would win over shared.css at equal specificity (until v24.93
     .tr-controls, .btn-burger, .btn-card-tips, .tr-grid-stick, .tr-grid-tip, .tr-grid-swipe, .tr-change-station { display: none; }
     /* Find a train prints its question and its answer; what only a press can use goes, and "Scheduled" keeps its edge. */
     .tr-jump, .tr-find-eg, .tr-jr-others, .tr-jr-card { display: none; }
+    /* And the rest only a press can use (6 Dec 2026): the station search with its chips and the line pointing at them, each
+       card's fold arrow and each change's "›" — and the example in an unasked Find box, which printed as if it were a question. */
+    #trStationPicker, .tr-pick-hint, .collapse-chevron, .tr-head-go { display: none; }
+    .tr-input::placeholder { color: transparent; }
     .tr-jr-sched { background: none; border-color: var(--text-dark); color: var(--text-dark); }
     .card { box-shadow: none; border: 1px solid var(--print-muted); }
     /* An in-card choice (Now / From 13 Dec, Going there / Coming back) prints as the ONE it is: paper drops the

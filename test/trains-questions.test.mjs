@@ -93,7 +93,7 @@ test('every expected reading gets an answer on Monday 30 November, and the first
         // The date as the page takes it (trains-cards.js → `answerLookup`): the day named, else the day a 12-hour time read
         // from the clock comes round on, else Monday.
         const now = askedAt(row.asked);
-        const date = dayDate(row.day ?? '', now) ?? (reading(row).clock ? journeyDateAt(now, 'SX', row.time, true) : MONDAY);
+        const date = dayDate(row.day ?? '', now) ?? (reading(row).clock ? journeyDateAt(now, 'SX', row.time, true, row.cue === 'by' || row.cue === 'leaveBy') : MONDAY);
         const j = journey({ crs: row.place, at: row.time, date, timetables: TIMETABLES, dates, dir: row.dir,
             by: row.cue === 'by', leaveBy: row.cue === 'leaveBy', arriveAfter: row.cue === 'arriveAfter', last: row.last });
         const first = j.trains[0]?.dep ?? 'none';

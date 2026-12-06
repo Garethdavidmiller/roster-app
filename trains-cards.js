@@ -25,7 +25,7 @@ import { headlineChanges } from './trains-headlines.js';
 import { sayLookup } from './trains-status.js';
 import { renderHeadlines, renderStation, renderGrid, renderLookup as lookupHtml, renderTotals, renderPicks, renderLastTrains, DAYTIME, DAY_NAMES,
     leadWords, renderFurtherChanges, partialStopsNote } from './trains-render.js';
-import { renderJourney, renderChoice, renderNoStation, renderWhichStation, timeHint, holidayOf, CHRISTMAS_ANSWER, holidayNote, unreadNote } from './trains-render-journey.js';
+import { renderJourney, renderChoice, renderNoStation, renderWhichStation, timeHint, journeyHint, holidayOf, CHRISTMAS_ANSWER, holidayNote, unreadNote } from './trains-render-journey.js';
 /** The overview's first words on Christmas Day, when no Chiltern train runs. */
 const NO_TRAINS_TODAY = 'No Chiltern trains run today, Christmas Day.';
 
@@ -151,7 +151,7 @@ export function renderStationCard(state) {
         // line says how to find one then (`renderPicks`).
         const typed = /** @type {HTMLInputElement|null} */ (el('trStationInput'))?.value.trim() ?? '';
         const none = !!typed && !matchStations(STATIONS, typed, 1, searchOrder(TIMETABLES, phase().started)).length;
-        setHTML(el('trStation'), none ? '' : '<p class="card-explainer tr-lead">Pick a station above, or start typing its name.</p>');
+        setHTML(el('trStation'), none ? '' : '<p class="card-explainer tr-lead tr-pick-hint">Pick a station above, or start typing its name.</p>');
         return;
     }
     lsSet(LAST_STATION_KEY, state.station);   // remembered for the chips, and for where the page opens once it opens on Stations
@@ -260,7 +260,7 @@ function answerLookup(state, submit) {
     const asked0 = dayDate(ask.day, ref, next);
     const askedOn = named && asked0 && isoDate(named) !== isoDate(asked0) && !lateNight ? addDays(named, 1) : named;
     const kind = named ? dayKindOf(named) : dayKindAsked(ask.day, now, state.day);
-    const date = named ?? journeyDateAt(now, kind, ask.time, by || ask.clock);
+    const date = named ?? journeyDateAt(now, kind, ask.time, by || ask.clock, by);
     const isToday = isoDate(date) === isoDate(today);
     // A deadline gone today is tomorrow's question (`journeyDateAt`), and the answer says so.
     // (03:00 as a deadline is the night's end, never passed in the small hours — see `journeyDateAt`.)
@@ -302,7 +302,9 @@ function answerLookup(state, submit) {
         // A time that cannot be read says so after the date's sentence, so neither is lost ("24 December 5", as a station's
         // question does); a date alone ("25 December") has only its own. Christmas Day's answer, by the rule a station's
         // question asks too (`christmasTrain`; trains-render-journey.js → `renderJourney`): the time typed leaves on Christmas Day.
-        setHTML(result, !at ? dateSaid + (ask.timeText || !dateSaid ? timeHint(ask.timeText, typed) : '')
+        // Words with neither a station nor a time ("last train", "tomorrow"): the station is what is missing, so both ways to
+        // ask are said, not "Type a time like 17:15" alone (6 Dec 2026).
+        setHTML(result, !at ? dateSaid + (ask.timeText ? timeHint(ask.timeText, typed) : dateSaid ? '' : journeyHint())
             : dateSaid + (on && christmasTrain(on, at) ? CHRISTMAS_ANSWER
             : (on ? holidayNote(on) : '') + lookupHtml({ at, day: onKind, nowRows: runs(TIMETABLES.now[onKind].dep), decRows: runs(TIMETABLES.dec[onKind].dep),
                 started, ended: on ? timetableOn(on, DATES).ended : p.phase === 'ended', labels: { old: p.oldLabel, new: p.newLabel }, change: CHANGE_DATE,
@@ -312,7 +314,7 @@ function answerLookup(state, submit) {
     // Equal matches in the Stations tab's search order, on the timetable running (`searchOrder`); a town with two
     // stations is asked, never chosen (`which`).
     const found = findStation(ask.place, STATIONS, searchOrder(TIMETABLES, p.started));
-    if (found.which) { setHTML(result, renderWhichStation(ask.place, found.which, STATIONS, [found.unused, ask.unread].filter(Boolean).join(' '))); return; }
+    if (found.which) { setHTML(result, renderWhichStation(ask.place, found.which, STATIONS, [found.unused, ask.unread].filter(Boolean).join(' '), found.town)); return; }
     if (!found.crs) { setHTML(result, renderNoStation(ask.place, found.closest, STATIONS)); return; }
     if (ask.timeText && !ask.time) { setHTML(result, unreadNote(ask.dateText) + timeHint(ask.timeText, typed)); return; }
     // A small-hours time to leave at, gone tonight: answered from now, and said so — tonight's trains after it have left, and

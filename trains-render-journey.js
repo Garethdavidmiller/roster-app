@@ -9,7 +9,7 @@
  *
  * It borrows three things from trains-render.js, which never imports this file: the day tabs' names
  * (`DAY_NAMES`), the overview's Christmas line (`renderFurtherChanges`) and the rule that keeps a station's
- * name whole on a line (`keepWhole`), so each is still written once.
+ * name whole on a line (`wholeNameHtml`), so each is still written once.
  */
 
 import { escapeHtml as esc, isBankHoliday } from './roster-data.js';
@@ -17,7 +17,7 @@ import { JOURNEY_PLANNER_URL, dateWords, serviceMinutes, viaWords, railwayToday 
 import { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, BANK_HOLIDAYS } from './trains-data.js';
 import { questionText, NAMED_DAYS, DATE_TYPED } from './trains-question.js';
 import { isoDate, dayWord, christmasTrain } from './trains-journey.js';
-import { DAY_NAMES, renderFurtherChanges, keepWhole } from './trains-render.js';
+import { DAY_NAMES, renderFurtherChanges, wholeNameHtml } from './trains-render.js';
 
 /**
  * The day a date is when the books hold an ordinary day's trains for it that may not run: 'Christmas Day',
@@ -76,7 +76,9 @@ export function unreadNote(unused, via = false) {
     if (!unused) return '';
     // The tabs by their names, quoted, and where they are: "Weekdays answers for today" read as a slip (5 Dec 2026).
     const tabs = [DAY_NAMES.SX, DAY_NAMES.SO, DAY_NAMES.SU].map(n => `“${esc(n)}”`);
-    return `<p class="card-explainer tr-note tr-unread">This box reads a station and a time, so “${esc(unused)}” is not part of this answer.`
+    // Its first sentence is the news, and all a screen reader is told before the answer (`.tr-unread-what`; trains-status.js →
+    // `lookupLine`): the rest is how to ask otherwise, and read out whole it put 75 words before the train (6 Dec 2026).
+    return `<p class="card-explainer tr-note tr-unread"><span class="tr-unread-what">This box reads a station and a time, so “${esc(unused)}” is not part of this answer.</span>`
         + (DAY_WORDS.test(unused) ? ` For another day, type “tomorrow” or the day, such as “Saturday”, or press ${tabs.join(', ').replace(/, (?=[^,]*$)/, ' or ')} under Day, below. `
             + `${tabs[0]} answers for today, or the next weekday at a weekend; ${tabs[1]} and ${tabs[2]} for the next one. `
             + `For any other date, check ${PLANNER}.` : '')
@@ -108,6 +110,8 @@ export const MARYLEBONE_HINT = 'Every train on this page starts or ends at Londo
     + '“Aylesbury, after 17:15” for a train there, or “from Aylesbury, after 17:15” for one coming back.';
 /** What the journey box says when it cannot read what was typed: how to ask, in the box's own example. */
 export const JOURNEY_HINT = 'Type a station, a time like 17:15, 1715 or 5.15pm, or both: Aylesbury, after 17:15.';
+/** That hint as the box's whole answer, for words that name neither a station nor a time ("last train", "tomorrow"). @returns {string} HTML */
+export const journeyHint = () => `<p class="card-explainer tr-lead">${esc(JOURNEY_HINT)}</p>`;
 
 /**
  * "Aylesbury, after 17:15" answered (trains-journey.js → `journey`): the first train from Marylebone that
@@ -186,10 +190,10 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
         const route = via && t.via ? `<span class="tr-jr-via">, ${esc(viaWords(t.via))}</span>` : '';
         // A later train that gets there sooner, said with the train it beats (the header); never of a deadline's earlier trains.
         const sooner = !lastFirst && first?.arrives && t.arrives && serviceMinutes(t.arrives) < serviceMinutes(first.arrives) ? `, before the ${first.dep}` : '';
-        // Each place kept whole on its line (`keepWhole`): "Gets to Stratford-upon- / Avon" broke the name, not the sentence.
-        const gets = j.by || j.arriveAfter ? `Arrives at ${keepWhole(dest)} at ${t.arrives}`
-            : !out ? `Gets to ${keepWhole(london)} at ${t.arrives}` : t.to === crs ? `Gets there at ${t.arrives}` : `Gets to ${keepWhole(name)} at ${t.arrives}`;
-        const arr = t.arrives ? `<p class="tr-jr-arr">${esc(gets)}${esc(sooner)}</p>` : '';
+        // Each place kept whole on its line (`wholeNameHtml`): "Gets to Stratford-upon- / Avon" broke the name, not the sentence.
+        const gets = j.by || j.arriveAfter ? `Arrives at ${wholeNameHtml(dest)}` : !out ? `Gets to ${wholeNameHtml(london)}`
+            : t.to === crs ? 'Gets there' : `Gets to ${wholeNameHtml(name)}`;
+        const arr = t.arrives ? `<p class="tr-jr-arr">${gets} at ${esc(t.arrives)}${esc(sooner)}</p>` : '';
         const stop = (/** @type {string} */ time, /** @type {string} */ at) => at === crs
             ? `<li class="tr-jr-here"><span class="tr-near-time">${esc(time)}</span> <strong>${esc(stations[at] ?? at)}</strong><span class="sr-only">, the station asked about</span></li>`
             : `<li><span class="tr-near-time">${esc(time)}</span> ${esc(stations[at] ?? at)}</li>`;
@@ -200,14 +204,14 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
             ? `<details class="tr-jr-stops"><summary>Where it stops<span class="sr-only">, the ${esc(dep)}</span></summary><ol class="tr-jr-stoplist">`
                 + list + '</ol></details>'
             : '';
-        const line = out ? ` to ${esc(keepWhole(to))}` : ` from ${esc(keepWhole(name))} to ${esc(keepWhole(london))}`;
+        const line = out ? ` to ${wholeNameHtml(to)}` : ` from ${wholeNameHtml(name)} to ${wholeNameHtml(london)}`;
         return `<p class="tr-jr-line"><span class="tr-jr-time">${esc(dep)}</span>${line}${route}</p>${arr}${stops}`;
     };
     const first = (/** @type {import('./trains-journey.js').JourneyDay} */ day) =>
         `<div class="tr-answer tr-jr-first">${train(day.trains[0], day.via, null)}</div>`;
     // The station's own card, a press away — what "Jump to a station" did, for the station asked about.
     const card = `<button type="button" class="tr-head tr-head--plain tr-jr-card" data-station="${esc(crs)}"><span class="tr-head-text">`
-        + `<span class="tr-head-lead">All trains to and from ${esc(keepWhole(name))}</span></span><span class="tr-head-go" aria-hidden="true">›</span></button>`;
+        + `<span class="tr-head-lead">All trains to and from ${wholeNameHtml(name)}</span></span><span class="tr-head-go" aria-hidden="true">›</span></button>`;
     const choose = others.length
         ? `<div class="tr-picks tr-jr-others"><p class="tr-picks-label">Or did you mean</p>${others.map(c =>
             `<button type="button" class="tr-pick" data-journey="${esc(c)}">${esc(stations[c] ?? c)}</button>`).join('')}</div>`
@@ -358,15 +362,18 @@ export function renderChoice({ unclear, crs, stations, dir, at, leaveBy = false,
  * @param {string} place  as typed
  * @param {string[]} which  the town's stations
  * @param {Readonly<Record<string, string>>} stations
- * @param {string} [unused]  the words after the town's name
+ * @param {string} [unused]  the words the box did not read, before or after the town's name
+ * @param {string} [town]  the town's name as typed (trains-question.js → `findStation`). The words not read can come BEFORE
+ *   it, or not be in `place` at all: counted off the end of `place`, "direct train to bicester" said "Bicester North has
+ *   two stations" (6 Dec 2026).
  * @returns {string}
  */
-export function renderWhichStation(place, which, stations, unused = '') {
+export function renderWhichStation(place, which, stations, unused = '', town = unused ? place.slice(0, place.length - unused.length) : place) {
     // The town as its stations print it ("bham" is Birmingham), from as many words as were typed for it.
-    const typed = (unused ? place.slice(0, place.length - unused.length) : place).trim().split(/[\s-]+/).length;
-    const town = (stations[which[0]] ?? '').split(/[\s-]+/).slice(0, typed).join(' ');
+    const typed = town.trim().split(/[\s-]+/).length;
+    const named = (stations[which[0]] ?? '').split(/[\s-]+/).slice(0, typed).join(' ');
     const count = ['two', 'three', 'four'][which.length - 2] ?? String(which.length);
-    return `<p class="card-explainer tr-lead">${esc(`${town} has ${count} stations. Which one?`)}</p>`
+    return `<p class="card-explainer tr-lead">${esc(`${named} has ${count} stations. Which one?`)}</p>`
         + `<div class="tr-picks tr-jr-others"><p class="tr-picks-label">Choose the station</p>${which.map(c =>
             `<button type="button" class="tr-pick" data-journey="${esc(c)}">${esc(stations[c] ?? c)}</button>`).join('')}</div>`
         + unreadNote(unused);
@@ -382,7 +389,7 @@ export function renderWhichStation(place, which, stations, unused = '') {
  */
 export function renderNoStation(place, closest, stations) {
     // Marylebone is where every train here starts or ends, not a station to look up: said so, with both ways to ask.
-    if (/marylebone|^myb$/i.test(place.trim())) return `<p class="card-explainer tr-lead">${esc(MARYLEBONE_HINT)}</p>`;
+    if (/marylebone|^myb$|^london$/i.test(place.trim())) return `<p class="card-explainer tr-lead">${esc(MARYLEBONE_HINT)}</p>`;
     return `<p class="card-explainer tr-lead">No station matches “${esc(place)}”.</p>`
         + (closest.length ? `<div class="tr-picks tr-jr-others"><p class="tr-picks-label">Closest matches</p>${closest.map(c =>
             `<button type="button" class="tr-pick" data-journey="${esc(c)}">${esc(stations[c] ?? c)}</button>`).join('')}</div>` : '')
