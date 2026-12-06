@@ -175,12 +175,14 @@ function showNotForYou(member) {
  */
 function renderStatic() {
     drawStatus();
-    if (WINNER) {
-        setText('nlStatusTitle', `The new link: ${designName(WINNER)}`);
-        setText('nlCommonTitle', 'What it means for everyone');
-        setText('nlCommonHint', 'What the new link gives everyone, and what it costs, against today');
-        setText('nlWeeksHint', 'The new link and the other two proposals, week by week — not your roster yet');
-    }
+    // Both ways round, so newlink.html's own words are only the first paint: once the choice is made the markup says
+    // what follows, and a page served with nothing chosen (e2e/fixtures.js does it for every test) still reads as open.
+    setText('nlStatusTitle', WINNER ? `The new link: ${designName(WINNER)}` : 'The new link: three proposals');
+    setText('nlCommonTitle', WINNER ? 'What it means for everyone' : 'Whichever is chosen');
+    setText('nlCommonHint', WINNER ? 'What the new link gives everyone, and what it costs, against today'
+        : 'What all three give everyone, and what they cost, against today');
+    setText('nlWeeksHint', WINNER ? 'The new link and the other two proposals, week by week — not your roster yet'
+        : 'Each proposal week by week — proposals, not your roster');
     setHTML('nlChangesList', renderList(CHANGES));
     setHTML('nlCommonList', renderCommon({ gains: GAINS, costs: COSTS }));
     setHTML('nlDifferList', renderDiffers({ differs: DIFFERS, rule: DIFFER_RULE, glance: glanceFile(PACK), base: PACK_BASE }));
