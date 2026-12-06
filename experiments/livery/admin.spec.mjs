@@ -1,0 +1,65 @@
+// The ADMIN page: today's, and in the Satin language (livery-admin-satin.css), at 375px on 10 Feb 2027 with
+// one saved change (Rest Day Working on Saturday). Writes, per mode (current | satin):
+//   out/admin-<mode>.png       the first screen
+//   out/admin-<mode>-full.png  the whole page
+//   out/admin-<mode>-edit.png  mid-edit: Monday leave, Tuesday a shift with times, today ticked with no type
+// and logs each page's height. ADM_DUMP='<selector>' prints that element's structure.
+import { test } from '../../e2e/fixtures.js';
+import { seedMemberSession, waitForReadsToLand } from '../../e2e/helpers.js';
+import { readFileSync, mkdirSync } from 'node:fs';
+const OUT = new URL('./out/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
+const CSS = () => readFileSync(new URL('./livery-admin-satin.css', import.meta.url), 'utf8');
+test.use({ deviceScaleFactor: 3, hasTouch: true, isMobile: true });
+
+/** @param {import('@playwright/test').Page} page @param {string} mode */
+async function open(page, mode) {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.clock.setFixedTime(new Date(2027, 1, 10, 9, 0));
+  await page.addInitScript(() => {
+    const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
+    w.__E2E.docs = [{ id: 'ovFeb13', memberName: 'G. Miller', date: '2027-02-13', type: 'rdw', value: '07:00-15:00', note: '' }];
+  });
+  await page.route('**/__adm.css', r => r.fulfill({ status: 200, contentType: 'text/css', body: CSS() }));
+  await seedMemberSession(page, 'G. Miller');
+  await page.goto('/admin.html');
+  await page.waitForSelector('.day-row', { timeout: 15000 });
+  await waitForReadsToLand(page).catch(() => {});
+  await page.waitForTimeout(800);
+  if (mode === 'satin') await page.evaluate(() => new Promise(done => {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/__adm.css'; l.onload = done; document.head.append(l);
+    document.body.classList.add('satinadmin');
+    // The masthead: the name in two weights (a build writes it).
+    const h1 = document.querySelector('.app-header h1');
+    h1.innerHTML = '<span class="sp-w1">Marylebone</span><span class="sp-w2">Roster</span>';
+    // WHO is the sheet's first line (a build puts it there).
+    document.querySelector('main.container').prepend(document.querySelector('.member-context-bar'));
+  }));
+  await page.waitForTimeout(400);
+}
+
+for (const mode of ['current', 'satin']) {
+  test(`admin ${mode}`, async ({ page }) => {
+    await open(page, mode);
+    if (process.env.ADM_DUMP) console.log('DUMP', await page.evaluate(sel => document.querySelector(sel)?.outerHTML.slice(0, 4000), process.env.ADM_DUMP));
+    if (process.env.ADM_MEASURE) console.log('M', JSON.stringify(await page.evaluate(sels => sels.split(',').map(q => { const r = document.querySelector(q)?.getBoundingClientRect(); return [q, r && Math.round(r.left), r && Math.round(r.right)]; }), process.env.ADM_MEASURE)));
+    console.log('H', mode, await page.evaluate(() => document.documentElement.scrollHeight));
+    await page.screenshot({ path: `${OUT}admin-${mode}.png` });
+    await page.screenshot({ path: `${OUT}admin-${mode}-full.png`, fullPage: true });
+  });
+  test(`admin ${mode} edit`, async ({ page }) => {
+    await open(page, mode);
+    const row = d => page.locator(`.day-row[data-date="2027-02-${d}"]`);
+    await page.locator('#day-cb-2027-02-08').check({ force: true });
+    await row('08').locator('.pill-annual_leave').click();
+    await page.locator('#day-cb-2027-02-09').check({ force: true });
+    await row('09').locator('.pill-shift').click();
+    await row('09').locator('.day-start').fill('14:00');
+    await row('09').locator('.day-end').fill('22:30');
+    await row('09').locator('.day-end').blur();
+    await page.locator('#day-cb-2027-02-10').check({ force: true });
+    await page.waitForTimeout(400);
+    await page.evaluate(() => { const g = document.querySelector('.week-grid-header'); window.scrollTo(0, g.getBoundingClientRect().top + window.scrollY - 70); });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${OUT}admin-${mode}-edit.png` });
+  });
+}
