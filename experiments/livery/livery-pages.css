@@ -1,0 +1,86 @@
+/* ── LIVERY ACROSS THE APP ─────────────────────────────────────────────────────────────────────────
+   The Calendar's rules carried to every page, so no page needs a design of its own:
+     1. ONE MATERIAL   a lit navy canvas; cards as card stock; every FILLED control in the same enamel.
+     2. COLOUR IS MEANING   a shift wherever it appears wears the month's colour, Early amber with navy
+                            words; a rest day is paper; today is gold round, never gold filled.
+     3. ONE HIERARCHY  a gold eyebrow names a group; the card title leads; hints sit back.
+   Loaded with livery-craft.css (the canvas). Tokens only; nothing moves position. */
+
+/* ── 1. THE MATERIAL ─────────────────────────────────────────────────────────────────────────────── */
+/* Every card is card stock: a fine light along its top, a hairline edge, a soft floating shadow. */
+body.livery .card,
+body.livery .page-card,
+body.livery .note-box--gold {
+  border: 1px solid color-mix(in srgb, white 70%, transparent);
+  box-shadow: inset 0 1px 0 white, 0 1px 2px color-mix(in srgb, black 25%, transparent),
+              0 14px 34px color-mix(in srgb, black 30%, transparent);
+}
+/* THE LIVERY STRIPE: one band of the page's own colour along every card's top edge, as a train's livery
+   says which service it is. The page colour already exists (--page-accent, declared once per page);
+   until now it showed only on what you had chosen. An inset shadow follows the card's corners. */
+body.livery .card { position: relative; }
+/* A layer over the whole card with only its TOP border drawn: the border runs round the card's own
+   corners and tapers into them, so the stripe follows the card's shape instead of sitting on it. */
+body.livery .card::before {
+  content: ''; position: absolute; inset: -1px; z-index: 2; pointer-events: none;
+  border-radius: inherit; border-top: 4px solid var(--page-accent);
+}
+/* The header band of a card is a shade warmer than its body, so the title reads as a lid. */
+body.livery .card-header-toggle,
+body.livery .card-header--row {
+  background: linear-gradient(180deg, white, var(--surface));
+}
+body.livery .card-header-toggle h2,
+body.livery .card-header--row h2 { letter-spacing: -0.015em; }
+body.livery .card-header-toggle .hint,
+body.livery .card-header--row .hint { color: var(--text-mid); }
+
+/* ENAMEL — the shift tiles' finish on every filled, ENABLED control: a light at the top, a darker
+   foot, a fine highlight. A disabled control stays flat: it is not a thing you can press. */
+body.livery .btn-action:not(:disabled),
+body.livery .btn-primary:not(:disabled),
+body.livery .btn-save:not(:disabled),
+body.livery .week-nav-btn,
+body.livery .badge-page,
+body.livery .tr-tab[aria-pressed="true"],
+body.livery .tr-seg [aria-pressed="true"],
+body.livery .ty-tab.active,
+body.livery .type-pill-btn.active,
+body.livery #todayWeekBtn,
+body.livery #stickyTotal {
+  background-image: linear-gradient(180deg, color-mix(in srgb, white 9%, transparent), color-mix(in srgb, black 10%, transparent));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 22%, transparent), 0 1px 2px color-mix(in srgb, black 22%, transparent);
+}
+body.livery #stickyTotal { box-shadow: inset 0 1px 0 color-mix(in srgb, white 16%, transparent), var(--shadow-up); }
+
+/* ── 3. THE HIERARCHY ON THE NAVY ───────────────────────────────────────────────────────────────── */
+/* A group's name is a gold eyebrow with a hairline running out to the edge — the month card's week
+   eyebrow, on the canvas. */
+body.livery .group-label {
+  display: flex; align-items: center; gap: 10px;
+  color: var(--accent-gold); font-size: var(--type-small); font-weight: 600; letter-spacing: 0.01em;
+}
+body.livery .group-label::after { content: ''; flex: 1; height: 1px; background: var(--on-navy-hairline); }
+
+/* ── 2. COLOUR IS MEANING: a shift anywhere wears the month's colour ────────────────────────────── */
+/* The roster badge on Admin's rows (and anywhere a .shift-badge appears outside the month grid):
+   a small tile in the month's fill, not a pill in a different shade. */
+body.livery .shift-badge {
+  border-radius: 6px; border: 0;
+  background-image: linear-gradient(180deg, transparent, color-mix(in srgb, black 9%, transparent));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 22%, transparent);
+}
+body.livery .shift-badge.badge-early { background-color: var(--orange); color: var(--primary-blue); }
+body.livery .shift-badge.badge-night { background-color: var(--night); color: white; }
+/* Rest is paper, as in the month. */
+body.livery .shift-badge.badge-rest {
+  background: var(--surface-sunken); color: var(--text-light); box-shadow: inset 0 0 0 1px var(--border-light);
+}
+/* Today is gold ROUND, never gold filled: Admin's today row keeps its own ground and wears a ring. */
+body.livery .day-row.today:not(.active):not(.has-override):not(.selected) {
+  background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent-gold), 0 4px 14px var(--gold-glow);
+}
+body.livery .day-row.today .day-today-tag,
+body.livery .day-row.today .today-tag { background: var(--primary-blue); color: var(--accent-gold); }
+/* The week picker's face: a field like every field, with today's gold kept for the 📍 alone. */
+body.livery .week-nav-label { background-color: white; border-color: var(--border-mid); }

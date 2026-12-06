@@ -29,7 +29,9 @@ are EXAMPLE days**, rewritten in the page so every colour shows. Everything else
 | `livery-month.css` | **A**, "Colour is the shift": the month grid (`body.shiftfill`) |
 | `livery-team.css` | Team Week View (`body.team2`) |
 | `livery-craft.css` | **B**, the material: canvas, cards, enamel on every filled control (`body.craft`) |
-| `render.spec.mjs` | Boots the page, rebuilds the cells' insides as Livery would, measures, screenshots |
+| `livery-pages.css` | Livery across the other pages: Admin, Pay, Settings, Trains, Operations (`body.livery`) |
+| `render.spec.mjs` | Boots the Calendar, rebuilds the cells' insides as Livery would, measures, screenshots |
+| `pages.spec.mjs` | Each other page, as it is and as Livery (`out/page-<name>-{today,livery}.png`); `LIVERY_PAGES` and `LIVERY_MODES` narrow it |
 
 The spec rebuilds each cell in the browser (`dress`, `teamTiles`). A real build would emit that markup
 from `calendar-renderer.js` and `calendar-team-view.js` instead.
@@ -50,6 +52,30 @@ from `calendar-renderer.js` and `calendar-team-view.js` instead.
 4. **One material.** Every filled thing (a day, a button, a tab, the today pill) wears the same enamel:
    a faint light at the top, a darker foot, a fine highlight. Cards sit on a lit navy canvas like card
    stock. Tokens only, Inter only, nothing moves position.
+
+## Livery across the app
+
+The other pages are mostly forms, so they take no new layout and no new content. They take the same
+four things the Calendar does, and nothing more. **A page never needs a design of its own; it inherits
+these.**
+
+1. **The material.** The lit canvas; every card as card stock (a fine light along its top, a hairline
+   edge, a soft floating shadow); a card's header a shade warmer than its body, like a lid; every
+   enabled filled control in the enamel (Save, Set password, Upload, the week arrows, a chosen tab, the
+   page badge, Pay's take-home bar). A **disabled** control stays flat: it is not a thing you can press.
+2. **The livery stripe.** A 4px band of the PAGE'S OWN COLOUR along the top of every card, tapering
+   into its corners: Admin gold, Pay green, Settings indigo, Trains raspberry, Operations orange. The
+   colours already exist (`--page-accent`, declared once per page) and until now showed only on a
+   chosen control. A train's livery says which service you are on; so does this.
+3. **Colour is meaning, everywhere.** A shift anywhere in the app is the month's colour: Admin's
+   base-roster badges become small tiles, Early in amber with navy words, a rest day as paper. Today is
+   gold ROUND, never gold filled: Admin's today row keeps its ground and wears the ring.
+4. **One hierarchy.** A group's name on the navy is a gold eyebrow with a hairline running to the edge
+   (Settings' "Your account", Operations' "Publish"): the month card's week eyebrow, on the canvas.
+
+**Open:** the stripe uses the page colour as decoration as well as for a choice. The current rule says
+the page colour goes on "what you have CHOSEN" (css-tokens.md), and the owner declined a coloured tile
+behind card emoji. The stripe is a new use of it, to be decided on its own.
 
 ## Decisions so far
 

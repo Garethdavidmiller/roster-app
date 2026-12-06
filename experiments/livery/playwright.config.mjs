@@ -5,7 +5,7 @@ const exe = process.env.LIVERY_CHROMIUM ? { launchOptions: { executablePath: pro
 export default {
     ...base,
     testDir: '.',
-    testMatch: 'render.spec.mjs',
+    testMatch: '*.spec.mjs',
     use: { ...base.use, ...exe },
     projects: [{ name: 'livery', use: { ...base.projects[0].use, ...exe } }],
 };
