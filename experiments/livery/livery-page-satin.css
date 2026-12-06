@@ -265,3 +265,51 @@ body.spbar .sp-bar button.today-btn .today-word {
   display: block; position: absolute; top: calc(100% + 1px); left: 50%; transform: translateX(-50%);
   margin: 0; color: var(--accent-gold); font-size: var(--type-badge); font-weight: 600;
 }
+
+/* ── THE MASTHEAD SAYS WHOSE ROSTER (body.spmast) ───────────────────────────────────────────────────────
+   The sheet's first row held only your name, with a hand's width of nothing beside it, while the masthead
+   spent a navy band on "Marylebone Roster" — the one thing every reader already knows. So the masthead
+   carries the name: the app's name becomes a small label over YOUR name, which is the title, and the
+   picker. The sheet then opens on the month itself. The name stays where it was hardest to reach, which
+   is right for it: read every visit, changed rarely (the frequent controls are in the bottom bar). */
+body.spmast .controls { display: none; }
+body.spmast .header { padding: 10px 16px 14px; }
+body.spmast .title-icon { width: 38px; height: 38px; border-radius: 10px; }
+body.spmast .header h1 { gap: 11px; }
+body.spmast .sp-brand { pointer-events: auto; gap: 1px; }
+body.spmast .sp-name { font-size: var(--type-badge); font-weight: 600; letter-spacing: 0.01em; line-height: 1.2; }
+body.spmast .sp-name .sp-w1,
+body.spmast .sp-name .sp-w2 { color: var(--on-navy-muted); font-weight: 600; }
+body.spmast .sp-name .sp-w2 { margin-left: 0.25em; }
+body.spmast .header .control-group--stacked { display: flex; }
+body.spmast .header .fieldpick {
+  width: fit-content !important; max-width: 100%; height: 28px; min-height: 0; padding: 0; margin: 0;
+  justify-items: start; align-content: center;
+  background: none; border: 0; box-shadow: none; border-radius: var(--radius-xs);
+  color: white; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15;
+}
+body.spmast .header .fieldpick .fieldpick-face { text-align: left; }
+/* The chevron is navy inside its SVG; on navy it is the same shape, cut out of white. */
+body.spmast .header .fieldpick .fieldpick-face::after {
+  content: ''; display: inline-block; width: 0.7em; height: 0.7em; margin-left: 7px; vertical-align: 0.06em;
+  background: white;
+  -webkit-mask: var(--caret-chevron) no-repeat center / contain; mask: var(--caret-chevron) no-repeat center / contain;
+}
+body.spmast .header .fieldpick:focus-visible { outline: var(--focus-outline-light); outline-offset: 3px; }
+/* The sheet opens on the month. */
+body.spmast .calendar-container {
+  border-top: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; padding-top: 14px;
+}
+body.spmast .calendar-header { margin-top: 0; }
+/* The first-visit swipe hint follows the month it explains, above the key. */
+body.spmast #swipeHint { order: 1; padding: 0 16px 8px; }
+body.spmast .legend { order: 2; }
+/* The rounded top is the month card's; its wrapper must not paint a square corner behind it. */
+body.spmast #calendarDisplay { background: none; }
+/* The sheet ENDS with the key. Stretching its paper down to the bar was tried and dropped (owner, 6 Dec 2026):
+   a tall empty sheet under a short month looks unfinished; the navy below it is the frame, and is right. */
+/* The month arrows: swiping is how most people change month, so the arrows are a backup — still navy (an
+   action), a size down and flat, no longer the heaviest things on the sheet. */
+body.spmast .calendar-header { grid-template-columns: 36px 1fr 36px; }
+body.spmast .calendar-header button#prevMonth,
+body.spmast .calendar-header button#nextMonth { width: 36px; height: 36px; font-size: 20px; box-shadow: none; }
