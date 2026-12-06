@@ -1,0 +1,38 @@
+/* ── PROTOTYPE B: the seasonal cards' craft, every day. ONE material throughout: ──────────────────
+   a LIT navy canvas; cards that sit on it like card stock; every FILLED control in the same enamel as
+   the shift tiles (a soft top light, a darker foot, a fine highlight). Tokens only. */
+body.craft { background-color: var(--primary-blue); }
+body.craft::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(120% 55% at 50% -8%, color-mix(in srgb, var(--blue-sky) 34%, transparent), transparent 70%),
+    radial-gradient(90% 40% at 50% 108%, color-mix(in srgb, black 35%, transparent), transparent 70%),
+    var(--primary-blue);
+}
+/* CARDS: card stock on the canvas — a fine top light, a hairline edge, the floating shadow. */
+body.craft .controls,
+body.craft .calendar-container,
+body.craft .legend {
+  border: 1px solid color-mix(in srgb, white 70%, transparent);
+  box-shadow: inset 0 1px 0 white, 0 1px 2px color-mix(in srgb, black 25%, transparent), 0 14px 34px color-mix(in srgb, black 30%, transparent);
+}
+/* ENAMEL on every filled control — the shift tiles' recipe, so a button and a day are one material. */
+body.craft .controls button:not(.fieldpick),
+body.craft .grade-tab,
+body.craft .tv-week-nav,
+body.craft .team-table thead .tv-today-col .tv-day-num {
+  background-image: linear-gradient(180deg, color-mix(in srgb, white 9%, transparent), color-mix(in srgb, black 10%, transparent));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 22%, transparent), 0 1px 2px color-mix(in srgb, black 22%, transparent);
+  border-color: transparent;
+}
+body.craft .grade-tab:not([aria-pressed="true"]):not(.active) { background-image: none; box-shadow: none; border-color: var(--border-light); }
+/* THE MONTH'S HEADING: the week as an eyebrow above the month — a reading order, not a footnote. */
+body.craft .calendar-header { flex-direction: column; align-items: center; gap: 0; padding-bottom: 6px; }
+body.craft .week-info { order: -1; color: var(--gold-text); font-size: var(--type-small); font-weight: 600; letter-spacing: 0.01em; }
+body.craft .month-year { letter-spacing: -0.03em; }
+/* LEGEND: one quiet line under the month, its swatches the tiles' own enamel. */
+body.craft .legend { padding: 10px 14px; gap: 6px 12px; }
+body.craft .legend-text { font-size: var(--type-small); color: var(--text-mid); font-weight: 600; }
+body.craft .legend-color { width: 14px; height: 14px; border-radius: 4px;
+  background-image: linear-gradient(180deg, transparent, color-mix(in srgb, black 10%, transparent)); }
+body.craft .legend-color.rest, body.craft .legend-color.today { background-image: none; }

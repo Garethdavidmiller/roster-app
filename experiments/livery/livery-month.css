@@ -1,0 +1,79 @@
+/* ── PROTOTYPE A: "Colour is the shift" ─────────────────────────────────────────────── */
+body.shiftfill .calendar-grid { gap: 5px; }
+body.shiftfill .day-header {
+  background: none; color: var(--text-light); box-shadow: none;
+  font-size: var(--type-micro); font-weight: 600; letter-spacing: 0; padding: 0 0 2px;
+}
+body.shiftfill .calendar-day {
+  --c: transparent;
+  position: relative; display: block; min-height: 66px; padding: 0;
+  border: 0; border-radius: 10px; overflow: hidden; text-align: left;
+  background: linear-gradient(180deg, var(--c), color-mix(in oklch, var(--c) 91%, black));
+  box-shadow: inset 0 1px 0 color-mix(in oklch, white 22%, transparent), inset 0 -1px 0 color-mix(in oklch, black 12%, transparent);
+  color: white;
+}
+/* EARLY is the one LIGHT fill: the bright amber of the cell token, with navy words — light for the day's
+   start, blue for its evening, near-black for the night. White text would force a rust brown. */
+body.shiftfill .calendar-day.early-shift { --c: var(--orange); color: var(--primary-blue); }
+body.shiftfill .calendar-day.late-shift  { --c: var(--blue-sky); }
+body.shiftfill .calendar-day.night-shift { --c: var(--night); }
+body.shiftfill .calendar-day.spare-day   { --c: var(--purple); }
+body.shiftfill .calendar-day.rdw-day     { --c: var(--rdw); }
+body.shiftfill .calendar-day.al-day      { --c: var(--al); }
+body.shiftfill .calendar-day.sick-day    { --c: var(--absence); }
+body.shiftfill .calendar-day.other-day   { --c: var(--other); }
+/* REST: plain paper. The month's pattern is the coloured days; a rest day is the space between them. */
+body.shiftfill .calendar-day.rest-day,
+body.shiftfill .calendar-day.other-month {
+  background: var(--surface-sunken); box-shadow: none; color: var(--text-light);
+}
+body.shiftfill .calendar-day.other-month { opacity: 1; background: none; box-shadow: none; }
+body.shiftfill .calendar-day.other-month .day-number { color: var(--border-mid); }
+/* The date: small, top left — a label for the day, not its headline. */
+body.shiftfill .day-number {
+  position: absolute; top: 5px; left: 6px; width: auto; margin: 0; padding: 0 !important;
+  font-size: var(--type-badge); font-weight: 700; line-height: 1; color: inherit; text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+body.shiftfill .calendar-day .shift-badge { display: none; }
+body.shiftfill .calendar-day .shift-time { display: none; }
+/* The kind's emoji, top right — the cue that survives colour blindness and print. */
+body.shiftfill .sf-glyph { position: absolute; top: 4px; right: 4px; font-size: 9px; line-height: 1; }
+/* The times are the cell. Start over finish, tabular, centred low in the cell. */
+body.shiftfill .sf-body {
+  position: absolute; left: 0; right: 0; bottom: 7px;
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  font-variant-numeric: tabular-nums; line-height: 1.05;
+}
+body.shiftfill .sf-start { font-size: 14px; font-weight: 700; letter-spacing: -0.02em; }
+body.shiftfill .sf-end   { font-size: var(--type-badge); font-weight: 500; letter-spacing: -0.01em; }
+body.shiftfill .sf-word  { font-size: var(--type-small); font-weight: 700; letter-spacing: -0.01em; }
+/* The day's markers (💷 payday, ✂️ cut-off, ⭐ bank holiday) ride beside the date, never on a time. */
+body.shiftfill .calendar-day::before { display: none; }
+body.shiftfill .sf-mark { margin-left: 2px; font-size: 8px; vertical-align: 1px; }
+/* TODAY keeps its shift's colour, and wears gold round it: the day you are on, and what it is. */
+body.shiftfill .calendar-day.today {
+  transform: none; border: 0;
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4.5px var(--accent-gold), 0 4px 14px var(--gold-glow);
+  z-index: 2; overflow: visible;
+}
+body.shiftfill .calendar-day.today .day-number {
+  top: 4px; left: 4px; padding: 2px 4px !important; border-radius: var(--radius-pill);
+  background: var(--primary-blue); color: var(--accent-gold);
+}
+/* The month heading sits a little quieter above a grid that now carries the colour. */
+body.shiftfill .calendar-header { border-bottom: 0; margin-bottom: 6px; }
+/* The legend becomes the same swatches as the days. */
+body.shiftfill .legend-color { border: 0; border-radius: 4px; }
+body.shiftfill .legend-color.early { background: var(--orange); }
+body.shiftfill .legend-color.today { background: none; box-shadow: inset 0 0 0 2.5px var(--accent-gold); }
+body.shiftfill .legend-color.late  { background: var(--blue-sky); }
+body.shiftfill .legend-color.night { background: var(--night); }
+body.shiftfill .legend-color.spare { background: var(--purple); }
+body.shiftfill .legend-color.rdw   { background: var(--rdw); }
+body.shiftfill .legend-color.al    { background: var(--al); }
+body.shiftfill .legend-color.sick  { background: var(--absence); }
+body.shiftfill .legend-color.other { background: var(--other); }
+body.shiftfill .legend-color.rest  { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-mid); }
+/* A 360px phone: "Absent" is the widest word a cell holds, and it takes the badge step. */
+@media (max-width: 370px) { body.shiftfill .sf-word { font-size: var(--type-badge); } }

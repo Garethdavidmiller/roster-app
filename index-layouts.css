@@ -82,10 +82,8 @@
                 padding: 7px 8px;
             }
 
-            /* Today cell: keep highlight but tone down the scale on desktop
-               to avoid overflowing into neighbours; z-index ensures it sits above them */
+            /* Today's gold ring is drawn OUTSIDE the cell (a box-shadow), so it sits above its neighbours. */
             .calendar-day.today {
-                --today-scale: 1.01;
                 z-index: 1;
             }
 
@@ -147,9 +145,6 @@
             .day-header { padding-top: 4px; padding-bottom: 4px; }
             .calendar-grid { gap: 5px; grid-auto-rows: minmax(48px, 1fr); }
             .calendar-day { padding: 3px 6px; }
-            /* Today's 3px border is 4px of height the other cells do not have — and the tallest cell sets
-               every row, so it cost the whole month 20–24px. Its padding gives the 4px back. */
-            .calendar-day.today { padding: 1px 4px; }
             .day-number { margin-bottom: 1px; line-height: 1.15; }
             .shift-badge { margin-bottom: 1px; padding: 2px 10px; line-height: 1.2; }
             .shift-time { line-height: 1.25; }
@@ -318,6 +313,8 @@
             .calendar-grid {
                 gap: 2px;
             }
+            /* Today's ring fills the 2px gap and no more (index.css). */
+            .calendar-day.today { --today-ring: 2px; }
 
             .day-number {
                 font-size: var(--type-small);
@@ -329,6 +326,13 @@
                and pad together, and the cell clips — so it is never more than leaves the date (about 1.4em) room. */
             .calendar-day.payday .day-number, .calendar-day.cutoff .day-number { box-sizing: border-box; padding-left: min(12px, max(0px, 100% - 1.4em)); }
             .calendar-day.bank-holiday .day-number, .calendar-day.easter-day .day-number { box-sizing: border-box; padding-right: min(12px, max(0px, 100% - 1.4em)); }
+            /* Today's date is a pill (index.css), not a full-width line, so the marker's pad would only widen
+               the pill on one side. It takes a slimmer pill and moves to the side AWAY from the marker instead
+               (at 320px a full pill still met the 💷); with a marker on each side it stays centred. */
+            .calendar-day.today:is(.payday, .cutoff, .bank-holiday, .easter-day) .day-number { padding-inline: 3px; min-width: 0; }
+            .calendar-day.today:is(.payday, .cutoff) .day-number { margin-left: auto; margin-right: 0; }
+            .calendar-day.today:is(.bank-holiday, .easter-day) .day-number { margin-left: 0; margin-right: auto; }
+            .calendar-day.today:is(.payday, .cutoff):is(.bank-holiday, .easter-day) .day-number { margin-inline: auto; }
 
             .shift-badge {
                 font-size: 7px;
@@ -350,12 +354,12 @@
             .calendar-header { margin-bottom: 6px; padding-bottom: 6px; }
         }
         /* EVERY SHIFT TIME FITS ITS DAY: "06:20-" is 38.5px at 11px, and at 320–359px it overran every cell.
-           Today's 3px border takes 2px a side more than a day's, so Today's padding gives them back (Today's "22:30" read
-           "22:3"); below 375 the padding, then the size, give way. calendar-phone-layout.spec.js measures 320–414px. */
-        @media (max-width: 480px) { .calendar-day.today { padding-inline: 1px; } }
+           Below 375 the padding, then the size, give way. Today has a day's own 1px border since its gold went
+           OUTSIDE the cell (a ring, v28.27), so it needs no padding of its own any more — its old 3px border did
+           (Today's "22:30" read "22:3"). calendar-phone-layout.spec.js measures 320–414px. */
         @media (max-width: 399px) { .shift-time { letter-spacing: 0; } }
-        @media (max-width: 374px) { .calendar-day { padding-inline: 2px; } .calendar-day.today { padding-inline: 0; } }
-        @media (max-width: 359px) { .shift-time { font-size: var(--type-micro); } .calendar-day { padding-inline: 1px; } .calendar-day.today { border-width: 2px; } }
+        @media (max-width: 374px) { .calendar-day { padding-inline: 2px; } }
+        @media (max-width: 359px) { .shift-time { font-size: var(--type-micro); } .calendar-day { padding-inline: 1px; } }
         /* The header's name is a step larger from 29 Nov 2026 (owner) — 20px on a phone — but at 320px "Marylebone
            Roster" then took a second line beside the logo, so under 360px it keeps the 18px it had. */
         @media (max-width: 359px) { .header h1 { font-size: var(--type-large); } }

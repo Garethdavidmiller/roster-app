@@ -1,0 +1,9 @@
+/* ── TEAM WEEK VIEW, MATT: the one detail that matches the month's Matt. ────────────────────────────────
+   Everything in the current Team view stays (its tints, its "–" rest days, its gold column borders).
+   Only today's HEADING changes: a gold-filled heading became a navy band like its neighbours, with the
+   date in the same navy-and-gold pill as today's date in the month, so today looks the same in both. */
+body.teammatt .team-table thead .tv-today-col { background: var(--primary-blue); color: white; }
+body.teammatt .team-table thead .tv-today-col .tv-day-num {
+  display: block; width: fit-content; min-width: 1.9em; margin: 1px auto 0; padding: 0 5px;
+  border-radius: var(--radius-pill); background: var(--accent-gold); color: var(--primary-blue);
+}

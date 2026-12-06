@@ -289,3 +289,27 @@ graph, and the local list is exactly the hand-maintained cost the build-step thr
 page already preloads the font and preconnects to gstatic, Firestore, identitytoolkit and securetoken.
 Noted, not acted on: `perf-stats.js` reaches every page through `analytics-client.js` for read-side
 code only Operations runs (~24 KB on six pages, SW-cached after the first visit).
+
+## Lazy-loading the Calendar behind its sign-in card — measured 5 Dec 2026, declined (v28.26)
+
+Asked because a cold load fetches about 1 MB in 147 requests before anyone has signed in. **Declined: it
+moves bytes, it does not save them, and the saving lands only on a first visit.**
+
+- **Today.** Every one of `calendar-app.js`'s 119 modules (519 KB brotli) is a static import, and all are
+  modulepreloaded, so the sign-in card waits for the whole Calendar plus the Firebase SDK (261 KB). First
+  visit, live site, service worker blocked, median of three: **1.0 s** unthrottled, **7.1 s** on slow 4G
+  (1.6 Mbps, 150 ms, CPU 4×).
+- **What sign-in uses** (V8 coverage, signed out vs signed in): of 121 app files, 74 ran code behind the
+  card — many only wiring the grid and panels — and 47 (157 KB) ran nothing: 19 (78 KB) the drawn Calendar
+  then needs, 28 (79 KB) only a tap does.
+- **The smallest sign-in entry** (`login-overlay`, `calendar-access`, `nav-panel`, `page-session`,
+  `select-sheet`, `overlay`) still closes over 68 modules, 304 KB: the shared modules are tightly linked
+  (`nav-panel.js` alone pulls 48). A split takes ~215 KB off the critical path — an ESTIMATED 1–1.5 s of
+  the 7.1 s, never built to measure.
+- **Why not:** the service worker's install precaches every asset anyway (`service-worker.js`,
+  `fetchInBatches(CORE_ASSETS…)`), so no data is saved; an installed member opens from the cache and gains
+  nothing; and the split restructures the Calendar's start-up through `session.js` and `page-start.js`,
+  the change-impact table's every-page modules. The smaller option — lazy-load the 28 tap-only modules
+  (~0.4 s, estimated) — was not taken either. **Fewer releases** reach more opens than either.
+- **Revisit if** the App Speed card shows first visits are a large share of opens, or the build-step
+  threshold (DECISIONS.md → "No build step") is crossed for another reason.

@@ -1,0 +1,226 @@
+# Livery — a design direction for the Calendar
+
+*A prototype, not the app.* Started 5 December 2026 at the owner's request ("A and B together, with a
+high amount of aesthetic polish and aesthetic consistency"). Nothing here is served: `experiments/` is
+outside Firebase Hosting, ESLint and the type-check. It is refined gradually, and **any part of it reaches
+staff only as an ordinary release, on the owner's word.**
+
+A livery is a train's colour scheme. This one gives the roster its own.
+
+## Run it
+
+```bash
+npx playwright test --config=experiments/livery/playwright.config.mjs --trace off
+# LIVERY_CHROMIUM=/path/to/chromium if Playwright cannot find its own browser
+```
+
+It boots the real Calendar on the dev server, as the e2e suite does (stubbed Firebase, a fixed member,
+the clock at Wednesday 10 February 2027), lays the three stylesheets over it, and writes into `out/`:
+
+- `ab-month-{today,ab}-375.png`, `ab-team-{today,ab}-375.png`: the Calendar and Team Week View, as
+  they are and as Livery
+- `measurements.json`: the figures the analysis below quotes
+
+`out/` is gitignored: the pictures show colleagues' names beside their shifts. **Days 22–27 February
+are EXAMPLE days**, rewritten in the page so every colour shows. Everything else is the real roster.
+
+| File | What it is |
+|---|---|
+| `livery-month.css` | **A**, "Colour is the shift": the month grid (`body.shiftfill`); the **Gloss** finish |
+| `livery-team.css` | Team Week View (`body.team2`) |
+| `livery-craft.css` | **B**, the material: canvas, cards, enamel on every filled control (`body.craft`) |
+| `livery-pages.css` | Livery across the other pages: Admin, Pay, Settings, Trains, Operations (`body.livery`) |
+| `render.spec.mjs` | Boots the Calendar, rebuilds the cells' insides as Livery would, measures, screenshots |
+| `livery-month-satin.css`, `livery-month-matt.css` | The two quieter month finishes (below) |
+| `finishes.spec.mjs` | The month in all four looks, side by side |
+| `pages.spec.mjs` | Each other page, as it is and as Livery (`out/page-<name>-{today,livery}.png`); `LIVERY_PAGES` and `LIVERY_MODES` narrow it |
+
+The spec rebuilds each cell in the browser (`dress`, `teamTiles`). A real build would emit that markup
+from `calendar-renderer.js` and `calendar-team-view.js` instead.
+
+## The design, in four rules
+
+1. **Colour is the shift.** A day is filled with its shift's colour: Early the bright amber with navy
+   words (the one LIGHT fill, the day's start), Late blue, Night near-black, so the colours darken with
+   the day. Spare purple, Rest Day Working raspberry, leave teal, Absent grey, Other green: every one an
+   existing app token, so the colour meanings are unchanged. **Rest is plain paper**: the working days
+   are the pattern, and rest is the space between them.
+2. **The times are the cell.** Start over finish, equal-width digits. A day with no times names itself
+   ("Spare", "AL", "Absent", "Train"). The shift's emoji survives as a small corner mark, as the
+   cue that needs no colour.
+3. **The same colours, at two volumes.** The month is all yours, so it is solid. Team Week View is
+   mostly other people, so they are SOFT tints and only **your row** is solid, with a gold dot by your
+   name. Today is a gold ring in the month and a gold band down the Team column.
+4. **One material.** Every filled thing (a day, a button, a tab, the today pill) wears the same enamel:
+   a faint light at the top, a darker foot, a fine highlight. Cards sit on a lit navy canvas like card
+   stock. Tokens only, Inter only, nothing moves position.
+
+## Three finishes for the month: Gloss, Satin, Matt
+
+A livery is paint, so the month's variations are named after paint finishes. All three share the
+page's material (`livery-craft.css`); only the day cells differ. `finishes.spec.mjs` draws the four
+side by side (`out/finishes.png`), quietest to boldest:
+
+| Finish | File | The cell |
+|---|---|---|
+| **Matt** | `livery-month-matt.css` (`body.matt`) | **The current cell**, with its tint, badge, capital word and two-line time, and only the three FAULTS fixed: today keeps its shift colour inside a gold ring (no gold fill), a rest day is quiet paper with an outlined badge (no black pill), and today's date is a navy pill. |
+| **Satin** | `livery-month-satin.css` (`body.satin`) | **Soft tints with dark words, and the words back.** The kind of day in its own colour ("Early", "Late"), the start time in navy and the finish beneath; rest says "Rest" small and light; today as Gloss. Made after the first colleague feedback. |
+| **Gloss** | `livery-month.css` (`body.shiftfill`) | **Solid colour, white times**, the words gone: the first Livery month. Judged "too in my face" by the first colleague who saw it. |
+
+**Even** is a modifier on Satin or Gloss (`livery-month-even.css`, `body.even`): the start and the
+finish at ONE size, weight and colour, so a day reads as one span ("06:20 to 13:35") rather than a
+headline with a footnote. **Satin Even** sets both at 12px, **Gloss Even** at 13px, all bold. Asked for
+on 6 Dec 2026; `out/finishes-even.png` sets each beside its original.
+
+Every finish keeps the colour meanings and today's gold ring. They differ only in how LOUD the month is.
+
+### Choosing a finish: measured, 6 Dec 2026 (`finishes.spec.mjs` logs it)
+
+| At 375px | Current / Matt | Satin | Satin Even | Gloss | Gloss Even |
+|---|---|---|---|---|---|
+| The day's word | **7px** (the badge) | 10px | 10px | none | none |
+| Start / finish | 11 / 11px | 13 / 11px | 12 / 12px | 14 / 11px | 13 / 13px |
+| Lowest text contrast | AA | **4.63** (a coloured word on its tint, likely Late) | 4.63 | 5.17 | 5.17 |
+
+The same run writes `cvd-<deutan|protan|tritan>-<finish>.png` through the standard simulation
+matrices. Under red-green colour blindness Gloss's leave, Spare and Late fills become similar blues, and
+with no words only the corner emoji tells them apart. Satin's tints fade, but its WORDS carry the day.
+
+**The recommendation, not yet tested on staff:** **Satin Even** as the destination (calm, the words back
+and larger than today's 7px, both times clear, safe for colour-blind readers, matching Team Week View's
+tints), with **Matt** as a first, stylesheet-only step (today keeps its shift inside a gold ring; rest
+is quiet). Gloss is the most striking, but the wrong default: loudest in daily use, weakest for
+colour-blind readers, and already declined once. **Before building Satin:** darken Late's word ink for
+contrast, and test it on four or five colleagues of mixed ages, on their own phones, early in the
+morning. **Matt changes the gold-filled today cell, a long-standing convention: the owner's call.**
+
+**Team Week View with Matt** needs nothing more: it already keeps today's shift colours (gold BORDERS down
+the column) and draws rest as a quiet "–". The one optional detail (`livery-team-matt.css`,
+`teammatt.spec.mjs`): today's heading becomes a navy band like its neighbours, with the date in a pill. On
+the navy heading the pill is GOLD with navy digits (a navy pill would vanish there): the month's
+navy-and-gold pill, reversed for its ground.
+
+## Livery across the app
+
+The other pages are mostly forms, so they take no new layout and no new content. They take the same
+four things the Calendar does, and nothing more. **A page never needs a design of its own; it inherits
+these.**
+
+1. **The material.** The lit canvas; every card as card stock (a fine light along its top, a hairline
+   edge, a soft floating shadow); a card's header a shade warmer than its body, like a lid; every
+   enabled filled control in the enamel (Save, Set password, Upload, the week arrows, a chosen tab, the
+   page badge, Pay's take-home bar). A **disabled** control stays flat: it is not a thing you can press.
+2. **The livery stripe.** A 4px band of the PAGE'S OWN COLOUR along the top of every card, tapering
+   into its corners: Admin gold, Pay green, Settings indigo, Trains raspberry, Operations orange. The
+   colours already exist (`--page-accent`, declared once per page) and until now showed only on a
+   chosen control. A train's livery says which service you are on; so does this.
+3. **Colour is meaning, everywhere.** A shift anywhere in the app is the month's colour: Admin's
+   base-roster badges become small tiles, Early in amber with navy words, a rest day as paper. Today is
+   gold ROUND, never gold filled: Admin's today row keeps its ground and wears the ring.
+4. **One hierarchy.** A group's name on the navy is a gold eyebrow with a hairline running to the edge
+   (Settings' "Your account", Operations' "Publish"): the month card's week eyebrow, on the canvas.
+
+**Open:** the stripe uses the page colour as decoration as well as for a choice. The current rule says
+the page colour goes on "what you have CHOSEN" (css-tokens.md), and the owner declined a coloured tile
+behind card emoji. The stripe is a new use of it, to be decided on its own.
+
+## Decisions so far
+
+| Date | Decision |
+|---|---|
+| 5 Dec 2026 | The hero-number treatment (a 64px "days left") was **rejected**: "looks weird and the card very tall". |
+| 5 Dec 2026 | Of three dramatic directions (A colour, B craft, C a week timeline), **A** was prototyped first, then **A + B together**. C is not pursued. |
+| 5 Dec 2026 | Team Week View: the first, all-solid version was **too tall** and then judged **less clear than today's**. It was rethought as calm tints, your row solid, stripes across, today a band. |
+| 5 Dec 2026 | Team tiles: start and finish **balanced** at 11 and 10px (were 11 and 9) without raising the row. |
+| 6 Dec 2026 | The "Today · Wednesday…" line at the top of the page and the masthead's short gold rule were **removed**. |
+| 6 Dec 2026 | **First colleague feedback on the month** (shown the prototype): prefers the current look; does not like "the writing" on the new one; the colours are "too in my face". It confirms two risks this README names: solid amber is loud, and the words are gone. Next: a quieter month (tinted cells with dark text, as Team Week View's colleagues, and the words back), keeping today's ring, the quiet rest days and the aligned times. Colleague not named, per the repo's rule. |
+| 6 Dec 2026 | **Matt shipped to the real app (v28.29)**, with Team Week View's one Matt detail: rest days are quiet paper with an outlined badge; today keeps its shift colour, wears a gold ring and a navy date pill; Team Week View's today heading is a navy band with a gold date pill. Stylesheet only (`index.css`, `index-layouts.css`, `index-team.css`, `index-print.css`). `realapp.spec.mjs` renders the real app for comparison. |
+| 6 Dec 2026 | **Matt polished (same release)**: today's gold ring is never wider than the gap between days (2px on a phone, 3px elsewhere), because a wider one painted over its neighbours' edges; today's own edge turns to a hairline of the card instead of a second shadow. Rest loses its outlined chip (it read as a ghost button) and its 🏠 goes grey; the word REST stays. Keyboard focus sits outside the ring. `polish.spec.mjs` holds the variants compared. |
+
+## The plan compared with what we have
+
+Measured at 375px unless stated (`out/measurements.json`; Team Week View on the real CEA week of
+7 February 2027, 25 people).
+
+### What changes, surface by surface
+
+| Surface | Today | Livery |
+|---|---|---|
+| **Month: a working day** | Pale tint, a pill badge with an emoji and a capital word, a two-line time | Solid shift colour; the time IS the cell; a corner emoji |
+| **Month: a rest day** | White cell with a black "REST" pill | Plain paper with only the date |
+| **Month: today** | Gold fill, which hides the shift underneath | Keeps its shift colour, with a gold ring and a navy date pill |
+| **Month: height** | Card 544px | Card 447px (**18% shorter**) |
+| **Month: the date** | 12px on a phone (20px on desktop) | 11px on every width (desktop not yet designed) |
+| **Team: days on screen** | 3 at 375px, 2 at 360px; swipe for the rest | **All 7**, at 375 and 360 |
+| **Team: row height** | 25px | 25px (unchanged; table 623px against 625px) |
+| **Team: your row** | Navy name, bolder | The one solid row, with a gold dot by your name |
+| **Team: today** | Gold header, gold side borders | A continuous gold band from heading to foot |
+| **Page** | Flat navy; cards with a plain shadow; flat buttons | A lit canvas; card stock; enamel on every filled control; the week note as a gold eyebrow above the month |
+
+### Contrast: every pair passes AA, measured off the tokens
+
+| Pair | Ratio |
+|---|---|
+| Month: white on Late, Night, Spare, RDW, Absent, Other | 5.75 / 17.06 / 8.20 / 5.87 / 6.19 / 6.80 |
+| Month: white on AL (the lowest) | **5.17** |
+| Month: navy on Early's amber | 7.79 |
+| Team: navy start time on any tint | 12.04 to 14.84 |
+| Team: grey finish time on any tint | 5.35 (Night) to 6.59 (Early) |
+| Navy today pill, gold digits | 10.51 |
+| The gold week eyebrow on the card | 6.80 |
+
+AA is 4.5:1 for small text. The enamel's darker foot only ever darkens the ground under white text, so
+these are floors.
+
+### What Livery does better
+
+- **Your pattern reads before you read a word.** A fortnight of earlies is a block of amber, and the
+  gaps are your rest days.
+- **Today shows what today is.** The current gold fill hides the shift on the one day you most want it.
+- **The whole team week without a swipe.** That is a functional gain, not a visual one: "who is on
+  with me on Friday?" becomes a glance.
+- **You stand out in Team Week View.** The current view gives you a navy name among 25.
+- **The page looks like one thing**, because every filled surface is the same material.
+
+### What today's version does better, and the risks
+
+- **The words.** "EARLY", "LATE" and "REST" read without the legend. A new starter in Livery leans on
+  the colours and the corner emoji until they are learned. If colleagues miss them, a small word under
+  the times can come back without losing the look.
+- **A month of solid earlies is a lot of amber.** It is tested on a mixed month only.
+- **Colour blindness in Team Week View.** The month keeps its corner emoji. Team tiles carry only a
+  tint and the times, so there is no cue that needs no colour. **This must be solved before Team is
+  built.**
+- **Not yet designed:** desktop and tablet widths, print, larger text (the Calendar's text-scale
+  tiers), Windows High Contrast (forced colours paints every fill as `Canvas`, so the month would lose
+  its colour; the emoji would remain), and the day panel's look beside the new cells.
+- **The Links Selector draws the same day cells** (`calendar-renderer.js`; CLAUDE.md → Change
+  impact), so it changes with the month.
+- **Familiarity.** This is the screen every colleague opens every day. A change there is felt, and
+  some will dislike it simply because it moved.
+
+### What a build would touch
+
+- **Month:** the cell markup in `calendar-renderer.js` (the badge pill becomes the corner mark and the
+  time block); `index.css`, `index-layouts.css` and `index-print.css`; the legend; the Links Selector;
+  every e2e that reads `.shift-badge` in a cell; the visual baselines.
+- **Team:** the cell markup in `calendar-team-view.js`; `index-team.css`; the "the table fills its card"
+  and swipe-hint tests (the week now fits, so the hint never shows on a phone); the visual baselines.
+- **Craft:** `shared*.css` (one enamel recipe as tokens, the canvas, the card edge). It reaches every
+  page, so it goes last and alone.
+
+### Recommended order
+
+1. **Team Week View first**, with a non-colour cue added. It is the smaller release, plainly better
+   in function, and it introduces the colours gently.
+2. **Show the month to three or four colleagues** before building it: "can you tell me your next rest
+   day in five seconds?" and "what is missing?".
+3. **The month**, with whatever that test says (perhaps the small word back).
+4. **The craft layer**, page by page, once both views have settled.
+
+## Open questions for the owner
+
+- The non-colour cue for Team tiles: a tiny corner emoji like the month's, or a shape difference
+  (night tiles darker-edged, for instance)?
+- Does the month keep its words?
+- Desktop: the same design scaled up, or the current desktop month kept for now?

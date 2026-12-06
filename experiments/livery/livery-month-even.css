@@ -1,0 +1,9 @@
+/* ── EVEN: the start and the finish at ONE weight. ─────────────────────────────────────────────────────
+   Gloss and Satin set the start a step larger and bolder than the finish, so a day read as a headline
+   with a footnote. EVEN sets both alike — the span of the shift, "06:20 to 13:35", read as one thing.
+   A modifier on either finish: body.even with body.shiftfill (Gloss Even) or body.satin (Satin Even). */
+body.even.shiftfill .sf-start,
+body.even.shiftfill .sf-end   { font-size: var(--type-label); font-weight: 700; letter-spacing: -0.02em; }
+body.even.shiftfill .sf-body  { gap: 2px; }
+body.even.satin .sf-start,
+body.even.satin .sf-end       { font-size: var(--type-small); font-weight: 700; letter-spacing: -0.02em; color: var(--primary-blue); }
