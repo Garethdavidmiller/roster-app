@@ -10,6 +10,8 @@ const FINISH = {
   gloss: { css: read('livery-month.css') + read('livery-craft.css'), body: ['shiftfill', 'craft'], dress: true },
   satin: { css: read('livery-month-satin.css') + read('livery-craft.css'), body: ['satin', 'craft'], dress: true, words: true },
   matt:  { css: read('livery-month-matt.css') + read('livery-craft.css'), body: ['matt', 'craft'] },
+  'gloss-even': { css: read('livery-month.css') + read('livery-month-even.css') + read('livery-craft.css'), body: ['shiftfill', 'even', 'craft'], dress: true },
+  'satin-even': { css: read('livery-month-satin.css') + read('livery-month-even.css') + read('livery-craft.css'), body: ['satin', 'even', 'craft'], dress: true, words: true },
 };
 const EXAMPLES = { 22: ['night-shift', 'badge-night', '🦉', 'Night', '22:00-06:30'], 23: ['al-day', 'badge-al', '🏖️', 'AL'], 24: ['al-day', 'badge-al', '🏖️', 'AL'],
   25: ['rdw-day', 'badge-rdw', '💼', 'RDW', '06:20-14:50'], 26: ['sick-day', 'badge-sick', '🪑', 'Absent'], 27: ['other-day', 'badge-other', '🏷️', 'Train'] };

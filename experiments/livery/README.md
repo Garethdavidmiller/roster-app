@@ -67,6 +67,11 @@ side by side (`out/finishes.png`), quietest to boldest:
 | **Satin** | `livery-month-satin.css` (`body.satin`) | **Soft tints with dark words, and the words back.** The kind of day in its own colour ("Early", "Late"), the start time in navy and the finish beneath; rest says "Rest" small and light; today as Gloss. Made after the first colleague feedback. |
 | **Gloss** | `livery-month.css` (`body.shiftfill`) | **Solid colour, white times**, the words gone: the first Livery month. Judged "too in my face" by the first colleague who saw it. |
 
+**Even** is a modifier on Satin or Gloss (`livery-month-even.css`, `body.even`): the start and the
+finish at ONE size, weight and colour, so a day reads as one span ("06:20 to 13:35") rather than a
+headline with a footnote. **Satin Even** sets both at 12px, **Gloss Even** at 13px, all bold. Asked for
+on 6 Dec 2026; `out/finishes-even.png` sets each beside its original.
+
 Every finish keeps the colour meanings and today's gold ring. They differ only in how LOUD the month is.
 
 ## Livery across the app
