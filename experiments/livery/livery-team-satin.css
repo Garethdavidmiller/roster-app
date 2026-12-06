@@ -104,3 +104,26 @@ body.satinteam .tv-rest {
   box-shadow: inset 0 0 0 1px var(--border-light);
 }
 body.satinteam .tv-scroll-hint { color: var(--text-light); }
+
+/* ── AS MUCH ON THE SCREEN AS TODAY'S VIEW (owner: "doesn't show as much on the screen") ────────────────
+   Team Week View is a lookup, so density is its job. Measured against today's view at 375px, the space went
+   in five places, each taken back here:
+     1. the tiles' text was a step larger (12px) than today's cells (11px), so fewer days fitted across;
+     2. each row was 2px taller (padding and spacing);
+     3. the head of each day took two lines (name, then a large date): now one line, "Wed 10";
+     4. the week's title and "This week" took two lines: now one;
+     5. the sheet stopped short of the bar with a band of navy: now it runs to the bar, and the table with it. */
+body.satinteam .tv-cell { font-size: var(--type-badge); padding: 3px 4px; line-height: 1.25; }
+body.satinteam .team-table thead th { padding: 0 2px 3px; white-space: nowrap; }
+body.satinteam .tv-day-num { display: inline-block; margin: 0 0 0 3px; font-size: var(--type-label); padding: 0 4px; min-width: 0; }
+body.satinteam .team-table thead .tv-today-col .tv-day-num { padding: 0 5px; }
+body.satinteam .team-week-center {
+  display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 8px; text-align: center;
+}
+body.satinteam .team-week-center .tv-week-status { display: inline-flex; margin: 0; }
+body.satinteam .team-week-text { font-size: var(--type-medium); }
+body.satinteam .grade-tab { height: 30px; }
+body.satinteam .grade-tabs-row { padding: 0 4px; margin-bottom: 6px; }
+body.satinteam .team-view-container { padding-top: 10px; }
+body.spbar.satinteam { padding-bottom: calc(67px + env(safe-area-inset-bottom)); }
+body.satinteam .team-view-container { border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
