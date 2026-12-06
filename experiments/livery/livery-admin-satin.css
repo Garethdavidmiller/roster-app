@@ -370,3 +370,11 @@ body.satinadmin #adminBadge .badge-glyph { box-shadow: 0 0 0 2px var(--accent-go
 }
 /* A count alone under a hint is a number with nothing to say: the Saved count says what it counts. */
 body.satinadmin #overridesToggleHeader .card-year-chip::after { content: ' saved'; }
+/* "G. Miller ▾" sat 4px above "● This week" (measured: the name's text 187–205, This week's 193–209). The
+   trigger is a one-cell grid whose face is a block stretched to its 28px row, so its line sat at the TOP of
+   the box while the chevron, a background, sat at the box's centre — under the name, beside "This week". Both
+   now share one 28px line box with their content centred in it, so the name, its chevron, the gold dot and
+   "This week" share a centre line. */
+body.satinadmin .sp-sub .fieldpick { height: 28px; align-content: center; line-height: 1.3; }
+body.satinadmin .sp-sub #thisWeekBtn { height: 28px; min-height: 0; line-height: 1.3; }
+body.satinadmin .sp-sub #thisWeekBtn .week-today-word { line-height: 1.3; }
