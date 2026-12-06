@@ -47,7 +47,7 @@ async function openSettings(page, mode, { configured = false, payKeys = 0, iphon
   }));
   await page.waitForTimeout(500);
 }
-const open = (p, id) => p.evaluate(i => { const c = document.getElementById(i); if (!c.classList.contains('open')) c.querySelector('.collapse-chevron')?.click(); }, id);
+const open = (p, id) => p.evaluate(i => { const c = document.getElementById(i); if (!c.querySelector('.card-collapsible-body.open')) c.querySelector('.collapse-chevron')?.click(); }, id);
 
 const SCENES = {
   'todo':        { opts: {}, shot: 'full' },

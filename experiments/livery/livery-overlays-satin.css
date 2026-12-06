@@ -356,8 +356,8 @@ body:is(.satinpage, .satinadmin) #loginOverlay.login-overlay--inline { padding: 
    (admin.css, `body:not(.auth-ready) .app-header`), which is what left the card floating on bare navy. The menu
    is not offered until the page is signed in, and leaves no gap: the logo takes the menu's edge, as the Calendar's
    name and the page's tile hold theirs. */
-body.satinadmin:not(.auth-ready) .app-header { display: flex; }
-body.satinadmin:not(.auth-ready) #navMenuBtn { display: none; }
+body.satinadmin:not(.auth-ready):has(:is(#loginOverlay, #pwForceOverlay).visible) .app-header { display: flex; }
+body.satinadmin:not(.auth-ready):has(:is(#loginOverlay, #pwForceOverlay).visible) #navMenuBtn { display: none; }
 /* Above the sign-in's own layer, as it is above Admin's sheet, so the logo's reach is not cut where the sheet meets it. */
 body.satinadmin:has(:is(#loginOverlay, #pwForceOverlay).visible) .app-header { position: relative; z-index: calc(var(--z-login) + 1); }
 /* …and the page's loading placeholder, which stands above the header in the page's order, gives way to it while

@@ -109,3 +109,4 @@ body.satinnav .nav-panel-pill { border-radius: 10px; }
    36px tile with 4px round it (the day sheet's navy button's proportion); the head loses 6px of padding. */
 body.satinnav .nav-panel-pill { padding: 4px 10px 4px 4px; min-height: 44px; }
 body.satinnav .nav-panel-head { padding-top: max(15px, env(safe-area-inset-top)); padding-bottom: 11px; }
+

@@ -254,6 +254,16 @@ so the release that ships Satin's viewers adds it (the Huddle as "Wednesday 10 F
 
 ---
 
+### 6.2 A card page is Admin's recipe
+
+Settings (`livery-settings-satin.css`) is the second card page in Satin, and it is not given a recipe of its own: it
+loads Admin's file under the same body class, so the masthead, the one sheet, the sections divided by hairlines, the
+folded headers (18px title, the quiet line, the datum as a pill on it, the ? and the open/close as quiet circles), the
+fields and the acts are the same rules, not copies. A build makes those rules every card page's (Pay and Operations
+next). What a page adds is only what it alone has — for Settings: its ⚙️ tile in the masthead; the answer at the top
+as a tile in its meaning's tint (orange to finish, green all set) with each thing to finish a 44px row and its ›; the
+three groups as quiet labels on the sheet; its chips in Satin's colours; the install steps numbered in 7px chips.
+
 ## 7. Size, touch and height
 
 ### 7.1 Touch: a 44px reach
@@ -393,7 +403,7 @@ Specs that compare today's and Satin's: `satinpage` (the month), `teamsatin`, `d
 
 ## 13. Not yet designed
 
-So nobody assumes it is: desktop and print; Pay, Settings, Operations, Trains, the Links pages and the guides; the
+So nobody assumes it is: desktop and print; Pay, Operations, Trains, the Links pages and the guides; the
 Safari on iPhone and screen
 readers (unchecked); and real people doing real tasks — the recommended next step
 before any of this ships.

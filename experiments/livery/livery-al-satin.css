@@ -112,3 +112,6 @@ body.satinal #alLightboxClose::before { content: ''; position: absolute; inset: 
 body.satinal #alLightboxClose { width: 36px; height: 36px; min-width: 0; min-height: 0; }
 body.satinal .al-lb-yearbtn { font-size: 20px; line-height: 1; display: grid; place-items: center; padding: 0; }
 body.satinal .al-lb-actions .sp-tile { width: 36px; height: 36px; border-radius: 10px; font-size: 18px; }
+
+/* Audit (6 Dec 2026): as the day sheet's — the drag handle lay over the ✕'s top 5px; the ✕ stands above it. */
+body.satinal #alLightboxClose { z-index: 2; }
