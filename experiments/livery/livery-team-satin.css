@@ -127,3 +127,13 @@ body.satinteam .grade-tabs-row { padding: 0 4px; margin-bottom: 6px; }
 body.satinteam .team-view-container { padding-top: 10px; }
 body.spbar.satinteam { padding-bottom: calc(67px + env(safe-area-inset-bottom)); }
 body.satinteam .team-view-container { border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
+
+/* ── ONE LANGUAGE (see livery-page-satin.css → "ONE LANGUAGE") ───────────────────────────────────────────
+   The week's heading takes the month's structure: the title at 20px, its quiet line ("This week") beneath;
+   the sheet ends rounded above the bar, as the month's sheet ends above the frame. */
+body.satinteam .team-week-center { flex-direction: column; align-items: center; row-gap: 1px; }
+body.satinteam .team-week-text { font-size: 20px; letter-spacing: -0.02em; }
+body.satinteam .team-view-container { border-radius: var(--radius-panel); margin-bottom: 8px; padding-bottom: 6px; }
+body.spbar.satinteam { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+body.satinteam .team-week-center .tv-week-status { align-items: center; line-height: 1.3; }
+body.satinteam .team-week-center .tv-week-status::before { align-self: center; margin-top: 0; vertical-align: middle; }

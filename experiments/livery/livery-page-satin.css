@@ -326,3 +326,35 @@ body.spsub .sp-bar button.today-btn > span[aria-hidden="true"] { font-size: 21px
 body.spsub .sp-bar button.today-btn .today-word {
   display: block; position: static; transform: none; margin: 0; color: var(--accent-gold); font-size: var(--type-badge);
 }
+
+/* ══ ONE LANGUAGE: the seams closed (owner: "needs to be a really polished cohesive design") ═══════════════
+   Read side by side, the Calendar, Team Week View and the menu disagreed in four places. Each now has ONE rule:
+     SELECTED   a GOLD RING is "where you are" (today; the page you are on). RAISED PAPER in a sunken track is
+                "the option you picked" (the grade tabs). Nothing else marks a choice.
+     HEADINGS   both views: the title (the month; the week) at 20px between the two navy arrow circles, and one
+                quiet line beneath it.
+     PICKERS    navy text and a chevron, nothing more — the month, the week and your name alike.
+     PAGES      a page is a TILE wearing its colour wherever it is named: in the menu on paper, in the bar on navy.
+   And both sheets end the same way: rounded, above the frame. */
+body.satinpage .month-year { font-size: 20px; letter-spacing: -0.02em; }
+/* Your name: a picker like the month's — navy text and its chevron, no chip. */
+body.spsub .sp-sub .fieldpick {
+  height: 30px; padding: 0 2px; background: none; border: 0; border-radius: var(--radius-xs);
+  color: var(--primary-blue); font-size: var(--type-label); font-weight: 700;
+}
+body.spsub .sp-sub .week-info { font-size: var(--type-label); }
+/* The bar: each page's tile, on navy — the menu's tiles, in the frame's colour. */
+body.spbar .sp-bar { padding-top: 8px; }
+body.spbar .sp-bar button { --k: var(--blue-sky); height: 56px; gap: 5px; }
+body.spbar .sp-bar button.today-btn { --k: var(--accent-gold); }
+body.spbar .sp-bar button.al-btn    { --k: var(--al); }
+body.spbar .sp-bar button.admin-btn { --k: var(--border-mid); }
+body.spbar .sp-bar button.pay-btn   { --k: var(--green); }
+body.spbar .sp-bar .btn-ico,
+body.spbar .sp-bar button.today-btn > span[aria-hidden="true"] {
+  width: 36px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 17px; line-height: 1;
+  background: color-mix(in oklab, var(--k) 30%, var(--primary-blue));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 55%, var(--primary-blue));
+}
+body.spsub .sp-bar button.today-btn > span[aria-hidden="true"] { font-size: 17px; }
+body.spbar { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
