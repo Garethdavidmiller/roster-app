@@ -12,6 +12,8 @@ const FINISH = {
   matt:  { css: read('livery-month-matt.css') + read('livery-craft.css'), body: ['matt', 'craft'] },
   'gloss-even': { css: read('livery-month.css') + read('livery-month-even.css') + read('livery-craft.css'), body: ['shiftfill', 'even', 'craft'], dress: true },
   'gloss-refined': { css: read('livery-month-refined.css') + read('livery-craft.css'), body: ['glossr', 'craft'], dress: true, words: true },
+  'gloss-line': { css: read('livery-month.css') + read('livery-month-line.css') + read('livery-craft.css'), body: ['shiftfill', 'line', 'craft'], dress: true, words: true },
+  'satin-line': { css: read('livery-month-satin.css') + read('livery-month-line.css') + read('livery-craft.css'), body: ['satin', 'line', 'craft'], dress: true, words: true },
   'satin-even': { css: read('livery-month-satin.css') + read('livery-month-even.css') + read('livery-craft.css'), body: ['satin', 'even', 'craft'], dress: true, words: true },
 };
 const EXAMPLES = { 22: ['night-shift', 'badge-night', '🦉', 'Night', '22:00-06:30'], 23: ['al-day', 'badge-al', '🏖️', 'AL'], 24: ['al-day', 'badge-al', '🏖️', 'AL'],
