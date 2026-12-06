@@ -1,0 +1,57 @@
+/* ── TEAM WEEK VIEW, RETHOUGHT: a calm table with ONE point of focus (you). ─────────────────────────
+   Colleagues: soft tints in the month's hues, dark times, a colour edge. YOUR row: the month's solid
+   enamel. Rows striped across all seven days; today a continuous gold band. Whole week, 25px rows. */
+body.team2 .team-table { border-collapse: collapse; border-spacing: 0; table-layout: fixed; width: 100%; min-width: 0; }
+body.team2 .team-table th.tv-name-col { width: 80px; min-width: 0; max-width: none; padding: 0 4px 0 6px; }
+body.team2 .team-table thead th {
+  background: var(--surface); color: var(--text-light); font-weight: 600; font-size: var(--type-micro);
+  padding: 0 0 4px; border: 0; line-height: 1.15;
+}
+body.team2 .team-table thead th .tv-day-num { color: var(--text-dark); font-size: var(--type-label); line-height: 1.3; }
+body.team2 .team-table thead .tv-today-col { background: color-mix(in srgb, var(--accent-gold) 18%, var(--surface)); border-radius: 8px 8px 0 0; }
+body.team2 .team-table thead .tv-today-col .tv-day-num {
+  display: block; width: fit-content; min-width: 1.9em; margin: 0 auto; border-radius: var(--radius-pill);
+  background: var(--primary-blue); color: var(--accent-gold);
+}
+/* ROWS: a stripe on every other row, across the name AND the week. */
+body.team2 .team-table tbody th.tv-name-col,
+body.team2 .team-table tbody td.tv-cell { background: var(--surface); border: 0; }
+body.team2 .team-table tbody tr:nth-child(even) th.tv-name-col,
+body.team2 .team-table tbody tr:nth-child(even) td.tv-cell { background: color-mix(in srgb, var(--primary-blue) 4%, var(--surface)); }
+body.team2 .team-table tbody th.tv-name-col { font-size: var(--type-badge); font-weight: 600; color: var(--text-dark); letter-spacing: -0.01em; }
+/* TODAY: one gold band down the column, under the tiles. */
+body.team2 .team-table tbody td.tv-today-col,
+body.team2 .team-table tbody tr:nth-child(even) td.tv-today-col { background: color-mix(in srgb, var(--accent-gold) 18%, var(--surface)); border: 0; }
+/* THE TILE. */
+body.team2 .tv-cell { height: 25px; padding: 1px 1.5px; white-space: normal; text-align: center; }
+body.team2 .tt {
+  --c: transparent;
+  display: flex; flex-direction: column; justify-content: center; height: 23px; border-radius: 5px;
+  font-variant-numeric: tabular-nums; line-height: 1; color: var(--primary-blue);
+  background: color-mix(in srgb, var(--c) 16%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 38%, white);
+}
+body.team2 .tv-early .tt { --c: var(--orange); }
+body.team2 .tv-late  .tt { --c: var(--blue-sky); }
+body.team2 .tv-night .tt { --c: var(--night); }
+body.team2 .tv-spare .tt { --c: var(--purple); }
+body.team2 .tv-rdw   .tt { --c: var(--rdw); }
+body.team2 .tv-al    .tt { --c: var(--al); }
+body.team2 .tv-sick  .tt { --c: var(--absence); }
+body.team2 .tv-other .tt { --c: var(--other); }
+body.team2 .tv-rest  .tt { background: none; box-shadow: none; }
+body.team2 .tf-start { display: block; font-size: var(--type-badge); font-weight: 700; letter-spacing: -0.03em; }
+body.team2 .tf-end   { display: block; font-size: var(--type-micro); font-weight: 600; letter-spacing: -0.02em; color: var(--text-mid); }
+body.team2 .tf-word  { font-size: var(--type-micro); font-weight: 700; }
+/* YOUR ROW: the month's solid enamel, so you are the one thing that stands out. */
+body.team2 tr.tv-my-row .tt:not(:empty) {
+  background: linear-gradient(180deg, var(--c), color-mix(in oklch, var(--c) 91%, black));
+  box-shadow: inset 0 1px 0 color-mix(in oklch, white 22%, transparent); color: white;
+}
+body.team2 tr.tv-my-row .tt:not(:empty) .tf-end { color: inherit; }
+body.team2 tr.tv-my-row .tv-early .tt { color: var(--primary-blue); }
+body.team2 .team-table tr.tv-my-row th.tv-name-col { border: 0; color: var(--primary-blue); font-weight: 700; }
+body.team2 .team-table tr.tv-my-row th.tv-name-col::before {
+  content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 4px; vertical-align: 1px;
+  border-radius: 50%; background: var(--accent-gold); box-shadow: 0 0 0 1.5px var(--primary-blue);
+}

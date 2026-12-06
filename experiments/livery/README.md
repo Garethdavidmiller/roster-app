@@ -1,0 +1,150 @@
+# Livery — a design direction for the Calendar
+
+*A prototype, not the app.* Started 5 December 2026 at the owner's request ("A and B together, with a
+high amount of aesthetic polish and aesthetic consistency"). Nothing here is served: `experiments/` is
+outside Firebase Hosting, ESLint and the type-check. It is refined gradually, and **any part of it reaches
+staff only as an ordinary release, on the owner's word.**
+
+A livery is a train's colour scheme. This one gives the roster its own.
+
+## Run it
+
+```bash
+npx playwright test --config=experiments/livery/playwright.config.mjs --trace off
+# LIVERY_CHROMIUM=/path/to/chromium if Playwright cannot find its own browser
+```
+
+It boots the real Calendar on the dev server, as the e2e suite does (stubbed Firebase, a fixed member,
+the clock at Wednesday 10 February 2027), lays the three stylesheets over it, and writes into `out/`:
+
+- `ab-month-{today,ab}-375.png`, `ab-team-{today,ab}-375.png`: the Calendar and Team Week View, as
+  they are and as Livery
+- `measurements.json`: the figures the analysis below quotes
+
+`out/` is gitignored: the pictures show colleagues' names beside their shifts. **Days 22–27 February
+are EXAMPLE days**, rewritten in the page so every colour shows. Everything else is the real roster.
+
+| File | What it is |
+|---|---|
+| `livery-month.css` | **A**, "Colour is the shift": the month grid (`body.shiftfill`) |
+| `livery-team.css` | Team Week View (`body.team2`) |
+| `livery-craft.css` | **B**, the material: canvas, cards, enamel on every filled control (`body.craft`) |
+| `render.spec.mjs` | Boots the page, rebuilds the cells' insides as Livery would, measures, screenshots |
+
+The spec rebuilds each cell in the browser (`dress`, `teamTiles`). A real build would emit that markup
+from `calendar-renderer.js` and `calendar-team-view.js` instead.
+
+## The design, in four rules
+
+1. **Colour is the shift.** A day is filled with its shift's colour: Early the bright amber with navy
+   words (the one LIGHT fill, the day's start), Late blue, Night near-black, so the colours darken with
+   the day. Spare purple, Rest Day Working raspberry, leave teal, Absent grey, Other green: every one an
+   existing app token, so the colour meanings are unchanged. **Rest is plain paper**: the working days
+   are the pattern, and rest is the space between them.
+2. **The times are the cell.** Start over finish, equal-width digits. A day with no times names itself
+   ("Spare", "AL", "Absent", "Train"). The shift's emoji survives as a small corner mark, as the
+   cue that needs no colour.
+3. **The same colours, at two volumes.** The month is all yours, so it is solid. Team Week View is
+   mostly other people, so they are SOFT tints and only **your row** is solid, with a gold dot by your
+   name. Today is a gold ring in the month and a gold band down the Team column.
+4. **One material.** Every filled thing (a day, a button, a tab, the today pill) wears the same enamel:
+   a faint light at the top, a darker foot, a fine highlight. Cards sit on a lit navy canvas like card
+   stock. Tokens only, Inter only, nothing moves position.
+
+## Decisions so far
+
+| Date | Decision |
+|---|---|
+| 5 Dec 2026 | The hero-number treatment (a 64px "days left") was **rejected**: "looks weird and the card very tall". |
+| 5 Dec 2026 | Of three dramatic directions (A colour, B craft, C a week timeline), **A** was prototyped first, then **A + B together**. C is not pursued. |
+| 5 Dec 2026 | Team Week View: the first, all-solid version was **too tall** and then judged **less clear than today's**. It was rethought as calm tints, your row solid, stripes across, today a band. |
+| 5 Dec 2026 | Team tiles: start and finish **balanced** at 11 and 10px (were 11 and 9) without raising the row. |
+| 6 Dec 2026 | The "Today · Wednesday…" line at the top of the page and the masthead's short gold rule were **removed**. |
+
+## The plan compared with what we have
+
+Measured at 375px unless stated (`out/measurements.json`; Team Week View on the real CEA week of
+7 February 2027, 25 people).
+
+### What changes, surface by surface
+
+| Surface | Today | Livery |
+|---|---|---|
+| **Month: a working day** | Pale tint, a pill badge with an emoji and a capital word, a two-line time | Solid shift colour; the time IS the cell; a corner emoji |
+| **Month: a rest day** | White cell with a black "REST" pill | Plain paper with only the date |
+| **Month: today** | Gold fill, which hides the shift underneath | Keeps its shift colour, with a gold ring and a navy date pill |
+| **Month: height** | Card 544px | Card 447px (**18% shorter**) |
+| **Month: the date** | 12px on a phone (20px on desktop) | 11px on every width (desktop not yet designed) |
+| **Team: days on screen** | 3 at 375px, 2 at 360px; swipe for the rest | **All 7**, at 375 and 360 |
+| **Team: row height** | 25px | 25px (unchanged; table 623px against 625px) |
+| **Team: your row** | Navy name, bolder | The one solid row, with a gold dot by your name |
+| **Team: today** | Gold header, gold side borders | A continuous gold band from heading to foot |
+| **Page** | Flat navy; cards with a plain shadow; flat buttons | A lit canvas; card stock; enamel on every filled control; the week note as a gold eyebrow above the month |
+
+### Contrast: every pair passes AA, measured off the tokens
+
+| Pair | Ratio |
+|---|---|
+| Month: white on Late, Night, Spare, RDW, Absent, Other | 5.75 / 17.06 / 8.20 / 5.87 / 6.19 / 6.80 |
+| Month: white on AL (the lowest) | **5.17** |
+| Month: navy on Early's amber | 7.79 |
+| Team: navy start time on any tint | 12.04 to 14.84 |
+| Team: grey finish time on any tint | 5.35 (Night) to 6.59 (Early) |
+| Navy today pill, gold digits | 10.51 |
+| The gold week eyebrow on the card | 6.80 |
+
+AA is 4.5:1 for small text. The enamel's darker foot only ever darkens the ground under white text, so
+these are floors.
+
+### What Livery does better
+
+- **Your pattern reads before you read a word.** A fortnight of earlies is a block of amber, and the
+  gaps are your rest days.
+- **Today shows what today is.** The current gold fill hides the shift on the one day you most want it.
+- **The whole team week without a swipe.** That is a functional gain, not a visual one: "who is on
+  with me on Friday?" becomes a glance.
+- **You stand out in Team Week View.** The current view gives you a navy name among 25.
+- **The page looks like one thing**, because every filled surface is the same material.
+
+### What today's version does better, and the risks
+
+- **The words.** "EARLY", "LATE" and "REST" read without the legend. A new starter in Livery leans on
+  the colours and the corner emoji until they are learned. If colleagues miss them, a small word under
+  the times can come back without losing the look.
+- **A month of solid earlies is a lot of amber.** It is tested on a mixed month only.
+- **Colour blindness in Team Week View.** The month keeps its corner emoji. Team tiles carry only a
+  tint and the times, so there is no cue that needs no colour. **This must be solved before Team is
+  built.**
+- **Not yet designed:** desktop and tablet widths, print, larger text (the Calendar's text-scale
+  tiers), Windows High Contrast (forced colours paints every fill as `Canvas`, so the month would lose
+  its colour; the emoji would remain), and the day panel's look beside the new cells.
+- **The Links Selector draws the same day cells** (`calendar-renderer.js`; CLAUDE.md → Change
+  impact), so it changes with the month.
+- **Familiarity.** This is the screen every colleague opens every day. A change there is felt, and
+  some will dislike it simply because it moved.
+
+### What a build would touch
+
+- **Month:** the cell markup in `calendar-renderer.js` (the badge pill becomes the corner mark and the
+  time block); `index.css`, `index-layouts.css` and `index-print.css`; the legend; the Links Selector;
+  every e2e that reads `.shift-badge` in a cell; the visual baselines.
+- **Team:** the cell markup in `calendar-team-view.js`; `index-team.css`; the "the table fills its card"
+  and swipe-hint tests (the week now fits, so the hint never shows on a phone); the visual baselines.
+- **Craft:** `shared*.css` (one enamel recipe as tokens, the canvas, the card edge). It reaches every
+  page, so it goes last and alone.
+
+### Recommended order
+
+1. **Team Week View first**, with a non-colour cue added. It is the smaller release, plainly better
+   in function, and it introduces the colours gently.
+2. **Show the month to three or four colleagues** before building it: "can you tell me your next rest
+   day in five seconds?" and "what is missing?".
+3. **The month**, with whatever that test says (perhaps the small word back).
+4. **The craft layer**, page by page, once both views have settled.
+
+## Open questions for the owner
+
+- The non-colour cue for Team tiles: a tiny corner emoji like the month's, or a shape difference
+  (night tiles darker-edged, for instance)?
+- Does the month keep its words?
+- Desktop: the same design scaled up, or the current desktop month kept for now?
