@@ -235,6 +235,11 @@ siblings because it has no rules of its own.
 | **The Circular, the Newsletter** | centred white dialog, the title centred | a notice's head: tile, name, the issue's date; the one navy act full width; none yet, a quiet line |
 | **A photo, whole** | white words on a dark ground | on paper: the photo inset 10px with a 14px corner (24 − 10), its credit the quiet line, the ✕ a paper disc over the photo's corner (it must read on any picture) |
 
+**Sign-in's two choices — approved by the owner (6 Dec 2026).** The family's titles lead with 🔑 (sign in, sign in
+again) and 🔒 (set your own password); a page's refusal keeps its own emoji (Admin's 📝). And a page's masthead shows
+while signed out, its menu button kept in place but not offered until sign-in — today a page hides its header until
+then (admin.css, `body:not(.auth-ready) .app-header`), so the release that ships Satin's sign-in changes that.
+
 **The date line a build must supply — approved by the owner (6 Dec 2026).** The Huddle's, the Circular's and the
 Newsletter's quiet line is the issue's date, from the record the viewer already holds; today's viewers do not show it,
 so the release that ships Satin's viewers adds it (the Huddle as "Wednesday 10 February 2027", the others as
