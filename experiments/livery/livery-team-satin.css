@@ -1,0 +1,106 @@
+/* ── TEAM WEEK VIEW, IN THE SATIN PAGE'S LANGUAGE (body.satinteam) ──────────────────────────────────────
+   The same sheet, the same bar, the same four rules as the Satin month:
+     · the week sits on the light SHEET under the masthead, with no navy band across the table's head;
+     · a shift is a TINT tile with a coloured edge, as on the month (Team View's tints were already Satin's);
+       a rest day a quiet outlined tile with a dash, the month's rest made small;
+     · TODAY's column is gold (gold = now): its date the month's navy pill with gold digits, and two thin gold
+       lines down either side of the column (gold edges on every cell turned the column into a gold stripe);
+     · the week arrows the month's navy circles; the grade tabs one SEGMENTED control (the chosen tab raised
+       paper in a sunken track — a choice, not a colour, so gold stays for now and navy for actions);
+     · your own row: your name in navy, bold, with a navy tint along its name cell.
+   Prototype only: the arrows' words are swapped for ‹ › in the DOM, as the month's are. */
+body.satinteam .team-view-container {
+  background: var(--surface); border: 0; box-shadow: none; margin: 0;
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0; padding: 12px 10px 8px;
+}
+
+/* The grades: one segmented control. */
+body.satinteam .grade-tabs-row { margin-bottom: 6px; }
+body.satinteam .grade-tabs {
+  background: var(--surface-sunken); border-radius: var(--radius-pill); padding: 3px; gap: 2px;
+  box-shadow: inset 0 0 0 1px var(--border-light);
+}
+body.satinteam .grade-tab {
+  height: 32px; padding: 0 14px; border: 0; border-radius: var(--radius-pill);
+  background: transparent; color: var(--text-mid); font-size: var(--type-body); font-weight: 600; box-shadow: none;
+}
+body.satinteam .grade-tab.active,
+body.satinteam .grade-tab[aria-pressed="true"],
+body.satinteam .grade-tab[aria-selected="true"] {
+  background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1);
+}
+body.satinteam .btn-card-tips {
+  width: 32px; height: 32px; border: 0; border-radius: 50%;
+  background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue);
+}
+
+/* The week bar: the month bar's grammar. */
+body.satinteam .team-week-row { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 6px; margin-bottom: 4px; }
+body.satinteam .tv-week-nav {
+  width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center;
+  background: var(--primary-blue); color: white; font-size: 20px; font-weight: 600; box-shadow: none;
+}
+body.satinteam .team-week-text { font-size: var(--type-large); letter-spacing: -0.02em; }
+body.satinteam .tv-week-status { font-size: var(--type-small); font-weight: 600; }
+
+/* The table: no navy band, tiles with air between them. */
+body.satinteam .team-table-wrap { border: 0; box-shadow: none; background: none; }
+body.satinteam .team-table { border-collapse: separate; border-spacing: 2px; background: none; }
+body.satinteam .team-table thead th {
+  background: var(--surface); color: var(--text-light); font-size: var(--type-badge); font-weight: 600;
+  border: 0; padding: 0 2px 4px;
+}
+body.satinteam .team-table thead th.tv-name-col { color: var(--text-light); text-align: left; padding-left: 4px; }
+body.satinteam .tv-day-num {
+  display: block; width: fit-content; min-width: 1.7em; margin: 2px auto 0; padding: 1px 5px; border-radius: var(--radius-pill);
+  color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700;
+}
+/* Today's column: gold (= now). Its date is the month's navy pill; its cells wear a gold edge. */
+body.satinteam .team-table thead .tv-today-col { background: var(--surface); color: var(--gold-text); }
+body.satinteam .team-table thead .tv-today-col .tv-day-num { background: var(--primary-blue); color: var(--accent-gold); }
+body.satinteam .team-table tbody td.tv-today-col { position: relative; }
+body.satinteam .team-table tbody td.tv-today-col::before,
+body.satinteam .team-table tbody td.tv-today-col::after {
+  content: ''; position: absolute; z-index: 3; top: -1.5px; bottom: -1.5px; width: 2px; background: var(--accent-gold); pointer-events: none;
+}
+/* Just inside the column's edges, and ABOVE the sticky name column: the table opens scrolled to today, with
+   today's column a few pixels under the names, and the left line went under with it. */
+body.satinteam .team-table tbody td.tv-today-col::before { left: 0; border-radius: 2px 0 0 2px; }
+body.satinteam .team-table tbody td.tv-today-col::after  { right: 0; border-radius: 0 2px 2px 0; }
+
+/* Names: quiet, left; yours in navy, bold, on a navy tint. */
+body.satinteam .team-table tbody th.tv-name-col {
+  background: var(--surface); color: var(--text-dark); font-size: var(--type-label); font-weight: 600;
+  border: 0; border-radius: 0; padding: 0 4px;
+  /* The table opens scrolled to today: the days before it sit UNDER this sticky column. Square, and its
+     paper spread over the spacing, so none of them shows at its edge. */
+  box-shadow: 0 0 0 2px var(--surface);
+}
+body.satinteam .team-table tbody tr:nth-child(even) th.tv-name-col { background: var(--surface); }
+body.satinteam .team-table tr.tv-my-row th.tv-name-col {
+  border-left: 0; background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--primary-blue); font-weight: 700;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+/* A shift: the month's tile, small. */
+body.satinteam .tv-cell {
+  --k: var(--border-mid);
+  border: 0; border-radius: 6px; padding: 4px 5px;
+  background: color-mix(in oklab, var(--k) 16%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+  color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; font-variant-numeric: tabular-nums;
+}
+body.satinteam .tv-early { --k: var(--orange); }
+body.satinteam .tv-late  { --k: var(--blue-sky); }
+body.satinteam .tv-night { --k: var(--night); }
+body.satinteam .tv-spare { --k: var(--purple); color: var(--purple); }
+body.satinteam .tv-rdw   { --k: var(--rdw); }
+body.satinteam .tv-al    { --k: var(--al); color: var(--al-text); }
+body.satinteam .tv-sick  { --k: var(--absence); color: var(--absence-text); }
+body.satinteam .tv-other { --k: var(--other); color: var(--other-text); }
+/* Rest: paper with a day's quiet outline, and its dash. */
+body.satinteam .tv-rest {
+  background: transparent; color: var(--text-light);
+  box-shadow: inset 0 0 0 1px var(--border-light);
+}
+body.satinteam .tv-scroll-hint { color: var(--text-light); }
