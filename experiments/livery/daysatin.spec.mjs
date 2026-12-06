@@ -6,7 +6,12 @@ import { readFileSync, mkdirSync, existsSync } from 'node:fs';
 const OUT = new URL('./out/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
 const read = f => existsSync(new URL('./' + f, import.meta.url)) ? readFileSync(new URL('./' + f, import.meta.url), 'utf8') : '';
 test.use({ deviceScaleFactor: 3, hasTouch: true, isMobile: true });
-for (const mode of ['current', 'satin']) for (const day of [10, 12, 23]) test(`day ${mode} ${day}`, async ({ page }) => {
+for (const mode of ['current', 'satin']) for (const day of [10, 12, 23, 11]) test(`day ${mode} ${day}`, async ({ page }) => {
+  // DAY 11, CHANGED: an Early rostered, changed to a Late (seeded as the app's own e2e tests seed a change).
+  if (day === 11) await page.addInitScript(() => {
+    const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
+    w.__E2E.docs = [{ id: 'ovFeb11', memberName: 'G. Miller', date: '2027-02-11', type: 'shift', value: '14:00-22:30', note: '' }];
+  });
   const CSS = read('livery-page-satin.css') + read('livery-day-satin.css');
   await openSatinCalendar(page, { mode: mode === 'satin' ? 'satinsub' : 'current', CSS });
   if (mode === 'satin') await page.evaluate(() => document.body.classList.add('satinday'));
@@ -22,6 +27,7 @@ for (const mode of ['current', 'satin']) for (const day of [10, 12, 23]) test(`d
       : /Night/i.test(w) ? 'night' : /Spare/i.test(w) ? 'spare' : /leave/i.test(w) ? 'al' : /Absent/i.test(w) ? 'sick'
       : /Rest/i.test(w) ? 'rest' : 'other';
     if (cell?.classList.contains('today')) c.dataset.today = '';
+    if (!document.getElementById('dayDetailChange').hidden) c.dataset.changed = '';
     for (const chip of document.querySelectorAll('#dayDetailExtras .ddm-chip')) if (/Today/.test(chip.textContent)) chip.classList.add('sp-now');
     const tile = (btn, e) => { if (btn && !btn.querySelector('.sp-tile')) btn.prepend(Object.assign(document.createElement('span'), { className: 'sp-tile', textContent: e })); };
     tile(document.getElementById('dayDetailPayBtn'), '💷');

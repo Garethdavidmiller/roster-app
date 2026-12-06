@@ -121,3 +121,39 @@ body.satinday .day-detail-head { justify-content: flex-start; padding-right: 44p
 body.satinday .day-detail-date { text-align: left; padding-inline: 0; font-size: var(--type-large); text-wrap: pretty; }
 body.satinday .day-detail-asrostered, body.satinday .day-detail-leaveyear, body.satinday .day-detail-markers { justify-content: flex-start; text-align: left; }
 body.satinday .day-detail-markers { gap: 6px; }
+
+/* ── A CHANGED DAY ─────────────────────────────────────────────────────────────────────────────────────
+   The big tile is what the day IS now. Under it, the change itself: a quiet eyebrow ("Changed from the base
+   roster") and the pair — what it was, a navy arrow, what it is — as two small TILES of the month's kind
+   (a thing is a rounded square), so the two kinds of day read by colour at a glance. The one it WAS is struck
+   through, the app's cue for "not this one" (never a fade, which costs contrast). Left-aligned with the sheet. */
+body.satinday .day-detail-change { align-items: flex-start; gap: 6px; }
+body.satinday .ddc-eyebrow { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
+body.satinday .ddc-pair, body.satinday .ddc-to { justify-content: flex-start; gap: 8px; }
+body.satinday .ddc-badge {
+  --k: var(--border-mid); --ink: var(--primary-blue);
+  padding: 5px 10px; border-radius: 8px; outline: 0; text-transform: none; letter-spacing: 0;
+  font-size: var(--type-label); font-weight: 600; font-variant-numeric: tabular-nums;
+  background: color-mix(in oklab, var(--k) 16%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+  color: var(--ink);
+}
+body.satinday .ddc-badge.badge-early { --k: var(--orange);   --ink: var(--orange-text); }
+body.satinday .ddc-badge.badge-late  { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+body.satinday .ddc-badge.badge-night { --k: var(--night);    --ink: var(--night); }
+body.satinday .ddc-badge.badge-spare { --k: var(--purple);   --ink: var(--purple); }
+body.satinday .ddc-badge.badge-rdw   { --k: var(--rdw);      --ink: var(--rdw-text); }
+body.satinday .ddc-badge.badge-al    { --k: var(--al);       --ink: var(--al-text); }
+body.satinday .ddc-badge.badge-sick  { --k: var(--absence);  --ink: var(--absence-text); }
+body.satinday .ddc-badge.badge-other { --k: var(--other);    --ink: var(--other-text); }
+body.satinday .ddc-badge.badge-rest  { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); --ink: var(--text-mid); }
+/* Struck through on its WORDS only: the emoji is the kind, and a line through it reads as damage. */
+body.satinday .ddc-pair > .ddc-badge:first-child > span:not([aria-hidden]) { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+body.satinday .ddc-arrow { color: var(--primary-blue); font-size: var(--type-medium); }
+body.satinday .ddc-by { color: var(--text-mid); }
+/* A changed day's big tile carries a small navy "Changed" tag in its corner, beside the emoji — the
+   one-word reason the pair below exists. */
+body.satinday #dayDetailContent[data-changed] .dds-words::after {
+  content: 'Changed'; margin-left: 8px; padding: 1px 7px; border-radius: var(--radius-pill); vertical-align: 1px;
+  background: var(--primary-blue); color: white; font-size: var(--type-badge); font-weight: 600;
+}
