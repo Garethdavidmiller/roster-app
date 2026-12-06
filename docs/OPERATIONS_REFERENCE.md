@@ -1,6 +1,6 @@
 # Operations Reference — Marylebone Roster
 
-*Last updated: December 2026 — v28.20 · Updated every 0.10 version*
+*Last updated: December 2026 — v28.30 · Updated every 0.10 version*
 
 How the app is run day to day: the steps and facts an operator or an editor needs. Referenced from
 `CLAUDE.md`. What changed at which version is in git, not here.

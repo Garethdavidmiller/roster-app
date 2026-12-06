@@ -258,11 +258,10 @@
             }
 
             /* today must come after shift rules — same specificity, last wins */
-            /* Today keeps its shift's colour on paper, as on screen (v28.27); a navy border marks it, as a
-               ring drawn outside the cell would be lost at the sheet's edge. */
             .calendar-day.today {
                 border-color: var(--primary-blue) !important;
                 border-width: 2px !important;
+                background: var(--today-print) !important;
                 transform: none !important;
                 box-shadow: none !important;
             }
@@ -275,11 +274,6 @@
                 margin: 0 !important;
                 padding: 0 !important;
                 line-height: 1 !important;
-            }
-            /* Today's date pill (index.css) keeps its shape and its centre on paper. */
-            .calendar-day.today .day-number {
-                margin-inline: auto !important;
-                padding: 1px 5px !important;
             }
 
             .shift-badge {
@@ -383,12 +377,7 @@
                 background: var(--primary-blue) !important;
                 position: static;
             }
-            .team-table thead .tv-today-col .tv-day-num {
-                background: var(--accent-gold) !important;
-                color: var(--primary-blue) !important;
-                print-color-adjust: exact;
-                -webkit-print-color-adjust: exact;
-            }
+            .team-table thead .tv-today-col { background: var(--accent-gold) !important; }
             /* ONE LANDSCAPE SHEET FOR A WHOLE GRADE: at 5px the CEA week ran 25 rows to a 24-row sheet; 2px fits
                about 30 under the masthead, times at the screen's size. `e2e/print.spec.js` counts the sheets. */
             .tv-cell { white-space: normal; padding-top: 2px; padding-bottom: 2px; }
