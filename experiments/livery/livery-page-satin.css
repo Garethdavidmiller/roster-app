@@ -311,3 +311,17 @@ body.spsub .calendar-header button#nextMonth { width: 36px; height: 36px; font-s
    stretching its paper down to the bar was tried and dropped (owner) — the navy below is the frame. */
 body.spsub #swipeHint { order: 1; padding: 0 16px 8px; }
 body.spsub .legend { order: 2; }
+
+/* ── TODAY, ONLY WHEN AWAY (body.spsub) ─────────────────────────────────────────────────────────────────
+   The raised gold circle was the most prominent button on the page and the least used (owner). On today's
+   month the ring already says where today is, so there is no button; once you browse away, a small gold
+   pill appears under the heading — gold = now — and takes you back. The bar keeps four equal buttons. */
+body.spsub .sp-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+body.spsub .sp-title .sp-today {
+  margin-top: 8px; height: 30px; padding: 0 12px; border: 0; border-radius: var(--radius-pill);
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--accent-gold); color: var(--primary-blue);
+  font-size: var(--type-small); font-weight: 600; box-shadow: none;
+}
+body.spsub .sp-title .sp-today[hidden] { display: none; }
+body.spsub .sp-title .sp-today .today-word { display: inline; margin: 0; position: static; transform: none; color: inherit; font-size: inherit; }

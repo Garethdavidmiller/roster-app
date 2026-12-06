@@ -6,7 +6,7 @@ const EXAMPLES = { 22: ['night-shift', 'badge-night', '🦉', 'Night', '22:00-06
   25: ['rdw-day', 'badge-rdw', '💼', 'RDW', '06:20-14:50'], 26: ['sick-day', 'badge-sick', '🪑', 'Absent'], 27: ['other-day', 'badge-other', '🏷️', 'Train'] };
 
 /** Open the Calendar at `width`, dressed as `mode`, with `CSS` served as the Satin stylesheet. */
-export async function openSatinCalendar(page, { width = 375, mode = 'satinsub', CSS = '' } = {}) {
+export async function openSatinCalendar(page, { width = 375, mode = 'satinsub', CSS = '', away = false } = {}) {
   await page.setViewportSize({ width, height: 812 });
   await page.clock.setFixedTime(new Date(2027, 1, 10, 9, 0));
   await page.route('**/__sp.css', r => r.fulfill({ status: 200, contentType: 'text/css', body: CSS }));
@@ -14,6 +14,8 @@ export async function openSatinCalendar(page, { width = 375, mode = 'satinsub', 
   await page.addInitScript(() => { try { localStorage.setItem('myb_notif_prompt_done', '1'); } catch {} });
   await seedSession(page, 'G. Miller'); await seedMemberSession(page, 'G. Miller'); await seedCalendarMember(page);
   await page.goto('/'); await page.waitForSelector('.shift-badge'); await page.waitForTimeout(1000);
+  // AWAY: browse to next month before dressing, to show the page as it is away from today.
+  if (away) { await page.click('#nextMonth'); await page.waitForTimeout(700); }
   await page.evaluate((EX) => {
     for (const c of document.querySelectorAll('.calendar-day:not(.other-month)')) {
       const d = +c.querySelector('.day-number').textContent; const ex = EX[d]; if (!ex) continue;
@@ -31,7 +33,10 @@ export async function openSatinCalendar(page, { width = 375, mode = 'satinsub', 
         // THE BOTTOM BAR: the real buttons moved (their handlers come with them), Today in the middle.
         document.body.classList.add('spbar');
         const bar = Object.assign(document.createElement('nav'), { className: 'sp-bar' }); bar.setAttribute('aria-label', 'Calendar actions');
-        for (const id of ['teamViewBtn', 'alBtn', 'todayBtn', 'adminBtn', 'payBtn']) bar.append(document.getElementById(id));
+        // Under 'satinsub' Today leaves the bar (owner: "the most prominent button despite it probably being
+        // the least used"): the bar is four equal buttons, and Today joins the month heading below.
+        const ids = MODE === 'satinsub' ? ['teamViewBtn', 'alBtn', 'adminBtn', 'payBtn'] : ['teamViewBtn', 'alBtn', 'todayBtn', 'adminBtn', 'payBtn'];
+        for (const id of ids) bar.append(document.getElementById(id));
         document.body.append(bar);
       }
       // WHO + NOW on one row; the month arrows beside the month (a build does this in the renderer).
@@ -54,6 +59,12 @@ export async function openSatinCalendar(page, { width = 375, mode = 'satinsub', 
         const dot = Object.assign(document.createElement('span'), { className: 'sp-dot', textContent: '·' }); dot.setAttribute('aria-hidden', 'true');
         sub.append(document.querySelector('#navRow .control-group--stacked'), dot, title.querySelector('.week-info'));
         title.append(sub);
+        // TODAY, ONLY WHEN AWAY FROM IT: on today's month the ring already shows it; elsewhere a small gold pill
+        // under the heading brings you back (a build shows or hides it as the month changes).
+        const today = document.getElementById('todayBtn'); today.classList.add('sp-today');
+        today.querySelector('.today-word').textContent = 'Back to today';
+        today.hidden = !!document.querySelector('.calendar-day.today');
+        title.append(today);
       }
       // The cells: date + emoji, the word on one line, the times even beneath.
       for (const c of document.querySelectorAll('.calendar-day:not(.other-month)')) {

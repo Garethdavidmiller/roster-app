@@ -6,8 +6,8 @@ import { readFileSync, mkdirSync } from 'node:fs';
 const OUT = new URL('./out/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
 const CSS = readFileSync(new URL('./livery-page-satin.css', import.meta.url), 'utf8');
 test.use({ deviceScaleFactor: 3, hasTouch: true, isMobile: true });
-for (const width of [375, 320]) for (const mode of ['current', 'satinpage', 'satinbar', 'satinsub']) test(`${mode} ${width}`, async ({ page }) => {
-  await openSatinCalendar(page, { width, mode, CSS });
+for (const width of [375, 320]) for (const mode of ['current', 'satinpage', 'satinbar', 'satinsub', 'satinaway']) test(`${mode} ${width}`, async ({ page }) => {
+  await openSatinCalendar(page, { width, mode: mode === 'satinaway' ? 'satinsub' : mode, CSS, away: mode === 'satinaway' });
   if (mode !== 'current') {
     // Anything cut off, and the lowest text contrast, read off the page.
     const report = await page.evaluate(() => {

@@ -12,6 +12,12 @@ for (const mode of ['current', 'satin']) test(`nav ${mode}`, async ({ page }) =>
   if (mode === 'satin') await page.evaluate(() => document.body.classList.add('satinnav'));
   await page.waitForTimeout(300);
   await page.click('#navMenuBtn'); await page.waitForTimeout(900);
+  // Sample dates: the test app holds no documents, so the date lines would be empty and hidden.
+  await page.evaluate(() => {
+    const set = (sel, t) => { const e = document.querySelector(sel); if (e) e.textContent = t; };
+    set('#navPanel a.nav-panel-link[href="./#huddle"] .nav-doc-date', 'for Thu 11 Feb');
+    set('#navPanel .nav-panel-link--circular .nav-doc-date', 'Mon 8 Feb');
+  });
   if (mode === 'satin') await page.evaluate(() => {
     // Each page's emoji onto its own tile (a build writes the tile in the markup).
     for (const p of document.querySelectorAll('.nav-panel-pill')) {
