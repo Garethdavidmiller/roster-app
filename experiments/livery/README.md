@@ -86,6 +86,7 @@ behind card emoji. The stripe is a new use of it, to be decided on its own.
 | 5 Dec 2026 | Team Week View: the first, all-solid version was **too tall** and then judged **less clear than today's**. It was rethought as calm tints, your row solid, stripes across, today a band. |
 | 5 Dec 2026 | Team tiles: start and finish **balanced** at 11 and 10px (were 11 and 9) without raising the row. |
 | 6 Dec 2026 | The "Today · Wednesday…" line at the top of the page and the masthead's short gold rule were **removed**. |
+| 6 Dec 2026 | **First colleague feedback on the month** (shown the prototype): prefers the current look; does not like "the writing" on the new one; the colours are "too in my face". It confirms two risks this README names: solid amber is loud, and the words are gone. Next: a quieter month (tinted cells with dark text, as Team Week View's colleagues, and the words back), keeping today's ring, the quiet rest days and the aligned times. Colleague not named, per the repo's rule. |
 
 ## The plan compared with what we have
 
