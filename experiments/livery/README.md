@@ -74,6 +74,26 @@ on 6 Dec 2026; `out/finishes-even.png` sets each beside its original.
 
 Every finish keeps the colour meanings and today's gold ring. They differ only in how LOUD the month is.
 
+### Choosing a finish: measured, 6 Dec 2026 (`finishes.spec.mjs` logs it)
+
+| At 375px | Current / Matt | Satin | Satin Even | Gloss | Gloss Even |
+|---|---|---|---|---|---|
+| The day's word | **7px** (the badge) | 10px | 10px | none | none |
+| Start / finish | 11 / 11px | 13 / 11px | 12 / 12px | 14 / 11px | 13 / 13px |
+| Lowest text contrast | AA | **4.63** (a coloured word on its tint, likely Late) | 4.63 | 5.17 | 5.17 |
+
+The same run writes `cvd-<deutan|protan|tritan>-<finish>.png` through the standard simulation
+matrices. Under red-green colour blindness Gloss's leave, Spare and Late fills become similar blues, and
+with no words only the corner emoji tells them apart. Satin's tints fade, but its WORDS carry the day.
+
+**The recommendation, not yet tested on staff:** **Satin Even** as the destination (calm, the words back
+and larger than today's 7px, both times clear, safe for colour-blind readers, matching Team Week View's
+tints), with **Matt** as a first, stylesheet-only step (today keeps its shift inside a gold ring; rest
+is quiet). Gloss is the most striking, but the wrong default: loudest in daily use, weakest for
+colour-blind readers, and already declined once. **Before building Satin:** darken Late's word ink for
+contrast, and test it on four or five colleagues of mixed ages, on their own phones, early in the
+morning. **Matt changes the gold-filled today cell, a long-standing convention: the owner's call.**
+
 ## Livery across the app
 
 The other pages are mostly forms, so they take no new layout and no new content. They take the same
