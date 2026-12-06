@@ -456,3 +456,45 @@ test('side by side, a row per count and a number per column; a count any column 
     assert.deepEqual(rows.find(r => r.key === 'sunday')?.counts, [2, 0]);
     assert.deepEqual(rows.find(r => r.key === 'early')?.counts, [7, 9]);
 });
+
+// ── ONCE ONE IS CHOSEN, THE PAGE SHOWS THAT ONE ALONE (owner, 6 Dec 2026: "Winner only") ─────────────────────────────
+// newlink-config.js → `chosenProposal` hands the page the winner; every rule here takes it, so the decided page is the same
+// functions as the open one. Driven for EACH of the three, as the vote could name any.
+test('once one is chosen it is the only proposal, and a link or device naming another opens it and says so', async () => {
+    const { selectorProposals } = await import('../links-selector-core.js');
+    const { chosenProposal } = await import('../newlink-config.js');
+    assert.deepEqual(selectorProposals(null).map(p => p.code), proposalsAtoZ().map(p => p.code), 'nothing chosen: all three, A to Z');
+    for (const won of PROPOSALS) {
+        const name = proposalDisplayName(won);
+        assert.equal(chosenProposal(name), won, `${name}: the setting's spelling resolves to its proposal`);
+        assert.deepEqual(selectorProposals(won), [won], `${name}: the only one offered`);
+        const others = PROPOSALS.filter(p => p !== won);
+        // an address naming another — a link sent before the vote — opens the chosen one, said, with its week kept
+        for (const o of others) {
+            assert.deepEqual(initialChoice(`?proposal=${o.code}&line=7`, null, won), { proposalId: won.id, line: 7, ignored: ['proposal'], view: 'month', month: null });
+            // what this device kept from before is replaced, never reported
+            assert.deepEqual(initialChoice('', { proposal: o.code, line: 9 }, won), { proposalId: won.id, line: 9, ignored: [], view: 'month', month: null });
+        }
+        assert.deepEqual(initialChoice(`?proposal=${won.code}&line=3`, null, won).ignored, [], `${name}: its own link is kept as sent`);
+        // Compare all is gone: an address asking for it opens the month; Year and With my roster stay
+        assert.equal(initialChoice(`?${VIEW_PARAM}=${COMPARE_VIEW}`, null, won).view, MONTH_VIEW);
+        assert.equal(initialChoice(`?${VIEW_PARAM}=${YEAR_VIEW}`, null, won).view, YEAR_VIEW);
+        assert.equal(initialChoice(`?${VIEW_PARAM}=${MINE_VIEW}`, null, won).view, MINE_VIEW);
+        // and the words: the one shown is the new link, never "isn't on the shortlist" of one that was
+        assert.equal(ignoredWords(['proposal'], name, 7, true), `The link you opened names another proposal. ${name} was chosen as the new link, so this shows it.`);
+        assert.equal(ignoredWords(['proposal', 'line'], name, 1, true), `The link you opened names another proposal. ${name} was chosen as the new link, so this shows it, from week 1.`);
+        assert.doesNotMatch(ignoredWords(['proposal'], name, 7, true), /shortlist/);
+    }
+    // nothing chosen: as it always was — Compare all opens, and another proposal is a real choice
+    assert.equal(initialChoice(`?${VIEW_PARAM}=${COMPARE_VIEW}`, null, null).view, COMPARE_VIEW);
+    assert.equal(chosenProposal(null), null);
+    assert.equal(chosenProposal('Balanced V7'), null, 'a misspelt name chooses nothing');
+    assert.equal(chosenProposal('Balanced V6 — Dec 2026'), null, 'the setting is spelt as the page SHOWS the name');
+});
+
+test('once one is chosen the refusal card speaks of the new rota, not a proposed one', () => {
+    for (const who of [{ otherStaff: true, inAudience: false }, { otherStaff: false, inAudience: false }]) {
+        assert.match(refusalWords({ ...who, decided: true }).why, /It shows the new rota for colleagues/);
+        assert.match(refusalWords(who).why, /It shows the proposed new rota for colleagues/);
+    }
+});

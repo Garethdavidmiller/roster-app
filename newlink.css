@@ -90,6 +90,10 @@ body {
 /* `auto` pushes "See its weeks" to the foot of its tile, so a name that wraps to two lines leaves the three
    sub-lines on one edge (desktop audit, Nov 2026: a design name that wraps sat its line 18px lower). */
 .nl-name-go { margin-top: auto; padding-top: 3px; color: var(--al-text); font-size: var(--type-badge); font-weight: 700; }
+/* The one chosen, once the vote has named it (newlink-render.js → renderStatus): a word of its own under the name, in the
+   tile's own ink, so the three tiles keep one shape and "See its weeks" stays on one line (6 Dec 2026). */
+.nl-name-won { padding-top: 3px; color: var(--text-dark); font-size: var(--type-badge); font-weight: 700; }
+.nl-name-won + .nl-name-go { margin-top: auto; }
 /* "Have your say", inside a sentence: a way to a card, drawn as the link it reads as. */
 .nl-inline {
     padding: 0;

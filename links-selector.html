@@ -86,8 +86,8 @@
             <div class="lightbox-tip touch-only"><span>Swipe left / right to change month</span></div>
             <div class="lightbox-tip"><span>Select a day to see its details</span></div>
             <div class="lightbox-tip"><span>Year shows the whole year, a small month at a time</span></div>
-            <div class="lightbox-tip"><span>Compare all shows every proposal side by side</span></div>
-            <div class="lightbox-tip"><span>With my roster puts your roster today beside a proposal</span></div>
+            <div class="lightbox-tip" id="selectorTipCompare"><span>Compare all shows every proposal side by side</span></div>
+            <div class="lightbox-tip" id="selectorTipMine"><span>With my roster puts your roster today beside a proposal</span></div>
             <div class="lightbox-tip keyboard-only"><span>Change month (in the grid: PgUp PgDn)</span><span class="lightbox-tip-key">← →</span></div>
             <div class="lightbox-tip keyboard-only"><span>Go to today’s month (before the link starts, its first month)</span><span class="lightbox-tip-key">T</span></div>
             <div class="lightbox-tip keyboard-only"><span>Print</span><span class="lightbox-tip-key">P</span></div>
@@ -95,7 +95,7 @@
         <a href="./" class="lightbox-bug-link"><span aria-hidden="true">📅</span> Calendar</a>
         <!-- The shortlisted proposals side by side, in words and figures: the page this one puts on dates. Everybody this page
              admits may open it (auth-policy.js → selectorRoles is New CEA Link's audience, or the admin alone). -->
-        <a href="./newlink.html" class="lightbox-bug-link" id="selectorNewlinkLink"><span aria-hidden="true">🔁</span> Compare the proposals on New CEA Link</a>
+        <a href="./newlink.html" class="lightbox-bug-link" id="selectorNewlinkLink"><span aria-hidden="true">🔁</span> <span id="selectorNewlinkWords">Compare the proposals on New CEA Link</span></a>
         <a id="bugReportLink" class="lightbox-bug-link" href="#"><span aria-hidden="true">🐛</span> Report a bug</a>
     </div>
 </div>
@@ -125,7 +125,7 @@
         <!-- …and on a Sunday shift, that it is overtime — the New CEA Link page's own words (newlink-render.js → renderWeeksKey). -->
         <div class="day-detail-leaveyear" id="selectorSundayLine" hidden></div>
         <div class="day-detail-markers" id="dayDetailExtras" hidden></div>
-        <p class="selector-day-note">A proposal, not your roster.</p>
+        <p class="selector-day-note" id="selectorDayNote">A proposal, not your roster.</p>
     </div>
 </div>
 
@@ -225,7 +225,7 @@
                  proposal shown (links-selector-app.js writes `?weeks=` and its code). -->
             <a class="selector-onward" id="selectorOnward" href="./newlink.html">
                 <span class="selector-onward-icon" aria-hidden="true">🔁</span>
-                <span class="selector-onward-name">Read about each proposal<span class="visually-hidden" id="selectorOnwardFrom"></span></span>
+                <span class="selector-onward-name"><span id="selectorOnwardWords">Read about each proposal</span><span class="visually-hidden" id="selectorOnwardFrom"></span></span>
                 <span class="selector-onward-meta">New CEA Link</span>
             </a>
         </div>
