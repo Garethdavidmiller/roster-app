@@ -4,30 +4,13 @@
 // is offered depends on dates and flags the test does not own, and the look is what is under test.
 import { test } from '../../e2e/fixtures.js';
 import { readFileSync, mkdirSync } from 'node:fs';
-import { openSatinCalendar } from './satin-dress.mjs';
+import { openSatinCalendar, satinPopupMarkup } from './satin-dress.mjs';
 import { openAdmin } from './admin-dress.mjs';
 import { satinChecks } from './satin-checks.mjs';
 const OUT = new URL('./out/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
 const read = f => readFileSync(new URL('./' + f, import.meta.url), 'utf8');
 test.use({ deviceScaleFactor: 3, hasTouch: true, isMobile: true });
 
-/** The DOM a build would write for Satin's pop-ups: a notice's section as a page TILE beside its title, its word
- *  leading the date line; the app's name in two weights in About. */
-async function satinPopupMarkup(page) {
-  await page.evaluate(() => {
-    for (const head of document.querySelectorAll('.notice-head')) {
-      const badge = head.querySelector('.notice-badge'); if (!badge || head.querySelector('.sp-ptile')) continue;
-      const [emoji, ...words] = badge.textContent.trim().split(/\s+/);
-      const page = (badge.className.match(/notice-badge--(\w+)/) || [])[1] || 'general';
-      const tile = Object.assign(document.createElement('span'), { className: 'sp-ptile', textContent: emoji }); tile.dataset.page = page; tile.setAttribute('aria-hidden', 'true');
-      head.prepend(tile);
-      const date = head.querySelector('.notice-date');
-      if (date) date.textContent = `${words.join(' ')} · ${date.textContent.trim()}`;
-    }
-    const name = document.querySelector('#iconLightboxContent > .lightbox-app-name');
-    if (name && !name.querySelector('.sp-w1')) name.innerHTML = '<span class="sp-w1">Marylebone</span> <span class="sp-w2">Roster</span>';
-  });
-}
 const show = (page, id) => page.evaluate(i => { const o = document.getElementById(i); o.classList.add('visible'); requestAnimationFrame(() => o.classList.add('open')); }, id);
 const seedNotices = page => page.addInitScript(() => {
   const now = Date.now();

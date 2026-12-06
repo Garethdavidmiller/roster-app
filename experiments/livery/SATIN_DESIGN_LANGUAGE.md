@@ -225,6 +225,19 @@ siblings because it has no rules of its own.
 | **Acts** | 44px, 12px corners: navy for the act, a quiet navy tint for "Cancel"/"Not now", red for a destroying act; full width, stacked, in a notice |
 | **"More below"** | the fade reaches the panel's edge (with an 18px foot it must be moved down by 18px) |
 
+**The rest of the pop-ups, the same recipe** (`viewers.spec.mjs` photographs each beside today's):
+
+| Pop-up | Today | Satin |
+|---|---|---|
+| **Sign in** (the Calendar's front door, and the card a page puts up) | centred: a 72px icon, the name, a grey box of words, links in small underlined text | About's head — the app's 44px tile, its name in two weights, "Admin · Sign in" the quiet line; the page's words as plain prose, a hairline, then the app's fields; "Show" a 7px chip; a refusal the error's tile with ⚠ (Admin's failed save); "Can't get in?" the quiet line over a quiet act "Ask the admin to reset your password"; "← Back to calendar" a navy word |
+| **The Daily Huddle** (full screen) | a navy bar, white page, navy table heading | the whole screen is the sheet: the document's tile, "Daily Huddle", the day it is for as the quiet line, the ✕ circle, a hairline; section titles navy with a hairline above; the table a rounded thing with a sunken heading row; read at today's 15px, and today's table mechanics (it scrolls inside itself, never squeezes, the job column stays put) kept exactly |
+| **The Huddle's other states** | centred line + a button | left, as every pop-up: a line, then the navy act full width; couldn't be read, the error's tile and "Try again" |
+| **The Circular, the Newsletter** | centred white dialog, the title centred | a notice's head: tile, name, the issue's date; the one navy act full width; none yet, a quiet line |
+| **A photo, whole** | white words on a dark ground | on paper: the photo inset 10px with a 14px corner (24 − 10), its credit the quiet line, the ✕ a paper disc over the photo's corner (it must read on any picture) |
+
+**The date line a build must supply.** The Huddle's, the Circular's and the Newsletter's quiet line is the issue's date,
+from the record the viewer already holds; today's viewers do not show it.
+
 **Exempt, by reason:** a photograph's credit links are inline text links (WCAG's inline exception, as today); the
 ⤢ on a photograph is the rows' 32px icon tile, not a circle — the whole photo is the control.
 
@@ -370,6 +383,6 @@ Specs that compare today's and Satin's: `satinpage` (the month), `teamsatin`, `d
 ## 13. Not yet designed
 
 So nobody assumes it is: desktop and print; Pay, Settings, Operations, Trains, the Links pages and the guides; the
-sign-in screen; the Huddle / Circular / Newsletter viewers and the photo viewer; Safari on iPhone and screen
+Safari on iPhone and screen
 readers (unchecked); and real people doing real tasks — the recommended next step
 before any of this ships.

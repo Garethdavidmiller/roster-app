@@ -83,3 +83,21 @@ export async function openSatinCalendar(page, { width = 375, mode = 'satinsub', 
     await page.waitForTimeout(600);
   }
 }
+
+/** The DOM a build would write for Satin's pop-ups: a notice's section as a page TILE beside its title, its word
+ *  leading the date line; the app's name in two weights in About. */
+export async function satinPopupMarkup(page) {
+  await page.evaluate(() => {
+    for (const head of document.querySelectorAll('.notice-head')) {
+      const badge = head.querySelector('.notice-badge'); if (!badge || head.querySelector('.sp-ptile')) continue;
+      const [emoji, ...words] = badge.textContent.trim().split(/\s+/);
+      const page = (badge.className.match(/notice-badge--(\w+)/) || [])[1] || 'general';
+      const tile = Object.assign(document.createElement('span'), { className: 'sp-ptile', textContent: emoji }); tile.dataset.page = page; tile.setAttribute('aria-hidden', 'true');
+      head.prepend(tile);
+      const date = head.querySelector('.notice-date');
+      if (date) date.textContent = `${words.join(' ')} · ${date.textContent.trim()}`;
+    }
+    const name = document.querySelector('#iconLightboxContent > .lightbox-app-name');
+    if (name && !name.querySelector('.sp-w1')) name.innerHTML = '<span class="sp-w1">Marylebone</span> <span class="sp-w2">Roster</span>';
+  });
+}
