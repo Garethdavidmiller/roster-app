@@ -338,25 +338,24 @@
         </div>
     </div>
 
-    <!-- One-time notice: voting on the new link has started and closes soon — vote now (owner, 4 Dec 2026;
-         calendar-notices.js). It REPLACES "Voting on the new link starts soon", on a new key, in the same place in the
-         queue. Offered from 4 December until 18:00 on Monday 7 December 2026 (owner), only to the members who can open
-         the New CEA Link page. How to vote is in Nathan's email (owner: "For voting see Nathan's email"); the app says
-         nothing more about how the vote is run. No date in the words: the closing date was not given (owner). -->
-    <div id="newlinkNoticeLb" class="lb-overlay" role="dialog" aria-label="Vote now on the new CEA link" aria-modal="true">
+    <!-- One-time notice: the vote's result — Balanced V6 is the new CEA link (owner, 6 Dec 2026: "Calendar notice";
+         calendar-notices.js). It REPLACES "Vote now", in the same place, for the same people (the page's own
+         canOpenNewlink), on a NEW key, for two weeks from 7 December 2026. Nothing about how the vote was run; nothing that
+         stops being true once the link has started. Its link opens the chosen design's weeks (`?weeks=`, newlink-app.js). -->
+    <div id="newlinkNoticeLb" class="lb-overlay" role="dialog" aria-label="The new CEA link: Balanced V6" aria-modal="true">
         <div id="newlinkNoticeContent" class="lb-content notice-lb-content">
             <button id="newlinkNoticeClose" class="lb-close" type="button" aria-label="Close">✕</button>
             <div class="notice-head">
                 <div class="notice-badge notice-badge--newlink">🔁 New CEA Link</div>
-                <div class="lightbox-app-name">Vote now on the new CEA link</div>
-                <div class="notice-date">Posted 4 December 2026</div>
+                <div class="lightbox-app-name">The new CEA link: Balanced V6</div>
+                <div class="notice-date">Posted 7 December 2026</div>
             </div>
             <div class="notice-main">
-                <p class="notice-body">Voting has started on which of the three proposals becomes the new link, and it <strong>closes soon</strong>. For how to vote, see Nathan’s email.</p>
-                <p class="notice-body">Before you vote, the <strong>New CEA Link</strong> page shows each proposal week by week, and what it would mean for you against today’s link. Open it any time from the menu: ☰&nbsp;then 🔁&nbsp;New&nbsp;CEA&nbsp;Link.</p>
+                <p class="notice-body"><strong>Balanced V6</strong> has been chosen as the new CEA link. It starts in January 2027, and until then you work today’s link.</p>
+                <p class="notice-body">The <strong>New CEA Link</strong> page shows it week by week, and the <strong>Links Selector</strong> shows it as a calendar. Who starts on which week is decided later. You’ll find the page in the menu: ☰&nbsp;then 🔁&nbsp;New&nbsp;CEA&nbsp;Link.</p>
             </div>
             <div class="notice-actions">
-                <a href="./newlink.html" id="newlinkNoticeGo" class="notice-cta">See the three proposals &rarr;</a>
+                <a href="./newlink.html?weeks=MB-26-V6" id="newlinkNoticeGo" class="notice-cta">See its weeks &rarr;</a>
                 <button id="newlinkNoticeLater" class="notice-later" type="button">Not now</button>
             </div>
         </div>
@@ -384,18 +383,19 @@
     </div>
 
     <!-- One-time notice: what the Links Selector is, with a link to it (owner, 28 Nov 2026; calendar-notices.js). Last in
-         the Calendar's queue, for whoever the page admits, 28 November to 11 December. -->
-    <div id="selectorNoticeLb" class="lb-overlay" role="dialog" aria-label="See the proposals as a calendar" aria-modal="true">
+         the Calendar's queue, for whoever the page admits, 28 November to 11 December. Since the vote's result (7 December 2026)
+         it speaks of the new link, which the page now shows alone. -->
+    <div id="selectorNoticeLb" class="lb-overlay" role="dialog" aria-label="See the new link as a calendar" aria-modal="true">
         <div id="selectorNoticeContent" class="lb-content notice-lb-content">
             <button id="selectorNoticeClose" class="lb-close" type="button" aria-label="Close">✕</button>
             <div class="notice-head">
                 <div class="notice-badge notice-badge--selector">🗓️ Links Selector</div>
-                <div class="lightbox-app-name">See the proposals as a calendar</div>
+                <div class="lightbox-app-name">See the new link as a calendar</div>
                 <div class="notice-date">Posted 28 November 2026</div>
             </div>
             <div class="notice-main">
-                <p class="notice-body">The <strong>Links Selector</strong> shows a proposal for the new link as a calendar, like this one, so you can see your shifts and rest days month by month.</p>
-                <p class="notice-body">Choose a proposal and the week you’d start on. Who starts on which week is decided later, so try a few. Your own roster stays as it is. Open it any time from the menu: ☰&nbsp;then 🗓️&nbsp;Links&nbsp;Selector.</p>
+                <p class="notice-body">The <strong>Links Selector</strong> shows the new link, <strong>Balanced V6</strong>, as a calendar, like this one, so you can see your shifts and rest days month by month.</p>
+                <p class="notice-body">Choose the week you’d start on. Who starts on which week is decided later, so try a few. Your own roster stays as it is. You’ll find the Links Selector in the menu: ☰&nbsp;then 🗓️&nbsp;Links&nbsp;Selector.</p>
             </div>
             <div class="notice-actions">
                 <a href="./links-selector.html" id="selectorNoticeGo" class="notice-cta">Open the Links Selector &rarr;</a>
