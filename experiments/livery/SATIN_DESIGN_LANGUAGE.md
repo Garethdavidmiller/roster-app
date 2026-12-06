@@ -229,16 +229,20 @@ siblings because it has no rules of its own.
 
 | Pop-up | Today | Satin |
 |---|---|---|
-| **Sign in, and its family** — the form, the Calendar's "sign in again", "Set your own password", a page's "not for your login" | four centred cards floating on navy, each repeating the app's 72px icon and name; on a page the header hidden | **a page, not a box**: the masthead stays (on a page, its tile ringed in gold says where you are; the menu is not offered until signed in), and ONE sheet from under it, 3px from the edges with the 24px corner, holds a section as Admin's do — "🔑 Sign in" (🔒 / 📝 for the others) at 18px, the page's own words as the quiet line, the app's fields, the navy act full width; under a hairline across the sheet, "Can't get in?" as a second section with its quiet act; the way back a navy word, full width. Nothing repeats the masthead. "Show" a 7px chip; a refusal the error's tile with ⚠ |
+| **Sign in, and its family** — the form, the Calendar's "sign in again", "Set your own password", a page's "not for your login" | four centred cards floating on navy, each repeating the app's 72px icon and name; on a page the header hidden; a field not yet usable a grey box | **a page, not a box**: the masthead stays (on a page, its tile ringed in gold; the menu not offered until signed in, and leaving no gap), and ONE sheet from under it, 3px from the edges with the 24px corner. **The door's head** is what everything ABOUT a page wears: the page's tile in its colour (📅 gold, 📝 Admin), "Sign in" at the page-heading 20px, the page's name as the quiet line (🔒 for setting a password, a step, not a page). Then the page's own words as prose, the app's fields (one not yet usable is "cannot be chosen": dashed, no fill), the navy act full width; under a hairline across the sheet, "Can't get in?" as a second section with its quiet act; the way back a navy word, full width. Nothing repeats the masthead. "Show" a 7px chip; a refusal the error's tile with ⚠ |
 | **The Daily Huddle** | a full-screen navy bar over a white page, navy table heading | a SHEET from the foot over the dimmed page, as every Satin pop-up on a phone — 24px corners on top, a little of the page left showing; a line and a button is a short sheet. Its head: the document's tile, "Daily Huddle", the day it is for as the quiet line, the ✕ circle, a hairline; section titles navy with a hairline above; the table a rounded thing with a sunken heading row; read at today's 15px, and today's table mechanics (it scrolls inside itself, never squeezes, the job column stays put) kept exactly |
 | **The Huddle's other states** | centred line + a button | left, as every pop-up: a line, then the navy act full width; couldn't be read, the error's tile and "Try again" |
 | **The Circular, the Newsletter** | centred white dialog, the title centred | a notice's head: tile, name, the issue's date; the one navy act full width; none yet, a quiet line |
 | **A photo, whole** | white words on a dark ground | on paper: the photo inset 10px with a 14px corner (24 − 10), its credit the quiet line, the ✕ a paper disc over the photo's corner (it must read on any picture) |
 
-**Sign-in's two choices — approved by the owner (6 Dec 2026).** The family's titles lead with 🔑 (sign in, sign in
-again) and 🔒 (set your own password); a page's refusal keeps its own emoji (Admin's 📝). And a page's masthead shows
+**Sign-in's two choices — approved by the owner (6 Dec 2026),** and refined the same day: the family's head leads
+with the page's tile (📅, 📝) — the 🔑 it replaced said "sign in" twice — and 🔒 for setting a password. And a page's masthead shows
 while signed out, its menu button kept in place but not offered until sign-in — today a page hides its header until
 then (admin.css, `body:not(.auth-ready) .app-header`), so the release that ships Satin's sign-in changes that.
+
+**Words awaiting the owner:** the Calendar's sign-in has no words of its own today (Admin and Pay do). Proposed,
+through the same `about` its `initLoginOverlay` already takes: "Your shifts, rest days and leave for any month, and who
+you’re on with each day." and Admin's footnote, "On a shared screen, sign out from the menu when you finish."
 
 **The date line a build must supply — approved by the owner (6 Dec 2026).** The Huddle's, the Circular's and the
 Newsletter's quiet line is the issue's date, from the record the viewer already holds; today's viewers do not show it,

@@ -56,15 +56,34 @@ const DATES = { 'huddle-read': 'Wednesday 10 February 2027', 'huddle-file': 'Wed
 async function satinViewerMarkup(page, scene) {
   await page.evaluate(date => {
     // Sign in is a section of the page: its title, as Admin's sections have (the masthead names the app and the page).
-    // Each card of the sign-in family leads with its title and emoji (the masthead names the app and the page).
-    const lead = (el, emoji) => { if (el && !el.querySelector('.sp-emoji')) el.prepend(Object.assign(document.createElement('span'),
-      { className: 'sp-emoji', textContent: emoji, ariaHidden: 'true' })); };
-    for (const card of document.querySelectorAll('#loginCard, .cal-lock-card')) if (!card.querySelector('.sp-signin-h')) {
-      const h = Object.assign(document.createElement('h2'), { className: 'sp-signin-h', textContent: 'Sign in' }); lead(h, '🔑');
-      (card.querySelector('.login-subtitle') || card.querySelector('.login-app-name')).before(h);
+    // THE DOOR'S HEAD, as a build writes it: the page's tile, the title, the page's name as the quiet line; a card that
+    // is not about a page (setting a password) takes its step's tile. And the Calendar's own words, as Admin has
+    // (PROPOSED WORDS — `about` on the Calendar's initLoginOverlay; the owner has not yet seen them).
+    const onAdmin = document.body.classList.contains('satinadmin');
+    const pageTile = (emoji, page) => { const t = Object.assign(document.createElement('span'), { className: 'sp-ptile', textContent: emoji });
+      t.dataset.page = page; t.setAttribute('aria-hidden', 'true'); return t; };
+    const doorHead = (card, tileEl, titleEl, lineEl) => { if (!card || card.querySelector('.sp-door-head')) return;
+      const h = Object.assign(document.createElement('div'), { className: 'sp-door-head' });
+      card.prepend(h); h.append(tileEl, titleEl); if (lineEl) h.append(lineEl); };
+    const make = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+    const pg = onAdmin ? ['📝', 'admin', 'Admin'] : ['📅', 'calendar', 'Calendar'];
+    const login = document.getElementById('loginCard');
+    if (login && !login.querySelector('.sp-door-head')) {
+      doorHead(login, pageTile(pg[0], pg[1]), make('h2', 'sp-door-title', 'Sign in'), make('div', 'sp-door-line', pg[2]));
+      if (!onAdmin && !login.querySelector('.login-about')) {
+        const about = make('div', 'login-about', '');
+        about.append(make('p', 'login-about-line', 'Your shifts, rest days and leave for any month, and who you’re on with each day.'));
+        login.querySelector('.sp-door-head').after(about);
+        const foot = make('p', 'login-help login-footnote', 'On a shared screen, sign out from the menu when you finish.');
+        login.append(foot);
+      }
     }
-    lead(document.querySelector('#pwForceContent > .login-app-name'), '🔒');
-    lead(document.querySelector('.role-card:not(.hidden) .role-card-title'), document.querySelector('.role-card-icon')?.textContent.trim() || '📝');
+    const again = document.querySelector('.cal-lock-card');
+    if (again) doorHead(again, pageTile('📅', 'calendar'), make('h2', 'sp-door-title', 'Sign in'), again.querySelector('.login-subtitle'));
+    const pwf = document.getElementById('pwForceContent');
+    if (pwf) doorHead(pwf, pageTile('🔒', 'step'), pwf.querySelector('.login-app-name'), null);
+    const role = document.querySelector('.role-card:not(.hidden)');
+    if (role) doorHead(role, pageTile(role.querySelector('.role-card-icon')?.textContent.trim() || '📝', 'admin'), role.querySelector('.role-card-title'), null);
     const tile = glyph => { const t = Object.assign(document.createElement('span'), { className: 'sp-ptile', textContent: glyph });
       t.dataset.page = 'doc'; t.setAttribute('aria-hidden', 'true'); return t; };
     const dateLine = () => Object.assign(document.createElement('span'), { className: 'sp-docdate', textContent: date });

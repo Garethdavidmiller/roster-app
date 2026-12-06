@@ -354,9 +354,10 @@ body:is(.satinpage, .satinadmin) :is(#loginOverlay, #pwForceOverlay):not(.login-
 body:is(.satinpage, .satinadmin) #loginOverlay.login-overlay--inline { padding: 0; }
 /* The masthead shows while signed out, as the Calendar's does: today a page hides its header until sign-in
    (admin.css, `body:not(.auth-ready) .app-header`), which is what left the card floating on bare navy. The menu
-   button keeps its place but is not offered until the page is signed in, so the name and the tile do not move. */
+   is not offered until the page is signed in, and leaves no gap: the logo takes the menu's edge, as the Calendar's
+   name and the page's tile hold theirs. */
 body.satinadmin:not(.auth-ready) .app-header { display: flex; }
-body.satinadmin:not(.auth-ready) #navMenuBtn { visibility: hidden; }
+body.satinadmin:not(.auth-ready) #navMenuBtn { display: none; }
 /* Above the sign-in's own layer, as it is above Admin's sheet, so the logo's reach is not cut where the sheet meets it. */
 body.satinadmin:has(:is(#loginOverlay, #pwForceOverlay).visible) .app-header { position: relative; z-index: calc(var(--z-login) + 1); }
 /* …and the page's loading placeholder, which stands above the header in the page's order, gives way to it while
@@ -368,22 +369,38 @@ body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card
   padding: 16px 16px 18px; text-align: left; color: var(--text-dark);
 }
 /* The app's icon and name are the masthead's; the card does not repeat them. */
-body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) > img, body:is(.satinpage, .satinadmin) :is(#loginCard, .cal-lock-card) > .login-app-name:not(.sp-title), body:is(.satinpage, .satinadmin) #loginCard > .login-subtitle, body:is(.satinpage, .satinadmin) .role-card-icon { display: none; }
-/* THE TITLE: a section's, as Admin's — 18px, navy, its emoji first (a build writes the emoji into it). */
-body:is(.satinpage, .satinadmin) :is(:is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) > .sp-signin-h, #pwForceContent > .login-app-name, .cal-lock-card > .login-app-name.sp-title, .role-card-title) {
-  display: flex; align-items: baseline; gap: 0.25em; margin: 0; color: var(--primary-blue); text-align: left;
-  font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; text-wrap: balance;
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) > img, body:is(.satinpage, .satinadmin) :is(#loginCard, .cal-lock-card) > .login-app-name, body:is(.satinpage, .satinadmin) #loginCard > .login-subtitle, body:is(.satinpage, .satinadmin) .role-card-icon { display: none; }
+/* THE DOOR'S HEAD (second pass: "do highly polished satin coherent versions until you are happy you have improved on
+   the legacy versions"). Today's card arrives with a 72px icon and the app's name — a welcome, but one the masthead
+   already gives. Satin's first sheet had only "🔑 Sign in": consistent, and plain. The head is now what every Satin
+   thing that is ABOUT a page wears (a notice, About's "You are here", the Huddle): the PAGE'S TILE in its colour —
+   the Calendar's gold, Admin's navy — then the title at the page-heading size, 20px, and the page's name as the
+   quiet line. So the door says where it leads, in that page's colour, without repeating the app's name; the page's
+   own words follow as prose (the Calendar now has some, as Admin and Pay always have). The step's own tile where the
+   card is not about a page: 🔒 for setting a password. */
+body:is(.satinpage, .satinadmin) .sp-door-head {
+  display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 14px; row-gap: 2px; align-items: center;
 }
-/* THE QUIET LINE under it: the page's own words, the step's reason, who is signing in again. */
-body:is(.satinpage, .satinadmin) :is(#pwForceContent > .login-subtitle, .cal-lock-card > .login-subtitle, .role-card-why, :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-about-line) {
-  margin: 4px 0 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 400; line-height: 1.45; text-align: left;
+body:is(.satinpage, .satinadmin) .sp-door-head > .sp-ptile { grid-row: 1 / span 2; width: 48px; height: 48px; border-radius: 10px; font-size: 24px; }
+body:is(.satinpage, .satinadmin) .sp-door-head > :is(.sp-door-title, .login-app-name, .role-card-title) {
+  grid-column: 2; align-self: end; margin: 0; color: var(--primary-blue); text-align: left;
+  font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance;
 }
-body:is(.satinpage, .satinadmin) .cal-lock-card > .login-subtitle { color: var(--primary-blue); font-weight: 600; }
+body:is(.satinpage, .satinadmin) .sp-door-head > :is(.sp-door-line, .login-subtitle) {
+  grid-column: 2; align-self: start; margin: 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; text-align: left;
+}
+body:is(.satinpage, .satinadmin) .sp-door-head:not(:has(> :is(.sp-door-line, .login-subtitle))) > * { grid-row: 1 / span 2; align-self: center; }
+body:is(.satinpage, .satinadmin) .sp-ptile[data-page="step"] { --k: var(--primary-blue); }
+/* THE PAGE'S WORDS under the head: prose, as a notice's body is. */
+body:is(.satinpage, .satinadmin) :is(#pwForceContent > .login-subtitle, .role-card-why, :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-about-line) {
+  margin: 0; color: var(--text-dark); font-size: var(--type-body); font-weight: 400; line-height: 1.5; text-align: left;
+}
+body:is(.satinpage, .satinadmin) :is(#pwForceContent > .login-subtitle, .role-card-why, :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-about) { margin-top: 14px; }
 /* Locked, the Calendar's bottom bar goes with the rest of the workspace, as today's buttons do. */
 body.satinpage.calendar-locked .sp-bar { display: none; }
-body:is(.satinpage, .satinadmin) .cal-lock-card > .login-hint { margin: 8px 0 0; color: var(--text-mid); font-size: var(--type-label); line-height: 1.45; text-align: left; }
-body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-about { margin: 4px 0 0; padding: 0; background: none; border-radius: 0; }
-body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-about-line + .login-about-line { margin-top: 4px; }
+body:is(.satinpage, .satinadmin) .cal-lock-card > .login-hint { margin: 14px 0 0; color: var(--text-dark); font-size: var(--type-body) !important; font-size: var(--type-label); line-height: 1.45; text-align: left; }
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-about { padding: 0; background: none; border-radius: 0; }
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-about-line + .login-about-line { margin-top: 6px; }
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-about-link { display: inline-flex; min-height: 32px; align-items: center; color: var(--primary-blue); font-weight: 600; font-size: var(--type-label); }
 /* A refusal's "What it does": a second section under a hairline, its label the quiet label. */
 body:is(.satinpage, .satinadmin) .role-card:not(#sp-x) .login-about { margin: 16px -16px 0; padding: 14px 16px 0; border-top: 1px solid var(--border-light); }
@@ -396,6 +413,11 @@ body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card
 }
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-form > .login-field:first-of-type, body:is(.satinpage, .satinadmin) #pwForceContent .login-field:first-of-type { margin-top: 16px; }
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-field { margin-bottom: 12px; }
+/* A field that cannot be used yet ("— Select grade first —") is Satin's "cannot be chosen": a dashed edge and no fill,
+   never a grey box that reads as a field already filled in. */
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-field :is(select, .fieldpick):disabled {
+  background-color: transparent; border-style: dashed; border-color: var(--border-mid); color: var(--text-light); opacity: 1;
+}
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-field label { margin-bottom: 4px; }
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-pw-toggle {
   min-height: 0; height: 26px; padding: 0 9px; border-radius: 7px; top: 50%; transform: translateY(-50%); right: 9px;
@@ -424,6 +446,7 @@ body:is(.satinpage, .satinadmin) #loginCard .login-reset-clause:first-child { co
 body:is(.satinpage, .satinadmin) #loginCard .login-reset-clause + .login-reset-clause {
   display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: var(--radius-button);
   background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600;
+  padding: 8px 12px; text-align: center; text-wrap: balance; box-sizing: border-box;
 }
 body:is(.satinpage, .satinadmin) #loginCard .login-reset-request--prompted .login-reset-clause + .login-reset-clause {
   background: color-mix(in oklab, var(--primary-blue) 12%, white); box-shadow: inset 0 0 0 1.5px var(--primary-blue);
@@ -435,7 +458,8 @@ body:is(.satinpage, .satinadmin) .pwf-escape:not([hidden]) {
   font-size: var(--type-body); font-weight: 600; text-decoration: none;
 }
 /* THE WAY BACK: a navy word, full width, its 44px reach. */
-body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) :is(.login-back, .role-card-back) {
+/* `display` here would out-rank the UA's [hidden]: the Calendar's own card hides its way back (it IS the calendar). */
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) :is(.login-back, .role-card-back):not([hidden]) {
   display: flex; align-items: center; justify-content: center; min-height: 44px; margin: 8px 0 0; padding: 0; width: 100%;
   border-radius: var(--radius-button); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none;
 }
