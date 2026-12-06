@@ -235,8 +235,10 @@ siblings because it has no rules of its own.
 | **The Circular, the Newsletter** | centred white dialog, the title centred | a notice's head: tile, name, the issue's date; the one navy act full width; none yet, a quiet line |
 | **A photo, whole** | white words on a dark ground | on paper: the photo inset 10px with a 14px corner (24 − 10), its credit the quiet line, the ✕ a paper disc over the photo's corner (it must read on any picture) |
 
-**The date line a build must supply.** The Huddle's, the Circular's and the Newsletter's quiet line is the issue's date,
-from the record the viewer already holds; today's viewers do not show it.
+**The date line a build must supply — approved by the owner (6 Dec 2026).** The Huddle's, the Circular's and the
+Newsletter's quiet line is the issue's date, from the record the viewer already holds; today's viewers do not show it,
+so the release that ships Satin's viewers adds it (the Huddle as "Wednesday 10 February 2027", the others as
+"8 February 2027").
 
 **Exempt, by reason:** a photograph's credit links are inline text links (WCAG's inline exception, as today); the
 ⤢ on a photograph is the rows' 32px icon tile, not a circle — the whole photo is the control.
