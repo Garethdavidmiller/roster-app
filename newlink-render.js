@@ -158,7 +158,7 @@ export function renderStatus({ proposals, closes, starts = null, timetable = nul
     // THE THREE STATES (`statusPhase`), read once: what the lead says, below, and — ONCE ONE IS CHOSEN — its tile, in the
     // A to Z order the three were shown in.
     const { phase, chosen: picked } = statusPhase({ proposals, chosen, starts, today });
-    const tiles = aToZ(proposals).map(p => `<li><button type="button" class="nl-name" data-open-weeks="${esc(p.id)}"><span class="nl-name-title">${esc(designName(p))}</span>${p === picked ? '<span class="nl-name-won">Chosen</span>' : ''}<span class="nl-name-go">See its weeks</span></button></li>`).join('');
+    const tiles = aToZ(proposals).map(p => `<li><button type="button" class="nl-name${p === picked ? ' nl-name--won' : ''}" data-open-weeks="${esc(p.id)}"><span class="nl-name-title">${esc(designName(p))}</span>${p === picked ? '<span class="nl-name-won">Chosen</span>' : ''}<span class="nl-name-go">See its weeks</span></button></li>`).join('');
     // "Have your say" is a way there, as the name tiles are. The link and the timetable change on DIFFERENT dates
     // (owner, 2 Nov 2026), and the gap is the next question — which link do I work in between? Today's, until the new
     // one starts.
