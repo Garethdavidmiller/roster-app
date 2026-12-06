@@ -441,3 +441,164 @@ body.satinadmin .app-header h1 { white-space: normal; overflow: visible; text-ov
 body.satinadmin .sp-w1, body.satinadmin .sp-w2 { display: inline-block; white-space: nowrap; }
 body.satinadmin .sp-w2 { margin-left: 0; }
 body.satinadmin .sp-w1 { margin-right: 0.28em; }
+
+/* ══ THE THREE FOLDED SECTIONS, OPENED (owner: "the saved changes screen on admin, is that cohesive with
+   the rest of the satin design?" — it was not, and nor were Leave and Absence: today's design under Satin
+   titles). Each now speaks the language of the screens it sits beside:
+   · WHO: "Recording for G. Miller" is a quiet line — the sheet's name line — not a gold box (gold = now).
+   · THE YEAR'S LEAVE is the leave sheet's year card: leave's tint, four equal figures, Remaining in leave's
+     ink. The header chip says the same thing, so it shows only while the section is folded.
+   · A RANGE YOU CHOOSE TAKES THE COLOUR OF WHAT IT WILL BECOME — leave's teal for leave, absence's grey for an
+     absence — as a day in the week grid does. (The range picker reads the page's colour; each section
+     re-points it, so no picker rule is restated.) Its month is headed like every month: the title between
+     the 36px navy circles. Today is the navy date pill with gold digits.
+   · THE TWO ENDS are tiles (10px) on paper, not boxed fields.
+   · A SAVED CHANGE is a tile like a day of the week: its date, its kind as the month's 7px chip (in capitals,
+     the shift badges' owner decision), its times; edit and delete are the quiet control circles.
+   · THE LIST'S CONTROLS: the month is a picker (navy text and a chevron); "All staff" a pill that fills
+     navy-tint when on (a pill is a state); "Select all" the app's tick. */
+body.satinadmin .card:has(.card-collapsible-body.open) .card-year-chip { display: none; }
+body.satinadmin .card-member-for {
+  background: none; border: 0; box-shadow: none; padding: 0; margin: 0 0 12px; border-radius: 0;
+  color: var(--text-mid); font-size: var(--type-label); font-weight: 600;
+}
+body.satinadmin .card-member-for .cmf-name { color: var(--primary-blue); font-weight: 700; }
+
+/* The year's leave: the leave sheet's card. */
+body.satinadmin .al-banner {
+  background: color-mix(in oklab, var(--al) 10%, white); border: 1px solid color-mix(in oklab, var(--al) 34%, white);
+  border-radius: 14px; padding: 12px 4px 10px; box-shadow: none; margin-bottom: 14px;
+}
+body.satinadmin .al-banner-icon { display: none; }
+body.satinadmin .al-banner-numbers { width: 100%; }
+body.satinadmin .al-banner-divider { background: color-mix(in oklab, var(--al) 26%, white); }
+body.satinadmin .al-banner .stat-val { font-size: 30px; font-weight: 700; color: var(--primary-blue); letter-spacing: -0.02em; line-height: 1.1; }
+body.satinadmin .al-banner .stat-remaining .stat-val { color: var(--al-text); }
+body.satinadmin .al-banner .stat-lbl { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
+
+/* The range: what it will become. */
+body.satinadmin #book-annual-leave { --page-accent: var(--al);      --page-accent-ink: white; }
+body.satinadmin #record-sick-days  { --page-accent: var(--absence); --page-accent-ink: white; }
+body.satinadmin .rp-chips { gap: 8px; margin-bottom: 12px; }
+body.satinadmin .rp-chip {
+  min-height: 44px; display: flex; align-items: center; justify-content: center; padding: 0 10px;
+  border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light);
+  color: var(--text-mid); font-size: var(--type-body); font-weight: 600;
+}
+body.satinadmin .rp-chip.rp-chip-set {
+  background: color-mix(in oklab, var(--page-accent) 10%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--page-accent) 46%, white);
+  color: var(--primary-blue); font-weight: 700;
+}
+body.satinadmin .rp-sep { color: var(--text-light); }
+body.satinadmin .rp-nav { margin-bottom: 4px; }
+body.satinadmin .rp-nav-btn {
+  width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; position: relative;
+  background: var(--primary-blue); color: white; font-size: 20px; line-height: 1; display: grid; place-items: center;
+}
+body.satinadmin .rp-nav-btn::before { content: ''; position: absolute; inset: -4px; }
+body.satinadmin .rp-nav-btn[aria-disabled="true"] { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-light); opacity: 1; }
+body.satinadmin .rp-label { color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; }
+body.satinadmin .rp-dow { color: var(--text-light); }
+body.satinadmin .rp-day { color: var(--primary-blue); font-weight: 600; font-variant-numeric: tabular-nums; }
+body.satinadmin .rp-today::after { content: none; }
+body.satinadmin .rp-today:not(.rp-from):not(.rp-to) {
+  color: var(--accent-gold); font-weight: 700;
+  background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%);
+}
+body.satinadmin .rp-today.rp-in-range:not(.rp-from):not(.rp-to) {
+  background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%), color-mix(in oklch, var(--page-accent) 20%, white);
+}
+
+/* The record button and the list of what is already recorded. */
+body.satinadmin .al-preview { border-radius: 10px; }
+body.satinadmin .al-booked-box { border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); margin-top: 12px; }
+body.satinadmin .al-booked-header { background: none; min-height: 52px; padding: 4px 8px 4px 14px; }
+body.satinadmin .al-booked-title { color: var(--primary-blue); font-size: var(--type-body); }
+body.satinadmin .al-booked-box .collapse-chevron { flex: none; }
+
+/* Saved Changes: the list's controls, then each change as a tile. */
+body.satinadmin .list-toolbar { gap: 10px; align-items: center; margin-bottom: 12px; padding: 0; background: none; border: 0; }
+body.satinadmin .list-count { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; flex-basis: 100%; }
+body.satinadmin .override-selectall { color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; min-height: 44px; }
+body.satinadmin .btn-show-all-overrides {
+  min-height: 32px; padding: 0 14px; border-radius: var(--radius-pill); position: relative;
+  border: 0; background: white; box-shadow: inset 0 0 0 1px var(--border-mid);
+  color: var(--primary-blue); font-size: var(--type-label); font-weight: 600;
+}
+body.satinadmin .btn-show-all-overrides::before { content: ''; position: absolute; inset: -6px 0; }
+body.satinadmin .btn-show-all-overrides[aria-pressed="true"],
+body.satinadmin .btn-show-all-overrides.active {
+  background: color-mix(in oklab, var(--primary-blue) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 40%, white); font-weight: 700;
+}
+body.satinadmin .overrides-month-filter.fieldpick {
+  width: auto; height: 32px; margin-left: auto; padding: 0 16px 0 2px; position: relative;
+  border: 0; box-shadow: none; background-color: transparent; background-position: right 0 center; background-size: 0.62em auto;
+  color: var(--primary-blue); font-size: var(--type-body); font-weight: 700;
+}
+body.satinadmin .overrides-month-filter.fieldpick::before { content: ''; position: absolute; inset: -6px -4px; }
+body.satinadmin .overrides-month-filter .fieldpick-sizer { display: none; }
+body.satinadmin .override-cards { gap: 6px; }
+body.satinadmin .override-card {
+  border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light);
+  padding: 8px 6px 8px 12px; margin: 0; min-height: 60px; align-items: center;
+}
+body.satinadmin .oc-date { color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; }
+body.satinadmin .oc-detail { gap: 8px; margin-top: 3px; align-items: center; }
+body.satinadmin .oc-value { color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; font-variant-numeric: tabular-nums; }
+body.satinadmin .list-type-pill {
+  --k: var(--border-mid); --ink: var(--text-mid);
+  border-radius: 7px; padding: 2px 7px; border: 0;
+  background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+  color: var(--ink); font-size: var(--type-badge); font-weight: 700;
+}
+body.satinadmin .lpill-annual_leave { --k: var(--al);      --ink: var(--al-text); }
+body.satinadmin .lpill-shift        { --k: var(--ot);      --ink: var(--ot-text); }
+body.satinadmin .lpill-rdw          { --k: var(--rdw);     --ink: var(--rdw-text); }
+body.satinadmin .lpill-sick         { --k: var(--absence); --ink: var(--absence-text); }
+body.satinadmin .lpill-correction   { --k: var(--orange);  --ink: var(--orange-text); }
+body.satinadmin .lpill-other        { --k: var(--other);   --ink: var(--other-text); }
+body.satinadmin .lpill-spare_shift  { --k: var(--purple);  --ink: var(--purple); }
+body.satinadmin .oc-actions { gap: 6px; }
+body.satinadmin .btn-edit, body.satinadmin .btn-delete {
+  width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; position: relative;
+  display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 6%, white);
+  color: var(--primary-blue); font-size: var(--type-body);
+}
+body.satinadmin .btn-edit::before, body.satinadmin .btn-delete::before { content: ''; position: absolute; inset: -4px -3px; }
+/* Delete, asked twice: the error's words on its tint, the circle widening to say so (its words are today's). */
+body.satinadmin .btn-delete.confirming {
+  width: auto; padding: 0 12px; border-radius: var(--radius-pill);
+  background: var(--error-bg); color: var(--error-text); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white);
+}
+/* Seams, measured on the first render of the sections:
+   · the list's controls ran to the card's edge (today's toolbar is a full-width grey band with its own
+     padding; the band went, its edge must not) and the month picker stretched, its chevron far from its words;
+   · a chosen range's two ends showed navy digits on leave's teal — they take the colour's own ink;
+   · every control circle is 36px, as the arrows, the ✕s and the bell are: the ? and the open/close were 32,
+     the edit and delete circles 6px apart — each now reaches 44 without crossing its neighbour (8px apart,
+     4px of reach each). */
+body.satinadmin .list-toolbar { padding: 2px 16px 0; }
+body.satinadmin .overrides-month-filter.fieldpick { flex: none; }
+body.satinadmin .rp-day.rp-from, body.satinadmin .rp-day.rp-to { color: var(--page-accent-ink); font-weight: 700; }
+body.satinadmin .btn-card-tips, body.satinadmin .collapse-chevron { width: 36px; height: 36px; position: relative; }
+body.satinadmin .btn-card-tips::before, body.satinadmin .collapse-chevron::before { content: ''; position: absolute; inset: -4px; }
+body.satinadmin .card-header-toggle { column-gap: 8px; }
+body.satinadmin .oc-actions { gap: 8px; }
+body.satinadmin .btn-edit::before, body.satinadmin .btn-delete::before { inset: -4px; }
+/* The open/close circle carried today's negative margin and sat 6px from the ?, its reach over the ?'s. */
+body.satinadmin .card-header-toggle .collapse-chevron { margin: 0; }
+/* …and the shared header's own gap (a rule that out-ranks a class) held the circles 6px apart: named by id.
+   The month picker kept today's stretch (its chevron 90px from its words): it hugs its words. */
+body.satinadmin #alToggleHeader, body.satinadmin #sickToggleHeader, body.satinadmin #overridesToggleHeader { column-gap: 8px; }
+body.satinadmin .overrides-month-filter.fieldpick { width: fit-content; min-width: 0; max-width: none; flex: 0 0 auto; }
+/* Found by probing: today's open/close arrow carries its own 12px tap area (an ::after round a 6×15px glyph)
+   — on a 36px circle it reached over the ?. The circle is the target now; its reach is the circle's 4px. */
+body.satinadmin .collapse-chevron::after { inset: -4px; }
+body.satinadmin .collapse-chevron::before { content: none; }
+
+/* ══ THE DETAIL PASS (SATIN_STYLE): a short type pill ("AL", "RDW") given a 44px minimum width became a CIRCLE
+   — and a circle is a control's shape, not a state's. 52px keeps it a pill and a thumb's width. The week's
+   arrows drew ‹ › at 700 where the month's draw 600. */
+body.satinadmin .type-pill-btn { min-width: 52px; }
+body.satinadmin #prevWeekBtn, body.satinadmin #nextWeekBtn, body.satinadmin .rp-nav-btn { font-weight: 600; }

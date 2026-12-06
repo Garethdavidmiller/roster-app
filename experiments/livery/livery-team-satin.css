@@ -151,3 +151,6 @@ body.satinteam .grade-tab::before { inset: -7px 0; }
    same 88px column, so at 1.3× nine names were cut where today cuts five. The column's cap is now in em —
    6.8em is the same 88px at 13px, so nothing moves at the normal size — and it grows with the text. */
 body.satinteam .team-table th.tv-name-col { max-width: 6.8em; }
+
+/* Every control circle is 36px (the cohesion audit of 6 Dec): the ? was 32. */
+body.satinteam .btn-card-tips { width: 36px; height: 36px; }

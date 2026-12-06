@@ -37,11 +37,33 @@ export async function satinChecks(page, name) {
     console.log(`\nTARGETS ${name}: ${small.length ? small.length + ' under 44px (hit width × height)' : 'all ≥ 44px'}`);
     for (const s of small) console.log('   ' + s);
   }
+  if (process.env.SATIN_STYLE) {
+    // THE DETAIL AUDIT: every corner a visible painted box wears, every circle's size, every font size — so a
+    // stray 9px corner, a 32px circle or a 17px title shows up as data, not as a feeling.
+    const audit = await page.evaluate(() => {
+      const corners = {}, circles = {}, sizes = {};
+      const note = (m, k, el) => { const tag = el.id ? '#' + el.id : '.' + String(el.className).split(' ')[0]; (m[k] ||= new Set()).add(tag); };
+      for (const el of document.querySelectorAll('body *')) {
+        const r = el.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
+        const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) continue;
+        const painted = cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none' || parseFloat(cs.borderTopWidth) > 0;
+        const rad = parseFloat(cs.borderTopLeftRadius);
+        if (painted && rad > 0) {
+          if (rad >= Math.min(r.width, r.height) / 2 - 0.5) { if (Math.abs(r.width - r.height) < 1) note(circles, Math.round(r.width) + 'px', el); }
+          else note(corners, Math.round(rad) + 'px', el);
+        }
+        if ([...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) note(sizes, cs.fontSize + '/' + cs.fontWeight, el);
+      }
+      const show = m => Object.entries(m).sort((a, b) => parseFloat(a[0]) - parseFloat(b[0])).map(([k, v]) => `${k}: ${[...v].slice(0, 6).join(' ')}${v.size > 6 ? ' +' + (v.size - 6) : ''}`);
+      return { corners: show(corners), circles: show(circles), sizes: show(sizes) };
+    });
+    console.log(`STYLE ${name}\n  corners:\n    ${audit.corners.join('\n    ')}\n  circles:\n    ${audit.circles.join('\n    ')}\n  type:\n    ${audit.sizes.join('\n    ')}`);
+  }
   if (process.env.SATIN_EVAL) console.log('EVAL', await page.evaluate(process.env.SATIN_EVAL));
   if (process.env.SATIN_PROBE) console.log('PROBE', await page.evaluate(sels => sels.split(',').map(q => {
     const el = document.querySelector(q); if (!el) return q + ': none'; const r = el.getBoundingClientRect();
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2; const d = (x, y) => { const e = document.elementFromPoint(x, y); return e ? e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + '.' + String(e.className).split(' ')[0] : 'none'; };
-    return `${q} [${Math.round(r.width)}×${Math.round(r.height)}] up:${d(cx, cy - 18)} up21:${d(cx, cy - 21)} down:${d(cx, cy + 18)} down21:${d(cx, cy + 21)} left:${d(cx - 20, cy)} right:${d(cx + 20, cy)}`;
+    return `${q} [${Math.round(r.width)}×${Math.round(r.height)}] up:${d(cx, cy - 18)} up21:${d(cx, cy - 21)} down:${d(cx, cy + 18)} down21:${d(cx, cy + 21)} left:${d(cx - 20, cy)} right:${d(cx + 20, cy)} l21:${d(cx - 21.5, cy)} r21:${d(cx + 21.5, cy)}`;
   }).join('\n'), process.env.SATIN_PROBE));
   const k = Number(process.env.SATIN_TEXT || 0);
   if (k) {

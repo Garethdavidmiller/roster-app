@@ -13,12 +13,19 @@ const CSS = () => readFileSync(new URL('./livery-admin-satin.css', import.meta.u
 test.use({ deviceScaleFactor: 3, hasTouch: true, isMobile: true });
 
 /** @param {import('@playwright/test').Page} page @param {string} mode */
-async function open(page, mode) {
+async function open(page, mode, sections = false) {
+  if (sections) await page.addInitScript(() => { /** @type {any} */ (window).__ADM_SECTIONS = true; });
   await page.setViewportSize({ width: Number(process.env.ADM_W || 375), height: Number(process.env.SATIN_VH || 812) });
   await page.clock.setFixedTime(new Date(2027, 1, 10, 9, 0));
   await page.addInitScript(() => {
     const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
     w.__E2E.docs = [{ id: 'ovFeb13', memberName: 'G. Miller', date: '2027-02-13', type: 'rdw', value: '07:00-15:00', note: '' }];
+    // SECTIONS: a fuller record, so Saved Changes, Leave and Absence have rows to show.
+    if (/** @type {any} */ (window).__ADM_SECTIONS) w.__E2E.docs.push(
+      { id: 'ovFeb11', memberName: 'G. Miller', date: '2027-02-11', type: 'shift', value: '14:00-22:30', note: '' },
+      { id: 'ovFeb23', memberName: 'G. Miller', date: '2027-02-23', type: 'annual_leave', value: 'AL', note: '' },
+      { id: 'ovFeb24', memberName: 'G. Miller', date: '2027-02-24', type: 'annual_leave', value: 'AL', note: '' },
+      { id: 'ovMar02', memberName: 'G. Miller', date: '2027-03-02', type: 'sick', value: 'SICK', note: '' });
   });
   await page.route('**/__adm.css', r => r.fulfill({ status: 200, contentType: 'text/css', body: CSS() }));
   await seedMemberSession(page, 'G. Miller');
@@ -79,3 +86,19 @@ for (const mode of ['current', 'satin']) {
     if (mode === 'satin') await satinChecks(page, 'satin-admin-edit');
   });
 }
+
+// THE THREE FOLDED SECTIONS, opened: Record Annual Leave, Record Absence and Saved Changes, with a fuller record.
+// Writes out/admin-<mode>-<section>.png (each card) and out/admin-<mode>-sections.png (the page from Leave down).
+for (const mode of ['current', 'satin']) test(`admin ${mode} sections`, async ({ page }) => {
+  await open(page, mode, true);
+  for (const id of ['alChevron', 'sickChevron', 'overridesChevron']) { await page.locator('#' + id).click(); await page.waitForTimeout(250); }
+  // A range chosen in each: three days' leave (15–17 Feb), two days' absence (25–26 Feb).
+  const day = (picker, iso) => page.locator(`#${picker} .rp-day[data-iso="${iso}"]`).filter({ visible: true }).first();
+  await day('alRangePicker', '2027-02-15').click(); await day('alRangePicker', '2027-02-17').click();
+  await day('sickRangePicker', '2027-02-25').click(); await day('sickRangePicker', '2027-02-26').click();
+  await page.waitForTimeout(800);
+  for (const [card, name] of [['#book-annual-leave', 'leave'], ['#record-sick-days', 'absence'], ['#overridesCard', 'saved']])
+    await page.locator(card).screenshot({ path: `${OUT}admin-${mode}-${name}.png` });
+  if (mode === 'satin') await satinChecks(page, 'satin-admin-sections');
+  if (process.env.ADM_DUMP) console.log('DUMP', await page.evaluate(sel => document.querySelector(sel)?.outerHTML.replace(/\s+/g, ' ').slice(0, 6000), process.env.ADM_DUMP));
+});

@@ -209,3 +209,10 @@ body.satinday .ddc-badge { border-radius: 7px; }
    It now reaches further down, into the sheet, instead. (It is already positioned — pinned by createLightbox —
    so the ::before needs no `position` of its own; giving it one unpinned it.) */
 body.satinday #dayDetailClose::before { content: ''; position: absolute; inset: -4px -4px -9px; }
+
+/* ══ THE DETAIL PASS (measured by satin-checks.mjs SATIN_STYLE: every corner, circle and type size on every
+   Satin screen). The ✕ was a 44px circle where every other control circle is 36 (its reach stays 44, the
+   ::before above); the action's page tile wore 9px, the one corner off the list — a tile is 10. */
+body.satinday #dayDetailClose { width: 36px; height: 36px; min-width: 0; min-height: 0; }
+body.satinday .day-detail-actions .sp-tile,
+body.satinday .day-detail-team-btn > span[aria-hidden="true"]:first-child { border-radius: 10px; }
