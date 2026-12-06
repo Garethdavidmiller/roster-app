@@ -6,7 +6,8 @@
 import { test } from '../../e2e/fixtures.js';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { openSatinCalendar, satinPopupMarkup } from './satin-dress.mjs';
-import { seedMember, suppressCalendarNotices } from '../../e2e/helpers.js';
+import { seedSession, suppressCalendarNotices, signInThroughOverlay } from '../../e2e/helpers.js';
+import { forcePasswordSet, withOtherStaff } from '../../e2e/fixtures.js';
 import { satinChecks } from './satin-checks.mjs';
 const OUT = new URL('./out/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
 const read = f => readFileSync(new URL('./' + f, import.meta.url), 'utf8');
@@ -33,7 +34,7 @@ async function openSignedOut(page, mode, path = '/') {
   const admin = path.includes('admin');
   const css = admin ? ['livery-admin-satin.css', 'livery-overlays-satin.css'] : ['livery-page-satin.css', 'livery-overlays-satin.css'];
   await page.route('**/__v.css', r => r.fulfill({ status: 200, contentType: 'text/css', body: css.map(read).join('\n') }));
-  await page.goto(path); await page.waitForSelector('#loginCard', { timeout: 15000 }); await page.waitForTimeout(900);
+  await page.goto(path); await page.waitForSelector('#loginCard, .role-card:not(.hidden)', { timeout: 15000 }); await page.waitForTimeout(900);
   if (mode === 'satin') await page.evaluate(isAdmin => new Promise(done => {
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/__v.css'; l.onload = done; document.head.append(l);
     document.body.classList.add(isAdmin ? 'satinadmin' : 'satinpage');
@@ -54,8 +55,16 @@ const DATES = { 'huddle-read': 'Wednesday 10 February 2027', 'huddle-file': 'Wed
   circular: '8 February 2027', newsletter: '1 February 2027' };
 async function satinViewerMarkup(page, scene) {
   await page.evaluate(date => {
-    const name = document.querySelector('#loginCard .login-app-name');
-    if (name && !name.querySelector('.sp-w1')) name.innerHTML = '<span class="sp-w1">Marylebone</span> <span class="sp-w2">Roster</span>';
+    // Sign in is a section of the page: its title, as Admin's sections have (the masthead names the app and the page).
+    // Each card of the sign-in family leads with its title and emoji (the masthead names the app and the page).
+    const lead = (el, emoji) => { if (el && !el.querySelector('.sp-emoji')) el.prepend(Object.assign(document.createElement('span'),
+      { className: 'sp-emoji', textContent: emoji, ariaHidden: 'true' })); };
+    for (const card of document.querySelectorAll('#loginCard, .cal-lock-card')) if (!card.querySelector('.sp-signin-h')) {
+      const h = Object.assign(document.createElement('h2'), { className: 'sp-signin-h', textContent: 'Sign in' }); lead(h, '🔑');
+      (card.querySelector('.login-subtitle') || card.querySelector('.login-app-name')).before(h);
+    }
+    lead(document.querySelector('#pwForceContent > .login-app-name'), '🔒');
+    lead(document.querySelector('.role-card:not(.hidden) .role-card-title'), document.querySelector('.role-card-icon')?.textContent.trim() || '📝');
     const tile = glyph => { const t = Object.assign(document.createElement('span'), { className: 'sp-ptile', textContent: glyph });
       t.dataset.page = 'doc'; t.setAttribute('aria-hidden', 'true'); return t; };
     const dateLine = () => Object.assign(document.createElement('span'), { className: 'sp-docdate', textContent: date });
@@ -83,6 +92,9 @@ const SCENES = {
   'signin-filled':   { out: 'admin', act: async p => { await pickName(p); await p.fill('#loginPassword', 'miller'); } },
   'signin-error':    { out: 'admin', seed: () => { /** @type {any} */ (window).__E2E = { ...(/** @type {any} */ (window).__E2E || {}), failSignIn: true, failSignInCode: 'auth/invalid-credential' }; },
                        act: async p => { await pickName(p); await p.fill('#loginPassword', 'wrong'); await p.click('#loginSubmit'); await p.waitForTimeout(900); } },
+  'signin-again':    { act: async p => { await p.evaluate(async () => { (await import('./calendar-access.js')).handleAccessLost(); }); await p.waitForSelector('#calLockWho'); } },
+  'set-password':    { out: 'admin', pre: forcePasswordSet, act: async p => { await signInThroughOverlay(p, 'G. Miller'); await p.waitForSelector('#pwForceOverlay.visible, #pwForceOverlay:not([hidden])'); } },
+  'not-for-you':     { out: 'admin', role: true, pre: async p => { await withOtherStaff(p, 'Z. Example'); await seedSession(p, 'Z. Example'); } },
   'huddle-read':     { seed: () => { /** @type {any} */ (window).__E2E = { ...(/** @type {any} */ (window).__E2E || {}), authUser: true,
                          huddleDoc: { date: '2027-02-10', fileType: 'docx', storageUrl: 'https://firebasestorage.googleapis.com/v0/b/myb-roster.appspot.com/o/h.docx?alt=media&token=e2e', htmlContent: window.__HUDDLE } }; },
                        html: true, act: p => p.evaluate(() => { location.hash = '#huddle'; }) },
@@ -108,6 +120,7 @@ const SCENES = {
 
 for (const [scene, s] of Object.entries(SCENES)) for (const mode of ['current', 'satin']) test(`view ${scene} ${mode}`, async ({ page }) => {
   if (s.html) await page.addInitScript(h => { /** @type {any} */ (window).__HUDDLE = h; }, HUDDLE_HTML);
+  if (s.pre) await s.pre(page);
   if (s.out) {
     if (s.seed) await page.addInitScript(s.seed);
     await openSignedOut(page, mode, s.out === 'admin' ? '/admin.html' : '/');

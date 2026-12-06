@@ -863,3 +863,9 @@ body.satinadmin .hint > .al-left-chip.balance-low  { color: var(--orange-text); 
 body.satinadmin .hint > .al-left-chip.balance-none { color: var(--error-text); background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); }
 body.satinadmin .al-banner .stat-lbl { font-size: var(--type-badge); }
 body.satinadmin .list-feedback.success:not(:empty), body.satinadmin .list-feedback:not(:empty) { margin: 10px 16px 14px; }
+
+
+/* The logo's 44px reach, measured once more (the sign-in pass): 44×42 — the brand box (`overflow: hidden`, for a long
+   name) clips the picture, which stands 1px over its top and 2px under its foot. Clipped with a margin instead, the
+   name still ends where it did and the whole picture is the target. */
+body.satinadmin .app-header-brand { overflow: clip; overflow-clip-margin: 4px; }

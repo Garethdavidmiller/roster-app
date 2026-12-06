@@ -334,56 +334,93 @@ body:is(.satinpage, .satinadmin) :is(#tipsLightboxContent, .dialog-lb-content).h
    the Newsletter), a dark ground with white words (the photo). In Satin each is the recipe above — paper, the 24px
    corner, a head of tile + title + one quiet line, the quiet ✕ circle, navy acts full width — and nothing of its
    own. viewers.spec.mjs photographs every one beside today's. ══ */
-/* ════ SIGN IN: the front door. About's head (the app's tile, its name in two weights, "Calendar · Sign in" as the
-   quiet line), the page's own words as plain prose under it — no grey box — then a hairline and the form. The fields
-   are the app's fields, as Admin's are. A refusal is the error's tile (Admin's failed save); the way to ask the admin
-   is a quiet act, its "Can't get in?" the quiet line over it; the way back a navy word with its 44px reach. ═══ */
-body:is(.satinpage, .satinadmin) #loginCard {
-  display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 12px; row-gap: 0; align-items: center;
-  background: var(--surface); border-radius: var(--radius-panel); padding: 20px 18px 16px; text-align: left;
+/* ════ SIGN IN IS A PAGE, NOT A BOX (owner, 6 Dec 2026: "particularly the sign on screen still need highly polished
+   design work, consistency work and to feel a cohesive look across the app"). The first pass made it a pop-up: a
+   paper card floating on navy, repeating the app's icon and name the masthead already shows, and on a page it hid
+   the masthead entirely — so the one screen every colleague meets first looked like no other Satin screen.
+   It is now what Admin and the month are: THE MASTHEAD (on a page, with the page's tile ringed in gold, so it says
+   where you are), then ONE SHEET from under it, 3px from the screen's edges with the 24px corner, and in it a section
+   exactly as Admin's are — the title 18px led by its emoji, the quiet line, the fields, the navy act full width;
+   under a hairline, a second section ("Can't get in?") with its quiet act; the way back a navy word, full width.
+   Everything left-aligned on the 16px gutter; nothing repeats the masthead.
+   THE WHOLE FAMILY wears it — today's four cards share one recipe (shared-login.css), and so do Satin's: the sign-in
+   form (#loginCard), the Calendar's "sign in again" (.cal-lock-card), the set-your-own-password step
+   (#pwForceContent) and a page's "not for your login" (.role-card). ═══ */
+body:is(.satinpage, .satinadmin) :is(#loginOverlay, #pwForceOverlay):not(.login-overlay--inline) {
+  top: calc(max(3px, env(safe-area-inset-top)) + 56px); background: var(--primary-blue);
+  padding: 0 max(3px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left));
+  align-items: flex-start; justify-content: stretch; overflow-y: auto;
 }
-body:is(.satinpage, .satinadmin) #loginCard > *, body:is(.satinpage, .satinadmin) #loginCard .login-form > * { grid-column: 1 / -1; }
-body:is(.satinpage, .satinadmin) #loginCard > img {
-  grid-column: 1; grid-row: 1 / span 2; width: 44px; height: 44px; border-radius: 10px; margin: 0;
-  box-shadow: 0 0 0 1px var(--border-light), 0 2px 6px color-mix(in srgb, black 18%, transparent);
+body:is(.satinpage, .satinadmin) #loginOverlay.login-overlay--inline { padding: 0; }
+/* The masthead shows while signed out, as the Calendar's does: today a page hides its header until sign-in
+   (admin.css, `body:not(.auth-ready) .app-header`), which is what left the card floating on bare navy. The menu
+   button keeps its place but is not offered until the page is signed in, so the name and the tile do not move. */
+body.satinadmin:not(.auth-ready) .app-header { display: flex; }
+body.satinadmin:not(.auth-ready) #navMenuBtn { visibility: hidden; }
+/* Above the sign-in's own layer, as it is above Admin's sheet, so the logo's reach is not cut where the sheet meets it. */
+body.satinadmin:has(:is(#loginOverlay, #pwForceOverlay).visible) .app-header { position: relative; z-index: calc(var(--z-login) + 1); }
+/* …and the page's loading placeholder, which stands above the header in the page's order, gives way to it while
+   the sign-in is up (it was under the sign-in anyway). */
+body.satinadmin:has(#loginOverlay.visible) #bootPlaceholder { display: none; }
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) {
+  width: 100%; max-width: none; margin: 0; box-sizing: border-box; display: block;
+  background: var(--surface); border-radius: var(--radius-panel); box-shadow: var(--shadow-3);
+  padding: 16px 16px 18px; text-align: left; color: var(--text-dark);
 }
-body:is(.satinpage, .satinadmin) #loginCard > .login-app-name { grid-column: 2; grid-row: 1; align-self: end; margin: 0; font-size: var(--type-large); letter-spacing: -0.02em; line-height: 1.25; }
-body:is(.satinpage, .satinadmin) #loginCard > .login-app-name .sp-w1 { color: var(--primary-blue); }
-body:is(.satinpage, .satinadmin) #loginCard > .login-app-name .sp-w2 { color: var(--text-mid); font-weight: 600; }
-body:is(.satinpage, .satinadmin) #loginCard > .login-subtitle { grid-column: 2; grid-row: 2; align-self: start; margin: 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
-body:is(.satinpage, .satinadmin) #loginCard .login-about { margin: 14px 0 0; padding: 0; background: none; border-radius: 0; }
-body:is(.satinpage, .satinadmin) #loginCard .login-about-line { color: var(--text-dark); font-size: var(--type-body); line-height: 1.5; }
-body:is(.satinpage, .satinadmin) #loginCard .login-about-line + .login-about-line { margin-top: 6px; }
-body:is(.satinpage, .satinadmin) #loginCard .login-about-link { color: var(--primary-blue); font-weight: 600; }
-body:is(.satinpage, .satinadmin) #loginCard .login-notice:not(:empty) {
-  margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; font-size: var(--type-label); line-height: 1.45; color: var(--primary-blue);
+/* The app's icon and name are the masthead's; the card does not repeat them. */
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) > img, body:is(.satinpage, .satinadmin) :is(#loginCard, .cal-lock-card) > .login-app-name:not(.sp-title), body:is(.satinpage, .satinadmin) #loginCard > .login-subtitle, body:is(.satinpage, .satinadmin) .role-card-icon { display: none; }
+/* THE TITLE: a section's, as Admin's — 18px, navy, its emoji first (a build writes the emoji into it). */
+body:is(.satinpage, .satinadmin) :is(:is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) > .sp-signin-h, #pwForceContent > .login-app-name, .cal-lock-card > .login-app-name.sp-title, .role-card-title) {
+  display: flex; align-items: baseline; gap: 0.25em; margin: 0; color: var(--primary-blue); text-align: left;
+  font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; text-wrap: balance;
+}
+/* THE QUIET LINE under it: the page's own words, the step's reason, who is signing in again. */
+body:is(.satinpage, .satinadmin) :is(#pwForceContent > .login-subtitle, .cal-lock-card > .login-subtitle, .role-card-why, :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-about-line) {
+  margin: 4px 0 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 400; line-height: 1.45; text-align: left;
+}
+body:is(.satinpage, .satinadmin) .cal-lock-card > .login-subtitle { color: var(--primary-blue); font-weight: 600; }
+/* Locked, the Calendar's bottom bar goes with the rest of the workspace, as today's buttons do. */
+body.satinpage.calendar-locked .sp-bar { display: none; }
+body:is(.satinpage, .satinadmin) .cal-lock-card > .login-hint { margin: 8px 0 0; color: var(--text-mid); font-size: var(--type-label); line-height: 1.45; text-align: left; }
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-about { margin: 4px 0 0; padding: 0; background: none; border-radius: 0; }
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-about-line + .login-about-line { margin-top: 4px; }
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-about-link { display: inline-flex; min-height: 32px; align-items: center; color: var(--primary-blue); font-weight: 600; font-size: var(--type-label); }
+/* A refusal's "What it does": a second section under a hairline, its label the quiet label. */
+body:is(.satinpage, .satinadmin) .role-card:not(#sp-x) .login-about { margin: 16px -16px 0; padding: 14px 16px 0; border-top: 1px solid var(--border-light); }
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-about-link { position: relative; }
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-about-link::before { content: ''; position: absolute; inset: -6px 0; }
+body:is(.satinpage, .satinadmin) .role-card .field-eyebrow { margin: 0 0 2px; color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; }
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-hint.login-notice:not(:empty) {
+  margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; font-size: var(--type-label); line-height: 1.45; color: var(--primary-blue);
   background: color-mix(in oklab, var(--primary-blue) 6%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white);
 }
-body:is(.satinpage, .satinadmin) #loginCard .login-form > .login-field:first-of-type { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-light); }
-body:is(.satinpage, .satinadmin) #loginCard .login-field { margin-bottom: 12px; }
-body:is(.satinpage, .satinadmin) #loginCard .login-field label { margin-bottom: 4px; }
-body:is(.satinpage, .satinadmin) #loginCard .login-pw-toggle {
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-form > .login-field:first-of-type, body:is(.satinpage, .satinadmin) #pwForceContent .login-field:first-of-type { margin-top: 16px; }
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-field { margin-bottom: 12px; }
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-field label { margin-bottom: 4px; }
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-pw-toggle {
   min-height: 0; height: 26px; padding: 0 9px; border-radius: 7px; top: 50%; transform: translateY(-50%); right: 9px;
   background: var(--bg-faint); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue);
   font-size: var(--type-badge); font-weight: 700;
 }
-body:is(.satinpage, .satinadmin) #loginCard .login-pw-toggle::before { content: ''; position: absolute; inset: -9px -9px; }
-body:is(.satinpage, .satinadmin) #loginCard .login-error.visible, body:is(.satinpage, .satinadmin) #loginCard .login-receipt:not(:empty) {
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-pw-toggle::before { content: ''; position: absolute; inset: -9px -9px; }
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-error.visible, body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-receipt:not(:empty) {
   margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; font-size: var(--type-label); line-height: 1.45;
 }
-body:is(.satinpage, .satinadmin) #loginCard .login-error.visible { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
-body:is(.satinpage, .satinadmin) #loginCard .login-error.visible::before { content: '⚠ '; font-weight: 700; }
-body:is(.satinpage, .satinadmin) #loginCard .login-receipt { margin: 10px 0 0; }
-body:is(.satinpage, .satinadmin) #loginCard .login-receipt--ok { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
-body:is(.satinpage, .satinadmin) #loginCard .login-receipt--fail { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
-body:is(.satinpage, .satinadmin) #loginCard #loginSubmit { min-height: 44px; padding: 0 16px; margin: 4px 0 0; font-weight: 600; }
-body:is(.satinpage, .satinadmin) #loginCard .login-status.visible { margin: 8px 0 0; color: var(--text-mid); font-size: var(--type-small); }
-/* "Can't get in?" over the act it leads to: the one button, drawn as the quiet line and the quiet act. */
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-error.visible { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-error.visible::before { content: '⚠ '; font-weight: 700; }
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-receipt { margin: 10px 0 0; }
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-receipt--ok { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-receipt--fail { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
+body:is(.satinpage, .satinadmin) :is(#loginSubmit, #pwfSave, #calLockSubmit) { min-height: 44px; padding: 0 16px; margin: 4px 0 0; font-weight: 600; width: 100%; }
+body:is(.satinpage, .satinadmin) .cal-lock-card > #calLockSubmit { margin-top: 16px; }
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-status.visible { margin: 8px 0 0; color: var(--text-mid); font-size: var(--type-small); }
+/* "Can't get in?" — a second section, as Admin's are: a hairline across the sheet, its title in navy, its act the
+   quiet button. One <button>, drawn as the title and the act. */
 body:is(.satinpage, .satinadmin) #loginCard .login-reset-request {
-  display: grid; gap: 6px; margin: 16px 0 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--border-light); border-radius: 0;
-  background: none; text-decoration: none; text-align: left; min-height: 0;
+  display: grid; gap: 8px; width: calc(100% + 32px); margin: 18px -16px 0; padding: 16px 16px 0; box-sizing: border-box;
+  border: 0; border-top: 1px solid var(--border-light); border-radius: 0; background: none; text-decoration: none; text-align: left; min-height: 0;
 }
-body:is(.satinpage, .satinadmin) #loginCard .login-reset-clause:first-child { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
+body:is(.satinpage, .satinadmin) #loginCard .login-reset-clause:first-child { color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; }
 body:is(.satinpage, .satinadmin) #loginCard .login-reset-clause + .login-reset-clause {
   display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: var(--radius-button);
   background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600;
@@ -391,10 +428,20 @@ body:is(.satinpage, .satinadmin) #loginCard .login-reset-clause + .login-reset-c
 body:is(.satinpage, .satinadmin) #loginCard .login-reset-request--prompted .login-reset-clause + .login-reset-clause {
   background: color-mix(in oklab, var(--primary-blue) 12%, white); box-shadow: inset 0 0 0 1.5px var(--primary-blue);
 }
-body:is(.satinpage, .satinadmin) #loginCard .login-back { margin: 8px auto 0; justify-self: center; min-height: 36px; display: inline-flex; align-items: center; padding: 0 10px;
-  color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; text-decoration: none; position: relative; }
-body:is(.satinpage, .satinadmin) #loginCard .login-back::before { content: ''; position: absolute; inset: -4px 0; }
-body:is(.satinpage, .satinadmin) #loginCard .login-help { color: var(--text-mid); text-align: center; }
+/* The quiet act of the set-password step ("Continue for now"), where it is offered. */
+body:is(.satinpage, .satinadmin) .pwf-escape:not([hidden]) {
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 8px 0 0; border: 0;
+  border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue);
+  font-size: var(--type-body); font-weight: 600; text-decoration: none;
+}
+/* THE WAY BACK: a navy word, full width, its 44px reach. */
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) :is(.login-back, .role-card-back) {
+  display: flex; align-items: center; justify-content: center; min-height: 44px; margin: 8px 0 0; padding: 0; width: 100%;
+  border-radius: var(--radius-button); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none;
+}
+body:is(.satinpage, .satinadmin) .role-card-back { margin-top: 12px; }
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-help { color: var(--text-mid); font-size: var(--type-small); text-align: left; margin-top: 6px; }
+body:is(.satinpage, .satinadmin) .role-card > .login-help { margin-top: 12px; }
 
 /* ════ THE DAILY HUDDLE: a page of its own, so the whole screen is the sheet. Its head is every pop-up's (the
    document's tile, "Daily Huddle", the day it is for as the quiet line, the ✕ circle), a hairline under it; the plan
@@ -402,12 +449,20 @@ body:is(.satinpage, .satinadmin) #loginCard .login-help { color: var(--text-mid)
    rounded thing with a sunken heading row (navy is for acts, so no navy band) — today's table mechanics kept as
    they are: it scrolls in its own box, never squeezes, and the job column stays put on an opaque ground. Offered as a file, it is the tile and
    the navy act; none yet, a quiet line; couldn't be read, the error's tile and the act to try again. ═══ */
-body:is(.satinpage, .satinadmin) #huddleViewer { background: var(--surface); }
+/* A SHEET, as every Satin pop-up on a phone is: it rises from the foot over the dimmed page, 24px corners on top,
+   and a little of the page left showing above it (the day sheet's shape). Read in the app, it takes the height it
+   needs up to that gap; a line and a button (the file to open, none yet, couldn't load) is a short sheet. */
+body:is(.satinpage, .satinadmin) #huddleViewer {
+  background: color-mix(in srgb, var(--primary-blue) 45%, transparent); justify-content: flex-end;
+  padding-top: max(24px, calc(env(safe-area-inset-top) + 12px));
+}
 body:is(.satinpage, .satinadmin) #huddleViewerHeader {
   display: grid; grid-template-columns: 40px minmax(0, 1fr) 36px; column-gap: 12px; row-gap: 2px; align-items: center;
   background: var(--surface); color: var(--primary-blue); border-bottom: 1px solid var(--border-light);
-  padding-top: max(14px, calc(env(safe-area-inset-top) + 10px)); padding-bottom: 12px;
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0; padding-top: 16px; padding-bottom: 12px;
 }
+body:is(.satinpage, .satinadmin) #huddleViewerBody { background: var(--surface); flex: 0 1 auto; }
+body:is(.satinpage, .satinadmin) #huddleViewerBody:has(.huddle-open-prompt) { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
 body:is(.satinpage, .satinadmin) #huddleViewerHeader > .sp-ptile { grid-row: 1 / span 2; }
 body:is(.satinpage, .satinadmin) #huddleViewerTitle { grid-column: 2; grid-row: 1; align-self: end; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
 body:is(.satinpage, .satinadmin) #huddleViewerHeader:not(:has(.sp-docdate)) > #huddleViewerTitle { grid-row: 1 / span 2; align-self: center; }
