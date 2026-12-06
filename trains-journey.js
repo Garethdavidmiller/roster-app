@@ -169,16 +169,21 @@ export const deadlineMinutes = (t, from = null) => nightEnd(t) && (!from || serv
  * too: "Banbury after 00:30" at 01:00 is tonight's, then the coming day's first train. Moved to the next night, it
  * looked only at that night's small hours, and the "next day's first" skipped the whole day between (a 31-hour wait;
  * external review, 2 Dec 2026).
+ * A TIME READ FROM THE CLOCK ("4.30", "half four": the next one to come round) moves on like a deadline once passed, but is
+ * not one: only a real deadline from 03:00 to 04:59 is the night's end (`deadlineMinutes`). Taken as one, "Banbury half
+ * four" at 17:00 on a Friday was read as 04:30 and answered with Friday's trains, gone that morning, and on Christmas Eve
+ * with Christmas Eve's (6 Dec 2026). So `deadline` says which it is.
  * @param {Date} now
  * @param {DayKind} kind  the day tab chosen
  * @param {string|null} at  the time typed, 'HH:MM', or null
- * @param {boolean} [by]  `at` is a deadline: when the train must get there, or leave by
+ * @param {boolean} [by]  `at`, once passed, is the next one: a deadline, or a time the clock was asked which it is
+ * @param {boolean} [deadline]  `at` is a deadline — when the train must get there, or leave by — so 03:00–04:59 is tonight's end
  * @returns {Date}
  */
-export function journeyDateAt(now, kind, at, by = false) {
+export function journeyDateAt(now, kind, at, by = false, deadline = by) {
     const today = railwayToday(now);
     if (!at || (!by && (isoDate(today) === isoDate(now) || Number(at.slice(0, 2)) < 3))
-        || (by ? deadlineMinutes(at, clockOf(now)) : serviceMinutes(at)) >= serviceMinutes(clockOf(now))) return journeyDate(today, kind);
+        || (by && deadline ? deadlineMinutes(at, clockOf(now)) : serviceMinutes(at)) >= serviceMinutes(clockOf(now))) return journeyDate(today, kind);
     const coming = addDays(today, 1);
     return kind === dayKindOf(today) ? coming : journeyDate(coming, kind);
 }

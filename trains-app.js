@@ -295,7 +295,11 @@ function wire(state) {
         const entry = /** @type {any} */ (e.state);
         if (entry?.trains === 'station') {   // that station — unless already on screen, as under a lightbox's ✕
             pushed = true;
-            entryFrom = entry.from === 'grid' ? 'grid' : 'changes';   // only a view a station can be opened from; anything else, the list
+            // Back from it returns to the view on screen now, when that is not a station's: the entry's own `from` is where
+            // it was first opened, and a Forward to it from the grid went Back to "What's changing" (6 Dec 2026). With a
+            // station already on screen there is no such view, so the entry's `from` stands — only a view a station can be
+            // opened from; anything else, the list.
+            entryFrom = state.view !== 'stations' ? state.view : entry.from === 'grid' ? 'grid' : 'changes';
             const crs = typeof entry.crs === 'string' && STATIONS[entry.crs] ? entry.crs : state.station;
             if (state.view === 'stations' && state.station === crs) return;
             Object.assign(state, { view: 'stations', station: crs, pickerOpen: false, allTrains: state.station === crs && state.allTrains });

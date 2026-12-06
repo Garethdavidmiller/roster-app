@@ -33,24 +33,26 @@ const SHORT = /** @type {Record<string, string>} */ ({
 });
 
 /**
- * A PLACE NAME IS ONE UNIT ON SCREEN (5 Dec 2026). A colleague reads a station's name to a customer whole, and the
- * grid already keeps it so (`.tr-grid-end` is `nowrap`); in a sentence the browser broke "Stratford-upon- / Avon" and
- * "on to Snow / Hill". Inside a NAME only, a space becomes a non-breaking space and a hyphen a non-breaking hyphen,
- * so the sentence around it still wraps. Kept out of the near lists' destinations, whose phone column is narrower
- * than "Birmingham Moor Street", and out of the pure modules, whose words a test pins as typed.
- * @param {string} name @returns {string}
+ * A PLACE NAME IS ONE UNIT ON SCREEN (5 Dec 2026). A colleague reads a station's name to a customer whole; in a
+ * sentence the browser broke "Stratford-upon- / Avon" and "on to Snow / Hill". So a name of more than one word goes
+ * in a `.tr-name` span, which does not wrap (trains.css), and the sentence around it still does. The name's own
+ * characters are untouched: a non-breaking hyphen in their place was drawn by another font (the app's has none), was
+ * missed by find-in-page and went out with copied text (6 Dec 2026). Kept out of the near lists' destinations, whose
+ * phone column is narrower than "Birmingham Moor Street", and out of the pure modules, which write words, not HTML.
+ * @param {string} name @returns {string} HTML, escaped
  */
-export const keepWhole = (name) => name.replace(/ /g, '\u00a0').replace(/-/g, '\u2011');
+export const wholeNameHtml = (name) => /[ -]/.test(name) ? `<span class="tr-name">${esc(name)}</span>` : esc(name);
 
 /** @type {WeakMap<object, RegExp|null>} every multi-word name of a station list, longest first */
 const NAME_PATTERNS = new WeakMap();
 
 /**
- * `keepWhole` for every station name in a sentence the pure modules wrote — the stations' own names and the short
- * names a line runs on to ("Aylesbury Vale", "Snow Hill"). A name is matched whole, never inside a longer word.
- * @param {string} text @param {Readonly<Record<string, string>>} stations @returns {string}
+ * A sentence the pure modules wrote, as HTML: escaped, with every station name in it kept whole (`wholeNameHtml`) — the
+ * stations' own names and the short names a line runs on to ("Aylesbury Vale", "Snow Hill"). A name is matched whole,
+ * never inside a longer word.
+ * @param {string} text @param {Readonly<Record<string, string>>} stations @returns {string} HTML, escaped
  */
-export function keepNamesWhole(text, stations) {
+export function wholeNamesHtml(text, stations) {
     let re = NAME_PATTERNS.get(stations);
     if (re === undefined) {
         const names = [...new Set([...Object.values(stations), ...Object.values(LINES).flatMap(l => l.onward.map(o => o.short))])]
@@ -60,7 +62,13 @@ export function keepNamesWhole(text, stations) {
             : null;
         NAME_PATTERNS.set(stations, re);
     }
-    return re ? text.replace(re, keepWhole) : text;
+    if (!re) return esc(text);
+    let html = '', done = 0;
+    for (const m of text.matchAll(re)) {
+        html += esc(text.slice(done, m.index)) + wholeNameHtml(m[0]);
+        done = m.index + m[0].length;
+    }
+    return html + esc(text.slice(done));
 }
 
 /** The daytime window in words — "10:00 to 16:00" — from the constant, never typed. */
@@ -171,8 +179,8 @@ export function renderHeadlines(items, { showAll, partial }) {
     const list = shown.length
         ? `<ul class="tr-heads">${shown.map(h => `<li><button type="button" class="tr-head" data-station="${esc(h.crs)}">`
             + `<span class="tr-chip tr-chip--${h.tone === 'more' ? 'new' : h.tone === 'less' ? 'gone' : 'moved'}">${esc(h.chip ?? word[h.tone] ?? '')}</span>`
-            + `<span class="tr-head-text"><span class="tr-head-lead">${esc(keepNamesWhole(h.lead ?? h.text, STATIONS))}</span>`
-            + (h.detail ? `<span class="tr-head-detail">${esc(keepNamesWhole(h.detail, STATIONS))}</span>` : '')
+            + `<span class="tr-head-text"><span class="tr-head-lead">${wholeNamesHtml(h.lead ?? h.text, STATIONS)}</span>`
+            + (h.detail ? `<span class="tr-head-detail">${wholeNamesHtml(h.detail, STATIONS)}</span>` : '')
             + `</span><span class="tr-head-go" aria-hidden="true">›</span></button></li>`).join('')}</ul>`
         : '<p class="card-explainer tr-lead">No big changes found for this day.</p>';
     // "Show all 10 changes" read as the whole list, when every retimed train is on a station's card instead:
@@ -540,8 +548,8 @@ export function renderPicks(offered, { typed, selected, stations, last = null })
 export function renderLookup({ at, day, nowRows: allNow, decRows: allDec, started, ended = false, labels, change, stations, date = null, askedOn = date }) {
     const nowRows = date ? rowsOn(allNow, date) : allNow, decRows = date ? rowsOn(allDec, date) : allDec;
     const near = trainsNear(nowRows, decRows, at);
-    /** A sentence's words, its station names kept whole (`keepNamesWhole`), escaped. @param {string} s */
-    const say = (s) => esc(keepNamesWhole(s, stations));
+    /** A sentence's words as HTML, its station names kept whole (`wholeNamesHtml`). @param {string} s */
+    const say = (s) => wholeNamesHtml(s, stations);
     const from = dateWords(change), until = dateWords(change, -1);
     const rowOf = (/** @type {TrainRow[]} */ rows, /** @type {string|null} */ time, /** @type {string|undefined} */ end, /** @type {string|undefined} */ days = undefined) =>
         time ? rows.find(x => x[0] === time && x[1] === end && (days === undefined || x[3] === days)) : undefined;
