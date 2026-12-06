@@ -99,3 +99,6 @@ body.satinonwith .tv-onwith-role { margin-bottom: 2px; }
 body.satinonwith .tv-onwith-row { padding: 2px 0; }
 body.satinonwith .tv-onwith-shift { padding: 2px 7px; }
 body.satinonwith .tv-onwith { padding-bottom: 10px; }
+/* THE LAST SEAMS: a sheet's title is 18px, as the day and leave sheets'; a shift in the list a 7px chip. */
+body.satinonwith .tv-onwith-title { font-size: var(--type-large); }
+body.satinonwith .tv-onwith-shift { border-radius: 7px; }

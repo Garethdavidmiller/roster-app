@@ -96,3 +96,9 @@ body.satinal #alLightboxContent > .al-lb-title { grid-column: 2; grid-row: 2; }
 body.satinal #alLightboxContent > .al-lb-who   { grid-column: 2; grid-row: 3; margin-top: -4px; }
 body.satinal #alLightboxContent > .lb-sheet-grab { grid-row: 1; }
 body.satinal .al-lb-carry { max-width: none; text-wrap: pretty; }
+/* THE LAST SEAMS: the title 18px as every sheet's; the page tile 10px; the year arrows the 36px circles every
+   other arrow is. */
+body.satinal .al-lb-title { font-size: var(--type-large); }
+body.satinal .al-lb-icon { border-radius: 10px; }
+body.satinal .al-lb-yearbtn { width: 36px; height: 36px; }
+body.satinal .al-lb-yearbtn::before { inset: -4px; }

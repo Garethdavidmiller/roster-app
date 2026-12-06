@@ -196,3 +196,11 @@ body.satinday .day-detail-change { flex-direction: row; flex-wrap: wrap; align-i
 body.satinday .ddc-pair .ddc-to,
 body.satinday .ddc-pair .ddc-arrow { display: none; }
 body.satinday .ddc-badge { padding: 3px 9px; font-size: var(--type-small); }
+/* THE LAST SEAMS: the heading's quiet line reads as the month's does — name first, then the week
+   ("G. Miller · CEA Week 15"); every sheet's title is 18px, left; the change's tile is a 7px chip. */
+body.satinday .day-detail-who { order: 1; }
+body.satinday .day-detail-week { order: 2; }
+body.satinday .day-detail-date { order: 0; }
+body.satinday .day-detail-week:not([hidden]) + .day-detail-who::before { content: none; }
+body.satinday .day-detail-head:has(.day-detail-week:not([hidden])) .day-detail-who::after { content: '·'; margin: 0 7px; color: var(--border-mid); }
+body.satinday .ddc-badge { border-radius: 7px; }

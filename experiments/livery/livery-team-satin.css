@@ -137,3 +137,4 @@ body.satinteam .team-view-container { border-radius: var(--radius-panel); margin
 body.spbar.satinteam { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
 body.satinteam .team-week-center .tv-week-status { align-items: center; line-height: 1.3; }
 body.satinteam .team-week-center .tv-week-status::before { align-self: center; margin-top: 0; vertical-align: middle; }
+body.satinteam .tv-cell { border-radius: 7px; }

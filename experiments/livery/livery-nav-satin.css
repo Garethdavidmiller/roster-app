@@ -92,3 +92,5 @@ body.satinnav .nav-panel-signout { color: var(--error-text); font-weight: 600; b
 /* A document's date sits under its name, quiet (it is filled from the latest issue; the prototype fills
    sample dates, as the test app holds no documents). */
 body.satinnav .nav-doc-date { color: var(--text-mid); font-weight: 500; font-size: var(--type-small); margin-top: 1px; }
+body.satinnav .nav-panel-pill .sp-ico,
+body.satinnav .nav-panel-link > span:first-child { border-radius: 10px; }
