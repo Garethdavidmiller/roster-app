@@ -48,6 +48,8 @@ async function open(page, mode, sections = false) {
     const txt = date && [...date.childNodes].find(n => n.nodeType === 3 && /\d/.test(n.textContent));
     if (txt) { const [num, ...rest] = txt.textContent.trim().split(' ');
       txt.replaceWith(Object.assign(document.createElement('span'), { className: 'sp-today-num', textContent: num }), ' ' + rest.join(' ')); }
+    // A folded section's datum ("2027: 32 left", the Saved count) leads its hint's line (a build renders it there).
+    for (const h of document.querySelectorAll('.card-header-toggle')) { const chip = h.querySelector('.card-year-chip'), hint = h.querySelector('.hint'); if (chip && hint) hint.prepend(chip); }
     // The heading sticks for a manager; a hairline marks it only while it is stuck (a build has the same line).
     const sel = document.querySelector('.selectors'); const mark = document.createElement('div'); sel.before(mark);
     new IntersectionObserver(([e]) => sel.classList.toggle('is-stuck', !e.isIntersecting && e.boundingClientRect.top < 0)).observe(mark);
@@ -66,7 +68,7 @@ for (const mode of ['current', 'satin']) {
     console.log('H', mode, await page.evaluate(() => document.documentElement.scrollHeight));
     await page.screenshot({ path: `${OUT}admin-${mode}${process.env.ADM_W ? '-' + process.env.ADM_W : ''}.png` });
     await page.screenshot({ path: `${OUT}admin-${mode}-full.png`, fullPage: true });
-    if (mode === 'satin') await satinChecks(page, `satin-admin${process.env.ADM_W ? '-' + process.env.ADM_W : ''}`);
+    await satinChecks(page, `${mode}-admin${process.env.ADM_W ? '-' + process.env.ADM_W : ''}`);
   });
   test(`admin ${mode} edit`, async ({ page }) => {
     await open(page, mode);
@@ -83,7 +85,7 @@ for (const mode of ['current', 'satin']) {
     await page.evaluate(() => { const g = document.querySelector('.week-grid-header'); window.scrollTo(0, g.getBoundingClientRect().top + window.scrollY - 70); });
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${OUT}admin-${mode}-edit.png` });
-    if (mode === 'satin') await satinChecks(page, 'satin-admin-edit');
+    await satinChecks(page, `${mode}-admin-edit`);
   });
 }
 
@@ -99,6 +101,6 @@ for (const mode of ['current', 'satin']) test(`admin ${mode} sections`, async ({
   await page.waitForTimeout(800);
   for (const [card, name] of [['#book-annual-leave', 'leave'], ['#record-sick-days', 'absence'], ['#overridesCard', 'saved']])
     await page.locator(card).screenshot({ path: `${OUT}admin-${mode}-${name}.png` });
-  if (mode === 'satin') await satinChecks(page, 'satin-admin-sections');
+  await satinChecks(page, `${mode}-admin-sections`);
   if (process.env.ADM_DUMP) console.log('DUMP', await page.evaluate(sel => document.querySelector(sel)?.outerHTML.replace(/\s+/g, ' ').slice(0, 6000), process.env.ADM_DUMP));
 });

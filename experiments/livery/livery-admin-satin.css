@@ -602,3 +602,54 @@ body.satinadmin .collapse-chevron::before { content: none; }
    arrows drew ‹ › at 700 where the month's draw 600. */
 body.satinadmin .type-pill-btn { min-width: 52px; }
 body.satinadmin #prevWeekBtn, body.satinadmin #nextWeekBtn, body.satinadmin .rp-nav-btn { font-weight: 600; }
+
+/* ══ THE HEIGHT PASS (SATIN_HEIGHTS, every box against today's at 375px):
+   · THE MASTHEAD 68px against today's 56: 56 now, as on every Satin page.
+   · THE FOLDED SECTIONS were the worst: 104–116px against today's 70–76, each. Two causes: the hint wrapped to
+     three lines in the column left beside two 36px circles, and the leave/Saved datum took a line of its own.
+     Now the HINT RUNS THE FULL WIDTH under the title and the circles (two lines, not three), and the datum
+     sits AT THE START OF THE HINT'S LINE, as a pill (the spec moves it there; a build writes it there), so
+     it costs no line. Change a Shift's header takes the same layout.
+   · SAVE was 48px where every other navy action is 44.
+   · THE YEAR'S LEAVE stood 88px against today's 63: "2027 allowance" broke onto a second line under a 30px
+     figure. Its labels hold one line, and the card's padding is the leave sheet's.
+   · "Recorded … dates" was a 52px row against today's 36: 44, a thumb's height and no more. */
+body.satinadmin .app-header { padding-top: 6px; padding-bottom: 6px; }
+body.satinadmin .card-header-toggle > div:first-child,
+body.satinadmin #change-shift .card-header--row > div:first-child { display: contents !important; }
+body.satinadmin .card-header-toggle,
+body.satinadmin #change-shift .card-header--row {
+  display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 8px; row-gap: 3px; align-items: center;
+  padding: 14px 16px 14px;
+}
+body.satinadmin #change-shift .card-header--row { padding-bottom: 4px; }
+body.satinadmin #change-shift .card-header--row > .card-header-actions { display: contents; }
+body.satinadmin .card-header-toggle h2, body.satinadmin #change-shift .card-header--row h2 { grid-column: 1; grid-row: 1; margin: 0; }
+body.satinadmin .card-header-toggle .hint, body.satinadmin #change-shift .card-header--row .hint { grid-column: 1 / -1; grid-row: 2; margin: 0; }
+body.satinadmin #change-shift .card-header--row .btn-card-tips { grid-column: 3; grid-row: 1; }
+body.satinadmin .card-header-toggle .btn-card-tips { grid-column: 2; grid-row: 1; }
+body.satinadmin .card-header-toggle .collapse-chevron { grid-column: 3; grid-row: 1; }
+body.satinadmin .hint > .card-year-chip {
+  display: inline-flex; vertical-align: 1px; margin: 0 6px 0 0; padding: 0 7px; line-height: 1.55;
+  font-size: var(--type-small);
+}
+body.satinadmin .hint > .card-year-chip[hidden], body.satinadmin .hint > .card-year-chip:empty { display: none; }
+body.satinadmin .btn-save { min-height: 44px; }
+body.satinadmin .al-banner { padding: 8px 2px 6px; }
+body.satinadmin .al-banner .stat-lbl { white-space: nowrap; letter-spacing: -0.01em; }
+body.satinadmin .al-banner-stat { padding-inline: 0; min-width: 0; }
+body.satinadmin .al-booked-header { min-height: 44px; padding-block: 2px; }
+/* Measured again: still 99–102px. The 36px circles set the title row's height (36, not the title's 22), and the
+   hint was set a step above every card hint in the app. The circles now overhang the title row by 7px each way
+   — into the padding above and an 8px gap below, so they never touch the hint's line — and the hint takes the
+   app's card-hint size (12px). The masthead is 56px, as on the Calendar. */
+body.satinadmin .app-header { padding-top: 8px; padding-bottom: 8px; }
+body.satinadmin .card-header-toggle,
+body.satinadmin #change-shift .card-header--row { row-gap: 8px; padding-top: 14px; padding-bottom: 12px; }
+body.satinadmin #change-shift .card-header--row { padding-bottom: 2px; }
+body.satinadmin .card-header-toggle .btn-card-tips, body.satinadmin .card-header-toggle .collapse-chevron,
+body.satinadmin #change-shift .card-header--row .btn-card-tips { margin-block: -7px; }
+body.satinadmin .card-header .hint { font-size: var(--type-small); line-height: 1.4; }
+/* The datum's words ran together ("2027:32left"): a flex box drops the spaces between its parts. An inline
+   block keeps them, and the pill still sits on the hint's line. */
+body.satinadmin .hint > .card-year-chip { display: inline-block; }

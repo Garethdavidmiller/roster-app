@@ -104,3 +104,8 @@ body.satinnav .nav-panel-link > span:first-child { border-radius: 10px; }
 body.satinnav .nav-panel-close, body.satinnav .nav-panel-bell { width: 36px; height: 36px; min-width: 0; min-height: 0; position: relative; }
 body.satinnav .nav-panel-close::before, body.satinnav .nav-panel-bell::before { content: ''; position: absolute; inset: -4px; }
 body.satinnav .nav-panel-pill { border-radius: 10px; }
+
+/* ══ THE HEIGHT PASS: a page's row stood 48px against today's 44, and the head 77 against 71. The row keeps its
+   36px tile with 4px round it (the day sheet's navy button's proportion); the head loses 6px of padding. */
+body.satinnav .nav-panel-pill { padding: 4px 10px 4px 4px; min-height: 44px; }
+body.satinnav .nav-panel-head { padding-top: max(15px, env(safe-area-inset-top)); padding-bottom: 11px; }

@@ -59,6 +59,15 @@ export async function satinChecks(page, name) {
     });
     console.log(`STYLE ${name}\n  corners:\n    ${audit.corners.join('\n    ')}\n  circles:\n    ${audit.circles.join('\n    ')}\n  type:\n    ${audit.sizes.join('\n    ')}`);
   }
+  if (process.env.SATIN_HEIGHTS) {
+    // THE HEIGHT AUDIT: each listed box's height on this screen, so today's and Satin's can be laid side by
+    // side (the day sheet's lesson: Satin's first sheets stood taller than today's, and nobody had measured).
+    const hs = await page.evaluate(sels => sels.split('|').map(q => {
+      const el = [...document.querySelectorAll(q)].find(e => { const r = e.getBoundingClientRect(); return r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; });
+      return [q, el ? Math.round(el.getBoundingClientRect().height) : null];
+    }), process.env.SATIN_HEIGHTS);
+    console.log('HEIGHTS ' + name + ' ' + JSON.stringify(hs));
+  }
   if (process.env.SATIN_EVAL) console.log('EVAL', await page.evaluate(process.env.SATIN_EVAL));
   if (process.env.SATIN_PROBE) console.log('PROBE', await page.evaluate(sels => sels.split(',').map(q => {
     const el = document.querySelector(q); if (!el) return q + ': none'; const r = el.getBoundingClientRect();

@@ -410,3 +410,12 @@ body.spsub .sp-title { container-type: inline-size; }
   body.spsub .sp-sub { flex-direction: column; gap: 0; }
   body.spsub .sp-sub .sp-dot { display: none; }
 }
+
+/* ══ THE HEIGHT PASS (owner: "are some boxes overly tall? Like the issue we had in day detail?" — measured with
+   satin-checks.mjs SATIN_HEIGHTS, every box against today's at 375px):
+   · THE MASTHEAD stood 68px on every Satin screen, against today's 50 (Calendar) and 56 (every other page):
+     18px of navy above every screen. It is 56 now, on every page alike — the same 40px menu circle, 8px
+     above and below it.
+   · THE KEY stood 75px against today's 63: its padding, not its words. */
+body.satinpage .header { padding-top: 8px; padding-bottom: 8px; }
+body.satinpage .legend { padding: 10px 14px 12px; }

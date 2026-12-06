@@ -28,5 +28,5 @@ for (const mode of ['current', 'satin']) test(`al ${mode}`, async ({ page }) => 
   const h = await page.evaluate(() => Math.round(document.getElementById('alLightboxContent').getBoundingClientRect().height));
   console.log('H', mode, h);
   await page.screenshot({ path: `${OUT}al-${mode}.png` });
-  if (mode === 'satin') await satinChecks(page, 'satin-al');
+  await satinChecks(page, `${mode}-al`);
 });

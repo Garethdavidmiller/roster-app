@@ -42,5 +42,5 @@ for (const mode of ['current', 'satin']) for (const day of [10, 12, 23, 11]) tes
   const h = await page.evaluate(() => Math.round(document.getElementById('dayDetailContent').getBoundingClientRect().height));
   console.log('H', mode, day, h);
   await page.screenshot({ path: `${OUT}day-${mode}-${day}.png` });
-  if (mode === 'satin' && (day === 10 || day === 11)) await satinChecks(page, `satin-day-${day}`);
+  if (day === 10 || day === 11) await satinChecks(page, `${mode}-day-${day}`);
 });

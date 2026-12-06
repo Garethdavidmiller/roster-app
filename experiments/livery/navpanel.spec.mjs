@@ -32,5 +32,5 @@ for (const mode of ['current', 'satin']) test(`nav ${mode}`, async ({ page }) =>
     return walk(document.querySelector('.nav-panel'), 0);
   }));
   await page.screenshot({ path: `${OUT}nav-${mode}.png` });
-  if (mode === 'satin') await satinChecks(page, 'satin-nav');
+  await satinChecks(page, `${mode}-nav`);
 });
