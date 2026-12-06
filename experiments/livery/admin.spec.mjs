@@ -13,7 +13,7 @@ test.use({ deviceScaleFactor: 3, hasTouch: true, isMobile: true });
 
 /** @param {import('@playwright/test').Page} page @param {string} mode */
 async function open(page, mode) {
-  await page.setViewportSize({ width: 375, height: 812 });
+  await page.setViewportSize({ width: Number(process.env.ADM_W || 375), height: 812 });
   await page.clock.setFixedTime(new Date(2027, 1, 10, 9, 0));
   await page.addInitScript(() => {
     const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
@@ -31,8 +31,15 @@ async function open(page, mode) {
     // The masthead: the name in two weights (a build writes it).
     const h1 = document.querySelector('.app-header h1');
     h1.innerHTML = '<span class="sp-w1">Marylebone</span><span class="sp-w2">Roster</span>';
-    // WHO is the sheet's first line (a build puts it there).
-    document.querySelector('main.container').prepend(document.querySelector('.member-context-bar'));
+    // WHO joins the week's quiet line, as the month's name joins its subtitle (a build renders it there).
+    const sub = Object.assign(document.createElement('div'), { className: 'sp-sub' });
+    sub.append(document.getElementById('fieldMemberTrigger'), document.getElementById('fieldMember'), document.getElementById('thisWeekBtn'));
+    document.querySelector('.week-nav').append(sub);
+    // Today's date in the navy pill, as Team's day head and the month's cell draw it (a build renders it).
+    const date = document.querySelector('.day-row.today .day-date');
+    const txt = date && [...date.childNodes].find(n => n.nodeType === 3 && /\d/.test(n.textContent));
+    if (txt) { const [num, ...rest] = txt.textContent.trim().split(' ');
+      txt.replaceWith(Object.assign(document.createElement('span'), { className: 'sp-today-num', textContent: num }), ' ' + rest.join(' ')); }
   }));
   await page.waitForTimeout(400);
 }
@@ -41,9 +48,9 @@ for (const mode of ['current', 'satin']) {
   test(`admin ${mode}`, async ({ page }) => {
     await open(page, mode);
     if (process.env.ADM_DUMP) console.log('DUMP', await page.evaluate(sel => document.querySelector(sel)?.outerHTML.slice(0, 4000), process.env.ADM_DUMP));
-    if (process.env.ADM_MEASURE) console.log('M', JSON.stringify(await page.evaluate(sels => sels.split(',').map(q => { const r = document.querySelector(q)?.getBoundingClientRect(); return [q, r && Math.round(r.left), r && Math.round(r.right)]; }), process.env.ADM_MEASURE)));
+    if (process.env.ADM_MEASURE) console.log('M', JSON.stringify(await page.evaluate(sels => sels.split(',').map(q => { const r = document.querySelector(q)?.getBoundingClientRect(); return [q, r && Math.round(r.left), r && Math.round(r.right), r && Math.round(r.top), r && Math.round(r.bottom)]; }), process.env.ADM_MEASURE)));
     console.log('H', mode, await page.evaluate(() => document.documentElement.scrollHeight));
-    await page.screenshot({ path: `${OUT}admin-${mode}.png` });
+    await page.screenshot({ path: `${OUT}admin-${mode}${process.env.ADM_W ? '-' + process.env.ADM_W : ''}.png` });
     await page.screenshot({ path: `${OUT}admin-${mode}-full.png`, fullPage: true });
   });
   test(`admin ${mode} edit`, async ({ page }) => {

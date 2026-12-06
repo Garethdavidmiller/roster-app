@@ -87,19 +87,6 @@ body.satinadmin .card-year-chip {
   border: 0; color: var(--al-text);
 }
 
-/* WHO: the sheet's first line — a quiet label and the member as a picker, navy text and its chevron. */
-body.satinadmin .member-context-bar {
-  background: none; border: 0; margin: 0; padding: 12px 16px 2px; gap: 8px;
-  justify-content: flex-start; align-items: center;
-}
-body.satinadmin .member-context-bar label { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; flex: none; }
-body.satinadmin .member-context-bar .fieldpick {
-  width: auto; flex: none; height: 32px; padding: 0 22px 0 2px; background-color: transparent; border: 0;
-  color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; box-shadow: none;
-  background-position: right 2px center;
-}
-body.satinadmin .member-context-bar .fieldpick-face { text-align: left; }
-
 /* ── THE WEEK: the month's heading ──────────────────────────────────────────────────────────────────── */
 body.satinadmin .selectors { margin: 4px 0 12px; }
 body.satinadmin .week-nav {
@@ -271,17 +258,11 @@ body.satinadmin .staged-discard-btn { background: var(--on-navy-raised); color: 
    · The masthead could not hold the name, Admin's tile AND its word: "Marylebone…" ellipsed. The tile alone
      says where you are, as each tile does in the bar; the word stays the badge's name for a screen reader.
    · The drawn menu sat low in its circle (the ☰ character still had a line box): drawn from the centre.
-   · The member line is sticky, and see-through it showed the bulk bar's words through it: it is paper, and
-     takes the sheet's rounded top. Its picker hugs the name (the sizer that held it to the longest name went).
    · A collapsed section's datum ("2027: 32 left", the Saved count) pushed an 18px title onto two lines: it
      moves under the hint, a pill on the quiet line, and the title keeps its line. */
 body.satinadmin #adminBadge { font-size: 0; gap: 0; }
 body.satinadmin .btn-burger { position: relative; }
 body.satinadmin .btn-burger::after { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
-body.satinadmin .member-context-bar {
-  background: var(--surface); border-radius: var(--radius-panel) var(--radius-panel) 0 0; padding-top: 12px;
-}
-body.satinadmin .member-context-bar .fieldpick-sizer { display: none; }
 body.satinadmin main.container { padding-top: 0; }
 body.satinadmin .card-header-toggle {
   display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 8px; row-gap: 8px; align-items: start;
@@ -298,5 +279,94 @@ body.satinadmin .card-header-toggle > div:first-child { display: block !importan
 /* The arrows are 36px circles: today's 44px minimum width pushed › 8px past the card's edge. Their 44px
    target is the ::before above. */
 body.satinadmin #prevWeekBtn, body.satinadmin #nextWeekBtn { min-width: 0; }
-/* The member's name sat 4px above its label's line: the two share a baseline, as a label and its value do. */
-body.satinadmin .member-context-bar { align-items: baseline; }
+
+/* ══ THE COHESION PASS (owner: "it needs to be cohesive with the rest of the satin design") ═══════════════
+   Laid beside the month, Team Week View and the day sheet, Admin still disagreed with them in seven places.
+   Each now speaks as they do:
+   1. WHO goes where the month puts it: in the heading's quiet line, "G. Miller ▾ ● This week" — the month's
+      "G. Miller ▾ · CEA Weeks 14–18" and Team's "● This week", one line. The separate "Staff member" strip
+      went (it was sticky; the preview above Save still names the member before anything is written).
+   2. TODAY is drawn as it is everywhere else: the gold ring on the day, its date in the navy pill with gold
+      digits (Team's day head, the month's cell). The word stays for a screen reader.
+   3. WHERE YOU ARE: Admin's tile in the masthead wears the gold ring the menu gives the page you are on.
+   4. THE MASTHEAD is the Calendar's height: the sheet starts where the month's does.
+   5. "MANY DAYS AT ONCE" is a CARD: paper raised on the sheet with a hairline edge at 14px, as the day rows
+      are — not a grey well. Its sunken track then reads as Team's tabs' track does. Apply is the full width,
+      as Save is: a button under its fields matches them.
+   6. A SAVED DAY'S TAG is the day sheet's "Changed" tag — navy, small, a pill (pill = a state); "Removing"
+      the error's words on its own tint.
+   7. THE SMALL TYPE agrees: column heads Team's quiet grey; the base shift's times at Team's 600, not 700. */
+body.satinadmin .member-context-bar { display: none; }
+body.satinadmin .week-nav .sp-sub {
+  grid-column: 2; grid-row: 2; justify-self: center; display: flex; align-items: center; gap: 8px; min-width: 0;
+}
+body.satinadmin .sp-sub .fieldpick {
+  width: auto; height: 28px; padding: 0 16px 0 2px; border: 0; box-shadow: none; background-color: transparent;
+  background-position: right 0 center; background-size: 0.7em auto;
+  color: var(--primary-blue); font-size: var(--type-label); font-weight: 700;
+}
+body.satinadmin .sp-sub .fieldpick-sizer { display: none; }
+body.satinadmin .sp-sub .fieldpick-face { text-align: left; }
+body.satinadmin .sp-sub #thisWeekBtn { grid-column: auto; grid-row: auto; justify-self: auto; padding: 0; color: var(--text-mid); }
+body.satinadmin .week-nav:has(.is-current-week) .sp-sub #thisWeekBtn { color: var(--text-mid); }
+body.satinadmin .week-nav:has(.is-current-week) .sp-sub #thisWeekBtn::after {
+  content: ''; order: -1; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-gold);
+}
+body.satinadmin .week-nav:not(:has(.is-current-week)) .sp-sub #thisWeekBtn { color: var(--primary-blue); }
+body.satinadmin .week-nav-label, body.satinadmin .week-nav-label.is-current-week { min-height: 28px; }
+body.satinadmin .week-nav { row-gap: 2px; }
+
+body.satinadmin .sp-today-num {
+  display: inline-block; padding: 0 5px; border-radius: var(--radius-pill); margin-right: 3px;
+  background: var(--primary-blue); color: var(--accent-gold); font-weight: 700; line-height: 1.45;
+}
+body.satinadmin .day-today-tag {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; padding: 0;
+}
+
+body.satinadmin #adminBadge .badge-glyph {
+  box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold);
+}
+
+body.satinadmin .app-header { min-height: 0; padding: 12px 16px 16px; margin-bottom: 0; }
+
+body.satinadmin .bulk-bar {
+  background: white; box-shadow: inset 0 0 0 1px var(--border-light); padding: 14px 14px 12px;
+}
+body.satinadmin .btn-bulk-apply { width: 100%; justify-content: center; margin-top: 4px; }
+body.satinadmin .bulk-bar .bulk-step + .bulk-step { border-top: 1px solid var(--border-light); padding-top: 10px; }
+body.satinadmin #bulkApplyHint { text-align: center; }
+
+body.satinadmin .overwrite-badge,
+body.satinadmin .day-row.active .overwrite-badge,
+body.satinadmin .day-row.prefilled-existing .overwrite-badge {
+  background: var(--primary-blue); color: white; font-size: var(--type-badge); font-weight: 600;
+  padding: 1px 7px; border-radius: var(--radius-pill);
+}
+body.satinadmin .day-row:not(.active):not(.prefilled-existing) .overwrite-badge {
+  background: var(--error-bg); color: var(--error-text); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white);
+}
+
+body.satinadmin .week-grid-header { color: var(--text-light); font-size: var(--type-badge); }
+body.satinadmin .day-row .col-base .shift-badge { font-weight: 600; }
+/* 4, measured: the page's own frame (20px above, 10px each side) set Admin's sheet 18px lower and 12px
+   narrower than the month's. Same frame as the Calendar's: 3px at a phone's edge, the masthead's own 12/16. */
+body.satinadmin { padding: max(3px, env(safe-area-inset-top)) max(3px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left)); }
+body.satinadmin .app-header { margin: 0; }
+/* The picker's chevron the month's size, beside the name rather than under it. */
+body.satinadmin .sp-sub .fieldpick { background-size: 0.62em auto; padding-right: 14px; }
+/* Where you are: the menu's ring weight exactly — 2px of gold off the tile, not a frame round it. */
+body.satinadmin #adminBadge .badge-glyph { box-shadow: 0 0 0 2px var(--accent-gold); }
+/* A 320px phone: the name, the logo and Admin's tile did not fit ("Marylebone…"). The masthead tightens
+   instead of cutting the app's name: 16px type (the live header's own small-phone step), the menu circle
+   36px, 8px between. Measured: the name fits whole with 4px to spare. */
+@media (max-width: 359px) {
+  body.satinadmin .app-header { gap: 8px; padding-inline: 12px; }
+  body.satinadmin .app-header-brand { gap: 8px; }
+  body.satinadmin .btn-burger { width: 36px; height: 36px; }
+  body.satinadmin .app-header h1 { font-size: var(--type-medium); }
+  /* The bulk bar's pills keep a pill's proportions when they wrap, not a 44px disc. */
+  body.satinadmin .bulk-type-group .type-pill-btn { padding-inline: 12px; }
+}
+/* A count alone under a hint is a number with nothing to say: the Saved count says what it counts. */
+body.satinadmin #overridesToggleHeader .card-year-chip::after { content: ' saved'; }
