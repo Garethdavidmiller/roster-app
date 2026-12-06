@@ -42,22 +42,13 @@ body.satinpage .title-icon {
   width: 34px; height: 34px; border-radius: 9px;
   box-shadow: 0 0 0 1px var(--on-navy-hairline), 0 2px 6px color-mix(in srgb, black 35%, transparent);
 }
-/* Two lines: the app's name in two weights (the place in full white, the tool a step back), and under it
-   today's date with the gold dot of "now" — the one fact the page did not state. Stacked, because a 375px
-   phone has no room for the name AND a date pill on one line. */
-body.satinpage .sp-brand { display: flex; flex-direction: column; min-width: 0; gap: 3px; }
+/* The app's name in two weights: the place in full white, the tool a step back. ONE line: a date line
+   under it was tried and dropped (owner, 6 Dec 2026) — today's ring on the month already says it, and the
+   gold Today button brings it back from any other month. */
+body.satinpage .sp-brand { display: flex; flex-direction: column; min-width: 0; }
 body.satinpage .sp-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.satinpage .sp-w1 { color: white; }
 body.satinpage .sp-w2 { color: var(--on-navy-muted); font-weight: 600; margin-left: 0.28em; }
-body.satinpage .sp-date {
-  display: inline-flex; align-items: center; gap: 6px;
-  color: var(--on-navy-muted); font-size: var(--type-small); font-weight: 600; letter-spacing: 0;
-}
-body.satinpage .sp-date::before {
-  content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-gold);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-gold) 22%, transparent);
-}
-
 /* ── THE SHEET ─────────────────────────────────────────────────────────────────────────────────────── */
 body.satinpage .controls,
 body.satinpage #swipeHint,

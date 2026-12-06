@@ -42,7 +42,7 @@ for (const width of [375, 320]) for (const mode of ['current', 'satinpage', 'sat
       // The masthead: the name in two weights, and today's date (a build renders both).
       const h1 = document.querySelector('.header h1'); const icon = h1.querySelector('img');
       h1.replaceChildren(icon, Object.assign(document.createElement('span'), { className: 'sp-brand',
-        innerHTML: '<span class="sp-name"><span class="sp-w1">Marylebone</span><span class="sp-w2">Roster</span></span><span class="sp-date">Wednesday 10 February</span>' }));
+        innerHTML: '<span class="sp-name"><span class="sp-w1">Marylebone</span><span class="sp-w2">Roster</span></span>' }));
       const h = document.querySelector('.calendar-header');
       const title = document.createElement('div'); title.className = 'sp-title';
       title.append(...h.querySelectorAll('.month-year, .week-info'));
