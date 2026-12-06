@@ -150,7 +150,7 @@
             /* --accent-gold's own oklch with a VARIABLE alpha (@property-driven), restated: forwarding the
                token takes `color-mix()` with a calc() percentage, unverified on the oldest Safari supported.
                calendar-controls-parity.test.mjs fails if the two differ. No fallback line before it. */
-            box-shadow: 0 0 0 var(--today-ring) var(--accent-gold), 0 3px 10px oklch(84.7% 0.1734 92.3deg / var(--today-glow-alpha));
+            box-shadow: 0 3px 10px oklch(84.7% 0.1734 92.3deg / var(--today-glow-alpha)), 0 0 0 1px var(--primary-blue);
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -621,24 +621,10 @@
             background: var(--bg-faint);
         }
 
-        /* REST IS QUIET PAPER (owner, 6 Dec 2026 — "Matt", experiments/livery): no edge, the date and the
-           badge recede, so the working days are what the month shows. It was a white cell with a black pill:
-           the strongest mark on the page on the days that matter least. */
         .calendar-day.rest-day {
-            background: var(--surface-sunken);
-            border-color: transparent;
+            background: var(--rest-day-bg);
+            border-color: var(--border-mid);
         }
-        .calendar-day.rest-day .day-number { color: var(--text-light); }
-        /* No chip at all: an outlined pill is a THING (and reads as a ghost button), and rest is the absence
-           of one. The word stays (a colleague missed the words in an earlier draft); the 🏠 goes grey, as
-           the one spot of colour left on a quiet day drew the eye to it. Print keeps its own charcoal
-           badge (shared-header.css). */
-        .calendar-day .shift-badge.badge-rest {
-            background: transparent;
-            color: var(--text-light);
-            box-shadow: none;
-        }
-        .calendar-day .shift-badge.badge-rest > [aria-hidden="true"] { filter: grayscale(1); opacity: 0.7; }
 
         .calendar-day.early-shift {
             background: var(--early-cell);
@@ -685,38 +671,27 @@
             border-color: var(--border-mid);
         }
 
-        /* TODAY KEEPS ITS SHIFT, AND WEARS GOLD ROUND IT (owner, 6 Dec 2026 — "Matt", experiments/livery).
-           It was a gold FILL with a navy border, which hid what today IS on the one day a member most wants to
-           see it. Now the cell keeps its own colour, its edge turns to a hairline of the card, and a gold ring
-           sits outside it; the date is a navy pill with gold digits. No scale: the ring marks it, and a grown
-           cell overlapped its neighbours.
-           THE RING IS NEVER WIDER THAN THE GAP (--today-ring; 2px on a phone, index-layouts.css): a wider one
-           painted over the neighbouring days' own edges, and they looked clipped. The edge, not a second
-           shadow, is the hairline, for the same reason: it is inside the cell, so it costs the gap nothing. */
+        /* today must come AFTER shift colour rules — equal specificity means
+           last rule wins, and blue should always override the shift colour */
         .calendar-day.today {
-            --today-ring: 3px;
-            z-index: 2;
-            border-color: var(--surface);
-            box-shadow: 0 0 0 var(--today-ring) var(--accent-gold), 0 3px 10px var(--gold-glow);
+            border-color: var(--primary-blue);
+            border-width: 3px;
+            background: var(--accent-gold);
+            box-shadow: 0 3px 10px var(--gold-glow), 0 0 0 1px var(--primary-blue);
+            --today-scale: 1.02;   /* 1.01 on a desktop — the ≥1024px block */
+            transform: scale(var(--today-scale));
         }
-        /* Keyboard focus sits outside the ring, not on it. */
-        .calendar-day.today:focus-visible { outline-offset: calc(var(--today-ring) + 2px); }
 
         .calendar-day.today .day-number {
-            width: fit-content;
-            min-width: 1.9em;
-            margin-inline: auto;
-            padding: 0 5px;
-            border-radius: var(--radius-pill);
-            background: var(--primary-blue);
-            color: var(--accent-gold);
+            color: var(--primary-blue);
         }
 
-        /* Today lifts like every other day, keeping its ring. */
+        /* Today lifts like every other day: the rule above, later at equal specificity, had replaced
+           the hover's lift with its scale. */
         @media (hover: hover) and (pointer: fine) {
             .calendar-day.today:hover {
-                transform: translateY(-2px);
-                box-shadow: 0 0 0 var(--today-ring) var(--accent-gold), 0 6px 16px var(--gold-glow);
+                transform: translateY(-2px) scale(var(--today-scale));
+                box-shadow: 0 6px 16px var(--gold-glow), 0 0 0 1px var(--primary-blue);
                 z-index: 2;
             }
         }
@@ -845,7 +820,7 @@
         }
 
         /* Legend colour variants */
-        .legend-color.rest    { background: var(--surface-sunken); border-color: var(--border-mid); }
+        .legend-color.rest    { background: var(--rest-day-bg);   border-color: var(--border-mid); }
         .legend-color.early   { background: var(--early-cell); border-color: var(--early-cell-border); }
         .legend-color.late    { background: var(--blue-light);   border-color: var(--blue-sky); }
         .legend-color.spare   { background: var(--purple-light); border-color: var(--purple); }
@@ -853,7 +828,7 @@
         .legend-color.al      { background: var(--al-light);      border-color: var(--al); }
         .legend-color.sick    { background: var(--absence-light);    border-color: var(--absence); }
         .legend-color.other     { background: var(--other-light);         border-color: var(--other); }
-        .legend-color.today   { background: var(--surface);      border-color: var(--accent-gold); }   /* a gold RING, as the day wears */
+        .legend-color.today   { background: var(--accent-gold);  border-color: var(--primary-blue); }
         .legend-color.night   { background: var(--night-cell-bg); border-color: var(--night-cell-border); }
 
         .legend-text {
