@@ -80,7 +80,7 @@ export const CONTACT_ROLE = 'the RMT rep';
  * fails until it is done.
  * @type {string|null}
  */
-export const CHOSEN = null;
+export const CHOSEN = 'Middle Ground';
 
 /** @typedef {'preview'|'open'|'decided'} Phase  'preview' until v25.59, 'open' since v25.60, 'decided' once CHOSEN is set */
 
