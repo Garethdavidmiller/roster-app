@@ -7,7 +7,7 @@
  * the swipe move it; the address and this device keep the choice; and a day opens its panel. The rules themselves —
  * which line a date falls on, Christmas, a choice that names nothing — are links-selector-core.test.mjs.
  */
-import { test, expect, appTab } from './fixtures.js';
+import { test, expect, appTab, chooseNewLink } from './fixtures.js';
 import { collectFatalErrors, seedSession, scaleText } from './helpers.js';
 import { CONFIG, teamMembers, getBaseShift } from '../roster-data.js';
 import { isChristmasLeaveDay } from '../christmas-leave.js';
@@ -950,17 +950,10 @@ test.describe('links selector — the first visit', () => {
 });
 
 // ONCE ONE IS CHOSEN, THE PAGE SHOWS THAT ONE ALONE (owner, 6 Dec 2026: "Winner only"). CHOSEN is one line in
-// newlink-config.js; the browser is served a copy with it set (as newlink.spec.js does for its decided page), so the page is
-// driven through its real coordinator — once for EACH of the three, as the vote could name any.
+// newlink-config.js; the browser is served a copy with it set (`chooseNewLink`, fixtures.js — every other test is served
+// nothing chosen), so the page is driven through its real coordinator — once for EACH of the three, as the vote could name any.
 test.describe('links selector — once one is chosen', () => {
-    /** Serve newlink-config.js with `name` chosen. @param {import('@playwright/test').Page} page @param {string} name */
-    const choose = (page, name) => page.route('**/newlink-config.js', async (route) => {
-        const res = await route.fetch();
-        const served = await res.text();
-        const body = served.replace(/export const CHOSEN = null;/, `export const CHOSEN = '${name}';`);
-        if (body === served) throw new Error('newlink-config.js no longer declares `CHOSEN = null` — this test would check nothing');
-        await route.fulfill({ response: res, body });
-    });
+    const choose = chooseNewLink;
     test.beforeEach(async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-12-08T09:00:00Z'));
         await page.addInitScript((key) => localStorage.setItem(key, '1'), WELCOME_KEY);

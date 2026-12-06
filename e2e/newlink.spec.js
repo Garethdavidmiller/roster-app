@@ -7,7 +7,7 @@
  * redraw what they say they do, and that a proposal's weeks are drawn as a proposal. The words and figures themselves
  * are pinned in Node (newlink-render.test.mjs, newlink-data.test.mjs); this drives the real page through them.
  */
-import { test, expect, withLinksDesigners } from './fixtures.js';
+import { test, expect, withLinksDesigners, chooseNewLink } from './fixtures.js';
 import { collectFatalErrors, isTouchProject, scaleText, seedSession, signInThroughOverlay, waitForPageSettled } from './helpers.js';
 import { CHANGES, PACK } from '../newlink-data.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
@@ -130,16 +130,10 @@ test.describe('new link', () => {
         }
     });
 
-    // CHOSEN is one line in newlink-config.js; the browser is served a copy with it set, as the suite's shared route serves a
-    // participant in roster-data.js, so the decided page is driven through the real coordinator.
+    // CHOSEN is one line in newlink-config.js; the browser is served a copy with it set (`chooseNewLink`, fixtures.js — every
+    // other test is served nothing chosen), so the decided page is driven through the real coordinator.
     test('once a design is chosen the page says so, says when the link starts, and asks for no views', async ({ page }) => {
-        await page.route('**/newlink-config.js', async (route) => {
-            const res = await route.fetch();
-            const served = await res.text();
-            const body = served.replace(/export const CHOSEN = null;/, 'export const CHOSEN = \'Middle Ground\';');
-            if (body === served) throw new Error('newlink-config.js no longer declares `CHOSEN = null` — this test would check nothing');
-            await route.fulfill({ response: res, body });
-        });
+        chooseNewLink(page, 'Middle Ground');
         await page.clock.setFixedTime(new Date('2026-12-20T09:00:00Z'));
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
@@ -159,13 +153,7 @@ test.describe('new link', () => {
     for (const [won, code] of /** @type {const} */ ([['Balanced V6', 'MB-26-V6'], ['Level Crossing', 'LC-26-T10'], ['Middle Ground', 'MG-26-T8']])) {
         test(`${won} chosen: it leads the page, and the other two stay as the record`, async ({ page }) => {
             const errors = collectFatalErrors(page);
-            await page.route('**/newlink-config.js', async (route) => {
-                const res = await route.fetch();
-                const served = await res.text();
-                const body = served.replace(/export const CHOSEN = null;/, `export const CHOSEN = '${won}';`);
-                if (body === served) throw new Error('newlink-config.js no longer declares `CHOSEN = null` — this test would check nothing');
-                await route.fulfill({ response: res, body });
-            });
+            chooseNewLink(page, won);
             await page.clock.setFixedTime(new Date('2026-12-08T09:00:00Z'));
             await seedSession(page, 'G. Miller');
             await page.goto('/newlink.html');
