@@ -134,6 +134,7 @@ behind card emoji. The stripe is a new use of it, to be decided on its own.
 | 5 Dec 2026 | Team tiles: start and finish **balanced** at 11 and 10px (were 11 and 9) without raising the row. |
 | 6 Dec 2026 | The "Today · Wednesday…" line at the top of the page and the masthead's short gold rule were **removed**. |
 | 6 Dec 2026 | **First colleague feedback on the month** (shown the prototype): prefers the current look; does not like "the writing" on the new one; the colours are "too in my face". It confirms two risks this README names: solid amber is loud, and the words are gone. Next: a quieter month (tinted cells with dark text, as Team Week View's colleagues, and the words back), keeping today's ring, the quiet rest days and the aligned times. Colleague not named, per the repo's rule. |
+| 6 Dec 2026 | **Matt shipped to the real app (v28.29)**, with Team Week View's one Matt detail: rest days are quiet paper with an outlined badge; today keeps its shift colour, wears a gold ring and a navy date pill; Team Week View's today heading is a navy band with a gold date pill. Stylesheet only (`index.css`, `index-layouts.css`, `index-team.css`, `index-print.css`). `realapp.spec.mjs` renders the real app for comparison. |
 
 ## The plan compared with what we have
 
