@@ -12,7 +12,51 @@
    build would do in calendar-renderer.js. Tokens only. */
 
 body.satinpage { background: var(--primary-blue); }
-body.satinpage .header { margin-bottom: 0; padding-bottom: 14px; }
+
+/* ── THE MASTHEAD: the navy frame, in the sheet's own grammar ─────────────────────────────────────────
+   Left-aligned, as the sheet's title (your name) is, so the eye runs down ONE edge from the app's name to
+   yours to the month. The same three shapes as the sheet: a CIRCLE is a control (the menu here, the month
+   arrows below), a PILL is a state (today's date here, Today below), a rounded SQUARE is a thing (the logo
+   here, the day tiles below). Gold only where it means now. */
+body.satinpage .header {
+  margin-bottom: 0; padding: 12px 16px 16px; gap: 12px;
+  display: flex; align-items: center;
+}
+/* The menu: a drawn mark in a glass circle — the month arrows' shape, on navy. The ☰ character drew at a
+   different weight on every platform's font. */
+body.satinpage .btn-burger {
+  width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 0; color: transparent;
+  background: var(--on-navy-raised); box-shadow: inset 0 0 0 1px var(--on-navy-hairline);
+}
+body.satinpage .btn-burger::after {
+  content: ''; width: 17px; height: 2px; border-radius: 2px; background: white;
+  box-shadow: 0 -5.5px 0 white, 0 5.5px 0 white;
+}
+/* The name: beside the menu, not floating over the middle; the logo framed as a tile, not ringed. */
+body.satinpage .header h1 {
+  position: static; transform: none; width: auto; max-width: none; flex: 1; min-width: 0;
+  display: flex; align-items: center; gap: 10px; text-align: left;
+  font-size: var(--type-large); letter-spacing: -0.02em; line-height: 1.1;
+}
+body.satinpage .title-icon {
+  width: 34px; height: 34px; border-radius: 9px;
+  box-shadow: 0 0 0 1px var(--on-navy-hairline), 0 2px 6px color-mix(in srgb, black 35%, transparent);
+}
+/* Two lines: the app's name in two weights (the place in full white, the tool a step back), and under it
+   today's date with the gold dot of "now" — the one fact the page did not state. Stacked, because a 375px
+   phone has no room for the name AND a date pill on one line. */
+body.satinpage .sp-brand { display: flex; flex-direction: column; min-width: 0; gap: 3px; }
+body.satinpage .sp-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.satinpage .sp-w1 { color: white; }
+body.satinpage .sp-w2 { color: var(--on-navy-muted); font-weight: 600; margin-left: 0.28em; }
+body.satinpage .sp-date {
+  display: inline-flex; align-items: center; gap: 6px;
+  color: var(--on-navy-muted); font-size: var(--type-small); font-weight: 600; letter-spacing: 0;
+}
+body.satinpage .sp-date::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-gold);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-gold) 22%, transparent);
+}
 
 /* ── THE SHEET ─────────────────────────────────────────────────────────────────────────────────────── */
 body.satinpage .controls,
@@ -179,6 +223,15 @@ body.satinpage .legend-color.other { --k: var(--other); }
 body.satinpage .legend-color.rest  { background: var(--surface); border: 1px dashed var(--border-mid); }
 body.satinpage .legend-color.today { background: var(--surface); border: 0; box-shadow: inset 0 0 0 2.5px var(--accent-gold); }
 
+/* THE NARROWEST PHONES (320–359px): a day is 40px wide. The word already names the day, so the emoji —
+   now a second cue, not the only one — gives way, and the times step down, before anything touches an edge. */
+@media (max-width: 359px) {
+  body.satinpage .sf-glyph { display: none; }
+  body.satinpage .sf-start, body.satinpage .sf-end { font-size: var(--type-small); letter-spacing: -0.02em; }
+  body.satinpage .calendar-container { padding-left: 8px; padding-right: 8px; }
+  body.satinpage .calendar-grid { gap: 3px; }
+  body.satinpage .day-number { left: 5px; }
+}
 @media (max-width: 370px) {
   body.satinpage .sf-kind, body.satinpage .sf-word { font-size: var(--type-micro); }
   body.satinpage .controls .control-group--actions button:not(.today-btn) { font-size: var(--type-small); }
