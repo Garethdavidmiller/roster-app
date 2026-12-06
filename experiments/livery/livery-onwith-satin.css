@@ -102,3 +102,14 @@ body.satinonwith .tv-onwith { padding-bottom: 10px; }
 /* THE LAST SEAMS: a sheet's title is 18px, as the day and leave sheets'; a shift in the list a 7px chip. */
 body.satinonwith .tv-onwith-title { font-size: var(--type-large); }
 body.satinonwith .tv-onwith-shift { border-radius: 7px; }
+
+/* ══ LARGER TEXT: the shift and "how long together" columns are sized in em, so at 1.3× they took the
+   name's room — three names cut where today cuts one. When the card is narrow FOR ITS TEXT (a container
+   query in em, css-tokens.md → "Larger text"), "how long together" drops under the name and the name has
+   the row. 21em is below what a 320px phone measures at the normal size (22.2em), so the normal page never
+   changes. */
+body.satinonwith .tv-onwith-roles { container-type: inline-size; font-size: var(--type-label); }
+@container (max-width: 21em) {
+  body.satinonwith .tv-onwith-row { grid-template-columns: minmax(0, 1fr) max-content; row-gap: 0; }
+  body.satinonwith .tv-onwith-when { grid-column: 1 / -1; }
+}

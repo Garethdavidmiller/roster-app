@@ -204,3 +204,8 @@ body.satinday .day-detail-date { order: 0; }
 body.satinday .day-detail-week:not([hidden]) + .day-detail-who::before { content: none; }
 body.satinday .day-detail-head:has(.day-detail-week:not([hidden])) .day-detail-who::after { content: '·'; margin: 0 7px; color: var(--border-mid); }
 body.satinday .ddc-badge { border-radius: 7px; }
+
+/* ══ THE TOUCH PASS: the ✕ reached 39px tall — it sits near the sheet's top edge, where its expander ends.
+   It now reaches further down, into the sheet, instead. (It is already positioned — pinned by createLightbox —
+   so the ::before needs no `position` of its own; giving it one unpinned it.) */
+body.satinday #dayDetailClose::before { content: ''; position: absolute; inset: -4px -4px -9px; }

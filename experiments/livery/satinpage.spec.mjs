@@ -3,6 +3,7 @@
 import { test } from '../../e2e/fixtures.js';
 import { openSatinCalendar } from './satin-dress.mjs';
 import { readFileSync, mkdirSync } from 'node:fs';
+import { satinChecks } from './satin-checks.mjs';
 const OUT = new URL('./out/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
 const CSS = readFileSync(new URL('./livery-page-satin.css', import.meta.url), 'utf8');
 test.use({ deviceScaleFactor: 3, hasTouch: true, isMobile: true });
@@ -28,5 +29,6 @@ for (const width of [375, 320]) for (const mode of ['current', 'satinpage', 'sat
     console.log('SP', width, JSON.stringify(report));
   }
   await page.screenshot({ path: `${OUT}satinpage-${mode}-${width}.png`, fullPage: true });
+  if (mode === 'satinsub' || mode === 'current') await satinChecks(page, `${mode === 'current' ? 'current' : 'satin'}-month-${width}`);
   if (width === 375) await page.screenshot({ path: `${OUT}satinpage-${mode}-fold-375.png` });
 });

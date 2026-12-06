@@ -3,6 +3,7 @@
 import { test } from '../../e2e/fixtures.js';
 import { openSatinCalendar } from './satin-dress.mjs';
 import { readFileSync, mkdirSync, existsSync } from 'node:fs';
+import { satinChecks } from './satin-checks.mjs';
 const OUT = new URL('./out/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
 const read = f => existsSync(new URL('./' + f, import.meta.url)) ? readFileSync(new URL('./' + f, import.meta.url), 'utf8') : '';
 test.use({ deviceScaleFactor: 3, hasTouch: true, isMobile: true });
@@ -31,4 +32,5 @@ for (const mode of ['current', 'satin']) test(`nav ${mode}`, async ({ page }) =>
     return walk(document.querySelector('.nav-panel'), 0);
   }));
   await page.screenshot({ path: `${OUT}nav-${mode}.png` });
+  if (mode === 'satin') await satinChecks(page, 'satin-nav');
 });

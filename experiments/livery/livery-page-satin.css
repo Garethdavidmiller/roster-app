@@ -366,3 +366,47 @@ body.spbar { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
 body.satinpage .calendar-day { border-radius: 10px; }
 body.spbar .sp-bar .btn-ico,
 body.spbar .sp-bar button.today-btn > span[aria-hidden="true"] { border-radius: 10px; }
+
+/* ══ THE TOUCH PASS (owner: "do the first step", 6 Dec 2026) ═════════════════════════════════════════════
+   Measured, not assumed: satin-checks.mjs walks out from each control's centre with elementFromPoint and
+   reports any hit area under the app's 44px. Satin had made five controls on this page smaller than a thumb:
+   the logo (34), the month arrows (36), the month's picker (28 tall) and your name's (30). Each keeps its
+   LOOK and gains an invisible 44px reach — a ::before, as Team's arrows and grade tabs already have.
+   The logo is an <img>, which has no ::before: it gains 5px of padding outside its picture, the hairline is
+   drawn at the picture's edge (outline, offset inward), and the shadow follows the picture (drop-shadow). */
+body.satinpage .title-icon {
+  box-sizing: content-box; padding: 5px; margin: -5px; border-radius: 15px; box-shadow: none;
+  outline: 1px solid var(--on-navy-hairline); outline-offset: -5px;
+  filter: drop-shadow(0 2px 4px color-mix(in srgb, black 35%, transparent));
+}
+body.satinpage .calendar-header button#prevMonth,
+body.satinpage .calendar-header button#nextMonth,
+body.satinpage .month-year,
+body.spsub .sp-sub .fieldpick { position: relative; }
+body.satinpage .calendar-header button#prevMonth::before,
+body.satinpage .calendar-header button#nextMonth::before { content: ''; position: absolute; inset: -4px; }
+body.satinpage .month-year::before { content: ''; position: absolute; inset: -8px -4px; }
+body.spsub .sp-sub .fieldpick::before { content: ''; position: absolute; inset: -7px -4px; }
+
+/* ══ LARGER TEXT: the app's name was cut ("Marylebone Ro…") on a 320px phone at 1.3×. It never ellipses
+   now: each word holds together and "Roster" takes a second line when the first is full — at the normal
+   size it never is. */
+body.satinpage .sp-name { white-space: normal; overflow: visible; text-overflow: clip; }
+body.satinpage .sp-w1, body.satinpage .sp-w2 { display: inline-block; white-space: nowrap; }
+
+/* ══ LARGER TEXT, THE MONTH (measured at 1.3×, against today's month at the same size): today's cells grow
+   taller and every time stays whole; Satin's kept their 70px and cut the finish times ("16:3("), at 320px
+   AND 375px. The words and times sat ABSOLUTELY under the date, so they never counted towards the cell's
+   height. They are in the cell's flow now, 22px down as before: at the normal size the cell is still the
+   70px it was (measured: 22 + 43.7 + 2 + its 2px of border), and larger text makes the row taller, as
+   today. */
+body.satinpage .sf-body { position: static; margin-top: 22px; padding-bottom: 2px; }
+/* Your name's line ("G. Miller ▾ · CEA Weeks 14–18") is 203px at the normal size; when the text grows past
+   the heading's width it wrapped and left its "·" hanging at the end of the first line. When the heading is
+   narrow FOR ITS TEXT (measured: 203px ÷ its 16px = 12.7em; a 320px phone is 13.4em at the normal size, so
+   it never changes there) the two parts stack, centred, and the dot goes. */
+body.spsub .sp-title { container-type: inline-size; }
+@container (max-width: 13em) {
+  body.spsub .sp-sub { flex-direction: column; gap: 0; }
+  body.spsub .sp-sub .sp-dot { display: none; }
+}

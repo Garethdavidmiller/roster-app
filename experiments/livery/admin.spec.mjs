@@ -7,13 +7,14 @@
 import { test } from '../../e2e/fixtures.js';
 import { seedMemberSession, waitForReadsToLand } from '../../e2e/helpers.js';
 import { readFileSync, mkdirSync } from 'node:fs';
+import { satinChecks } from './satin-checks.mjs';
 const OUT = new URL('./out/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
 const CSS = () => readFileSync(new URL('./livery-admin-satin.css', import.meta.url), 'utf8');
 test.use({ deviceScaleFactor: 3, hasTouch: true, isMobile: true });
 
 /** @param {import('@playwright/test').Page} page @param {string} mode */
 async function open(page, mode) {
-  await page.setViewportSize({ width: Number(process.env.ADM_W || 375), height: 812 });
+  await page.setViewportSize({ width: Number(process.env.ADM_W || 375), height: Number(process.env.SATIN_VH || 812) });
   await page.clock.setFixedTime(new Date(2027, 1, 10, 9, 0));
   await page.addInitScript(() => {
     const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
@@ -40,6 +41,9 @@ async function open(page, mode) {
     const txt = date && [...date.childNodes].find(n => n.nodeType === 3 && /\d/.test(n.textContent));
     if (txt) { const [num, ...rest] = txt.textContent.trim().split(' ');
       txt.replaceWith(Object.assign(document.createElement('span'), { className: 'sp-today-num', textContent: num }), ' ' + rest.join(' ')); }
+    // The heading sticks for a manager; a hairline marks it only while it is stuck (a build has the same line).
+    const sel = document.querySelector('.selectors'); const mark = document.createElement('div'); sel.before(mark);
+    new IntersectionObserver(([e]) => sel.classList.toggle('is-stuck', !e.isIntersecting && e.boundingClientRect.top < 0)).observe(mark);
   }));
   await page.waitForTimeout(400);
 }
@@ -49,9 +53,13 @@ for (const mode of ['current', 'satin']) {
     await open(page, mode);
     if (process.env.ADM_DUMP) console.log('DUMP', await page.evaluate(sel => document.querySelector(sel)?.outerHTML.slice(0, 4000), process.env.ADM_DUMP));
     if (process.env.ADM_MEASURE) console.log('M', JSON.stringify(await page.evaluate(sels => sels.split(',').map(q => { const r = document.querySelector(q)?.getBoundingClientRect(); return [q, r && Math.round(r.left), r && Math.round(r.right), r && Math.round(r.top), r && Math.round(r.bottom)]; }), process.env.ADM_MEASURE)));
+    if (process.env.ADM_STICK) console.log('STICK', await page.evaluate(() => { const sel = document.querySelector('.selectors');
+      const chain = []; for (let e = sel.parentElement; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.overflow !== 'visible' || cs.overflowX !== 'visible' || cs.overflowY !== 'visible') chain.push(e.tagName + '.' + e.className.split(' ')[0] + ':' + cs.overflow); }
+      return JSON.stringify({ locked: document.body.classList.contains('member-locked'), pos: getComputedStyle(sel).position, clip: chain }); }));
     console.log('H', mode, await page.evaluate(() => document.documentElement.scrollHeight));
     await page.screenshot({ path: `${OUT}admin-${mode}${process.env.ADM_W ? '-' + process.env.ADM_W : ''}.png` });
     await page.screenshot({ path: `${OUT}admin-${mode}-full.png`, fullPage: true });
+    if (mode === 'satin') await satinChecks(page, `satin-admin${process.env.ADM_W ? '-' + process.env.ADM_W : ''}`);
   });
   test(`admin ${mode} edit`, async ({ page }) => {
     await open(page, mode);
@@ -68,5 +76,6 @@ for (const mode of ['current', 'satin']) {
     await page.evaluate(() => { const g = document.querySelector('.week-grid-header'); window.scrollTo(0, g.getBoundingClientRect().top + window.scrollY - 70); });
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${OUT}admin-${mode}-edit.png` });
+    if (mode === 'satin') await satinChecks(page, 'satin-admin-edit');
   });
 }

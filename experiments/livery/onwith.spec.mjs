@@ -4,6 +4,7 @@
 import { test } from '../../e2e/fixtures.js';
 import { openSatinCalendar } from './satin-dress.mjs';
 import { readFileSync, mkdirSync, existsSync } from 'node:fs';
+import { satinChecks } from './satin-checks.mjs';
 const OUT = new URL('./out/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
 const read = f => existsSync(new URL('./' + f, import.meta.url)) ? readFileSync(new URL('./' + f, import.meta.url), 'utf8') : '';
 test.use({ deviceScaleFactor: 3, hasTouch: true, isMobile: true });
@@ -27,6 +28,7 @@ for (const mode of ['current', 'satin']) test(`onwith ${mode}`, async ({ page })
   const h = await page.evaluate(() => Math.round(document.getElementById('tvOnWith').getBoundingClientRect().height));
   console.log('H', mode, h);
   await page.screenshot({ path: `${OUT}onwith-${mode}.png` });
+  await satinChecks(page, mode === 'satin' ? 'satin-onwith' : 'current-onwith');
   const card = page.locator('#tvOnWith');
   await card.screenshot({ path: `${OUT}onwith-${mode}-card.png` });
 });

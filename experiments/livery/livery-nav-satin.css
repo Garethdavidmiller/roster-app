@@ -94,3 +94,7 @@ body.satinnav .nav-panel-signout { color: var(--error-text); font-weight: 600; b
 body.satinnav .nav-doc-date { color: var(--text-mid); font-weight: 500; font-size: var(--type-small); margin-top: 1px; }
 body.satinnav .nav-panel-pill .sp-ico,
 body.satinnav .nav-panel-link > span:first-child { border-radius: 10px; }
+
+/* THE TOUCH PASS, checked: "Reference ▾" is already 44px tall on a touch screen (shared-nav.css gives it
+   min-height 44 under a coarse pointer). It measured 35 only because the drawer opens with its foot over the
+   toggle's lower edge — scrolling the drawer by a few pixels clears it, as it does today. Nothing to add. */

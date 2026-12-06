@@ -378,3 +378,66 @@ body.satinadmin #overridesToggleHeader .card-year-chip::after { content: ' saved
 body.satinadmin .sp-sub .fieldpick { height: 28px; align-content: center; line-height: 1.3; }
 body.satinadmin .sp-sub #thisWeekBtn { height: 28px; min-height: 0; line-height: 1.3; }
 body.satinadmin .sp-sub #thisWeekBtn .week-today-word { line-height: 1.3; }
+
+/* ══ THE TOUCH PASS (measured with satin-checks.mjs: thirteen controls under 44px) ═════════════════════════
+   The logo, as the Calendar's (padding outside the picture, the hairline drawn inward, the shadow following
+   the picture); the week's picker and the member's reach 44 with a ::before; the quick-tick segments reach
+   into their track; "AL" is never narrower than a thumb; Apply and the two clock boxes stand 44px tall.
+   Left as today, by reason: a day's 22px tick box — the day's name beside it is the same target (its
+   <label>), so a thumb has the box AND the words. */
+body.satinadmin .app-icon {
+  box-sizing: content-box; padding: 5px; margin: -5px; border-radius: 15px; box-shadow: none;
+  outline: 1px solid var(--on-navy-hairline); outline-offset: -5px;
+  filter: drop-shadow(0 2px 4px color-mix(in srgb, black 35%, transparent));
+}
+body.satinadmin .week-nav-label, body.satinadmin .sp-sub .fieldpick, body.satinadmin .btn-bulk-select { position: relative; }
+body.satinadmin .week-nav-label::before { content: ''; position: absolute; inset: -8px -4px; }
+body.satinadmin .sp-sub .fieldpick::before { content: ''; position: absolute; inset: -8px -4px; }
+body.satinadmin .btn-bulk-select::before { content: ''; position: absolute; inset: -5px 0; }
+body.satinadmin .bulk-select-group { overflow: visible; }
+body.satinadmin .type-pill-btn { min-width: 44px; justify-content: center; }
+body.satinadmin .btn-bulk-apply { min-height: 44px; }
+body.satinadmin .col-time input.time-input { min-height: 44px; }
+
+/* ══ WHOSE WEEK, ON SCREEN WHILE YOU WORK (managers and admin only) ══════════════════════════════════════
+   Today's "Staff member" strip stays on screen as you scroll; moving the name into the week's heading lost
+   that, and a manager working through several colleagues needs it most. So the week's heading — the dates,
+   the arrows and the name — stays at the top of the screen while you scroll through that week's days, and is
+   let go at the end of Change a Shift. Only where the name can be CHANGED (`body:not(.member-locked)`): a
+   member editing their own week cannot be editing anybody else's, and keeps the screen.
+   Paper the sheet's full width, so the days pass under it; a hairline beneath it only while it is stuck
+   (`.is-stuck`, set by a one-line observer — the spec's, a build's). */
+body.satinadmin:not(.member-locked) .selectors {
+  position: sticky; top: 0; z-index: 6;
+  margin-inline: -16px; padding: 8px 16px 10px; background: var(--surface);
+  transition: box-shadow var(--dur-fast) var(--ease-standard);
+}
+body.satinadmin:not(.member-locked) .selectors.is-stuck { box-shadow: 0 1px 0 var(--border-light), 0 6px 12px -8px color-mix(in srgb, var(--primary-blue) 25%, transparent); }
+/* Measured again: the logo's reach ran under the app's name (a later sibling, painted over it), so the
+   picture's padding stays on its own side and the gap closes by the same 5px; the week picker's reach was
+   clipped by its wrapper; Apply's foot was under the hint's -2px margin. */
+body.satinadmin .app-icon { margin: -5px 0 -5px -5px; }
+body.satinadmin .app-header-brand { gap: 5px; }
+body.satinadmin .week-date-wrap { overflow: visible; }
+body.satinadmin .week-nav-label { z-index: 1; }
+body.satinadmin #bulkApplyHint { margin-top: 2px; }
+/* Probed (elementFromPoint at each edge): the week picker's reach was cut by its own `overflow: hidden` (kept
+   for a long label; "7–13 Feb" never needs it); the picker and the name sit 2px apart, so each reaches AWAY
+   from the other — the week up into the heading's air, the name down into the gap above the card; the logo's
+   left reach was cut by the brand box, which now starts 5px earlier instead. */
+body.satinadmin .week-nav-label { overflow: visible; }
+body.satinadmin .week-nav-label::before { inset: -15px -4px -1px; }
+body.satinadmin .sp-sub .fieldpick::before { inset: -1px -4px -15px; }
+body.satinadmin .app-icon { margin: -5px 0; }
+body.satinadmin .app-header-brand { margin-left: -5px; }
+/* It did not stick: Change a Shift's card clips with `overflow: hidden`, which makes the card the heading's
+   scroll box, and a card never scrolls. `overflow: clip` clips the same overflow WITHOUT being a scroll box,
+   so the heading sticks to the screen and the card still contains what larger text pushes out. */
+body.satinadmin #change-shift.card { overflow: clip; }
+
+/* ══ LARGER TEXT: as the Calendar's masthead — the name never ellipses; "Roster" takes a second line when
+   the first is full (measured: 375px at 1.3×). The shared header's one-line ellipsis is undone here. */
+body.satinadmin .app-header h1 { white-space: normal; overflow: visible; text-overflow: clip; min-width: 0; }
+body.satinadmin .sp-w1, body.satinadmin .sp-w2 { display: inline-block; white-space: nowrap; }
+body.satinadmin .sp-w2 { margin-left: 0; }
+body.satinadmin .sp-w1 { margin-right: 0.28em; }

@@ -7,7 +7,7 @@ const EXAMPLES = { 22: ['night-shift', 'badge-night', '🦉', 'Night', '22:00-06
 
 /** Open the Calendar at `width`, dressed as `mode`, with `CSS` served as the Satin stylesheet. */
 export async function openSatinCalendar(page, { width = 375, mode = 'satinsub', CSS = '', away = false } = {}) {
-  await page.setViewportSize({ width, height: 812 });
+  await page.setViewportSize({ width, height: Number(process.env.SATIN_VH || 812) });
   await page.clock.setFixedTime(new Date(2027, 1, 10, 9, 0));
   await page.route('**/__sp.css', r => r.fulfill({ status: 200, contentType: 'text/css', body: CSS }));
   await suppressCalendarNotices(page);

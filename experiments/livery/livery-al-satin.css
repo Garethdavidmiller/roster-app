@@ -102,3 +102,6 @@ body.satinal .al-lb-title { font-size: var(--type-large); }
 body.satinal .al-lb-icon { border-radius: 10px; }
 body.satinal .al-lb-yearbtn { width: 36px; height: 36px; }
 body.satinal .al-lb-yearbtn::before { inset: -4px; }
+
+/* ══ THE TOUCH PASS: the ✕, as the day sheet's. */
+body.satinal #alLightboxClose::before { content: ''; position: absolute; inset: -4px -4px -9px; }

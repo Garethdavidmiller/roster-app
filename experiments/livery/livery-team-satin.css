@@ -138,3 +138,16 @@ body.spbar.satinteam { padding-bottom: calc(80px + env(safe-area-inset-bottom));
 body.satinteam .team-week-center .tv-week-status { align-items: center; line-height: 1.3; }
 body.satinteam .team-week-center .tv-week-status::before { align-self: center; margin-top: 0; vertical-align: middle; }
 body.satinteam .tv-cell { border-radius: 7px; }
+
+/* ══ THE TOUCH PASS: the week arrows reached 36px across (today's expander is vertical only) and the grade
+   tabs 41px tall (the track's own edge cut their expander). Both reach 44. */
+body.satinteam .tv-week-nav { position: relative; }
+body.satinteam .tv-week-nav::before { content: ''; position: absolute; inset: -8px -4px; }
+body.satinteam .grade-tabs { overflow: visible; }
+body.satinteam .grade-tab { position: relative; z-index: 1; }   /* its reach above the ? and the week below */
+body.satinteam .grade-tab::before { inset: -7px 0; }
+
+/* ══ LARGER TEXT (Android's font size, measured at 1.3×): Satin's names are 13px where today's are 11, in the
+   same 88px column, so at 1.3× nine names were cut where today cuts five. The column's cap is now in em —
+   6.8em is the same 88px at 13px, so nothing moves at the normal size — and it grows with the text. */
+body.satinteam .team-table th.tv-name-col { max-width: 6.8em; }
