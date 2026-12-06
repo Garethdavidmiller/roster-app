@@ -111,8 +111,10 @@ admin's beta, then open to the same audience since v27.28 (`CONFIG.LINKS_SELECTO
 - **The Links Selector's start day**, set with the link's (`STARTS`, provisionally 17 January 2027). The selector and
   New CEA Link lead to each other since v27.30, and a two-week Calendar notice (28 Nov – 11 Dec 2026) says what it is
   and links to it; **no permanent way to it from the Calendar's own screen** (owner, 28 Nov 2026).
-- **The choice.** None is chosen (`CHOSEN` is null in `newlink-config.js`): S. Silva's decision, as the
-  one leading the change, then the area manager's review.
+- **The choice — made: Level Crossing** (7 Dec 2026; `CHOSEN` in `newlink-config.js`). What it switched is
+  `DECISIONS.md` → The vote's result. **Still to do: put it on the roster** — the start day, who starts on
+  which week, then the 26-week rotation in `roster-cycle-data.js` and each normal-contract CEA's
+  `rosterChanges` — live before the first roster upload for the week the link starts.
 - **The management review meeting** is not scheduled. The plan's backwards dates, counted from the
   timetable change (the review at T−6 weeks), have passed; the link's start day in January 2027 is not set.
 - **A controlled source for the company hard limits** — Gareth: the policy's title, clause, staff group
