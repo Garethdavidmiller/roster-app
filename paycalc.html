@@ -241,7 +241,7 @@
     <!-- "⚙️ Your Settings" is a LINK (desktop audit, 7 Nov 2026): on a desktop the card is ~1,450px
          below this banner, so the words open it and bring it up — paycalc-settings.js →
          wireSettingsCard. "Select", not "tap": a mouse and a keyboard read this too. -->
-    <p id="setupBannerBody">We've filled in the usual defaults — <strong>check your grade and tax code</strong> in <a href="#settingsCard" class="setup-settings-link">⚙️ Your Settings</a>, then select <strong>Save settings</strong>. You can add your hours with <strong>Fill from calendar</strong>.</p>
+    <p id="setupBannerBody">We’ve filled in the usual defaults — <strong>check your grade and tax code</strong> in <a href="#settingsCard" class="setup-settings-link">⚙️ Your Settings</a>, then select <strong>Save settings</strong>. You can add your hours with <strong>Fill from calendar</strong>.</p>
     <!-- AN EMPTY CALCULATOR MAY BE A MOVED ONE (the iPhone audit, 7 Nov 2026). Figures live in the
          browser that saved them: on an iPhone, Safari and the Home Screen app keep separate copies,
          and Safari clears its own after about a week without a visit. So this line shows only while
@@ -253,7 +253,7 @@
 
   <!-- THE ROSTER NAMES A DIFFERENT GRADE (owner, 10 Nov 2026). A saved grade outranks the roster
        role, so a member moved between CEA and CES kept the old rates silently. One line asks; the
-       words and both answers are paycalc-settings.js → renderGradePrompt. The first-run banner's
+       words and both answers are paycalc-grade-setting.js → renderGradePrompt. The first-run banner's
        panel, so the two things this page asks of a member look alike. Hidden in print with it. -->
   <div class="setup-banner grade-prompt" id="gradePrompt" hidden>
     <p id="gradePromptText"></p>
@@ -266,7 +266,7 @@
 
   <!-- THE ROSTER CHANGES THIS MEMBER'S GRADE (v26.00). Each payslip is priced at the grade held on its
        days (paycalc-grade.js), so there is nothing to ask — this says so, once per change, on this
-       device. Words and the answer: paycalc-settings.js → renderGradeNote. The grade prompt's panel,
+       device. Words and the answer: paycalc-grade-setting.js → renderGradeNote. The grade prompt's panel,
        and hidden in print with it. -->
   <div class="setup-banner grade-prompt" id="gradeNote" hidden>
     <p id="gradeNoteText"></p>
@@ -307,7 +307,7 @@
           <option value="cea">CEA</option>
           <option value="ces">CES</option>
         </select>
-        <!-- What the roster says, with its dates — written by paycalc-settings.js →
+        <!-- What the roster says, with its dates — written by paycalc-grade-setting.js →
              renderGradeRosterLine. Empty, and hidden, with nobody signed in. -->
         <div class="field-hint" id="gradeRosterLine" hidden></div>
         <!-- Static copy that names the two grades; nothing writes it. The rate itself is the read-only
@@ -337,7 +337,7 @@
         <div class="field-hint">Set automatically by your <strong>grade</strong> — nothing to type here; it updates with each pay award on its own.</div>
         <div class="rate-step-note note-box" id="rateStepNote" hidden></div>
         <!-- Shown only while a FUTURE award is accepted but not yet on payslips (ty.rateUnconfirmed). -->
-        <div class="joiner-notice hidden" id="rateUnconfirmedNotice">⚠ This year's pay award has been accepted but isn't on payslips yet — the rate shown stays on last year's until the award lands on a payslip, then it updates automatically.</div>
+        <div class="joiner-notice hidden" id="rateUnconfirmedNotice">⚠ This year’s pay award has been accepted but isn’t on payslips yet — the rate shown stays on last year’s until the award lands on a payslip, then it updates automatically.</div>
       </div>
 
       <div class="field">
@@ -361,10 +361,10 @@
         <!-- On a payslip worked as a CES only (applyPensionOptOutUI, paycalc-settings.js): the figure is
              the CEA one, because no CES payslip's pension line is on record (VAL-PAY-007). -->
         <div class="field-hint" id="pensionCesNote" hidden>The app hasn&rsquo;t seen a CES payslip&rsquo;s pension yet, so this starts at the CEA figure. If the &ldquo;Smart RPS CR Scheme&rdquo; line on your payslip is different, type that here &mdash; it&rsquo;s kept for this payslip.</div>
-        <div id="pensionWarn" class="val-warn" role="alert" aria-live="polite"><span aria-hidden="true">⚠</span> The pension is more than this payslip's total pay — check the amount</div>
+        <div id="pensionWarn" class="val-warn" role="alert" aria-live="polite"><span aria-hidden="true">⚠</span> The pension is more than this payslip’s total pay — check the amount</div>
         <label class="toggle-row">
           <input type="checkbox" id="pensionOptOutCheck">
-          <span class="toggle-row-text">I'm <strong>not in the pension scheme</strong></span>
+          <span class="toggle-row-text">I’m <strong>not in the pension scheme</strong></span>
         </label>
         <!-- No hint under the tick (review, 15 Nov 2026): it said the tick's own words again. Opted
              out or left, and what the date below does, are the ? panel's "Not in the pension scheme". -->
@@ -414,7 +414,7 @@
         <!-- SAID WHEN IT APPLIES (review, 15 Nov 2026). It sat under the plan, where every first visit
              read it and most have no loan; this block shows only once a loan is chosen — the same
              condition that puts the tick it names under Hours (paycalc-app.js, `_anyLoan`). -->
-        <div class="field-hint field-hint-lead" id="slEveryPayslip">A loan applies to every payslip — if one didn't deduct it, say so under <strong>Hours → Unusual deductions or corrections</strong>.</div>
+        <div class="field-hint field-hint-lead" id="slEveryPayslip">A loan applies to every payslip — if one didn’t deduct it, say so under <strong>Hours → Unusual deductions or corrections</strong>.</div>
         <label for="slPaidOffFrom">Student loan stopped being deducted?</label>
         <select id="slPaidOffFrom">
           <!-- "No — still deducted", NOT "…from my payslip" (v22.10). The longer label needed 276px
@@ -425,7 +425,7 @@
                slack at 320px, against 40px for the longest payslip option beside it. -->
           <option value="">No — still deducted</option>
         </select>
-        <div class="field-hint">If your payslip <strong>stopped</strong> showing a student loan deduction — repaid in full, or moved to direct debit — pick the <strong>first payslip that had no deduction</strong>. Earlier payslips keep theirs, so they still match. This is one-way: if deductions later <strong>restart</strong>, leave this as No and instead tick "not deducted this period" on each payslip in the gap.</div>
+        <div class="field-hint">If your payslip <strong>stopped</strong> showing a student loan deduction — repaid in full, or moved to direct debit — pick the <strong>first payslip that had no deduction</strong>. Earlier payslips keep theirs, so they still match. This is one-way: if deductions later <strong>restart</strong>, leave this as No and instead tick “Student loan was not deducted on this payslip” (Hours → Unusual deductions or corrections) on each payslip in the gap.</div>
       </div>
 
       <button type="button" class="btn-action btn-primary" id="saveSettingsBtn">Save settings</button>
@@ -448,7 +448,7 @@
     <div class="period-nav">
       <button type="button" class="nav-pill" id="prevBtn">← Earlier</button>
       <button type="button" class="nav-pill" id="nextBtn">Later →</button>
-      <button type="button" class="nav-pill-today hidden" id="todayPeriodBtn" aria-label="Jump to today's payslip">📍</button>
+      <button type="button" class="nav-pill-today hidden" id="todayPeriodBtn" aria-label="Jump to today’s payslip">📍</button>
     </div>
     <div class="period-meta">
       <div class="pm-range" id="pmRange">–</div>
@@ -475,7 +475,7 @@
         <!-- The promise is only made where it is kept (the iPhone audit, 7 Nov 2026): a browser that
              will not save gets the warning instead — `body.storage-blocked`, set from ls.js's
              `lsAvailable()` by paycalc-app.js, and swapped in paycalc.css. -->
-        <span class="hint"><span class="hours-save-ok">Saved automatically as you type · type 7.5 to auto-convert to 7h 30m</span><span class="hours-save-blocked"><span aria-hidden="true">⚠️</span> This browser isn't letting the app save, so figures you enter here will be lost when you close the page.</span></span>
+        <span class="hint"><span class="hours-save-ok">Saved automatically as you type · type 7.5 to auto-convert to 7h 30m</span><span class="hours-save-blocked"><span aria-hidden="true">⚠️</span> This browser isn’t letting the app save, so figures you enter here will be lost when you close the page.</span></span>
         <!-- The "↓ Estimated take-home" peek button that lived here was removed at v16.78:
              the take-home figure appeared THREE times on mobile (this line, the result card
              directly below, and the #stickyTotal bar). The sticky bar shows the same live
@@ -496,7 +496,7 @@
           <span class="roster-state-badge" id="rosterStateBadge"></span>
         </div>
         <div class="roster-rows" id="rosterRows"></div>
-        <p class="roster-card-note" id="rosterHintText">Likely special-rate hours only — Saturday, Sunday, bank holidays, RDW, and Boxing Day. Standard contracted hours are already included in basic pay. Check against what you actually worked.</p>
+        <p class="roster-card-note" id="rosterHintText"></p>
         <!-- What a fill did, for a screen reader (paycalc-3-14): the receipt above is a plain paragraph,
              rewritten on every refresh, so it cannot be the live region without talking over the
              member. paycalc-roster-hint.js writes the same words here, and clears them with it. -->
@@ -525,7 +525,7 @@
           <div class="h-title"><span aria-hidden="true">🗓️</span> Rostered Saturday</div>
           <span class="rate-badge badge-sat" id="badge-sat">1.25×</span>
           <div class="h-sub">A Saturday in your roster, or one you swapped a weekday for. Came in on a rest day as extra? Use Rest Day Working instead. <span class="h-payslip">Shows as “Ord Basic Pay&nbsp;@1.25” on your payslip.</span></div>
-          <div class="val-warn" id="satWarn" role="alert"><span aria-hidden="true">⚠</span> You've entered more Saturday hours than your roster allows — check the total</div>
+          <div class="val-warn" id="satWarn" role="alert"><span aria-hidden="true">⚠</span> You’ve entered more Saturday hours than your roster allows — check the total</div>
         </div>
         <div>
           <div class="hhmm-wrap">
@@ -783,20 +783,20 @@
     <div class="summary" id="summary"></div>
     <div class="bp-active-banner" id="bpActiveBanner" style="display:none">
       <span class="banner-text" id="bpBannerText"></span>
-      <label class="banner-optin"><input type="checkbox" id="bpBannerTick"><span>Add this lump sum to this payslip's take-home estimate</span></label>
+      <label class="banner-optin"><input type="checkbox" id="bpBannerTick"><span>Add this lump sum to this payslip’s take-home estimate</span></label>
       <button type="button" class="banner-link" id="bpBannerViewLink">Open Pay Rise Back Pay</button>
       <div class="bp-banner-note" id="bpBannerNote"></div>
     </div>
     <div class="hpp-active-banner" id="hppActiveBanner" style="display:none">
       <span class="banner-text" id="hppBannerText"></span>
-      <label class="banner-optin"><input type="checkbox" id="hppBannerTick"><span>Add this to this payslip's take-home estimate</span></label>
+      <label class="banner-optin"><input type="checkbox" id="hppBannerTick"><span>Add this to this payslip’s take-home estimate</span></label>
       <button type="button" class="banner-link" id="hppBannerViewLink">Open Holiday Pay Premium</button>
       <div class="bp-banner-note" id="hppBannerNote"></div>
     </div>
     <!-- Hidden by the CLASS, which is what paycalc-app.js toggles: with an inline display:none as well,
          nothing ever cleared it, and this warning could never show (18 Nov 2026). -->
     <div id="resultRateNotice" class="payslip-note hidden">
-      ⚠️ <strong>This year's pay award has been accepted but isn't confirmed on payslips yet.</strong> This estimate still uses the current rate — the app switches to the new rate automatically once the award lands on a payslip.
+      ⚠️ <strong>This year’s pay award has been accepted but isn’t confirmed on payslips yet.</strong> This estimate still uses the current rate — the app switches to the new rate automatically once the award lands on a payslip.
     </div>
     <!-- Check against the real payslip (v18.42 — review item 3): the member types the actual
          take-home printed on this payslip; a calm verdict states how close the estimate is.
@@ -872,7 +872,7 @@
     <div class="card-header card-header-toggle" id="payslipCardToggle">
       <div>
         <h2><span aria-hidden="true">📊</span> Year&nbsp;to&nbsp;Date Figures</h2>
-        <span class="hint">Optional — your payslip's running totals since April; copying two of them sharpens the tax on the payslip after it</span>
+        <span class="hint">Optional — your payslip’s running totals since April; copying two of them sharpens the tax on the payslip after it</span>
       </div>
       <div class="card-header-actions">
         <!-- Status chip (v18.40 — review item 6): whether the entered figures sharpen the VIEWED
@@ -940,7 +940,7 @@
     <div class="card-body collapsible-body" id="hppCardBody">
 
       <!-- Explainer leads the card so a member reads WHAT HPP is before meeting last year's figure. -->
-      <p class="card-explainer">When you take annual leave, Chiltern only pays your basic rate — you miss out on overtime and Rest Day Working pay. To make up for this, they calculate a <strong>Holiday Pay Premium (HPP)</strong> and pay it as a lump sum every January. No extra entries needed — the estimate builds automatically from the hours you've entered on each payslip above. <button type="button" class="disclaimer-toggle" id="hppBackPayLink">Expecting a pay rise? Calculate back pay →</button></p>
+      <p class="card-explainer">When you take annual leave, Chiltern only pays your basic rate — you miss out on overtime and Rest Day Working pay. To make up for this, they calculate a <strong>Holiday Pay Premium (HPP)</strong> and pay it as a lump sum every January. No extra entries needed — the estimate builds automatically from the hours you’ve entered on each payslip above. <button type="button" class="disclaimer-toggle" id="hppBackPayLink">Expecting a pay rise? Calculate back pay →</button></p>
 
       <!-- Prior year HPP — hidden when viewing the first tax year (no prior year exists) -->
       <div id="priorHppSection" class="hidden">
@@ -972,7 +972,7 @@
            Figures card, or a figure the member enters themselves. Mirrors the back-pay card's
            compute/enter toggle. -->
       <div class="field" id="hppModeRow">
-        <label>Where should this year's estimate come from?</label>
+        <label>Where should this year’s estimate come from?</label>
         <div class="hpp-mode-toggle" role="radiogroup" aria-label="Holiday Pay Premium amount source">
           <!-- Each option shows its CURRENT figure on the right (v18.40 — filled by calcHPP via
                _updateModeAmounts on every recompute) so the choice is informed, not blind. -->
@@ -985,7 +985,7 @@
       <!-- Year to Date estimate (shown in "ytd" mode): no input — it reads the Year to Date Figures
            card's Taxable Pay and works out the premium portion automatically. -->
       <div class="field-hint" id="hppYtdWrap" hidden>
-        A <strong>rough</strong> figure from the <strong>Taxable Pay</strong> on your Year to Date Figures card (the part of your Year to Date Taxable Pay above the basic pay and London Allowance you'd expect after pension, × 7.69%). It updates with that card — the first option is the accurate one.
+        A <strong>rough</strong> figure from the <strong>Taxable Pay</strong> on your Year to Date Figures card (the part of your Year to Date Taxable Pay above the basic pay and London Allowance you’d expect after pension, × 7.69%). It updates with that card — “From your payslips in the calculator” is the accurate one.
       </div>
 
       <!-- Enter the figure yourself (shown in "exact" mode) -->
@@ -1030,7 +1030,7 @@
            controls below are the mechanics, not the message. -->
       <div class="bp-award-scope note-box" id="bpAwardScope"></div>
 
-      <div class="backpay-estimate-note" id="bpEstimateNote" style="display:none">ℹ️ This pay award has been accepted but isn't confirmed on a payslip yet — treat the figures below as an estimate until it appears there.</div>
+      <div class="backpay-estimate-note" id="bpEstimateNote" style="display:none">ℹ️ This pay award has been accepted but isn’t confirmed on a payslip yet — treat the figures below as an estimate until it appears there.</div>
 
       <!-- Amount source (v17.86): compute the lump from your hours, OR enter the actual figure from
            your payslip (the default for a prior, already-paid year). -->
@@ -1101,7 +1101,7 @@
       </div>
       <!-- Shown when an Old/New pair is inverted (likely swapped boxes) — otherwise the card
            would silently show nothing, with no clue why -->
-      <div class="field-hint" id="bpOrderWarn" style="display:none" role="status">The New figure should be higher than the Old figure — check the boxes aren't swapped.</div>
+      <div class="field-hint" id="bpOrderWarn" style="display:none" role="status">The New figure should be higher than the Old figure — check the boxes aren’t swapped.</div>
       </div><!-- /bpComputeFields -->
       <!-- Total shown first — it's the headline figure (the lump sum on one payslip) -->
       <div class="hpp-result" id="backPayTotal" style="display:none">
@@ -1121,7 +1121,7 @@
              _saveBpState / restoreBpState keep reading it on every period (v17.30). -->
         <div class="toggle-row" id="bpIncludeRow" style="display:none">
           <input type="checkbox" id="bpIncludeTick">
-          <label for="bpIncludeTick">Add this lump sum to this payslip's take-home estimate</label>
+          <label for="bpIncludeTick">Add this lump sum to this payslip’s take-home estimate</label>
         </div>
       </div>
       <!-- Empty in the markup: every path that shows this notice writes its own words (calcBackPay), so a
@@ -1179,7 +1179,7 @@
            Same rule as the v18.48 back-pay pass: say each fact once. What was missing is WHY the
            app makes you do this by hand at all, which is a deliberate privacy decision and worth
            stating rather than reading as an oversight. -->
-      <p class="card-explainer">Your pay figures are kept <strong>in this browser on this device</strong>, never on the server — so unlike the rest of the app, they don't follow your account. Save a copy before you switch phone or web address.</p>
+      <p class="card-explainer">Your pay figures are kept <strong>in this browser on this device</strong>, never on the server — so unlike the rest of the app, they don’t follow your account. Save a copy before you switch phone or web address.</p>
       <!-- THE IPHONE'S TWO COPIES (the iPhone audit, 7 Nov 2026). On an iPhone a Home Screen app
            keeps its storage apart from Safari's, so figures saved in one are not in the other, and
            Safari deletes a site's storage after about a week of use without a visit; Android shares
@@ -1233,7 +1233,7 @@
        and the Home Screen app are two browsers to the figures, each with its own copy. -->
   <div class="disclaimer">
     <p class="disclaimer-privacy">🔒 Your pay data is saved in this browser on this device. The app never sends it to a server.</p>
-    <p class="disclaimer-text">⚠️ Estimate only — not financial or tax advice.<span class="disclaimer-extra" id="disclaimerExtra"> Tax is estimated by dividing your tax-free allowance equally across all 13 pay periods. If you enter Year to Date totals from your payslip, the app works out the next payslip's tax the way payroll does — adding up the whole year so far — usually closer to your real payslip, especially later in the year. Actual figures may still vary slightly due to employer rounding or payroll corrections. London Allowance is included automatically.</span> <button type="button" class="disclaimer-toggle" id="disclaimerToggle" aria-expanded="false" aria-controls="disclaimerExtra"><span id="disclaimerToggleLabel">More</span> <span class="disclosure-arrow" aria-hidden="true">▾</span></button></p>
+    <p class="disclaimer-text">⚠️ Estimate only — not financial or tax advice.<span class="disclaimer-extra" id="disclaimerExtra"> Tax is estimated by dividing your tax-free allowance equally across all 13 pay periods. If you enter Year to Date totals from your payslip, the app works out the next payslip’s tax the way payroll does — adding up the whole year so far — usually closer to your real payslip, especially later in the year. Actual figures may still vary slightly due to employer rounding or payroll corrections. London Allowance is included automatically.</span> <button type="button" class="disclaimer-toggle" id="disclaimerToggle" aria-expanded="false" aria-controls="disclaimerExtra"><span id="disclaimerToggleLabel">More</span> <span class="disclosure-arrow" aria-hidden="true">▾</span></button></p>
   </div>
 
 

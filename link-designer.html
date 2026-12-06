@@ -217,7 +217,7 @@
 </div>
 
 <!-- Import a design pasted from a spreadsheet or a transcribed sheet (v20.97).
-     Two steps on purpose: Check it reports what WOULD be saved, and only then does Save appear.
+     Two steps on purpose: Preview import reports what WOULD be saved, and only then does Create new design appear.
      A paste is somebody else's proposal and the reader has not seen it as a grid yet. -->
 <div id="linksImportLb" class="lb-overlay" role="dialog" aria-label="Import a design" aria-modal="true">
     <div id="linksImportContent" class="lb-content dialog-lb-content">
@@ -478,8 +478,9 @@
                         <tfoot id="linksCoverageFoot"></tfoot>
                     </table>
                     <!-- What the three total-cell styles MEAN (v23.50). These were `title` tooltips on the
-                         cells — a hover surface, so a designer on a phone never saw them. -->
-                    <p class="tot-legend"><span class="lg-assumed">Italic</span> — a cover week, counted as the contracted week &middot; <span class="lg-same">Muted</span> — the same in both hour columns, no Sunday duty &middot; <span class="lg-uncertain">Orange</span> — a duty time couldn’t be read, or a spare day carries no times, so the total is a floor, marked “+”</p>
+                         cells — a hover surface, so a designer on a phone never saw them. The Cover row's
+                         letters are keyed here too (5 Dec 2026): N is the flag a reader must not miss. -->
+                    <p class="tot-legend"><span class="lg-assumed">Italic</span> — a cover week, counted as the contracted week &middot; <span class="lg-same">Muted</span> — the same in both hour columns, no Sunday duty &middot; <span class="lg-uncertain">Orange</span> — a duty time couldn’t be read, or a spare day carries no times, so the total is a floor, marked “+” &middot; <strong>Cover</strong> row — how many work each day: E early, L late, SP spare, N a night or a time that couldn’t be read (check it)</p>
                 </div>
 
                 <!-- Compare mode: two read-only grids with diff highlighting -->
@@ -596,7 +597,7 @@
                                          agreed RDW, so this column is cover you hope to fill rather
                                          than cover you can require. Labelled so a designer does not
                                          read a met Sunday target as a commitment. -->
-                                    <th>Sun<span class="gen-th-note">RDW</span></th>
+                                    <th>Sun<span class="gen-th-note">overtime (Rest Day Working)</span></th>
                                     <th class="gen-th-remove"><span class="sr-only">Remove</span></th>
                                 </tr>
                             </thead>
@@ -828,7 +829,7 @@
                          failure this panel is built to prevent, and it would be showing it before
                          a single check had run. A neutral clipboard says "nothing assessed yet". -->
                     <span class="link-designer-empty-icon" aria-hidden="true">📋</span>
-                    <p class="link-designer-empty-msg">Quality checks and the ORR fatigue factors appear here once a design is loaded or created.</p>
+                    <p class="link-designer-empty-msg">Quality checks and the Office of Rail and Road (ORR) fatigue factors appear here once a design is loaded or created.</p>
                 </div>
             </div>
         </div>

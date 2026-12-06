@@ -22,10 +22,23 @@ import { functionUrl } from './function-url.js';
 const SETUP_AUTH_URL = functionUrl('setupRosterAuth');
 
 /**
+ * The sentence for a run the server ANSWERED with an error (5 Dec 2026): the endpoint writes its refusal
+ * for the admin as `{ error }`, so that sentence is shown, as Reset's and Document links' failures show
+ * theirs; a body with no such sentence, or markup from a proxy, gets the status and a next step instead
+ * of the raw body. @param {number} status @param {string} body @returns {string}
+ */
+function setupFailureLine(status, body) {
+    let line = '';
+    try { const parsed = JSON.parse(body.trim()); line = typeof parsed?.error === 'string' ? parsed.error.trim() : ''; } catch { /* not JSON */ }
+    if (line && !/<[a-z!/]/i.test(line)) return `Couldn’t set up the accounts: ${line.replace(/[.\s]+$/, '')}.`;
+    return `Couldn’t set up the accounts: the server answered ${status}. Try again in a few minutes.`;
+}
+
+/**
  * Initialises the Staff Login Accounts setup card (admin only). Call once after
  * authentication resolves.
  * @param {{ onAttention?: (counts: { setUp: number, leavers: number }) => void,
- *           onWithdraw?: () => void }} cfg
+ *           onWithdraw?: () => void, onRun?: () => void }} cfg
  *        `onAttention` is called ONLY when the audit actually answered — a failed or refused check
  *        reports nothing, because the strip it feeds treats an unreported item as UNKNOWN and an
  *        absent one as "nothing to do". Those must not be the same thing here.
@@ -34,13 +47,16 @@ const SETUP_AUTH_URL = functionUrl('setupRosterAuth');
  *        (whole-app check, 10 Nov 2026; settings-ops-6). Reporting nothing was right and was not
  *        enough: the strip kept "Leavers still active 2" beside a card saying it could not tell.
  *        As the Error Log's (`operations-errors.js`).
+ *        `onRun` is called after a run the server answered: a run can take an account back to the
+ *        surname default, so the page reads Account status again, or its rows go on saying "Own"
+ *        until a reload (5 Dec 2026).
  * @returns {{ refresh: () => Promise<void> }}  `refresh` asks the audit again — for the page to call
  *        when a deep link to the card lands on a page already open, and on a return to the tab
  *        (whole-app check, 17 Nov 2026). The card read the audit once, at load, so a tap opened Staff
  *        Login Accounts on an answer from before it; the reset queue and the Error Log had both been
  *        given the same re-read before (Sep 2026, v26.04). A no-op where the card is not wired.
  */
-export function initAuthSetup({ onAttention, onWithdraw } = {}) {
+export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
     const unwired = { refresh: async () => {} };
 
     const card      = document.getElementById('authSetupCard');
@@ -241,7 +257,8 @@ export function initAuthSetup({ onAttention, onWithdraw } = {}) {
             if (!currentUser) {
                 const authErr = getFirebaseAuthError();
                 const code = authErr ? ` (Firebase error: ${authErr})` : '';
-                throw new Error(`Firebase Auth session not found${code} — please sign out and sign back in`);
+                console.warn(`[authSetup] Firebase Auth session not found${code}`);
+                throw new Error('Your admin sign-in could not be confirmed on this device. Sign out, sign back in, then try again.');
             }
             // forceRefresh:true fetches a fresh token from Firebase so any recent
             // claim changes are included. The token is short-lived and signed by Firebase.
@@ -279,14 +296,14 @@ export function initAuthSetup({ onAttention, onWithdraw } = {}) {
                         body:    JSON.stringify(extraBody),
                     }, 130_000);
                     // Read INSIDE the try: the body shares the deadline, and a body cut off by it is a timeout too.
-                    if (!r.ok) { const e = await r.text(); throw new Error(`Server responded ${r.status}: ${e}`); }
+                    if (!r.ok) { const e = await r.text(); throw new Error(setupFailureLine(r.status, e)); }
                     return await r.json();
                 } catch (err) {
                     // A WRITE, and a broad one — it creates, disables and re-claims accounts. The abort
                     // stopped us waiting, not the server working, so this must not read as "nothing
                     // happened". Re-running is safe (the endpoint is idempotent), but the admin should look
                     // first, so the copy says look.
-                    if (isFetchTimeout(err)) throw new Error('Timed out waiting for the server — account setup may still be running. Reload and check Account status before running it again.', { cause: err });
+                    if (isFetchTimeout(err)) throw new Error('Timed out waiting for the server — account setup may still be running. Reload the page and read the check at the top of this card before you run it again.', { cause: err });
                     throw err;
                 }
             };
@@ -385,6 +402,7 @@ export function initAuthSetup({ onAttention, onWithdraw } = {}) {
 
             // First call: provision + (if the checkbox is set) a DRY-RUN leaver preview.
             renderResult(await doSetup({ removeOrphans: /** @type {HTMLInputElement} */ (orphansCb).checked }));
+            onRun?.();   // Account status reads its rows again: a reset member's no longer reads "Own"
             // Re-audit, so the block above states what is true AFTER the run rather than what was
             // true when the page loaded. Best-effort: the run itself already reported what it did.
             loadGaps().catch(() => {});   // loadGaps shows its own failures; this only stops an unhandled rejection

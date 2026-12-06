@@ -198,7 +198,7 @@ test('admin: booking one day of a Spare week whose four are booked says it costs
     await expect(preview).toContainText('No days of Annual Leave');
     await expect(preview).toContainText('1 day recorded at no cost');
     await expect(preview).toContainText('This is a Spare day');
-    await expect(preview).toContainText('this week\'s 4 are already booked, so it uses none.');
+    await expect(preview).toContainText('this week’s 4 are already booked, so it uses none.');
     await expect(preview).not.toContainText('It still uses 1 day');
 
     await clickInView(page.locator('#alSaveBtn'));
@@ -261,7 +261,7 @@ test('admin: one assigned day of a Spare week whose four are booked says why it 
     const preview = page.locator('#alPreview');
     await expect(preview).toContainText('No days of Annual Leave');
     await expect(preview).toContainText('1 day recorded at no cost');
-    await expect(preview).toContainText('This day is in a Spare week, with its shift since assigned. A Spare week uses at most 4 days of annual leave, and this week\'s 4 are already booked, so it uses none.');
+    await expect(preview).toContainText('This day is in a Spare week, with its shift since assigned. A Spare week uses at most 4 days of annual leave, and this week’s 4 are already booked, so it uses none.');
     await expect(preview).not.toContainText('on standby');
 });
 

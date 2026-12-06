@@ -843,6 +843,9 @@ body:not(.auth-ready) .app-header { display: none; }
     margin-right: 5px;
     border-radius: var(--radius-xs);
     background: var(--bg-faint);
+    /* An edge, so the tag stays a tag on every row's tint: on a neutral row's sunken ground the faint fill all but
+       vanished (5 Dec 2026). */
+    box-shadow: inset 0 0 0 1px var(--border-light);
     color: var(--text-mid);
     font-size: var(--type-badge);
     font-weight: 700;
@@ -874,7 +877,7 @@ body:not(.auth-ready) .app-header { display: none; }
                   border-left-color: var(--error-red); }
 /* Neutral keeps a quiet edge: none would start its text 3px left of every other row. */
 .check-neutral  { background: var(--surface-sunken); border-left-color: var(--border-mid); }
-.check-icon { font-size: var(--type-body); flex-shrink: 0; margin-top: 1px; }
+.check-icon { font-size: var(--type-body); flex-shrink: 0; margin-top: 1px; inline-size: 1.1em; text-align: center; }  /* one width for ✓ ⚠ ✗ ℹ, so every row's code tag starts on one edge */
 .check-tick      { color: var(--success-green); }
 .check-warn      { color: var(--warning-amber); }
 .check-cross     { color: var(--error-text); }
@@ -1223,7 +1226,7 @@ body:not(.auth-ready) .app-header { display: none; }
 /* No design open: nobody has saved it and nobody will, so the badge naming who would is not drawn. */
 .design-masthead.is-empty .dm-who { display: none; }
 .dm-icon-btn {
-    width: 34px; height: 34px; border-radius: 50%;
+    width: 34px; height: 34px; border-radius: var(--radius-button);   /* an action button's corner, as ⋯ beside it */
     border: 1px solid var(--border-light); background: white; color: var(--text-mid);
     font-size: var(--type-label); font-family: inherit; cursor: pointer;
     display: grid; place-items: center;
@@ -1650,6 +1653,9 @@ body:not(.auth-ready) .app-header { display: none; }
     margin-left: 10px;
     border-left: 2px solid var(--border-light);
 }
+/* The rows keep the panel's own 8px rhythm (`.check-rows`); as a plain block they nearly touched. Screen only:
+   print sets the body back to a block. */
+@media screen { .check-quiet-body { display: flex; flex-direction: column; gap: 8px; } }
 /* On paper every factor prints: a collapsed disclosure would drop checks from the assessed sheet. */
 @media print {
     .check-quiet { border: none; background: none; margin: 0; display: block; }
@@ -1769,6 +1775,11 @@ body:not(.auth-ready) .app-header { display: none; }
     .gen-input-inline { width: 56px; }
     .gen-remove-btn { padding: 12px 10px; min-height: 44px; }
     .btn-text-link { padding: 12px 2px; min-height: 44px; }
+    /* The empty state's links are 44px boxes whose words show only their middle, so the row gap sat on top of
+       ~14px of invisible box each side and the second link floated loose. No row gap, and the button takes the
+       missing air below it: the three then stand evenly, and the 44px targets meet without overlapping (5 Dec 2026). */
+    .link-designer-empty-actions { row-gap: 0; }
+    .link-designer-empty-actions .btn-save { margin-bottom: 14px; }
     /* The ROW is the touch target for a checkbox, so the box needs only to be aimable, not 44px. */
 }
 
@@ -1794,8 +1805,10 @@ body:not(.auth-ready) .app-header { display: none; }
        and the sticky label cell read as a second colour beside its row (polish review, 26 Nov 2026). */
     .gen-spare-row .gen-td-label { background: color-mix(in srgb, var(--purple) 8%, var(--surface)); }
     .gen-total-row td:first-child { background: var(--surface-sunken); }
-    /* In em, so the column grows with the text: a px minimum held at large text and cut the end time. */
-    .gen-select { min-width: 7.5em; }
+    /* In em, so the column grows with the text: a px minimum held at large text and cut the end time. The
+       coarse-pointer floor's 9em, not less: this rule comes later at equal specificity, and 7.5em brought back
+       the "06:20-14:2" it was raised to stop (5 Dec 2026). */
+    .gen-select { min-width: 9em; }
     /* The counts scroll, so they must not each claim a third of the viewport. */
     .gen-slot-table th:not(.gen-th-time), .gen-slot-table td:not(.gen-td-time) { padding: 4px 4px; }
     /* `nowrap` in a STICKY cell just overflows its fill. */

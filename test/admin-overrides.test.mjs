@@ -316,7 +316,7 @@ describe('cache-load-failure guard (Finding #2)', () => {
         const err = await setLeaveYear({ memberName: 'G. Miller', date: '2027-01-05', leaveYear: 2026, changedBy: 'G. Miller' }).catch(e => e);
         auth.currentUser = null;
         assert.match(String(err?.message), /cache\/load-failed/);
-        assert.equal(saveFailureMessage(err), "This member's saved changes couldn't be loaded, so nothing was saved. Reload the page, then try again.");
+        assert.equal(saveFailureMessage(err), "This member’s saved changes couldn’t be loaded, so nothing was saved. Reload the page, then try again.");
     });
 
     // A READ THE SERVER DID NOT ANSWER IS NOT A LOAD (v24.48, external review). Offline, `getDocs`
@@ -790,10 +790,10 @@ describe('the leave-year choice — what is written', () => {
         const { saveFailureMessage } = await import('../claim-retry.js');
         seed([leave()]);
         const invalid = await setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2025, changedBy: MEMBER }).catch(e => e);
-        assert.equal(saveFailureMessage(invalid), "That year can't be chosen for this day, so nothing was saved.");
+        assert.equal(saveFailureMessage(invalid), "That year can’t be chosen for this day, so nothing was saved.");
         mockAuth.currentUser = null;
         const signedOut = await setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER }).catch(e => e);
-        assert.equal(saveFailureMessage(signedOut), "You've been signed out, so nothing was saved — please sign in again.");
+        assert.equal(saveFailureMessage(signedOut), "You’ve been signed out, so nothing was saved — please sign in again.");
         assert.equal(_batchWrites.length, 0, 'nothing was written');
     });
 });

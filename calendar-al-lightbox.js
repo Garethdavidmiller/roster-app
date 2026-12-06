@@ -133,7 +133,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     if (member?.startDate instanceof Date && year < member.startDate.getFullYear()) {
       return `No allowance for ${year}: that is before their start date.`;   // "their": the panel may show a colleague
     }
-    return `No allowance on record for ${year}: the app keeps leave figures for the CEA, CES and Dispatcher grades only.`;
+    return `No allowance on record for ${year}: the app keeps leave figures only for Customer Experience Ambassadors (CEA), Customer Experience Supervisors (CES) and Dispatchers.`;
   }
 
   /** Every not-a-figure state — '…' while loading, '—' with nothing to show. Muted:
@@ -250,9 +250,20 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
 
     // In Team View the name picker is not on screen (index.css hides it there), so the hint says where
     // it is: back in the month view. "📅 Month" is that view's button, word for word.
+    // A signed-in login on a first run has no roster row of its own (Other Staff, a hidden manager —
+    // `isFirstRun`), so its name is not in the list and it has no leave here: it is asked for A name, and
+    // told whose leave that shows, never sent looking for "your name" (5 Dec 2026). Signed out, a new
+    // visitor is still asked for their own, as the first-run prompt asks (calendar-member-messages.js).
     if (!member) {
       paintPlaceholder('—');
-      if (firstRun) noteLine(isTeamView?.() ? 'Go back to 📅 Month and choose your name to see your leave.' : 'Choose your name first to see your leave.');
+      if (firstRun) {
+        const noRowOfItsOwn = !!getSession()?.name;
+        noteLine(isTeamView?.()
+          ? (noRowOfItsOwn ? 'Go back to 📅 Month and choose a name to see that person’s leave.'
+                           : 'Go back to 📅 Month and choose your name to see your leave.')
+          : (noRowOfItsOwn ? 'Choose a name first to see that person’s leave.'
+                           : 'Choose your name first to see your leave.'));
+      }
       return;
     }
 

@@ -48,10 +48,10 @@ const RETRY_LINE = 'Couldn’t load this member’s saved changes — open Saved
  */
 function unreadLine(member, { preview = false } = {}) {
     return globalThis.navigator?.onLine === false
-        ? "You're offline, so this member's saved changes can't be checked — reconnect, then try again."
+        ? "You’re offline, so this member’s saved changes can’t be checked — reconnect, then try again."
         : loadFailedFor(member) ? RETRY_LINE
-            : preview ? "Loading this member's saved changes…"
-            : "Still loading this member's saved changes — try again in a moment.";
+            : preview ? "Loading this member’s saved changes…"
+            : "Still loading this member’s saved changes — try again in a moment.";
 }
 
 /**
@@ -427,7 +427,7 @@ export function createRangeBookingSection(cfg) {
                     // write against an empty cache (would duplicate overrides / erase a worked Sunday).
                     ? `⚠ ${RETRY_LINE}`
                     : (/** @type {{ partialCommit?: boolean, code?: string, message?: string, cleared?: any[] }} */ (err)).message === 'auth/session-expired'
-                        ? "⚠ You've been signed out — please sign in again."
+                        ? "⚠ You’ve been signed out — please sign in again."
                         // Everything else is the week grid's own wording (whole-app check): a refused
                         // write (`permission-denied`) is a sign-in problem, not the connection.
                         : '⚠ ' + saveFailureMessage(err), /** @type {{ partialCommit?: boolean, code?: string, message?: string, cleared?: any[] }|null|undefined} */ (err)?.cleared ?? []));

@@ -16,7 +16,7 @@ import { overrideFromSnapshot } from './override-compare.js';
 import { shapeClockBoxInPlace, readClockBox, noteClockBoxBefore } from './clock-input.js';
 import { paintUnreadableRow, commitEntry, redrawEntry, toggleEntry, entryClick, entryLeftAsRest } from './roster-entry-control.js';
 import { normaliseCellValue, shiftValueToOverrideType, isZeroLengthRange } from './roster-cell-rules.js';
-import { computeCellStates, guardedRowHtml, RDW_PREFIX, isRdwEncoded, stripRdw, isUnknownEncoded, stripUnknown, collectRosterWrites, reviewOutcome, outcomeHtml, carryReviewAnswers, personSummary } from './roster-review-states.js';
+import { computeCellStates, RDW_PREFIX, isRdwEncoded, stripRdw, isUnknownEncoded, stripUnknown, collectRosterWrites, reviewOutcome, outcomeHtml, carryReviewAnswers, personSummary } from './roster-review-states.js';
 import { reviewRow } from './roster-review-rows.js';
 import { formatDisplay } from './admin-period-dates.js';
 // RE-EXPORTED, not re-implemented (roster-cell-rules.js, roster-review-states.js): call sites and tests
@@ -59,7 +59,7 @@ export function parseFailureLine(err, { online, elapsedMs, wasHidden }) {
     if (!online || (!aborted && (wasHidden || (loadFailed && elapsedMs < PARSE_EXPECTED_MS)))) {
         return 'The connection dropped before it finished. Check your connection, keep this screen open, and try again.';
     }
-    if (unreachable) return "Couldn't reach the server — check your internet connection or try again later.";
+    if (unreachable) return 'Couldn’t reach the server — check your internet connection or try again later.';
     return 'Reading the PDF took longer than expected. The PDF may be large — try again, or check your connection.';
 }
 
@@ -89,7 +89,7 @@ export function shiftDisplay(shiftStr, date = null) {
         // a value with a lower-case letter is a sentence the import wrote — "no Monday cell was read — check
         // the PDF" — and quoted, it would read as text printed on the roster.
         const said = stripUnknown(shiftStr);
-        const words = /[a-z]/.test(said) ? escapeHtml(said) : `couldn't read “${escapeHtml(said)}”`;
+        const words = /[a-z]/.test(said) ? escapeHtml(said) : `couldn’t read “${escapeHtml(said)}”`;
         return `<span class="review-shift-unreadable">⚠ ${words}</span>`;
     }
     if (isRdwEncoded(shiftStr)) {
@@ -191,7 +191,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
     card.style.display = '';
 
     // In-memory store for the parsed result and computed cell states.
-    // Cleared when "Start over" is clicked.
+    // Cleared by "Upload a different file", after a Save, and when the safety read fails.
     /** @type {any} */ let _parsedResult = null;      // response from parseRosterPDF Cloud Function
     /** @type {Map<string, any>|null} */ let _cellStates   = null;      // computed Map: "memberName|date" → { state, parsedShift, manualValue, manualId, chosen }
     /** @type {Map<string, any>} */ let _shown = new Map();   // every record the review LOADED, by id: what a deleted one must still be
@@ -211,9 +211,14 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
     // ASKED AGAIN while nobody has picked one — as the picker opens and as Read roster is pressed — as the
     // upload cards' dates are (doc-upload.js): set once at load, a page opened on a Wednesday sent Thursday's
     // release with this week's date, and a scanned PDF the server cannot check landed seven days early.
+    // A READ ONCE SENT HOLDS ITS WEEK until another file is chosen (5 Dec 2026): a retry — Read roster
+    // pressed again, or "Read the roster again" after a refused read — sends the SAME file, so it must send
+    // the same week. Without the hold, a read sent at 23:55 on a Wednesday and retried at 00:05 went with
+    // the following week, and a scanned PDF the server cannot check landed seven days late.
     let _weekTouched = false;
+    let _weekSent = false;
     const _refreshDefaultWeek = () => {
-        if (_weekTouched || _readWeek) return;
+        if (_weekTouched || _weekSent || _readWeek) return;
         const want = defaultWeekEnding(Date.now());
         if (weekEndingEl.value === want) return;
         weekEndingEl.value = want;
@@ -243,6 +248,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
     // ---- Show chosen filename and enable parse button ----
     fileInput.addEventListener('change', () => {
         const file = fileInput.files?.[0];
+        _weekSent = false;   // another file: the week it is for is asked again (above)
         parseFeedback.textContent = '';
         parseFeedback.className   = 'huddle-feedback';
         if (!file) {
@@ -296,6 +302,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         weekEndingEl.disabled       = true;
         fileInput.disabled          = true;
         _readWeek                   = weekEnding;
+        _weekSent                   = true;
 
         // What a failure's words depend on (`parseFailureLine`): when the read went, and if it was left.
         let readStartedAt = 0, leftDuringRead = false;
@@ -370,7 +377,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 // this now-unverified upload, and keep the review hidden.
                 _cellStates = null;
                 reviewSection.classList.remove('visible');
-                parseFeedback.textContent = "Couldn't check the changes already saved, so the roster was not applied. Check your connection and try again.";
+                parseFeedback.textContent = 'Couldn’t check the changes already saved, so the roster was not applied. Check your connection and try again.';
                 parseFeedback.className   = 'huddle-feedback huddle-feedback--err';
             } else {
                 const inTransit = parseFailureLine(_err, {
@@ -379,7 +386,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                     wasHidden: leftDuringRead,
                 });
                 const userMsg = inTransit ?? (_err.adminLine || 'Something unexpected went wrong. Try again.');
-                parseFeedback.textContent = `Couldn't read the roster: ${userMsg}`;
+                parseFeedback.textContent = `Couldn’t read the roster: ${userMsg}`;
                 parseFeedback.className   = 'huddle-feedback huddle-feedback--err';
             }
         } finally {
@@ -507,8 +514,8 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             }
             const detail = _applyErr?.code === 'permission-denied'
                 ? 'your session may have expired. Try signing out and back in.'
-                : (_applyErr?.message || 'Unknown error — check the browser console.');
-            applyFeedback.textContent = `Couldn't save — ${detail}`;
+                : (_applyErr?.message || 'something unexpected went wrong. Read the roster again to see what was saved, then try again.');
+            applyFeedback.textContent = `Couldn’t save — ${detail}`;
             applyFeedback.className   = 'huddle-feedback huddle-feedback--err';
             applyBtn.disabled    = false;
             applyBtn.textContent = 'Save changes';
@@ -534,7 +541,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             };
             // Said, not swallowed into the generic line: a phone cannot open a file kept only in the cloud.
             reader.onerror = () => reject(Object.assign(new Error('Could not read the file'), { adminLine:
-                "This device couldn't open the PDF. Choose it again — if it is kept in a cloud folder, save a copy to the device first." }));
+                'This device couldn’t open the PDF. Choose it again — if it is kept in a cloud folder, save a copy to the device first.' }));
             reader.readAsDataURL(file);
         });
     }
@@ -549,10 +556,11 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
      */
     function renderReviewTable(parsedResult, cellStates) {
         const { dates, parsed, weekEnding } = parsedResult;
-        /** A guarded row's inner HTML for `member|date` — drawn, answered and skipped through here. @param {string} key @param {any} s */
+        /** A guarded row's inner HTML for `member|date` — answered and skipped through here, and drawn through the
+         *  SAME `reviewRow` as the first draw, so a redraw cannot lose what the first one showed. @param {string} key @param {any} s */
         const guardedInner = (key, s) => {
             const date = key.split('|')[1], d = parseISODate(date);
-            return guardedRowHtml({ key, s, dayName: DAY_NAMES[d.getDay()], dateStr: `${d.getDate()} ${MONTH_ABB[d.getMonth()]}`, badgeHtml: shiftDisplay(s.parsedShift, date), esc });
+            return reviewRow({ key, s, date, dayName: DAY_NAMES[d.getDay()], dateStr: `${d.getDate()} ${MONTH_ABB[d.getMonth()]}`, shiftDisplay, manualShiftDisplay }).html;
         };
 
         // Recompute what pressing "Save changes" will actually do, and refresh BOTH the Save
@@ -620,8 +628,8 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             // same call, which agrees with the row read precisely when the row read is wrong. Describe what
             // the ADMIN must do, and let OPERATIONS_REFERENCE hold the mechanism.
             setStatus(ccNote, parsedResult.crossCheck === 'unavailable'
-                ? '⚠ These days couldn\'t be double-checked automatically — compare each one with the PDF before saving, or read the roster again.'
-                : '⚠ Some days couldn\'t be double-checked automatically — compare those days with the PDF before saving.');
+                ? '⚠ These days couldn’t be double-checked automatically — compare each one with the PDF before saving, or read the roster again.'
+                : '⚠ Some days couldn’t be double-checked automatically — compare those days with the PDF before saving.');
             changeList.appendChild(ccNote);
         }
         // ---- Missing-member note ----
@@ -953,7 +961,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         if (sectionsShown === 0) {
             // APPENDED, not assigned: the notes above ("Not found in this read: …", the PDF download)
             // still apply when nothing changed, and assigning innerHTML wiped them.
-            changeList.insertAdjacentHTML('beforeend', `<div class="roster-no-changes"><span aria-hidden="true">✓</span> The roster matches what's already saved — no changes needed.</div>`);
+            changeList.insertAdjacentHTML('beforeend', `<div class="roster-no-changes"><span aria-hidden="true">✓</span> The roster matches what’s already saved — no changes needed.</div>`);
         }
         refreshOutcome();   // fills the outcome summary + sets the Save button label/disabled state
 

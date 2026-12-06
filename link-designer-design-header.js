@@ -440,10 +440,13 @@ export function createDesignHeader(els, handlers, extra = {}) {
             // The LAST SAVE, read with dirty/saving off — the pill's own words ("Unsaved changes",
             // "Saving…") describe the working copy and read as nonsense after "Saved by".
             const lastSave = statusCopy({ saved, dirty: false, saving: false, updatedAt: lastSaveTime(entry), now, queued });
+            // "today at 14:20" and "in this browser" read on after the name; a DATE needs its "on", or the line read
+            // "Saved by G. Miller 3 Dec at 14:20" (5 Dec 2026). The pill keeps its shorter "Saved 3 Dec at 14:20".
+            const lastWhen = lastSave.long.replace(/^Saved\s*/, '');
             els.sheetSub.textContent = !open ? 'Start a new design, import one, or restore one from Recently deleted.'
                 : isProposal ? 'A shortlisted proposal, built in. Change anything — saving makes your own copy.'
                 : !saved ? 'Not saved yet. Save it to give it a name.'
-                : `Saved by ${who.name} ${lastSave.long.replace(/^Saved\s*/, '')}`.trim();
+                : `Saved by ${who.name} ${/^\d/.test(lastWhen) ? `on ${lastWhen}` : lastWhen}`.trim();
         }
 
         // ── the buttons ──

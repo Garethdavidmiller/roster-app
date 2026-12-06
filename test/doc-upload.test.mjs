@@ -20,8 +20,10 @@ import assert from 'node:assert/strict';
 
 mock.module('../session.js', { namedExports: { sessionReady: Promise.resolve() } });
 const _realRosterData = await import('../roster-data.js?real');   // spread first: only what is named is replaced
+/** The REAL formatISO for the London-day tests below (5 Dec 2026); a fixed date for every other block. */
+let _realISO = false;
 mock.module('../roster-data.js', { namedExports: { ..._realRosterData,
-    formatISO: () => '2026-11-10',
+    formatISO: (/** @type {Date} */ d) => (_realISO ? _realRosterData.formatISO(d) : '2026-11-10'),
 } });
 
 const { isPdfFile, isDocxFile, initDocUploadCard } = await import('../doc-upload.js');
@@ -352,4 +354,52 @@ describe('a receipt says whether staff will be shown the upload', () => {
         await els.btn.fire('click');
         assert.deepEqual(told, ['2026-11-10']);
     });
+});
+
+// ── THE DATE IS LONDON'S, AND A REFUSED ONE SAYS WHAT IS ALLOWED (5 Dec 2026) ───────────────────
+// The default date and its cap were the DEVICE's day. A laptop on UTC, between midnight and 01:00 in
+// British Summer Time, offered yesterday — and an untouched upload replaced yesterday's document.
+describe('the upload date is London’s day, whatever the device’s clock is set to', () => {
+    const realNow = Date.now;
+    const realTZ = process.env.TZ;
+    /** Run `fn` on a device set to UTC, at 00:30 BST on 11 June 2026 (23:30 on the 10th in UTC). */
+    async function onUtcDeviceAfterMidnight(/** @type {() => Promise<void>|void} */ fn) {
+        _realISO = true;
+        process.env.TZ = 'UTC';
+        Date.now = () => Date.parse('2026-06-10T23:30:00Z');
+        try { await fn(); } finally {
+            Date.now = realNow;
+            if (realTZ === undefined) delete process.env.TZ; else process.env.TZ = realTZ;
+            _realISO = false;
+        }
+    }
+
+    test('an untouched date is London’s today, and the cap counts from it', async () => {
+        await onUtcDeviceAfterMidnight(() => {
+            const plain = card({ uploadFn: async () => 'url' });
+            assert.equal(plain.date.value, '2026-06-11', 'the device’s day is still the 10th: yesterday’s document would be replaced');
+            assert.equal(plain.date.max, '2026-06-11');
+            const huddle = card({ uploadFn: async () => 'url', maxDateOffsetDays: 1 });
+            assert.equal(huddle.date.value, '2026-06-11');
+            assert.equal(huddle.date.max, '2026-06-12', 'the Huddle allows London’s tomorrow');
+        });
+    });
+
+    for (const [offset, words] of /** @type {[number|undefined, RegExp][]} */ ([
+        [undefined, /^That date is in the future — choose today or an earlier date\.$/],
+        [1, /^That date is too far ahead — choose today or tomorrow\.$/],
+    ])) {
+        test(`a date past the cap is refused in words that say what is allowed (offset ${offset ?? 0})`, async () => {
+            await onUtcDeviceAfterMidnight(async () => {
+                let calls = 0;
+                const els = card({ uploadFn: async () => { calls++; return 'url'; }, maxDateOffsetDays: offset });
+                await pick(els, pdf('doc.pdf'));
+                els.date.value = '2026-06-20';
+                await els.date.fire('change');
+                await els.btn.fire('click');
+                assert.match(els.feedback.textContent, words);
+                assert.equal(calls, 0, 'nothing is uploaded');
+            });
+        });
+    }
 });

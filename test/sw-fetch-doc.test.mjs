@@ -148,20 +148,20 @@ describe('service worker — a navigation with NOTHING cached (v24.61)', () => {
         const { res, body } = await navigate({ path: '/paycalc.html', network: () => after(3000 / SPEED, () => ok('<h1>Pay Calculator</h1>')) });
         assert.equal(res.status, 200);
         assert.match(body, /Pay Calculator/);
-        assert.doesNotMatch(body, /not available offline/);
+        assert.doesNotMatch(body, /hasn’t been saved on this device yet/);
     });
 
     test('no network at all → the synthesised page, naming the page asked for, and never cached', async () => {
         const { res, body } = await navigate({ path: '/paycalc.html?payday=2026-10-28', network: () => Promise.reject(new TypeError('Failed to fetch')) });
         assert.equal(res.status, 200, 'a 5xx body can be suppressed by the browser — it must be 200');
         assert.equal(res.headers.get('cache-control'), 'no-store');
-        assert.match(body, /Pay Calculator is not available offline/);
+        assert.match(body, /Pay Calculator hasn’t been saved on this device yet/);
         assert.match(body, /location\.reload\(\)/, 'its Try again reloads, keeping any #fragment a notification carried');
     });
 
     test('the root with no network names the roster', async () => {
         const { body } = await navigate({ path: '/', network: () => Promise.reject(new TypeError('Failed to fetch')) });
-        assert.match(body, /The roster is not available offline/);
+        assert.match(body, /The Calendar hasn’t been saved on this device yet/);
     });
 
     test('a 4xx/5xx is the SERVER\'s answer, not an "Offline" page about a device that is online', async () => {
@@ -303,7 +303,7 @@ describe('service worker — a navigation with a FALLBACK cached', () => {
             cached: { './index.html': '<h1>cached roster</h1>' },
             network: () => Promise.reject(new TypeError('Failed to fetch')),
         });
-        assert.match(body, /The FIP Travel Guide is not available offline/);
+        assert.match(body, /The FIP Travel Guide hasn’t been saved on this device yet/);
     });
 
     for (const { file, to } of REDIRECT_PAGES) {

@@ -187,8 +187,8 @@ function _tabbableWideTables(root) {
     }
 }
 
-/** Wire up the Huddle viewer overlay and start the Firestore subscription. Call once on page load. */
 /**
+ * Wire up the Huddle viewer overlay and start the Firestore subscription. Call once on page load.
  * @param {{ authReady?: Promise<any>, docAccess?: { has: () => boolean, onChange: (fn: (open: boolean) => void) => (() => void) } }} [deps]
  *   authReady — resolves once a Firebase session exists. Awaited before the snapshot listener
  *   attaches (AUTH_AND_SESSIONS.md → "The two-phase load (E1)"). Defaults to already-resolved.
@@ -392,7 +392,7 @@ export function initHuddleViewer({ authReady = Promise.resolve(), docAccess = { 
         // wait could finish second; the body number lets a finished wait know it has been superseded.
         const seq = ++_bodySeq;
         body.innerHTML = '<div class="huddle-open-prompt">'
-            + '<p>The latest Huddle is ready.</p>'
+            + '<p>The latest Daily Huddle is ready.</p>'
             + '<button type="button" id="huddleOpenFileBtn" class="huddle-open-btn"><span aria-hidden="true">📄</span> Open Huddle</button>'
             + '</div>';
         const saved = _savedCopyNote();

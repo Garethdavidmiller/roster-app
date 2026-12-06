@@ -338,12 +338,14 @@ export function lieuGoesWords(dates, as = 'leave') {
 /**
  * The days a range preview names beside its headline that the headline does not count — "Also: 1 rest day not
  * counted; 1 Sunday shift set as a rest day (Sundays aren’t contracted)". A sentence after the range rather than a
- * bracket, because a part can carry a bracket of its own; empty when there is nothing to add.
+ * bracket, because a part can carry a bracket of its own; empty when there is nothing to add. Upright, not italic
+ * (5 Dec 2026): it is the longest sentence on either card, and a whole italic sentence on a phone is the hardest
+ * line to read — the Spare note below it is kept upright for the same reason (admin-al.js). "Also:" marks it.
  * @param {string[]} parts @returns {string}
  */
 export function alsoNote(parts) {
     const said = parts.filter(Boolean);
-    return said.length ? `. <em>Also: ${said.join('; ')}</em>` : '';
+    return said.length ? `. Also: ${said.join('; ')}` : '';
 }
 
 /** The worked Sundays a range sets as rest days, as its preview names them; '' for none. @param {number} n @returns {string} */

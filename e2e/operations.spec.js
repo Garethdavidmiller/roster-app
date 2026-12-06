@@ -2278,7 +2278,7 @@ test('operations: on a Thursday the roster form offers the following week', asyn
     await expect(page.locator('#rosterUploadBody .date-trigger')).toHaveText('Sat 21 Nov 2026');
 });
 
-// …and a page left open across Thursday offers the new week, unless somebody picked one (bug check, 4 Dec 2026).
+// …and a page left open across Thursday offers the new week, unless somebody picked one (4 Dec 2026).
 // It was set once at load: opened on a Wednesday, Thursday's release went with this week's date.
 test('operations: an untouched roster week moves on when Thursday comes; a picked one stays', async ({ page }) => {
     await page.clock.install({ time: new Date('2026-11-11T10:00:00Z') });   // Wednesday
@@ -2696,7 +2696,7 @@ test('operations: a flagged roster cell can be resolved from the review table', 
     await flagged.last().locator('.roster-choice-btn[data-opt="skip"]').click();
     await expect(saveBtn).toHaveText(/Save 3 changes/);
     await expect(flagged.last().locator('.roster-act')).toHaveClass(/act-read/);
-    await expect(flagged.last().locator('.roster-act')).toHaveText("Couldn't read");
+    await expect(flagged.last().locator('.roster-act')).toHaveText('Couldn’t read');
 
     // Then actually SAVE, and assert the picked value reaches the write. The counter above and the
     // save collector are two separate passes over the same state: asserting only the button text
@@ -2821,7 +2821,7 @@ test('operations: Skip all clears an entered value, and Restore keeps each tick 
     await page.locator('.roster-skip-all-btn').first().click();
     await expect(saveBtn, 'Restore re-ticked a row the admin had unticked').toHaveText(/Save 2 changes/);
     await expect(page.locator('.roster-tick').first()).toHaveAttribute('aria-pressed', 'false');
-    await expect(garbled.locator('.roster-act')).toHaveText("Couldn't read");
+    await expect(garbled.locator('.roster-act')).toHaveText('Couldn’t read');
 });
 
 // A row with no readings sitting over a MANUAL entry must show it too: entering a value replaces it
@@ -3406,7 +3406,7 @@ test('operations: a row the PDF\'s own grid refused starts unticked, and says so
 
     const warn = page.locator('.roster-shift-warning');
     await expect(warn).toBeVisible();
-    await expect(warn).toContainText("PDF's own table has an empty cell");
+    await expect(warn).toContainText('PDF’s own table has an empty cell');
     await expect(warn).not.toContainText('shifted a day');
     await expect(page.locator('.roster-person-suspect')).toHaveCount(1);
     await expect(page.locator('.roster-tick:not(.off)')).toHaveCount(0);
@@ -3434,7 +3434,7 @@ test('operations: three rows the PDF\'s own grid refused REFUSE the read, withou
     const stop = page.locator('.roster-alignment-stop');
     await expect(stop).toBeVisible();
     await expect(stop).toContainText('has not been saved');
-    await expect(stop).toContainText("PDF's own table has an empty cell");
+    await expect(stop).toContainText('PDF’s own table has an empty cell');
     await expect(stop).not.toContainText('shifted a day');
     await expect(page.locator('.roster-tick:not(.off)')).toHaveCount(0);
     await expect(page.locator('#rosterApplyBtn')).toBeHidden();
@@ -3926,13 +3926,13 @@ test('operations: an absence entered on a rest day and answered "Rest day" is an
         crossCheck: 'complete', missingMembers: [], choices: {}, geometry: { status: 'complete' },
         parsed: [{ memberName: 'G. Miller', shifts }] }, { noSavedEntries: true });
     const outcome = page.locator('#rosterOutcome');
-    await expect(outcome).toContainText("1 cell couldn't be read");
+    await expect(outcome).toContainText('1 cell couldn’t be read');
     const row = page.locator('.roster-change-row', { hasText: 'SEE CEM' });
     await row.locator('.roster-choice-btn--enter').click();
     await row.locator('.roster-entry-pill', { hasText: /^Absent$/ }).click();
     await row.locator('.roster-entry-swap-btn[data-entry-swap="no"]').click();
     await expect(row.locator('.roster-act')).toHaveText('Not recorded');
-    await expect(outcome).not.toContainText("couldn't be read");
+    await expect(outcome).not.toContainText('couldn’t be read');
     // …and leave entered there asks nothing: it is the entry, and will be saved.
     await row.locator('.roster-entry-pill', { hasText: /^AL$/ }).click();
     await expect(row.locator('.roster-entry-swap-btn')).toHaveCount(0);
@@ -3984,7 +3984,7 @@ test('operations: an options row keeps its own words while an entry is half-fini
     await row.locator('.roster-entry-pill', { hasText: /^Other$/ }).click();
     await expect(btn).toHaveText('Neither — enter it');          // NOT "Enter the shift"
     await expect(tag).toHaveClass(/act-read/);
-    await expect(tag).toHaveText("Couldn't read");
+    await expect(tag).toHaveText('Couldn’t read');
 
     // Finished: the shared "Entered — change it" is correct on both shapes.
     await row.locator('.roster-entry-flavour', { hasText: 'Training' }).click();
@@ -4043,7 +4043,7 @@ test('operations: an options row lights only the answer Save will write, and Ski
     await lit(['skip']);
     await expect(row.locator('.roster-entry')).toHaveCount(0);
     await expect(enter).toHaveText('Neither — enter it');
-    await expect(row.locator('.roster-act')).toHaveText("Couldn't read");
+    await expect(row.locator('.roster-act')).toHaveText('Couldn’t read');
 
     // What is lit is what is written: the reading, once, and nothing else for the day.
     await reading.click();
@@ -4541,7 +4541,7 @@ test.describe('operations: the roster read, cut off', () => {
         await choosePdf(page);
         await page.locator('#rosterParseBtn').click();
         const feedback = page.locator('#rosterParseFeedback');
-        await expect(feedback).toContainText("Couldn't read the roster: The connection dropped before it finished.");
+        await expect(feedback).toContainText('Couldn’t read the roster: The connection dropped before it finished.');
         await expect(feedback).toContainText('keep this screen open');
         await expect(feedback).not.toContainText('may be large');
         await expect(page.locator('#rosterParseBtn'), 'the admin can try again at once').toBeEnabled();
@@ -4567,7 +4567,7 @@ test.describe('operations: the roster read, cut off', () => {
         await choosePdf(page);
         await page.locator('#rosterParseBtn').click();
         const feedback = page.locator('#rosterParseFeedback');
-        await expect(feedback).toContainText("Couldn't read the roster: The server stopped the read because it took too long.");
+        await expect(feedback).toContainText('Couldn’t read the roster: The server stopped the read because it took too long.');
         await expect(feedback).not.toContainText('support');
     });
 
@@ -4598,7 +4598,7 @@ test.describe('operations: the roster read, cut off', () => {
         await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__parseSent === true),
             { message: 'the read was never sent' }).toBe(true);
         await page.clock.runFor(131_000);
-        await expect(page.locator('#rosterParseFeedback')).toContainText("Couldn't read the roster: Reading the PDF took longer than expected.");
+        await expect(page.locator('#rosterParseFeedback')).toContainText('Couldn’t read the roster: Reading the PDF took longer than expected.');
         await expect(page.locator('#rosterParseBtn')).toHaveText('Read roster');
     });
 });

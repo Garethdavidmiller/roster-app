@@ -43,9 +43,9 @@ import { withSlowSaveNotice } from './slow-save.js';
  * messages, all three would read "check your connection".
  */
 const REFUSALS = {
-    'auth/session-expired': "You've been signed out, so nothing was saved — please sign in again.",
-    'cache/load-failed':    "This member's saved changes couldn't be loaded, so nothing was saved. Reload the page, then try again.",
-    'leave-year/invalid':   "That year can't be chosen for this day, so nothing was saved.",
+    'auth/session-expired': "You’ve been signed out, so nothing was saved — please sign in again.",
+    'cache/load-failed':    "This member’s saved changes couldn’t be loaded, so nothing was saved. Reload the page, then try again.",
+    'leave-year/invalid':   "That year can’t be chosen for this day, so nothing was saved.",
 };
 /** @param {keyof typeof REFUSALS} code @returns {Error} the code as its message, the words as its `line` */
 const refusal = (code) => Object.assign(new Error(code), { line: REFUSALS[code] });

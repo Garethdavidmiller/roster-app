@@ -149,6 +149,9 @@ body {
 /* ---- Notifications card ---- */
 /* "You'll get:" — each kind and the "·" after it stay on one line (settings.html says why). */
 .notif-kind { white-space: nowrap; }
+/* Plain wrap, not the page's `pretty`: with items that never break, `pretty` left one item alone on a middle line
+   on desktop (5 Dec 2026). */
+#notifKinds { text-wrap: wrap; }
 /* One button at a time, on a line of its own. */
 #notifEnableBtn, #notifDisableBtn { display: block; }
 #notifEnableBtn[hidden], #notifDisableBtn[hidden] { display: none; }
@@ -189,21 +192,16 @@ body {
 }
 
 /* Password card (AUTH_AND_SESSIONS.md → "Chosen passwords") */
-.pw-nudge {
-    text-wrap: var(--wrap-prose);   /* a div, out of reach of the global p rule: its last line was one word (polish review, 26 Nov 2026) */
-    background: var(--gold-wash-bg);
-    border: 1px solid var(--gold-wash-border);
-    border-radius: var(--radius-lg);
-    padding: 10px 12px;
-    font-size: var(--type-small);
-    line-height: 1.4;
-    margin-bottom: 12px;
-}
+/* The shared note (`.note-box note-box--gold`, settings.html), which draws the bar, tint, size and wrap; the page
+   keeps only its margin (css-tokens.md → "Notes, group labels and error words", 5 Dec 2026). */
+.pw-nudge { margin-bottom: 12px; }
 
 /* Install affordance (iPhone branch v22.40) — the card is `hidden` until there is an
    install to offer. On Android/Chromium that is when `beforeinstallprompt` fires. WebKit fires no
    such event and gives a browser page no push at all, so on an iPhone the card shows itself and
-   states the taps instead. Never in an already-installed PWA, and never on the Pages mirror. */
+   states the taps instead. Never in an already-installed PWA. On the Pages mirror no install button is
+   offered, but an iPhone there still gets the card, its steps starting at the main address
+   (`installNeed` → `from: 'main-address'`, settings-status.js). */
 .install-note {
     /* --type-label, the size every sibling card's opening line uses (`.card-explainer`). It was
        --type-small, so the one conditional card read a step smaller than the four beside it. */

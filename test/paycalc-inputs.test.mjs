@@ -452,7 +452,7 @@ describe('paintTaxCodeWarning — an unrecognised tax code said under the box it
         assert.ok(w, 'the warning is built on first need');
         assert.equal(w.parentElement, f.wrap, 'under the box, in its field');
         assert.equal(w.classList.contains('show'), true);
-        assert.match(w.textContent, /doesn't recognise this tax code/);
+        assert.match(w.textContent, /doesn’t recognise this tax code/);
         assert.match(w.textContent, /standard 1257L allowance/);
         assert.match(w.textContent, /zero, not the letter O/, 'the commonest slip is named');
         assert.equal(w.children[0].getAttribute('aria-hidden'), 'true', 'the ⚠ is kept out of the announcement');

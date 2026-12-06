@@ -176,7 +176,7 @@ test('calendar: a removed saved member falls back to the calendar + stale banner
     await expect(page.locator('.first-run-prompt')).toHaveCount(0);
     await expect(page.locator('#errorBanner')).toContainText('no longer in the roster');
     // The picker is a list, on a phone a sheet: "the dropdown" named neither (18 Nov 2026).
-    await expect(page.locator('#errorBanner')).toContainText('"Z. Nonexistent" is no longer in the roster');
+    await expect(page.locator('#errorBanner')).toContainText('“Z. Nonexistent” is no longer in the roster');
     await expect(page.locator('#errorBanner')).toContainText('Choose a name from the list below.');
 });
 
@@ -190,7 +190,7 @@ test('calendar: the removed-member line opened in Team View says to go back to �
     await page.goto('/');
     await expect(page.locator('.team-week-text')).toBeVisible();
     await expect(page.locator('body')).toHaveClass(/team-view-active/);
-    await expect(page.locator('#errorBanner')).toContainText('"Z. Nonexistent" is no longer in the roster');
+    await expect(page.locator('#errorBanner')).toContainText('“Z. Nonexistent” is no longer in the roster');
     await expect(page.locator('#errorBanner')).toContainText('Select 📅 Month, then choose a name from the list.');
     await expect(page.locator('#errorBanner')).not.toContainText('list below');
 });

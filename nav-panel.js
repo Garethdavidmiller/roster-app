@@ -298,7 +298,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
      * That leave goes through a LINK in the drawer, clicked here, never a bare `location.replace`: a page with
      * unsaved work asks before a drawer link leaves (`askBeforeLeavingByDrawer`, page-session.js), and it hears only
      * a link's click — so a button that navigated itself took half-finished leave answers on Operations without a
-     * word (bug check, 4 Dec 2026). The panel's own click handler then leaves, below (`.nav-panel-read-again`).
+     * word (4 Dec 2026). The panel's own click handler then leaves, below (`.nav-panel-read-again`).
      * @param {string} id  the record's id — one `noticeReadsAgain` names
      */
     function _readNoticeAgain(id) {

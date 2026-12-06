@@ -548,7 +548,7 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
         const err = await _saveOverrideBatches([useNew('m1')], 'G. Miller', shownOf(rec('m1'))).catch(e => e);
         assert.equal(err?.code, 'unavailable');
         assert.equal(err.partialCommit, undefined, 'no transaction started, so nothing can have landed: the review must not close as "may be saved"');
-        assert.equal(err.message, UNSENT_SAVES_DETAIL, 'the admin reads this after "Couldn\'t save — "');
+        assert.equal(err.message, UNSENT_SAVES_DETAIL, 'the admin reads this after "Couldn’t save — "');
         assert.equal(_txAttempts.length, 0);
         assert.equal(_batchOps.length, 0);
     });
@@ -1575,16 +1575,16 @@ describe('reviewOutcome — what the summary and the Save button say', () => {
         const zero = { blocked: false, updates: 0, clears: 0, conflictsTotal: 0, conflictsSwitched: 0, unreadable: 0, heldBack: 0, anySuspect: false };
         assert.equal(outcomeHtml(zero), '', 'nothing to say is no summary at all');
         const html = outcomeHtml({ ...zero, updates: 1, clears: 2, conflictsTotal: 2, conflictsSwitched: 1, unreadable: 1, heldBack: 3, anySuspect: true });
-        for (const words of ['<strong>1</strong> shift will be updated', '<strong>2</strong> old entries will be cleared',
+        for (const words of ['<strong>1</strong> day will be updated', '<strong>2</strong> old entries will be cleared',
             '<strong>2</strong> days need your choice — 1 switched to the new roster, 1 kept as you saved',
-            '<strong>1</strong> cell couldn\'t be read — nothing saved',
+            '<strong>1</strong> cell couldn’t be read — nothing saved',
             '<strong>3</strong> days held back — the week may be a day out', 'Ticked rows will save',
             'Rows flagged as possibly a day out start unticked']) {
             assert.ok(html.includes(words), `missing: ${words}`);
         }
         assert.ok(!outcomeHtml({ ...zero, unreadable: 2 }).includes('Ticked rows will save'), 'no hint when nothing saves');
         assert.ok(outcomeHtml(reviewOutcome(states([{ state: 'DIFF', chosen: true, parsedShift: '07:00-15:00' }])))
-            .includes('<strong>1</strong> shift will be updated'), 'through the counts');
+            .includes('<strong>1</strong> day will be updated'), 'through the counts');
     });
 });
 
@@ -2081,7 +2081,7 @@ describe('shiftDisplay', () => {
         // Upper case, as the server sends what it could not read (`normaliseShift` upper-cases it).
         const html = shiftDisplay('UNKNOWN|<B>7A</B>');
         assert.match(html, /review-shift-unreadable/);
-        assert.match(html, /couldn't read/);
+        assert.match(html, /couldn’t read/);
         assert.ok(!html.includes('<B>'), 'raw PDF text must be escaped, never injected as markup');
         assert.match(html, /&lt;B&gt;7A&lt;\/B&gt;/);
     });
@@ -2094,11 +2094,11 @@ describe('shiftDisplay', () => {
         const { blankCellMeaning } = require('./functions/cell-day-rules.js');
         const quiet = (/** @type {() => any} */ fn) => { const w = console.warn; console.warn = () => {}; try { return fn(); } finally { console.warn = w; } };
         const unread = quiet(() => normaliseShift('see cem <i>x</i>'));
-        assert.match(shiftDisplay(unread), /couldn't read “SEE CEM &lt;I&gt;X&lt;\/I&gt;”/, 'what the PDF said is still quoted, escaped');
+        assert.match(shiftDisplay(unread), /couldn’t read “SEE CEM &lt;I&gt;X&lt;\/I&gt;”/, 'what the PDF said is still quoted, escaped');
         for (const sentence of [blankCellMeaning(1, 'Monday'), 'UNKNOWN|06:00-14:00 was read here, but this cell is empty on the PDF — the row may be a day out',
             'UNKNOWN|Rest day or 10:00-18:00? (PDF unclear)']) {
             const html = shiftDisplay(sentence);
-            assert.doesNotMatch(html, /couldn't read/, `the import's words were dressed as the PDF's: ${html}`);
+            assert.doesNotMatch(html, /couldn’t read/, `the import's words were dressed as the PDF's: ${html}`);
             assert.ok(html.includes(sentence.slice('UNKNOWN|'.length)), 'and they are shown whole');
         }
     });
@@ -2244,7 +2244,7 @@ describe('unreadableTagClass — the chip style on an unreadable row', () => {
         const unanswered = rowWith('act-choice');                 // what an options row used to wear
         patchEntryRow(/** @type {any} */ (unanswered.row), false, { chosen: null, options });
         assert.ok(unanswered.act.set.has('act-read') && !unanswered.act.set.has('act-choice'));
-        assert.equal(unanswered.act.textContent, "Couldn't read");
+        assert.equal(unanswered.act.textContent, 'Couldn’t read');
         assert.ok(unanswered.rowClasses.has('roster-change-unreadable'), 'the row tint follows the chip');
 
         const picked = rowWith('act-choice');                     // a reading picked, entry half-done
@@ -2549,7 +2549,7 @@ describe('a row the PDF\'s own grid refused fails closed the same way', () => {
         // Two rows that line up shifted and one only the grid refused: the count says which is which
         // (whole-app fix, Nov 2026 — it said "3 staff line up … shifted").
         const left = stopCopy({ direction: 'left', suspects: ['A', 'B', 'C'], geometryRefused: ['C'] }, 'A, B, C');
-        assert.match(left, /2 staff line up with their usual pattern shifted a day earlier, and on 1 more row a day was read where the PDF's own table has an empty cell/);
+        assert.match(left, /2 staff line up with their usual pattern shifted a day earlier, and on 1 more row a day was read where the PDF’s own table has an empty cell/);
         assert.match(left, /blank Sunday/);
         assert.doesNotMatch(stopCopy({ direction: 'right', suspects: ['A'], geometryRefused: [] }, 'A'), /blank Sunday|of the shifted rows/);
     });
@@ -2568,7 +2568,7 @@ describe('a row the PDF\'s own grid refused fails closed the same way', () => {
         // …and a row that is BOTH shifted and refused is counted once, as shifted, with the grid's word added.
         const both = assessRosterAlignment({ dates: DATES, geometryRefused: [drifter.name, g1.name, g2.name],
             parsed: [{ memberName: drifter.name, shifts: rowFor(drifter, 1) }, ...[g1, g2].map(m => ({ memberName: m.name, shifts: honest(m) }))] });
-        assert.match(stopCopy(both, 'who'), /1 person’s week lines up .* and on 2 more rows .* On 1 of the shifted rows the PDF's own table also shows an empty cell/);
+        assert.match(stopCopy(both, 'who'), /1 person’s week lines up .* and on 2 more rows .* On 1 of the shifted rows the PDF’s own table also shows an empty cell/);
     });
 });
 
@@ -2937,7 +2937,7 @@ describe('a roster read that fails in transit says what happened', () => {
 
     const DROPPED = /^The connection dropped before it finished\. .*keep this screen open/;
     const SLOW = /^Reading the PDF took longer than expected/;
-    const UNREACHABLE = /^Couldn't reach the server/;
+    const UNREACHABLE = /^Couldn’t reach the server/;
     const seen = (/** @type {Partial<{ online: boolean, elapsedMs: number, wasHidden: boolean }>} */ o = {}) =>
         ({ online: true, elapsedMs: 60_000, wasHidden: false, ...o });
     const loadFailed = () => new TypeError('Load failed');
@@ -3369,7 +3369,7 @@ describe('the review entry control on a Sunday', () => {
         assert.ok(pills.length >= 6, `premise: every pill is drawn (${pills.length})`);
         assert.deepEqual(pills.filter(p => !p.off).map(p => p.type).sort(), ['correction', 'rdw'],
             'only RDW and Rest Day may be entered on a Sunday');
-        assert.match(html, /can be recorded on a Sunday — Sunday work is always RDW/);
+        assert.match(html, /can be recorded on a Sunday — Sunday work is always Rest Day Working \(RDW\)\./);
         // …and the control: on a weekday every pill is open.
         const MON2 = '2026-11-30';
         const weekday = entryControlHtml(`G. Miller|${MON2}`, { baseShift: '06:00-14:00', date: MON2 }, MON2);
@@ -3477,6 +3477,119 @@ describe('a person\'s section and its rows', () => {
         const g = draw(restAsk);
         assert.equal(g.className, 'roster-change-row roster-change-guarded');
         assert.equal(g.html, guardedRowHtmlForRows({ key: `${WHO}|2026-06-15`, s: restAsk, dayName: 'Mon', dateStr: '15 Jun',
-            badgeHtml: shiftDisplay('SICK', '2026-06-15'), esc: escapeForRows }));
+            badgeHtml: shiftDisplay('SICK', '2026-06-15'), esc: escapeForRows, heldDisplay: manualShiftDisplay }));
+    });
+
+    // "Saved now" printed the stored value as text (5 Dec 2026): a saved RDW's value is the bare time, so it
+    // read as an ordinary shift, and codes such as RD or TRG were shown raw. It wears the badge a CONFLICT's
+    // saved value wears (`manualShiftDisplay`).
+    test('a GUARDED row’s "Saved now" wears the saved value’s badge — a saved RDW keeps its 💼', () => {
+        const SUN = '2026-06-14';
+        const held = (/** @type {any} */ extra) => draw({ state: 'GUARDED', guarded: 'sunday-other', parsedShift: 'TRG', chosen: null,
+            manualId: 'm1', ...extra }, SUN).html.match(/Saved now<\/span><span class="roster-guard-val">([\s\S]*?)<\/span><\/div>/)?.[1];
+        const rdw = held({ manualValue: '10:00-14:00', manualType: 'rdw' });
+        assert.equal(rdw, manualShiftDisplay({ manualValue: '10:00-14:00', manualType: 'rdw' }));
+        assert.match(String(rdw), /RDW/, 'a saved rest-day-working shift read as an ordinary one');
+        assert.equal(held({ manualValue: 'SICK', manualType: 'sick' }), manualShiftDisplay({ manualValue: 'SICK' }), 'an absence wears the Absent badge');
+        assert.equal(held({ manualValue: 'RD', manualType: 'rd' }), manualShiftDisplay({ manualValue: 'RD' }), 'not the bare code');
+    });
+});
+
+// ── A read once sent holds its week (5 Dec 2026) ────────────────────────────────────────────────
+// v28.19 asks for the default week again on every press of Read roster, so a page left open across
+// Thursday offers the new one. A RETRY is not a new upload: it sends the same file, so it must send the
+// same week, or a read sent at 23:55 on a Wednesday and retried at 00:05 went with the FOLLOWING week —
+// refused (409) for a PDF with a text layer, and written seven days late for a scanned one. Driven
+// through the real card with a small fake DOM; the request's own `X-Week-Ending` is what is asserted.
+describe('the Weekly Roster card: a retry sends the week the first read was sent with', () => {
+    /** A stand-in element: value, state, and listeners that `fire` runs and awaits. */
+    function fakeEl() {
+        /** @type {Record<string, Function[]>} */ const on = {};
+        const classes = new Set();
+        const node = /** @type {any} */ ({
+            value: '', disabled: false, textContent: '', inert: false, files: /** @type {any[]} */ ([]),
+            style: {}, dataset: {}, innerHTML: '',
+            get className() { return [...classes].join(' '); },
+            set className(v) { classes.clear(); String(v).split(/\s+/).filter(Boolean).forEach(c => classes.add(c)); },
+            classList: { add: (/** @type {string[]} */ ...c) => c.forEach(x => classes.add(x)),
+                remove: (/** @type {string[]} */ ...c) => c.forEach(x => classes.delete(x)),
+                contains: (/** @type {string} */ c) => classes.has(c), toggle: () => {} },
+            addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { (on[t] ??= []).push(fn); },
+            removeEventListener: () => {},
+            querySelector: () => null, querySelectorAll: () => [], append: () => {}, appendChild: () => {},
+            replaceChildren: () => {}, setAttribute: () => {}, removeAttribute: () => {},
+            dispatchEvent: (/** @type {{ type: string }} */ ev) => { for (const fn of on[ev.type] ?? []) fn(ev); return true; },
+            fire: async (/** @type {string} */ t) => { for (const fn of on[t] ?? []) await fn({ type: t }); },
+            click: () => node.fire('click'),
+        });
+        return node;
+    }
+
+    const IDS = ['rosterUploadCard', 'rosterType', 'rosterWeekEnding', 'rosterFileInput', 'rosterFileName',
+        'rosterParseBtn', 'rosterParseFeedback', 'rosterReviewSection', 'rosterOutcome', 'rosterReviewLabel',
+        'rosterChangeList', 'rosterApplyBtn', 'rosterCancelBtn', 'rosterApplyFeedback'];
+    /** @type {Record<string, any>} */ let els;
+    /** @type {string[]} */ let sentWeeks;
+    /** @type {Record<string, any>} */ const saved = {};
+    let now = 0;
+    const realNow = Date.now;
+
+    beforeEach(async () => {
+        els = Object.fromEntries(IDS.map(id => [id, fakeEl()]));
+        els.rosterType.value = 'main';
+        sentWeeks = [];
+        for (const k of ['document', 'FileReader', 'fetch']) saved[k] = /** @type {any} */ (globalThis)[k];
+        Object.assign(globalThis, {
+            document: { getElementById: (/** @type {string} */ id) => els[id] ?? null, visibilityState: 'visible',
+                addEventListener: () => {}, removeEventListener: () => {}, createElement: () => fakeEl(), body: fakeEl() },
+            FileReader: class { /** @type {any} */ result = null; onload = () => {}; onerror = () => {};
+                readAsDataURL() { this.result = 'data:application/pdf;base64,AAAA'; queueMicrotask(() => this.onload()); } },
+            // The server refuses each read, as a breaker or a dropped connection would leave it: a retry follows.
+            fetch: async (/** @type {string} */ _url, /** @type {{ headers: Record<string, string> }} */ init) => {
+                sentWeeks.push(init.headers['X-Week-Ending']);
+                return { ok: false, status: 503, json: async () => ({ error: 'The roster reader is busy. Try again.' }) };
+            },
+        });
+        Date.now = () => now;
+        const { initRosterUpload } = await import('../operations-roster-upload.js');
+        now = Date.parse('2026-11-11T23:55:00Z');                  // Wednesday 23:55 in London (GMT)
+        initRosterUpload({ currentUser: 'A. Test', parseUrl: 'https://example.invalid/parse', getIdToken: async () => 't' });
+        els.rosterFileInput.files = [{ name: 'roster.pdf', size: 1000 }];
+        await els.rosterFileInput.fire('change');
+    });
+    afterEach(() => {
+        Date.now = realNow;
+        for (const [k, v] of Object.entries(saved)) /** @type {any} */ (globalThis)[k] = v;
+    });
+
+    test('Read roster pressed again after midnight into Thursday sends the same week', async () => {
+        assert.equal(els.rosterWeekEnding.value, '2026-11-14', 'premise: on a Wednesday the form offers the week in progress');
+        await els.rosterParseBtn.click();
+        now = Date.parse('2026-11-12T00:05:00Z');               // Thursday 00:05: the default is now the 21st
+        await els.rosterParseBtn.click();
+        assert.deepEqual(sentWeeks, ['2026-11-14', '2026-11-14'], 'the retry moved the week the file was read for');
+        assert.equal(els.rosterWeekEnding.value, '2026-11-14', 'the form shows the week that was sent');
+    });
+
+    test('so does the picker opening between the two presses', async () => {
+        await els.rosterParseBtn.click();
+        now = Date.parse('2026-11-12T00:05:00Z');
+        els.rosterWeekEnding.dispatchEvent({ type: 'date-picker-opening' });
+        assert.equal(els.rosterWeekEnding.value, '2026-11-14');
+    });
+
+    test('another file asks the week again, so a page left open across Thursday still moves on', async () => {
+        await els.rosterParseBtn.click();
+        now = Date.parse('2026-11-12T10:00:00Z');
+        els.rosterFileInput.files = [{ name: 'next-week.pdf', size: 1000 }];
+        await els.rosterFileInput.fire('change');
+        await els.rosterParseBtn.click();
+        assert.deepEqual(sentWeeks, ['2026-11-14', '2026-11-21']);
+    });
+
+    test('and an untouched form with nothing sent follows the day, as v28.19 made it', async () => {
+        now = Date.parse('2026-11-12T00:05:00Z');
+        await els.rosterParseBtn.click();
+        assert.deepEqual(sentWeeks, ['2026-11-21']);
     });
 });

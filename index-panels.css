@@ -196,6 +196,9 @@
             font-weight: 700;
             line-height: 1.4;
             overflow-wrap: anywhere;
+            /* 6px from the caption above it in all, the leave panel's spacing for its pill (5 Dec 2026): the head's 3px
+               gap is the date and week's pairing, and at 3px the pill sat on the caption's descenders. */
+            margin-top: 3px;
         }
         /* THE SHIFT, LED BY ITS OWN KIND GLYPH (the cell's, from `shiftBadgeParts`). NORMAL TEXT FLOW, NOT A
            FLEX ROW: as a flex column the glyph stayed centred against a wrapped line, away from its words. */
@@ -575,7 +578,7 @@
             font-weight: 600;
             color: var(--on-navy-muted);
         }
-        /* 320px: four min-content cells at 10px labels overran the card by the width of "ENTITLEMENT"
+        /* 320px: four min-content cells at 10px labels overran the card by the width of the longest label
            (measured on a Dispatcher's breakdown). Tighter cell padding buys it back. (The labels lost their
            capitals and tracking on 29 Nov 2026, owner, so there is no tracking left to drop here.) */
         @media (max-width: 359px) {

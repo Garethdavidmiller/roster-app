@@ -1225,7 +1225,7 @@ test('FF2 states the opening from the design\'s window, and claims "unavoidable"
     assert.match(render({ monSat: { start: '06:00', end: '23:55' }, sun: { start: '07:15', end: '23:25' } }), /opens at 06:00 Monday/);
 });
 
-// ── A PARTIAL FIGURE ON THE CONTRACT IS NOT A SURPLUS (check 140, Dec 2026) ─────────────────────
+// ── A PARTIAL FIGURE ON THE CONTRACT IS NOT A SURPLUS (4 Dec 2026) ─────────────────────
 // Within the half-hour tolerance the tick is withheld because the figure is PARTIAL, not because of the gap. The
 // row took the `off < 0` test anyway, so exactly 35h read "0h 00m a week over contract … remove or shorten duties",
 // and the triage block listed "0h 00m a week over the 35-hour contract" under Worth discussing. Through the real
@@ -1243,5 +1243,29 @@ test('a partial figure of exactly 35h says it is partial — never "over contrac
     assert.doesNotMatch(words, /over contract|over the 35-hour contract|remove or shorten/, 'a zero gap is stated as a surplus');
     assert.doesNotMatch(words, /short of contract|short of the 35-hour contract/, 'a zero gap is stated as a shortfall');
     assert.match(words, /On contract as far as it can be measured, but the figure is partial\./, 'the row does not say why the tick is withheld');
+    assert.match(words, /Hours a week is partial — some Monday to Saturday days added no hours yet/, 'the triage block lost the partial hours line');
+});
+
+// ── A PARTIAL FIGURE BELOW THE CONTRACT IS A FLOOR, NOT A SHORTFALL (5 Dec 2026) ────────────────
+// Below the half-hour tolerance a partial figure still took the `off < 0` branch: "a week short of contract. Add
+// duties or lengthen them", directly above the line saying the spare days with no time added no hours. Those days
+// carry the missing hours, so following the advice would put the design OVER contract once they had times. Through
+// the real renderer: readable duties that land on 35h, and enough lone spare days to take the floor past the slack.
+test('a partial figure below the tolerance says it is partial — never "add duties", in the row or the triage', () => {
+    const good = { sun: 'RD', mon: '09:00-16:00', tue: '09:00-16:00', wed: '09:00-16:00', thu: '09:00-16:00', fri: '09:00-16:00', sat: 'RD' };
+    const patterns = /** @type {Record<string, any>} */ ({});
+    for (let i = 1; i <= ROTATING_LINES; i++) patterns[String(i)] = good;
+    // Two 7-hour days per line, on enough lines that the floor sits more than half an hour under 35, whatever the length.
+    const spareLines = Math.ceil(ROTATING_LINES / 28) + 1;
+    for (let i = 1; i <= spareLines; i++) patterns[String(i)] = { ...good, mon: 'SPARE', wed: 'SPARE' };
+    resetDom();
+    initLinksAnalysis({ getDesign: () => ({ patterns }) }).renderDesignChecks();
+    const html = els.checksContent.innerHTML;
+    assert.match(html, /Hours a week<\/strong> — (?:3[0-4]|[12]\d)h \d+m [^<]*<strong>\(partial\)<\/strong>/, 'premise: the floor is partial and below 35h');
+    const words = html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+    assert.match(words, /\d+ spare days on a working week have no time yet/, 'premise: the row says which days are missing');
+    assert.doesNotMatch(words, /Add duties or lengthen them/, 'a floor is told to add duties the missing days may already carry');
+    assert.doesNotMatch(words, /(?<!Up to )\d+h \d+m a week short of contract|short of the 35-hour contract/, 'a floor is stated as a definite shortfall');
+    assert.match(words, /Up to \d+h \d+m a week short of contract, but the figure is partial\./, 'the row does not say the figure is partial');
     assert.match(words, /Hours a week is partial — some Monday to Saturday days added no hours yet/, 'the triage block lost the partial hours line');
 });

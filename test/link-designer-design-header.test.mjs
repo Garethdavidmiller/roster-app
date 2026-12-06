@@ -323,6 +323,13 @@ describe('render — what the masthead SAYS', () => {
             assert.equal(els.sheetSub.textContent, `Saved by ${ME} today at 14:32`, JSON.stringify({ dirty, saving }));
         }
     });
+    // Any save not made today dropped its preposition: "Saved by S. Silva 7 Sep at 14:32" (5 Dec 2026).
+    test('the ··· More sheet says "on" before the date of a save made on another day', () => {
+        const { els, h } = harness();
+        h.render({ designs: DESIGNS, activeId: 'c', design: { name: 'Proposal' }, dirty: false, currentUser: ME, now: NOW });
+        assert.equal(els.statusLong.textContent, 'Saved 7 Sep at 14:32', 'premise: the pill keeps its own words');
+        assert.equal(els.sheetSub.textContent, 'Saved by S. Silva on 7 Sep at 14:32');
+    });
     test('a design fresh from the generator: Untitled, Not saved yet, Save as… ENABLED, rename and delete disabled', () => {
         const { els, h } = harness();
         h.render({ designs: DESIGNS, activeId: null, design: { name: '' }, dirty: true, currentUser: ME, now: NOW });
@@ -640,7 +647,7 @@ describe('render — a built-in proposal', () => {
     });
 });
 
-// ─── THE PICKER STAYS SHUT WHILE THE DESIGNS' READ IS LOADING OR HAS FAILED (check 140, Dec 2026) ───
+// ─── THE PICKER STAYS SHUT WHILE THE DESIGNS' READ IS LOADING OR HAS FAILED (4 Dec 2026) ───
 //
 // The coordinator shut the face in `renderDesignPicker`, and then `_renderAll` ended in `updateSaveBtn` →
 // `render`, which decided the face again from the list alone: with the shortlist present that is "open", so

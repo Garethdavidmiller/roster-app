@@ -99,9 +99,9 @@ export function createDesignLibrary(ctx) {
     //
     // The RULES are in `link-designer-import.js`; this is the panel. Two deliberate things about the flow:
     //
-    //  1. CHECK BEFORE SAVE, always, even when the paste is perfect: the design is unseen as a grid and came from
-    //     somebody else, so "it parsed" is not "this is what I meant". The check states what would be written and any
-    //     assumption made; only then does Save appear.
+    //  1. PREVIEW BEFORE SAVE, always, even when the paste is perfect: the design is unseen as a grid and came from
+    //     somebody else, so "it parsed" is not "this is what I meant". Preview import states what would be written and
+    //     any assumption made; only then does Create new design appear.
     //  2. It saves as a NEW design and never touches the open one — an import that could overwrite the design in front
     //     of you is one mis-tap from destroying work.
 

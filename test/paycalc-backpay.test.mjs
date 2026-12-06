@@ -293,7 +293,7 @@ describe('the lump a member is actually shown', () => {
         const fromTheBoxes = expectedLump({ rates: { rateDiff: 1, londonDiff: 1 } }).total;
         assert.ok(Math.abs(out.bpAmount - exp.total) < 0.005);
         assert.ok(Math.abs(out.bpAmount - fromTheBoxes) > 50,
-            `pricing off the fixture's own boxes gives £${fromTheBoxes.toFixed(2)}, too close to £${out.bpAmount.toFixed(2)} to prove anything`);
+            `pricing off the fixture’s own boxes gives £${fromTheBoxes.toFixed(2)}, too close to £${out.bpAmount.toFixed(2)} to prove anything`);
     });
 
     test('one row per payslip, and the rows sum EXACTLY to the headline', () => {
@@ -347,7 +347,7 @@ describe('which payslips the window contains', () => {
         const exp = expectedLump();
         const flat = expectedLump({ windowFactor: false });
         assert.ok(flat.total - exp.total > 50,
-            `the first period's fraction is worth only £${(flat.total - exp.total).toFixed(2)} here — too little to prove anything`);
+            `the first period’s fraction is worth only £${(flat.total - exp.total).toFixed(2)} here — too little to prove anything`);
 
         const out = calcBackPay();
         assert.ok(Math.abs(out.bpAmount - exp.total) < 0.005);
@@ -628,18 +628,18 @@ describe('a damaged saved card state is reset ALOUD, until the member re-checks 
         assert.equal(restoreBpState(), false);
         prefillBackPay();                                     // render 1: the coordinator's prefill
         calcBackPay();                                        // render 2: its "Pay rise %" pass, same tick
-        assert.match(els.backPayNotice.innerHTML, /couldn't be read and were reset/,
+        assert.match(els.backPayNotice.innerHTML, /couldn’t be read and were reset/,
             'wiped by the second render before anybody could see it');
         // Gone, or replaced by a readable state (this year was changed earlier in the page view, so
         // its card saves) — but never the damaged text, which would reset it again on the next load.
         const kept = _ls.get(bpKey(TY));
         assert.ok(kept == null || typeof JSON.parse(kept) === 'object', 'the damaged text was left in storage');
         calcBackPay();                                        // opening the card renders again
-        assert.match(els.backPayNotice.innerHTML, /couldn't be read and were reset/);
+        assert.match(els.backPayNotice.innerHTML, /couldn’t be read and were reset/);
 
         cardEvent('change', true);                            // the member re-checks a figure
         calcBackPay();
-        assert.doesNotMatch(els.backPayNotice.innerHTML, /couldn't be read/);
+        assert.doesNotMatch(els.backPayNotice.innerHTML, /couldn’t be read/);
     });
 
     test('a saved state that is not an object is damage, never a deliberate all-blank clear', () => {
@@ -647,7 +647,7 @@ describe('a damaged saved card state is reset ALOUD, until the member re-checks 
         _ls.set(bpKey(TY), '"hello"');
         assert.equal(restoreBpState(), false, 'a string read as "a saved state, all blank"');
         calcBackPay();
-        assert.match(els.backPayNotice.innerHTML, /couldn't be read and were reset/);
+        assert.match(els.backPayNotice.innerHTML, /couldn’t be read and were reset/);
         cardEvent('change', true);                            // leave the module as later cases expect
     });
 });
@@ -666,7 +666,7 @@ describe('a reset warning on a card with no figures follows nothing an earlier r
             els.backPayNotice.innerHTML = 'ℹ️ Words an earlier render left.';
             const out = calcBackPay();
             assert.equal(out.bpAmount, 0, 'premise: a card with no figures prices nothing');
-            assert.match(els.backPayNotice.innerHTML, /couldn't be read and were reset/, 'premise: the reset is said');
+            assert.match(els.backPayNotice.innerHTML, /couldn’t be read and were reset/, 'premise: the reset is said');
             assert.doesNotMatch(els.backPayNotice.innerHTML, /earlier render/, 'the warning landed after stale words');
             cardEvent('change', true);                           // leave the module as later cases expect
         } finally {
@@ -699,8 +699,8 @@ describe('a grade change never prices one grade\'s figure in another\'s box', ()
             setGrade('ces');
             assert.equal(restoreBpState(), true);
             calcBackPay();
-            assert.equal(els.oldRate.value, '', 'CEA\'s old rate was carried into the box CES has no record for');
-            assert.equal(els.oldRate.readOnly, false, 'and the box stays the member\'s to complete');
+            assert.equal(els.oldRate.value, '', 'CEA’s old rate was carried into the box CES has no record for');
+            assert.equal(els.oldRate.readOnly, false, 'and the box stays the member’s to complete');
             assert.doesNotMatch(els.bpAwardScope.innerHTML, /Yours is roughly £1,5/);
         } finally { setGrade('cea'); }
     });
@@ -712,7 +712,7 @@ describe('a grade change never prices one grade\'s figure in another\'s box', ()
             assert.equal(Number(els.oldRate.value), awardRatesFor('cea', '2025/26')?.pre);
             setGrade('ces');
             calcBackPay();                                    // what the grade listener runs
-            assert.equal(els.oldRate.value, '', 'CEA\'s record stayed in the box CES has none for');
+            assert.equal(els.oldRate.value, '', 'CEA’s record stayed in the box CES has none for');
         } finally { setGrade('cea'); }
     });
 
@@ -736,6 +736,29 @@ describe('a grade change never prices one grade\'s figure in another\'s box', ()
         } finally { setGrade('cea'); }
     });
 
+    test('with both rates typed but the old one NOT lower, there is NO total — never the London Allowance alone as "yours"', () => {
+        // A one-digit typo (22.81 for 21.81) or swapped boxes: both rates are present, so a guard on
+        // PRESENCE let the loop run with no rate difference and offered the London arrears alone
+        // (£56.10) as "Yours is roughly" — against a real lump of well over £1,000.
+        try {
+            openCard({ viewed: VIEW_25, mode: 'compute' });
+            setGrade('ces');
+            els.oldRate.value = '22.81';                      // higher than the new rate CES is on record at
+            assert.ok(Number(els.newRateInput.value) < 22.81, 'precondition: the new rate is the lower box');
+            assert.ok(Number(els.newLondon.value) > Number(els.oldLondon.value), 'precondition: the London pair is on record');
+            const out = calcBackPay();
+            assert.equal(out.bpAmount, 0, 'the London arrears alone were offered as the lump');
+            assert.equal(out.bpPNum, 0);
+            assert.equal(els.backPayTotal.style.display, 'none');
+            assert.doesNotMatch(els.bpAwardScope.innerHTML, /Yours is roughly/);
+            assert.match(els.bpAwardScope.innerHTML, /Check the two hourly rates below to work yours out/);
+            assert.match(els.backPayNotice.textContent, /the new rate must be higher than the old one/);
+
+            els.oldRate.value = '21.09';                      // corrected: the whole lump is priced again
+            assert.ok(calcBackPay().bpAmount > 100, 'a corrected pair prices the whole lump');
+        } finally { setGrade('cea'); }
+    });
+
     test('a CES member\'s card opens filled from CES\'s record, so the box CES has none for opens blank', () => {
         // The card as the page opens it: prefillBackPay fills the boxes, then calcBackPay re-checks
         // them against the record of the grade the award's months were worked under (awardGrade).
@@ -748,8 +771,8 @@ describe('a grade change never prices one grade\'s figure in another\'s box', ()
             for (const id of ['oldRate', 'newRateInput', 'oldLondon', 'newLondon', 'bpRisePct']) els[id].value = '';
             assert.equal(awardRatesFor('ces', '2025/26')?.pre, null, 'precondition: CES has no old rate on record');
             prefillBackPay();
-            assert.equal(els.oldRate.value, '', 'the old-rate box opened on another grade\'s record');
-            assert.equal(Number(els.newRateInput.value), awardRatesFor('ces', '2025/26')?.rate, 'the new rate is CES\'s own');
+            assert.equal(els.oldRate.value, '', 'the old-rate box opened on another grade’s record');
+            assert.equal(Number(els.newRateInput.value), awardRatesFor('ces', '2025/26')?.rate, 'the new rate is CES’s own');
         } finally { setGrade('cea'); }
     });
 
@@ -822,7 +845,7 @@ describe('an award whose months were all under a role with no rates is refused, 
         assert.doesNotMatch(els.bpAwardScope.innerHTML, /Yours is roughly|£/, 'the story still carried the CEA £');
         assert.match(els.bpAwardScope.innerHTML, /2026\/27 pay award/, 'the award facts alone remain');
         for (const id of ['bpRatesLine', 'bpEstimateNote', 'bpRateField', 'bpLondonField', 'bpRisePctField', 'bpOrderWarn']) {
-            assert.equal(els[id].style.display, 'none', `#${id} still showed another grade's rate or estimate`);
+            assert.equal(els[id].style.display, 'none', `#${id} still showed another grade’s rate or estimate`);
         }
     });
     test('the control: the same card for a CEA prices the lump', () => {
@@ -886,13 +909,13 @@ describe('a saved card storage would not read is held, never prefilled and saved
         _writes.length = 0;
         _refuseOnce.add(bpKey(TY));                          // storage refuses the restore's read, then works
         assert.equal(syncBackPayForViewedYear(), false, 'the refusal was taken for "nothing saved"');
-        assert.equal(_ls.get(bpKey(TY)), blob, 'the default card was saved over the member\'s own');
+        assert.equal(_ls.get(bpKey(TY)), blob, 'the default card was saved over the member’s own');
         assert.deepEqual(_writes.filter(([k]) => k === bpKey(TY)), [], 'nothing is written for a card nobody read');
         calcBackPay();                                        // a recompute while unread (opening the card, an edit)
         assert.equal(_ls.get(bpKey(TY)), blob, 'a later recompute saved the card over the unread one');
 
         assert.equal(syncBackPayForViewedYear(), true, 'Try again: the read works');
-        assert.equal(els.bpManualAmt.value, '612.40', 'the member\'s own figure is back on the card');
+        assert.equal(els.bpManualAmt.value, '612.40', 'the member’s own figure is back on the card');
         assert.equal(els.bpIncludeTick.checked, true, 'and their tick into the take-home');
         const st = bpState();
         assert.equal(st.amount, 612.40);

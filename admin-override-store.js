@@ -308,7 +308,7 @@ function refuseCachedRead(snap) {
  *  a bulk delete that refuses after some of its chunks has its own words (admin-saved-changes.js). */
 export const CHANGED_ELSEWHERE_LINE = 'Someone else has changed this since your list loaded, so nothing was deleted. Reload the page to see the latest, then try again.';
 /** What a delete refused because the check could not reach the server says. */
-export const UNCHECKED_DELETE_LINE = "Couldn't check for newer changes, so nothing was deleted. Reconnect and try again.";
+export const UNCHECKED_DELETE_LINE = "Couldn’t check for newer changes, so nothing was deleted. Reconnect and try again.";
 
 /** @typedef {import('firebase/firestore').DocumentReference} DocRef */
 /** @typedef {import('firebase/firestore').DocumentData} DocData */
@@ -659,8 +659,8 @@ async function _loadOverridesInner(opts) {
             // sign-in, the SW handshake and every card, and discards staged edits in the week grid.
             const offline = /** @type {{ code?: string }|null|undefined} */ (err)?.code === CACHED_READ;
             tableBody.innerHTML = `<div class="override-state">${offline
-                ? 'You\'re offline — saved changes can\'t be checked until you reconnect.'
-                : 'Couldn\'t load saved changes.'}<br>${retryButtonHtml('id="retryLoadLink"')}</div>`;
+                ? 'You’re offline — saved changes can’t be checked until you reconnect.'
+                : 'Couldn’t load saved changes.'}<br>${retryButtonHtml('id="retryLoadLink"')}</div>`;
             const retry = document.getElementById('retryLoadLink');
             // No captured member: after a member switch it would re-fetch the member the admin has
             // already left, so re-resolve from the page when Retry is pressed. But a failed MEMBER read

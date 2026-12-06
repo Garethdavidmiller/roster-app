@@ -23,7 +23,7 @@ test('a card escapes every field it shows, and names its controls with the date 
 test('not read is never "no changes": loading, or could not load with a Try again', () => {
     assert.match(unreadListHtml(false, false), /Loading saved changes/);
     assert.doesNotMatch(unreadListHtml(false, false), /No recorded changes/);
-    assert.match(unreadListHtml(true, false), /Couldn't load saved changes/);
+    assert.match(unreadListHtml(true, false), /Couldn’t load saved changes/);
     assert.match(unreadListHtml(true, true), /offline/);
     assert.match(unreadListHtml(true, false), /data-retry-member/);
 });
@@ -36,6 +36,6 @@ test('nothing listed says why: a month filter is not "nothing saved"', () => {
 test('the count says when it is all staff and when a capped read hides older changes', () => {
     assert.equal(listCountText(1, false, 0), '1 saved change');
     assert.equal(listCountText(3, true, 0), '3 saved changes (all staff)');
-    assert.equal(listCountText(500, true, 500), "500 saved changes (all staff) — showing the 500 most recent; older changes aren't listed");
+    assert.equal(listCountText(500, true, 500), "500 saved changes (all staff) — showing the 500 most recent; older changes aren’t listed");
     assert.equal(monthLabel('2026-12'), 'December 2026');
 });

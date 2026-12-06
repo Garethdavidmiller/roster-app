@@ -82,12 +82,14 @@ export function headlineLabels({ hasActual, payday, bpThisPeriod = 0, hppForPeri
 
     // What the estimate INCLUDES, when it includes something a member would otherwise not expect. Only on the
     // card: the sticky strip stays compact — the payslip identity has to survive scrolling, not the
-    // composition. Each part hedged by its OWN flag: the combined case once took back pay's for both.
+    // composition. Each part hedged by its OWN flag: the combined case once took back pay's for both. In
+    // words, not abbreviations (5 Dec 2026): this is the page's most-read line, above any card that expands
+    // "HPP", so it names the Holiday Pay Premium and says "includes" rather than "inc.".
     const parts = [
         ...(bpThisPeriod > 0 ? [estimated('back pay', bpIsEstimate)] : []),
-        ...(hppForPeriod > 0 ? [estimated('HPP', hppIsEstimate)] : []),
+        ...(hppForPeriod > 0 ? [estimated('Holiday Pay Premium', hppIsEstimate)] : []),
     ];
-    const suffix = parts.length ? `inc. ${parts.join(' & ')}` : null;
+    const suffix = parts.length ? `includes ${parts.join(' and ')}` : null;
 
     return {
         netLabel: suffix ? `💷 Estimated take-home pay (${suffix})` : '💷 Estimated take-home pay',

@@ -636,6 +636,71 @@ for (const width of [320, 333, 344, 360, 375, 390, 414]) {
     });
 }
 
+// …AND ON A PHONE (5 Dec 2026). The balance was desktop's and print's only, so a phone's month with one extra key
+// (leave, here) left "💷 Payday" alone and centred on a third line. Every phone width, with each extra key in turn:
+// no line of the legend may hold a single key.
+for (const width of [320, 375, 414]) {
+    test(`calendar: the phone legend leaves no key alone on a line at ${width}px`, async ({ page }) => {
+        await seedMember(page);
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/');
+        await expect(page.locator('.legend')).toBeVisible();
+        const lonely = await page.evaluate(() => {
+            const extra = ['legend-rdw', 'legend-al', 'legend-sick', 'legend-other'];
+            /** @type {string[]} */
+            const found = [];
+            for (let shown = 0; shown <= extra.length; shown++) {
+                const row = document.getElementById('legend-row-2');
+                if (row) row.style.display = '';
+                extra.forEach((id, i) => {
+                    const el = document.getElementById(id);
+                    if (el) el.style.display = i < shown ? '' : 'none';
+                });
+                /** @type {Array<{ mid: number, keys: string[] }>} */
+                const bands = [];
+                for (const el of document.querySelectorAll('.legend-item')) {
+                    const r = el.getBoundingClientRect();
+                    if (!r.width) continue;
+                    const mid = r.top + r.height / 2;
+                    let l = bands.find(b => Math.abs(b.mid - mid) < 6);
+                    if (!l) bands.push(l = { mid, keys: [] });
+                    l.keys.push(el.textContent.trim());
+                }
+                if (bands.length > 1) for (const b of bands) if (b.keys.length === 1) found.push(`${shown} extra: ${b.keys[0]}`);
+            }
+            return found;
+        });
+        expect(lonely, 'a legend key sits alone on its own line').toEqual([]);
+    });
+}
+
+// THE 🎄 NEVER COVERS A WORKED CHRISTMAS DAY'S TIME (5 Dec 2026). The tree sits at the cell's foot, and on a phone
+// "09:00-17:00" takes two lines, so "17:00" ran under it. Measured as the time's words against the tree's box (the
+// pseudo-element's own box cannot be read, so it is placed from its computed `bottom` and `font-size`).
+for (const width of [320, 375, 414]) {
+    test(`calendar: a worked Christmas Day's time stays clear of the 🎄 at ${width}px`, async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-12-10T09:00:00Z'));
+        await page.setViewportSize({ width, height: 800 });
+        await page.addInitScript(() => {
+            const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
+            w.__E2E.docs = [{ id: 'x25', memberName: 'G. Miller', date: '2026-12-25', type: 'rdw', value: '09:00-17:00', note: '' }];
+        });
+        await page.goto('/');
+        const cell = page.locator('.calendar-day.christmas-day');
+        await expect(cell.locator('.shift-time')).toHaveText('09:00-17:00');
+        const r = await cell.evaluate(el => {
+            const after = getComputedStyle(el, '::after');
+            const box = el.getBoundingClientRect();
+            const treeTop = box.bottom - parseFloat(getComputedStyle(el).borderBottomWidth)
+                - parseFloat(after.bottom) - parseFloat(after.fontSize);
+            const range = document.createRange();
+            range.selectNodeContents(/** @type {HTMLElement} */ (el.querySelector('.shift-time')));
+            return { timeBottom: range.getBoundingClientRect().bottom, treeTop };
+        });
+        expect(r.timeBottom, `the time's foot (${r.timeBottom}) runs under the tree (${r.treeTop})`).toBeLessThanOrEqual(r.treeTop);
+    });
+}
+
 // THE WEEK NOTE'S LONGEST FORM SHARES THE MONTH'S LINE (owner, 26 Nov 2026). A month that crosses the end of the
 // cycle reads "CEA Weeks 19–20, 1–3", and on the owner's phone "November 2026" and that note missed one line by a
 // pixel, so the note dropped beneath the heading where December's sat beside it. A thin space after the comma and a

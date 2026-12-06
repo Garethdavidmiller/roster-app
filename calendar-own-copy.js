@@ -112,7 +112,7 @@ export function createOwnCopy(deps) {
             const card = mountLockCard({ id: 'calendarSnapshot', className: 'cal-snapshot' });
             card?.appendChild(deps.buildCalendarContainer(getDisplayMonth(), getDisplayYear(), { member, snapshot: days }));
             // The month's name is a "Jump to month" button only on the live grid, whose handlers live on
-            // #calendarDisplay: here it was announced as a button that Enter did nothing for (bug check, 4 Dec 2026).
+            // #calendarDisplay: here it was announced as a button that Enter did nothing for (4 Dec 2026).
             const heading = card?.querySelector('.month-year');
             if (heading) for (const attr of ['role', 'tabindex', 'aria-label']) heading.removeAttribute(attr);
             // The moment the member first sees their shifts, timed for the App Speed card —

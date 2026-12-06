@@ -451,7 +451,7 @@ describe('normaliseShift', () => {
 // ── functions/roster-other-days.js — the server's half of the Other-family grammar (v25.38) ─────
 
 describe('roster-other-days.js — the server reads the flavours the client draws', () => {
-    const { OTHER_DAY_ALIASES, readOtherDayCell, namesMeeting, namesOtherDay } = require('./functions/roster-other-days.js');
+    const { OTHER_DAY_ALIASES, readOtherDayCell, namesOtherDay } = require('./functions/roster-other-days.js');
     const sentinels = [...new Set(Object.values(OTHER_DAY_ALIASES))].sort();
 
     test('every sentinel it writes is a client flavour, and every client flavour can be read', async () => {
@@ -474,9 +474,9 @@ describe('roster-other-days.js — the server reads the flavours the client draw
         }
     });
 
-    test('namesMeeting finds the whole word, and only the meeting words', () => {
-        for (const s of ['MTG', '06:00-12:00 MTG CEA 3', 'MEET RDW', 'MEETING', 'MEETINGS']) assert.ok(namesMeeting(s), s);
-        for (const s of ['MEETS', 'XMTG', 'TRG', 'TEAM DAY', '06:00-12:00 GER']) assert.ok(!namesMeeting(s), s);
+    test('namesOtherDay finds a meeting by the whole word, and only the meeting words', () => {
+        for (const s of ['MTG', '06:00-12:00 MTG CEA 3', 'MEET RDW', 'MEETING', 'MEETINGS']) assert.ok(namesOtherDay(s), s);
+        for (const s of ['MEETS', 'XMTG', '06:00-12:00 GER']) assert.ok(!namesOtherDay(s), s);
     });
 
     test('namesOtherDay finds every alias\'s word — read from the table, so a new alias is covered', () => {

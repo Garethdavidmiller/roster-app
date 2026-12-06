@@ -470,11 +470,11 @@ describe('movementsOutside', () => {
 });
 
 describe('describeMovements', () => {
-    test('names each movement to the minute, with arr/dep', () => {
+    test('names each movement to the minute, and whether it arrives or departs, in words', () => {
         assert.equal(
             describeMovements([{ label: 'Sun', t: 1407, cars: 5, isArr: false },
                 { label: 'Sun', t: 1415, cars: 4, isArr: true }]),
-            'Sun 23:27 dep, Sun 23:35 arr',
+            'Sun 23:27 departs, Sun 23:35 arrives',
         );
     });
 

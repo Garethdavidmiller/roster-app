@@ -29,27 +29,29 @@ describe('could not read is not nothing saved', () => {
         assert.equal(unreadPart({ entriesRead: true, ytdRead: true, settingsRead: true }), null);
     });
     test('the line names what could not be loaded', () => {
-        assert.equal(unreadLine('entries'), "⚠ We couldn't load this payslip — try again");
-        assert.equal(unreadLine('ytd'), UNREAD_LINE);
-        assert.equal(unreadLine('settings'), "⚠ We couldn't load your settings — try again");
-        assert.equal(unreadLine('hpp'), "⚠ We couldn't load this payslip's Holiday Pay Premium — try again");
-        assert.equal(unreadLine('backpay'), "⚠ We couldn't load this tax year's Pay Rise Back Pay — try again");
+        assert.equal(unreadLine('entries'), "⚠ We couldn’t load this payslip — try again");
+        // Its own words (5 Dec 2026): "this payslip" told a member the payslip failed when its entries were fine.
+        assert.equal(unreadLine('ytd'), "⚠ We couldn’t load this tax year’s Year to Date figures — try again");
+        assert.notEqual(unreadLine('ytd'), UNREAD_LINE);
+        assert.equal(unreadLine('settings'), "⚠ We couldn’t load your settings — try again");
+        assert.equal(unreadLine('hpp'), "⚠ We couldn’t load this payslip’s Holiday Pay Premium — try again");
+        assert.equal(unreadLine('backpay'), "⚠ We couldn’t load this tax year’s Pay Rise Back Pay — try again");
     });
 });
 
 describe('no estimate from figures nobody read — the note says why', () => {
     test('a note for each, and none when everything was read', () => {
-        assert.equal(unreadNote('entries'), "No estimate until this payslip's saved entries have loaded.");
-        assert.equal(unreadNote('ytd'), "No estimate until this tax year's Year to Date figures have loaded.");
+        assert.equal(unreadNote('entries'), "No estimate until this payslip’s saved entries have loaded.");
+        assert.equal(unreadNote('ytd'), "No estimate until this tax year’s Year to Date figures have loaded.");
         assert.equal(unreadNote('settings'), 'No estimate until your settings have loaded.');
-        assert.equal(unreadNote('hpp'), "No estimate until this payslip's Holiday Pay Premium has loaded.");
-        assert.equal(unreadNote('backpay'), "No estimate until this tax year's Pay Rise Back Pay has loaded.");
+        assert.equal(unreadNote('hpp'), "No estimate until this payslip’s Holiday Pay Premium has loaded.");
+        assert.equal(unreadNote('backpay'), "No estimate until this tax year’s Pay Rise Back Pay has loaded.");
         assert.equal(unreadNote(null), '');
     });
     test('calm, and Year to Date spelled out', () => {
         for (const s of [UNREAD_LINE, SETTINGS_UNREAD_LINE, HPP_UNREAD_LINE, unreadNote('entries'), unreadNote('ytd'), unreadNote('settings'),
             unreadNote('hpp'), notSavedWhileUnread('entries'), notSavedWhileUnread('settings'), notSavedWhileUnread('hpp'),
-            unreadLine('backpay'), unreadNote('backpay'), notSavedWhileUnread('backpay'),
+            unreadLine('backpay'), unreadNote('backpay'), notSavedWhileUnread('backpay'), unreadLine('ytd'), notSavedWhileUnread('ytd'),
             skippedAdvice({ unread: 1, damaged: 1 })]) {
             assert.doesNotMatch(s, /!|\bYTD\b/, s);
         }
@@ -62,7 +64,7 @@ describe('never "saved" for entries not read', () => {
         let retried = 0;
         line.fail(UNREAD_LINE, { retry: () => { retried++; } });
         const words = saveStatusWords({ failure: line.text, saved: { data: { satH: 3 }, error: false }, defaultPension: 0 });
-        assert.deepEqual(words, { text: "⚠ We couldn't load this payslip — try again", cls: 'failed' });
+        assert.deepEqual(words, { text: "⚠ We couldn’t load this payslip — try again", cls: 'failed' });
         line.retry?.();
         assert.equal(retried, 1, 'Try again runs the load it was given');
     });
@@ -120,7 +122,8 @@ describe('nothing writes until a read has worked', () => {
     }
     test('a refused Settings write is said — and the line goes once a read has worked, never Save\'s own', () => {
         assert.equal(notSavedWhileUnread('entries'), '⚠ Not saved — this payslip couldn\u2019t be loaded. Select Try again first.');
-        assert.equal(notSavedWhileUnread('ytd'), notSavedWhileUnread('entries'), 'the status line calls both "this payslip"');
+        assert.equal(notSavedWhileUnread('ytd'), '⚠ Not saved — this tax year\u2019s Year to Date figures couldn\u2019t be loaded. Select Try again first.',
+            'the Year to Date figures are named, never "this payslip", whose entries are fine');
         assert.equal(notSavedWhileUnread('settings'), '⚠ Not saved — your settings couldn\u2019t be loaded. Select Try again first.');
         assert.equal(notSavedWhileUnread('hpp'), '⚠ Not saved — this payslip\u2019s Holiday Pay Premium couldn\u2019t be loaded. Select Try again first.');
         assert.equal(notSavedWhileUnread('backpay'), '⚠ Not saved — this tax year\u2019s Pay Rise Back Pay couldn\u2019t be loaded. Select Try again first.');
@@ -133,6 +136,14 @@ describe('nothing writes until a read has worked', () => {
         f.said.textContent = '✓ Settings saved';
         paintUnread(null, f.doc);
         assert.equal(f.said.textContent, '✓ Settings saved');
+    });
+    test('the Year to Date line a refused write said goes too, once a read has worked (5 Dec 2026)', () => {
+        const f = fakeDoc();
+        f.said.textContent = notSavedWhileUnread('ytd');
+        paintUnread('ytd', f.doc);
+        assert.equal(f.said.textContent, notSavedWhileUnread('ytd'), 'kept while still unread');
+        paintUnread(null, f.doc);
+        assert.equal(f.said.textContent, '', 'a read that worked left "Not saved" up about the Year to Date figures');
     });
     test('unread settings: the Settings card is locked too — each edit there saves every setting', () => {
         const f = fakeDoc();
@@ -202,6 +213,6 @@ describe('a total that left payslips out says what to do about each kind', () =>
     });
     test('both: words true for each', () => {
         assert.equal(skippedAdvice({ unread: 1, damaged: 1 }, { where: '' }),
-            "open those payslips to load them again, and enter the hours again on any that still can't be read");
+            "open those payslips to load them again, and enter the hours again on any that still can’t be read");
     });
 });

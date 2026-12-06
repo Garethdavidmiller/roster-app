@@ -619,7 +619,7 @@ test('admin: with staged rows, coming back reads nothing and leaves the edit alo
     await expect(page.locator('.day-row[data-date="2026-08-25"]')).not.toHaveClass(/has-override/);
 });
 
-// "READ IN FULL" ASKS FIRST TOO (bug check, 4 Dec 2026). App Notices' "Read in full" is a button that leaves for the
+// "READ IN FULL" ASKS FIRST TOO (4 Dec 2026). App Notices' "Read in full" is a button that leaves for the
 // Calendar, and the page's question heard only a drawer LINK's click, so a half-made change went without a word.
 // It now leaves through a link in the drawer (nav-panel.js → `_readNoticeAgain`), which the question intercepts.
 test('admin: "Read in full" in App Notices asks before leaving unsaved edits, and leaves once answered', async ({ page }) => {

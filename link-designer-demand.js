@@ -340,9 +340,9 @@ export function describeHours(entries, cap = 4) {
 }
 
 /**
- * "Sun 23:27 dep, Sun 23:35 arr" — individual movements, to the minute. Arrival or departure is stated because the
- * boundary argument turns on it: assuming only departures need a CEA would cut the Sunday case from five to two. All
- * five stand, and the reader needs to see which is which.
+ * "Sun 23:27 departs, Sun 23:35 arrives" — individual movements, to the minute. Arrival or departure is stated because
+ * the boundary argument turns on it: assuming only departures need a CEA would cut the Sunday case from five to two. All
+ * five stand, and the reader needs to see which is which — in words, not the timetable's "dep"/"arr" (5 Dec 2026).
  * @param {Array<{day: string, t: number, cars: number, isArr: boolean, label?: string}>} entries
  * @param {number} [cap]
  */
@@ -350,7 +350,7 @@ export function describeMovements(entries, cap = 5) {
     const shown = entries.slice(0, cap).map(e =>
         `${e.label ?? DAY_SHORT[e.day] ?? e.day} `
         + `${String(Math.floor(e.t / 60)).padStart(2, '0')}:${String(e.t % 60).padStart(2, '0')} `
-        + `${e.isArr ? 'arr' : 'dep'}`);
+        + `${e.isArr ? 'arrives' : 'departs'}`);
     const more = entries.length - shown.length;
     return more > 0 ? `${shown.join(', ')}, +${more} more` : shown.join(', ');
 }

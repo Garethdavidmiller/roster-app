@@ -25,7 +25,7 @@
         }
         .sync-chip-error {
             animation: none;
-            color: var(--error-banner);
+            color: var(--error-text);
             background: color-mix(in srgb, var(--error-red) 10%, transparent);
             border-color: color-mix(in srgb, var(--error-red) 30%, transparent);
             text-decoration: underline;
@@ -93,7 +93,7 @@
             margin: 0 auto 8px;
             font-size: var(--type-micro);
             font-weight: 600;
-            color: var(--error-banner);
+            color: var(--error-text);
             background: color-mix(in srgb, var(--error-red) 10%, transparent);
             border: 1px solid color-mix(in srgb, var(--error-red) 30%, transparent);
             border-radius: var(--radius-pill);
@@ -155,8 +155,9 @@
             .calendar-fetching .calendar-day::after { animation: none; }
         }
 
-        /* First-run "choose your name" prompt (Onboarding H1) — shown in #calendarDisplay
-           for a brand-new visitor (no member picked, not signed in) instead of the default
+        /* First-run "choose your name" prompt (Onboarding H1) — shown in #calendarDisplay when
+           nobody has chosen a roster to show: a new visitor, or a signed-in login with no roster
+           row of its own (Other Staff, a hidden manager; `isFirstRun`), instead of the default
            member's roster. Replaced by the real calendar as soon as a name is selected. */
         .first-run-prompt {
             text-align: center;
@@ -207,7 +208,7 @@
                measured to leave the orphan. An engine without either wraps as before. */
             text-wrap: balance;
         }
-        .calendar-pending--failed h2 { color: var(--error-banner); }
+        .calendar-pending--failed h2 { color: var(--error-text); }
         /* Navy, an action (css-tokens.md), 44px, as the document viewer's `.doc-open-btn` "Try again". */
         .calendar-pending-retry,
         .tv-retry {

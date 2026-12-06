@@ -595,7 +595,7 @@ export function outcomeHtml(o) {
     const line = (/** @type {string} */ cls, /** @type {string} */ k, /** @type {number} */ n, /** @type {string} */ words) =>
         `<div class="ro-line ${cls}"><span class="ro-k">${k}</span><span><strong>${n}</strong> ${words}</span></div>`;
     const lines = [];
-    if (o.updates > 0) lines.push(line('ro-up', '✓', o.updates, `shift${o.updates !== 1 ? 's' : ''} will be updated`));
+    if (o.updates > 0) lines.push(line('ro-up', '✓', o.updates, `day${o.updates !== 1 ? 's' : ''} will be updated`));
     if (o.clears > 0) lines.push(line('ro-clear', '✓', o.clears, `old ${o.clears !== 1 ? 'entries' : 'entry'} will be cleared`));
     if (o.conflictsTotal > 0) {
         const kept = o.conflictsTotal - o.conflictsSwitched;
@@ -604,7 +604,7 @@ export function outcomeHtml(o) {
             : 'kept as you saved — change below if needed';
         lines.push(line('ro-choice', '?', o.conflictsTotal, `${o.conflictsTotal !== 1 ? 'days need' : 'day needs'} your choice — ${detail}`));
     }
-    if (o.unreadable > 0) lines.push(line('ro-read', '⚠', o.unreadable, `cell${o.unreadable !== 1 ? 's' : ''} couldn't be read — nothing saved`));
+    if (o.unreadable > 0) lines.push(line('ro-read', '⚠', o.unreadable, `cell${o.unreadable !== 1 ? 's' : ''} couldn’t be read — nothing saved`));
     if (o.heldBack > 0) {
         lines.push(line('ro-read', '⚠', o.heldBack,
             `day${o.heldBack !== 1 ? 's' : ''} held back — the week may be a day out, so nothing there is selected`));
@@ -652,11 +652,16 @@ export function personSummary(memberName, dates, cellStates) {
  *
  * THE TAG RIDES IN THE DAY LINE, AND WHAT THE ROSTER SAID GETS A LINE OF ITS OWN (the "Your choice"
  * card's shape) — a three-column row overlapped on a phone with large text.
+ *
+ * WHAT IS SAVED NOW WEARS ITS BADGE (5 Dec 2026): `heldDisplay` is the review's `manualShiftDisplay`, which
+ * restores the 💼 RDW badge a stored rest-day-working shift loses (its value is the bare time), so "Saved
+ * now" no longer shows a saved RDW as a plain shift, or a code such as `RD` or `TRG`. Without it, the
+ * escaped value is shown.
  * @param {{ key: string, s: any, dayName: string, dateStr: string, badgeHtml: string,
- *           esc: (v: string) => string }} a
+ *           esc: (v: string) => string, heldDisplay?: (s: any) => string }} a
  * @returns {string}
  */
-export function guardedRowHtml({ key, s, dayName, dateStr, badgeHtml, esc }) {
+export function guardedRowHtml({ key, s, dayName, dateStr, badgeHtml, esc, heldDisplay }) {
     const asks = swapQuestionApplies(s);
     const recording = guardedWriteValue(s) !== null;
     // WHAT IS SAVED NOW, AND WHAT THE ANSWER DOES TO IT: "Rest day — leave it" DELETES an old import
@@ -671,7 +676,7 @@ export function guardedRowHtml({ key, s, dayName, dateStr, badgeHtml, esc }) {
             <span class="roster-act ${recording ? 'act-update' : clearing ? 'act-clear' : 'act-none'}">${recording ? 'Will record' : clearing ? 'Will clear' : held ? 'Kept as saved' : 'Not recorded'}</span>
         </div>
         <div class="roster-guard-said"><span class="roster-guard-lab">Roster</span><span class="roster-guard-val${recording ? ' is-recorded' : ''}">${badgeHtml}</span></div>
-        ${held ? `<div class="roster-guard-said roster-guard-held"><span class="roster-guard-lab">Saved now</span><span class="roster-guard-val">${esc(held === 'SICK' ? 'Absent' : held)}</span></div>` : ''}
+        ${held ? `<div class="roster-guard-said roster-guard-held"><span class="roster-guard-lab">Saved now</span><span class="roster-guard-val">${heldDisplay ? heldDisplay(s) : esc(held === 'SICK' ? 'Absent' : held)}</span></div>` : ''}
         <p class="roster-guard-note">${guardCopy(s.guarded, asks, !!s.christmas)}</p>
         ${asks ? `<div class="roster-pick roster-guard-pick" role="group" aria-label="Was this a swapped working day?">
             ${btn('yes', s.chosen === 'swapped', 'Swapped \u2014 record it')}${btn('no', s.chosen === 'free', 'Rest day \u2014 leave it')}

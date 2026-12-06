@@ -20,7 +20,7 @@ export function wireGuideFold() {
     const guidesToggle = document.getElementById('navGuidesToggle');
     const guidesList   = document.getElementById('navGuidesList');
     guidesToggle?.addEventListener('click', () => {
-        // aria-expanded is the ONLY state (the header says why; see the CSS note in shared.css).
+        // aria-expanded is the ONLY state (the header says why; see the CSS note in shared-nav.css).
         const isOpen = guidesToggle.getAttribute('aria-expanded') === 'true';
         guidesToggle.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
         // EXPANDING RESTORES THE SECTION, NOT NECESSARILY THE STATIC LIST: a search shows results in

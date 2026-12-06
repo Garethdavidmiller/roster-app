@@ -185,7 +185,7 @@ function tapHuddle() {
 
 const flush = async (n = 8) => { for (let i = 0; i < n; i++) await Promise.resolve(); };
 const LOCKED = 'Sign in to read the Daily Huddle.';
-const READY  = 'The latest Huddle is ready.';
+const READY  = 'The latest Daily Huddle is ready.';
 /** A PDF Huddle: no `htmlContent`, so the viewer draws its "Open Huddle" prompt (no sanitiser needed). */
 const huddle = (/** @type {string} */ n) => ({ storageUrl: `https://firebasestorage.googleapis.com/v0/b/x/o/${n}.pdf`, storagePath: `huddles/${n}.pdf`, fileType: 'pdf' });
 

@@ -16,8 +16,8 @@
  * ── TWO WAYS TO MOUNT IT ────────────────────────────────────────────────────────────────────────
  *
  * By default a fixed full-screen OVERLAY: a modal dialog over a page the member is not yet allowed to use,
- * with a scroll lock, a focus trap, Escape back to the roster and a "← Back to roster" link — right on the
- * sub-pages, where there IS a roster to go back to.
+ * with a scroll lock, a focus trap, Escape back to the calendar and a "← Back to calendar" link — right on the
+ * sub-pages, where there IS a calendar to go back to.
  *
  * Passing `host` mounts the SAME card INLINE inside the element given — the Calendar's front door
  * (calendar-access.js → `showSignInPanel`). There every modal behaviour is wrong: nothing is behind the card

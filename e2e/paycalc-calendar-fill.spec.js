@@ -79,12 +79,12 @@ test('paycalc: a refreshed calendar figure the member saves keeps following the 
     await page.goto('/paycalc.html');
     await loaded();
     await page.locator('#fillFromRosterBtn').click();
-    await expect(rdw, 'premise: the calendar\'s 8 hours, filled and saved').toHaveValue('8');
+    await expect(rdw, 'premise: the calendar’s 8 hours, filled and saved').toHaveValue('8');
 
     await page.evaluate(() => sessionStorage.setItem('rdwTimes', '06:00-22:00'));
     await page.reload();
     await loaded();
-    await expect(rdw, 'premise: the calendar\'s new 16 hours are shown, not saved').toHaveValue('16');
+    await expect(rdw, 'premise: the calendar’s new 16 hours are shown, not saved').toHaveValue('16');
     await expect(rdw).toHaveClass(/roster-suggested/);
 
     await page.locator('#otH').fill('1');   // an edit elsewhere saves the payslip, the gold 16 with it
@@ -118,7 +118,7 @@ test('paycalc: a calendar figure that moves box is taken out of the old one — 
     await page.goto('/paycalc.html');
     await loaded();
     await page.locator('#fillFromRosterBtn').click();
-    await expect(page.locator('#rdwH'), 'premise: recorded as RDW, the calendar\'s 8 hours filled and saved').toHaveValue('8');
+    await expect(page.locator('#rdwH'), 'premise: recorded as RDW, the calendar’s 8 hours filled and saved').toHaveValue('8');
     const satBefore = Number(await page.locator('#satH').inputValue() || 0);
 
     await page.evaluate(() => sessionStorage.setItem('satType', 'shift'));   // the same day, now a moved working day
@@ -356,7 +356,7 @@ test('paycalc: Fill from calendar is a main button at every width, and its longe
                 corner: getComputedStyle(more).borderTopLeftRadius, mainCorner: getComputedStyle(main).borderTopLeftRadius,
             };
         });
-        expect(m.size, `${width}px: the calendar button is the size of the page's main buttons`).toBe(m.mainSize);
+        expect(m.size, `${width}px: the calendar button is the size of the page’s main buttons`).toBe(m.mainSize);
         expect(m.clipped, `${width}px: the label is never cut off`).toBe(false);
         if (width >= 360) expect(m.lines, `${width}px: the longer label fits one line`).toBe(1);
         expect(m.corner, 'the show-more button under Hours wears the button corner').toBe(m.mainCorner);
@@ -526,18 +526,18 @@ test('paycalc: the calendar rows fit a 360px phone when the hours differ, longes
         expect({ cat, overflow, out, metaSqueezed, labelLines }, `the ${cat} row`)
             .toEqual({ cat, overflow: 0, out: [], metaSqueezed: 0, labelLines: 1 });
         // 11px = the row's 1px border + the arrow's 10px inset.
-        expect(r.arrowFromRight, `the ${cat} row's arrow sits at its right edge`).toBeCloseTo(11, 0);
-        expect(r.arrowOffCentre, `the ${cat} row's arrow is centred on the row`).toBeLessThanOrEqual(1);
+        expect(r.arrowFromRight, `the ${cat} row’s arrow sits at its right edge`).toBeCloseTo(11, 0);
+        expect(r.arrowOffCentre, `the ${cat} row’s arrow is centred on the row`).toBeLessThanOrEqual(1);
     }
 });
 
 // PAY7 — `.roster-row:hover` (0,2,0) outranked the "matches"/"differs" tints (0,1,0), so pointing at a
 // row that carried a verdict turned it the plain grey of a row with none.
 test('paycalc: pointing at a calendar row keeps its "matches" tint', async ({ page }, info) => {
-    test.skip(isTouchProject(info), 'hover is a fine pointer\'s');
+    test.skip(isTouchProject(info), 'hover is a fine pointer’s');
     await openReturning(page);
     const row = page.locator('.roster-row--matched').first();
-    await expect(row, 'the July payslip\'s weekend shifts match the calendar').toBeVisible();
+    await expect(row, 'the July payslip’s weekend shifts match the calendar').toBeVisible();
     const paint = () => row.evaluate(el => {
         const probe = document.createElement('div');
         probe.style.background = 'var(--bg-faint)';

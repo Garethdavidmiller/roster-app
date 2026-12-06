@@ -60,8 +60,12 @@ function londonOffsetMinutes(utcMs) {
 /**
  * The epoch-ms instant of `hour:00:00` Europe/London on an ISO calendar date.
  *
+ * NO PRODUCTION CALLER since the Overtime page was archived (4 Dec 2026): it and `londonOffsetMinutes`
+ * are kept, tested, because restoring Overtime is a revert of the archive commit
+ * (docs/archive/OVERTIME_AVAILABILITY.md), and its deadlines need them back as they were.
+ *
  * ── WHY TWO PASSES, HONESTLY ────────────────────────────────────────────────────────────────────
- * For the three hours in use — 00:00 and 12:00, and 05:00 for `lastSchedulerRun` — ONE pass is
+ * For the three hours Overtime used — 00:00 and 12:00, and 05:00 for its scheduler — ONE pass is
  * already correct everywhere, including on both transition days, and mutation-testing confirms it
  * (removing the second pass leaves every noon and midnight assertion green). The reason is
  * arithmetic: the guess is at most |offset| = 1h from the answer, and the UK moves its clocks at

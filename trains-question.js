@@ -186,7 +186,7 @@ export const NAMED_DAYS = Object.freeze(/** @type {Record<string, string>} */ ({
  * ── A DATE TYPED: "24 December", "on the 26th", "Dec 13", "24/12" ── NOT READ, BY DESIGN (the Tips panel): the box reads
  * "today", "tomorrow" and a weekday (`NAMED_DAYS`) and no other date. But a date is the natural way to ask over Christmas,
  * and its figures were read as part of the TIME: "Aylesbury 17:00 on 24 December" was told to "Type a time like 17:15",
- * and "Aylesbury 13 Dec" to "add the minutes: 13:00" (check 140, 4 Dec 2026). So a date is taken out first, kept as typed
+ * and "Aylesbury 13 Dec" to "add the minutes: 13:00" (4 Dec 2026). So a date is taken out first, kept as typed
  * (`Question.dateText`) and said to be unread (`Question.unread`), with the ways to ask for another day
  * (trains-render-journey.js → `DAY_WORDS`, `unreadNote`); the time typed with it is read as if it were not there.
  * A day of the month with a month's name either side of it, an ordinal alone ("the 26th"), or day/month ("24/12", "24/12/26").
@@ -197,13 +197,17 @@ const MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|jul
 const DATE_LEAD = '(?:\\b(?:on|for)\\s+)?(?:\\bthe\\s+)?';
 /** A day of the month: never the minutes of a time ("17:05 dec") or a figure inside another. */
 const MONTH_DAY = '(?<![\\d:./])(?<d>\\d{1,2})';
-/** A year after the month's name, said with the date. */
-const DATE_YEAR = '(?:,?\\s+20\\d\\d(?!\\d))?';
+/** A year after the month's name, said with the date: 2026 to 2039 only. Any other "20xx" is a time, typed the way the box
+ *  teaches "1715" for 17:15: "Aylesbury 24 Dec 2015" lost its 20:15 (5 Dec 2026). From 2026 to 2039, after a date, the year. */
+const DATE_YEAR = '(?:,?\\s+(?:20)?(?:2[6-9]|3\\d)(?!\\d|[:.]\\d))?';
 /** Each way a date is typed; its day is `d`, and day/month's month `m`. */
 const DATE_FORMS = [
     `${DATE_LEAD}${MONTH_DAY}(?:st|nd|rd|th)?(?:\\s+of)?\\s+${MONTH}\\b\\.?${DATE_YEAR}`,
     `${DATE_LEAD}\\b${MONTH}\\b\\.?\\s+(?:the\\s+)?(?<d>\\d{1,2})(?:st|nd|rd|th)?\\b(?!\\s*(?:[:.]\\d|[ap]\\.?m\\b))${DATE_YEAR}`,
     `${DATE_LEAD}(?<![\\d:./])(?<d>\\d{1,2})\\/(?<m>\\d{1,2})(?:\\/(?:\\d{4}|\\d{2}))?(?![\\d/])`,
+    // With dots or dashes only when a year follows: "24.12" alone is typed as a time is ("5.15"), and "9-5" is no date.
+    `${DATE_LEAD}(?<![\\d:./-])(?<d>\\d{1,2})\\.(?<m>\\d{1,2})\\.(?:\\d{4}|\\d{2})(?![\\d.])`,
+    `${DATE_LEAD}(?<![\\d:./-])(?<d>\\d{1,2})-(?<m>\\d{1,2})-(?:\\d{4}|\\d{2})(?![\\d-])`,
     `${DATE_LEAD}${MONTH_DAY}(?:st|nd|rd|th)\\b(?!\\s+(?:trains?|services?)\\b)`,
 ];
 /** A date typed, anywhere in a line: what trains-render-journey.js's `DAY_WORDS` takes as naming a day. */
@@ -357,7 +361,7 @@ export function parseQuestion(text, now = null) {
     if (lastAt >= 0) tokens.splice(lastAt, 1);
     const lastTrain = lastAt >= 0;
     // "First train": the day's first, and "train" stays a joiner. With a time it is that time's first train, as without "first".
-    const firstAt = tokens.findIndex((t, i) => /^(?:first|earliest)$/i.test(t) && trainSoon(i));
+    const firstAt = tokens.findIndex((t, i) => /^(?:first|1st|earliest)$/i.test(t) && trainSoon(i));   // "1st train" is no date (`takeDates`), so it is the first train
     if (firstAt >= 0) tokens.splice(firstAt, 1);
     // A day named, with an "on", "this" or "next" before it, taken out of the place and kept (trains-journey.js → `dayDate`).
     const dayAt = tokens.findIndex(t => NAMED_DAYS[lc(t)]);
@@ -606,22 +610,23 @@ const nameWords = (s) => s.toLowerCase().replace(/&/g, ' and ').replace(/['’.]
  * @param {string} place
  * @param {Readonly<Record<string, string>>} stations
  * @param {readonly string[]} [prefer]  station codes, busiest first (the page passes the running timetable's: `searchOrder`)
- * @returns {{ crs: string|null, others: string[], closest: string[], which?: string[], unused?: string }}  which — the
- *   stations a town's name names, to choose from; unused — the words after a station's (or town's) full name
+ * @returns {{ crs: string|null, others: string[], closest: string[], which?: string[], town?: string, unused?: string }}  which —
+ *   the stations a town's name names, to choose from; town — that name as typed; unused — the words before or after a
+ *   station's (or town's) full name
  */
 export function findStation(place, stations, prefer = []) {
     // A station's code is that station, before any town it is in: "SUD" is Sudbury & Harrow Road, not "which Sudbury?".
     const code = Object.keys(stations).find(c => c !== 'MYB' && c.toLowerCase() === place.trim().toLowerCase());
     if (code) return { crs: code, others: [], closest: [] };
     const town = townStations(stations, place);
-    if (town.length) return { crs: null, others: [], closest: [], which: town };
+    if (town.length) return { crs: null, others: [], closest: [], which: town, town: place.trim() };
     const found = matchStations(stations, place, 4, prefer);
     if (found.length) return { crs: found[0], others: found.slice(1), closest: [] };
     const typed = place.trim().split(/\s+/);
     for (let n = typed.length - 1; n >= 1; n--) {
         const name = typed.slice(0, n).join(' ');
         const which = townStations(stations, name);
-        if (which.length) return { crs: null, others: [], closest: [], which, unused: typed.slice(n).join(' ') };
+        if (which.length) return { crs: null, others: [], closest: [], which, town: name, unused: typed.slice(n).join(' ') };
         const near = matchStations(stations, name, 4, prefer);
         const crs = near.find(c => nameWords(stations[c] ?? '') === nameWords(name) || c.toLowerCase() === name.toLowerCase());
         if (crs) return { crs, others: near.filter(c => c !== crs), closest: [], unused: typed.slice(n).join(' ') };
@@ -634,7 +639,7 @@ export function findStation(place, stations, prefer = []) {
         const name = typed.slice(n).join(' ');
         const said = typed.slice(0, n).filter(w => !WORDS.has(w.toLowerCase())).join(' ');
         const which = townStations(stations, name);
-        if (which.length) return { crs: null, others: [], closest: [], which, unused: said };
+        if (which.length) return { crs: null, others: [], closest: [], which, town: name, unused: said };
         const near = matchStations(stations, name, 4, prefer);
         const crs = near.find(c => nameWords(stations[c] ?? '') === nameWords(name) || c.toLowerCase() === name.toLowerCase());
         if (crs) return { crs, others: near.filter(c => c !== crs), closest: [], unused: said };

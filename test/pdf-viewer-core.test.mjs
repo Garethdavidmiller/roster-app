@@ -201,11 +201,19 @@ describe('a browser too old for the library', () => {
         const withLink = unsupportedText({ outside: true });
         const without = unsupportedText({ outside: false });
         assert.match(withLink, /‘Open the PDF on its own’/, 'names the link beneath, in its own words');
-        assert.match(without, /phone’s browser instead of from the home screen/, 'the installed app is pointed to the browser');
+        assert.match(without, /in your browser instead of from the home screen/, 'the installed app is pointed to the browser');
         assert.doesNotMatch(without, /Open the PDF on its own/, 'no link is offered there, so none is named');
         for (const text of [withLink, without]) {
-            assert.match(text, /^This phone’s software is too old to show files inside the app\./);
+            assert.match(text, /^This device’s software is too old to show files inside the app\./);
             assert.doesNotMatch(text, /PDF\.js|Safari|iOS|\d|!|'/, 'no library, browser or version names, no exclamation, curly apostrophes only');
+        }
+    });
+    // NOTHING HERE ASKS THE PLATFORM (5 Dec 2026): a Mac's Safari before 17.4 is refused too, and was told about its "phone".
+    test('it names no kind of device it cannot know: "device", never "phone"', () => {
+        for (const outside of [true, false]) {
+            const text = unsupportedText({ outside });
+            assert.doesNotMatch(text, /\bphone/i, `outside: ${outside} — ${text}`);
+            assert.match(text, /\bdevice’s software\b/, `outside: ${outside}`);
         }
     });
 });

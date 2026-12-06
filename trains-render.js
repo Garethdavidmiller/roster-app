@@ -20,7 +20,7 @@ import { pairColumns, lineOf, orderStations, stopChanges, parseStops } from './t
 import { aRealDay, weekdayGroups, weekdayWords, onWeekdayWords, WEEKDAYS, runsOn, REAL_DAY } from './trains-weekdays.js';
 import { rowsOn, isoDate } from './trains-journey.js';
 import { minutesWords, hourNote, hourWords, andList } from './trains-verdict.js';
-import { CHANGE_DATE } from './trains-data.js';
+import { CHANGE_DATE, STATIONS } from './trains-data.js';
 
 /** The three kinds of day in words, as the day tabs name them — one copy for every sentence that names one. */
 export const DAY_NAMES = /** @type {Readonly<Record<'SX'|'SO'|'SU', string>>} */ (Object.freeze({ SX: 'Weekdays', SO: 'Saturdays', SU: 'Sundays' }));
@@ -31,6 +31,45 @@ const SHORT = /** @type {Record<string, string>} */ ({
     AYS: 'Aylesbury', AVP: 'Aylesbury Vale', BAN: 'Banbury', WRU: 'W Ruislip', GER: 'Gerrards X',
     PRR: 'Risborough', BIT: 'Bicester V', SAV: 'Stratford', LMS: 'Leamington', KGS: 'Kings Sutton',
 });
+
+/**
+ * A PLACE NAME IS ONE UNIT ON SCREEN (5 Dec 2026). A colleague reads a station's name to a customer whole; in a
+ * sentence the browser broke "Stratford-upon- / Avon" and "on to Snow / Hill". So a name of more than one word goes
+ * in a `.tr-name` span, which does not wrap (trains.css), and the sentence around it still does. The name's own
+ * characters are untouched: a non-breaking hyphen in their place was drawn by another font (the app's has none), was
+ * missed by find-in-page and went out with copied text (6 Dec 2026). Kept out of the near lists' destinations, whose
+ * phone column is narrower than "Birmingham Moor Street", and out of the pure modules, which write words, not HTML.
+ * @param {string} name @returns {string} HTML, escaped
+ */
+export const wholeNameHtml = (name) => /[ -]/.test(name) ? `<span class="tr-name">${esc(name)}</span>` : esc(name);
+
+/** @type {WeakMap<object, RegExp|null>} every multi-word name of a station list, longest first */
+const NAME_PATTERNS = new WeakMap();
+
+/**
+ * A sentence the pure modules wrote, as HTML: escaped, with every station name in it kept whole (`wholeNameHtml`) — the
+ * stations' own names and the short names a line runs on to ("Aylesbury Vale", "Snow Hill"). A name is matched whole,
+ * never inside a longer word.
+ * @param {string} text @param {Readonly<Record<string, string>>} stations @returns {string} HTML, escaped
+ */
+export function wholeNamesHtml(text, stations) {
+    let re = NAME_PATTERNS.get(stations);
+    if (re === undefined) {
+        const names = [...new Set([...Object.values(stations), ...Object.values(LINES).flatMap(l => l.onward.map(o => o.short))])]
+            .filter(n => /[ -]/.test(n)).sort((a, b) => b.length - a.length);
+        re = names.length
+            ? new RegExp(`(?<![\\w-])(?:${names.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\w-])`, 'g')
+            : null;
+        NAME_PATTERNS.set(stations, re);
+    }
+    if (!re) return esc(text);
+    let html = '', done = 0;
+    for (const m of text.matchAll(re)) {
+        html += esc(text.slice(done, m.index)) + wholeNameHtml(m[0]);
+        done = m.index + m[0].length;
+    }
+    return html + esc(text.slice(done));
+}
 
 /** The daytime window in words — "10:00 to 16:00" — from the constant, never typed. */
 export const DAYTIME = `${String(PATTERN_HOURS.from).padStart(2, '0')}:00 to ${String(PATTERN_HOURS.to).padStart(2, '0')}:00`;
@@ -140,8 +179,8 @@ export function renderHeadlines(items, { showAll, partial }) {
     const list = shown.length
         ? `<ul class="tr-heads">${shown.map(h => `<li><button type="button" class="tr-head" data-station="${esc(h.crs)}">`
             + `<span class="tr-chip tr-chip--${h.tone === 'more' ? 'new' : h.tone === 'less' ? 'gone' : 'moved'}">${esc(h.chip ?? word[h.tone] ?? '')}</span>`
-            + `<span class="tr-head-text"><span class="tr-head-lead">${esc(h.lead ?? h.text)}</span>`
-            + (h.detail ? `<span class="tr-head-detail">${esc(h.detail)}</span>` : '')
+            + `<span class="tr-head-text"><span class="tr-head-lead">${wholeNamesHtml(h.lead ?? h.text, STATIONS)}</span>`
+            + (h.detail ? `<span class="tr-head-detail">${wholeNamesHtml(h.detail, STATIONS)}</span>` : '')
             + `</span><span class="tr-head-go" aria-hidden="true">›</span></button></li>`).join('')}</ul>`
         : '<p class="card-explainer tr-lead">No big changes found for this day.</p>';
     // "Show all 10 changes" read as the whole list, when every retimed train is on a station's card instead:
@@ -509,6 +548,8 @@ export function renderPicks(offered, { typed, selected, stations, last = null })
 export function renderLookup({ at, day, nowRows: allNow, decRows: allDec, started, ended = false, labels, change, stations, date = null, askedOn = date }) {
     const nowRows = date ? rowsOn(allNow, date) : allNow, decRows = date ? rowsOn(allDec, date) : allDec;
     const near = trainsNear(nowRows, decRows, at);
+    /** A sentence's words as HTML, its station names kept whole (`wholeNamesHtml`). @param {string} s */
+    const say = (s) => wholeNamesHtml(s, stations);
     const from = dateWords(change), until = dateWords(change, -1);
     const rowOf = (/** @type {TrainRow[]} */ rows, /** @type {string|null} */ time, /** @type {string|undefined} */ end, /** @type {string|undefined} */ days = undefined) =>
         time ? rows.find(x => x[0] === time && x[1] === end && (days === undefined || x[3] === days)) : undefined;
@@ -569,8 +610,8 @@ export function renderLookup({ at, day, nowRows: allNow, decRows: allDec, starte
             // With a stop changed, the TIME is what has not: "No change. From 13 December it also stops at
             // Kings Sutton." contradicted itself, while the Kings Sutton card called the same train "Will stop here".
             const head = moved || (label === 'No change' && stops ? 'Same time' : label);
-            return `<p class="tr-answer"><strong>The ${esc(at)} to ${esc(named(r, t.nowTo))}${days ? ` (${esc(days)})` : ''}:</strong> `
-                + `${esc(head)}${esc(when)}.${esc(stops)}</p>`;
+            return `<p class="tr-answer"><strong>The ${esc(at)} to ${say(named(r, t.nowTo))}${days ? ` (${esc(days)})` : ''}:</strong> `
+                + `${say(head)}${esc(when)}.${say(stops)}</p>`;
         }
         // From the change, the same pairing read the other way: what the running train used to be. The days
         // in the cards' own words (trains-weekdays.js), never typed here — "from Tuesday to Thursday",
@@ -584,7 +625,7 @@ export function renderLookup({ at, day, nowRows: allNow, decRows: allDec, starte
             : t.kind === 'new' ? `New from ${from}`
             : t.kind === 'terminus' ? `Until ${until}${on ? `,${on},` : ''} it ${t.shift ? `left at ${t.now} and ` : ''}${lineDepth(/** @type {string} */ (t.decTo)) > lineDepth(/** @type {string} */ (t.nowTo)) ? 'ended at' : 'went on to'} ${stations[/** @type {string} */ (t.nowTo)] ?? t.nowTo}`
             : o ? `Until ${until} this was the ${o.time} to ${routeName(stations, o.station, o.via)}` : `New from ${from}`;
-        return `<p class="tr-answer"><strong>The ${esc(at)} to ${esc(named(r, t.decTo))}:</strong> ${esc(was)}.${esc(stopsWords(n, d))}${esc(newOn(t, 'it is'))}</p>`;
+        return `<p class="tr-answer"><strong>The ${esc(at)} to ${say(named(r, t.decTo))}:</strong> ${say(was)}.${say(stopsWords(n, d))}${esc(newOn(t, 'it is'))}</p>`;
     }).join('');
     const adj = askedOn ? askedOn.toLocaleDateString('en-GB', { weekday: 'long' }) : /** @type {Record<string, string>} */ ({ SX: 'weekday', SO: 'Saturday', SU: 'Sunday' })[day];
     // NO TRAIN AT THAT TIME IN THE RUNNING TIMETABLE — BUT ONE IN THE OTHER. Before the change, 09:31
@@ -615,7 +656,7 @@ export function renderLookup({ at, day, nowRows: allNow, decRows: allDec, starte
         return `${was}. From ${from} it leaves at ${t.dec} instead${endMove(t, to)}.`;
     });
     const noExact = answer ? '' : `<p class="card-explainer tr-lead">No ${adj} train leaves at exactly ${esc(at)}${started ? '' : ' in the current timetable'}.`
-        + `${otherSide.map(w => ` ${esc(w)}`).join('')}</p>`;
+        + `${otherSide.map(w => ` ${say(w)}`).join('')}</p>`;
     const where = (/** @type {string} */ st, /** @type {string} */ via) => {
         // A train that runs on past its line's station is named by the line, then where it goes on to —
         // "Birmingham Moor Street, on to Stourbridge": "Stourbridge Junction" alone reads as a train that
@@ -624,7 +665,7 @@ export function renderLookup({ at, day, nowRows: allNow, decRows: allDec, starte
         if (line && line.station !== st) {
             const on = endWords(st, line.station, stations, true);
             // The LINE's route: a row run on to Aylesbury Vale Parkway carries no route of its own, and its "via Amersham" went unsaid.
-            if (on) return `${esc(routeName(stations, line.station, line.via || via))} <span class="tr-near-on">${esc(on)}</span>`;
+            if (on) return `${esc(routeName(stations, line.station, line.via || via))} <span class="tr-near-on">${say(on)}</span>`;
         }
         return esc(routeName(stations, st, via));
     };

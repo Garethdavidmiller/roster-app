@@ -2,7 +2,7 @@
 /**
  * nav-guide-search.js — the cross-guide search box in the nav drawer's Reference zone.
  *
- * LAZY-LOADED: nav-panel.js imports this module (and, through it, the ~90KB generated index) only when the
+ * LAZY-LOADED: nav-guide-fold.js imports this module (and, through it, the ~90KB generated index) only when the
  * search input first gains focus — the drawer must stay cheap on every page boot. It renders results; every
  * RULE lives elsewhere: matching in guide-search.js (pure, tested), the index's truth in
  * guide-index-parity.test.mjs, and navigation in nav-panel.js's delegated guide-link handler.
@@ -17,7 +17,7 @@
  *
  * SEARCH MODE: while a query is active the drawer's pills and Latest section step aside, so the results sit
  * just under the box rather than ~500px down — under the iPhone keyboard, which does not resize the page. The
- * rules are beside `syncSearchMode`; the hiding is one CSS rule, `.nav-panel--searching` in shared.css.
+ * rules are beside `syncSearchMode`; the hiding is one CSS rule, `.nav-panel--searching` in shared-nav.css.
  */
 
 import { GUIDE_INDEX } from './guide-index.js';

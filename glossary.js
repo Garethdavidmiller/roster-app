@@ -54,8 +54,9 @@ export const GLOSSARY = Object.freeze(/** @type {GlossaryEntry[]} */ ([
     // al-swapped-days.js: a rest day with a working day swapped onto it counts for leave; Admin's "record a swap with a colleague".
     { group: 'Days on your calendar', term: 'Swap', icon: '\ud83d\udd04', line: 'A shift exchanged with a colleague, or a working day moved onto a rest day; leave on a swapped day uses your allowance.', match: [/\bswap(?:s|ped)?\b/i] },
     { group: 'Days on your calendar', term: 'BH', full: 'Bank holiday', icon: '\ud83c\udfdb\ufe0f', line: 'A public holiday; hours worked on one are paid at a higher rate.', match: [/\bBH\b/, /\bbank holidays?\b/i] },
-    // christmas-leave.js; admin-tips.js: from 2026 somebody due at work on either day is shown on leave, at no cost.
-    { group: 'Days on your calendar', term: 'Christmas leave', icon: '\ud83c\udf84', line: 'From 2026, Christmas Day and Boxing Day are shown as leave if your pattern has you at work, without using your allowance.', match: [/\bChristmas leave\b/i] },
+    // christmas-leave.js; admin-tips.js: from 2026 somebody due at work on either day is shown on leave, at no cost —
+    // never on a Sunday, which is not contracted (`isChristmasDueByPattern`'s rule 2; the Staff Guide says so too, 5 Dec 2026).
+    { group: 'Days on your calendar', term: 'Christmas leave', icon: '\ud83c\udf84', line: 'From 2026, Christmas Day and Boxing Day show as leave if your pattern has you at work (never on a Sunday), without using your allowance.', match: [/\bChristmas leave\b/i] },
     // Earned by working Boxing Day when the pattern had you at work (`boxingDayLieuDays`, christmas-leave.js); held in
     // that December's allowance or the next year's (`boxingDayLieuYear`, al-entitlement.js), so the line names no year.
     // A Dispatcher's days for bank holidays worked are the roster clerks' figure, not counted (`lieuDays`, al-contract.js).

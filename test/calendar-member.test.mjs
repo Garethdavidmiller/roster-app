@@ -279,7 +279,7 @@ describe('a signed-in login with no visible roster row', () => {
     test('the picker leads with the placeholder and selects nobody', () => {
         _session = HIDDEN;
         const pickerShows = buildPicker();
-        assert.equal(pickerShows(), 'Choose your name');
+        assert.equal(pickerShows(), 'Choose a name', 'a login with no name in the list is asked for A name');
     });
 
     test('a pick ends the prompt, and the next load opens on it', () => {
@@ -307,7 +307,7 @@ describe('a signed-in login with no visible roster row', () => {
         _session = HIDDEN;
         assert.equal(page.isFirstRun(), true, 'before the stale key is cleared');
         const pickerShows = buildPicker(page.populateTeamMemberDropdown);
-        assert.equal(pickerShows(), 'Choose your name', 'the picker selected the default member');
+        assert.equal(pickerShows(), 'Choose a name', 'the picker selected the default member');
         assert.equal(store.get(MEMBER_KEY), undefined, 'premise: building the picker cleared the stale key');
         assert.equal(page.isFirstRun(), true, 'after the stale key is cleared, the grid would draw the default');
     });

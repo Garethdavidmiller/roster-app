@@ -183,9 +183,11 @@
                 <select id="selectorLine" class="selector-week-pick"></select>
             </div>
             <!-- The Calendar's gold 📍 Today button, for this page's anchor: the week the new link starts. Its date is written
-                 by links-selector-app.js from links-selector-core.js → STARTS, so it cannot disagree with the grid. -->
+                 by links-selector-app.js from links-selector-core.js → STARTS, so it cannot disagree with the grid. The space
+                 after the flag is a no-break space INSIDE its span: the button is a flex row (index.css), which drops a space
+                 standing between two items, and "🚩17 Jan" ran together (5 Dec 2026). -->
             <div class="control-group">
-                <button type="button" id="selectorStartBtn" class="today-btn"><span aria-hidden="true">🚩</span> <span id="selectorStartDate">Start</span></button>
+                <button type="button" id="selectorStartBtn" class="today-btn"><span aria-hidden="true">🚩&nbsp;</span><span id="selectorStartDate">Start</span></button>
             </div>
         </div>
         <!-- THE WAYS TO SEE IT (owner, 28 Nov 2026: Compare, then Compare with mine, each "not as the default view"): all named,
@@ -253,7 +255,7 @@
             <div class="legend-item" id="legend-al"><div class="legend-color al"></div><span class="legend-text">Annual Leave (Christmas)</span></div>
         </div>
         <div class="legend-row selector-marker-key">
-            <div class="legend-item"><span class="legend-text"><span aria-hidden="true">⭐</span> Bank Holiday</span></div>
+            <div class="legend-item"><span class="legend-text"><span aria-hidden="true">⭐</span> Bank holiday</span></div>
             <div class="legend-item selector-pay-key"><span class="legend-text"><span aria-hidden="true">✂️</span> Pay cut-off</span></div>
             <div class="legend-item selector-pay-key"><span class="legend-text"><span aria-hidden="true">💷</span> Payday</span></div>
             <div class="legend-item" id="legend-easter" style="display:none"><span class="legend-text"><span aria-hidden="true">🐣</span> Easter Sunday</span></div>

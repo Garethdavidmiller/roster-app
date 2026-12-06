@@ -24,14 +24,14 @@ export const FESTIVE_UNTIL = '2026-12-31';
 
 /** `now` as London's calendar date, YYYY-MM-DD — the day staff are living in, whatever the device's zone.
  *  @param {Date} now @returns {string} */
-export function londonDate(now) {
+export function londonDayKey(now) {
     return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 
 /** Is `now` inside the window? A date that cannot be read is not. @param {Date} [now] @returns {boolean} */
 export function isFestive(now = new Date()) {
     if (!(now instanceof Date) || !Number.isFinite(now.getTime())) return false;
-    const day = londonDate(now);
+    const day = londonDayKey(now);
     return day >= FESTIVE_FROM && day <= FESTIVE_UNTIL;
 }
 

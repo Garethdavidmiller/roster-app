@@ -47,7 +47,10 @@ test.describe('trains', () => {
 
         // What's changing: sentences, biggest first, and a tap opens that station.
         const heads = page.locator('#trChanges .tr-head');
+        // The name is kept whole on its line by a wrapper, in its own characters (trains-render.js → wholeNameHtml; 6 Dec 2026).
         await expect(heads.first()).toHaveText(/A new direct train to Stratford-upon-Avon, the 09:31/);
+        await expect(heads.first().locator('.tr-name')).toHaveText('Stratford-upon-Avon');
+        await expect(heads.first().locator('.tr-name')).toHaveCSS('white-space', 'nowrap');
         // Both timetables come from Chiltern's books since v24.80: nothing says it is waiting for stops.
         await expect(page.locator('#trChanges')).not.toContainText('once Chiltern publishes');
         await expect(page.locator('#trPartial')).toBeHidden();
@@ -60,6 +63,13 @@ test.describe('trains', () => {
         const ays = page.locator('#trChanges .tr-head', { hasText: 'to Aylesbury' });
         await expect(ays).toContainText('they also stop at Amersham, Great Missenden, Wendover and Stoke Mandeville');
         await expect(ays).toContainText('5 of them also stop at Harrow-on-the-Hill');
+        // Find-in-page finds a name as it is spelt, and no answer holds a character that only looks like a space or a hyphen:
+        // a non-breaking hyphen was missed by a search for "Stratford-upon-Avon", and went out with copied text (6 Dec 2026).
+        expect(await page.evaluate(() => /[\u00a0\u2010\u2011\u2060\ufeff]/.test(document.getElementById('trChanges')?.textContent ?? ''))).toBe(false);
+        for (const name of ['Stratford-upon-Avon', 'Harrow-on-the-Hill', 'Great Missenden']) {
+            expect(await page.evaluate((n) => { getSelection()?.removeAllRanges(); return /** @type {any} */ (window).find(n); }, name), name).toBe(true);
+        }
+        await page.evaluate(() => getSelection()?.removeAllRanges());
         await expect(page.locator('#trChanges .tr-head', { hasText: /trains a day to (Amersham|Great Missenden|Harrow)/ })).toHaveCount(0);
         await ays.click();
         await expect(page.locator('[data-view="stations"]')).toHaveAttribute('aria-pressed', 'true');
@@ -989,6 +999,14 @@ test.describe('trains — the eight improvements (v24.94)', () => {
         await expect(page.locator('[data-view="stations"]')).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('#trStationTitle')).toHaveText(name ?? '');
         await expect(page.locator('#trStation .tr-verdict')).toBeVisible();
+        // Never the same chips twice on one screen (5 Dec 2026): with a station chosen the Stations picker is folded, so
+        // the jump card stays; "Change station" opens the picker, with its own chips, and the jump card stands down.
+        await expect(card, 'a chosen station folds the picker away, so the jump chips stay').toBeVisible();
+        await page.locator('#trStationChange').click();
+        await expect(page.locator('#trStationPicks .tr-pick').first()).toBeVisible();
+        await expect(card, 'the Stations picker is open: its chips are the jump card\'s').toBeHidden();
+        await page.locator('[data-view="changes"]').click();
+        await expect(card).toBeVisible();
     });
 
     test('the Calendar\'s timetable notice opens in its final week, and its link opens this page', async ({ page }) => {
@@ -1818,6 +1836,29 @@ test.describe('trains — Back, the station card and the boxes, wired', () => {
         await expect(status).toHaveText(/^Only where the :\d\d to .+ stops\.$/);
     });
 
+    test('Stations with no station chosen says what the view is for, and paper leaves out what only a press can use', async ({ page }) => {
+        await open(page);
+        const status = page.locator('#trStatus');
+        // On paper a change's row has no "›" (the tabs are not printed either, so each view is printed from the screen).
+        const go = page.locator('#trChanges .tr-head-go').first();
+        await expect(go).toBeVisible();
+        await page.emulateMedia({ media: 'print' });
+        await expect(page.locator('#trChanges .tr-head').first()).toBeVisible();
+        await expect(go).toBeHidden();
+        await page.emulateMedia({ media: null });
+        await page.locator('[data-view="stations"]').click();
+        // It said nothing: the press was told only by the tab's own pressed state (6 Dec 2026).
+        await expect(status).toHaveText('Where is the customer going, or coming back from?');
+        // On paper: no search box, no chips, no line pointing at them, no fold arrows; and an unasked Find box shows no example.
+        await expect(page.locator('#trStationPicker')).toBeVisible();
+        await expect(page.locator('#trStation .tr-pick-hint')).toBeVisible();
+        await page.emulateMedia({ media: 'print' });
+        for (const gone of ['#trStationPicker', '#trStation .tr-pick-hint', '#trStationsChevron', '#trLookupChevron']) await expect(page.locator(gone), gone).toBeHidden();
+        expect(await page.locator('#trLookupInput').evaluate(e => getComputedStyle(e, '::placeholder').color)).toBe('rgba(0, 0, 0, 0)');
+        await page.emulateMedia({ media: null });
+        await expect(page.locator('#trStationPicker')).toBeVisible();
+    });
+
     test('a tab chosen inside the typing pause keeps its own line: the match count is never said over it', async ({ page }) => {
         // The Stations view is hidden, not its picker, when another tab is chosen, so the count the pause still owed
         // replaced the new tab's line (external review of v26.55).
@@ -2115,17 +2156,40 @@ test.describe('trains — Find a train', () => {
         await expect(page.locator('[data-view="grid"]')).toHaveAttribute('aria-pressed', 'true');
     });
 
+    // The entry remembers where it was FIRST opened; a Forward to it from another view went Back to that first view, not
+    // the one on screen (6 Dec 2026).
+    test('a station opened from the list, left by the grid\'s tab, then Forward: Back returns to the grid', async ({ page }) => {
+        await open(page, '2026-11-27T12:00:00');
+        await ask(page, 'Aylesbury, after 17:15');
+        await page.locator('#trLookupResult .tr-jr-card').click();
+        await expect(page.locator('#trStationTitle')).toHaveText('Aylesbury');
+        await page.locator('[data-view="grid"]').click();   // steps the page's own history back, off the station's entry
+        await expect(page.locator('#trViewGrid')).toBeVisible();
+        await expect.poll(() => page.evaluate(() => history.state?.trains ?? null), { message: 'premise: off the station\'s entry' }).toBe(null);
+        await page.goForward();
+        await expect(page.locator('#trStationTitle')).toHaveText('Aylesbury');
+        await expect(page.locator('[data-view="stations"]')).toHaveAttribute('aria-pressed', 'true');
+        await page.goBack();
+        await expect(page.locator('[data-view="grid"]')).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('#trViewGrid')).toBeVisible();
+    });
+
     // The plain row took the list's subgrid from 520px, and its › dropped under the words (52px → 81px tall).
+    // And at the ROW'S EDGE, as every "What's changing" row has it (5 Dec 2026): the base `.tr-head`'s three columns won
+    // the cascade, so on a desktop the › sat where the words ended.
     test('"All trains to and from" keeps its › beside its words, at a phone\'s width and a laptop\'s', async ({ page }) => {
-        for (const width of [390, 800]) {
+        for (const width of [390, 800, 1280]) {
             await page.setViewportSize({ width, height: 900 });
             await open(page, '2026-11-27T12:00:00');
             await ask(page, 'Aylesbury, after 17:15');
             const box = await page.locator('#trLookupResult .tr-jr-card').evaluate((b) => {
                 const r = (/** @type {string} */ s) => /** @type {HTMLElement} */ (b.querySelector(s)).getBoundingClientRect();
                 const text = r('.tr-head-text'), go = r('.tr-head-go');
-                return { height: b.getBoundingClientRect().height, sameRow: go.top < text.bottom && go.bottom > text.top, right: go.left >= text.right };
+                const row = b.getBoundingClientRect(), pad = parseFloat(getComputedStyle(b).paddingRight);
+                return { height: row.height, sameRow: go.top < text.bottom && go.bottom > text.top, right: go.left >= text.right,
+                    edge: row.right - pad - go.right };
             });
+            expect(box.edge, `${width}px: the › sits at the row's edge, not after the words`).toBeLessThan(2);
             expect(box.sameRow, `${width}px: the › is on the words' row`).toBe(true);
             expect(box.right, `${width}px: the › is to the right of the words`).toBe(true);
             expect(box.height, `${width}px: one line tall`).toBeLessThan(64);
@@ -2191,6 +2255,10 @@ test.describe('trains — Find a train', () => {
         await open(page, '2026-12-25T10:00:00');
         await ask(page, '17:30');
         await expect(page.locator('#trLookupStatus')).toHaveText(/^No Chiltern trains run on Christmas Day\./);
+        // A date typed is such a note too: said, and then the answer, never the note alone (5 Dec 2026).
+        await open(page, '2026-12-05T12:00:00');
+        await ask(page, '24/12 17:00');
+        await expect(page.locator('#trLookupStatus')).toHaveText(/^This box reads a station and a time, so “24\/12” is not part of this answer\. No Saturday train leaves at exactly 17:00/);   // the note's first sentence only
     });
 
     // A whole question fits the box: at 60 characters the end was cut off unseen and the rest answered — today's next train
@@ -2233,8 +2301,8 @@ test.describe('trains — Find a train', () => {
         await expect(result).not.toContainText('For another day');
         await ask(page, 'Aylesbury at the weekend');
         await expect(result).not.toContainText('No station matches');
-        await expect(result).toContainText('“at the weekend” is not part of this answer. For another day, type “tomorrow” or the day, such as “Saturday”, or press Weekdays, Saturdays or Sundays. '
-            + 'Weekdays answers for today, or the next weekday at a weekend; Saturdays and Sundays for the next one. For any other date, check the journey planner.');
+        await expect(result).toContainText('“at the weekend” is not part of this answer. For another day, type “tomorrow” or the day, such as “Saturday”, or press “Weekdays”, “Saturdays” or “Sundays” under Day, below. '
+            + '“Weekdays” answers for today, or the next weekday at a weekend; “Saturdays” and “Sundays” for the next one. For any other date, check the journey planner.');
         // A day named is read, and said first: Saturday's own trains, not today's (owner, 30 Nov 2026).
         await ask(page, 'Aylesbury after 17:15 on Saturday');
         await expect(result.locator('.tr-readas')).toHaveText('“on Saturday” is read as Saturday 28 November.');

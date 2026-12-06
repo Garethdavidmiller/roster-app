@@ -47,7 +47,7 @@ export const SL_BY_YEAR = {
     plan2:   { t: 28470/P_YR, r: 0.09 },
     plan4:   { t: 32745/P_YR, r: 0.09 }, // Scotland
     // Plan 5 is NOT repayable in 2025/26 (repayments begin 6 Apr 2026), so it is deliberately absent and
-    // computeSL returns 0; the UI also disables it for 2025/26 (paycalc-app.js).
+    // computeSL returns 0; the UI also disables it for 2025/26 (paycalc-calculate.js).
     postgrad:{ t: 21000/P_YR, r: 0.06 },
   },
   // Confirmed against the final HMRC SL3 2026-27 deduction tables (Jul 2026). Uprated annually:
@@ -201,7 +201,7 @@ export function getRateForPeriod(p, grade, tyLabel, settledRate) {
   return isPreAwardPeriod(p, grade, tyLabel) ? /** @type {number} */ (awardRatesFor(grade, tyLabel)?.pre) : settledRate;
 }
 
-// HPP formula confirmed by Chiltern payroll (Marie Firby): (Gross − Basic) × 4/52
+// HPP formula confirmed by Chiltern payroll: (Gross − Basic) × 4/52
 export const HPP_FRACTION = 4 / 52;
 
 // ── Pure helpers ───────────────────────────────────────────────────────────

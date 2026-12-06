@@ -171,11 +171,11 @@ export function fillYearReceipt(r, fd) {
     // Singular for one payslip: a receipt naming "15 Jan" and then "each of those payslips" reads as
     // though some were left out of the list (paycalc-2-20).
     if (r.unreached.length) {
-        lines.push(`Couldn't check your recorded shift changes for ${list(r.unreached)} — `
+        lines.push(`Couldn’t check your recorded shift changes for ${list(r.unreached)} — `
             + `open ${r.unreached.length === 1 ? 'that payslip' : 'each of those payslips'} and use "Fill from calendar" there.`);
     }
     if (r.unsaved?.length) {
-        lines.push(`Couldn't save ${list(r.unsaved)} — this device refused to store ${r.unsaved.length === 1 ? 'it' : 'them'} `
+        lines.push(`Couldn’t save ${list(r.unsaved)} — this device refused to store ${r.unsaved.length === 1 ? 'it' : 'them'} `
             + '(private browsing, or storage is full). Nothing was lost; try again after freeing space.');
     }
     // Refused by the write gate, not by the device: the member's next step is Try again, then the fill.
@@ -183,7 +183,7 @@ export function fillYearReceipt(r, fd) {
         lines.push(`Not saved: ${list(r.held)} — the payslip on screen couldn’t be loaded, so nothing was written. `
             + 'Select Try again, then fill these again.');
     }
-    if (r.corrupt.length) lines.push(`${r.corrupt.length} saved payslip${r.corrupt.length === 1 ? '' : 's'} couldn't be read and ${r.corrupt.length === 1 ? 'was' : 'were'} left untouched.`);
+    if (r.corrupt.length) lines.push(`${r.corrupt.length} saved payslip${r.corrupt.length === 1 ? '' : 's'} couldn’t be read and ${r.corrupt.length === 1 ? 'was' : 'were'} left untouched.`);
     if (!lines.length) lines.push('Every paid payslip this year already has entries — nothing to fill.');
     return lines;
 }

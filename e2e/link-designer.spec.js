@@ -626,7 +626,7 @@ test('links: the demand note names every movement past the staffed finish, to th
     // The five Sunday movements after the 23:25 finish — settled as a neutral fact (owner, 28 Sep 2026;
     // DECISIONS.md → The new CEA link),
     // and the exact thing an hour-resolution implementation reported as fully covered.
-    for (const m of ['Sun 23:27 dep', 'Sun 23:35 arr', 'Sun 23:45 dep', 'Sun 23:51 arr', 'Sun 23:54 arr']) {
+    for (const m of ['Sun 23:27 departs', 'Sun 23:35 arrives', 'Sun 23:45 departs', 'Sun 23:51 arrives', 'Sun 23:54 arrives']) {
         expect(note, `the panel must name ${m}`).toContain(m);
     }
     // Stated, never scored: where the window sits is a business decision.
@@ -4923,6 +4923,25 @@ test('links: deleting the open design does not open one whose save is still in f
     await page.locator('#linksSaveBtn').click();
     await expect(page.locator('#linksSaveStatus')).toHaveText('✓ Saved');
     await expect(page.locator('.dialog-overlay.visible'), 'no conflict with its own save').toHaveCount(0);
+});
+
+// DELETE WHILE THE DESIGN'S OWN SAVE IS IN FLIGHT (5 Dec 2026). The design is dirty until its save lands, so Delete
+// asked "Save, then delete", whose save returned at once, and the page said "Couldn’t save … so nothing was deleted"
+// of a save that went on to succeed. Asked before any dialog now, in the words a reopen uses.
+test('links: Delete while the design\'s own save is in flight says it is still saving, and asks nothing', async ({ page }) => {
+    await openWindowDesign(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Silva' }]);
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.txHold = true; });   // the save stays in flight
+    await page.locator('#winMonSatEnd').fill('14:20');
+    await page.locator('#winMonSatEnd').dispatchEvent('change');
+    await page.locator('#linksSaveBtn').click();
+    await expect(page.locator('#linksSaveBtn')).toBeDisabled();
+    await sheetAction(page, 'designDeleteBtn');
+    await expect(page.locator('#linksSaveStatus')).toHaveText('“Morning heavy” is still saving — delete it once its save has finished.');
+    await expect(page.locator('.dialog-overlay.visible'), 'no "Save, then delete" over a save already under way').toHaveCount(0);
+    await expect(page.locator('#linksSaveStatus')).not.toContainText('Couldn’t save');
+    await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.txHold = false; e.releaseTx(); });
+    await expect(page.locator('#linksSaveStatus')).toHaveText('✓ Saved');
+    await expect(activeDesignName(page), 'nothing was deleted').toHaveText('Morning heavy');
 });
 
 // EVERY QUESTION THAT DISCARDS UNSAVED WORK OPENS ON ITS SAFE ANSWER (24-hour check, Nov 2026). The header logo asked

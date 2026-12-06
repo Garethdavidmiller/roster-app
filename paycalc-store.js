@@ -4,8 +4,9 @@
  * that refuses to while the page is unread.
  *
  * Owns: whether a pay-data write may happen now (`setUnread`, `unreadNow`), the writes themselves (`paySet`,
- * `payDel`, `paySetVerified`, `payDelVerified`, `paySetBothVerified` — ls.js's own helpers, same arguments,
- * same answers), and reporting a refusal.
+ * `payDel`, `paySetVerified`, `payDelVerified`, `paySetBothVerified` — ls.js's own helpers, same arguments;
+ * each returns false only when refused, and like `lsSet` a true from `paySet`/`payDel` is not a read-back —
+ * only the Verified writers read back), and reporting a refusal.
  * Does NOT own: deciding what is unread (paycalc-app.js → `loadPeriodData`, `_becomeUnread`, from
  * paycalc-unread.js → `unreadPart`), what the page SAYS about it (paycalc-unread.js), the keys
  * (paycalc-migrations.js and its siblings build them), or any read: a read goes to ls.js as before.

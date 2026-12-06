@@ -19,7 +19,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseQuestion, questionText, findStation } from '../trains-question.js';
-import { journey, journeyDate, journeyDateAt, dayWord, timetableOn, legs, viaMatters, railwayDateAsked, dayKindOf, dayKindAsked, isoDate, addDays, christmasTrain } from '../trains-journey.js';
+import { journey, journeyDate, journeyDateAt, dayWord, timetableOn, legs, viaMatters, railwayDateAsked, dayKindOf, dayKindAsked, isoDate, addDays, christmasTrain, runsIntoChristmas } from '../trains-journey.js';
 import { renderJourney, renderNoStation, renderWhichStation, timeHint, holidayOf, DAY_WORDS, NO_TRAINS_CHRISTMAS } from '../trains-render-journey.js';
 import { londonNow, railwayToday, serviceMinutes } from '../trains-change.js';
 import { busiestStations } from '../trains-station-search.js';
@@ -92,7 +92,7 @@ describe('findStation — the Stations tab\'s own search', () => {
 
     test('a town with two stations is asked, never chosen — the same on either timetable', () => {
         for (const prefer of [busiestStations(TIMETABLES.now.SX.dep, Infinity), busiestStations(TIMETABLES.dec.SX.dep, Infinity)]) {
-            assert.deepEqual(findStation('bicester', STATIONS, prefer), { crs: null, others: [], closest: [], which: ['BCS', 'BIT'] });
+            assert.deepEqual(findStation('bicester', STATIONS, prefer), { crs: null, others: [], closest: [], which: ['BCS', 'BIT'], town: 'bicester' });
             assert.deepEqual(findStation('Bicester please', STATIONS, prefer).which, ['BCS', 'BIT']);
             assert.equal(findStation('Bicester North', STATIONS, prefer).crs, 'BCS', 'a station named in full is that station');
             assert.equal(findStation('aylesbury', STATIONS, prefer).crs, 'AYS', 'a town that is a station\'s whole name is that station');
@@ -340,8 +340,8 @@ describe('parseJourney and findStation — the gaps', () => {
         assert.equal(findStation('west ruislop', STATIONS).crs, null, 'only a full name: a slip is not taken for a station');
         const j = ask('AYS', null, day(11, 27));
         const html = words(renderJourney(j, { crs: 'AYS', stations: STATIONS, asked: 'day', now: day(11, 27), unused: 'at the weekend' }));
-        assert.ok(html.startsWith('This box reads a station and a time, so “at the weekend” is not part of this answer. For another day, type “tomorrow” or the day, such as “Saturday”, or press Weekdays, Saturdays or Sundays. '
-            + 'Weekdays answers for today, or the next weekday at a weekend; Saturdays and Sundays for the next one. For any other date, check the journey planner . Friday 27 November'), html);
+        assert.ok(html.startsWith('This box reads a station and a time, so “at the weekend” is not part of this answer. For another day, type “tomorrow” or the day, such as “Saturday”, or press “Weekdays”, “Saturdays” or “Sundays” under Day, below. '
+            + '“Weekdays” answers for today, or the next weekday at a weekend; “Saturdays” and “Sundays” for the next one. For any other date, check the journey planner . Friday 27 November'), html);
         assert.doesNotMatch(renderJourney(j, { crs: 'AYS', stations: STATIONS, asked: 'day', now: day(11, 27) }), /This box reads/);
     });
 
@@ -1327,7 +1327,7 @@ describe('"first train to Aylesbury": the day\'s first, not the next from now', 
 const lateOnChristmasEve = Object.keys(STATIONS).filter(c => c !== 'MYB'
     && legs(TIMETABLES.dec.SX.dep, c, day(12, 24), 'out').some(t => Number(/** @type {string} */ (t.dep).slice(0, 2)) < 3));
 
-describe('Christmas Eve: no train that leaves on Christmas Day is offered (check 140, 4 Dec 2026)', () => {
+describe('Christmas Eve: no train that leaves on Christmas Day is offered (4 Dec 2026)', () => {
     test('premise: Oxford, Banbury and Aylesbury have a train after midnight in Christmas Eve\'s books', () => {
         for (const crs of ['OXF', 'BAN', 'AYS']) assert.ok(lateOnChristmasEve.includes(crs), crs);
     });
@@ -1382,7 +1382,7 @@ describe('Christmas Eve: no train that leaves on Christmas Day is offered (check
     });
 });
 
-describe('a date typed is not read as a time (check 140, 4 Dec 2026)', () => {
+describe('a date typed is not read as a time (4 Dec 2026)', () => {
     test('parseQuestion takes the date out, keeps it as typed, and reads the time and the station without it', () => {
         for (const [typed, place, time, dateText] of [
             ['Aylesbury 17:00 on 24 December', 'Aylesbury', '17:00', 'on 24 December'], ['Aylesbury 24 Dec 17:00', 'Aylesbury', '17:00', '24 Dec'],
@@ -1391,6 +1391,8 @@ describe('a date typed is not read as a time (check 140, 4 Dec 2026)', () => {
             ['Aylesbury on 26/12', 'Aylesbury', null, 'on 26/12'], ['Aylesbury 13 Dec', 'Aylesbury', null, '13 Dec'],
             ['Aylesbury 2 January', 'Aylesbury', null, '2 January'], ['Aylesbury Dec 13 17:00', 'Aylesbury', '17:00', 'Dec 13'],
             ['Aylesbury the 24th of December 9am', 'Aylesbury', '09:00', 'the 24th of December'], ['Aylesbury 24 December 2026', 'Aylesbury', null, '24 December 2026'],
+            // A "20xx" that is not a year to come is the time, typed the way the box teaches "1715" (5 Dec 2026).
+            ['Aylesbury 24 Dec 2015', 'Aylesbury', '20:15', '24 Dec'], ['24/12 2015', '', '20:15', '24/12'],
         ]) {
             const q = parseQuestion(/** @type {string} */ (typed));
             assert.deepEqual([q.place, q.time, q.dateText, q.unread], [place, time, dateText, dateText], /** @type {string} */ (typed));
@@ -1405,7 +1407,7 @@ describe('a date typed is not read as a time (check 140, 4 Dec 2026)', () => {
     });
     test('on the page: the date is said unread, with the ways to ask for another day — never "Type a time like 17:15"', async (t) => {
         const at = '2026-12-20T12:00:00Z';
-        const unread = (/** @type {string} */ d) => new RegExp(`^This box reads a station and a time, so “${d}” is not part of this answer\\. For another day, type “tomorrow” or the day, such as “Saturday”, or press Weekdays, Saturdays or Sundays\\. .* For any other date, check the journey planner ?\\.`);
+        const unread = (/** @type {string} */ d) => new RegExp(`^This box reads a station and a time, so “${d}” is not part of this answer\\. For another day, type “tomorrow” or the day, such as “Saturday”, or press “Weekdays”, “Saturdays” or “Sundays” under Day, below\\. .* For any other date, check the journey planner ?\\.`);
         for (const [typed, date] of [['Aylesbury 17:00 on 24 December', 'on 24 December'], ['Aylesbury 24/12 17:00', '24/12'], ['Aylesbury 25 December', '25 December'],
             ['Aylesbury 26th', '26th'], ['Aylesbury 13 Dec', '13 Dec'], ['Aylesbury 2 January', '2 January'], ['24/12 17:00', '24/12'], ['25 December', '25 December']]) {
             const { text } = await onPage(t, /** @type {string} */ (typed), at);
@@ -1430,5 +1432,211 @@ describe('a date typed is not read as a time (check 140, 4 Dec 2026)', () => {
         for (const w of ['newyork', 'year', 'please hurry']) assert.doesNotMatch(w, DAY_WORDS, w);
         assert.match((await onPage(t, 'Aylesbury new years day', '2026-12-20T12:00:00Z')).text,
             /^This box reads a station and a time, so “new years day” is not part of this answer\. For another day, type “tomorrow”/);
+    });
+});
+
+// ── A screen reader's line from the answer on screen (trains-status.js → `lookupLine`) ─────────────────────────────
+// `lookupLine` reads the answer's top-level blocks by their classes. A stand-in for the DOM it needs: each element's tag,
+// classes, children and words, from the HTML `renderLookup` wrote — enough for `matches` with a class, a tag and `:not()`.
+
+/** The top-level elements of `html`, each with its tag, classes and inner HTML. @param {string} html */
+function topLevel(html) {
+    /** @type {{ tag: string, cls: string[], inner: string }[]} */
+    const out = [];
+    let depth = 0, start = 0, open = /** @type {RegExpExecArray|null} */ (null);
+    for (const m of html.matchAll(/<(\/?)([a-z][a-z0-9]*)([^>]*)>/gi)) {
+        if (/^(?:br|img|input|hr)$/i.test(m[2])) continue;
+        if (!m[1]) { if (depth++ === 0) { open = /** @type {RegExpExecArray} */ (m); start = /** @type {number} */ (m.index) + m[0].length; } }
+        else if (--depth === 0 && open) out.push({ tag: open[2].toLowerCase(), cls: (/class="([^"]*)"/.exec(open[3])?.[1] ?? '').split(/\s+/).filter(Boolean), inner: html.slice(start, m.index) });
+    }
+    return out;
+}
+/** Split a selector list at its top-level commas. @param {string} sel */
+const selectors = (sel) => sel.split(/,(?![^(]*\))/).map(s => s.trim());
+/** A stand-in element. @param {{ tag: string, cls: string[], inner: string }} e @returns {any} */
+function element(e) {
+    const kids = topLevel(e.inner).map(element);
+    const self = {
+        tag: e.tag, children: kids,
+        /** @param {string} sel */
+        matches: (sel) => selectors(sel).some(one => {
+            const m = /^([a-z0-9]*)((?:\.[\w-]+)*)(?::not\((.*)\))?$/i.exec(one);
+            if (!m) throw new Error(`the stand-in cannot read “${one}”`);
+            return (!m[1] || m[1] === e.tag) && m[2].split('.').filter(Boolean).every(c => e.cls.includes(c)) && (!m[3] || !self.matches(m[3]));
+        }),
+        /** @param {string} sel @returns {any[]} */
+        querySelectorAll: (sel) => kids.flatMap(k => [...(k.matches(sel) ? [k] : []), ...k.querySelectorAll(sel)]),
+        /** @param {string} sel */
+        querySelector: (sel) => self.querySelectorAll(sel)[0] ?? null,
+        // Its words without the parts `lookupLine` drops (`details`, `.sr-only`), which the stand-in leaves out of the copy.
+        cloneNode: () => ({ querySelectorAll: () => [], textContent: words(e.inner.replace(/<details[\s\S]*?<\/details>|<span class="sr-only">[^<]*<\/span>/g, ' ')) }),
+    };
+    return self;
+}
+/** What a screen reader is told of `html`, the answer on screen. @param {string} html */
+async function spoken(html) {
+    const box = element({ tag: 'div', cls: [], inner: html });
+    box.querySelector = (/** @type {string} */ sel) => box.children.find((/** @type {any} */ k) => k.matches(sel.replace(/^:scope > /, ''))) ?? null;
+    /** @type {any} */ (globalThis).document = { getElementById: (/** @type {string} */ id) => id === 'trLookupResult' ? box : null };
+    try {
+        const { lookupLine } = await import('../trains-status.js');
+        return lookupLine();
+    } finally {
+        delete (/** @type {any} */ (globalThis)).document;
+    }
+}
+
+describe('Christmas Eve near midnight, and a date typed with a time alone (5 Dec 2026)', () => {
+    test('runsIntoChristmas: Christmas Eve\'s railway day and Christmas Day\'s; not the 23rd\'s, nor Boxing Day\'s', () => {
+        assert.equal(runsIntoChristmas(day(12, 24)), true);
+        assert.equal(runsIntoChristmas(day(12, 25)), true);
+        assert.equal(runsIntoChristmas(day(12, 23)), false);
+        assert.equal(runsIntoChristmas(day(12, 26)), false);
+    });
+    test('a time alone with no day, late on Christmas Eve: dated, and no train that leaves on Christmas Day is listed', async (t) => {
+        // "00:05" in the same session is Christmas Day's sentence; "23:50" once listed the 00:01 and the 00:05 as trains near it.
+        for (const instant of ['2026-12-24T20:00:00Z', '2026-12-24T12:00:00Z']) {
+            const { text } = await onPage(t, '23:50', instant);
+            assert.match(text, /^No Thursday train leaves at exactly 23:50\. Thursday 24 December, leaving within 15 minutes of 23:50 .*23:57 /, instant);
+            assert.doesNotMatch(text, /00:0[15]|00:10/, instant);
+            assert.match((await onPage(t, '00:05', instant)).text, /^No Chiltern trains run on Christmas Day\./, instant);
+        }
+        // The 23rd's night is an ordinary one, and its answer is the kind of day's, undated.
+        const ordinary = (await onPage(t, '23:50', '2026-12-23T20:00:00Z')).text;
+        assert.match(ordinary, /^No weekday train leaves at exactly 23:50\. Weekdays, leaving within 15 minutes of 23:50 .*00:01 Oxford/);
+    });
+    test('a station, a day and a time after midnight that falls on Christmas Day: the Christmas answer, as a time alone gives', async (t) => {
+        const at = '2026-12-23T14:00:00Z';
+        for (const typed of ['Aylesbury Friday 00:05', 'Banbury Friday 00:01', 'Aylesbury 00:05 tomorrow']) {
+            const { html, text } = await onPage(t, typed, typed.endsWith('tomorrow') ? '2026-12-24T14:00:00Z' : at);
+            assert.match(text, /No Chiltern trains run on Christmas Day\. For Boxing Day’s trains, check the journey planner/, typed);
+            assert.doesNotMatch(text, /No more trains|Thursday 24 December Timetable|Answering for trains/, typed);
+            assert.doesNotMatch(html, /tr-jr-first|tr-jr-sched/, typed);
+        }
+        assert.match((await onPage(t, 'Aylesbury 00:05', '2026-12-24T20:00:00Z')).text, /^No Chiltern trains run on Christmas Day\./, 'no day typed, on Christmas Eve');
+        // A deadline can still be met by a train before midnight: "by 00:30" is the 23:27, which gets there at 00:26.
+        assert.match((await onPage(t, 'Aylesbury by 00:30 Friday', at)).text, /Last train to Aylesbury arriving by 00:30 23:27 to Aylesbury/);
+        // And a time to arrive after: the 23:27 leaves on Christmas Eve and gets there at 00:26.
+        assert.match((await onPage(t, 'Aylesbury arriving after 00:05 Friday', at)).text, /First train to Aylesbury arriving after 00:05 23:27 to Aylesbury/);
+        // The 23rd's small hours are an ordinary night's: "Thursday 00:05" is the 00:10, from Wednesday's timetable.
+        assert.match((await onPage(t, 'Aylesbury Thursday 00:05', '2026-12-22T14:00:00Z')).text, /00:10 to Aylesbury/);
+    });
+    test('the same rule decides both paths: renderJourney on Christmas Eve\'s railway day, a time typed after midnight', () => {
+        const j = journey({ crs: 'AYS', at: '00:05', date: day(12, 24), timetables: TIMETABLES, dates });
+        const typed = words(renderJourney(j, { crs: 'AYS', stations: STATIONS, asked: 'time', now: day(12, 23) }));
+        assert.match(typed, /^No Chiltern trains run on Christmas Day\./);
+        // From the clock, no time typed: tonight's own answer, then Christmas Day's sentence (the Christmas Day block above).
+        const fromNow = words(renderJourney(j, { crs: 'AYS', stations: STATIONS, asked: 'now', now: day(12, 24) }));
+        assert.match(fromNow, /No more trains to Aylesbury/);
+    });
+    test('a date and a bare hour with a time alone: the date\'s sentence, then how to write the time', async (t) => {
+        const { text } = await onPage(t, '24 December 5', '2026-12-20T12:00:00Z');
+        assert.match(text, /^This box reads a station and a time, so “24 December” is not part of this answer\. .* “5” is not a time this box reads — add the minutes or am\/pm: 05:00, 5am or 5pm\./);
+        assert.doesNotMatch((await onPage(t, '25 December', '2026-12-20T12:00:00Z')).text, /is not a time this box reads|Type a time like/, 'a date alone has only its own');
+    });
+    test('"Aylesbury 24 Dec 2015" is the 20:15, never a year', async (t) => {
+        assert.match((await onPage(t, 'Aylesbury 24 Dec 2015', '2026-12-20T12:00:00Z')).text, /so “24 Dec” is not part of this answer\. .*leaving at 20:15 or later/);
+    });
+    test('a screen reader hears the answer as well as the note: a date typed with a time alone, no train at exactly that time', async (t) => {
+        const { html } = await onPage(t, '24/12 17:00', '2026-12-05T12:00:00Z', 'SO');
+        const line = await spoken(html);
+        // Of the note, its first sentence only: the other ways to ask for a day are on screen, and read out whole they put
+        // 75 words before the answer (6 Dec 2026).
+        assert.match(line, /^This box reads a station and a time, so “24\/12” is not part of this answer\. No Saturday train leaves at exactly 17:00 in the current timetable\./);
+        assert.doesNotMatch(line, /For another day|journey planner/);
+        // A train at exactly the time typed: the note, then the answer, as before.
+        const exact = await spoken((await onPage(t, '24/12 17:02', '2026-12-05T12:00:00Z', 'SO')).html);
+        assert.match(exact, /^This box reads a station and a time, so “24\/12” is not part of this answer\. The 17:02 to /);
+    });
+});
+
+// ── THE TRAINS PAGE CHECK OF 6 DECEMBER 2026 ────────────────────────────────────────────────────────────────────
+// Each through the real page path (`onPage`), on London's clock.
+describe('a 12-hour time from 3.00 to 4.59 is the next one to come, on the day it comes', () => {
+    test('journeyDateAt: read from the clock it moves on once passed, and only a real deadline is the night\'s end', () => {
+        const fri5pm = clock(1, 22, 17, 0, 2027);
+        assert.equal(isoDate(journeyDateAt(fri5pm, 'SX', '04:30', true, false)), '2027-01-23', '"half four" at 17:00 is tomorrow morning\'s');
+        assert.equal(isoDate(journeyDateAt(fri5pm, 'SX', '04:30', true, true)), '2027-01-22', '"by 4.30" at 17:00 is tonight\'s end');
+        assert.equal(isoDate(journeyDateAt(fri5pm, 'SX', '04:30', true)), '2027-01-22', 'a deadline, as it always was, when nothing says otherwise');
+        // 01:10 on Saturday, Friday's railway day still running: 03:30 is Saturday's.
+        assert.equal(isoDate(journeyDateAt(clock(1, 23, 1, 10, 2027), 'SX', '03:30', true, false)), '2027-01-23');
+        assert.equal(isoDate(journeyDateAt(clock(1, 23, 1, 10, 2027), 'SX', '03:30', true, true)), '2027-01-22');
+        // Hours the rule never touched are as they were.
+        assert.equal(isoDate(journeyDateAt(clock(1, 22, 14, 0, 2027), 'SX', '17:15', true, false)), '2027-01-22');
+        assert.equal(isoDate(journeyDateAt(clock(1, 22, 17, 0, 2027), 'SX', '05:15', true, false)), '2027-01-23');
+    });
+    test('on the page: "Banbury half four" at 17:00 on a Friday is Saturday\'s first trains, and says tomorrow', async (t) => {
+        const { text } = await onPage(t, 'Banbury half four', '2027-01-22T17:00:00Z');
+        assert.match(text, /^“half four” is read as 04:30 tomorrow\./);
+        assert.match(text, /Saturday 23 January .* First train to Banbury leaving after 04:30 07:02 to Birmingham Moor Street/);
+        assert.doesNotMatch(text, /Friday 22 January|06:04/, 'never Friday\'s trains, gone that morning');
+        // The same at 01:10 the next morning, the railway day still Friday\'s; and a time to arrive after.
+        const night = (await onPage(t, 'Banbury 3.30', '2027-01-23T01:10:00Z')).text;
+        assert.match(night, /Saturday 23 January .* 07:02 to Birmingham Moor Street/);
+        assert.doesNotMatch(night, /06:04/);
+        assert.match((await onPage(t, 'Banbury arriving after 4.30', '2027-01-22T17:00:00Z')).text, /Saturday 23 January .* 07:02 to Birmingham Moor Street/);
+    });
+    test('on the page: a deadline keeps the night\'s end — "by 4.30" at 17:00 is tonight\'s last trains', async (t) => {
+        const { text } = await onPage(t, 'Banbury by 4.30', '2027-01-22T17:00:00Z');
+        assert.match(text, /Friday 22 January .* Last train to Banbury arriving by 04:30 00:05 to Banbury/);
+    });
+    test('on the page: on Christmas Eve "4.30" is Christmas Day\'s, when no train runs; on 12 December it is the new timetable\'s', async (t) => {
+        const eve = (await onPage(t, 'Aylesbury 4.30', '2026-12-24T17:00:00Z')).text;
+        assert.match(eve, /No Chiltern trains run on Christmas Day\./);
+        assert.doesNotMatch(eve, /Thursday 24 December|06:01/);
+        const change = (await onPage(t, 'Aylesbury 4.30', '2026-12-12T17:00:00Z')).text;
+        assert.match(change, /Sunday 13 December Timetable from Sunday 13 December/);
+        assert.doesNotMatch(change, /Timetable until/);
+    });
+});
+
+describe('small readings of the box (6 Dec 2026)', () => {
+    const at = '2026-12-08T14:00:00Z';
+    test('a town named after words the box does not read is still named as the town', async (t) => {
+        assert.match((await onPage(t, 'direct train to bicester', at)).text, /^Bicester has two stations\. Which one\? /);
+        assert.match((await onPage(t, 'fastest train to birmingham', at)).text, /^Birmingham has two stations\. /);
+        assert.match((await onPage(t, 'direct train to sudbury 17:15', at)).text, /^Sudbury has two stations\. /);
+        assert.match((await onPage(t, 'bicester via x', at)).text, /^Bicester has two stations\. .*“via x” is not part of this answer/);
+        assert.equal(findStation('direct train to bicester', STATIONS).town, 'bicester');
+        assert.equal(findStation('Bicester please', STATIONS).town, 'Bicester');
+    });
+    test('"1st train" is the first train', async (t) => {
+        assert.equal(parseQuestion('1st train to aylesbury').first, true);
+        assert.equal(parseQuestion('1st train to aylesbury').place, parseQuestion('first train to aylesbury').place);
+        assert.match((await onPage(t, '1st train to aylesbury', at)).text, /^The first train to Aylesbury today, the 06:35, has left\./);
+    });
+    test('a date typed with dots or dashes and a year, or a two-digit year after a month, leaves the time typed with it', async (t) => {
+        for (const [typed, date] of [['aylesbury 17:00 24.12.2026', '24.12.2026'], ['aylesbury 17:00 24-12-26', '24-12-26'], ['aylesbury 17:00 24 Dec 26', '24 Dec 26']]) {
+            const q = parseQuestion(typed);
+            assert.deepEqual([q.dateText, q.time], [date, '17:00'], typed);
+            assert.match((await onPage(t, typed, at)).text, /leaving at 17:00 or later/, typed);
+        }
+        // Without a year the figures are a time's, or no date: read as before. And a year outside 2026–2039 is still a time.
+        for (const typed of ['aylesbury 5.15', 'aylesbury 17.15', 'aylesbury 9-5', 'aylesbury 24.12', 'aylesbury 5.15.30']) assert.equal(parseQuestion(typed).dateText, '', typed);
+        assert.deepEqual([parseQuestion('aylesbury 24 Dec 2015').dateText, parseQuestion('aylesbury 24 Dec 2015').time], ['24 Dec', '20:15']);
+        assert.equal(parseQuestion('aylesbury 24 Dec 17:15').time, '17:15');
+    });
+    test('"London" alone is Marylebone\'s own line, as "Marylebone" is', async (t) => {
+        for (const typed of ['london', 'to london', 'London 17:15', 'marylebone']) assert.match((await onPage(t, typed, at)).text, /^Every train on this page starts or ends at London Marylebone\./, typed);
+    });
+    test('words with neither a station nor a time are told both ways to ask; a time that cannot be read keeps its own hint', async (t) => {
+        for (const typed of ['last train', 'first train', 'tomorrow', 'saturday', '?']) {
+            assert.equal((await onPage(t, typed, at)).text, 'Type a station, a time like 17:15, 1715 or 5.15pm, or both: Aylesbury, after 17:15.', typed);
+        }
+        assert.match((await onPage(t, '9', at)).text, /^“9” is not a time this box reads/);
+        const dated = (await onPage(t, '25 December', at)).text;
+        assert.match(dated, /^This box reads a station and a time, so “25 December” is not part of this answer\./);
+        assert.doesNotMatch(dated, /Type a station/);
+    });
+    test('a journey\'s places are each kept whole on their line, by their own characters', () => {
+        const html = renderJourney(journey({ crs: 'SAV', at: '09:00', date: day(12, 14), timetables: TIMETABLES, dates, by: true }),
+            { crs: 'SAV', stations: STATIONS, asked: 'time', now: clock(12, 14, 8) });
+        assert.match(html, /<p class="tr-jr-arr">Arrives at <span class="tr-name">Stratford-upon-Avon<\/span> at \d\d:\d\d/);
+        assert.match(html, /All trains to and from <span class="tr-name">Stratford-upon-Avon<\/span>/);
+        const back = renderJourney(journey({ crs: 'HOH', at: '09:00', date: day(12, 14), timetables: TIMETABLES, dates, dir: 'in' }),
+            { crs: 'HOH', stations: STATIONS, asked: 'time', now: clock(12, 14, 8) });
+        assert.match(back, / from <span class="tr-name">Harrow-on-the-Hill<\/span> to <span class="tr-name">London Marylebone<\/span>/);
+        assert.match(back, /Gets to <span class="tr-name">London Marylebone<\/span> at /);
+        for (const h of [html, back]) assert.doesNotMatch(h, /[\u00a0\u2010\u2011\u2060\ufeff]/);
     });
 });

@@ -551,8 +551,10 @@ test('the shadow ceiling is not quietly generous', () => {
 /** The app's own modules, which write inline styles. */
 const MODULES = readdirSync(new URL('.', REPO_ROOT_URL)).filter(f => /\.(m?js)$/.test(f) && !f.includes('.test.')).sort();
 
-/** `color: var(--error-red)` — the `color` property only, never `border-color` or `background-color`. */
-const CSS_RED_TEXT = /(?<![\w-])color\s*:\s*var\(\s*--error-red\s*\)/g;
+/** `color: var(--error-red)` — the `color` property only, never `border-color` or `background-color`. And
+ *  `--error-banner`, the banner's FILL (5 Dec 2026): as words it slipped past the first spelling on three
+ *  Calendar rules, though it is a fill as `--error-red` is. */
+const CSS_RED_TEXT = /(?<![\w-])color\s*:\s*var\(\s*--error-(?:red|banner)\s*\)/g;
 /** `el.style.color = 'var(--error-red)'`, and the same through setProperty. */
 const JS_RED_TEXT = /\.color\s*=\s*['"`]var\(--error-red\)|setProperty\(\s*['"]color['"]\s*,\s*['"]var\(--error-red\)/g;
 
@@ -572,6 +574,7 @@ test('no module writes --error-red as an inline text colour', () => {
 test('the error-text guard can see: it finds the spelling it refuses, and leaves a border alone', () => {
     assert.equal(linesOf('.a { color: var(--error-red); }', CSS_RED_TEXT).length, 1);
     assert.equal(linesOf('.a{color:var( --error-red )!important}', CSS_RED_TEXT).length, 1);
+    assert.equal(linesOf('.a { color: var(--error-banner); }', CSS_RED_TEXT).length, 1);
     assert.equal(linesOf('.a { border-color: var(--error-red); background-color: var(--error-red); }', CSS_RED_TEXT).length, 0);
     assert.equal(linesOf("p.style.color = 'var(--error-red)';", JS_RED_TEXT).length, 1);
     assert.ok(ALL_CSS.includes('shared.css') && ALL_CSS.includes('admin.css'), 'the sheet list found the app');

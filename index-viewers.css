@@ -33,7 +33,7 @@
             flex-shrink: 0;
             gap: 12px;
         }
-        #huddleViewerTitle { font-weight: 600; font-size: var(--type-medium); flex: 1; }
+        #huddleViewerTitle { font-weight: 700; font-size: var(--type-medium); flex: 1; }
         #huddleViewerClose {
             /* THE NOTCH FIX — do not remove. On this FULL-BLEED panel the shared .lb-close's
                `position: absolute; top: 14px` is the top of the SCREEN, under the iOS notch. Static

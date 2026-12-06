@@ -751,7 +751,29 @@ describe('6. deleting a day takes its older duplicate with it, from both Saved C
         _rows = DUPES();
         await bulkDelete(['new-rd']);
         assert.deepEqual([..._deleted].sort(), ['new-rd', 'old-al'], 'the import is not a duplicate and stays');
-        assert.match(el('listFeedback').textContent, /Deleted 1 saved change, and 1 earlier entry/);
+        assert.match(el('listFeedback').textContent, /Deleted 1 saved change, and 1 earlier entry for that day/);
+    });
+
+    // Over several days, "for that day" named none of them (5 Dec 2026): the receipt says which.
+    const TWO_DAYS = () => [
+        ...DUPES(),
+        { id: 'old-17', memberName: 'G. Miller', date: '2026-06-17', type: 'annual_leave', value: 'AL', source: 'manual', createdAt: 1000 },
+        { id: 'new-17', memberName: 'G. Miller', date: '2026-06-17', type: 'correction', value: 'RD', source: 'manual', createdAt: 2000 },
+        { id: 'plain-18', memberName: 'G. Miller', date: '2026-06-18', type: 'annual_leave', value: 'AL', source: 'manual', createdAt: 2000 },
+    ];
+
+    test('Delete selected over several days says which of them the earlier entries were on', async () => {
+        _rows = TWO_DAYS();
+        await bulkDelete(['new-rd', 'new-17']);
+        assert.deepEqual([..._deleted].sort(), ['new-17', 'new-rd', 'old-17', 'old-al']);
+        assert.match(el('listFeedback').textContent, /Deleted 2 saved changes, and 2 earlier entries for those days/);
+    });
+
+    test('…and one of them, when only one day had an earlier entry', async () => {
+        _rows = TWO_DAYS();
+        await bulkDelete(['new-rd', 'plain-18']);
+        assert.deepEqual([..._deleted].sort(), ['new-rd', 'old-al', 'plain-18']);
+        assert.match(el('listFeedback').textContent, /Deleted 2 saved changes, and 1 earlier entry for one of those days/);
     });
 });
 
@@ -919,7 +941,7 @@ describe('9. an empty list for a member whose records were never read says so', 
         selectMember('S. Silva');
         _authority = false; _loadFailed = true;
         renderTable();
-        assert.match(el('overrideTableBody').innerHTML, /Couldn't load saved changes\./);
+        assert.match(el('overrideTableBody').innerHTML, /Couldn’t load saved changes\./);
         assert.equal(el('listCount').textContent, 'Error');
         const target = { closest: (/** @type {string} */ sel) => sel === '[data-retry-member]' ? {} : null };
         assert.match(el('overrideTableBody').innerHTML, /<button type="button" class="btn-action btn-secondary card-retry-btn" data-retry-member>↻ Try again<\/button>/,

@@ -375,7 +375,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
                 answeredNo.hidden = !answeredNo.textContent;
                 for (const n of [label, after, still]) n.hidden = !said;
                 if (!said) { confirmed.delete(p.name); ticks.delete(p.name); box.checked = false; return; }
-                // The name one piece (polish, 29 Nov 2026): "…leave for L." / "Springer" at 320px. Same words.
+                // The name one piece (polish, 29 Nov 2026): "…leave for A." / "Surname" at 320px. Same words.
                 const at = said.words.lastIndexOf(p.name);
                 if (at < 0) words.textContent = said.words;
                 else words.replaceChildren(said.words.slice(0, at), el('span', 'al-sheet-whole', p.name), said.words.slice(at + p.name.length));

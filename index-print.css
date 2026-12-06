@@ -54,7 +54,9 @@
                 page-break-after: avoid !important;
             }
 
-            .controls, .top-prompt {
+            /* The error banner and the swipe hint are screen-only too (5 Dec 2026): the banner's
+               "Choose a name from the list below" names a list paper does not have, and the hint a swipe. */
+            .controls, .top-prompt, .error-banner, .swipe-hint {
                 display: none !important;
             }
 

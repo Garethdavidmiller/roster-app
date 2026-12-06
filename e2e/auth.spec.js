@@ -1421,10 +1421,12 @@ test.describe('an Other Staff login — the Calendar, Trains and Settings, under
         // They have no roster of their own, so the Calendar asks whose to show (owner decision) — never the
         // default member's roster and leave, as though they were theirs.
         await expect(page.locator('.first-run-prompt')).toBeVisible();
+        // In words for a login whose name is not in the list (5 Dec 2026): never "Choose your name".
+        await expect(page.locator('.first-run-prompt h2')).toHaveText('Choose whose roster to see');
         await expect(page.locator('.calendar-grid')).toHaveCount(0);
         await expect(page.locator('#teamMemberSelect')).toHaveValue('');
         await page.locator('#alBtn').click();
-        await expect(page.locator('#alLightboxContent')).toContainText('Choose your name first to see your leave.');
+        await expect(page.locator('#alLightboxContent')).toContainText('Choose a name first to see that person’s leave.');
         await page.keyboard.press('Escape');
         await expect(page.locator('#alLightbox')).not.toHaveClass(/open/);
         // The Calendar's own Admin and Pay buttons STAY for this login (owner, 26 Nov 2026), and each page says why it is
