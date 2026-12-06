@@ -5,6 +5,20 @@ import { seedMemberSession, waitForReadsToLand } from '../../e2e/helpers.js';
 import { readFileSync } from 'node:fs';
 const CSS = () => readFileSync(new URL('./livery-admin-satin.css', import.meta.url), 'utf8');
 
+/* THE TIPS' WORDS, AS APPROVED FOR SATIN (owner, 6 Dec 2026 — SATIN_DESIGN_LANGUAGE.md → Words). Today's three lines
+   describe today's colours (a gold row, a gold edge, cream rows) and stay true of the live app until Satin's colours
+   ship, so the live file is unchanged; under Satin the page is served these, exactly as a build would write them.
+   Each replacement must find its line, or the prototype stops: a search that finds nothing would leave today's
+   words on Satin's screen and look like success. */
+export const SATIN_TIPS = [
+  ['The row turns <strong>gold</strong>, with a gold edge, to show it is ready to save;',
+   'The row takes the colour of what it will become — teal for leave, and so on — to show it is ready to save;'],
+  ['A ticked day with no type yet has the gold edge only, and saves nothing until it has one.',
+   'A ticked day with no type yet is shaded lightly, and saves nothing until it has one.'],
+  ['A row already carrying a change is <strong>cream</strong>. Saving over one replaces what was there, so check the cream rows before you save.',
+   'A row already carrying a change shows <strong>Saved</strong> beside its date. Saving over one replaces what was there, so check those rows before you save.'],
+];
+
 export /** @param {import('@playwright/test').Page} page @param {string} mode */
 async function openAdmin(page, mode, sections = false) {
   if (sections) await page.addInitScript(() => { /** @type {any} */ (window).__ADM_SECTIONS = true; });
@@ -21,6 +35,14 @@ async function openAdmin(page, mode, sections = false) {
       { id: 'ovMar02', memberName: 'G. Miller', date: '2027-03-02', type: 'sick', value: 'SICK', note: '' });
   });
   await page.route('**/__adm.css', r => r.fulfill({ status: 200, contentType: 'text/css', body: CSS() }));
+  if (mode === 'satin') await page.route('**/admin-tips.js', async r => {
+    const res = await r.fetch(); let body = await res.text();
+    for (const [was, now] of SATIN_TIPS) {
+      if (!body.includes(was)) throw new Error(`admin-tips.js no longer holds: ${was.slice(0, 60)}…`);
+      body = body.replace(was, now);
+    }
+    await r.fulfill({ response: res, body });
+  });
   await seedMemberSession(page, 'G. Miller');
   await page.goto('/admin.html');
   await page.waitForSelector('.day-row', { timeout: 15000 });

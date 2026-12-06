@@ -240,14 +240,22 @@ growing with their text.
 
 ## 9. Words
 
-Satin keeps the app's staff copy rules and changes words only where the old words name the old colours. **Known
-word debt** — to change in the same release as the colours:
+Satin keeps the app's staff copy rules and changes words only where the old words name the old colours.
 
-| Where | Says today | Should say in Satin (draft, for the owner) |
-|---|---|---|
-| Admin → Change a Shift → Tips | "The row turns **gold**, with a gold edge, to show it is ready to save" | "The row takes the colour of what it will become — teal for leave, and so on — to show it is ready to save" |
-| Admin → Change a Shift → Tips | "A ticked day with no type yet has the **gold edge** only" | "A ticked day with no type yet is shaded lightly, and saves nothing until it has one" |
-| Admin → Change a Shift → Tips | "A row already carrying a change is **cream** … check the **cream rows**" | "A row already carrying a change shows **Saved** beside its date … check those rows" |
+**Approved by the owner, 6 December 2026** — Admin → Change a Shift → Tips. These ship **in the same release as
+Satin's colours, never before**: until then the live rows really are gold and cream, and the live words are right.
+
+| Says today | Says in Satin (approved) |
+|---|---|
+| "Tick a day, then choose its type (…). The row turns **gold**, with a gold edge, to show it is ready to save; select **Save changes** when you have finished." | "Tick a day, then choose its type (…). The row takes the colour of what it will become — teal for leave, and so on — to show it is ready to save; select **Save changes** when you have finished." |
+| "A ticked day with no type yet has the gold edge only, and saves nothing until it has one." | "A ticked day with no type yet is shaded lightly, and saves nothing until it has one." |
+| "A row already carrying a change is **cream**. Saving over one replaces what was there, so check the cream rows before you save." | "A row already carrying a change shows **Saved** beside its date. Saving over one replaces what was there, so check those rows before you save." |
+
+The exact strings live in `admin-dress.mjs` → `SATIN_TIPS`, which serves them to the Satin prototype (and stops if
+`admin-tips.js` no longer holds the old line). **The release that ships them** changes three things together:
+the three lines in `admin-tips.js` (and the comment above the first, which names gold), and the two assertions in
+`e2e/admin-layout.spec.js` that quote today's words ("with a gold edge, to show it is ready to save", "has the gold
+edge only").
 
 Before shipping, search every Tips panel, guide page and notice for **gold, yellow, cream, amber, blue band, gold
 edge** and check each still describes what the screen shows.
