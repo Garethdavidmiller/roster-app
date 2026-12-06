@@ -1,0 +1,123 @@
+/* ── THE DAY SHEET, IN THE SATIN LANGUAGE (body.satinday) ───────────────────────────────────────────────
+   Tapping a day opens it as a sheet from the foot of the screen. Today's version is navy glass, with a gold
+   "Who's on with me" slab. In Satin it is the page's own paper, and everything on it obeys the four rules:
+     · PAPER: the sheet is the light sheet, risen from the bottom over the dimmed page;
+     · HEADING: the date is the title (20px, as the month and the week), one quiet line beneath it —
+       "CEA Week 15 · G. Miller";
+     · THE DAY IS ITS TILE, LARGE: the tapped day's own tint, edge and ink, its word and emoji on top, its times
+       beneath at a size you read at arm's length; today wears its GOLD RING here too;
+     · PILLS ARE STATES: "Today" a gold-ringed pill (where you are), payday, cut-off and bank holiday grey pills;
+     · NAVY ACTS: each action a navy button, led by the tile of the page it opens (Pay green, leave teal, Team
+       blue) — gold is left for now, so "Who's on with me" is no longer a gold slab;
+     · CIRCLES ARE CONTROLS: the ✕ a quiet circle, the drawer's.
+   The prototype copies the tapped day's kind onto the sheet (`data-kind`); a build sets it where it fills it. */
+body.satinday #dayDetailLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); }
+body.satinday #dayDetailContent,
+body.satinday .lb-sheet #dayDetailContent {
+  --sheet-ground: var(--surface); --sheet-grab: var(--border-mid);
+  --k: var(--border-mid); --ink: var(--text-mid);
+  background: var(--surface); border: 0; color: var(--text-dark);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: var(--shadow-3); gap: 10px;
+}
+body.satinday #dayDetailContent[data-kind="early"] { --k: var(--orange);   --ink: var(--orange-text); }
+body.satinday #dayDetailContent[data-kind="late"]  { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+body.satinday #dayDetailContent[data-kind="night"] { --k: var(--night);    --ink: var(--night); }
+body.satinday #dayDetailContent[data-kind="spare"] { --k: var(--purple);   --ink: var(--purple); }
+body.satinday #dayDetailContent[data-kind="rdw"]   { --k: var(--rdw);      --ink: var(--rdw-text); }
+body.satinday #dayDetailContent[data-kind="al"]    { --k: var(--al);       --ink: var(--al-text); }
+body.satinday #dayDetailContent[data-kind="sick"]  { --k: var(--absence);  --ink: var(--absence-text); }
+body.satinday #dayDetailContent[data-kind="other"] { --k: var(--other);    --ink: var(--other-text); }
+
+/* The ✕: a quiet circle. */
+body.satinday #dayDetailClose {
+  --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue);
+  width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  background: color-mix(in oklab, var(--primary-blue) 6%, white); font-size: var(--type-body);
+}
+
+/* The heading: the date as the title, one quiet line beneath (week · name). */
+body.satinday .day-detail-head { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 2px 0; }
+body.satinday .day-detail-date {
+  color: var(--primary-blue); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2;
+}
+body.satinday .day-detail-week,
+body.satinday .day-detail-who {
+  width: auto; max-width: none; margin: 0; padding: 0; background: none; border-radius: 0;
+  color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; line-height: 1.4;
+}
+body.satinday .day-detail-week:not([hidden]) + .day-detail-who::before { content: '·'; margin: 0 7px; color: var(--border-mid); }
+
+/* THE DAY'S TILE, LARGE: the word and emoji on top, the times beneath. */
+body.satinday .day-detail-shift {
+  position: relative; width: 100%; box-sizing: border-box; margin-top: 4px;
+  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "words glyph" "time time"; align-items: center;
+  gap: 4px 8px; padding: 14px 16px 16px; text-align: left;
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--k) 16%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+  color: var(--primary-blue); letter-spacing: 0;
+}
+body.satinday .dds-words { grid-area: words; color: var(--ink); font-size: var(--type-body); font-weight: 600; }
+body.satinday .dds-glyph { grid-area: glyph; margin: 0; font-size: 20px; }
+body.satinday .dds-time {
+  grid-area: time; color: var(--primary-blue); font-size: 28px; font-weight: 700; letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums; line-height: 1.1;
+}
+/* A day with no times (rest, leave, spare): its word leads, at the times' size. */
+body.satinday .dds-time[hidden] ~ .dds-words,
+body.satinday .day-detail-shift:not(:has(.dds-time:not([hidden]))) .dds-words {
+  grid-row: 1 / span 2; font-size: 22px; font-weight: 700;
+}
+/* A rest day: paper with a day's outline, as in the month. */
+body.satinday #dayDetailContent[data-kind="rest"] .day-detail-shift {
+  background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid);
+}
+/* Today: its gold ring, outside the tile, as on the month. */
+body.satinday #dayDetailContent[data-today] .day-detail-shift {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white), 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold);
+}
+
+/* The notes under the tile: quiet lines. */
+body.satinday .day-detail-leaveyear { color: var(--text-mid); }
+body.satinday .day-detail-asrostered { color: var(--text-mid); font-weight: 600; }
+body.satinday .ddr-tick { color: var(--success-text); }
+
+/* PILLS ARE STATES. */
+body.satinday .ddm-chip {
+  background: var(--bg-faint); outline: 0; box-shadow: inset 0 0 0 1px var(--border-light);
+  color: var(--primary-blue); font-weight: 600;
+}
+body.satinday .ddm-chip.sp-now {
+  background: color-mix(in oklab, var(--accent-gold) 10%, white); box-shadow: inset 0 0 0 1.5px var(--accent-gold); color: var(--gold-text);
+}
+
+/* NAVY ACTS: each action a navy button, led by its page's tile. */
+body.satinday .day-detail-actions { margin-top: 6px; gap: 8px; }
+body.satinday .day-detail-pay-btn,
+body.satinday .day-detail-leave-btn,
+body.satinday .day-detail-team-btn {
+  --ddb: var(--primary-blue); --ddb-hover: var(--primary-blue-dark); --t: var(--blue-sky);
+  justify-content: flex-start; gap: 10px; padding: 0 12px 0 6px; min-height: 48px;
+  color: white; font-size: var(--type-body); font-weight: 600; border-radius: var(--radius-button);
+}
+body.satinday .day-detail-pay-btn   { --t: var(--green); }
+body.satinday .day-detail-leave-btn { --t: var(--al); }
+body.satinday .day-detail-actions .sp-tile,
+body.satinday .day-detail-team-btn > span[aria-hidden="true"]:first-child {
+  width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; font-size: 18px; flex: none;
+  background: color-mix(in oklab, var(--t) 30%, var(--primary-blue));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 55%, var(--primary-blue));
+}
+body.satinday .day-detail-actions > *:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+
+/* The tapped day on the month keeps the "this one" ring of the grid, navy, above the dim. */
+body.satinday .calendar-day.dd-open-day { outline: var(--focus-outline); outline-offset: 2px; }
+
+/* LEFT-ALIGNED, as the drawer and the masthead are: a sheet is read down one edge, and a left-aligned date has
+   the room a centred one between two ✕-wide margins does not ("Wednesday 10 February 2027" took two lines). */
+body.satinday #dayDetailContent { align-items: stretch; text-align: left; }
+body.satinday .day-detail-head { justify-content: flex-start; padding-right: 44px; }
+body.satinday .day-detail-date { text-align: left; padding-inline: 0; font-size: var(--type-large); text-wrap: pretty; }
+body.satinday .day-detail-asrostered, body.satinday .day-detail-leaveyear, body.satinday .day-detail-markers { justify-content: flex-start; text-align: left; }
+body.satinday .day-detail-markers { gap: 6px; }
