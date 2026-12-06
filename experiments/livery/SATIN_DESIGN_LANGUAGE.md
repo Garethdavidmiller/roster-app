@@ -264,6 +264,17 @@ next). What a page adds is only what it alone has — for Settings: its ⚙️ t
 as a tile in its meaning's tint (orange to finish, green all set) with each thing to finish a 44px row and its ›; the
 three groups as quiet labels on the sheet; its chips in Satin's colours; the install steps numbered in 7px chips.
 
+### 6.3 The guides: the same values, through their own names
+
+The guides load no app stylesheet, so Satin reaches them in `livery-guides-satin.css` (body.satinguide, screen only —
+print is untouched): their palette names (`--amber-bg`, `--green-bg`, `--info-bg` …) re-pointed to Satin's meanings and
+mixes, so all five change together; the header as the masthead (the back control a quiet circle, the title 18px, PDF a
+quiet button) with the page under it one sheet whose 24px corners are drawn under the pinned header; the section chips
+grey, the one you are at a breath of navy (gold is only "now"); section titles 18px under a hairline; cards paper at
+14px; boxes and callouts quiet-tint tiles at 10px. **A card that carried its kind as a coloured left bar takes a tint
+of that kind** (the Railcard's green, orange, red and navy; the Rangers' green and orange) — tint = meaning, said
+once. The glossary is the shared Tips panel and was already Satin (§6.1).
+
 ## 7. Size, touch and height
 
 ### 7.1 Touch: a 44px reach
@@ -403,7 +414,7 @@ Specs that compare today's and Satin's: `satinpage` (the month), `teamsatin`, `d
 
 ## 13. Not yet designed
 
-So nobody assumes it is: desktop and print; Pay, Operations, Trains, the Links pages and the guides; the
+So nobody assumes it is: desktop and print; Pay, Operations, Trains and the Links pages; the
 Safari on iPhone and screen
 readers (unchecked); and real people doing real tasks — the recommended next step
 before any of this ships.

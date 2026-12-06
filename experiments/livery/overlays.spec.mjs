@@ -29,6 +29,9 @@ const SCENES = {
                       const link = p.locator('.nav-panel-link--notices');
                       if (!(await link.isVisible())) { await p.locator('#navGuidesToggle').click(); await p.waitForTimeout(300); }
                       await link.click(); } },
+  'glossary':     { page: 'cal', act: p => p.evaluate(() => import('./tips-lightbox.js').then(m => m.openGlossary())) },
+  'glossary-end': { page: 'cal', act: async p => { await p.evaluate(() => import('./tips-lightbox.js').then(m => m.openGlossary())); await p.waitForTimeout(700);
+                      await p.evaluate(() => { const b = document.getElementById('tipsLbBody'); const sc = b?.closest('.lb-content') || b; sc.scrollTop = sc.scrollHeight * 0.55; }); } },
   'notice':       { page: 'cal', act: p => show(p, 'timetableSoonNoticeLb') },
   'history-notice': { page: 'cal', act: p => show(p, 'beatlesNoticeLb') },
   'confirm':      { page: 'cal', act: p => p.evaluate(() => import('./overlay.js').then(m => { m.confirmDialog({ title: 'Delete this change?',
