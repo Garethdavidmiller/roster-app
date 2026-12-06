@@ -35,7 +35,8 @@ export async function openSatinCalendar(page, { width = 375, mode = 'satinsub', 
         const bar = Object.assign(document.createElement('nav'), { className: 'sp-bar' }); bar.setAttribute('aria-label', 'Calendar actions');
         // Under 'satinsub' Today leaves the bar (owner: "the most prominent button despite it probably being
         // the least used"): the bar is four equal buttons, and Today joins the month heading below.
-        const ids = MODE === 'satinsub' ? ['teamViewBtn', 'alBtn', 'adminBtn', 'payBtn'] : ['teamViewBtn', 'alBtn', 'todayBtn', 'adminBtn', 'payBtn'];
+        // Today is a PIN again, first in the row as it is today (owner: "could just be a pin like now").
+        const ids = MODE === 'satinsub' ? ['todayBtn', 'teamViewBtn', 'alBtn', 'adminBtn', 'payBtn'] : ['teamViewBtn', 'alBtn', 'todayBtn', 'adminBtn', 'payBtn'];
         for (const id of ids) bar.append(document.getElementById(id));
         document.body.append(bar);
       }
@@ -59,12 +60,7 @@ export async function openSatinCalendar(page, { width = 375, mode = 'satinsub', 
         const dot = Object.assign(document.createElement('span'), { className: 'sp-dot', textContent: '·' }); dot.setAttribute('aria-hidden', 'true');
         sub.append(document.querySelector('#navRow .control-group--stacked'), dot, title.querySelector('.week-info'));
         title.append(sub);
-        // TODAY, ONLY WHEN AWAY FROM IT: on today's month the ring already shows it; elsewhere a small gold pill
-        // floats above the bar, in thumb reach, moving nothing (a build shows or hides it as the month changes).
-        const today = document.getElementById('todayBtn'); today.classList.add('sp-today');
-        today.querySelector('.today-word').textContent = 'Back to today';
-        today.hidden = !!document.querySelector('.calendar-day.today');
-        document.body.append(today);
+
       }
       // The cells: date + emoji, the word on one line, the times even beneath.
       for (const c of document.querySelectorAll('.calendar-day:not(.other-month)')) {
