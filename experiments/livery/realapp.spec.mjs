@@ -25,3 +25,21 @@ test('team 375', async ({ page }) => {
   const b = await page.locator('.team-table-wrap').first().boundingBox();
   await page.screenshot({ path: `${OUT}real-${TAG}-team-375.png`, clip: { x: 0, y: b.y - 4, width: 375, height: 260 } });
 });
+test('day sheet on today 375', async ({ page }) => {
+  await open(page, 375, 10);
+  await page.locator('.calendar-day.today').click(); await page.waitForTimeout(900);
+  await page.screenshot({ path: `${OUT}real-${TAG}-sheet-375.png` });
+});
+test('legend 375', async ({ page }) => {
+  await open(page, 375, 10);
+  const l = page.locator('.legend').first(); await l.scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
+  await l.screenshot({ path: `${OUT}real-${TAG}-legend-375.png` });
+});
+test.describe('desktop', () => {
+  test.use({ isMobile: false, hasTouch: false, deviceScaleFactor: 2 });
+  test('month 1280', async ({ page }) => {
+    await open(page, 1280, 10); await page.setViewportSize({ width: 1280, height: 900 }); await page.waitForTimeout(500);
+    const b = await page.locator('.calendar-grid').first().boundingBox();
+    await page.screenshot({ path: `${OUT}real-${TAG}-month-1280.png`, clip: { x: b.x - 10, y: b.y - 10, width: b.width + 20, height: Math.min(b.height + 20, 520) } });
+  });
+});

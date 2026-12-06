@@ -313,6 +313,8 @@
             .calendar-grid {
                 gap: 2px;
             }
+            /* Today's ring fills the 2px gap and no more (index.css). */
+            .calendar-day.today { --today-ring: 2px; }
 
             .day-number {
                 font-size: var(--type-small);
