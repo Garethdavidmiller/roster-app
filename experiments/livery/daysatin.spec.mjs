@@ -38,5 +38,7 @@ for (const mode of ['current', 'satin']) for (const day of [10, 12, 23, 11]) tes
     const walk = (el, d) => d > 7 ? '' : `${'  '.repeat(d)}<${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${typeof el.className === 'string' && el.className ? '.' + el.className.trim().replace(/\s+/g, '.') : ''}${el.hidden ? ' hidden' : ''}> ${[...el.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()).map(n => n.textContent.trim().slice(0, 40)).join(' ')}\n` + [...el.children].map(c => walk(c, d + 1)).join('');
     return walk(document.getElementById('dayDetailLightbox'), 0);
   }));
+  const h = await page.evaluate(() => Math.round(document.getElementById('dayDetailContent').getBoundingClientRect().height));
+  console.log('H', mode, day, h);
   await page.screenshot({ path: `${OUT}day-${mode}-${day}.png` });
 });

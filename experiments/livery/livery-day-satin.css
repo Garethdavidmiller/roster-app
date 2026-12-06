@@ -157,3 +157,42 @@ body.satinday #dayDetailContent[data-changed] .dds-words::after {
   content: 'Changed'; margin-left: 8px; padding: 1px 7px; border-radius: var(--radius-pill); vertical-align: 1px;
   background: var(--primary-blue); color: white; font-size: var(--type-badge); font-weight: 600;
 }
+
+/* ── NO TALLER THAN TODAY'S SHEET (owner: "seems to be taking up more space") ─────────────────────────────
+   Measured at 375px, the first Satin sheet stood 22–49px taller than the navy one. Taken back:
+     · "As rostered" and the day's pills (Today, Payday) share ONE line — the sheet lays its parts out as a
+       wrapping row, everything full width except those two, which sit side by side;
+     · the day's tile is tighter (12px padding, the times at 24px — still the largest thing on the sheet);
+     · 8px between the parts, not 10; the actions 44px tall, the app's touch floor. */
+body.satinday #dayDetailContent { flex-direction: row; flex-wrap: wrap; align-content: flex-start; gap: 8px; }
+body.satinday #dayDetailContent > * { flex: 1 1 100%; }
+body.satinday #dayDetailContent > .day-detail-asrostered:not([hidden]),
+body.satinday #dayDetailContent > .day-detail-asrostered:not([hidden]) ~ .day-detail-markers { flex: 0 1 auto; margin: 0; }
+body.satinday #dayDetailContent > .day-detail-asrostered:not([hidden]) { margin-right: 6px; }
+body.satinday #dayDetailContent > #dayDetailClose,
+body.satinday #dayDetailContent > #dayDetailGrab { flex: none; }
+body.satinday .day-detail-shift { margin-top: 2px; padding: 10px 14px 12px; gap: 2px 8px; }
+body.satinday .dds-time { font-size: 24px; }
+body.satinday .dds-time[hidden] ~ .dds-words,
+body.satinday .day-detail-shift:not(:has(.dds-time:not([hidden]))) .dds-words { font-size: 20px; }
+body.satinday .day-detail-actions { margin-top: 2px; }
+body.satinday .day-detail-pay-btn,
+body.satinday .day-detail-leave-btn,
+body.satinday .day-detail-team-btn { min-height: 44px; }
+body.satinday .day-detail-actions .sp-tile,
+body.satinday .day-detail-team-btn > span[aria-hidden="true"]:first-child { width: 32px; height: 32px; font-size: 16px; }
+/* The navy sheet ruled a hairline above this group, with 12px of padding, and gave each block a full width;
+   on the one paper sheet they are a single line under the tile, so the rule, the padding and the width go. */
+body.satinday .day-detail-change,
+body.satinday .day-detail-asrostered,
+body.satinday .day-detail-markers { border-top: 0; padding-top: 0; }
+body.satinday #dayDetailContent > .day-detail-asrostered:not([hidden]),
+body.satinday #dayDetailContent > .day-detail-asrostered:not([hidden]) ~ .day-detail-markers { width: auto; }
+body.satinday .day-detail-change { padding-top: 2px; }
+/* THE CHANGE, ON ONE LINE: the big tile already says what the day IS now, so the pair's second half said it
+   twice. The line keeps what only it knows — what the day WAS: "Changed from the base roster  ☀️ 06:20–13:35",
+   struck through. The visually-hidden sentence (#dayDetailChangeSaid) still reads the whole change aloud. */
+body.satinday .day-detail-change { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+body.satinday .ddc-pair .ddc-to,
+body.satinday .ddc-pair .ddc-arrow { display: none; }
+body.satinday .ddc-badge { padding: 3px 9px; font-size: var(--type-small); }
