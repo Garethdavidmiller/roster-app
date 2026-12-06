@@ -314,14 +314,19 @@ body.spsub .legend { order: 2; }
 
 /* ── TODAY, ONLY WHEN AWAY (body.spsub) ─────────────────────────────────────────────────────────────────
    The raised gold circle was the most prominent button on the page and the least used (owner). On today's
-   month the ring already says where today is, so there is no button; once you browse away, a small gold
-   pill appears under the heading — gold = now — and takes you back. The bar keeps four equal buttons. */
+   month the ring already says where today is, so there is no button. Once you browse away, a small gold pill
+   floats just above the bar, in the middle — in thumb reach, over nothing that matters, and moving nothing
+   when it comes and goes (a first placement, under the month heading, pushed the month down: owner, "I don't
+   like the positioning"). Gold = now. The bar keeps four equal buttons. */
 body.spsub .sp-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-body.spsub .sp-title .sp-today {
-  margin-top: 8px; height: 30px; padding: 0 12px; border: 0; border-radius: var(--radius-pill);
-  display: inline-flex; align-items: center; gap: 6px;
+body.spsub .sp-today {
+  position: fixed; z-index: 51; left: 50%; transform: translateX(-50%);
+  bottom: calc(78px + env(safe-area-inset-bottom));
+  height: 38px; padding: 0 16px; border: 0; border-radius: var(--radius-pill);
+  display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
   background: var(--accent-gold); color: var(--primary-blue);
-  font-size: var(--type-small); font-weight: 600; box-shadow: none;
+  font-size: var(--type-body); font-weight: 600;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-blue) 18%, transparent), var(--shadow-3);
 }
-body.spsub .sp-title .sp-today[hidden] { display: none; }
-body.spsub .sp-title .sp-today .today-word { display: inline; margin: 0; position: static; transform: none; color: inherit; font-size: inherit; }
+body.spsub .sp-today[hidden] { display: none; }
+body.spsub .sp-today .today-word { display: inline; margin: 0; position: static; transform: none; color: inherit; font-size: inherit; }

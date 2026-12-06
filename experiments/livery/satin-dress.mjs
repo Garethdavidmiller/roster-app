@@ -60,11 +60,11 @@ export async function openSatinCalendar(page, { width = 375, mode = 'satinsub', 
         sub.append(document.querySelector('#navRow .control-group--stacked'), dot, title.querySelector('.week-info'));
         title.append(sub);
         // TODAY, ONLY WHEN AWAY FROM IT: on today's month the ring already shows it; elsewhere a small gold pill
-        // under the heading brings you back (a build shows or hides it as the month changes).
+        // floats above the bar, in thumb reach, moving nothing (a build shows or hides it as the month changes).
         const today = document.getElementById('todayBtn'); today.classList.add('sp-today');
         today.querySelector('.today-word').textContent = 'Back to today';
         today.hidden = !!document.querySelector('.calendar-day.today');
-        title.append(today);
+        document.body.append(today);
       }
       // The cells: date + emoji, the word on one line, the times even beneath.
       for (const c of document.querySelectorAll('.calendar-day:not(.other-month)')) {
