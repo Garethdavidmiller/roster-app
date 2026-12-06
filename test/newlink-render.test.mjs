@@ -526,6 +526,9 @@ test('once one is chosen its tile and its weeks say so, and the other two keep t
         const html = renderStatus({ proposals: PROPOSALS, closes: null, starts: '2027-01', timetable: '2026-12-13', today: '2026-12-08', chosen: designName(won), contact: CONTACT, calendar: true });
         const tiles = [...html.matchAll(/<span class="nl-name-title">([^<]+)<\/span>(?:<span class="nl-name-won">([^<]+)<\/span>)?<span class="nl-name-go">([^<]+)<\/span>/g)].map(m => [m[1], m[2] ?? '', m[3]]);
         assert.deepEqual(tiles, aToZ(PROPOSALS).map(p => [designName(p), p === won ? 'Chosen' : '', 'See its weeks']), `${designName(won)}: A to Z, the chosen one marked`);
+        // …and its tile alone outlined (newlink.css → .nl-name--won), so the one chosen reads at a glance (6 Dec 2026)
+        const outlined = [...html.matchAll(/<button type="button" class="nl-name nl-name--won" data-open-weeks="([^"]+)">/g)].map(m => m[1]);
+        assert.deepEqual(outlined, [won.id], `${designName(won)}: its tile, and only its tile, is outlined`);
         assert.match(html, /See the new link as a calendar/);
         for (const p of PROPOSALS) {
             const weeks = renderWeeks(p, { winner: won.id });
@@ -534,6 +537,7 @@ test('once one is chosen its tile and its weeks say so, and the other two keep t
     }
     const open = renderStatus({ proposals: PROPOSALS, closes: null, starts: '2027-01', timetable: '2026-12-13', today: '2026-12-08', calendar: true });
     assert.doesNotMatch(open, /Chosen/);
+    assert.doesNotMatch(open, /nl-name--won/, 'nothing outlined while nothing is chosen');
     assert.match(open, /See one as a calendar/);
     for (const p of PROPOSALS) assert.match(renderWeeks(p), /A proposal — not your roster/);
 });

@@ -90,9 +90,20 @@ body {
 /* `auto` pushes "See its weeks" to the foot of its tile, so a name that wraps to two lines leaves the three
    sub-lines on one edge (desktop audit, Nov 2026: a design name that wraps sat its line 18px lower). */
 .nl-name-go { margin-top: auto; padding-top: 3px; color: var(--al-text); font-size: var(--type-badge); font-weight: 700; }
-/* The one chosen, once the vote has named it (newlink-render.js → renderStatus): a word of its own under the name, in the
-   tile's own ink, so the three tiles keep one shape and "See its weeks" stays on one line (6 Dec 2026). */
-.nl-name-won { padding-top: 3px; color: var(--text-dark); font-size: var(--type-badge); font-weight: 700; }
+/* The one chosen, once the vote has named it (newlink-render.js → renderStatus): its tile outlined in the page's teal, and
+   "Chosen" a pill in it, as the New CEA Link badge is drawn — a word of its own under the name, so the three tiles keep one
+   shape and "See its weeks" stays on one line (6 Dec 2026). The two others stay as they were: the record of the shortlist. */
+.nl-name--won { border-color: var(--al); box-shadow: inset 0 0 0 1px var(--al); }
+.nl-name-won {
+    margin-top: 5px;
+    padding: 2px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--al);
+    color: white;
+    font-size: var(--type-badge);
+    font-weight: 700;
+    line-height: 1.4;
+}
 .nl-name-won + .nl-name-go { margin-top: auto; }
 /* "Have your say", inside a sentence: a way to a card, drawn as the link it reads as. */
 .nl-inline {

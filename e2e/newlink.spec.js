@@ -161,6 +161,8 @@ test.describe('new link', () => {
             await expect(page.locator('#nlStatus')).toContainText(`${won} has been chosen.`);
             await expect(page.locator('#nlStatus .nl-name', { hasText: won }).locator('.nl-name-won')).toHaveText('Chosen');
             await expect(page.locator('#nlStatus .nl-name-won')).toHaveCount(1);
+            await expect(page.locator('#nlStatus .nl-name--won'), 'its tile is outlined, and no other').toHaveCount(1);
+            await expect(page.locator('#nlStatus .nl-name--won .nl-name-title')).toHaveText(won);
             await expect(page.locator('#nlStatus')).toContainText('See the new link as a calendar');
             await expect(page.locator('#nlCommonTitle')).toHaveText('What it means for everyone');
             await expect(page.locator('#nlWeeksHint')).toContainText('The new link and the other two proposals');

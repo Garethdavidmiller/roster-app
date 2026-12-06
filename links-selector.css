@@ -133,16 +133,27 @@
 /* ONCE ONE IS CHOSEN its name stands where the proposal picker was (links-selector-app.js): words, not a field, since
    there is nothing left to choose — a box drawn like the picker would look pressable and do nothing. At the picker's
    height, so the row between ← Prev and Next → does not move when the page changes over (6 Dec 2026). */
-.selector-chosen-name {
-    margin: 0;
+.selector-chosen {
     min-height: 44px;
+    padding: 0 12px;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    text-align: center;
+}
+.selector-chosen-kicker {
+    color: var(--al-text);
+    font-size: var(--type-badge);
+    font-weight: 700;
+    line-height: 1.3;
+}
+.selector-chosen-name {
+    margin: 0;
     color: var(--text-dark);
     font-size: var(--type-medium);
     font-weight: 700;
-    text-align: center;
+    line-height: 1.25;
     text-wrap: balance;
 }
 

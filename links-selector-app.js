@@ -215,7 +215,11 @@ function runSelector(member) {
     const paintProposal = WINNER ? () => {} : enhanceSelect(proposalSel, { title: 'Which proposal?', placeholder: 'Choose a proposal', createLightbox });
     if (WINNER) {
         proposalSel.hidden = true;
-        const named = Object.assign(document.createElement('p'), { id: 'selectorChosenName', className: 'selector-chosen-name', textContent: proposalDisplayName(WINNER) });
+        // Between ← Prev and Next →, as the Calendar's name is: what the grid is OF, never a step. "The new link" above it
+        // says so, where a bare name between two arrows read as the next proposal along (6 Dec 2026).
+        const named = Object.assign(document.createElement('div'), { className: 'selector-chosen' });
+        named.append(Object.assign(document.createElement('span'), { className: 'selector-chosen-kicker', textContent: 'The new link' }),
+            Object.assign(document.createElement('p'), { id: 'selectorChosenName', className: 'selector-chosen-name', textContent: proposalDisplayName(WINNER) }));
         proposalSel.after(named);
     }
     const paintLine = enhanceSelect(lineSel, { title: 'Which week do you start on?', placeholder: 'Choose a week', searchLabel: 'Search weeks', createLightbox });

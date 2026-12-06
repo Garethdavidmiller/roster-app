@@ -969,6 +969,8 @@ test.describe('links selector — once one is chosen', () => {
             // a link sent before the vote: another proposal, Compare all, a week and a month
             await page.goto(`/links-selector.html?proposal=${other.code}&line=7&view=compare&month=2027-02`);
             await expect(page.locator('#selectorChosenName')).toHaveText(name);
+            // labelled for what it is — between ← Prev and Next →, a bare name read as the next proposal along
+            await expect(page.locator('#selectorChosenName').locator('xpath=preceding-sibling::*[1]')).toHaveText('The new link');
             await expect(page.locator('#selectorProposalTrigger')).toHaveCount(0);   // the picker is never built: nothing to choose
             await expect(page.locator('#selectorControls .fieldpick')).toHaveCount(1);   // the week's picker alone
             await expect(page.locator('#selectorViewCompare')).toBeHidden();
