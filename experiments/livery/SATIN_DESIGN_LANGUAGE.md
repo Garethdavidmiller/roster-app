@@ -1,0 +1,324 @@
+# Satin — the design language
+
+*Written 6 December 2026, from the Satin prototypes in `experiments/livery/` and every decision the owner made on
+them. Satin is a **prototype**: nothing here ships until the owner decides it does, and the app's live rules
+(`CLAUDE.md`, `.claude/rules/css-tokens.md`) still bind the live app. Where Satin departs from a live rule, this file
+says so.*
+
+**What this file is for.** Satin is now about thirty screens and states. They read as one design because a small
+number of rules were applied the same way every time, and because they were **measured**, not judged by eye. This
+file is those rules, in the order you need them, so that the next screen is built the same way — by a person or by
+a future session — and so that "is it cohesive?" can be answered with numbers.
+
+**How to use it.** Read §1 and §2 before touching anything. Build with §3–§8. Before showing anyone, run §10. If a
+screen needs something this file does not cover, decide it, write it here, and apply it everywhere it already
+appears in the same change — a rule kept in one screen is a seam waiting to be found.
+
+The decisions log, with dates and the owner's words, is `README.md` → "Decisions so far". This file is the rules;
+that table is the history.
+
+---
+
+## 1. The idea, in one sentence
+
+**One light sheet under one navy frame; a colour always means something; a shape always says what a thing is.**
+
+Everything else follows from those three clauses:
+
+| Clause | What it rules out |
+|---|---|
+| *One light sheet under one navy frame* | cards floating on navy; a page that is a stack of separate boxes |
+| *A colour always means something* | colour for decoration; two meanings for one colour; one meaning in two colours |
+| *A shape always says what a thing is* | a round thing that is not a button; a pill that is not a state; a square button |
+
+## 2. The standards every screen is held to
+
+These came from the owner, one review at a time. Each one has caught a real fault.
+
+1. **Cohesive and highly polished, down to the smallest detail.** Not "looks right" — every corner, circle, type size
+   and height comes from the short lists below, and the checker (§10) proves it.
+2. **Never taller than today without a written reason.** Satin's first day sheet was taller than the live one, and
+   the owner noticed before anyone measured. Every box is now measured against today's (`SATIN_HEIGHTS`). A box may
+   be taller only where the reason is written in its stylesheet — a 44px touch target, say — and the screen as a
+   whole is no taller.
+3. **Every control reaches 44px.** The *visible* control can be smaller (a 36px circle); its *reach* is 44
+   (§7.1).
+4. **Larger text never cuts anything off.** Android's font size enlarges text and leaves the screen alone. A cell
+   grows; a name wraps; nothing ellipses that a person needs to read (§8).
+5. **Both phones, equally.** Android and iPhone; 375px is the design width, 320px must still work, and a short
+   phone (iPhone SE, 667px tall) must show the whole month.
+6. **Words that teach** stay the app's (`.claude/rules/staff-copy.md`). Satin changes how things look; it changes
+   words only where the old words described the old colours (§9).
+7. **Change for change's sake is rejected.** The Matt month was merged and reverted the same day for exactly this
+   (owner, 6 Dec 2026). Every Satin change has to be better, not only different, and the comparison sheets exist to
+   show it.
+
+---
+
+## 3. Colour
+
+### 3.1 What each colour means
+
+| Colour | Means | Never means |
+|---|---|---|
+| **A tint** (a kind's colour, lightly) | *a meaning* — a kind of day (Early, Late, AL…), or a page (Pay, Trains…) | decoration, or "selected" |
+| **Solid navy** `--primary-blue` | *an action* — a button that does something; the arrows | a chosen option; a heading's background |
+| **Gold** `--accent-gold` | *now / where you are* — today, the current page, "This week" | "ready to save", a chosen option, an action |
+| **Paper** `--surface` | *nothing* — the ground everything sits on | — |
+| **A breath of navy** (4–12% navy in white) | *chosen* — a ticked day, the row you picked, the chosen week | an action |
+| **Error red** | *it failed, or it destroys* — errors, "Delete selected" | a warning |
+| **Orange ink / tile** | *a warning* — think before you go on | a kind of day (except Early's own orange) |
+| **Green** | *good news* — saved, done | a page (except Pay's identity) |
+
+The single most important line in that table: **gold is now, and only now.** Today's app uses gold for "ready to
+save", for the chosen week in the date picker, for the chosen member in a list and for the Admin page badge. Satin
+moved every one of those to the colour that means what they are (§6).
+
+### 3.2 The kinds of day
+
+One `--k` (the kind's colour) and one `--ink` (its colour as text on its own tint), used by every surface that
+draws a day — the month's cell, Team's chip, the day sheet's tile, Admin's base-shift chip, the type pills, Saved
+Changes' chips.
+
+| Kind | `--k` | `--ink` |
+|---|---|---|
+| Early | `--orange` | `--orange-text` |
+| Late | `--blue-sky` | `color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue))` — darkened, or Late's ink fails on its tint |
+| Night | `--night` | `--night` |
+| Spare | `--purple` | `--purple` |
+| RDW | `--rdw` | `--rdw-text` |
+| AL | `--al` | `--al-text` |
+| Absent | `--absence` | `--absence-text` |
+| Other (Training, etc.) | `--other` | `--other-text` |
+| A shift change (Admin's "Shift") | `--ot` | `--ot-text` |
+| Rest Day (Admin's correction) | `--orange` | `--orange-text` (solid state: `--orange-deep`) |
+| Rest | — | **outlined grey, no fill** (owner) |
+
+### 3.3 The four recipes
+
+Mix in **OKLAB**, never OKLCH: OKLCH swung the tints' hues (salmon, magenta) and Admin's gold to cyan.
+
+| Recipe | Fill | Edge (inset 1px shadow) | Used for |
+|---|---|---|---|
+| **Tile** | `color-mix(in oklab, var(--k) 16%, white)` | `color-mix(in oklab, var(--k) 46%, white)` | a day, a chip, a page tile on paper |
+| **Quiet tint** | `--k` 10% | `--k` 34–46% | a pill at rest, the year's leave card, a receipt |
+| **Solid** | `var(--k)` | none | a chosen meaning (an AL pill when picked) — ink white |
+| **On navy** | `color-mix(in oklab, var(--k) 30%, var(--primary-blue))` | `--k` 55% into navy | a page tile in the bar or the masthead |
+
+Edges are `box-shadow: inset 0 0 0 1px …`, never `border`, so an edge never changes a box's size.
+
+---
+
+## 4. Shape
+
+### 4.1 What each shape says
+
+| Shape | Says | Examples |
+|---|---|---|
+| **Circle** | *a control* — press it | menu, arrows, ✕, ?, open/close, edit, delete, the bell |
+| **Pill** | *a state* — this is how things are | "This week" date pill, "Changed", "Saved", "2027: 30 left", type pills, "All staff" |
+| **Rounded square** | *a thing* — a day, a page, a card | the month's cells, page tiles, the year card, a saved change |
+
+**Consequence that bit twice:** a pill given a 44px minimum width becomes a circle when its word is short ("AL") —
+and then it reads as a control. Type pills are at least **52px** wide.
+
+### 4.2 The sizes — the only ones there are
+
+**Corners**
+
+| Corner | For |
+|---|---|
+| **7px** | a chip in a list (Team's cells, a base shift, Saved Changes' kind, "Who's on with me" shifts) |
+| **10px** | a tile (a month cell, a day row, a page tile, a saved change, a list row, a segmented track) |
+| **12px** | a button or a field (`--radius-button` / `--radius-field`) |
+| **14px** | a card (the year card, the bulk card, the day sheet's shift tile) |
+| **24px** | a sheet (`--radius-panel`) — every sheet, the page's sheet, the bars |
+| 6px · 4px | the app's own tick box · the key's tiny swatch (inherited, left alone) |
+
+**Circles**
+
+| Size | For |
+|---|---|
+| **36px** | every control circle |
+| **40px** | the masthead's menu, the one control on the navy frame |
+| 26px | the member's initials in the menu (an avatar, not a control) |
+
+**Nine stray corners and four stray circle sizes were found by measuring, not by looking.** If a value is not in
+these tables, it is a bug.
+
+---
+
+## 5. Type
+
+Inter, the app's only typeface. **Three weights: 400, 600, 700.** Figures that line up are `tabular-nums`.
+
+| Size | Role |
+|---|---|
+| **20px** / 700 | a page's heading — the month ("February 2027"), the week ("7–13 Feb") |
+| **18px** / 700 | a sheet's title, a section's title, the masthead name |
+| **15px** | names in rows (a day's name, a saved change's date), buttons |
+| **13px** / 600 | the quiet line under a heading ("G. Miller · CEA Week 15"), labels |
+| **12px** | hints and notes (the app's card-hint size) |
+| **11px** / 600–700 | chips, badges, column heads |
+| 24–30px / 700 | a figure that is the point (the day sheet's times, the year's leave) |
+
+Titles carry `letter-spacing: -0.02em`. Sentence case everywhere; **shift badge codes keep their capitals** (owner).
+
+---
+
+## 6. States — how each one looks, everywhere
+
+| State | Look | Not |
+|---|---|---|
+| **Today / now** | the **gold ring**; its date number in the **navy pill with gold digits** | a gold fill |
+| **Where you are** (current page) | the page tile's **gold ring**; "You are here" in the menu | a solid pill |
+| **Chosen** (one of several) | **raised paper in a sunken track** (tabs, the year chips, quick ticks) — or **a breath of navy + a navy ✓** in a list | gold; the page's colour |
+| **Ticked, nothing chosen yet** | a breath of navy on the row | gold |
+| **Becoming something** (a day being changed, a range being chosen) | **the tint of what it will become** — leave's teal, absence's grey | gold "ready to save" |
+| **Changed** (saved, differs from roster) | the navy **"Changed"** / "Saved" tag; the old value struck through | a coloured box |
+| **Cannot be chosen** | **dashed outline, struck word, no fill** | faded (a fade fails contrast) |
+| **Error** | the error's **tint + edge** on the thing at fault, its words in error ink with ⚠ | a red box inside a box |
+| **Warning** | ⚠ and the orange ink in a quiet line; in a question sheet, an **orange warning tile** | a yellow banner |
+| **Good news** | a **green quiet-tint tile** with success ink | — |
+| **Destroys** | error red **fill** for the act; a two-tap **"Delete?" pill** in the error tint | navy |
+| **Saved (toast)** | a navy pill at the foot | — |
+
+**No box inside a tinted thing.** A note, a warning or a question inside a day row (already tinted with what it is
+becoming) is a quiet line under a hairline, never a third coloured layer.
+
+---
+
+## 7. Size, touch and height
+
+### 7.1 Touch: a 44px reach
+
+- A control's reach is **44px** in both directions. A smaller visible control gets an invisible `::before`
+  (`position: absolute; inset: -4px` on a 36px circle).
+- Two neighbouring controls each reach **half the gap** towards the other — never over it. Circles in a row stand
+  **8px apart** with 4px of reach each. Two rows of pills stand **12px** apart.
+- A control against a sheet's edge reaches **away** from the edge (a sheet's ✕ reaches down).
+- An element already positioned (a pinned ✕) needs **no** `position: relative` — adding one unpins it.
+- Today's own expanders can be larger than Satin's circles (the open/close arrow's 12px `::after`): reset them, or
+  they reach over their neighbours.
+
+### 7.2 Heights
+
+**No box taller than today's without a reason written beside it.** The measured state, 6 Dec 2026, 375px:
+
+| Box | Today | Satin |
+|---|---|---|
+| Masthead | 50–56 | **56** (one height on every page) |
+| Admin day row | 69 | **52** |
+| Day sheet | 295 | 282 |
+| Leave sheet | 497 | 385 |
+| Who's on with me | 598 | 530 |
+| A folded Admin section | 70–76 | 90–92 — *reason: 18px titles, 36px controls; the page is 181px shorter* |
+| "Recorded … dates" row | 36 | 44 — *reason: a thumb's height* |
+| The month (page) | 826 | 812 |
+
+Heights to build to: buttons **44**; list and picker rows **48**; day rows **52**; month cells **70** minimum,
+growing with their text.
+
+---
+
+## 8. Larger text and small screens
+
+- **Content is in the flow.** A cell's words and times are never `position: absolute` — absolutely placed content
+  does not count towards height, so larger text gets clipped ("16:3("). Today's month grows; Satin's must too.
+- **A name never ellipses in the masthead.** "Marylebone" and "Roster" each hold together, and "Roster" takes a
+  second line when the first is full.
+- **A layout that must change for larger text asks a container query in `em`**, with its threshold set **below what
+  a 320px phone measures at the normal size**, so the normal page never changes. Example: the month's name line
+  stacks (and drops its "·") under `@container (max-width: 13em)`; a 320px phone measures 13.4em.
+- **Columns of names grow in `em`**, not px (Team's name column: `max-width: 6.8em`, the same 88px at the normal
+  size).
+- **Clip, don't scroll**: a card that must contain overflow uses `overflow: clip`, not `hidden` — `hidden` makes it
+  a scroll box, and a sticky heading inside it never sticks.
+- **Check 320px, 375px, ×1.3 text and a 667px-tall screen** before calling anything done.
+
+---
+
+## 9. Words
+
+Satin keeps the app's staff copy rules and changes words only where the old words name the old colours. **Known
+word debt** — to change in the same release as the colours:
+
+| Where | Says today | Should say in Satin (draft, for the owner) |
+|---|---|---|
+| Admin → Change a Shift → Tips | "The row turns **gold**, with a gold edge, to show it is ready to save" | "The row takes the colour of what it will become — teal for leave, and so on — to show it is ready to save" |
+| Admin → Change a Shift → Tips | "A ticked day with no type yet has the **gold edge** only" | "A ticked day with no type yet is shaded lightly, and saves nothing until it has one" |
+| Admin → Change a Shift → Tips | "A row already carrying a change is **cream** … check the **cream rows**" | "A row already carrying a change shows **Saved** beside its date … check those rows" |
+
+Before shipping, search every Tips panel, guide page and notice for **gold, yellow, cream, amber, blue band, gold
+edge** and check each still describes what the screen shows.
+
+---
+
+## 10. The checks — run them, don't eyeball
+
+`experiments/livery/satin-checks.mjs` runs inside any livery spec that calls `satinChecks(page, name)`. Every check
+is **off unless asked**:
+
+| Variable | Measures | Passing means |
+|---|---|---|
+| `SATIN_CHECK=1` | every control's hit area, walked out from its centre with `elementFromPoint` | nothing under 44 except: the tick box (its label is the target), 320px month cells (seven columns), drag handles (pointer-only), anything cut by the screen's edge |
+| `SATIN_TEXT=1.3` | Android-style text scaling: sideways scroll, ellipses, past-the-edge | "nothing breaks" — and no worse than today at the same size |
+| `SATIN_VH=667` | a short phone (set before the page opens) | the month fits above the bar; every sheet fits |
+| `SATIN_STYLE=1` | every corner, circle and type size on screen | only the values in §4.2 and §5 |
+| `SATIN_HEIGHTS='a\|b'` | each listed box's height | no taller than today's without a written reason (§7.2) |
+| `SATIN_PROBE='a,b'` | what `elementFromPoint` finds round a control | — a debugging aid: names the element covering a reach |
+| `SATIN_EVAL='js'` | any expression | — a debugging aid |
+
+Run one screen:
+
+```
+SATIN_CHECK=1 SATIN_STYLE=1 LIVERY_CHROMIUM=/opt/pw-browsers/chromium \
+  npx playwright test --config=experiments/livery/playwright.config.mjs --trace off \
+  experiments/livery/admin.spec.mjs -g "admin satin" --reporter=line
+```
+
+Specs that compare today's and Satin's: `satinpage` (the month), `teamsatin`, `daysatin`, `alsatin`, `onwith`,
+`navpanel`, `admin` (rest, editing, sections), `adminstates` (sixteen pickers and states). Screenshots go to
+`out/` — **gitignored, because they show colleagues' names**.
+
+---
+
+## 11. Adding a screen in Satin — the checklist
+
+1. **Photograph today's** screen first, in a spec, the same way you will photograph Satin's.
+2. **Frame and sheet**: navy masthead (56px), one paper sheet (24px corners), nothing floating on navy.
+3. **Heading**: 20px title between 36px navy arrow circles if it pages through time; a quiet line beneath. A sheet:
+   18px title, left; quiet line; ✕ circle.
+4. **Colour by meaning only** (§3). Ask of each colour: *what does it mean?* If the answer is "nothing", it is paper.
+5. **Shape by role only** (§4). Ask of each round thing: *is it a button?*
+6. **States from §6**, never new ones. A new state is a decision: write it into §6 first.
+7. **No box inside a tinted thing.**
+8. **Run the five checks** (§10) at 375px and 320px, ×1 and ×1.3, and 667px tall. Fix, re-run.
+9. **Compare** today's and Satin's side by side, the whole screen and the box heights.
+10. **Write** the decision into `README.md`'s table and any new rule into this file, in the same commit.
+
+---
+
+## 12. Decided against — don't reopen without the owner
+
+| Idea | Why not |
+|---|---|
+| The Matt finish | "isn't any better… change for changes sake" — merged and reverted, 6 Dec 2026 |
+| Words that jump around a cell | the owner reads a week's kinds straight across: one line for every kind's word |
+| The member's name in the masthead | "the name in the masthead is bad" |
+| A floating Today button / Today as the bar's loudest | the least-used button was the most prominent; Today is a pin, first in the bar |
+| A date line under the app's name | today's ring on the month already says it |
+| Stretching the sheet down to the bar on a short month | "not a good idea" |
+| A hero figure for Remaining leave | four equal figures, as today |
+| A tile behind a card's emoji | owner decision (live and Satin): only a *page* is a tile |
+| Gold for "ready to save" | gold is now; a changing day takes its new kind's tint |
+| OKLCH colour mixing | it swung hues; OKLAB keeps them |
+
+---
+
+## 13. Not yet designed
+
+So nobody assumes it is: desktop and print; Pay, Settings, Operations, Trains, the Links pages and the guides; the
+sign-in screen, notices and About; the Calendar's month-jump and name sheets (Admin's are done; the recipe is the
+same); Safari on iPhone and screen readers (unchecked); and real people doing real tasks — the recommended next step
+before any of this ships.

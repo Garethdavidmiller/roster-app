@@ -7,6 +7,10 @@ staff only as an ordinary release, on the owner's word.**
 
 A livery is a train's colour scheme. This one gives the roster its own.
 
+> **Satin's rules are in [`SATIN_DESIGN_LANGUAGE.md`](SATIN_DESIGN_LANGUAGE.md)** — colour, shape, type, states, touch,
+> heights, larger text, words, the checks, and what was decided against. Read it before changing any Satin screen;
+> the table below is the history of how each rule was reached.
+
 ## Run it
 
 ```bash
