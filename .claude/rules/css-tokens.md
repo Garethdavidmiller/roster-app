@@ -419,7 +419,8 @@ chip or toggle fills with `--page-accent`, its text `--page-accent-ink`, and car
 gold underline, no darker edge. A raised control keeps its siblings' `--shadow-1`; colour alone marks
 the choice, so one screen never shows two colours for one idea.
 - **Navy is for a button that DOES something** (Save, View-as-an-action, Answer). No chosen fill is
-  navy, exceptions included — otherwise a selected tab and an action button look alike.
+  SOLID navy, exceptions included — otherwise a selected tab and an action button look alike. A `MEANING`
+  entry may take a pale navy tint (≤25%): Satin's picked row (owner, 7 Dec 2026).
 - **A choice with a MEANING keeps its meaning's colour** — admin's shift-type pills and Other flavours,
   leave's swapped-day answer, Operations' enter (green) and skip (grey). Each is
   named, with its reason, in `page-identity-parity.test.mjs` → `MEANING`.
@@ -441,7 +442,7 @@ the choice, so one screen never shows two colours for one idea.
   adds the class or attribute — a toggle that swaps its words instead of a class never wears it.
 
 `page-identity-parity.test.mjs` refuses a chosen fill that does not read `--page-accent` unless it is
-in `MEANING`, refuses navy on any chosen fill, and fails on a `MEANING` entry whose rule has gone.
+in `MEANING`, refuses solid navy on any chosen fill, and fails on a `MEANING` entry whose rule has gone.
 **It can only see a choice spelled the way its `CHOSEN` pattern reads** (the aria states and the
 listed classes, in the test): a new spelling joins the pattern in the same commit, or its control goes
 unseen. The walk skips a

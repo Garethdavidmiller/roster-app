@@ -11,6 +11,9 @@ const FINISH = {
   satin: { css: read('livery-month-satin.css') + read('livery-craft.css'), body: ['satin', 'craft'], dress: true, words: true },
   matt:  { css: read('livery-month-matt.css') + read('livery-craft.css'), body: ['matt', 'craft'] },
   'gloss-even': { css: read('livery-month.css') + read('livery-month-even.css') + read('livery-craft.css'), body: ['shiftfill', 'even', 'craft'], dress: true },
+  'gloss-refined': { css: read('livery-month-refined.css') + read('livery-craft.css'), body: ['glossr', 'craft'], dress: true, words: true },
+  'gloss-line': { css: read('livery-month.css') + read('livery-month-line.css') + read('livery-craft.css'), body: ['shiftfill', 'line', 'craft'], dress: true, words: true },
+  'satin-line': { css: read('livery-month-satin.css') + read('livery-month-line.css') + read('livery-craft.css'), body: ['satin', 'line', 'craft'], dress: true, words: true },
   'satin-even': { css: read('livery-month-satin.css') + read('livery-month-even.css') + read('livery-craft.css'), body: ['satin', 'even', 'craft'], dress: true, words: true },
 };
 const EXAMPLES = { 22: ['night-shift', 'badge-night', '🦉', 'Night', '22:00-06:30'], 23: ['al-day', 'badge-al', '🏖️', 'AL'], 24: ['al-day', 'badge-al', '🏖️', 'AL'],
@@ -57,7 +60,7 @@ for (const [name, f] of Object.entries(FINISH)) test(name, async ({ page }) => {
     const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
     const rgb = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data].slice(0, 3); };
     const lum = ([r, g, b]) => [r, g, b].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
-    const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.backgroundImage !== 'none' && s.backgroundImage.includes('gradient')) { const m = s.backgroundImage.match(/(oklch|rgb|color)\([^)]*\)/); if (m) return m[0]; } if (s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== 'transparent') return s.backgroundColor; } return 'white'; };
+    const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== 'transparent') return s.backgroundColor; if (s.backgroundImage !== 'none' && s.backgroundImage.includes('gradient')) { const m = s.backgroundImage.match(/(oklch|rgb|color)\([^)]*\)/); if (m) return m[0]; } if (s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== 'transparent') return s.backgroundColor; } return 'white'; };
     const ratio = (el) => { const a = lum(rgb(getComputedStyle(el).color)), b = lum(rgb(bgOf(el))); const [x, y] = [a, b].sort((p, q) => q - p); return +((x + 0.05) / (y + 0.05)).toFixed(2); };
     const sizes = {}, worst = {};
     const sel = { date: '.calendar-day:not(.other-month) .day-number', start: '.sf-start', end: '.sf-end', kind: '.sf-kind', word: '.sf-word', badge: '.calendar-day .shift-badge', time: '.calendar-day .shift-time' };
@@ -72,6 +75,7 @@ for (const [name, f] of Object.entries(FINISH)) test(name, async ({ page }) => {
   });
   console.log('M', name, JSON.stringify(m));
   await page.locator('.calendar-container').first().screenshot({ path: `${OUT}finish-${name}.png` });
+  await page.screenshot({ path: `${OUT}full-finish-${name}.png`, fullPage: true });
   // COLOUR BLINDNESS: the same grid through the standard simulation matrices.
   const CVD = { deutan: '0.625 0.375 0 0 0  0.7 0.3 0 0 0  0 0.3 0.7 0 0  0 0 0 1 0', protan: '0.567 0.433 0 0 0  0.558 0.442 0 0 0  0 0.242 0.758 0 0  0 0 0 1 0', tritan: '0.95 0.05 0 0 0  0 0.433 0.567 0 0  0 0.475 0.525 0 0  0 0 0 1 0' };
   for (const [k, mx] of Object.entries(CVD)) {

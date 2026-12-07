@@ -1,0 +1,123 @@
+/* ── THE DRAWER, IN THE SATIN PAGE'S LANGUAGE (body.satinnav) ───────────────────────────────────────────
+   Today's drawer is the loudest thing in the app: nine full-width SOLID pills in nine colours on navy.
+   In Satin's grammar every one of those colours is a meaning, so the drawer becomes what the page is:
+     · a light SHEET (content), sliding over the dimmed page, rounded on its open edge;
+     · each PAGE a row whose tile wears that page's TINT (tint = a meaning) — the colour stays, the shout goes;
+     · WHERE YOU ARE in gold (gold = now): the current page's row is ringed, as today's day is;
+     · the close button a quiet CIRCLE (a circle = a control), the burger's own shape;
+     · the documents and guides as plain rows under small labels, divided by hairlines, not cards.
+   Prototype only. Its scoped tokens (--nav-*) are re-pointed at the light palette, which recolours most of
+   the drawer through its own rules. */
+body.satinnav .nav-panel {
+  --nav-surface: var(--surface);
+  --nav-raised: color-mix(in oklab, var(--primary-blue) 6%, white);
+  --nav-raised-strong: color-mix(in oklab, var(--primary-blue) 11%, white);
+  --nav-text: var(--primary-blue);
+  --nav-text-muted: var(--text-mid);
+  --nav-text-faint: var(--text-light);
+  --nav-border: var(--border-light);
+  border-radius: 0 var(--radius-panel) var(--radius-panel) 0;
+  box-shadow: var(--shadow-3);
+  width: min(288px, 80vw);
+}
+body.satinnav .nav-panel-overlay { background: color-mix(in srgb, var(--primary-blue) 55%, transparent); }
+
+/* The head: the logo tile and the app's name in its two weights, the close a quiet circle. */
+body.satinnav .nav-panel-head { padding: max(18px, env(safe-area-inset-top)) 16px 14px; border-bottom: 1px solid var(--border-light); }
+body.satinnav .nav-panel-icon { width: 38px; height: 38px; border-radius: 10px; box-shadow: 0 1px 3px color-mix(in srgb, black 20%, transparent); }
+body.satinnav .nav-panel-title { color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; letter-spacing: -0.015em; }
+body.satinnav .nav-panel-version { color: var(--text-light); font-size: var(--type-small); font-weight: 600; }
+body.satinnav .nav-panel-close {
+  width: 36px; height: 36px; padding: 0; border-radius: 50%; display: grid; place-items: center;
+  background: var(--nav-raised); color: var(--primary-blue); font-size: var(--type-body); border: 0;
+}
+
+/* The pages: one row each, the page's colour on its tile. */
+body.satinnav .nav-panel-pills { gap: 2px; }
+body.satinnav .nav-panel-pill {
+  --k: var(--primary-blue);
+  gap: 12px; padding: 6px 10px 6px 6px; border-radius: var(--radius-button);
+  background: none; color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; box-shadow: none;
+}
+body.satinnav .nav-panel-pill .sp-ico {
+  flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-large);
+  background: color-mix(in oklab, var(--k) 14%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 32%, white);
+}
+body.satinnav .nav-panel-pill--calendar   { --k: var(--accent-gold); }
+body.satinnav .nav-panel-pill--admin      { --k: var(--primary-blue); }
+body.satinnav .nav-panel-pill--pay        { --k: var(--green); }
+body.satinnav .nav-panel-pill--operations { --k: var(--orange); }
+body.satinnav .nav-panel-pill--links      { --k: var(--purple); }
+body.satinnav .nav-panel-pill--trains     { --k: var(--raspberry); }
+body.satinnav .nav-panel-pill--newlink    { --k: var(--al); }
+body.satinnav .nav-panel-pill--selector   { --k: var(--blue-sky); }
+body.satinnav .nav-panel-pill--settings   { --k: var(--indigo); }
+/* Where you are: a gold ring and a breath of gold, as today's day wears. */
+body.satinnav .nav-panel-pill--current {
+  background: color-mix(in oklab, var(--accent-gold) 10%, white);
+  box-shadow: inset 0 0 0 2px var(--accent-gold);
+}
+body.satinnav .nav-panel-pill--current::before {
+  content: 'You are here'; font-size: var(--type-badge); font-weight: 600; color: var(--gold-text); right: 12px;
+}
+
+/* Sections: a small label, a hairline above, rows that are quiet until touched. */
+body.satinnav .nav-panel-section { border-top: 1px solid var(--border-light); margin-top: 12px; padding-top: 10px; }
+body.satinnav .nav-panel-section-heading,
+body.satinnav .nav-panel-guides-heading { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none; }
+body.satinnav .nav-panel-guides-count { background: var(--nav-raised); color: var(--primary-blue); }
+body.satinnav .nav-panel-guides-arrow { color: var(--text-light); }
+body.satinnav .nav-panel-link { color: var(--primary-blue); font-weight: 600; padding: 5px 8px 5px 6px; gap: 12px; }
+body.satinnav .nav-panel-link > span:first-child {
+  flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-size: var(--type-medium);
+  background: var(--nav-raised);
+}
+body.satinnav .nav-gs-input {
+  background-color: var(--field-bg); border: 1px solid var(--border-light); color: var(--text-dark);
+  border-radius: var(--radius-field);
+}
+body.satinnav .nav-gs-input::placeholder { color: var(--text-light); }
+
+/* The foot: who is signed in, the bell as a quiet circle, sign-out in the error words' colour. */
+body.satinnav .nav-panel-footer { background: var(--surface); border-top: 1px solid var(--border-light); border-bottom-right-radius: var(--radius-panel); }
+body.satinnav .nav-panel-avatar { background: var(--nav-raised-strong); color: var(--primary-blue); }
+body.satinnav .nav-panel-member { color: var(--primary-blue); font-weight: 600; }
+body.satinnav .nav-panel-bell {
+  width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; padding: 0;
+  background: var(--nav-raised); border: 0;
+}
+body.satinnav .nav-panel-signout { color: var(--error-text); font-weight: 600; background: none; }
+
+/* A document's date sits under its name, quiet (it is filled from the latest issue; the prototype fills
+   sample dates, as the test app holds no documents). */
+body.satinnav .nav-doc-date { color: var(--text-mid); font-weight: 600; font-size: var(--type-small); margin-top: 1px; }
+body.satinnav .nav-panel-pill .sp-ico,
+body.satinnav .nav-panel-link > span:first-child { border-radius: 10px; }
+
+/* THE TOUCH PASS, checked: "Reference ▾" is already 44px tall on a touch screen (shared-nav.css gives it
+   min-height 44 under a coarse pointer). It measured 35 only because the drawer opens with its foot over the
+   toggle's lower edge — scrolling the drawer by a few pixels clears it, as it does today. Nothing to add. */
+
+/* ══ THE DETAIL PASS: the ✕ and the bell were 44px circles where every other control circle is 36 — they keep a
+   44px reach; a page's row wore 12px where a row elsewhere (a day, a saved change) is a 10px tile. */
+body.satinnav .nav-panel-close, body.satinnav .nav-panel-bell { width: 36px; height: 36px; min-width: 0; min-height: 0; position: relative; }
+body.satinnav .nav-panel-close::before, body.satinnav .nav-panel-bell::before { content: ''; position: absolute; inset: -4px; }
+body.satinnav .nav-panel-pill { border-radius: 10px; }
+
+/* ══ THE HEIGHT PASS: a page's row stood 48px against today's 44, and the head 77 against 71. The row keeps its
+   36px tile with 4px round it (the day sheet's navy button's proportion); the head loses 6px of padding. */
+body.satinnav .nav-panel-pill { padding: 4px 10px 4px 4px; min-height: 44px; }
+body.satinnav .nav-panel-head { padding-top: max(15px, env(safe-area-inset-top)); padding-bottom: 11px; }
+
+
+/* ── THE GUIDE SEARCH (missed states pass, 6 Dec 2026). On the paper drawer the field's ring was today's GOLD (the
+   navy drawer's): on paper the ring is navy, as every Satin field's. A result is a menu row like the rest — its
+   guide's emoji in the 32px tile, the section in navy, the guide's name as the quiet line — and 44px tall. */
+body.satinnav .nav-gs-input { caret-color: var(--primary-blue); }
+body.satinnav .nav-gs-input:focus-visible { outline: var(--focus-outline); outline-offset: 1px; border-color: var(--primary-blue); box-shadow: var(--focus-ring); background-color: white; }
+body.satinnav .nav-gs-status { color: var(--text-mid); font-size: var(--type-small); }
+body.satinnav .nav-gs-result { min-height: 44px; align-items: center; }
+body.satinnav .nav-gs-result > span:first-child { background: color-mix(in oklab, var(--primary-blue) 6%, white); }
+body.satinnav .nav-gs-result .nav-link-title { color: var(--primary-blue); font-weight: 600; }
+body.satinnav .nav-gs-result .nav-link-sub { color: var(--text-mid); }
