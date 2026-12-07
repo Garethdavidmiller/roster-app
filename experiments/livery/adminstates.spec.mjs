@@ -55,7 +55,7 @@ const SCENES = {
   'saved-toast':  { act: async p => { await tick(p, '08'); await row(p, '08').locator('.pill-annual_leave').click(); await p.waitForTimeout(200);
                       await p.locator('#change-shift .btn-save').click(); await p.waitForTimeout(900); }, shot: 'screen' },
   'over-allowance': { act: async p => { await p.evaluate(() => {
-                      document.getElementById('alConfirmMsg').textContent = 'This booking would take G. Miller 2 days over their 2027 allowance.';
+                      document.getElementById('alConfirmMsg').textContent = 'This booking would take A. Example 2 days over their 2027 allowance.';
                       document.getElementById('alConfirmSub').textContent = 'Save anyway if the extra days have been agreed.';
                       document.getElementById('alConfirmBar').classList.add('visible'); }); }, shot: 'screen' },
   'unsaved':      { act: async p => { await tick(p, '08'); await row(p, '08').locator('.pill-annual_leave').click();

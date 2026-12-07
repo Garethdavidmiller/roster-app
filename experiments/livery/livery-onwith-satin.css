@@ -34,7 +34,7 @@ body.satinonwith .tv-onwith-mine {
   color: var(--text-mid); font-size: var(--type-label); font-weight: 600;
 }
 body.satinonwith .tv-onwith-mine > .tv-onwith-shift {
-  justify-self: stretch; padding: 9px 12px; border-radius: 12px; text-align: left;
+  justify-self: stretch; padding: 9px 12px; border-radius: var(--radius-button); text-align: left;
   font-size: var(--type-medium); font-weight: 700; letter-spacing: -0.01em; color: var(--primary-blue);
 }
 body.satinonwith .tv-onwith-mine > .tv-onwith-shift::before {

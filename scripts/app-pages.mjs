@@ -145,7 +145,9 @@ export const STYLESHEET_PARTS = Object.freeze({
     'shared.css': Object.freeze(['shared.css', 'shared-base.css', 'shared-overlays.css', 'shared-header.css',
         'shared-nav.css', 'shared-login.css', 'shared-cards.css']),
     'index.css': Object.freeze(['index.css', 'index-layouts.css', 'index-team.css', 'index-print.css',
-        'index-panels.css', 'index-viewers.css', 'index-loading.css']),
+        'index-panels.css', 'index-viewers.css', 'index-loading.css',
+        // The admin's Satin test (satin-flag.js): inert until satin-calendar.js adds its body classes. Last, so it wins.
+        'index-satin.css', 'index-satin-overlays.css']),
     'admin.css': Object.freeze(['admin.css', 'admin-bulk.css', 'admin-grid.css', 'admin-saved.css',
         'admin-leave.css', 'admin-layouts.css', 'admin-staged.css']),
     'operations.css': Object.freeze(['operations.css', 'operations-roster.css', 'operations-review.css',

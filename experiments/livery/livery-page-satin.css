@@ -73,7 +73,7 @@ body.satinpage .legend {
 
 /* ── WHO, AND NOW: your name is the page's title; Today is the only gold ─────────────────────────────── */
 body.satinpage #navRow { display: flex; align-items: center; gap: 10px; width: 100%; }
-body.satinpage #navRow .control-group--stacked { flex: 1; min-width: 0; display: flex; justify-content: flex-start; }
+body.satinpage .controls .control-group--stacked { flex: 1; min-width: 0; display: flex; justify-content: flex-start; }
 body.satinpage .controls .fieldpick,
 body.satinpage .controls select {
   width: fit-content !important; min-width: 0; max-width: 100%; height: 40px; padding: 0 28px 0 2px;
@@ -100,10 +100,10 @@ body.satinpage .controls button.today-btn .today-word { display: inline; margin-
 
 /* ── WHERE: four tinted tiles, each its page's own colour (tint = a meaning) ──────────────────────────── */
 body.satinpage .controls-row:not(#navRow) { width: 100%; }
-body.satinpage .control-group--actions {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%;
+body.satinpage .controls .control-group--actions {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); --cg-gap: 8px; width: 100%;
 }
-body.satinpage .control-group--pair { display: contents; }
+body.satinpage .controls .control-group--pair { display: contents; }
 /* The colour is set per page below; the default sits in its own weaker rule so those can win. */
 body.satinpage .controls button { --k: var(--primary-blue); --ink: var(--primary-blue); }
 body.satinpage .controls .control-group--actions button:not(.today-btn) {
@@ -117,7 +117,7 @@ body.satinpage .controls .control-group--actions button:not(.today-btn) {
 body.satinpage .controls .control-group--actions button.al-btn    { --k: var(--al);          --ink: var(--al-text); }
 body.satinpage .controls .control-group--actions button.admin-btn { --k: var(--accent-gold); --ink: var(--gold-text); }
 body.satinpage .controls .control-group--actions button.pay-btn   { --k: var(--green);       --ink: var(--success-text); }
-body.satinpage .controls .btn-ico { font-size: 15px; }
+body.satinpage .controls .btn-ico { font-size: var(--type-button); }
 
 /* ── THE MONTH BAR: the arrows live beside the month they move (navy = an action) ─────────────────────── */
 body.satinpage .calendar-header {
@@ -258,7 +258,7 @@ body.spbar .sp-bar .btn-ico { font-size: 21px; line-height: 1; }
 body.spbar .sp-bar button.today-btn {
   position: relative; justify-self: center; align-self: start;
   width: 56px; height: 56px; margin-top: -24px; border-radius: 50%;
-  background: var(--accent-gold); color: var(--primary-blue); font-size: 24px;
+  background: var(--accent-gold); color: var(--primary-blue); font-size: var(--type-xl);
   box-shadow: 0 0 0 5px var(--primary-blue), 0 6px 16px color-mix(in srgb, black 35%, transparent);
 }
 body.spbar .sp-bar button.today-btn .today-word {
@@ -285,7 +285,7 @@ body.spsub .sp-sub .week-info { margin: 0; }
 body.spsub .sp-sub .sp-dot { color: var(--border-mid); font-weight: 700; }
 /* The name as a chip: a tinted pill, because it is a thing you can change (tint = a meaning, a pill = a
    state); navy words; its arrow beside the name, not at the widest name's edge. */
-body.spsub .sp-sub .control-group--stacked { display: flex; }
+body.spsub .sp-sub > .control-group { display: flex; }
 body.spsub .sp-sub .fieldpick {
   width: fit-content !important; max-width: 100%; height: 32px; min-height: 0; margin: 0; padding: 0 11px 0 13px;
   justify-items: start; align-content: center;
@@ -379,6 +379,8 @@ body.satinpage .title-icon {
   outline: 1px solid var(--on-navy-hairline); outline-offset: -5px;
   filter: drop-shadow(0 2px 4px color-mix(in srgb, black 35%, transparent));
 }
+/* The logo opens About: focused, its hairline gives way to the light focus ring, outside the picture. */
+body.satinpage .title-icon:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
 body.satinpage .calendar-header button#prevMonth,
 body.satinpage .calendar-header button#nextMonth,
 body.satinpage .month-year,

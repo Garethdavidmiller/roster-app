@@ -69,6 +69,7 @@ import { initCalendarTooltip, initCalendarKeyboard, initCalendarShortcuts } from
 import { setStatus } from './status-text.js';
 import { signOutAndLeave, reloadIfRestoredForSomeoneElse, rebaseRestoreGuard } from './page-session.js';
 import { showMirrorBanner } from './mirror-move.js';
+import { satinCalendarWanted } from './satin-flag.js';
 // ── THE CALENDAR ACCESS BOOTSTRAP ───────────────────────────────────────────────────────────────
 // There is NO anonymous sign-in here, and it must not come back "so telemetry keeps working": override reads
 // need a real member `name` claim, so an anonymous token is accepted by no rule (AUTH_AND_SESSIONS.md 9).
@@ -193,6 +194,13 @@ function changeMonth(delta) {
 // The phone's text scale, stamped on <html> before anything is laid out, so the action row can go
 // compact where five buttons would otherwise wrap (text-scale.js has the reasoning and the numbers).
 applyTextScale(document);
+
+// THE ADMIN'S SATIN TEST (owner, 7 Dec 2026): the new design, for the admin alone, on a device whose Settings switch
+// is on (satin-flag.js). Nobody else's Calendar loads it, and a Satin that fails to start leaves today's page as it is
+// (satin-calendar.js says how it moves the page's own controls rather than replacing them).
+if (satinCalendarWanted(getSession()?.name)) {
+    import('./satin-calendar.js').then(m => m.startSatinCalendar()).catch(err => console.error('[satin] could not start:', err));
+}
 
 // The one-time swipe hint on a touch screen (calendar-swipe-hint.js): shown once the Calendar is open, and
 // retired for good by the first month navigation (`changeMonth`, above) or after 6s.

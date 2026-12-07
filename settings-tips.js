@@ -83,6 +83,19 @@ export const CARD_TIPS = {
     },
     // A card with no `?` reads as a control that failed to render, and this one needs it: the one place in
     // the app where something does NOT follow your account.
+    'satin': {
+        title: 'Satin design (test)',
+        sections: [
+            { heading: 'What it is', items: [
+                { icon: '🎨', html: '<strong>Satin</strong> is a new design for the app, being tested on the Calendar first: one light sheet under the navy, the controls you use most in a bar along the foot, and each kind of day in its own tint.' },
+                { icon: '📱', html: 'The switch changes <strong>this device only</strong>. Turn it on on each phone or computer you want to try it on.' },
+            ]},
+            { heading: 'What it does not change', items: [
+                { icon: '👥', html: 'Only the admin sees this setting, and <strong>nobody else’s Calendar changes</strong>.' },
+                { icon: '📅', html: 'It changes how the Calendar looks, never what it shows: the same shifts, the same buttons, the same data. Turn it off and the Calendar is today’s again.' },
+            ]},
+        ],
+    },
     'pay-data': {
         title: 'Pay Calculator Data',
         sections: [

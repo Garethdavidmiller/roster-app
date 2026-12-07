@@ -32,6 +32,7 @@ import { selectBackupKeys } from './paycalc-transfer.js';
 import { pcPrefix, setPaycalcNamespace } from './paycalc-migrations.js';
 import { payslipsShownTo } from './paycalc-periods.js';
 import { lsKeys } from './ls.js';
+import { satinAllowed, satinCalendarOn, setSatinCalendar } from './satin-flag.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { initTipsLightbox } from './tips-lightbox.js';
 import { registerServiceWorker, reloadWhenNotBusy } from './sw-register.js';
@@ -249,6 +250,10 @@ export function init() {
             _cardHandles['install'] = initCardCollapse('deviceToggleHeader', 'deviceBody', 'deviceChevron');
             initDeviceCard((state, chip) => reportSetting('install', state, chip), installOffer, holdsPayFigures);
         });
+
+        // THE ADMIN'S SATIN TEST (satin-flag.js): the admin alone sees it, and it changes this device only. It reports
+        // to no summary — it is a test switch, never a to-do — so it takes no status id.
+        wireCard(null, () => initSatinCard(currentUser));
 
         // Icon lightbox
         wireCard(null, initIconLightbox);
@@ -517,4 +522,30 @@ export function init() {
         // Android Back, focus trap). Do not re-wire it here — a duplicate handler used to
         // live in this function and left the nav-panel state flags out of sync.
     }
+}
+
+/**
+ * The Satin design test card: shown to the admin alone; its box is this device's switch (satin-flag.js). The Calendar
+ * reads the switch as it opens, so the note says to open it — a Calendar already open elsewhere changes on its next load.
+ * @param {string|null|undefined} name the signed-in name
+ */
+function initSatinCard(name) {
+    const card = document.getElementById('satinCard');
+    const box = /** @type {HTMLInputElement|null} */ (document.getElementById('satinToggle'));
+    const note = document.getElementById('satinNote');
+    const chip = document.getElementById('satinStatusChip');
+    if (!card || !box) return;
+    const allowed = satinAllowed(name);
+    card.hidden = !allowed;
+    if (!allowed) return;
+    initCardCollapse('satinToggleHeader', 'satinBody', 'satinChevron');
+    const show = (/** @type {boolean} */ on) => {
+        box.checked = on;
+        if (chip) { chip.textContent = on ? 'On' : 'Off'; chip.dataset.tone = on ? 'ok' : 'plain'; }
+        if (note) note.textContent = on
+            ? 'On for this device. Open the Calendar to see it; a Calendar already open changes when it next loads.'
+            : 'Off for this device: the Calendar is today’s design.';
+    };
+    show(satinCalendarOn());
+    box.addEventListener('change', () => { setSatinCalendar(box.checked); show(box.checked); });
 }

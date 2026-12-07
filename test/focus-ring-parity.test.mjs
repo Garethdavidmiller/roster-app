@@ -231,6 +231,8 @@ const BASE_OUTLINE_DECORATIONS = {
     '.dm-avatar': 'the Link Designer masthead\'s initials badge: an aria-hidden <span> (link-designer.html)',
     '.cell-diff .shift-cell-btn': 'a compare-mode cell that differs: a <span> since v22.60 (link-designer-compare.js), never pressed',
     'body:has(> #dayDetailLightbox.lb-sheet.open) .calendar-day.dd-open-day': 'the day a phone sheet is about, under the open modal (29 Nov 2026): no Tab reaches it while the sheet is up, and its ring IS `.calendar-day:focus-visible`\'s',
+    'body.satinday .ddc-badge': 'the admin\'s Satin test (index-satin.css): the day sheet\'s shift pill, a <span> as above, its outline taken off (outline: 0)',
+    'body.satinday .ddm-chip': 'the admin\'s Satin test (index-satin.css): the day sheet\'s marker chip, a <span> as above, its outline taken off (outline: 0)',
     '.pdf-viewer-page':'the PDF viewer\'s page: a <div role="group"> holding a canvas (pdf-viewer.js), no tabindex; its hairline edges a dark page on the navy ground',
 };
 

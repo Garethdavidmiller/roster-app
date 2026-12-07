@@ -105,7 +105,7 @@ body.satinday .day-detail-pay-btn   { --t: var(--green); }
 body.satinday .day-detail-leave-btn { --t: var(--al); }
 body.satinday .day-detail-actions .sp-tile,
 body.satinday .day-detail-team-btn > span[aria-hidden="true"]:first-child {
-  width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; font-size: 18px; flex: none;
+  width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; font-size: var(--type-large); flex: none;
   background: color-mix(in oklab, var(--t) 30%, var(--primary-blue));
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 55%, var(--primary-blue));
 }
@@ -113,6 +113,7 @@ body.satinday .day-detail-actions > *:focus-visible { outline: var(--focus-outli
 
 /* The tapped day on the month keeps the "this one" ring of the grid, navy, above the dim. */
 body.satinday .calendar-day.dd-open-day { outline: var(--focus-outline); outline-offset: 2px; }
+body.satinday .calendar-day.dd-open-day:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
 /* LEFT-ALIGNED, as the drawer and the masthead are: a sheet is read down one edge, and a left-aligned date has
    the room a centred one between two ✕-wide margins does not ("Wednesday 10 February 2027" took two lines). */
@@ -132,7 +133,7 @@ body.satinday .ddc-eyebrow { color: var(--text-mid); font-size: var(--type-small
 body.satinday .ddc-pair, body.satinday .ddc-to { justify-content: flex-start; gap: 8px; }
 body.satinday .ddc-badge {
   --k: var(--border-mid); --ink: var(--primary-blue);
-  padding: 5px 10px; border-radius: 8px; outline: 0; text-transform: none; letter-spacing: 0;
+  padding: 5px 10px; border-radius: var(--radius-sm); outline: 0; text-transform: none; letter-spacing: 0;
   font-size: var(--type-label); font-weight: 600; font-variant-numeric: tabular-nums;
   background: color-mix(in oklab, var(--k) 16%, white);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
@@ -172,7 +173,7 @@ body.satinday #dayDetailContent > .day-detail-asrostered:not([hidden]) { margin-
 body.satinday #dayDetailContent > #dayDetailClose,
 body.satinday #dayDetailContent > #dayDetailGrab { flex: none; }
 body.satinday .day-detail-shift { margin-top: 2px; padding: 10px 14px 12px; gap: 2px 8px; }
-body.satinday .dds-time { font-size: 24px; }
+body.satinday .dds-time { font-size: var(--type-xl); }
 body.satinday .dds-time[hidden] ~ .dds-words,
 body.satinday .day-detail-shift:not(:has(.dds-time:not([hidden]))) .dds-words { font-size: 20px; }
 body.satinday .day-detail-actions { margin-top: 2px; }
@@ -180,7 +181,7 @@ body.satinday .day-detail-pay-btn,
 body.satinday .day-detail-leave-btn,
 body.satinday .day-detail-team-btn { min-height: 44px; }
 body.satinday .day-detail-actions .sp-tile,
-body.satinday .day-detail-team-btn > span[aria-hidden="true"]:first-child { width: 32px; height: 32px; font-size: 16px; }
+body.satinday .day-detail-team-btn > span[aria-hidden="true"]:first-child { width: 32px; height: 32px; font-size: var(--type-medium); }
 /* The navy sheet ruled a hairline above this group, with 12px of padding, and gave each block a full width;
    on the one paper sheet they are a single line under the tile, so the rule, the padding and the width go. */
 body.satinday .day-detail-change,

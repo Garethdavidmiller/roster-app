@@ -1,0 +1,128 @@
+/**
+ * satin-calendar.spec.js — the admin's switch for testing the Satin design on the Calendar (owner, 7 Dec 2026:
+ * "a toggle in settings that for now only I will see … starting with only the calendar page").
+ *
+ * What it must never do, first:
+ *   · OFF, the Calendar is today's — for the admin as for everybody: no Satin class, every button where it was.
+ *   · A COLLEAGUE never gets it, even on a device where the key is set (satin-flag.js asks who is signed in).
+ *   · ON, Satin MOVES the Calendar's own controls (satin-calendar.js) — so the arrows still change the month, by a
+ *     press and by the keyboard, after the month has been redrawn under them, and the bar's buttons still act.
+ *   · A PRINTOUT stays today's: the bar and the words Satin draws in each day are hidden on paper.
+ * And the switch itself: the admin alone sees the Settings card, and ticking it is what the Calendar reads.
+ */
+import { test, expect } from './fixtures.js';
+import { CONFIG, teamMembers } from '../roster-data.js';
+import { seedCalendarMember, seedMemberSession } from './helpers.js';
+
+const ADMIN = CONFIG.ADMIN_NAMES[0];
+const COLLEAGUE = /** @type {string} */ (teamMembers.find(m => !m.hidden && m.role === 'CEA' && !CONFIG.ADMIN_NAMES.includes(m.name))?.name);
+const KEY = 'myb_satin_calendar';
+
+/** @param {import('@playwright/test').Page} page */
+const switchOn = page => page.addInitScript(k => localStorage.setItem(k, '1'), KEY);
+/** @param {import('@playwright/test').Page} page */
+const openCalendar = async page => { await page.goto('/'); await expect(page.locator('.calendar-day:not(.other-month)').first()).toBeVisible(); };
+/** Did this page load the Satin module at all? Off, or for anybody else, it must not.
+ *  @param {import('@playwright/test').Page} page */
+const loadedSatin = page => page.evaluate(() => performance.getEntriesByType('resource').some(e => e.name.endsWith('/satin-calendar.js')));
+
+test('satin: off, the admin\'s Calendar is today\'s', async ({ page }) => {
+    await seedCalendarMember(page, ADMIN);
+    await openCalendar(page);
+    await expect(page.locator('body')).not.toHaveClass(/satinpage/);
+    await expect(page.locator('.sp-bar')).toHaveCount(0);
+    await expect(page.locator('#navRow #prevMonth')).toHaveCount(1);
+    await expect(page.locator('.controls #todayBtn')).toHaveCount(1);
+    expect(await loadedSatin(page), 'satin-calendar.js is not even downloaded with the switch off').toBe(false);
+});
+
+test('satin: a colleague never gets it, even with the key on their device', async ({ page }) => {
+    await seedMemberSession(page, COLLEAGUE);
+    await switchOn(page);
+    await openCalendar(page);
+    await page.waitForTimeout(400);
+    await expect(page.locator('body')).not.toHaveClass(/satinpage/);
+    await expect(page.locator('.sp-bar')).toHaveCount(0);
+    expect(await loadedSatin(page), 'satin-calendar.js is not downloaded for a colleague').toBe(false);
+});
+
+test('satin: on, the admin\'s Calendar wears it, and every moved control still works', async ({ page }) => {
+    await seedCalendarMember(page, ADMIN);
+    await switchOn(page);
+    await openCalendar(page);
+    await expect(page.locator('body')).toHaveClass(/satinpage/);
+    expect(await loadedSatin(page), 'satin-calendar.js is loaded for the admin with the switch on').toBe(true);
+    // The bar holds the Calendar's own five buttons, with their ids.
+    for (const id of ['todayBtn', 'teamViewBtn', 'alBtn', 'adminBtn', 'payBtn']) await expect(page.locator(`.sp-bar #${id}`)).toHaveCount(1);
+    // The real arrows and name picker sit in the month's heading; the days have Satin's layout.
+    await expect(page.locator('.calendar-header #prevMonth')).toHaveCount(1);
+    await expect(page.locator('.calendar-header #nextMonth')).toHaveCount(1);
+    await expect(page.locator('.calendar-header .sp-sub .control-group--stacked .fieldpick')).toHaveCount(1);
+    await expect(page.locator('.calendar-day .sf-body').first()).toBeAttached();
+
+    // A press redraws the month: the arrows must come back into the NEW heading, and press again.
+    const month = page.locator('.month-year');
+    const first = (await month.textContent())?.trim();
+    await page.locator('#nextMonth').click();
+    await expect(month).not.toHaveText(first ?? '');
+    const second = (await month.textContent())?.trim();
+    await expect(page.locator('.calendar-header #nextMonth')).toHaveCount(1);
+    await page.locator('#nextMonth').click();
+    await expect(month).not.toHaveText(second ?? '');
+    await page.locator('#prevMonth').click();
+    await expect(month).toHaveText(second ?? '');
+    // Exactly one of each: the copies stand in only for months waiting beside the screen.
+    await expect(page.locator('#prevMonth')).toHaveCount(1);
+    await expect(page.locator('.calendar-header .sp-ghost')).toHaveCount(0);
+    // The keyboard presses the same button.
+    await page.locator('body').press('ArrowLeft');
+    await expect(month).toHaveText(first ?? '');
+    // Today, from the bar, still brings back today's month after a move away.
+    await page.locator('#nextMonth').click();
+    await expect(month).not.toHaveText(first ?? '');
+    await page.locator('#todayBtn').click();
+    await expect(month).toHaveText(first ?? '');
+    // Team Week View opens from the bar.
+    await page.locator('#teamViewBtn').click();
+    await expect(page.locator('.team-table')).toBeVisible();
+});
+
+test('satin: a printout stays today\'s', async ({ page }) => {
+    await seedCalendarMember(page, ADMIN);
+    await switchOn(page);
+    await openCalendar(page);
+    await expect(page.locator('body')).toHaveClass(/satinpage/);
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('.sp-bar')).toBeHidden();
+    await expect(page.locator('.calendar-day .sf-body').first()).toBeHidden();
+    await expect(page.locator('.calendar-day .shift-badge').first()).toBeVisible();
+});
+
+test('satin: the Settings card is hidden from a colleague', async ({ page }) => {
+    await seedMemberSession(page, COLLEAGUE);
+    await page.goto('/settings.html');
+    await expect(page.locator('#settingsSummary')).toBeVisible();
+    await expect(page.locator('#satinCard')).toBeHidden();
+});
+
+test('satin: the admin\'s Settings card is the switch the Calendar reads, on and off', async ({ page }) => {
+    await seedCalendarMember(page, ADMIN);
+    await page.goto('/settings.html');
+    await expect(page.locator('#satinCard')).toBeVisible();
+    await page.locator('#satinChevron').click();
+    const box = page.locator('#satinToggle');
+    await expect(box).not.toBeChecked();
+    await box.check();
+    expect(await page.evaluate(k => localStorage.getItem(k), KEY)).toBe('1');
+    await expect(page.locator('#satinStatusChip')).toHaveText('On');
+    await openCalendar(page);
+    await expect(page.locator('body')).toHaveClass(/satinpage/);
+    await page.goto('/settings.html');
+    await page.locator('#satinChevron').click();
+    await expect(page.locator('#satinToggle')).toBeChecked();
+    await page.locator('#satinToggle').uncheck();
+    expect(await page.evaluate(k => localStorage.getItem(k), KEY)).toBeNull();
+    await expect(page.locator('#satinStatusChip')).toHaveText('Off');
+    await openCalendar(page);
+    await expect(page.locator('body')).not.toHaveClass(/satinpage/);
+});
