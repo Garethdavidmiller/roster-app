@@ -8,15 +8,19 @@
  *   · ON, Satin MOVES the Calendar's own controls (satin-calendar.js) — so the arrows still change the month, by a
  *     press and by the keyboard, after the month has been redrawn under them, and the bar's buttons still act.
  *   · A PRINTOUT stays today's: the bar and the words Satin draws in each day are hidden on paper.
+ *   · PHONES ONLY, for now (owner, 7 Dec 2026): a computer with the switch on keeps today's Calendar. So the tests of
+ *     Satin itself run on the phone project and skip on the desktop one; the desktop project proves the refusal.
  * And the switch itself: the admin alone sees the Settings card, and ticking it is what the Calendar reads.
  */
 import { test, expect } from './fixtures.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
-import { seedCalendarMember, seedMemberSession } from './helpers.js';
+import { seedCalendarMember, seedMemberSession, isTouchProject } from './helpers.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 const COLLEAGUE = /** @type {string} */ (teamMembers.find(m => !m.hidden && m.role === 'CEA' && !CONFIG.ADMIN_NAMES.includes(m.name))?.name);
 const KEY = 'myb_satin_calendar';
+/** Satin's own tests need a phone (satin-flag.js → isPhone). @param {import('@playwright/test').TestInfo} info */
+const onPhone = info => test.skip(!isTouchProject(info), 'Satin shows on phones only, for now (satin-flag.js)');
 
 /** @param {import('@playwright/test').Page} page */
 const switchOn = page => page.addInitScript(k => localStorage.setItem(k, '1'), KEY);
@@ -46,7 +50,19 @@ test('satin: a colleague never gets it, even with the key on their device', asyn
     expect(await loadedSatin(page), 'satin-calendar.js is not downloaded for a colleague').toBe(false);
 });
 
-test('satin: on, the admin\'s Calendar wears it, and every moved control still works', async ({ page }) => {
+test('satin: a computer with the switch on keeps today\'s Calendar — phones only, for now', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'the refusal is a computer\'s; a phone wears Satin');
+    await seedCalendarMember(page, ADMIN);
+    await switchOn(page);
+    await openCalendar(page);
+    await page.waitForTimeout(400);
+    await expect(page.locator('body')).not.toHaveClass(/satinpage/);
+    await expect(page.locator('.sp-bar')).toHaveCount(0);
+    expect(await loadedSatin(page), 'satin-calendar.js is not downloaded on a computer').toBe(false);
+});
+
+test('satin: on, the admin\'s Calendar wears it, and every moved control still works', async ({ page }, info) => {
+    onPhone(info);
     await seedCalendarMember(page, ADMIN);
     await switchOn(page);
     await openCalendar(page);
@@ -90,7 +106,8 @@ test('satin: on, the admin\'s Calendar wears it, and every moved control still w
 // The Calendar sets the arrows' last-month state in the same step that redraws the month, while Satin's arrows are, for
 // that moment, out of the page; Satin sets it again once they are back (satin-calendar.js). At the last month the real
 // › must say so, or a press on it would be offered and refused.
-test('satin: at the last month the moved › says it goes no further', async ({ page }) => {
+test('satin: at the last month the moved › says it goes no further', async ({ page }, info) => {
+    onPhone(info);
     await seedCalendarMember(page, ADMIN);
     await switchOn(page);
     await openCalendar(page);
@@ -106,7 +123,8 @@ test('satin: at the last month the moved › says it goes no further', async ({ 
     await expect(page.locator('#prevMonth')).toHaveAttribute('aria-disabled', 'false');
 });
 
-test('satin: a printout stays today\'s', async ({ page }) => {
+test('satin: a printout stays today\'s', async ({ page }, info) => {
+    onPhone(info);
     await seedCalendarMember(page, ADMIN);
     await switchOn(page);
     await openCalendar(page);
@@ -124,7 +142,8 @@ test('satin: the Settings card is hidden from a colleague', async ({ page }) => 
     await expect(page.locator('#satinCard')).toBeHidden();
 });
 
-test('satin: the admin\'s Settings card is the switch the Calendar reads, on and off', async ({ page }) => {
+test('satin: the admin\'s Settings card is the switch the Calendar reads, on and off', async ({ page }, info) => {
+    onPhone(info);
     await seedCalendarMember(page, ADMIN);
     await page.goto('/settings.html');
     await expect(page.locator('#satinCard')).toBeVisible();

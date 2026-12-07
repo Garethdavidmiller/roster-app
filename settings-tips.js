@@ -88,7 +88,7 @@ export const CARD_TIPS = {
         sections: [
             { heading: 'What it is', items: [
                 { icon: '🎨', html: '<strong>Satin</strong> is a new design for the app, being tested on the Calendar first: one light sheet under the navy, the controls you use most in a bar along the foot, and each kind of day in its own tint.' },
-                { icon: '📱', html: 'The switch changes <strong>this device only</strong>. Turn it on on each phone or computer you want to try it on.' },
+                { icon: '📱', html: 'The switch changes <strong>this device only</strong>, and Satin shows <strong>on phones only</strong> for now: a tablet or a computer keeps today’s Calendar with it on.' },
             ]},
             { heading: 'What it does not change', items: [
                 { icon: '👥', html: 'Only the admin sees this setting, and <strong>nobody else’s Calendar changes</strong>.' },

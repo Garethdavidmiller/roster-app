@@ -32,7 +32,7 @@ import { selectBackupKeys } from './paycalc-transfer.js';
 import { pcPrefix, setPaycalcNamespace } from './paycalc-migrations.js';
 import { payslipsShownTo } from './paycalc-periods.js';
 import { lsKeys } from './ls.js';
-import { satinAllowed, satinCalendarOn, setSatinCalendar } from './satin-flag.js';
+import { satinAllowed, satinCalendarOn, setSatinCalendar, isPhone } from './satin-flag.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { initTipsLightbox } from './tips-lightbox.js';
 import { registerServiceWorker, reloadWhenNotBusy } from './sw-register.js';
@@ -539,12 +539,13 @@ function initSatinCard(name) {
     card.hidden = !allowed;
     if (!allowed) return;
     initCardCollapse('satinToggleHeader', 'satinBody', 'satinChevron');
+    const phone = isPhone();
     const show = (/** @type {boolean} */ on) => {
         box.checked = on;
         if (chip) { chip.textContent = on ? 'On' : 'Off'; chip.dataset.tone = on ? 'ok' : 'plain'; }
-        if (note) note.textContent = on
-            ? 'On for this device. Open the Calendar to see it; a Calendar already open changes when it next loads.'
-            : 'Off for this device: the Calendar is today’s design.';
+        if (note) note.textContent = !on ? 'Off for this device: the Calendar is today’s design.'
+            : phone ? 'On for this device. Open the Calendar to see it; a Calendar already open changes when it next loads.'
+            : 'On, but this device is not a phone, so its Calendar stays today’s design. Satin shows on phones only, for now.';
     };
     show(satinCalendarOn());
     box.addEventListener('change', () => { setSatinCalendar(box.checked); show(box.checked); });

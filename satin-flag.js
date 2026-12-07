@@ -11,6 +11,11 @@
  * ONLY THE ADMIN MAY HAVE IT. Settings shows the card to the admin alone, and the Calendar asks the same question before
  * it loads anything, so a key copied onto another device does nothing. The gate is cosmetic, not a security boundary:
  * Satin changes how the Calendar LOOKS, never what it shows or who may see it (CALENDAR_DATA.md is untouched).
+ *
+ * PHONES ONLY, FOR NOW (owner, 7 Dec 2026: "only apply satin to phones for now"): the design was drawn and measured at a
+ * phone's width. A phone is a touch screen whose SHORTER side is 600px or less — the bottom sheets' own line — asked of
+ * the SCREEN, not the window, so turning a phone on its side never takes Satin away halfway through a visit, and a
+ * tablet (744px and up), a computer or a station PC keeps today's Calendar with the switch on.
  */
 import { CONFIG } from './roster-data.js';
 import { lsGet, lsSet, lsDel } from './ls.js';
@@ -38,11 +43,26 @@ export function setSatinCalendar(on) {
     else lsDel(SATIN_CALENDAR_KEY);
 }
 
+/** The phone's line: a touch screen whose shorter side is at most this. */
+export const PHONE_MAX_SHORT_SIDE = 600;
+
 /**
- * Should the Calendar wear Satin for this person, on this device? Both: the admin, and the switch on.
- * @param {string|null|undefined} name the signed-in name
+ * Is this device a phone? A touch screen whose shorter side is at most `PHONE_MAX_SHORT_SIDE`.
+ * @param {{ matchMedia?: (q: string) => { matches: boolean }, screen?: { width: number, height: number } }} [win]
  * @returns {boolean}
  */
-export function satinCalendarWanted(name) {
-    return satinAllowed(name) && satinCalendarOn();
+export function isPhone(win = globalThis) {
+    const coarse = !!win.matchMedia?.('(pointer: coarse)').matches;
+    const s = win.screen;
+    return coarse && !!s && Math.min(s.width, s.height) <= PHONE_MAX_SHORT_SIDE;
+}
+
+/**
+ * Should the Calendar wear Satin for this person, on this device? All three: the admin, the switch on, and a phone.
+ * @param {string|null|undefined} name the signed-in name
+ * @param {boolean} [phone] whether this device is a phone (`isPhone()` unless a test says)
+ * @returns {boolean}
+ */
+export function satinCalendarWanted(name, phone = isPhone()) {
+    return satinAllowed(name) && satinCalendarOn() && phone;
 }
