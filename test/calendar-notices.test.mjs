@@ -1505,7 +1505,8 @@ describe('11 · the New link notice: only where the page would let them in, afte
         // "Vote now" does not restate the month (the page does): the record and the page cannot disagree about it.
         assert.ok(month && y, 'premise: the page names when the link starts');
         const page = readFileSync(new URL('./newlink.html', here), 'utf8');
-        assert.match(page, /<h2><span[^>]*>[^<]*<\/span> The new link: three proposals<\/h2>/, 'the page still heads itself "three proposals"');
+        // The heading's words are in a span of their own since 6 Dec 2026, so the page can name the chosen design there.
+        assert.match(page, /<h2><span[^>]*>[^<]*<\/span> <span id="nlStatusTitle">The new link: three proposals<\/span><\/h2>/, 'the page still heads itself "three proposals"');
         assert.match(text, /\bthe three proposals\b/);
         const { NAV_PAGES } = await import('../nav-destinations.js');
         const newlinkPill = NAV_PAGES.find(p => p.id === 'newlink');

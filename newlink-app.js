@@ -55,9 +55,17 @@ import { initPdfViewer } from './pdf-viewer.js';
 import { isPlainClick } from './pdf-viewer-core.js';
 import { PROPOSALS } from './link-designer-proposals.js';
 import { COLUMNS, CHANGES, GAINS, COSTS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK } from './newlink-data.js';
-import { CLOSES, STARTS, TIMETABLE_STARTS, PACK_BASE, HAVE_YOUR_SAY, CHOSEN, CONTACT } from './newlink-config.js';
+import { CLOSES, STARTS, TIMETABLE_STARTS, PACK_BASE, HAVE_YOUR_SAY, CHOSEN, CONTACT, chosenProposal } from './newlink-config.js';
 import { renderStatus, statusPhase, statusHint, renderList, renderCommon, renderDiffers, renderPersonas, renderPersonaChips,
-    renderAllWeeks, renderWeeksKey, renderWeeksTabs, renderPack, aToZ, glanceFile, personaStatus, weeksStatus, weeksTitle } from './newlink-render.js';
+    renderAllWeeks, renderWeeksKey, renderWeeksTabs, renderPack, aToZ, designName, glanceFile, personaStatus, weeksStatus, weeksTitle } from './newlink-render.js';
+
+/**
+ * The proposal chosen as the new link, or null while nothing is chosen. ONCE ONE IS CHOSEN IT LEADS (owner, 6 Dec 2026:
+ * "Winner leads"): the top card names it (`renderStatus`), its weeks open first, its grid says it is the new link, and
+ * the titles that spoke of a choice to come speak of it. The other two stay, A to Z as they were, as the record of what
+ * was shortlisted.
+ */
+const WINNER = chosenProposal();
 
 /** The collapsible cards, by the id prefix their header, body and chevron share. */
 const CARDS = ['nlChanges', 'nlCommon', 'nlDiffer', 'nlMeans', 'nlWeeks', 'nlSay', 'nlPack', 'nlHow'];
@@ -167,6 +175,12 @@ function showNotForYou(member) {
  */
 function renderStatic() {
     drawStatus();
+    if (WINNER) {
+        setText('nlStatusTitle', `The new link: ${designName(WINNER)}`);
+        setText('nlCommonTitle', 'What it means for everyone');
+        setText('nlCommonHint', 'What the new link gives everyone, and what it costs, against today');
+        setText('nlWeeksHint', 'The new link and the other two proposals, week by week — not your roster yet');
+    }
     setHTML('nlChangesList', renderList(CHANGES));
     setHTML('nlCommonList', renderCommon({ gains: GAINS, costs: COSTS }));
     setHTML('nlDifferList', renderDiffers({ differs: DIFFERS, rule: DIFFER_RULE, glance: glanceFile(PACK), base: PACK_BASE }));
@@ -234,7 +248,7 @@ function wireChoices(cards) {
     // ARRIVING FROM THE LINKS SELECTOR (`?weeks=` and a proposal's sheet code, links-selector-app.js): that proposal's weeks,
     // shown and scrolled to. A code that names no proposal is ignored — the page opens as it always does.
     const asked = PROPOSALS.find(p => p.code === new URLSearchParams(location.search).get(WEEKS_PARAM)) ?? null;
-    let design = asked?.id ?? aToZ(PROPOSALS)[0].id;   // A to Z: the first is first in the alphabet, not first in anyone's estimation (the page sorts for itself, whatever order the built-in list keeps)
+    let design = asked?.id ?? WINNER?.id ?? aToZ(PROPOSALS)[0].id;   // A to Z: the first is first in the alphabet, not first in anyone's estimation (the page sorts for itself, whatever order the built-in list keeps)
 
     const drawPersonas = () => {
         setHTML('nlPersonaChips', renderPersonaChips(PERSONAS, persona));
@@ -243,7 +257,7 @@ function wireChoices(cards) {
     const drawWeeks = () => {
         const p = PROPOSALS.find(x => x.id === design) ?? aToZ(PROPOSALS)[0];
         setHTML('nlWeeksTabs', renderWeeksTabs(PROPOSALS, p.id));
-        setHTML('nlWeeksPanel', renderAllWeeks(PROPOSALS, p.id, { calendar: calendarLinks }));
+        setHTML('nlWeeksPanel', renderAllWeeks(PROPOSALS, p.id, { calendar: calendarLinks, winner: WINNER?.id ?? null }));
     };
     drawPersonas();
     drawWeeks();

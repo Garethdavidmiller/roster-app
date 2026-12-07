@@ -131,6 +131,39 @@ export async function routeAppPage(page) {
         }
         await route.fulfill({ response: res, body, contentType: 'text/javascript' });
     });
+
+    // NOTHING CHOSEN for the whole suite: the New CEA Link page and the Links Selector each say one thing while the vote is
+    // open and another once newlink-config.js names the chosen design (CHOSEN, owner, 6 Dec 2026), and the suite's tests of
+    // the open page must keep passing on the commit that names it. A test of the chosen page opts in with
+    // `chooseNewLink(page, name)`. Every value the line can hold is matched, so the default holds on either side of
+    // the switch; a file that no longer declares the line fails here, rather than every test checking the wrong page.
+    await page.route('**/newlink-config.js', async route => {
+        const res = await route.fetch();
+        const served = await res.text();
+        if (!CHOSEN_LINE.test(served)) throw new Error('newlink-config.js no longer declares `export const CHOSEN = …;` — re-anchor the suite\'s default');
+        const chosen = _chosenLinks.get(page) ?? null;
+        const body = served.replace(CHOSEN_LINE, `export const CHOSEN = ${chosen === null ? 'null' : JSON.stringify(chosen)};`);
+        await route.fulfill({ response: res, body, contentType: 'text/javascript' });
+    });
+}
+
+/** The CHOSEN line of newlink-config.js, whatever it holds: null, or a name in quotes. */
+const CHOSEN_LINE = /export const CHOSEN = (?:null|'[^'\n]*');/;
+
+/** The design each page's newlink-config.js is served with, set by `chooseNewLink`; absent is nothing chosen. @type {WeakMap<import('@playwright/test').Page, string>} */
+const _chosenLinks = new WeakMap();
+
+/**
+ * Serve this page newlink-config.js with `name` chosen ('Balanced V6', 'Level Crossing' or 'Middle Ground'), so the
+ * New CEA Link page and the Links Selector are driven through their real coordinators as they are once the vote is
+ * decided. The suite's default is nothing chosen (the route above). Call BEFORE page.goto(), for the reason the CONFIG
+ * overrides give.
+ * @param {import('@playwright/test').Page} page
+ * @param {string} name
+ */
+export function chooseNewLink(page, name) {
+    if (page.url() !== 'about:blank') throw new Error(`chooseNewLink: set after the page loaded ${page.url()} — call it BEFORE page.goto()`);
+    _chosenLinks.set(page, name);
 }
 
 export const test = base.extend({

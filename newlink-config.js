@@ -36,6 +36,7 @@
  * belongs here.
  */
 import { teamMembers } from './roster-data.js';
+import { PROPOSALS, proposalDisplayName } from './link-designer-proposals.js';
 
 /**
  * When the new link starts: 'YYYY-MM' while only the month is known, 'YYYY-MM-DD' once the day is set. NOT the
@@ -86,6 +87,18 @@ export const CHOSEN = null;
 /** @type {Phase} Where the page is in its life. 'decided' FOLLOWS from CHOSEN, so the two cannot disagree; the page is open to
  *  the same people in both (auth-policy.js `newlink`). Back to 'preview' would be an edit to this line. */
 export const PHASE = CHOSEN ? 'decided' : 'open';
+
+/**
+ * The chosen design as a proposal, or null — read by both pages, so they cannot disagree about which one it is (6 Dec
+ * 2026: the Links Selector shows the chosen design alone, and New CEA Link puts it first). By the name the pages SHOW, as
+ * CHOSEN is spelt; a name that is none of the shortlist is null, as `statusPhase` (newlink-render.js) refuses it, so a
+ * typo can never put one proposal forward as chosen. `chosen` is for a test; the pages pass nothing.
+ * @param {string|null} [chosen]
+ * @returns {import('./link-designer-proposals.js').Proposal|null}
+ */
+export function chosenProposal(chosen = CHOSEN) {
+    return chosen ? PROPOSALS.find(p => proposalDisplayName(p) === chosen) ?? null : null;
+}
 
 /**
  * The last day for views, 'YYYY-MM-DD' — or null (owner: "Not set yet"), when the page says "Have your say before the decision is made".

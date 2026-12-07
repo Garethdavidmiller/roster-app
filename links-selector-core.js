@@ -123,6 +123,18 @@ export function rosterDayOn(member, date) {
 export const proposalsAtoZ = () => aToZ(PROPOSALS);
 
 /**
+ * ── ONCE ONE IS CHOSEN, THE PAGE SHOWS THAT ONE ALONE (owner, 6 Dec 2026: "Winner only") ────────────────────────────
+ *
+ * The vote settles which proposal becomes the new link (newlink-config.js → CHOSEN, `chosenProposal`). From then the
+ * question a colleague brings here is "what will MY months be", so the page draws the chosen design and nothing else:
+ * no proposal to pick, no Compare all, and an address or a device naming another opens the chosen one and says so. The
+ * other two stay on the New CEA Link page, as the record. Every rule below takes `chosen` — the proposal, or null while
+ * nothing is chosen — so the two states are one function each, tested side by side.
+ * @param {{ id: string }|null} [chosen]
+ */
+export const selectorProposals = (chosen = null) => (chosen ? [/** @type {import('./link-designer-proposals.js').Proposal} */ (chosen)] : proposalsAtoZ());
+
+/**
  * Is this line a cover week? The Link Designer's rule (`isCoverWeek`: spare Monday to Saturday, whatever the Sunday),
  * which the New CEA Link page reads too, so the two cannot count cover weeks differently.
  * @param {{ patterns: Record<string, Record<string, string>> }} proposal @param {number} line
@@ -368,20 +380,24 @@ export function openingMonth(today = new Date()) {
  *
  * `month` is the address's month, or null when none or unshowable — then `openingMonth`, as for older links. An
  * unshowable month is not in `ignored`: the proposal and week shown are still the ones sent.
+ *
+ * ONCE ONE IS CHOSEN (`chosen`) it is the only proposal there is: an address naming any other — a link shared before the
+ * vote — is `ignored`, the chosen one is shown, and Compare all, which no longer exists, opens the month.
  * @param {string} search the page's `location.search`
  * @param {{ proposal?: unknown, line?: unknown }|null} stored what this device kept
+ * @param {{ id: string, code: string }|null} [chosen] the chosen proposal, or null while nothing is chosen
  * @returns {{ proposalId: string, line: number, ignored: Array<'proposal'|'line'>, view: 'month'|'year'|'compare'|'mine',
  *   month: { year: number, month: number }|null }}
  */
-export function initialChoice(search, stored) {
+export function initialChoice(search, stored, chosen = null) {
     const params = new URLSearchParams(search || '');
-    const codes = new Set(PROPOSALS.map(p => p.code));
+    const codes = new Set(chosen ? [chosen.code] : PROPOSALS.map(p => p.code));
     const pick = (/** @type {unknown} */ v) => (typeof v === 'string' && codes.has(v) ? v : null);
     const num = (/** @type {unknown} */ v) => {
         const n = typeof v === 'number' ? v : typeof v === 'string' && /^\d{1,2}$/.test(v) ? Number(v) : NaN;
         return Number.isInteger(n) && n >= 1 && n <= ROTATING_LINES ? n : null;
     };
-    const code = pick(params.get('proposal')) ?? pick(stored?.proposal) ?? proposalsAtoZ()[0].code;
+    const code = pick(params.get('proposal')) ?? pick(stored?.proposal) ?? chosen?.code ?? proposalsAtoZ()[0].code;
     const line = num(params.get('line')) ?? num(stored?.line) ?? 1;
     /** @type {Array<'proposal'|'line'>} */
     const ignored = [];
@@ -390,7 +406,7 @@ export function initialChoice(search, stored) {
     // Neither side-by-side view is where the page OPENS by itself (owner: "not as the default view"): only an address that
     // asks for one — a shared link, or a reload of one — and this device never remembers it.
     const asked = params.get(VIEW_PARAM);
-    const view = asked === COMPARE_VIEW || asked === MINE_VIEW || asked === YEAR_VIEW ? asked : MONTH_VIEW;
+    const view = (asked === COMPARE_VIEW && !chosen) || asked === MINE_VIEW || asked === YEAR_VIEW ? asked : MONTH_VIEW;
     return { proposalId: /** @type {import('./link-designer-proposals.js').Proposal} */ (PROPOSALS.find(p => p.code === code)).id, line, ignored, view,
         month: parseMonthParam(params.get(MONTH_PARAM)) };
 }
@@ -398,12 +414,16 @@ export function initialChoice(search, stored) {
 /**
  * What the page says when the address named something it could not show, or ''. It says what IS shown instead, so a
  * colleague following a link knows they are not looking at what was sent.
+ * Once one is chosen (`decided`), a link naming another was most likely sent before the vote: it says the one shown is
+ * the new link, never "isn't on the shortlist", which would be untrue of the two that were.
  * @param {ReadonlyArray<'proposal'|'line'>} ignored from `initialChoice`
  * @param {string} proposalName the proposal shown
  * @param {number} line the line shown
+ * @param {boolean} [decided] one proposal has been chosen
  */
-export function ignoredWords(ignored, proposalName, line) {
+export function ignoredWords(ignored, proposalName, line, decided = false) {
     const proposal = ignored.includes('proposal'), badLine = ignored.includes('line');
+    if (decided && proposal) return `The link you opened names another proposal. ${proposalName} was chosen as the new link, so this shows it${badLine ? `, from week ${line}` : ''}.`;
     if (proposal && badLine) return `The link you opened names a proposal and a week that aren’t here, so this shows ${proposalName} from week ${line}.`;
     if (proposal) return `The link you opened names a proposal that isn’t on the shortlist, so this shows ${proposalName}.`;
     if (badLine) return `The link you opened names a week that isn’t one of the ${ROTATING_LINES}, so this shows week ${line}.`;
@@ -415,16 +435,18 @@ export function ignoredWords(ignored, proposalName, line) {
  * an Other Staff login has no roster line; a colleague outside the New CEA Link page's audience (a bilingual contract,
  * a Dispatcher) keeps their own link, so the page will never be for them ("not open to you yet" would promise what it
  * never will); everybody else waits for the beta to end. `newlink` is true only for that last reader, the one who can
- * open the New CEA Link page. No count of proposals: a number here is a copy waiting to drift from PROPOSALS.
- * @param {{ otherStaff: boolean, inAudience: boolean }} who `inAudience`: would the page admit them once it opens?
+ * open the New CEA Link page. No count of proposals: a number here is a copy waiting to drift from PROPOSALS. Once one
+ * is chosen (`decided`) the rota is no longer "proposed".
+ * @param {{ otherStaff: boolean, inAudience: boolean, decided?: boolean }} who `inAudience`: would the page admit them once it opens?
  * @returns {{ title: string, why: string, newlink: boolean }}
  */
-export function refusalWords({ otherStaff, inAudience }) {
+export function refusalWords({ otherStaff, inAudience, decided = false }) {
+    const rota = decided ? 'the new rota' : 'the proposed new rota';
     if (otherStaff) return { title: 'The Links Selector is for the CEA roster',
-        why: 'It shows the proposed new rota for colleagues on a normal CEA contract. An Other Staff login has no roster line, so there is nothing here for it.',
+        why: `It shows ${rota} for colleagues on a normal CEA contract. An Other Staff login has no roster line, so there is nothing here for it.`,
         newlink: false };
     if (!inAudience) return { title: 'The Links Selector doesn’t apply to your contract',
-        why: 'It shows the proposed new rota for colleagues on a normal CEA contract, and yours keeps its own link.',
+        why: `It shows ${rota} for colleagues on a normal CEA contract, and yours keeps its own link.`,
         newlink: false };
     return { title: 'The Links Selector isn’t open to you yet',
         why: 'It is being tried out before it opens. In the meantime, you can compare the proposals on the New CEA Link page.',

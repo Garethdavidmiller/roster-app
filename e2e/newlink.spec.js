@@ -7,7 +7,7 @@
  * redraw what they say they do, and that a proposal's weeks are drawn as a proposal. The words and figures themselves
  * are pinned in Node (newlink-render.test.mjs, newlink-data.test.mjs); this drives the real page through them.
  */
-import { test, expect, withLinksDesigners } from './fixtures.js';
+import { test, expect, withLinksDesigners, chooseNewLink } from './fixtures.js';
 import { collectFatalErrors, isTouchProject, scaleText, seedSession, signInThroughOverlay, waitForPageSettled } from './helpers.js';
 import { CHANGES, PACK } from '../newlink-data.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
@@ -130,16 +130,10 @@ test.describe('new link', () => {
         }
     });
 
-    // CHOSEN is one line in newlink-config.js; the browser is served a copy with it set, as the suite's shared route serves a
-    // participant in roster-data.js, so the decided page is driven through the real coordinator.
+    // CHOSEN is one line in newlink-config.js; the browser is served a copy with it set (`chooseNewLink`, fixtures.js — every
+    // other test is served nothing chosen), so the decided page is driven through the real coordinator.
     test('once a design is chosen the page says so, says when the link starts, and asks for no views', async ({ page }) => {
-        await page.route('**/newlink-config.js', async (route) => {
-            const res = await route.fetch();
-            const served = await res.text();
-            const body = served.replace(/export const CHOSEN = null;/, 'export const CHOSEN = \'Middle Ground\';');
-            if (body === served) throw new Error('newlink-config.js no longer declares `CHOSEN = null` — this test would check nothing');
-            await route.fulfill({ response: res, body });
-        });
+        chooseNewLink(page, 'Middle Ground');
         await page.clock.setFixedTime(new Date('2026-12-20T09:00:00Z'));
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
@@ -152,6 +146,38 @@ test.describe('new link', () => {
         // the three are still there to read, A to Z, each opening its weeks
         await expect(status.locator('.nl-name-title')).toHaveText(['Balanced V6', 'Level Crossing', 'Middle Ground']);
     });
+
+    // ONCE ONE IS CHOSEN IT LEADS (owner, 6 Dec 2026: "Winner leads") — for EACH of the three, as the vote could name any: the
+    // titles that spoke of a choice to come speak of it, its tile says so, its weeks open first and say they are the new link,
+    // and the other two stay as the record.
+    for (const [won, code] of /** @type {const} */ ([['Balanced V6', 'MB-26-V6'], ['Level Crossing', 'LC-26-T10'], ['Middle Ground', 'MG-26-T8']])) {
+        test(`${won} chosen: it leads the page, and the other two stay as the record`, async ({ page }) => {
+            const errors = collectFatalErrors(page);
+            chooseNewLink(page, won);
+            await page.clock.setFixedTime(new Date('2026-12-08T09:00:00Z'));
+            await seedSession(page, 'G. Miller');
+            await page.goto('/newlink.html');
+            await expect(page.locator('#nlStatusTitle')).toHaveText(`The new link: ${won}`);
+            await expect(page.locator('#nlStatus')).toContainText(`${won} has been chosen.`);
+            await expect(page.locator('#nlStatus .nl-name', { hasText: won }).locator('.nl-name-won')).toHaveText('Chosen');
+            await expect(page.locator('#nlStatus .nl-name-won')).toHaveCount(1);
+            await expect(page.locator('#nlStatus .nl-name--won'), 'its tile is outlined, and no other').toHaveCount(1);
+            await expect(page.locator('#nlStatus .nl-name--won .nl-name-title')).toHaveText(won);
+            await expect(page.locator('#nlStatus')).toContainText('See the new link as a calendar');
+            await expect(page.locator('#nlCommonTitle')).toHaveText('What it means for everyone');
+            await expect(page.locator('#nlWeeksHint')).toContainText('The new link and the other two proposals');
+            // its weeks first (on a phone, the one shown under the tabs), saying they are the new link
+            const shown = page.locator('#nlWeeksPanel .nl-weeks-one.is-chosen');
+            await expect(shown.locator('caption')).toContainText(won);
+            await expect(shown.locator('.nl-flag')).toHaveText(/The new link — not on your roster yet/);
+            await expect(page.locator('#nlWeeksPanel .nl-flag', { hasText: 'A proposal — not your roster' })).toHaveCount(2);
+            await expect(page.locator(`#nlWeeksTabs [data-design="proposal:${code}"]`)).toHaveAttribute('aria-pressed', 'true');
+            await page.locator('.btn-card-tips[data-card="status"]').click();
+            await expect(page.locator('#tipsLbTitle')).toHaveText(`The new link: ${won}`);
+            await expect(page.locator('#tipsLightbox')).toContainText(`${won} was chosen as the new link.`);
+            expect(errors).toEqual([]);
+        });
+    }
 
     test('choosing a way of working shows its sentence and figures; Everything shows all six; pressing again goes back', async ({ page }) => {
         await seedSession(page, 'G. Miller');
