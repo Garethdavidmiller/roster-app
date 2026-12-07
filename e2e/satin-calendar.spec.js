@@ -87,6 +87,25 @@ test('satin: on, the admin\'s Calendar wears it, and every moved control still w
     await expect(page.locator('.team-table')).toBeVisible();
 });
 
+// The Calendar sets the arrows' last-month state in the same step that redraws the month, while Satin's arrows are, for
+// that moment, out of the page; Satin sets it again once they are back (satin-calendar.js). At the last month the real
+// › must say so, or a press on it would be offered and refused.
+test('satin: at the last month the moved › says it goes no further', async ({ page }) => {
+    await seedCalendarMember(page, ADMIN);
+    await switchOn(page);
+    await openCalendar(page);
+    await expect(page.locator('body')).toHaveClass(/satinpage/);
+    const next = page.locator('#nextMonth');
+    for (let i = 0; i < 60 && (await next.getAttribute('aria-disabled')) !== 'true'; i++) {
+        const before = (await page.locator('.month-year').textContent())?.trim() ?? '';
+        await next.click();
+        await expect(page.locator('.month-year')).not.toHaveText(before);
+        await expect(page.locator('.calendar-header #nextMonth')).toHaveCount(1);
+    }
+    await expect(next, 'the last month: the real › is disabled').toHaveAttribute('aria-disabled', 'true');
+    await expect(page.locator('#prevMonth')).toHaveAttribute('aria-disabled', 'false');
+});
+
 test('satin: a printout stays today\'s', async ({ page }) => {
     await seedCalendarMember(page, ADMIN);
     await switchOn(page);
