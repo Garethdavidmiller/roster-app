@@ -18,6 +18,26 @@ for (const g of GUIDES) for (const mode of ['current', 'satin']) test(`guide ${g
   if (mode === 'satin') await page.evaluate(() => new Promise(done => {
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/__g.css'; l.onload = done; document.head.append(l);
     document.body.classList.add('satinguide');
+    // THE MASTHEAD AND THE DOOR, as a build writes them (every other Satin page has both): the pinned bar is the
+    // app's masthead — back, the app's tile and name in two weights, and the guide's own tile ringed in gold
+    // (where you are); the guide's title moves into the sheet as its head — its tile, the title at 20px, the
+    // question it answers (the menu's own line for it, NAV_GUIDES `sub`), and PDF as a quiet circle.
+    const QUESTION = { 'staff-guide': 'Using the app, and recording leave and absence', 'paycalc-guide': 'Estimating your take-home, and your payslip lines',
+      'railcard-guide': 'Which railcard gives what discount', 'rangers-guide': 'Checking area tickets at Marylebone', 'fip-guide': 'Free and discounted travel in Europe' };
+    const page = location.pathname.split('/').pop().replace('.html', '');
+    const hdr = document.querySelector('.page-header'), back = hdr.querySelector('.btn-back'), h1 = hdr.querySelector('h1'), pdf = hdr.querySelector('.btn-pdf');
+    const em = h1.querySelector('[aria-hidden]'); const glyph = em ? em.textContent.trim() : '📘'; em?.remove(); h1.textContent = h1.textContent.trim();
+    back.textContent = '‹';
+    const brand = Object.assign(document.createElement('div'), { className: 'sp-gbrand',
+      innerHTML: '<img src="./icon-192.png" alt=""><span class="sp-gname"><span class="sp-w1">Marylebone</span><span class="sp-w2">Roster</span></span>' });
+    const here = Object.assign(document.createElement('span'), { className: 'sp-ghere', textContent: glyph }); here.setAttribute('aria-hidden', 'true');
+    hdr.replaceChildren(back, brand, here);
+    const door = Object.assign(document.createElement('div'), { className: 'sp-gdoor' });
+    const tile = Object.assign(document.createElement('span'), { className: 'sp-gtile', textContent: glyph }); tile.setAttribute('aria-hidden', 'true');
+    const words = document.createElement('div'); words.append(h1, Object.assign(document.createElement('p'), { className: 'sp-gq', textContent: QUESTION[page] || '' }));
+    pdf.textContent = '⤓'; door.append(tile, words, pdf);
+    hdr.after(door);
+    const bar = document.querySelector('.chip-bar'); if (bar) bar.style.top = hdr.offsetHeight + 'px';
   }));
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${OUT}guide-${g}-top-${mode}.png` });

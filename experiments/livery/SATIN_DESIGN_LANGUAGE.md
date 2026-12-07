@@ -268,8 +268,9 @@ three groups as quiet labels on the sheet; its chips in Satin's colours; the ins
 
 The guides load no app stylesheet, so Satin reaches them in `livery-guides-satin.css` (body.satinguide, screen only —
 print is untouched): their palette names (`--amber-bg`, `--green-bg`, `--info-bg` …) re-pointed to Satin's meanings and
-mixes, so all five change together; the header as the masthead (the back control a quiet circle, the title 18px, PDF a
-quiet button) with the page under it one sheet whose 24px corners are drawn under the pinned header; the section chips
+mixes, so all five change together; the pinned bar the app's masthead (back a quiet circle, the app's tile and name, the guide's
+tile ringed in gold), the sheet opening on the guide's head (tile, 20px title, the question it answers, PDF a quiet
+circle) with the page under it one sheet whose 24px corners are drawn under the pinned header; the section chips
 grey, the one you are at a breath of navy (gold is only "now"); section titles 18px under a hairline; cards paper at
 14px; boxes and callouts quiet-tint tiles at 10px. **A card that carried its kind as a coloured left bar takes a tint
 of that kind** (the Railcard's green, orange, red and navy; the Rangers' green and orange) — tint = meaning, said
