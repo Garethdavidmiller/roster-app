@@ -67,6 +67,20 @@ async function openAdmin(page, mode, sections = false, extraDocs = []) {
       txt.replaceWith(Object.assign(document.createElement('span'), { className: 'sp-today-num', textContent: num }), ' ' + rest.join(' ')); }
     // A folded section's datum ("2027: 32 left", the Saved count) leads its hint's line (a build renders it there).
     for (const h of document.querySelectorAll('.card-header-toggle')) { const chip = h.querySelector('.card-year-chip'), hint = h.querySelector('.hint'); if (chip && hint) hint.prepend(chip); }
+    // THE YEAR'S LEAVE AS A BAR: what is taken, what is booked and what is left, drawn to the allowance (a build
+    // writes it in admin-al-banner.js beside the figures; here it follows them).
+    const nums = document.querySelector('#alBanner .al-banner-numbers');
+    if (nums && !nums.querySelector('.sp-al-meter')) {
+      const meter = Object.assign(document.createElement('div'), { className: 'sp-al-meter', innerHTML: '<i class="sp-t"></i><i class="sp-b"></i>' });
+      meter.setAttribute('aria-hidden', 'true'); nums.append(meter);
+      const fig = id => Number(document.getElementById(id)?.textContent) || 0;
+      const draw = () => {
+        const ent = fig('alBannerEntitlement'), t = fig('alBannerTaken'), b = fig('alBannerBooked');
+        const pct = n => ent > 0 ? Math.min(100, Math.max(0, n / ent * 100)) : 0;
+        meter.style.setProperty('--t', pct(t) + '%'); meter.style.setProperty('--b', Math.min(pct(b), 100 - pct(t)) + '%');
+      };
+      draw(); new MutationObserver(draw).observe(document.getElementById('alBanner'), { subtree: true, childList: true, characterData: true });
+    }
     // The heading sticks for a manager; a hairline marks it only while it is stuck (a build has the same line).
     const sel = document.querySelector('.selectors'); const mark = document.createElement('div'); sel.before(mark);
     new IntersectionObserver(([e]) => sel.classList.toggle('is-stuck', !e.isIntersecting && e.boundingClientRect.top < 0)).observe(mark);

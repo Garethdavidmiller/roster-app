@@ -206,6 +206,13 @@ each beside today's; `livery-admin-satin.css` → "THE EDITING MESSAGES").
 **Nothing new was invented for these** — every one is a row of the table above. A message that needs a look this
 table does not have is the signal to stop and ask, not to add a colour.
 
+**The year's leave** (Record Annual Leave) is one answer and its working: the days **remaining** large in the
+leave's teal, "0 Taken · 2 Booked" and the allowance as quiet lines at the right, and beneath them one bar drawn to
+the allowance — taken solid, booked paler, the rest the track. Four equal 30px figures were tried first: none of them
+was the answer, and the box looked taller than it was (owner, 7 Dec 2026). Over the allowance the bar is full and the
+figure is the error's; the bar is hidden from a screen reader, since it says nothing the figures do not. 63px, today's
+height.
+
 ### 6.1 Every pop-up is one recipe
 
 Today the app's pop-ups are four families — navy glass (the day sheet), solid navy (About, notices, App Notices),
