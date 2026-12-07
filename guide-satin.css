@@ -1,0 +1,66 @@
+/*
+ * guide-satin.css — THE NEW DESIGN (Satin), on the five guides: their palette re-pointed and the shell as the app's. On trial behind each device's own switch (owner, 7 Dec 2026).
+ *
+ * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on
+ * Admin, Settings and the Links Selector, guide-satin.js on the guides), and those load only on a phone whose
+ * Settings switch is on (satin-flag.js). For everybody else these rules match nothing. They are parts of the page's
+ * own stylesheet so the offline cache holds them and they apply with the page's first paint, not a moment after it.
+ *
+ * GENERATED — never edit by hand. experiments/livery/join-satin.py joins the prototype that was photographed and
+ * measured there (each section names its file, whose comments keep the reasoning; SATIN_DESIGN_LANGUAGE.md is the
+ * design), keeping only what this sheet's pages can show. A change to Satin is made there and joined again.
+ *
+ * SCREEN ONLY: a printout stays today's.
+ */
+@media screen {
+    /* ── experiments/livery/livery-guides-satin.css ── */
+    @media screen {
+        body.satinguide { --sg-surface: oklch(98% 0.004 250deg); --sg-sunken: oklch(96.3% 0.006 250deg); --sg-hair: oklch(93.1% 0 0); --sg-orange: oklch(77.0% 0.1741 64.1deg); --sg-orange-text: oklch(44.0% 0.1741 64.1deg); --sg-green: oklch(48.5% 0.145 144.2deg); --sg-green-text: oklch(42.5% 0.1159 144.3deg); --sg-red: oklch(56.8% 0.2002 26.4deg); --sg-mid: oklch(45.0% 0 0); --sg-shadow-1: 0 1px 2px rgba(0,22,48,0.08), 0 2px 8px rgba(0,22,48,0.10); --bg: var(--sg-surface); --rule: var(--sg-hair); --border: var(--sg-hair); --mid: var(--sg-mid); --amber: var(--sg-orange-text); --amber-bg: color-mix(in oklab, var(--sg-orange) 10%, white); --amber-bdr: color-mix(in oklab, var(--sg-orange) 40%, white); --green: var(--sg-green-text); --green-bg: color-mix(in oklab, var(--sg-green) 9%, white); --green-bdr: color-mix(in oklab, var(--sg-green) 34%, white); --red: color-mix(in oklch, var(--sg-red) 82%, black); --red-bg: color-mix(in oklch, var(--sg-red) 10%, white); --red-bdr: color-mix(in oklab, var(--sg-red) 40%, white); --info-bg: color-mix(in oklab, var(--navy) 5%, white); --navy-bg: color-mix(in oklab, var(--navy) 5%, white); --tip-bg: color-mix(in oklab, var(--navy) 5%, white); --tip-border: color-mix(in oklab, var(--navy) 18%, white); --tip-strong: var(--navy); --yellow-bdr: color-mix(in oklab, var(--sg-orange) 40%, white); --blue-bdr: color-mix(in oklab, var(--navy) 18%, white); --warn-text: var(--sg-orange-text); --shadow-card: none; background: var(--sg-surface); }
+        body.satinguide .page-header { border-bottom: 0; padding-bottom: 12px; gap: 12px; }
+        body.satinguide .page-header::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 24px; pointer-events: none; background: radial-gradient(circle at 100% 100%, transparent 23.5px, var(--navy) 24px) left top / 24px 24px no-repeat, radial-gradient(circle at 0 100%, transparent 23.5px, var(--navy) 24px) right top / 24px 24px no-repeat; }
+        body.satinguide .page-header { min-height: 56px; padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: 10px; }
+        body.satinguide .sp-gbrand { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+        body.satinguide .sp-gbrand img { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12); }
+        body.satinguide .sp-gname { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
+        body.satinguide .sp-gname .sp-w2 { color: rgba(255, 255, 255, 0.7); font-weight: 600; margin-left: 0.28em; }
+        body.satinguide .sp-ghere { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; background: rgba(255, 255, 255, 0.12); box-shadow: 0 0 0 1px var(--navy), 0 0 0 3px var(--gold); }
+        body.satinguide .btn-back { flex: none; width: 40px; height: 40px; min-width: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.09); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); color: white; font-size: 24px; line-height: 1; position: relative; }
+        body.satinguide .btn-back::before { content: ''; position: absolute; inset: -2px; }
+        @media (max-width: 340px) {
+            body.satinguide .sp-gname { font-size: 16px; }
+        }
+        body.satinguide .sp-gdoor { display: grid; grid-template-columns: 48px minmax(0, 1fr) 36px; column-gap: 14px; align-items: center; padding: 18px 16px 6px; background: var(--sg-surface); }
+        body.satinguide .sp-gtile { width: 48px; height: 48px; border-radius: 10px; display: grid; place-items: center; font-size: 24px; background: color-mix(in oklab, var(--navy) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 22%, white); }
+        body.satinguide .sp-gdoor h1 { color: var(--navy); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; margin: 0; text-wrap: balance; }
+        body.satinguide .sp-gq { color: var(--sg-mid); font-size: 13px; font-weight: 600; line-height: 1.35; margin: 2px 0 0; }
+        body.satinguide .sp-gdoor .btn-pdf { width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; position: relative; background: color-mix(in oklab, var(--navy) 6%, white); color: var(--navy); font-size: 17px; font-weight: 700; box-shadow: none; }
+        body.satinguide .sp-gdoor .btn-pdf::before { content: ''; position: absolute; inset: -4px; }
+        body.satinguide .source-banner { margin: 14px 16px 0; padding: 12px 14px; border: 0; border-radius: 14px; background: var(--sg-sunken); box-shadow: inset 0 0 0 1px var(--sg-hair); }
+        body.satinguide .source-banner p { font-size: 13px; line-height: 1.5; }
+        body.satinguide .draft-title { color: var(--sg-orange-text); font-size: 14px; letter-spacing: 0; }
+        body.satinguide .chip-bar { background: var(--sg-surface); border-bottom: 1px solid var(--sg-hair); padding-top: 12px; padding-bottom: 10px; gap: 6px; }
+        body.satinguide .chip { min-height: 34px; min-width: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--sg-sunken); box-shadow: inset 0 0 0 1px var(--sg-hair); color: var(--sg-mid); font-size: 13px; font-weight: 600; }
+        body.satinguide .chip[aria-current], body.satinguide .chip:active { background: color-mix(in oklab, var(--navy) 9%, white); box-shadow: inset 0 0 0 1.5px var(--navy); color: var(--navy); }
+        body.satinguide h2 { font-size: 18px; letter-spacing: -0.02em; line-height: 1.25; color: var(--navy); }
+        body.satinguide h2::before { display: none; }
+        body.satinguide h2::after { display: none; }
+        body.satinguide main h2:not(:first-child), body.satinguide .page h2:not(:first-child) { padding-top: 18px; border-top: 1px solid var(--sg-hair); }
+        body.satinguide h3 { font-size: 15px; }
+        body.satinguide { --sg-grey: oklch(70% 0 0); }
+        body.satinguide .card { background: white; border-radius: 14px; border: 0; box-shadow: inset 0 0 0 1px var(--sg-hair); }
+        body.satinguide .rc, body.satinguide .qc-group, body.satinguide .rr-card, body.satinguide .rr-no-item { --t: var(--sg-grey); border: 0; border-radius: 14px; background: color-mix(in oklab, var(--t) 6%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 30%, white); }
+        body.satinguide .rc, body.satinguide .qc-none, body.satinguide .rr-green { --t: var(--sg-green); }
+        body.satinguide .rc.amber, body.satinguide .qc-min, body.satinguide .rr-amber { --t: var(--sg-orange); }
+        body.satinguide .rc.red, body.satinguide .qc-fixed, body.satinguide .rr-no-item { --t: var(--sg-red); }
+        body.satinguide .rc.rc-navy, body.satinguide .qc-fare { --t: var(--navy); }
+        body.satinguide .gotcha--wide { background: white; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
+        body.satinguide .box, body.satinguide .weekend-note, body.satinguide .rc-chiltern, body.satinguide .quick, body.satinguide .rr-chiltern, body.satinguide .gotcha:has(> .gotcha-title), body.satinguide .info, body.satinguide .rc-correction, body.satinguide .rc-transition, body.satinguide .rc-unsourced, body.satinguide .fip-unresolved { --t: var(--navy); border: 0; border-radius: 10px; background: color-mix(in oklab, var(--t) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 26%, white); }
+        body.satinguide .box-yellow, body.satinguide .rc-chiltern, body.satinguide .rr-chiltern, body.satinguide .gotcha:has(> .gotcha-title), body.satinguide .rc-transition { --t: var(--sg-orange); background: color-mix(in oklab, var(--t) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 40%, white); }
+        body.satinguide .box-red, body.satinguide .rr-chiltern.rr-unresolved, body.satinguide .rc-correction, body.satinguide .fip-unresolved { --t: var(--sg-red); background: color-mix(in oklch, var(--t) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 36%, white); }
+        body.satinguide .weekend-note { --t: var(--sg-green); background: color-mix(in oklab, var(--t) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 34%, white); }
+        body.satinguide .rc-unsourced { --t: var(--sg-grey); }
+        body.satinguide .box-yellow strong:first-child, body.satinguide .box-yellow .gotcha-title, body.satinguide .amber strong:first-child, body.satinguide .amber .gotcha-title { color: var(--sg-orange-text); }
+        body.satinguide .tag, body.satinguide .tl-tag { border-radius: 7px; font-weight: 700; }
+        body.satinguide .pill { border-radius: 999px; }
+    }
+}

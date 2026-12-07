@@ -1,0 +1,135 @@
+/*
+ * links-selector-satin.css — THE NEW DESIGN (Satin), on the Links Selector: what only the Selector has. On trial behind each device's own switch (owner, 7 Dec 2026).
+ *
+ * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on
+ * Admin, Settings and the Links Selector, guide-satin.js on the guides), and those load only on a phone whose
+ * Settings switch is on (satin-flag.js). For everybody else these rules match nothing. They are parts of the page's
+ * own stylesheet so the offline cache holds them and they apply with the page's first paint, not a moment after it.
+ *
+ * GENERATED — never edit by hand. experiments/livery/join-satin.py joins the prototype that was photographed and
+ * measured there (each section names its file, whose comments keep the reasoning; SATIN_DESIGN_LANGUAGE.md is the
+ * design), keeping only what this sheet's pages can show. A change to Satin is made there and joined again.
+ *
+ * SCREEN ONLY: a printout stays today's.
+ */
+@media screen {
+    /* ── experiments/livery/livery-selector-satin.css ── */
+    body.satinsel #selectorBadge { --k: var(--blue-sky); padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0; }
+    body.satinsel #selectorBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 30%, var(--primary-blue)); box-shadow: 0 0 0 2px var(--accent-gold); }
+    body.satinsel .container > .app-header { margin: 0; }
+    body.satinsel .container { padding: 0; }
+    body.satinsel .sp-sheet { background: var(--surface); border-radius: var(--radius-panel); box-shadow: var(--shadow-3); margin: 0 0 8px; display: flex; flex-direction: column; }
+    body.satinsel .sp-sheet > *, body.satinsel .sp-sheet .calendar-container, body.satinsel .sp-sheet .legend { background: none; border-radius: 0; margin: 0; box-shadow: none; }
+    body.satinsel .sp-sheet > .legend { border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
+    body.satinsel #selectorNoteBox { position: relative; display: block; padding: 16px 16px 0; border: 0; }
+    body.satinsel .selector-note-body { display: block; padding: 12px 52px 12px 14px; border-radius: 14px; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
+    body.satinsel .selector-note-text { max-width: none; color: var(--text-mid); font-size: var(--type-label); line-height: 1.45; }
+    body.satinsel .selector-note-text strong { display: block; margin-bottom: 2px; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; letter-spacing: -0.01em; }
+    body.satinsel #selectorNoteBox .btn-card-tips { position: absolute; top: 22px; right: 22px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 9%, white); color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
+    body.satinsel #selectorNoteBox .btn-card-tips::before { content: ''; position: absolute; inset: -6px; }
+    body.satinsel #selectorNoteBox .btn-card-tips:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+    body.satinsel .selector-onward { display: flex; align-items: center; gap: 10px; width: auto; max-width: none; min-height: 48px; margin: 10px -52px -12px -14px; padding: 0 14px; border-radius: 0 0 14px 14px; border-top: 1px solid color-mix(in oklab, var(--primary-blue) 13%, white); background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
+    body.satinsel .selector-onward::after { content: '›'; color: var(--primary-blue); font-size: 20px; font-weight: 600; line-height: 1; margin-left: 2px; }
+    body.satinsel .selector-onward .sp-ptile { width: 30px; height: 30px; font-size: var(--type-button); border-radius: 9px; }
+    body.satinsel .selector-onward { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 10px; padding-block: 7px; align-content: center; }
+    body.satinsel .selector-onward .sp-ptile { grid-row: 1 / span 2; }
+    body.satinsel .selector-onward::after { grid-row: 1 / span 2; grid-column: 3; }
+    body.satinsel .selector-onward-name { grid-column: 2; min-width: 0; line-height: 1.25; }
+    body.satinsel .selector-onward-meta { grid-column: 2; grid-row: 2; justify-self: start; padding: 0; background: none; border-radius: 0; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.3; }
+    body.satinsel .selector-onward:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+    body.satinsel .selector-link-note:not([hidden]) { display: flex; gap: 8px; margin: 10px 16px 0; padding: 10px 12px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--text-dark); font-size: var(--type-label); line-height: 1.45; }
+    body.satinsel #selectorControls { display: block; padding: 10px 16px 14px; border: 0; }
+    body.satinsel .sp-choice { display: grid; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinsel .sp-choice > .control-group--stacked { position: relative; display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; min-height: 46px; padding: 0 14px; margin: 0; width: auto; flex: none; overflow: clip; }
+    body.satinsel .sp-choice > .control-group--stacked + .control-group--stacked { border-top: 1px solid var(--border-light); }
+    body.satinsel .sp-choice label { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; clip-path: none; white-space: nowrap; flex: none; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.3; }
+    body.satinsel #selectorControls .fieldpick { position: static; width: auto !important; max-width: none !important; min-width: 0; height: 30px; min-height: 0; margin: 0; padding: 0; align-self: center; display: flex; align-items: center; justify-content: flex-end; background: none; background-image: none; border: 0; box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; letter-spacing: -0.01em; text-align: right; line-height: 1.2; }
+    body.satinsel #selectorControls .fieldpick .fieldpick-sizer { display: none; }
+    body.satinsel #selectorControls .fieldpick .fieldpick-face { text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    body.satinsel #selectorControls .fieldpick .fieldpick-face::after { content: ''; display: inline-block; width: 0.72em; height: 0.72em; margin-left: 7px; vertical-align: 0; background: var(--caret-chevron) no-repeat center / contain; }
+    body.satinsel #selectorControls .fieldpick-native { max-width: 100%; }
+    body.satinsel #selectorControls .fieldpick::before { content: ''; position: absolute; inset: 0; }
+    body.satinsel #selectorControls .fieldpick:focus-visible { outline: none; }
+    body.satinsel .sp-choice > .control-group--stacked:has(.fieldpick:focus-visible) { outline: var(--focus-outline); outline-offset: -2px; border-radius: 14px; }
+    body.satinsel .calendar-container { padding-top: 12px; }
+    body.satinsel .calendar-header { grid-template-columns: 36px 1fr 36px; margin: 0 0 10px; }
+    body.satinsel .calendar-header > .sp-title { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+    body.satinsel .calendar-header button#prevMonth, body.satinsel .calendar-header button#nextMonth { position: relative; width: 36px; height: 36px; min-width: 0; padding: 0; font-size: 20px; box-shadow: none; }
+    body.satinsel .calendar-header button#prevMonth:disabled, body.satinsel .calendar-header button#nextMonth:disabled { background: var(--surface-sunken); color: var(--text-light); opacity: 1; }
+    body.satinsel .month-year { position: relative; }
+    body.satinsel .week-info { margin-top: 1px; }
+    body.satinsel .yr-title { font-size: 20px; letter-spacing: -0.02em; line-height: 1.15; color: var(--primary-blue); }
+    body.satinsel .calendar-day.selector-blank { background: transparent; border: 1px dashed var(--border-mid); }
+    body.satinsel .calendar-day.selector-blank .day-number { color: var(--text-light); }
+    body.satinsel .legend-color.selector-blank-key { background: transparent; border: 1px dashed var(--border-mid); }
+    body.satinsel .sel-totals { margin: 14px -12px 0; padding: 12px 16px 0; border-top: 1px solid var(--border-light); text-align: left; }
+    body.satinsel .sel-totals-head { margin: 0 0 10px; color: var(--text-mid); font-size: var(--type-small); text-wrap: pretty; }
+    body.satinsel .sel-totals-head strong { display: block; color: var(--text-dark); font-size: var(--type-medium); font-weight: 700; letter-spacing: -0.01em; }
+    body.satinsel .sel-totals-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; justify-content: stretch; }
+    body.satinsel .sel-total { --k: var(--border-mid); --ink: var(--text-dark); display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 6px; padding: 8px 10px 9px; border-radius: 10px; background: color-mix(in oklab, var(--k) 12%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); font-size: var(--type-small); line-height: 1.25; }
+    body.satinsel .sel-total--early { --k: var(--orange); --ink: var(--orange-text); }
+    body.satinsel .sel-total--late { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+    body.satinsel .sel-total--night { --k: var(--night); --ink: var(--night); }
+    body.satinsel .sel-total--spare { --k: var(--purple); --ink: var(--purple); }
+    body.satinsel .sel-total--christmasLeave { --k: var(--al); --ink: var(--al-text); }
+    body.satinsel .sel-total--rest { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
+    body.satinsel .sel-total.sel-total--weekendsOff, body.satinsel .sel-total.sel-total--sunday { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinsel .sel-total-ico { grid-row: 1; grid-column: 1; font-size: var(--type-label); line-height: 1; }
+    body.satinsel .sel-total > .sp-split { display: contents; }
+    body.satinsel .sel-total .sp-n { grid-row: 1; grid-column: 2; color: var(--ink); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    body.satinsel .sel-total .sp-l { grid-row: 2; grid-column: 1 / -1; color: var(--text-mid); font-weight: 600; margin-top: 2px; }
+    body.satinsel .sp-sheet > .legend { border-top: 1px solid var(--border-light); padding: 10px 14px 12px; }
+    body.satinsel .yr-months { gap: 16px 14px; }
+    body.satinsel .yr-name { margin: 0 0 2px; }
+    body.satinsel .yr-open { position: relative; padding: 0; margin: 0; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; }
+    body.satinsel .yr-open::after { content: '›'; color: var(--text-light); font-size: 17px; line-height: 1; }
+    body.satinsel .yr-open::before { content: ''; position: absolute; inset: -8px -10px; }
+    body.satinsel .yr-grid { border-spacing: 2px; }
+    body.satinsel .yr-grid th { color: var(--text-light); font-weight: 600; }
+    body.satinsel .yr-day { --k: var(--border-mid); height: 21px; border-radius: 5px; color: var(--text-dark); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    body.satinsel .yr-day.tv-early { --k: var(--orange); }
+    body.satinsel .yr-day.tv-late { --k: var(--blue-sky); }
+    body.satinsel .yr-day.tv-night { --k: var(--night); }
+    body.satinsel .yr-day.tv-spare { --k: var(--purple); }
+    body.satinsel .yr-day.tv-al { --k: var(--al); }
+    body.satinsel .yr-day.tv-rest { background: transparent; color: var(--text-light); box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinsel .yr-day.yr-blank { background: transparent; border: 1px dashed var(--border-mid); box-shadow: none; color: var(--text-light); }
+    body.satinsel .yr-day.yr-today { box-shadow: 0 0 0 2px var(--accent-gold); }
+    body.satinsel .cmp-table { border-spacing: 2px; }
+    body.satinsel .cmp-table thead th { padding: 6px 4px; border-radius: 7px; background: none; color: var(--text-mid); font-size: var(--type-badge); font-weight: 700; line-height: 1.2; }
+    body.satinsel .cmp-table thead th.tv-name-col { padding-left: 4px; color: var(--text-light); }
+    body.satinsel .cmp-table thead th.cmp-chosen { background: color-mix(in oklab, var(--primary-blue) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); color: var(--primary-blue); }
+    body.satinsel .cmp-table thead th.cmp-mine { background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent-gold); color: var(--gold-text); }
+    body.satinsel .cmp-table .cmp-week th { padding: 12px 4px 3px; background: none; border: 0; border-radius: 0; color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0; }
+    body.satinsel .cmp-table .cmp-totals .cmp-week th { border-top: 1px solid var(--border-light); padding-top: 14px; }
+    body.satinsel .cmp-table tbody th.tv-name-col { font-size: var(--type-badge); }
+    body.satinsel .cmp-table .cmp-wd { color: var(--text-light); }
+    body.satinsel .cmp-table .cmp-dn { color: var(--text-dark); font-weight: 700; }
+    body.satinsel .cmp-table tbody th.cmp-today { box-shadow: 0 0 0 2px var(--surface), inset 3px 0 0 var(--accent-gold); }
+    body.satinsel .cmp-table .tv-cell { padding: 5px 3px; }
+    body.satinsel .cmp-table .tv-cell:empty { background: none; box-shadow: none; }
+    body.satinsel .cmp-table .cmp-blank { background: transparent; box-shadow: none; border: 1px dashed var(--border-mid); color: var(--text-light); font-weight: 600; }
+    body.satinsel .cmp-table .cmp-total-n { font-size: var(--type-body); }
+    body.satinsel .cmp-table .cmp-total-n:not([class*="tv-"]) { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinsel .cmp-table tbody th.cmp-total-name { color: var(--text-dark); }
+    body.satinsel .cmp-foot { color: var(--text-mid); font-size: var(--type-small); }
+    body.satinsel .selector-compare .calendar-header { margin-bottom: 4px; }
+    body.satinsel .selector-day-note { color: var(--text-mid); font-size: var(--type-small); margin-top: 2px; }
+    body.satinsel .sp-selbar { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 2px; }
+    body.satinsel .sp-selbar button[hidden] { display: none; }
+    body.satinsel .sp-selbar button { position: relative; color: var(--on-navy-muted); }
+    body.satinsel .sp-selbar button.sp-start { --k: var(--border-mid); color: white; margin-right: 4px; }
+    body.satinsel .sp-selbar button.sp-start::after { content: ''; position: absolute; right: -4px; top: 12px; bottom: 12px; width: 1px; background: var(--on-navy-hairline); }
+    body.satinsel .sp-selbar .selector-view-btn[aria-pressed="true"] { background: var(--on-navy-raised); color: white; }
+    body.satinsel .sp-selbar .selector-view-btn[aria-pressed="true"] .btn-ico { background: color-mix(in oklab, var(--k) 48%, var(--primary-blue)); box-shadow: inset 0 0 0 1px color-mix(in oklab, white 55%, var(--k)); }
+    body.satinsel .sp-selbar button:focus-visible { outline: var(--focus-outline-light); outline-offset: -2px; }
+    body.satinsel .selector-year .calendar-header { margin-bottom: 14px; }
+    body.satinsel .yr-open { z-index: 1; }
+    body.satinsel .sel-totals-head strong { display: inline; font-size: var(--type-label); }
+    body.satinsel .sel-totals-head { margin-bottom: 8px; }
+    body.satinsel .sel-total { padding: 7px 9px 8px; }
+    body.satinsel .sel-total .sp-n { font-size: var(--type-large); }
+    body.satinsel .sel-total .sp-l { margin-top: 1px; line-height: 1.2; }
+    /* ── `hidden` still hides ── */
+    body.satinsel .selector-link-note[hidden] { display: none; }
+}

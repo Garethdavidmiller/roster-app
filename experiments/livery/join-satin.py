@@ -1,29 +1,34 @@
 #!/usr/bin/env python3
-"""join-satin.py — join the Calendar's Satin prototype into the two served stylesheets the admin's test uses.
+"""join-satin.py — join the Satin prototype into the served stylesheets the new design's test uses.
 
     python3 experiments/livery/join-satin.py        (from the repository root)
 
-Writes index-satin.css and index-satin-overlays.css at the root (parts of index.css: scripts/app-pages.mjs). The
-prototype files under experiments/livery/ stay the source — their comments hold the reasoning — so a change to Satin is
-made there and joined again; the served files are never edited by hand.
+Writes, at the root, one Satin part per stylesheet that a Satin page loads (scripts/app-pages.mjs → STYLESHEET_PARTS),
+so each page carries only the rules it can show:
+  · shared-satin.css    (a part of shared.css: every app page) — the pop-ups, the menu, the sign-in screens and the
+                        card pages' recipe (Admin and Settings);
+  · index-satin.css     (a part of index.css: the Calendar and the Links Selector) — the month, Team Week View, the day
+                        and leave sheets, On with you;
+  · settings-satin.css  (a part of settings.css) — what only Settings has;
+  · links-selector-satin.css (a part of links-selector.css) — what only the Links Selector has;
+  · guide-satin.css     (beside guide-shell.css on the five guides, which load no app stylesheet).
+The prototype files under experiments/livery/ stay the source — their comments hold the reasoning — so a change to Satin
+is made there and joined again; the served files are never edited by hand.
 
 What the join does, beyond concatenating:
   · leaves the comments behind (the prototype keeps them) and wraps the design in `@media screen`, so a printout is
-    today's, then appends the print block that hides what satin-calendar.js ADDS to the page;
-  · keeps only what the CALENDAR can show. The pop-ups file also dresses Admin, Settings, the Links Selector, the guides
-    and the signed-out sign-in screens (body.satinadmin and friends), none of which the Calendar loads; a selector
-    naming one of those is dropped, and `body:is(.satinpage, .satinadmin)` becomes `body.satinpage`;
+    today's, then appends the print block that hides what the Satin modules ADD to the page;
+  · keeps only what the sheet's pages can show: a selector naming another page's class is dropped;
   · writes each `:is(a, b) x` list out as `a x, b x`, and each selector on one line, so the repository's CSS checks
     (which read a selector list by its commas) read what the browser reads;
   · drops the About panel's "You are here" badge colours: a page sheet may not colour a page badge (the badge reads the
-    page's own tokens — page-identity-parity.test.mjs), so in the test About keeps today's badge.
+    page's own tokens — page-identity-parity.test.mjs), so About keeps today's badge.
 """
 import re
 from pathlib import Path
 
 LIVERY = Path('experiments/livery')
-CALENDAR_ONLY_DROP = ['.satinadmin', '.satinsettings', '.satinsel', '.satinguide', '.auth-ready', '#bootPlaceholder',
-                      '#sp-x', '.sp-door-line', '.sp-docdate']
+DROP = []   # the classes of pages the sheet being joined never reaches (build's `drop`)
 SHEET = re.compile(r'\.lb-sheet\b')
 SHEET_RULES = []
 COLOUR = re.compile(r'(?:^|[;\s])(?:background(?:-color)?|color|border(?:-color)?)\s*:')
@@ -100,8 +105,7 @@ def tokens(t):
 
 
 def keep_selector(sel, body):
-    sel = sel.replace('body:is(.satinpage, .satinadmin)', 'body.satinpage')
-    if any(tok in sel for tok in CALENDAR_ONLY_DROP):
+    if any(tok in sel for tok in DROP):
         return None
     if '.lightbox-badge' in sel and COLOUR.search(body):
         return None
@@ -121,7 +125,7 @@ def render(items, ind='    '):
         if not body:
             continue
         sels = []
-        for s in split_top(sel.replace('body:is(.satinpage, .satinadmin)', 'body.satinpage')):
+        for s in split_top(sel):
             for e in expand_is(s):
                 k = keep_selector(e, body)
                 if k and k not in sels:
@@ -138,16 +142,16 @@ def render(items, ind='    '):
 
 
 HEAD = '''/*
- * {name} — THE SATIN CALENDAR, part {n} of 2: {what}. The admin's test of the new design (owner, 7 Dec 2026).
+ * {name} — THE NEW DESIGN (Satin), {what}. On trial behind each device's own switch (owner, 7 Dec 2026).
  *
- * Every rule is scoped to a body class satin-calendar.js adds (body.satinpage and its siblings), and that module is
- * loaded only for the admin, on a device whose Settings switch is on (satin-flag.js). For everybody else these rules
- * match nothing. They are parts of index.css (scripts/app-pages.mjs → STYLESHEET_PARTS) so the offline cache holds them
- * and they apply with the page's first paint, not a moment after it.
+ * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on
+ * Admin, Settings and the Links Selector, guide-satin.js on the guides), and those load only on a phone whose
+ * Settings switch is on (satin-flag.js). For everybody else these rules match nothing. They are parts of the page's
+ * own stylesheet so the offline cache holds them and they apply with the page's first paint, not a moment after it.
  *
  * GENERATED — never edit by hand. experiments/livery/join-satin.py joins the prototype that was photographed and
  * measured there (each section names its file, whose comments keep the reasoning; SATIN_DESIGN_LANGUAGE.md is the
- * design), keeping only what the Calendar can show. A change to Satin is made there and joined again.
+ * design), keeping only what this sheet's pages can show. A change to Satin is made there and joined again.
  *
  * SCREEN ONLY: a printout stays today's.{extra}
  */
@@ -167,7 +171,8 @@ PRINT = '''
 '''
 
 
-def build(parts, out, n, what, extra='', tail='', hidden=()):
+def build(parts, out, what, drop=(), extra='', tail='', hidden=()):
+    DROP[:] = list(drop)
     blocks = []
     for p in parts:
         items = tokens(strip_comments((LIVERY / f'livery-{p}-satin.css').read_text()))
@@ -182,16 +187,32 @@ def build(parts, out, n, what, extra='', tail='', hidden=()):
         blocks.append('}\n@media screen and (max-width: 600px) {\n    /* ── the bottom sheets, a phone\'s ── */\n'
                       + '\n'.join('    ' + r for r in SHEET_RULES))
         SHEET_RULES.clear()
-    text = HEAD.format(name=out, n=n, what=what, extra=extra) + '@media screen {\n' + '\n'.join(blocks) + '\n}\n' + tail
+    text = HEAD.format(name=out, what=what, extra=extra) + '@media screen {\n' + '\n'.join(blocks) + '\n}\n' + tail
     Path(out).write_text(text)
     print(f'{out}: {len(text.splitlines())} lines')
 
 
-build(['page', 'team', 'day', 'al', 'nav', 'onwith'], 'index-satin.css', 1,
-      'the month, Team Week View, the day and leave sheets, the menu', hidden=['body.satinnav .nav-panel-bell'])
-build(['overlays'], 'index-satin-overlays.css', 2, 'the pop-ups (notices, About, pickers, the document viewers)',
-      extra=' The print block at the end hides what satin-calendar.js ADDED to the page —\n'
+CARD_PAGES = ['.satinadmin', '.satinsettings']
+build(['overlays', 'nav', 'admin'], 'shared-satin.css',
+      'on every app page: the pop-ups (notices, About, pickers, the document viewers), the menu, the sign-in screens, and '
+      'the card pages\' recipe (Admin and Settings)',
+      drop=['.satinguide', '#sp-x', '.sp-docdate'],
+      hidden=['body.satinnav .nav-panel-bell', 'body.satinadmin .al-banner', 'body.satinadmin .al-banner .stat-breakdown',
+              'body.satinadmin .al-banner-warning-msg', 'body.satinpage .dialog-btn', 'body.satinadmin .dialog-btn', 'body.satinpage .notice-cta', 'body.satinadmin .notice-cta',
+              'body.satinpage .notice-actions', 'body.satinadmin .notice-actions',
+              'body.satinpage #iconLightboxContent > .lightbox-bug-link', 'body.satinadmin #iconLightboxContent > .lightbox-bug-link',
+              'body.satinpage .pwf-escape', 'body.satinadmin .pwf-escape'])
+build(['page', 'team', 'day', 'al', 'onwith'], 'index-satin.css',
+      'on the Calendar and the Links Selector: the month, Team Week View, the day and leave sheets, On with you',
+      drop=CARD_PAGES + ['.satinguide', '.satinsel'],
+      extra=' The print block at the end hides what satin-calendar.js and satin-page.js ADDED to the page —\n'
             ' * the bar, the words drawn in each day, the inert copies of the arrows — and the moved arrows and name, as the\n'
             " * Calendar's own print rules hide them where they normally sit.",
-      tail=PRINT, hidden=['body.satinpage .notice-cta', 'body.satinpage .notice-actions',
-                          'body.satinpage #iconLightboxContent > .lightbox-bug-link', 'body.satinpage .pwf-escape'])
+      tail=PRINT)
+build(['settings'], 'settings-satin.css', 'on Settings: what only Settings has',
+      drop=['.satinguide', '.satinsel', '.contact-suffix', '.contact-hint'],
+      hidden=['body.satinsettings .btn-contact-remove', 'body.satinsettings .install-steps'])
+build(['selector'], 'links-selector-satin.css', 'on the Links Selector: what only the Selector has',
+      drop=CARD_PAGES + ['.satinguide'], hidden=['body.satinsel .selector-link-note'])
+build(['guides'], 'guide-satin.css', 'on the five guides: their palette re-pointed and the shell as the app\'s',
+      drop=CARD_PAGES + ['.satinsel', '.satinpage'])

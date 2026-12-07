@@ -143,13 +143,17 @@ export const pageStylesheets = () => Object.fromEntries(APP_PAGES.map(p => [p.fi
  */
 export const STYLESHEET_PARTS = Object.freeze({
     'shared.css': Object.freeze(['shared.css', 'shared-base.css', 'shared-overlays.css', 'shared-header.css',
-        'shared-nav.css', 'shared-login.css', 'shared-cards.css']),
+        'shared-nav.css', 'shared-login.css', 'shared-cards.css',
+        // The new design on trial (satin-flag.js): inert until a Satin module adds its body classes. Last, so it wins.
+        'shared-satin.css']),
     'index.css': Object.freeze(['index.css', 'index-layouts.css', 'index-team.css', 'index-print.css',
         'index-panels.css', 'index-viewers.css', 'index-loading.css',
-        // The admin's Satin test (satin-flag.js): inert until satin-calendar.js adds its body classes. Last, so it wins.
-        'index-satin.css', 'index-satin-overlays.css']),
+        // The new design on trial (satin-flag.js): inert until a Satin module adds its body classes. Last, so it wins.
+        'index-satin.css']),
     'admin.css': Object.freeze(['admin.css', 'admin-bulk.css', 'admin-grid.css', 'admin-saved.css',
         'admin-leave.css', 'admin-layouts.css', 'admin-staged.css']),
+    'settings.css': Object.freeze(['settings.css', 'settings-satin.css']),
+    'links-selector.css': Object.freeze(['links-selector.css', 'links-selector-satin.css']),
     'operations.css': Object.freeze(['operations.css', 'operations-roster.css', 'operations-review.css',
         'operations-accounts.css', 'operations-leave.css', 'operations-reports.css']),
     'paycalc.css': Object.freeze(['paycalc.css', 'paycalc-result.css', 'paycalc-hours.css', 'paycalc-layouts.css',

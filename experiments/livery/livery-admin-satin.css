@@ -51,6 +51,17 @@ body.satinadmin #adminBadge .badge-glyph {
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 55%, var(--primary-blue));
 }
 
+/* ── THE MASTHEAD: Settings' tile, as Admin's ───────────────────────────────────────────────────────────── */
+body.satinsettings #settingsBadge {
+  --k: var(--page-accent);   /* Settings' indigo, from its own :root */
+  padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0;
+}
+body.satinsettings #settingsBadge .badge-glyph {
+  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0;
+  background: color-mix(in oklab, var(--k) 30%, var(--primary-blue));
+  box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold);
+}
+
 /* ── THE SHEET ──────────────────────────────────────────────────────────────────────────────────────── */
 body.satinadmin main.container {
   background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 6px 0 4px;
@@ -338,10 +349,14 @@ body.satinadmin .bulk-bar .bulk-step + .bulk-step { border-top: 1px solid var(--
 body.satinadmin #bulkApplyHint { text-align: center; }
 
 body.satinadmin .overwrite-badge,
-body.satinadmin .day-row.active .overwrite-badge,
 body.satinadmin .day-row.prefilled-existing .overwrite-badge {
   background: var(--primary-blue); color: white; font-size: var(--type-badge); font-weight: 600;
   padding: 1px 7px; border-radius: var(--radius-pill);
+}
+/* In the row being edited the badge is a BREATH OF NAVY, as everything picked is: solid navy is a button that acts
+   (page-identity-parity.test.mjs, "never solid navy"), and the row's own colour already says it is chosen. */
+body.satinadmin .day-row.active .overwrite-badge {
+  background: color-mix(in oklab, var(--primary-blue) 12%, white); color: var(--primary-blue);
 }
 body.satinadmin .day-row:not(.active):not(.prefilled-existing) .overwrite-badge {
   background: var(--error-bg); color: var(--error-text); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white);
@@ -417,6 +432,8 @@ body.satinadmin:not(.member-locked) .selectors.is-stuck { box-shadow: 0 1px 0 va
    picture's padding stays on its own side and the gap closes by the same 5px; the week picker's reach was
    clipped by its wrapper; Apply's foot was under the hint's -2px margin. */
 body.satinadmin .app-icon { margin: -5px 0 -5px -5px; }
+/* The logo is the way back to the Calendar, a Tab stop: its hairline is a decoration, so focus draws the light ring. */
+body.satinadmin .app-icon:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
 body.satinadmin .app-header-brand { gap: 5px; }
 body.satinadmin .week-date-wrap { overflow: visible; }
 body.satinadmin .week-nav-label { z-index: 1; }
@@ -506,8 +523,11 @@ body.satinadmin .rp-today:not(.rp-from):not(.rp-to) {
   color: var(--accent-gold); font-weight: 700;
   background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%);
 }
+/* Today inside the chosen range: a GOLD RING on the range's tint, as in the week picker — gold is now, and a navy disc
+   inside a choice read as a second choice. */
 body.satinadmin .rp-today.rp-in-range:not(.rp-from):not(.rp-to) {
-  background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%), color-mix(in oklch, var(--page-accent) 20%, white);
+  color: var(--primary-blue);
+  background: radial-gradient(closest-side, transparent 55%, var(--accent-gold) 57%, var(--accent-gold) 64%, transparent 66%), color-mix(in oklch, var(--page-accent) 20%, white);
 }
 
 /* The record button and the list of what is already recorded. */

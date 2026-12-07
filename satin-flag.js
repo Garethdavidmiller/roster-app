@@ -1,6 +1,8 @@
 // @ts-check
 /**
- * satin-flag.js — the switch for TRYING the Satin design on the Calendar. First the admin's alone (owner, 7 Dec 2026: "a
+ * satin-flag.js — the switch for TRYING the Satin design: on the Calendar first, then on every page that was designed
+ * (owner, 7 Dec 2026: "make the rest of the currently designed work live") — Admin, Settings, the Links Selector, the
+ * menu and pop-ups every page shares, the sign-in screens and the guides. First the admin's alone (owner, 7 Dec 2026: "a
  * toggle in settings that for now only I will see"), then everybody's (owner, 7 Dec 2026: "put the satin switch button
  * in settings for everyone"). Staff never meet the word "Satin": the card calls it the new design.
  *
@@ -58,11 +60,11 @@ export function isPhone(win = globalThis) {
 }
 
 /**
- * Should the Calendar wear Satin for this person, on this device? All three: signed in, the switch on, and a phone.
- * @param {string|null|undefined} name the signed-in name
+ * Should a page wear Satin on this device? The switch on, and a phone. The person is not asked: the switch can only be
+ * turned on by somebody signed in (Settings), and a page's SIGN-IN screen wears the design too, before anybody is.
  * @param {boolean} [phone] whether this device is a phone (`isPhone()` unless a test says)
  * @returns {boolean}
  */
-export function satinCalendarWanted(name, phone = isPhone()) {
-    return satinAllowed(name) && satinCalendarOn() && phone;
+export function satinWanted(phone = isPhone()) {
+    return satinCalendarOn() && phone;
 }
