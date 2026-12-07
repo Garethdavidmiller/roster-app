@@ -1,35 +1,35 @@
 // @ts-check
 /**
- * satin-flag.js — the admin's switch for TESTING the Satin design on the Calendar (owner, 7 Dec 2026: "a toggle in
- * settings that for now only I will see. Turning it off and on just for me. Starting with only the calendar page").
+ * satin-flag.js — the switch for TRYING the Satin design on the Calendar. First the admin's alone (owner, 7 Dec 2026: "a
+ * toggle in settings that for now only I will see"), then everybody's (owner, 7 Dec 2026: "put the satin switch button
+ * in settings for everyone"). Staff never meet the word "Satin": the card calls it the new design.
  *
  * Owns: whether this device has the switch on, and who may have it at all.
  *
  * THE SWITCH LIVES ON THE DEVICE, not in the account (owner's choice): one `localStorage` key, read through ls.js, so it
  * needs no Firestore rule, no deploy order and nothing anyone else's device can see. Off is the absence of the key.
  *
- * ONLY THE ADMIN MAY HAVE IT. Settings shows the card to the admin alone, and the Calendar asks the same question before
- * it loads anything, so a key copied onto another device does nothing. The gate is cosmetic, not a security boundary:
- * Satin changes how the Calendar LOOKS, never what it shows or who may see it (CALENDAR_DATA.md is untouched).
+ * ANYBODY SIGNED IN MAY HAVE IT, each for their own device: Settings shows the card to every signed-in member, and the
+ * Calendar asks the same question before it loads anything. It is not a security boundary: Satin changes how the
+ * Calendar LOOKS, never what it shows or who may see it (CALENDAR_DATA.md is untouched).
  *
  * PHONES ONLY, FOR NOW (owner, 7 Dec 2026: "only apply satin to phones for now"): the design was drawn and measured at a
  * phone's width. A phone is a touch screen whose SHORTER side is 600px or less — the bottom sheets' own line — asked of
  * the SCREEN, not the window, so turning a phone on its side never takes Satin away halfway through a visit, and a
  * tablet (744px and up), a computer or a station PC keeps today's Calendar with the switch on.
  */
-import { CONFIG } from './roster-data.js';
 import { lsGet, lsSet, lsDel } from './ls.js';
 
 /** The device key. Its value is '1' when the switch is on; off removes it. */
 export const SATIN_CALENDAR_KEY = 'myb_satin_calendar';
 
 /**
- * May this person have the switch? The admin alone, for now.
+ * May this person have the switch? Anybody signed in (the Calendar opens to nobody else).
  * @param {string|null|undefined} name the signed-in name
  * @returns {boolean}
  */
 export function satinAllowed(name) {
-    return !!name && CONFIG.ADMIN_NAMES.includes(name);
+    return !!name;
 }
 
 /** Is the switch on, on this device? @returns {boolean} */
@@ -58,7 +58,7 @@ export function isPhone(win = globalThis) {
 }
 
 /**
- * Should the Calendar wear Satin for this person, on this device? All three: the admin, the switch on, and a phone.
+ * Should the Calendar wear Satin for this person, on this device? All three: signed in, the switch on, and a phone.
  * @param {string|null|undefined} name the signed-in name
  * @param {boolean} [phone] whether this device is a phone (`isPhone()` unless a test says)
  * @returns {boolean}

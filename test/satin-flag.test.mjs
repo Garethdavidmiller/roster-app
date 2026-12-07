@@ -1,11 +1,11 @@
 // @ts-check
 // @lane unit
 /**
- * satin-flag.test.mjs — the admin's switch for testing Satin on the Calendar (satin-flag.js).
+ * satin-flag.test.mjs — the switch for trying Satin, the new design, on the Calendar (satin-flag.js).
  *
  * Two things can go wrong, and they cost differently:
- *   · SOMEBODY ELSE GETS SATIN. The switch is the admin's alone (owner, 7 Dec 2026: "for now only I will see"), so a
- *     key left on a shared device, or copied onto another, must do nothing for anyone else.
+ *   · SATIN WHERE NOBODY ASKED FOR IT. Anybody signed in may turn it on (owner, 7 Dec 2026: "for everyone"), each for
+ *     their own phone — but nobody signed out, and never on a tablet or a computer.
  *   · THE ADMIN CANNOT TURN IT OFF. Off is the key's absence; a switch that wrote '0' would read as off here and could
  *     read as on to a careless check elsewhere, so off REMOVES the key.
  */
@@ -26,10 +26,10 @@ const ADMIN = CONFIG.ADMIN_NAMES[0];
 // Somebody on the roster who is not an admin, chosen by property so no name is written here.
 const COLLEAGUE = teamMembers.find(m => !m.hidden && !CONFIG.ADMIN_NAMES.includes(m.name))?.name;
 
-test('only the admin may have the switch', () => {
+test('anybody signed in may have the switch; nobody signed out', () => {
     assert.ok(ADMIN && satinAllowed(ADMIN), 'the admin may');
     assert.ok(COLLEAGUE, 'the roster has a member who is not an admin');
-    assert.equal(satinAllowed(COLLEAGUE), false, 'a colleague may not');
+    assert.equal(satinAllowed(COLLEAGUE), true, 'a colleague may (owner: "for everyone")');
     assert.equal(satinAllowed(null), false, 'nobody signed in may not');
     assert.equal(satinAllowed(''), false, 'an empty name may not');
 });
@@ -45,13 +45,14 @@ test('on writes the key; off REMOVES it, never a "0"', () => {
     assert.equal(satinCalendarOn(), false);
 });
 
-test('the Calendar wears Satin only for the admin, with the switch on, on a phone', () => {
+test('the Calendar wears Satin only for somebody signed in, with the switch on, on a phone', () => {
     store.clear();
     assert.equal(satinCalendarWanted(ADMIN, true), false, 'the admin on a phone, switch off');
     setSatinCalendar(true);
     assert.equal(satinCalendarWanted(ADMIN, true), true, 'the admin on a phone, switch on');
     assert.equal(satinCalendarWanted(ADMIN, false), false, 'the admin on a computer or tablet, switch on (owner: phones only, for now)');
-    assert.equal(satinCalendarWanted(COLLEAGUE, true), false, 'a colleague on a phone with the switch on');
+    assert.equal(satinCalendarWanted(COLLEAGUE, true), true, 'a colleague on a phone with the switch on');
+    assert.equal(satinCalendarWanted(COLLEAGUE, false), false, 'a colleague on a computer with the switch on');
     assert.equal(satinCalendarWanted(null, true), false, 'signed out, switch on');
     store.clear();
 });

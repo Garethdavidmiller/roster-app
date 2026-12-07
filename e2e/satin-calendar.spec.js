@@ -1,16 +1,18 @@
 /**
- * satin-calendar.spec.js — the admin's switch for testing the Satin design on the Calendar (owner, 7 Dec 2026:
- * "a toggle in settings that for now only I will see … starting with only the calendar page").
+ * satin-calendar.spec.js — the switch for trying Satin, the new design, on the Calendar: first the admin's (owner, 7 Dec
+ * 2026: "a toggle in settings that for now only I will see"), then everybody's ("put the satin switch button in
+ * settings for everyone"). Staff meet it as the "new design"; Satin is its working name.
  *
  * What it must never do, first:
- *   · OFF, the Calendar is today's — for the admin as for everybody: no Satin class, every button where it was.
- *   · A COLLEAGUE never gets it, even on a device where the key is set (satin-flag.js asks who is signed in).
+ *   · OFF, the Calendar is today's — for the admin as for everybody: no Satin class, every button where it was, and the
+ *     module never even downloaded.
+ *   · ON is each person's own choice, on their own phone: a colleague who turns it on gets it, as the admin does.
  *   · ON, Satin MOVES the Calendar's own controls (satin-calendar.js) — so the arrows still change the month, by a
  *     press and by the keyboard, after the month has been redrawn under them, and the bar's buttons still act.
  *   · A PRINTOUT stays today's: the bar and the words Satin draws in each day are hidden on paper.
  *   · PHONES ONLY, for now (owner, 7 Dec 2026): a computer with the switch on keeps today's Calendar. So the tests of
  *     Satin itself run on the phone project and skip on the desktop one; the desktop project proves the refusal.
- * And the switch itself: the admin alone sees the Settings card, and ticking it is what the Calendar reads.
+ * And the switch itself: every signed-in member sees the Settings card, and ticking it is what the Calendar reads.
  */
 import { test, expect } from './fixtures.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
@@ -40,14 +42,22 @@ test('satin: off, the admin\'s Calendar is today\'s', async ({ page }) => {
     expect(await loadedSatin(page), 'satin-calendar.js is not even downloaded with the switch off').toBe(false);
 });
 
-test('satin: a colleague never gets it, even with the key on their device', async ({ page }) => {
+test('satin: a colleague who turns it on gets it on their phone, as the admin does', async ({ page }, info) => {
+    onPhone(info);
     await seedMemberSession(page, COLLEAGUE);
     await switchOn(page);
     await openCalendar(page);
+    await expect(page.locator('body')).toHaveClass(/satinpage/);
+    await expect(page.locator('.sp-bar #todayBtn')).toHaveCount(1);
+    expect(await loadedSatin(page), 'satin-calendar.js is loaded for a colleague who chose it').toBe(true);
+});
+
+test('satin: a colleague who has not turned it on keeps today\'s Calendar', async ({ page }) => {
+    await seedMemberSession(page, COLLEAGUE);
+    await openCalendar(page);
     await page.waitForTimeout(400);
     await expect(page.locator('body')).not.toHaveClass(/satinpage/);
-    await expect(page.locator('.sp-bar')).toHaveCount(0);
-    expect(await loadedSatin(page), 'satin-calendar.js is not downloaded for a colleague').toBe(false);
+    expect(await loadedSatin(page), 'satin-calendar.js is not downloaded for a colleague who has not chosen it').toBe(false);
 });
 
 test('satin: a computer with the switch on keeps today\'s Calendar — phones only, for now', async ({ page }, info) => {
@@ -61,13 +71,13 @@ test('satin: a computer with the switch on keeps today\'s Calendar — phones on
     expect(await loadedSatin(page), 'satin-calendar.js is not downloaded on a computer').toBe(false);
 });
 
-test('satin: on, the admin\'s Calendar wears it, and every moved control still works', async ({ page }, info) => {
+test('satin: on, the Calendar wears it, and every moved control still works', async ({ page }, info) => {
     onPhone(info);
     await seedCalendarMember(page, ADMIN);
     await switchOn(page);
     await openCalendar(page);
     await expect(page.locator('body')).toHaveClass(/satinpage/);
-    expect(await loadedSatin(page), 'satin-calendar.js is loaded for the admin with the switch on').toBe(true);
+    expect(await loadedSatin(page), 'satin-calendar.js is loaded with the switch on').toBe(true);
     // The bar holds the Calendar's own five buttons, with their ids.
     for (const id of ['todayBtn', 'teamViewBtn', 'alBtn', 'adminBtn', 'payBtn']) await expect(page.locator(`.sp-bar #${id}`)).toHaveCount(1);
     // The real arrows and name picker sit in the month's heading; the days have Satin's layout.
@@ -135,14 +145,16 @@ test('satin: a printout stays today\'s', async ({ page }, info) => {
     await expect(page.locator('.calendar-day .shift-badge').first()).toBeVisible();
 });
 
-test('satin: the Settings card is hidden from a colleague', async ({ page }) => {
+test('satin: every signed-in member sees the card, in words that do not say "Satin"', async ({ page }) => {
     await seedMemberSession(page, COLLEAGUE);
     await page.goto('/settings.html');
     await expect(page.locator('#settingsSummary')).toBeVisible();
-    await expect(page.locator('#satinCard')).toBeHidden();
+    await expect(page.locator('#satinCard')).toBeVisible();
+    await expect(page.locator('#satinCard h2')).toHaveText(/New design \(test\)/);
+    await expect(page.locator('#satinCard'), 'staff never meet the working name').not.toContainText(/satin/i);
 });
 
-test('satin: the admin\'s Settings card is the switch the Calendar reads, on and off', async ({ page }, info) => {
+test('satin: the Settings card is the switch the Calendar reads, on and off', async ({ page }, info) => {
     onPhone(info);
     await seedCalendarMember(page, ADMIN);
     await page.goto('/settings.html');
