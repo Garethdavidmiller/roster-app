@@ -870,64 +870,37 @@ body.satinadmin .list-feedback.success:not(:empty), body.satinadmin .list-feedba
    name still ends where it did and the whole picture is the target. */
 body.satinadmin .app-header-brand { overflow: clip; overflow-clip-margin: 4px; }
 
-/* ══ THE YEAR'S LEAVE, REDRAWN (owner, 7 Dec 2026: "the annual leave total bar seems taller than the older one and not
-   well designed"). Measured it was 64px to today's 63, but it LOOKED heavier: four 30px figures of equal weight, so
-   none was the answer, and "2027 allowance" pressed against the box's edge. The box now says one thing first —
-   the days REMAINING, the figure you came for, large in the leave's teal — and the rest as a quiet line beside it:
-   taken and booked, and the allowance under them. Beneath, ONE BAR drawn to the allowance: taken solid, booked a
-   paler teal, what is left the track. Over the allowance the figure takes the error's colour and the bar is full;
-   running low, the figure and the track take the orange — as the figure does today. Every word and figure is today's; the bar is new and says
-   nothing the figures do not, so it is hidden from a screen reader. Measured: 62px (today's 63). */
+/* ══ THE YEAR'S LEAVE: FOUR EQUAL FIGURES (owner, 7 Dec 2026: "the annual leave total bar seems taller than the older
+   one and not well designed"; then, of a redraw with Remaining as a large headline and a bar beneath: "the new box
+   seems to lack clarity"). The headline repeated a mistake already decided against: the Calendar's leave panel keeps
+   its four figures EQUAL (a "hero" figure was tried and dropped, owner, 5 Dec 2026), and Admin's box is the same four
+   figures for the same person. So it is the leave panel's card again, in the panel's order — Taken · Booked ·
+   Remaining · Allowance — each figure over its word, Remaining in leave's ink (orange running low, the error's at
+   none or over). What made the first Satin box look heavy and cramped is what changes:
+     · the figures are 22px, not 30 (the box is 63px, today's height, not a hair over);
+     · every word holds ONE line: the columns are sized to their words, so "2027 allowance" has the room it needs
+       instead of being pressed against the box's edge (equal columns gave it 76px of the 88 it takes);
+     · the dividers are hairlines that stop short of the box's edges, so the four read as one card, not four cells.
+   No bar: it said nothing the figures do not, and a reader had to work out what its shades meant. */
 body.satinadmin .al-banner {
-  display: block; padding: 10px 14px 11px; border: 0; border-radius: 14px; margin-bottom: 14px;
-  background: color-mix(in oklab, var(--al) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 26%, white);
+  display: block; padding: 10px 6px; border: 0; border-radius: 14px; margin-bottom: 14px;
+  background: color-mix(in oklab, var(--al) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 30%, white);
 }
 body.satinadmin .al-banner-numbers {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: auto auto auto;
-  column-gap: 10px; row-gap: 0; align-items: baseline; width: 100%; flex-wrap: nowrap;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1.2fr) auto minmax(0, 1.35fr);
+  align-items: center; width: 100%;
 }
-body.satinadmin .al-banner-divider { display: none; }
-body.satinadmin .al-banner-stat {
-  display: flex; flex-direction: row; align-items: baseline; gap: 4px; padding: 0; min-width: 0; flex: none;
+body.satinadmin .al-banner-divider { width: 1px; height: 28px; align-self: center; background: color-mix(in oklab, var(--al) 26%, white); opacity: 1; }
+body.satinadmin .al-banner-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 2px; min-width: 0; }
+body.satinadmin .al-banner .stat-val {
+  font-size: 22px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; color: var(--primary-blue); font-variant-numeric: tabular-nums;
 }
-body.satinadmin .al-banner .stat-val { font-size: var(--type-label); font-weight: 700; color: var(--primary-blue); letter-spacing: 0; line-height: 1.3; font-variant-numeric: tabular-nums; }
-body.satinadmin .al-banner .stat-lbl { font-size: var(--type-small); font-weight: 600; color: var(--text-mid); white-space: nowrap; letter-spacing: 0; text-align: left; }
-/* The answer: the days left, large, its word beside it. */
-body.satinadmin .al-banner-stat.stat-remaining { grid-column: 1; grid-row: 1 / span 2; align-self: center; gap: 6px; }
-body.satinadmin .al-banner .stat-remaining .stat-val { font-size: 26px; letter-spacing: -0.02em; line-height: 1; color: var(--al-text); }
-body.satinadmin .al-banner .stat-remaining .stat-lbl { font-size: var(--type-label); color: var(--text-dark); }
-/* Taken and booked on the first quiet line; the allowance (and what it is made of) under them, at the right. */
-body.satinadmin .al-banner-stat:has(> #alBannerTaken) { grid-column: 2; grid-row: 1; }
-body.satinadmin .al-banner-stat:has(> #alBannerBooked) { grid-column: 3; grid-row: 1; }
-body.satinadmin .al-banner-stat:has(> #alBannerEntitlement) {
-  grid-column: 2 / span 2; grid-row: 2; justify-self: end; flex-wrap: wrap; justify-content: flex-end; row-gap: 0;
+body.satinadmin .al-banner .stat-remaining .stat-val { color: var(--al-text); }
+body.satinadmin .al-banner.al-banner-low .stat-remaining .stat-val { color: var(--orange-text); }
+body.satinadmin .al-banner.al-banner-warning .stat-remaining .stat-val { color: var(--error-text); }
+body.satinadmin .al-banner .stat-lbl {
+  font-size: var(--type-small); font-weight: 600; line-height: 1.25; color: var(--text-mid); white-space: nowrap; letter-spacing: -0.005em; text-align: center;
 }
-body.satinadmin .al-banner-stat:has(> #alBannerEntitlement) .stat-val { order: 1; }
-body.satinadmin .al-banner-stat:has(> #alBannerEntitlement) .stat-breakdown { order: 2; flex-basis: 100%; text-align: right; color: var(--text-mid); font-size: var(--type-small); }
-/* The bar. */
-body.satinadmin .sp-al-meter {
-  grid-column: 1 / -1; grid-row: 3; display: flex; height: 6px; margin-top: 9px; border-radius: var(--radius-pill); overflow: hidden;
-  background: color-mix(in oklab, var(--al) 16%, white);
-}
-body.satinadmin .sp-al-meter i { display: block; height: 100%; }
-body.satinadmin .sp-al-meter .sp-t { width: var(--t, 0%); background: var(--al); }
-body.satinadmin .sp-al-meter .sp-b { width: var(--b, 0%); background: color-mix(in oklab, var(--al) 48%, white); }
-body.satinadmin .al-banner.al-banner-low .sp-al-meter { background: color-mix(in oklab, var(--orange) 22%, white); }
-/* Over the allowance the bar is simply FULL — reddening the booked part said all of it was over, when only the figure
-   above it is; the error's colour stays on that figure and on the "over allowance" pill beneath. */
-body.satinadmin .al-banner-warning-msg:not([hidden]) { margin: 8px 0 0; }
-/* Measured once more: 70px, and "2 Booked" drifted to the far right (the allowance's line set both columns' width).
-   The quiet lines now hug the right edge as one phrase each — "0 Taken · 2 Booked", "32 2027 allowance" — and the
-   box's padding and the bar's gap come down a step: 63px, today's height. Each figure is placed by its own id (counting
-   them by position counted the dividers too). */
-body.satinadmin .al-banner { padding: 8px 14px 9px; }
-body.satinadmin .al-banner-numbers { column-gap: 0; }
-body.satinadmin .al-banner .stat-val, body.satinadmin .al-banner .stat-lbl { line-height: 1.25; }
-body.satinadmin .al-banner-stat:has(> #alBannerTaken) { justify-self: end; }
-body.satinadmin .al-banner-stat:has(> #alBannerBooked)::before { content: '·'; color: var(--border-mid); font-weight: 700; margin: 0 6px; }
-body.satinadmin .al-banner-stat:has(> #alBannerEntitlement) { display: block; text-align: right; }
-body.satinadmin .al-banner-stat:has(> #alBannerEntitlement) .stat-lbl { margin-left: 4px; }
-body.satinadmin .al-banner-stat:has(> #alBannerEntitlement) .stat-breakdown:not([hidden]) { display: block; }
-body.satinadmin .al-banner-stat:has(> #alBannerEntitlement) .stat-breakdown[hidden] { display: none; }
-body.satinadmin .al-banner-stat.stat-remaining { margin-right: 12px; }
-body.satinadmin .sp-al-meter { margin-top: 7px; }
+body.satinadmin .al-banner .stat-breakdown:not([hidden]) { display: block; margin-top: 2px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.3; text-align: center; white-space: normal; }
+body.satinadmin .al-banner-warning-msg:not([hidden]) { display: table; margin: 8px auto 0; }
+
