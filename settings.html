@@ -367,29 +367,30 @@
         </div>
     </div>
 
-    <!-- THE ADMIN'S SATIN TEST (owner, 7 Dec 2026: "a toggle in settings that for now only I will see"). Shown to the
-         admin alone (settings-app.js), and it changes this device only (satin-flag.js): the Calendar reads the switch as
-         it opens. Off, the Calendar is today's for everyone, the admin included. -->
+    <!-- THE NEW DESIGN ON TRIAL (Satin; owner, 7 Dec 2026: "put the satin switch button in settings for everyone"). Every
+         signed-in member sees it (settings-app.js), and it changes this device only (satin-flag.js): the Calendar reads
+         the switch as it opens, and wears the design on a phone only. "Satin" is the design's working name and never
+         reaches staff: here it is the new design. -->
     <div class="card" id="satinCard" hidden>
         <div class="card-header card-header-toggle" id="satinToggleHeader">
             <div>
-                <h2><span aria-hidden="true">🎨</span> Satin design (test)</h2>
-                <span class="hint">Try the new look on the Calendar, on this phone only</span>
+                <h2><span aria-hidden="true">🎨</span> New design (test)</h2>
+                <span class="hint">Try a new look for the Calendar on your phone</span>
             </div>
             <div class="card-header-actions">
                 <span class="card-year-chip" id="satinStatusChip"></span>
-                <button type="button" class="btn-card-tips" data-card="satin" aria-label="Tips for the Satin design test">?</button>
+                <button type="button" class="btn-card-tips" data-card="satin" aria-label="Tips for the new design">?</button>
                 <span class="collapse-chevron" id="satinChevron">▾</span>
             </div>
         </div>
         <div class="card-collapsible-body" id="satinBody">
             <div class="card-body">
-                <p class="card-explainer">Satin is the new design being tested. With this on, the Calendar on
-                this device wears it — on a phone only, for now; everyone else’s Calendar, and every other page,
-                stays as it is. Only the admin sees this setting.</p>
+                <p class="card-explainer">A new design for the app is being tested, starting with the Calendar.
+                Turn it on to try it on this phone. It changes how the Calendar looks, never your shifts or
+                anything else, and you can turn it off at any time.</p>
                 <label class="pw-show-row">
                     <input type="checkbox" id="satinToggle">
-                    <span>Use the Satin design on the Calendar</span>
+                    <span>Use the new design on the Calendar</span>
                 </label>
                 <p class="card-explainer" id="satinNote" role="status"></p>
                 <a class="btn-action btn-secondary" href="./">Open the Calendar →</a>

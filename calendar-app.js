@@ -195,8 +195,8 @@ function changeMonth(delta) {
 // compact where five buttons would otherwise wrap (text-scale.js has the reasoning and the numbers).
 applyTextScale(document);
 
-// THE ADMIN'S SATIN TEST (owner, 7 Dec 2026): the new design, for the admin alone, on a PHONE whose Settings switch
-// is on (satin-flag.js). Nobody else's Calendar loads it, and a Satin that fails to start leaves today's page as it is
+// THE NEW DESIGN ON TRIAL (Satin; owner, 7 Dec 2026): for whoever has turned it on in Settings, on a PHONE, on this
+// device (satin-flag.js). Nobody else's Calendar loads it, and a Satin that fails to start leaves today's page as it is
 // (satin-calendar.js says how it moves the page's own controls rather than replacing them).
 if (satinCalendarWanted(getSession()?.name)) {
     import('./satin-calendar.js').then(m => m.startSatinCalendar()).catch(err => console.error('[satin] could not start:', err));

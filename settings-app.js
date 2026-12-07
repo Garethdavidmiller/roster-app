@@ -251,8 +251,8 @@ export function init() {
             initDeviceCard((state, chip) => reportSetting('install', state, chip), installOffer, holdsPayFigures);
         });
 
-        // THE ADMIN'S SATIN TEST (satin-flag.js): the admin alone sees it, and it changes this device only. It reports
-        // to no summary — it is a test switch, never a to-do — so it takes no status id.
+        // THE NEW DESIGN ON TRIAL (Satin, satin-flag.js): every signed-in member sees it, and it changes this device only.
+        // It reports to no summary — it is a choice, never a to-do — so it takes no status id.
         wireCard(null, () => initSatinCard(currentUser));
 
         // Icon lightbox
@@ -525,7 +525,7 @@ export function init() {
 }
 
 /**
- * The Satin design test card: shown to the admin alone; its box is this device's switch (satin-flag.js). The Calendar
+ * The new design's card (Satin): shown to anybody signed in; its box is this device's switch (satin-flag.js). The Calendar
  * reads the switch as it opens, so the note says to open it — a Calendar already open elsewhere changes on its next load.
  * @param {string|null|undefined} name the signed-in name
  */
@@ -543,9 +543,9 @@ function initSatinCard(name) {
     const show = (/** @type {boolean} */ on) => {
         box.checked = on;
         if (chip) { chip.textContent = on ? 'On' : 'Off'; chip.dataset.tone = on ? 'ok' : 'plain'; }
-        if (note) note.textContent = !on ? 'Off for this device: the Calendar is today’s design.'
-            : phone ? 'On for this device. Open the Calendar to see it; a Calendar already open changes when it next loads.'
-            : 'On, but this device is not a phone, so its Calendar stays today’s design. Satin shows on phones only, for now.';
+        if (note) note.textContent = !on ? 'Off on this device: the Calendar looks as it always has.'
+            : phone ? 'On for this phone. Open the Calendar to see it; if it is already open, it changes the next time it opens.'
+            : 'On, but this device is not a phone, so the Calendar here looks as it always has. The new design is on phones only, for now.';
     };
     show(satinCalendarOn());
     box.addEventListener('change', () => { setSatinCalendar(box.checked); show(box.checked); });

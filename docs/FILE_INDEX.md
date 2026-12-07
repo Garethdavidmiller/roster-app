@@ -331,7 +331,7 @@ roster-app/
 ├── settings-password-card.js ← the Settings Password card: migration status and the change-password form; `passwordSaving()` holds the reload and sign-out. Driven by e2e/settings.spec.js
 ├── settings-install-card.js ← the Settings Install card, and the hold on the browser's install offer from page start. Driven by e2e/settings.spec.js
 ├── settings-boot.js        ← two-line bootstrap for settings.html (CSP blocks inline module scripts)
-├── satin-flag.js           ← the admin's switch for testing Satin on the Calendar: this device's key, and who may have it (the admin alone). Tested by satin-flag.test.mjs; the Settings card is settings-app.js's
+├── satin-flag.js           ← the switch for trying Satin ("the new design") on the Calendar: this device's key, who may have it (anybody signed in) and whether this device is a phone. Tested by satin-flag.test.mjs; the Settings card is settings-app.js's
 ├── satin-calendar.js       ← the Satin Calendar, loaded by calendar-app.js only when satin-flag.js says so: the body classes that switch on index-satin.css and index-satin-overlays.css, and the moves the design makes to the page's OWN controls (never replacements). Driven by e2e/satin-calendar.spec.js
 ├── huddle.js               ← the Daily Huddle manual upload card on Operations. See also dependency-pin-parity.test.mjs.
 ├── notif-card.js           ← the Settings Notifications card's wiring. Tested by notif-card.test.mjs. See also settings.spec.js.

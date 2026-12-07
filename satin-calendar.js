@@ -1,8 +1,8 @@
 // @ts-check
 /**
- * satin-calendar.js — THE SATIN CALENDAR, for the admin's test of the new design (owner, 7 Dec 2026). Loaded by
- * calendar-app.js ONLY when satin-flag.js says the admin has the switch on, on this device, and it is a phone; nobody
- * else's Calendar imports it, so everyone else's page is exactly as before.
+ * satin-calendar.js — THE SATIN CALENDAR, the new design on trial (owner, 7 Dec 2026). Loaded by calendar-app.js ONLY
+ * when satin-flag.js says this person has the Settings switch on, on this device, and it is a phone; nobody else's
+ * Calendar imports it, so everyone else's page is exactly as before.
  *
  * Owns: the body classes that switch Satin's rules on (index-satin.css, index-satin-overlays.css — parts of index.css,
  * inert until then) and the handful of moves the design makes to the page's own elements (the design itself:

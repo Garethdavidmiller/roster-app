@@ -84,15 +84,15 @@ export const CARD_TIPS = {
     // A card with no `?` reads as a control that failed to render, and this one needs it: the one place in
     // the app where something does NOT follow your account.
     'satin': {
-        title: 'Satin design (test)',
+        title: 'New design (test)',
         sections: [
             { heading: 'What it is', items: [
-                { icon: '🎨', html: '<strong>Satin</strong> is a new design for the app, being tested on the Calendar first: one light sheet under the navy, the controls you use most in a bar along the foot, and each kind of day in its own tint.' },
-                { icon: '📱', html: 'The switch changes <strong>this device only</strong>, and Satin shows <strong>on phones only</strong> for now: a tablet or a computer keeps today’s Calendar with it on.' },
+                { icon: '🎨', html: 'A <strong>new design</strong> for the app, being tried on the Calendar first: the month on one light sheet, the buttons you use most in a bar along the bottom of the screen, and each kind of day in its own colour.' },
+                { icon: '📱', html: 'It changes <strong>this phone only</strong>, and only on a phone for now: a tablet or a computer keeps today’s Calendar with it on.' },
             ]},
             { heading: 'What it does not change', items: [
-                { icon: '👥', html: 'Only the admin sees this setting, and <strong>nobody else’s Calendar changes</strong>.' },
-                { icon: '📅', html: 'It changes how the Calendar looks, never what it shows: the same shifts, the same buttons, the same data. Turn it off and the Calendar is today’s again.' },
+                { icon: '📅', html: 'It changes how the Calendar <strong>looks</strong>, never what it shows: the same shifts, the same buttons, the same information. Turn it off and the Calendar is as it was.' },
+                { icon: '💬', html: 'If something looks wrong, or you have a thought about it, tell the admin.' },
             ]},
         ],
     },
