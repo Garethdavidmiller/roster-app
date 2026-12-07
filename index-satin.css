@@ -1,16 +1,18 @@
 /*
- * index-satin.css — THE SATIN CALENDAR, part 1 of 2: the month, Team Week View, the day and leave sheets, the menu. The admin's test of the new design (owner, 7 Dec 2026).
+ * index-satin.css — THE NEW DESIGN (Satin), on the Calendar and the Links Selector: the month, Team Week View, the day and leave sheets, On with you. On trial behind each device's own switch (owner, 7 Dec 2026).
  *
- * Every rule is scoped to a body class satin-calendar.js adds (body.satinpage and its siblings), and that module is
- * loaded only for the admin, on a device whose Settings switch is on (satin-flag.js). For everybody else these rules
- * match nothing. They are parts of index.css (scripts/app-pages.mjs → STYLESHEET_PARTS) so the offline cache holds them
- * and they apply with the page's first paint, not a moment after it.
+ * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on
+ * Admin, Settings and the Links Selector, guide-satin.js on the guides), and those load only on a phone whose
+ * Settings switch is on (satin-flag.js). For everybody else these rules match nothing. They are parts of the page's
+ * own stylesheet so the offline cache holds them and they apply with the page's first paint, not a moment after it.
  *
  * GENERATED — never edit by hand. experiments/livery/join-satin.py joins the prototype that was photographed and
  * measured there (each section names its file, whose comments keep the reasoning; SATIN_DESIGN_LANGUAGE.md is the
- * design), keeping only what the Calendar can show. A change to Satin is made there and joined again.
+ * design), keeping only what this sheet's pages can show. A change to Satin is made there and joined again.
  *
- * SCREEN ONLY: a printout stays today's.
+ * SCREEN ONLY: a printout stays today's. The print block at the end hides what satin-calendar.js and satin-page.js ADDED to the page —
+ * the bar, the words drawn in each day, the inert copies of the arrows — and the moved arrows and name, as the
+ * Calendar's own print rules hide them where they normally sit.
  */
 @media screen {
     /* ── experiments/livery/livery-page-satin.css ── */
@@ -357,55 +359,6 @@
     body.satinal .al-lb-yearbtn { font-size: 20px; line-height: 1; display: grid; place-items: center; padding: 0; }
     body.satinal .al-lb-actions .sp-tile { width: 36px; height: 36px; border-radius: 10px; font-size: var(--type-large); }
     body.satinal #alLightboxClose { z-index: 2; }
-    /* ── experiments/livery/livery-nav-satin.css ── */
-    body.satinnav .nav-panel { --nav-surface: var(--surface); --nav-raised: color-mix(in oklab, var(--primary-blue) 6%, white); --nav-raised-strong: color-mix(in oklab, var(--primary-blue) 11%, white); --nav-text: var(--primary-blue); --nav-text-muted: var(--text-mid); --nav-text-faint: var(--text-light); --nav-border: var(--border-light); border-radius: 0 var(--radius-panel) var(--radius-panel) 0; box-shadow: var(--shadow-3); width: min(288px, 80vw); }
-    body.satinnav .nav-panel-overlay { background: color-mix(in srgb, var(--primary-blue) 55%, transparent); }
-    body.satinnav .nav-panel-head { padding: max(18px, env(safe-area-inset-top)) 16px 14px; border-bottom: 1px solid var(--border-light); }
-    body.satinnav .nav-panel-icon { width: 38px; height: 38px; border-radius: 10px; box-shadow: 0 1px 3px color-mix(in srgb, black 20%, transparent); }
-    body.satinnav .nav-panel-title { color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; letter-spacing: -0.015em; }
-    body.satinnav .nav-panel-version { color: var(--text-light); font-size: var(--type-small); font-weight: 600; }
-    body.satinnav .nav-panel-close { width: 36px; height: 36px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--nav-raised); color: var(--primary-blue); font-size: var(--type-body); border: 0; }
-    body.satinnav .nav-panel-pills { gap: 2px; }
-    body.satinnav .nav-panel-pill { --k: var(--primary-blue); gap: 12px; padding: 6px 10px 6px 6px; border-radius: var(--radius-button); background: none; color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; box-shadow: none; }
-    body.satinnav .nav-panel-pill .sp-ico { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-large); background: color-mix(in oklab, var(--k) 14%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 32%, white); }
-    body.satinnav .nav-panel-pill--calendar { --k: var(--accent-gold); }
-    body.satinnav .nav-panel-pill--admin { --k: var(--primary-blue); }
-    body.satinnav .nav-panel-pill--pay { --k: var(--green); }
-    body.satinnav .nav-panel-pill--operations { --k: var(--orange); }
-    body.satinnav .nav-panel-pill--links { --k: var(--purple); }
-    body.satinnav .nav-panel-pill--trains { --k: var(--raspberry); }
-    body.satinnav .nav-panel-pill--newlink { --k: var(--al); }
-    body.satinnav .nav-panel-pill--selector { --k: var(--blue-sky); }
-    body.satinnav .nav-panel-pill--settings { --k: var(--indigo); }
-    body.satinnav .nav-panel-pill--current { background: color-mix(in oklab, var(--accent-gold) 10%, white); box-shadow: inset 0 0 0 2px var(--accent-gold); }
-    body.satinnav .nav-panel-pill--current::before { content: 'You are here'; font-size: var(--type-badge); font-weight: 600; color: var(--gold-text); right: 12px; }
-    body.satinnav .nav-panel-section { border-top: 1px solid var(--border-light); margin-top: 12px; padding-top: 10px; }
-    body.satinnav .nav-panel-section-heading, body.satinnav .nav-panel-guides-heading { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none; }
-    body.satinnav .nav-panel-guides-count { background: var(--nav-raised); color: var(--primary-blue); }
-    body.satinnav .nav-panel-guides-arrow { color: var(--text-light); }
-    body.satinnav .nav-panel-link { color: var(--primary-blue); font-weight: 600; padding: 5px 8px 5px 6px; gap: 12px; }
-    body.satinnav .nav-panel-link > span:first-child { flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-size: var(--type-medium); background: var(--nav-raised); }
-    body.satinnav .nav-gs-input { background-color: var(--field-bg); border: 1px solid var(--border-light); color: var(--text-dark); border-radius: var(--radius-field); }
-    body.satinnav .nav-gs-input::placeholder { color: var(--text-light); }
-    body.satinnav .nav-panel-footer { background: var(--surface); border-top: 1px solid var(--border-light); border-bottom-right-radius: var(--radius-panel); }
-    body.satinnav .nav-panel-avatar { background: var(--nav-raised-strong); color: var(--primary-blue); }
-    body.satinnav .nav-panel-member { color: var(--primary-blue); font-weight: 600; }
-    body.satinnav .nav-panel-bell { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; padding: 0; background: var(--nav-raised); border: 0; }
-    body.satinnav .nav-panel-signout { color: var(--error-text); font-weight: 600; background: none; }
-    body.satinnav .nav-doc-date { color: var(--text-mid); font-weight: 600; font-size: var(--type-small); margin-top: 1px; }
-    body.satinnav .nav-panel-pill .sp-ico, body.satinnav .nav-panel-link > span:first-child { border-radius: 10px; }
-    body.satinnav .nav-panel-close, body.satinnav .nav-panel-bell { width: 36px; height: 36px; min-width: 0; min-height: 0; position: relative; }
-    body.satinnav .nav-panel-close::before, body.satinnav .nav-panel-bell::before { content: ''; position: absolute; inset: -4px; }
-    body.satinnav .nav-panel-pill { border-radius: 10px; }
-    body.satinnav .nav-panel-pill { padding: 4px 10px 4px 4px; min-height: 44px; }
-    body.satinnav .nav-panel-head { padding-top: max(15px, env(safe-area-inset-top)); padding-bottom: 11px; }
-    body.satinnav .nav-gs-input { caret-color: var(--primary-blue); }
-    body.satinnav .nav-gs-input:focus-visible { outline: var(--focus-outline); outline-offset: 1px; border-color: var(--primary-blue); box-shadow: var(--focus-ring); background-color: white; }
-    body.satinnav .nav-gs-status { color: var(--text-mid); font-size: var(--type-small); }
-    body.satinnav .nav-gs-result { min-height: 44px; align-items: center; }
-    body.satinnav .nav-gs-result > span:first-child { background: color-mix(in oklab, var(--primary-blue) 6%, white); }
-    body.satinnav .nav-gs-result .nav-link-title { color: var(--primary-blue); font-weight: 600; }
-    body.satinnav .nav-gs-result .nav-link-sub { color: var(--text-mid); }
     /* ── experiments/livery/livery-onwith-satin.css ── */
     body.satinonwith .tv-onwith { margin: 0 0 10px; padding: 2px 4px 14px; background: none; border: 0; border-radius: 0; border-bottom: 1px solid var(--border-light); }
     body.satinonwith .tv-onwith-head { align-items: center; }
@@ -449,12 +402,22 @@
         body.satinonwith .tv-onwith-row { grid-template-columns: minmax(0, 1fr) max-content; row-gap: 0; }
         body.satinonwith .tv-onwith-when { grid-column: 1 / -1; }
     }
-    /* ── `hidden` still hides ── */
-    body.satinnav .nav-panel-bell[hidden] { display: none; }
 }
 @media screen and (max-width: 600px) {
     /* ── the bottom sheets, a phone's ── */
     body.satinday .lb-sheet #dayDetailContent { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); --k: var(--border-mid); --ink: var(--text-mid); background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); gap: 10px; }
     body.satinal .lb-sheet #alLightboxContent { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 8px; align-items: center; text-align: left; }
     body.satinal #alLightboxContent > .lb-sheet-grab { grid-row: 1; }
+}
+
+@media print {
+    body.satinpage .sp-bar,
+    body.satinpage .sp-ghost,
+    body.satinpage .sp-dot,
+    body.satinpage .sf-body,
+    body.satinpage .sf-glyph,
+    body.satinpage .sf-mark,
+    body.satinpage .calendar-header #prevMonth,
+    body.satinpage .calendar-header #nextMonth,
+    body.satinpage .sp-sub > .control-group { display: none !important; }
 }

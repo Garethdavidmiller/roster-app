@@ -4,9 +4,9 @@
  * when satin-flag.js says this person has the Settings switch on, on this device, and it is a phone; nobody else's
  * Calendar imports it, so everyone else's page is exactly as before.
  *
- * Owns: the body classes that switch Satin's rules on (index-satin.css, index-satin-overlays.css — parts of index.css,
- * inert until then) and the handful of moves the design makes to the page's own elements (the design itself:
- * experiments/livery/SATIN_DESIGN_LANGUAGE.md).
+ * Owns: the body classes that switch Satin's rules on (index-satin.css, a part of index.css, and shared-satin.css for
+ * the menu and the pop-ups — inert until then) and the moves the design makes to the Calendar's own elements (the
+ * menu, pop-ups and sign-in cards are satin-common.js's; the design itself: experiments/livery/SATIN_DESIGN_LANGUAGE.md).
  *
  * THE RULE THAT KEEPS IT SAFE: it MOVES and ANNOTATES the Calendar's real elements, never replaces or re-implements
  * them. The five buttons that go to the bar, the month arrows and the name picker are the same elements with the same
@@ -24,6 +24,7 @@
  *   · a control that had the keyboard's focus when the month was redrawn has it given back.
  */
 import { updateNavButtonState } from './calendar-month-nav.js';
+import { el, hide, watch, dressShared, dressMonthPanels, dressCells } from './satin-common.js';
 
 const BODY_CLASSES = ['satinpage', 'spbar', 'spsub', 'satinteam', 'satinday', 'satinal', 'satinnav', 'satinonwith'];
 /** The five buttons the bar holds, Today first (owner: "could just be a pin like now"). */
@@ -32,8 +33,7 @@ const BAR_IDS = ['todayBtn', 'teamViewBtn', 'alBtn', 'adminBtn', 'payBtn'];
 /** @type {HTMLElement|null} */ let realPrev = null;
 /** @type {HTMLElement|null} */ let realNext = null;
 /** @type {HTMLElement|null} */ let realName = null;
-/** @type {Element|null} */ let lastFocus = null;
-let scheduled = false;
+/** The last element that had the keyboard's focus. @type {{ el: Element|null }} */ const lastFocus = { el: null };
 
 /**
  * Switch the Calendar to Satin. Safe to call more than once; only the first does anything.
@@ -46,49 +46,22 @@ export function startSatinCalendar() {
     if (realPrev) realPrev.textContent = '‹';
     if (realNext) realNext.textContent = '›';
     document.body.classList.add(...BODY_CLASSES);
+    document.body.dataset.satinPage = 'calendar';
     dressMasthead();
     buildBar();
-    document.addEventListener('focusin', e => { lastFocus = /** @type {Element} */ (e.target); });
-    dressAll();
-    new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, characterData: true });
-}
-
-/** Coalesce a burst of changes into one pass, before the next paint. */
-function schedule() {
-    if (scheduled) return;
-    scheduled = true;
-    requestAnimationFrame(() => { scheduled = false; dressAll(); });
+    document.addEventListener('focusin', e => { lastFocus.el = /** @type {Element} */ (e.target); });
+    watch(dressAll);
 }
 
 /** Every pass is idempotent: each step looks for its own mark and leaves a dressed thing alone. */
 function dressAll() {
-    try {
-        dressMonths();
-        dressCells();
-        dressTeamArrows();
-        dressDaySheet();
-        dressLeaveSheet();
-        dressMenu();
-        dressOnWith();
-        dressNotices();
-        dressPickers();
-        dressViewers();
-        dressLockCard();
-    } catch (err) {
-        console.error('[satin] dress failed:', err);
-    }
+    dressMonths();
+    dressTeamArrows();
+    dressDaySheet();
+    dressLeaveSheet();
+    dressOnWith();
+    dressShared();
 }
-
-/** @param {string} tag @param {string} cls @param {string} [text] */
-function el(tag, cls, text) {
-    const e = document.createElement(tag);
-    e.className = cls;
-    if (text !== undefined) e.textContent = text;
-    return e;
-}
-
-/** @param {HTMLElement} e */
-function hide(e) { e.setAttribute('aria-hidden', 'true'); return e; }
 
 /** The masthead: the app's name in two weights, the place in full white and the tool a step back. */
 function dressMasthead() {
@@ -111,82 +84,10 @@ function buildBar() {
     document.body.append(bar);
 }
 
-/** A copy of a control for a month waiting beside the screen: looks the same, does nothing, is never focused.
- *  @param {HTMLElement} real @param {string} slot */
-function ghost(real, slot) {
-    const g = /** @type {HTMLElement} */ (real.cloneNode(true));
-    g.removeAttribute('id');
-    for (const d of g.querySelectorAll('[id]')) d.removeAttribute('id');
-    g.classList.add('sp-ghost');
-    g.dataset.slot = slot;
-    g.setAttribute('aria-hidden', 'true');
-    g.setAttribute('inert', '');
-    return g;
-}
-
-/** Each month panel's heading in Satin's shape, and the real controls in the panel on screen. */
+/** Each month panel's heading in Satin's shape, the real arrows and name in the panel on screen, and its cells. */
 function dressMonths() {
-    const display = document.getElementById('calendarDisplay');
-    if (!display) return;
-    for (const c of display.querySelectorAll(':scope > .calendar-container')) {
-        const h = c.querySelector(':scope > .calendar-header');
-        if (!h || h.querySelector(':scope > .sp-title')) continue;
-        const title = el('div', 'sp-title');
-        const month = h.querySelector(':scope > .month-year'), weeks = h.querySelector(':scope > .week-info');
-        if (month) title.append(month);
-        const sub = el('div', 'sp-sub');
-        sub.append(el('span', 'sp-name-slot'), hide(el('span', 'sp-dot', '·')));
-        if (weeks) sub.append(weeks);
-        title.append(sub);
-        h.prepend(realPrev ? ghost(realPrev, 'prev') : el('span', 'sp-ghost'), title);
-        title.after(realNext ? ghost(realNext, 'next') : el('span', 'sp-ghost'));
-        if (realName) sub.querySelector('.sp-name-slot')?.replaceWith(ghost(realName, 'name'));
-    }
-    const live = /** @type {HTMLElement|null} */ (display.querySelector(':scope > .calendar-container:not(.carousel-panel)'));
-    if (!live) return;
-    let moved = false;
-    for (const [slot, real] of /** @type {[string, HTMLElement|null][]} */ ([['prev', realPrev], ['next', realNext], ['name', realName]])) {
-        const g = live.querySelector(`.sp-ghost[data-slot="${slot}"]`);
-        if (real && g && !live.contains(real)) {
-            // The real control takes its copy's place. It left a panel the Calendar has just discarded, so nothing
-            // on screen loses it.
-            g.replaceWith(real);
-            moved = true;
-        }
-    }
-    if (moved) {
-        updateNavButtonState();
-        const want = lastFocus;
-        if (want && want.isConnected && (!document.activeElement || document.activeElement === document.body)
-            && (want === realPrev || want === realNext || realName?.contains(want))) {
-            /** @type {HTMLElement} */ (want).focus({ preventScroll: true });
-        }
-    }
-}
-
-/** The cells: the date and the emoji at the top, the word on one line, the times even beneath. */
-function dressCells() {
-    for (const c of document.querySelectorAll('#calendarDisplay .calendar-day:not(.other-month)')) {
-        if (c.querySelector(':scope > .sf-body')) continue;
-        const b = c.querySelector('.shift-badge');
-        if (!b) continue;
-        const [glyph, word] = [...b.querySelectorAll('span')].map(s => s.textContent ?? '');
-        const body = hide(el('div', 'sf-body'));
-        const t = c.querySelector('.shift-time')?.textContent?.replace(/\s/g, '') ?? '';
-        if (/^\d\d:\d\d-\d\d:\d\d$/.test(t)) {
-            const [s, e] = t.split('-');
-            body.append(el('span', 'sf-kind', word), el('span', 'sf-start', s), el('span', 'sf-end', e));
-        } else {
-            body.append(el('span', 'sf-word', word));
-        }
-        if (!c.classList.contains('rest-day') && glyph) c.append(hide(el('span', 'sf-glyph', glyph)));
-        /** @type {{ icon?: string, label?: string }[]} */
-        let found = [];
-        try { found = JSON.parse(/** @type {HTMLElement} */ (c).dataset.detailMarkers || '[]'); } catch { /* no markers */ }
-        const marks = found.filter(m => m.label !== 'Today').map(m => m.icon ?? '').join('');
-        if (marks) c.querySelector('.day-number')?.append(hide(el('span', 'sf-mark', marks)));
-        c.append(body);
-    }
+    dressMonthPanels({ prev: realPrev, next: realNext, name: realName, lastFocus, afterMove: updateNavButtonState });
+    dressCells(document.getElementById('calendarDisplay'));
 }
 
 /** Team Week View's arrows: the month's ‹ ›. */
@@ -229,17 +130,6 @@ function dressLeaveSheet() {
     }
 }
 
-/** The menu: each page's emoji on its own tile. */
-function dressMenu() {
-    for (const p of document.querySelectorAll('.nav-panel-pill')) {
-        if (p.querySelector('.sp-ico')) continue;
-        const t = (p.textContent ?? '').trim();
-        const i = t.indexOf(' ');
-        if (i < 1) continue;
-        p.replaceChildren(hide(el('span', 'sp-ico', t.slice(0, i))), el('span', '', t.slice(i + 1)));
-    }
-}
-
 /** "Who's on with me": each role's count beside it. */
 function dressOnWith() {
     for (const g of document.querySelectorAll('.tv-onwith-group')) {
@@ -249,61 +139,3 @@ function dressOnWith() {
     }
 }
 
-/** A notice's section as a page tile beside its title, its word leading the date; About's name in two weights. */
-function dressNotices() {
-    for (const head of document.querySelectorAll('.notice-head')) {
-        const badge = head.querySelector('.notice-badge');
-        if (!badge || head.querySelector('.sp-ptile')) continue;
-        const [emoji, ...words] = (badge.textContent ?? '').trim().split(/\s+/);
-        const page = (badge.className.match(/notice-badge--(\w+)/) || [])[1] || 'general';
-        const tile = hide(el('span', 'sp-ptile', emoji));
-        tile.dataset.page = page;
-        head.prepend(tile);
-        const date = head.querySelector('.notice-date');
-        if (date) date.textContent = `${words.join(' ')} · ${(date.textContent ?? '').trim()}`;
-    }
-    const name = document.querySelector('#iconLightboxContent > .lightbox-app-name');
-    if (name && !name.querySelector('.sp-w1')) name.innerHTML = '<span class="sp-w1">Marylebone</span> <span class="sp-w2">Roster</span>';
-}
-
-/** A list's group label carries its count. */
-function dressPickers() {
-    for (const g of document.querySelectorAll('.picker-group')) {
-        const l = /** @type {HTMLElement|null} */ (g.querySelector('.picker-group-label'));
-        const n = String(g.querySelectorAll('.picker-opt').length);
-        if (l && l.dataset.count !== n) l.dataset.count = n;
-    }
-}
-
-/** The document viewers: the document's emoji as a tile beside its title. */
-function dressViewers() {
-    const tile = (/** @type {string} */ glyph) => { const t = hide(el('span', 'sp-ptile', glyph)); t.dataset.page = 'doc'; return t; };
-    const head = document.getElementById('huddleViewerHeader'), title = document.getElementById('huddleViewerTitle');
-    const em = title?.querySelector('[aria-hidden="true"]');
-    if (head && title && em) {
-        head.querySelector(':scope > .sp-ptile')?.remove();
-        head.prepend(tile((em.textContent ?? '').trim()));
-        em.remove();
-        title.textContent = (title.textContent ?? '').trim();
-    }
-    const dt = document.getElementById('docViewerTitle');
-    if (dt && (dt.textContent ?? '').trim() && !dt.querySelector('.sp-ptile')) {
-        const e2 = dt.querySelector('[aria-hidden="true"]');
-        const glyph = (e2?.textContent ?? '').trim() || '📄';
-        e2?.remove();
-        dt.replaceChildren(tile(glyph), el('span', '', (dt.textContent ?? '').trim()));
-    }
-}
-
-/** "Sign in again", when the session has gone: the door head every sign-in card has in Satin. */
-function dressLockCard() {
-    const card = document.querySelector('.cal-lock-card');
-    if (!card || card.querySelector('.sp-door-head')) return;
-    const head = el('div', 'sp-door-head');
-    const tile = hide(el('span', 'sp-ptile', '📅'));
-    tile.dataset.page = 'calendar';
-    head.append(tile, el('h2', 'sp-door-title', 'Sign in'));
-    const sub = card.querySelector('.login-subtitle');
-    if (sub) head.append(sub);
-    card.prepend(head);
-}

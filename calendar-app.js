@@ -69,7 +69,7 @@ import { initCalendarTooltip, initCalendarKeyboard, initCalendarShortcuts } from
 import { setStatus } from './status-text.js';
 import { signOutAndLeave, reloadIfRestoredForSomeoneElse, rebaseRestoreGuard } from './page-session.js';
 import { showMirrorBanner } from './mirror-move.js';
-import { satinCalendarWanted } from './satin-flag.js';
+import { satinWanted } from './satin-flag.js';
 // ── THE CALENDAR ACCESS BOOTSTRAP ───────────────────────────────────────────────────────────────
 // There is NO anonymous sign-in here, and it must not come back "so telemetry keeps working": override reads
 // need a real member `name` claim, so an anonymous token is accepted by no rule (AUTH_AND_SESSIONS.md 9).
@@ -195,10 +195,10 @@ function changeMonth(delta) {
 // compact where five buttons would otherwise wrap (text-scale.js has the reasoning and the numbers).
 applyTextScale(document);
 
-// THE NEW DESIGN ON TRIAL (Satin; owner, 7 Dec 2026): for whoever has turned it on in Settings, on a PHONE, on this
-// device (satin-flag.js). Nobody else's Calendar loads it, and a Satin that fails to start leaves today's page as it is
-// (satin-calendar.js says how it moves the page's own controls rather than replacing them).
-if (satinCalendarWanted(getSession()?.name)) {
+// THE NEW DESIGN ON TRIAL (Satin; owner, 7 Dec 2026): on a PHONE whose Settings switch is on (satin-flag.js) — the
+// sign-in screen too, before anybody is signed in. No other Calendar loads it, and a Satin that fails to start leaves
+// today's page as it is (satin-calendar.js says how it moves the page's own controls rather than replacing them).
+if (satinWanted()) {
     import('./satin-calendar.js').then(m => m.startSatinCalendar()).catch(err => console.error('[satin] could not start:', err));
 }
 

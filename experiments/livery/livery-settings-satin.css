@@ -16,16 +16,8 @@
        removing a saved email the error's ink, as every act that destroys.
    Specificity: `body.satinsettings …` (0,1,1)+ beats today's component rules; tokens only. */
 
-/* ── THE MASTHEAD: Settings' tile, as Admin's ───────────────────────────────────────────────────────────── */
-body.satinsettings #settingsBadge {
-  --k: var(--indigo);
-  padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0;
-}
-body.satinsettings #settingsBadge .badge-glyph {
-  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0;
-  background: color-mix(in oklab, var(--k) 30%, var(--primary-blue));
-  box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold);
-}
+/* ── THE MASTHEAD: Settings' tile is in livery-admin-satin.css, beside Admin's — a badge reads its page's colour from
+   the shared sheet (page-identity-parity.test.mjs), never from a page's own. ─────────────────────────── */
 
 /* ── THE SHEET: Admin's — paper, the 24px corner, 3px from the screen's edges ──────────────────────────── */
 body.satinsettings main.app {

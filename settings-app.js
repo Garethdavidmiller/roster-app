@@ -32,7 +32,7 @@ import { selectBackupKeys } from './paycalc-transfer.js';
 import { pcPrefix, setPaycalcNamespace } from './paycalc-migrations.js';
 import { payslipsShownTo } from './paycalc-periods.js';
 import { lsKeys } from './ls.js';
-import { satinAllowed, satinCalendarOn, setSatinCalendar, isPhone } from './satin-flag.js';
+import { satinAllowed, satinCalendarOn, setSatinCalendar, isPhone, satinWanted } from './satin-flag.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { initTipsLightbox } from './tips-lightbox.js';
 import { registerServiceWorker, reloadWhenNotBusy } from './sw-register.js';
@@ -45,6 +45,11 @@ import { markPageReady } from './perf-reporter.js';
  * own-password.js, paycalc-inventory.js).
  */
 export function init() {
+    // THE NEW DESIGN ON TRIAL (Satin; satin-flag.js): on a phone whose Settings switch is on, from the first paint, so
+    // the sign-in screen wears it too. satin-page.js moves and annotates this page's own controls, never replaces one;
+    // a Satin that fails to start leaves today's page as it is.
+    if (satinWanted()) import('./satin-page.js').then(m => m.startSatinPage('settings')).catch(err => console.error('[satin] could not start:', err));
+
     // Listen for the browser's install offer NOW, before the sign-in wait (Sep 2026 review):
     // Chromium fires `beforeinstallprompt` once, early, and the Device card is wired only after
     // sign-in — so the event had come and gone before anything listened, and the row never showed.
@@ -525,8 +530,8 @@ export function init() {
 }
 
 /**
- * The new design's card (Satin): shown to anybody signed in; its box is this device's switch (satin-flag.js). The Calendar
- * reads the switch as it opens, so the note says to open it — a Calendar already open elsewhere changes on its next load.
+ * The new design's card (Satin): shown to anybody signed in; its box is this device's switch (satin-flag.js). Every Satin
+ * page reads the switch as it opens, so the note says so — a page already open, this one included, changes on its next load.
  * @param {string|null|undefined} name the signed-in name
  */
 function initSatinCard(name) {
@@ -543,9 +548,9 @@ function initSatinCard(name) {
     const show = (/** @type {boolean} */ on) => {
         box.checked = on;
         if (chip) { chip.textContent = on ? 'On' : 'Off'; chip.dataset.tone = on ? 'ok' : 'plain'; }
-        if (note) note.textContent = !on ? 'Off on this device: the Calendar looks as it always has.'
-            : phone ? 'On for this phone. Open the Calendar to see it; if it is already open, it changes the next time it opens.'
-            : 'On, but this device is not a phone, so the Calendar here looks as it always has. The new design is on phones only, for now.';
+        if (note) note.textContent = !on ? 'Off on this device: the app looks as it always has.'
+            : phone ? 'On for this phone. Each page changes the next time it opens, this one included.'
+            : 'On, but this device is not a phone, so the app here looks as it always has. The new design is on phones only, for now.';
     };
     show(satinCalendarOn());
     box.addEventListener('change', () => { setSatinCalendar(box.checked); show(box.checked); });

@@ -20,7 +20,7 @@ globalThis.localStorage = /** @type {any} */ ({
     setItem: (/** @type {string} */ k, /** @type {string} */ v) => { store.set(k, String(v)); },
     removeItem: (/** @type {string} */ k) => { store.delete(k); },
 });
-const { SATIN_CALENDAR_KEY, satinAllowed, satinCalendarOn, setSatinCalendar, satinCalendarWanted, isPhone, PHONE_MAX_SHORT_SIDE } = await import('../satin-flag.js');
+const { SATIN_CALENDAR_KEY, satinAllowed, satinCalendarOn, setSatinCalendar, satinWanted, isPhone, PHONE_MAX_SHORT_SIDE } = await import('../satin-flag.js');
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 // Somebody on the roster who is not an admin, chosen by property so no name is written here.
@@ -45,15 +45,12 @@ test('on writes the key; off REMOVES it, never a "0"', () => {
     assert.equal(satinCalendarOn(), false);
 });
 
-test('the Calendar wears Satin only for somebody signed in, with the switch on, on a phone', () => {
+test('a page wears Satin only with the switch on, on a phone — signed in or at the sign-in screen', () => {
     store.clear();
-    assert.equal(satinCalendarWanted(ADMIN, true), false, 'the admin on a phone, switch off');
+    assert.equal(satinWanted(true), false, 'a phone, switch off');
     setSatinCalendar(true);
-    assert.equal(satinCalendarWanted(ADMIN, true), true, 'the admin on a phone, switch on');
-    assert.equal(satinCalendarWanted(ADMIN, false), false, 'the admin on a computer or tablet, switch on (owner: phones only, for now)');
-    assert.equal(satinCalendarWanted(COLLEAGUE, true), true, 'a colleague on a phone with the switch on');
-    assert.equal(satinCalendarWanted(COLLEAGUE, false), false, 'a colleague on a computer with the switch on');
-    assert.equal(satinCalendarWanted(null, true), false, 'signed out, switch on');
+    assert.equal(satinWanted(true), true, 'a phone, switch on');
+    assert.equal(satinWanted(false), false, 'a computer or tablet, switch on (owner: phones only, for now)');
     store.clear();
 });
 
