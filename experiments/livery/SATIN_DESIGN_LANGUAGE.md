@@ -413,9 +413,23 @@ Specs that compare today's and Satin's: `satinpage` (the month), `teamsatin`, `d
 
 ---
 
+### 6.4 The Links Selector is the Calendar's sister
+
+It draws a proposal in the Calendar's own cells, so it takes the Satin Calendar whole — the sheet, the month heading
+with its arrow circles, the cells, the key, the bar along the foot — with the sub-pages' masthead (🗓️ in the sky
+blue, ringed in gold), Team Week View's tiles for its tables and the shared pop-ups (`livery-selector-satin.css`,
+`selectorsatin.spec.mjs`, 14 states). What only it has: the note is a **breath of navy** (what the page is, never a
+warning), its first words its title, the ? a circle in its corner, the way to New CEA Link a row with that page's
+tile and ›; **the choice is two rows, a label and its answer** (the proposal; the week you start on) — side by side,
+"Week 1 · cover week" was cut at 375px; the bar is **Start, a hairline, then the four views**, the one you are on the
+raised rung (Start is an act and the views a choice; neither is gold); a day before the link is a **dashed outline
+on paper**; a month's totals are **figure tiles** in their kinds' tints; in a table the chosen proposal's column is a
+breath of navy and your own roster's is ringed in gold (where you are today); a link that named nothing here is the
+orange tile.
+
 ## 13. Not yet designed
 
-So nobody assumes it is: desktop and print; Pay, Operations, Trains and the Links pages; the
+So nobody assumes it is: desktop and print; Pay, Operations, Trains, Links and New CEA Link; the
 Safari on iPhone and screen
 readers (unchecked); and real people doing real tasks — the recommended next step
 before any of this ships.
