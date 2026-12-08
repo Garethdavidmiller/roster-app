@@ -61,10 +61,11 @@ body.satinteam .team-table thead .tv-today-col .tv-day-num { background: var(--p
 body.satinteam .team-table tbody td.tv-today-col { position: relative; }
 body.satinteam .team-table tbody td.tv-today-col::before,
 body.satinteam .team-table tbody td.tv-today-col::after {
-  content: ''; position: absolute; z-index: 3; top: -1.5px; bottom: -1.5px; width: 2px; background: var(--accent-gold); pointer-events: none;
+  content: ''; position: absolute; z-index: 1; top: -1.5px; bottom: -1.5px; width: 2px; background: var(--accent-gold); pointer-events: none;
 }
-/* Just inside the column's edges, and ABOVE the sticky name column: the table opens scrolled to today, with
-   today's column a few pixels under the names, and the left line went under with it. */
+/* Just inside the column's edges, and UNDER the sticky names and header (z-index 2), as every cell is: lifted above
+   them, they scrolled across the names (owner, 8 Dec 2026). The table opens with today clear of the names — the
+   gap between cells kept beside them (calendar-team-view.js) — so its left edge shows from the first frame. */
 body.satinteam .team-table tbody td.tv-today-col::before { left: 0; border-radius: 2px 0 0 2px; }
 body.satinteam .team-table tbody td.tv-today-col::after  { right: 0; border-radius: 0 2px 2px 0; }
 

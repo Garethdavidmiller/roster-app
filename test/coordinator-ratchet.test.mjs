@@ -391,7 +391,11 @@ const CAPS = {
     // 1150 → 1200 on 5 Dec 2026 (owner: "Perfect. Merge it", asked with this raise as the one thing failing), at 1,175:
     // the Christmas and New Year messages came after "nothing more is coming". Both leave by 3 January; the history
     // notices after 31 January — and the ceiling comes down with them.
-    'calendar-notices.js':     1200,
+    // 1200 → 1250 on 8 Dec 2026 (owner: "Merge once ready"), at 1,234: the countdown to the new timetable, which replaces
+    // the timetable notice for its last five days. Its one rule, the day's count, is a pure export with a test of its own
+    // (`timetableCountdownWords`); the rest is wiring. It ends on 12 December and leaves with the clean-up, the old
+    // timetable notice with it — and the ceiling comes back down then.
+    'calendar-notices.js':     1250,
                                        //   ← 1320 until v23.69, when the month LEGEND left for calendar-legend.js (1264 then)
     'roster-data.js':          1050,   // mostly data, not logic
     // 1250 → 1200 on 16 Nov 2026 (v26.2x), an EXTRACT at 1250 of 1250: the seam the v22.50 note below names,

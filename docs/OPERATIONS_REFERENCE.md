@@ -1215,6 +1215,9 @@ Two reminders run themselves before the change:
   notice (a phone or tablet in a browser) and the New link notice; from Sunday 6 December it goes first
   (owner, 16 Nov 2026 — DECISIONS.md). Seeing the push and the notice is intended: the push reaches phones
   with notifications on, the notice everyone who opens the Calendar.
+- **8 to 12 December** — the Calendar notice `timetable-countdown-2026` REPLACES it (owner, 8 Dec 2026): first in
+  the queue, its title the day's count ("5 days until the new timetable" … "The new timetable starts tomorrow"),
+  and answering it answers `timetable-soon-2026` too, so nobody gets both and the notices behind that one carry on.
 
 ## The new link page
 
