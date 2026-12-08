@@ -129,7 +129,7 @@ admin's beta, then open to the same audience since v27.28 (`CONFIG.LINKS_SELECTO
 ### The new design (Satin) — on trial behind a per-device switch
 **Status:** Committed — live for anyone who turns it on, phones only (v28.36–v28.40) · **Owner:** the owner, page by page
 
-The Calendar, Admin, Settings, the Links Selector, the menu and pop-ups, the sign-in screens and the guides wear it;
+The Calendar, Admin, Settings, the Links Selector, New CEA Link, the menu and pop-ups, the sign-in screens and the guides wear it;
 Pay, Operations, Trains, New CEA Link and the Link Designer are next to be designed. Its rules are
 `experiments/livery/SATIN_DESIGN_LANGUAGE.md`; the prototype stylesheets there are joined into the served ones by
 `join-satin.py` (never edited by hand). Before it could become everyone's: the remaining pages, desktop and print, an

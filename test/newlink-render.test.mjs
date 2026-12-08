@@ -19,7 +19,7 @@ import {
     SELECTOR_URL, selectorHref,
 } from '../newlink-render.js';
 import { PROPOSALS } from '../link-designer-proposals.js';
-import { COLUMNS, CHANGES, GAINS, COSTS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK } from '../newlink-data.js';
+import { COLUMNS, GAINS, COSTS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK } from '../newlink-data.js';
 import { HAVE_YOUR_SAY, CONTACT } from '../newlink-config.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -109,7 +109,7 @@ const colleagueStates = () => {
         renderStatus({ proposals: PROPOSALS, closes: null, starts: '2027-01', timetable: '2026-12-13', today: '2027-02-01', chosen: designName(PROPOSALS[0]), contact: CONTACT }),
         renderStatus({ proposals: PROPOSALS, closes: null, starts: '2027-01', timetable: '2026-12-13', today: '2027-01-01', contact: CONTACT }),
         statusHint('open'), statusHint('decided'), statusHint('waiting'),
-        renderList(CHANGES), renderCommon({ gains: GAINS, costs: COSTS }), renderList(NOTES), renderList(HAVE_YOUR_SAY),
+        renderCommon({ gains: GAINS, costs: COSTS }), renderList(NOTES), renderList(HAVE_YOUR_SAY),
         renderDiffers({ differs: DIFFERS, rule: DIFFER_RULE, glance: GLANCE, base: 'https://x/' }),
         renderPersonas(PERSONAS, COLUMNS, null), renderPersonas(PERSONAS, COLUMNS, 'all'),
         ...PERSONAS.map(p => renderPersonas(PERSONAS, COLUMNS, p.id)),

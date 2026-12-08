@@ -6,7 +6,7 @@ paths:
 # CSS token and surface rules
 
 **`shared.css` and `index.css` are each EIGHT files, `admin.css` SEVEN, `operations.css` and `paycalc.css` SIX, and
-`settings.css` and `links-selector.css` TWO** (8 Dec 2026; four end in a generated Satin sheet), listed in cascade order once, in `STYLESHEET_PARTS` (`scripts/app-pages.mjs`); each keeps its own name for the
+`settings.css`, `links-selector.css` and `newlink.css` TWO** (8 Dec 2026; five end in a generated Satin sheet), listed in cascade order once, in `STYLESHEET_PARTS` (`scripts/app-pages.mjs`); each keeps its own name for the
 first part (`:root` stays in `shared.css`). A page links every part, in order and side by side — the link order IS the cascade, so a rule
 moved between parts can change what wins (`page-contract-parity.test.mjs`). Below, "shared.css" means the sheet.
 
@@ -79,10 +79,10 @@ is the shared micro field label ("Grade", "Tax code", …), in sentence case lik
   starts under the words. ONLY where the emoji is the title's sole element — a title holding a second
   element ("Link design — `<span>`26`</span>` lines") stays inline (shared.css → "A WRAPPED TITLE HANGS
   FROM ITS EMOJI"). `e2e/pages.spec.js` → "a card title's emoji sits inside its title, on its first
-  line, and a wrapped title hangs from it" measures all three on every card page at 360px.
+  line, and a wrapped title hangs from it" measures all three on every card page at 320px.
 - **The gap is a space, measured.** A space in Inter 700 at 14px is 3.19px; 0.25em is 3.5px. Pay's
-  "🏖️ Holiday Pay Premium (HPP)" title fits one line at 375px with **2px** to spare (and wraps at
-  360px), so a wider gap, a wider header chip or a bigger title size spends that line.
+  "🏖️ Holiday Pay Premium (HPP)" title fits one line at 360px and wraps at 340px (8 Dec 2026),
+  so a wider gap, a wider header chip or a bigger title size spends that line.
 - **The header shares the card's surface**: `--surface` with a hairline beneath it, the title
   `--type-body` at 700 with `-0.01em` tracking and `text-wrap: balance`. The `?` Tips circle is the shared
   `.btn-card-tips` (shared.css) on every card page, the Pay Calculator's included: 24px with

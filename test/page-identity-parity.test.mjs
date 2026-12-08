@@ -275,6 +275,11 @@ const MEANING = {
             'body.satinsel .sp-selbar .selector-view-btn[aria-pressed="true"]', 'body.satinsel .sp-selbar .selector-view-btn[aria-pressed="true"] .btn-ico',
         ],
     },
+    'newlink.css': {
+        'Satin: the kind of colleague, or the proposal, you picked is RAISED PAPER in a sunken track, as the grade tabs — today\'s solid teal read as "the new link" (owner, 8 Dec 2026)': [
+            'body.satinnewlink .nl-tile[aria-pressed="true"]', 'body.satinnewlink .nl-tab[aria-pressed="true"]',
+        ],
+    },
     'trains.css': {
         'a chosen COLUMN of times: a light tint down the table so the times stay readable; its heading\'s underline wears the page colour': [
             '.tr-grid .tr-col-on',
