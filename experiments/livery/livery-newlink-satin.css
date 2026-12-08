@@ -262,3 +262,54 @@ body.satinnewlink .nl-swatch.nl-d--rest { box-shadow: inset 0 0 0 1px var(--bord
   body.satinnewlink .nl-d { font-size: var(--type-badge); padding: 3px 1px; letter-spacing: -0.01em; }
   body.satinnewlink .nl-weeks { border-spacing: 2px; }
 }
+
+/* ── THE "CHOSEN" TAG, once the vote is in: a state, so a pill — a breath of navy and a navy ✓, as every chosen thing
+   (§6); today's solid teal is the page's colour, which Satin keeps for the page's tile. ──────────────────────────── */
+body.satinnewlink .nl-name-won {
+  margin: 2px 0 0; padding: 1px 8px; border: 0; border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--primary-blue) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white);
+  color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700;
+}
+body.satinnewlink .nl-name-won::before { content: '✓\00a0'; }
+
+/* ── THE PACK'S PDF VIEWER: a SHEET from the foot over the dimmed page, as the Daily Huddle's (§6.1) — today it is a
+   full-screen navy bar. The head is paper: the file's name at 18px, its details the quiet line, the ✕ and the zoom the
+   quiet 36px circles; the pages lie on the sunken ground, each with a hairline (a presentation's first slide is navy). ── */
+body.satinnewlink .pdf-viewer {
+  background: color-mix(in srgb, var(--primary-blue) 45%, transparent);
+  padding-top: max(24px, calc(env(safe-area-inset-top) + 12px));
+}
+body.satinnewlink .pdf-viewer-panel {
+  background: var(--surface); border-radius: var(--radius-panel) var(--radius-panel) 0 0; overflow: clip; box-shadow: var(--shadow-3);
+}
+body.satinnewlink .pdf-viewer-bar {
+  padding: 16px max(16px, env(safe-area-inset-right)) 12px max(18px, env(safe-area-inset-left));
+  background: var(--surface); color: var(--primary-blue); border-bottom: 1px solid var(--border-light); row-gap: 8px;
+}
+/* Two rows, two columns: the name and the ✕, then the details and the zoom — the ✕ above the zoom's +, never on it. */
+body.satinnewlink .pdf-viewer-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
+body.satinnewlink .pdf-viewer-row { display: contents; }
+body.satinnewlink .pdf-viewer-close { grid-column: 2; grid-row: 1; justify-self: end; margin: 0; top: auto; right: auto; }
+body.satinnewlink .pdf-viewer-title { grid-column: 1; grid-row: 1; font-size: var(--type-large); letter-spacing: -0.02em; line-height: 1.25; }
+body.satinnewlink .pdf-viewer-meta { grid-column: 1; grid-row: 2; }
+body.satinnewlink .pdf-viewer-zoom { grid-column: 2; grid-row: 2; }
+body.satinnewlink .pdf-viewer-meta { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
+body.satinnewlink :is(.pdf-viewer-close, .pdf-viewer-zoom-btn) {
+  position: relative; width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; box-shadow: none;
+  background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue);
+}
+body.satinnewlink .pdf-viewer-close { font-size: var(--type-body); }
+body.satinnewlink .pdf-viewer-zoom-btn { font-size: var(--type-large); font-weight: 600; }
+body.satinnewlink :is(.pdf-viewer-close, .pdf-viewer-zoom-btn)::before { content: ''; position: absolute; inset: -4px; }
+body.satinnewlink .pdf-viewer-zoom { gap: 8px; }
+body.satinnewlink .pdf-viewer-zoom-btn:disabled { background: none; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-light); }
+body.satinnewlink .pdf-viewer-zoom-level { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
+body.satinnewlink .pdf-viewer-pages { background: var(--surface-sunken); }
+body.satinnewlink .pdf-viewer-page { outline: 1px solid var(--border-light); box-shadow: var(--shadow-1); }
+body.satinnewlink :is(.pdf-viewer-status, .pdf-viewer-foot) { color: var(--text-mid); }
+body.satinnewlink .pdf-viewer-foot a { color: var(--primary-blue); font-weight: 600; }
+body.satinnewlink .pdf-viewer-retry { background: var(--primary-blue); color: white; }
+/* On paper, the dark-ground gold focus ring would fail (1.5:1): the navy one. */
+body.satinnewlink :is(.pdf-viewer-close, .pdf-viewer-zoom-btn, .pdf-viewer-retry, .pdf-viewer-foot a):focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+body.satinnewlink .pdf-viewer-pages:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }

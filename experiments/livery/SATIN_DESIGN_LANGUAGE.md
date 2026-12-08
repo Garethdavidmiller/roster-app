@@ -475,6 +475,13 @@ suggestions"):**
 | "A proposal — not your roster" | a **navy pill without the ⚠️** — what the grid is, never a warning (today: red, dashed) |
 | The 26 weeks | Team Week View's **7px chips**; a rest day outlined, no fill; a cover week Spare's purple; **no dashed outline** (dashed is "cannot be chosen"); on a narrow grid (a container query in em, under 22em) the times a step smaller |
 | The pack | **one card of rows** per group, the icon in the 32px tile, the format and length the quiet line, › |
+| Once the vote is in: "Chosen" | a **navy pill with ✓**, a breath of navy — as every chosen thing; the page's teal stays the page's tile |
+| A pack file opened (the PDF viewer) | a **sheet from the foot** over the dimmed page, as the Daily Huddle (§6.1): the name at 18px, its details the quiet line, the ✕ and the zoom quiet 36px circles (the ✕ above the +), the pages on the sunken ground with a hairline |
+| Signed out, or not for you | the door's head with **this page's tile and name** (🔁, New CEA Link) — it said "Calendar" until the door knew the page |
+
+Every state photographed (`newlinksatin.spec.mjs`): open, the six short answers, a way of working, Everything, each tab,
+the ? panels, signed out, not for you, a file open, the start come with nothing chosen, and the winner before and after the
+start (served as a winner PR serves it).
 
 Measured at 375 and 320px and ×1.3: nothing breaks (today's masthead name is cut at ×1.3); every control reaches 44px but
 the inline "Have your say" (a link in a sentence, as the guides' credits); the page **50px shorter** than today's, each

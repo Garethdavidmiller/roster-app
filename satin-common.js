@@ -120,7 +120,7 @@ function dressViewers() {
 /** Which page this is, for the sign-in card's tile: its emoji, its tile's colour and its name. */
 const PAGE_DOOR = /** @type {Record<string, [string, string, string]>} */ ({
     calendar: ['📅', 'calendar', 'Calendar'], admin: ['📝', 'admin', 'Admin'], settings: ['⚙️', 'settings', 'Settings'],
-    selector: ['🗓️', 'selector', 'Links Selector'],
+    selector: ['🗓️', 'selector', 'Links Selector'], newlink: ['🔁', 'newlink', 'New CEA Link'],
 });
 
 /**

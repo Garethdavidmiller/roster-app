@@ -332,3 +332,27 @@ test('satin pages: New CEA Link — off, today\'s; on, the card page with its ow
     await expect(page.locator('.nl-weeks-one.is-chosen .nl-onward .sp-ptile[data-page="selector"]')).toHaveCount(1);
     await expect(page.locator('.nl-weeks-one.is-chosen .nl-onward .nl-file-icon')).toHaveCount(0);
 });
+
+// NEW CEA LINK'S OTHER STATES (owner, 8 Dec 2026: "Are all states … rendered in … satin"): its sign-in door named
+// "Calendar" with the 📅 tile, and its "not for you" card wore the Calendar's gold, until the door knew the page
+// (satin-common.js → PAGE_DOOR); the pack's PDF viewer was today's full-screen navy bar until it became a sheet.
+test('satin pages: New CEA Link\'s sign-in names the page, and a pack file opens in a sheet', async ({ page }, info) => {
+    onPhone(info);
+    await switchOn(page);
+    await page.goto('/newlink.html');
+    const door = page.locator('#loginCard .sp-door-head');
+    await expect(door.locator('.sp-ptile')).toHaveAttribute('data-page', 'newlink');
+    await expect(door.locator('.sp-door-line')).toHaveText('New CEA Link');
+
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/newlink.html');
+    await expect(page.locator('body')).toHaveClass(/satinnewlink/);
+    await page.locator('#nlPackList .nl-file').first().click();
+    const panel = page.locator('#pdfViewerPanel');
+    await expect(panel).toBeVisible();
+    await expect(panel, 'a sheet: the 24px corner on top').toHaveCSS('border-top-left-radius', '24px');
+    await expect(page.locator('.pdf-viewer-bar'), 'a paper head, not a navy bar').not.toHaveCSS('background-color', await page.evaluate(() => getComputedStyle(document.querySelector('.app-header') ?? document.body).backgroundColor));
+    const close = await page.locator('#pdfViewerClose').boundingBox();
+    const zoomIn = await page.locator('#pdfViewerZoomIn').boundingBox();
+    expect(close && zoomIn && close.y + close.height <= zoomIn.y, 'the ✕ stands above the zoom\'s +, not on it').toBe(true);
+});

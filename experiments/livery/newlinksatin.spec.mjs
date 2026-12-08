@@ -12,16 +12,21 @@ const OUT = new URL('./out/newlink/', import.meta.url).pathname; mkdirSync(OUT, 
 test.use({ deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 const W = Number(process.env.SATIN_W || 375);
 
-async function openNewlink(page, mode, { who = 'G. Miller' } = {}) {
+async function openNewlink(page, mode, { who = 'G. Miller', chosen = null, day = new Date(2026, 11, 8, 9, 0), signedOut = false } = {}) {
   await page.setViewportSize({ width: W, height: Number(process.env.SATIN_VH || 812) });
-  await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
-  await seedMemberSession(page, who);
+  await page.clock.setFixedTime(day);
+  if (!signedOut) await seedMemberSession(page, who);
+  // THE WINNER, before it is chosen: the page served as a winner PR serves it (newlink-config.js → CHOSEN).
+  if (chosen) await page.route('**/newlink-config.js', async r => {
+    const res = await r.fetch(); const body = (await res.text()).replace('export const CHOSEN = null;', `export const CHOSEN = ${JSON.stringify(chosen)};`);
+    await r.fulfill({ response: res, body });
+  });
   // PROTOTYPE: the Satin sheets are served from the livery sources and the page dressed here, as a build would in
   // satin-page.js — the app itself is untouched until the owner has seen it (owner, 8 Dec 2026: "Prototype first").
   if (mode === 'satin') await page.route('**/__nl.css', r => r.fulfill({ status: 200, contentType: 'text/css',
     body: ['livery-overlays-satin.css', 'livery-nav-satin.css', 'livery-admin-satin.css', 'livery-newlink-satin.css'].map(read).join('\n') }));
   await page.goto('/newlink.html');
-  await page.waitForSelector('#nlStatus :is(p, div, li)', { timeout: 15000 }).catch(() => {});
+  await page.waitForSelector(signedOut ? '#loginOverlay, .login-overlay' : '#nlStatus :is(p, div, li)', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1200);
   if (mode === 'satin') {
     await page.evaluate(() => new Promise(done => {
@@ -60,6 +65,16 @@ const SCENES = {
   'how':       { act: p => openCard(p, 'nlHowCard'), shot: '#nlHowCard' },
   'tips':      { act: async p => { await p.locator('#nlStatusCard .btn-card-tips').click(); await p.waitForTimeout(500); }, shot: 'view' },
   'not-for-you': { opts: { who: process.env.NL_OTHER || 'D. Irvine' }, shot: 'view' },
+  'means-all': { act: p => p.locator('#nlPersonaChips button[data-persona="all"]').click(), shot: '#nlMeansCard' },
+  'tips-means': { act: async p => { await p.locator('#nlMeansCard .btn-card-tips').click(); await p.waitForTimeout(500); }, shot: 'view' },
+  'tips-weeks': { act: async p => { await p.locator('#nlWeeksCard .btn-card-tips').click(); await p.waitForTimeout(500); }, shot: 'view' },
+  'signin':    { opts: { signedOut: true }, shot: 'view' },
+  'pdf':       { act: async p => { await p.locator('#nlPackList .nl-file').first().click(); await p.waitForTimeout(1500); }, shot: 'view' },
+  'waiting':   { opts: { day: new Date(2027, 0, 5, 9, 0) }, shot: 'view' },
+  'won-top':   { opts: { chosen: 'Level Crossing', day: new Date(2026, 11, 20, 9, 0) }, shot: 'view' },
+  'won-full':  { opts: { chosen: 'Level Crossing', day: new Date(2026, 11, 20, 9, 0) }, shot: 'full' },
+  'won-weeks': { opts: { chosen: 'Level Crossing', day: new Date(2026, 11, 20, 9, 0) }, shot: '#nlWeeksCard' },
+  'won-started': { opts: { chosen: 'Level Crossing', day: new Date(2027, 1, 1, 9, 0) }, shot: 'view' },
 };
 
 for (const [scene, s] of Object.entries(SCENES)) for (const mode of (process.env.NL_MODES || 'current,satin').split(',')) test(`newlink ${scene} ${mode}`, async ({ page }) => {
