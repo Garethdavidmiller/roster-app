@@ -72,8 +72,18 @@ body.satinnewlink .nl-name-title {
 body.satinnewlink .nl-name-go { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
 body.satinnewlink .nl-name-go::after { content: '\00a0›'; color: var(--primary-blue); }   /* held to its words: at 320px a space let it drop */
 body.satinnewlink .nl-name:focus-visible { outline: var(--focus-outline); outline-offset: -3px; }
-/* The chosen one, once the vote is in: the proposal that became the new link — a breath of navy and a navy ✓. */
-body.satinnewlink .nl-name--won { background: color-mix(in oklab, var(--primary-blue) 6%, white); }
+/* THE WINNER LEADS (owner, 6 Dec 2026: "Winner leads"): once the vote is in, its cell is a breath of navy, edged, its
+   name at full strength; the other two stay as the record of the shortlist, their names a step back — still read, never
+   faded (a fade fails contrast). */
+body.satinnewlink .nl-names:has(.nl-name--won) .nl-name:not(.nl-name--won) .nl-name-title { color: var(--text-mid); font-weight: 600; }
+body.satinnewlink .nl-name--won {
+  background: color-mix(in oklab, var(--primary-blue) 7%, white);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 22%, white);
+}
+body.satinnewlink .nl-names > li:has(.nl-name--won) + li { box-shadow: none; }
+/* THE NAMES LINE UP: each in a two-line space, centred in it, so "Balanced V6" on one line sits level with its two-line
+   neighbours rather than above them. In em, so larger text keeps it. */
+body.satinnewlink .nl-name-title { min-height: 2.4em; display: flex; align-items: center; justify-content: center; }
 
 /* ── A ROW THAT LEADS ON (the Links Selector, a file): its tile, its name, a quiet line beneath, and › ───────────── */
 body.satinnewlink .nl-file {
@@ -160,10 +170,27 @@ body.satinnewlink .nl-sub {
 body.satinnewlink .nl-differ-one > .nl-sub { margin-bottom: 0; }
 
 /* ── THE CHOICES: one sunken track, the chosen one raised paper ──────────────────────────────────────────────── */
-body.satinnewlink :is(.nl-tiles, .nl-tabs) {
+body.satinnewlink .nl-tiles {
   gap: 4px; padding: 4px; border-radius: 14px;
   background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
 }
+/* THE PROPOSALS' TABS STICK while their weeks scroll (newlink.css), so the strip itself is PAPER and the track is drawn
+   behind the tabs' row (::before): stuck, the strip runs to the sheet's edges with a hairline where the rows go under —
+   a floating rounded track let the grid show past its corners (8 Dec 2026). The day names join it only while stuck. */
+body.satinnewlink .nl-tabs {
+  gap: 4px; margin: 0 -4px 8px; padding: 8px 8px 6px; border-radius: 0; background: var(--surface); box-shadow: none;
+}
+body.satinnewlink .nl-tabs::before {
+  content: ''; grid-row: 1; grid-column: 1 / -1; margin: -4px; border-radius: 14px;
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
+}
+/* Each tab placed by hand: left to auto-placement they would step past the track (which fills the row) into new columns. */
+body.satinnewlink .nl-tab { grid-row: 1; position: relative; }
+body.satinnewlink .nl-tab:nth-of-type(1) { grid-column: 1; }
+body.satinnewlink .nl-tab:nth-of-type(2) { grid-column: 2; }
+body.satinnewlink .nl-tab:nth-of-type(3) { grid-column: 3; }
+body.satinnewlink .nl-tabs.is-stuck { margin-inline: -16px; padding-inline: 20px; box-shadow: 0 1px 0 var(--border-light); }
+body.satinnewlink .nl-tabs-days { margin-top: 6px; color: var(--text-mid); font-size: var(--type-badge); }
 body.satinnewlink :is(.nl-tile, .nl-tab) {
   margin: 0; border: 0; border-radius: 10px; background: none; box-shadow: none;
   color: var(--text-dark); font-weight: 600;

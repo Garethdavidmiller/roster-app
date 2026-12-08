@@ -65,6 +65,8 @@ const SCENES = {
   'how':       { act: p => openCard(p, 'nlHowCard'), shot: '#nlHowCard' },
   'tips':      { act: async p => { await p.locator('#nlStatusCard .btn-card-tips').click(); await p.waitForTimeout(500); }, shot: 'view' },
   'not-for-you': { opts: { who: process.env.NL_OTHER || 'D. Irvine' }, shot: 'view' },
+  'weeks-stuck': { act: async p => { const y = await p.locator('#nlWeeksPanel tbody tr').nth(10).evaluate(e => e.getBoundingClientRect().top + scrollY); await p.evaluate(t => scrollTo(0, t - 300), y); await p.waitForTimeout(400); }, shot: 'view', noTop: true },
+  'won-stuck': { opts: { chosen: 'Level Crossing', day: new Date(2026, 11, 20, 9, 0) }, act: async p => { const y = await p.locator('#nlWeeksPanel tbody tr').nth(10).evaluate(e => e.getBoundingClientRect().top + scrollY); await p.evaluate(t => scrollTo(0, t - 300), y); await p.waitForTimeout(400); }, shot: 'view' },
   'means-all': { act: p => p.locator('#nlPersonaChips button[data-persona="all"]').click(), shot: '#nlMeansCard' },
   'tips-means': { act: async p => { await p.locator('#nlMeansCard .btn-card-tips').click(); await p.waitForTimeout(500); }, shot: 'view' },
   'tips-weeks': { act: async p => { await p.locator('#nlWeeksCard .btn-card-tips').click(); await p.waitForTimeout(500); }, shot: 'view' },

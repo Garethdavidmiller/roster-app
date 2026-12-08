@@ -209,15 +209,17 @@ test('satin pages: App Notices is About\'s width, and its empty line can be read
     const width = (/** @type {string} */ sel) => page.locator(sel).evaluate(e => Math.round(e.getBoundingClientRect().width));
     await page.locator('.title-icon').first().click();
     await expect(page.locator('#iconLightboxContent')).toBeVisible();
-    await page.waitForTimeout(500);
-    const about = await width('#iconLightboxContent');
+    // Its LAYOUT width, which no opening transform touches; App Notices is then polled until it draws at it.
+    const about = await page.locator('#iconLightboxContent').evaluate(e => /** @type {HTMLElement} */ (e).offsetWidth);
     await page.keyboard.press('Escape');
     await expect(page.locator('#iconLightbox')).not.toHaveClass(/visible/);
     await page.locator('#navMenuBtn').click();
     await page.locator('.nav-panel-link--notices').click();
     await expect(page.locator('#navNoticesContent')).toBeVisible();
-    await page.waitForTimeout(500);
-    expect(await width('#navNoticesContent'), 'App Notices against About').toBe(about);
+    // POLLED, not read once after a sleep: the panel opens from scale(0.88) (shared-overlays.css), and on a
+    // loaded runner WebKit measured it at 297px, 338 × 0.88, still opening (8 Dec 2026). A panel that never
+    // grows to About's width still fails here, after the timeout.
+    await expect.poll(() => width('#navNoticesContent'), { message: 'App Notices against About', timeout: 5000 }).toBe(about);
     await expect(page.locator('#navNoticesEmpty')).toBeVisible();
     const scan = await new AxeBuilder({ page }).include('#navNoticesContent').withRules(['color-contrast']).analyze();
     expect(scan.violations.map(v => `${v.id}: ${v.nodes.length}`)).toEqual([]);
@@ -355,4 +357,75 @@ test('satin pages: New CEA Link\'s sign-in names the page, and a pack file opens
     const close = await page.locator('#pdfViewerClose').boundingBox();
     const zoomIn = await page.locator('#pdfViewerZoomIn').boundingBox();
     expect(close && zoomIn && close.y + close.height <= zoomIn.y, 'the ✕ stands above the zoom\'s +, not on it').toBe(true);
+});
+
+// NEW CEA LINK FOR THE KEYBOARD AND THE SCREEN READER (owner, 8 Dec 2026: "Do all"): no screenshot shows a focus ring,
+// so every Tab stop on the dressed page is walked and must show one — an outline or a ring drawn as a shadow — and the
+// page is scanned by axe in its states (the persona panel open, another proposal's weeks, a file open) for contrast,
+// names and roles. A phone's keyboard is rare; a Bluetooth one, or Switch Control, is not.
+test('satin pages: New CEA Link — every Tab stop shows a focus ring, and axe finds nothing in its states', async ({ page }, info) => {
+    onPhone(info);
+    test.setTimeout(90_000);
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.goto('/newlink.html');
+    await expect(page.locator('body')).toHaveClass(/satinnewlink/);
+    await page.locator('#nlPersonaChips button').nth(1).click();
+    /** @type {string[]} */ const bare = [];
+    const seen = new Set();
+    await page.locator('#nlStatusCard .btn-card-tips').focus();
+    for (let i = 0; i < 80; i++) {
+        await page.keyboard.press('Tab');
+        const hit = await page.evaluate(() => {
+            const el = /** @type {HTMLElement|null} */ (document.activeElement);
+            if (!el || el === document.body || !el.closest('main')) return null;
+            const cs = getComputedStyle(el);
+            const ring = (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2) || /\d+px\s+\d+px\s+0px\s+[1-9]/.test(cs.boxShadow) || /0px 0px 0px [2-9]px/.test(cs.boxShadow);
+            const id = el.id || `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}:${(el.textContent ?? '').trim().slice(0, 20)}`;
+            // The control itself is marked, not its words: the one-page sheet is linked twice, in the same words.
+            const again = el.dataset.walked === '1';
+            el.dataset.walked = '1';
+            return { id, ring, again };
+        });
+        if (!hit) continue;
+        if (hit.again) break;
+        seen.add(`${seen.size}:${hit.id}`);
+        if (!hit.ring) bare.push(hit.id);
+    }
+    expect(seen.size, 'premise: the walk reached the page\'s controls').toBeGreaterThanOrEqual(30);
+    expect(bare, 'a Tab stop with no visible focus ring').toEqual([]);
+    for (const step of [async () => {}, async () => page.locator('#nlWeeksTabs button').nth(2).click(),
+        async () => { await page.locator('#nlPackList .nl-file').first().click(); await expect(page.locator('#pdfViewerPanel')).toBeVisible(); }]) {
+        await step();
+        await page.waitForTimeout(400);
+        const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+        expect(scan.violations.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+    }
+});
+
+// NEW CEA LINK'S POLISH (owner, 8 Dec 2026: "Do all"): the three names stand level whatever their lines; stuck, the
+// proposals' strip runs to the sheet's edges with its track whole (the track once fell to 16px, the tabs pushed into
+// columns of their own).
+test('satin pages: New CEA Link — the names stand level, and the stuck tabs keep their track across the sheet', async ({ page }, info) => {
+    onPhone(info);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.goto('/newlink.html');
+    await expect(page.locator('body')).toHaveClass(/satinnewlink/);
+    const centres = await page.locator('.nl-name-title').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));
+    expect(Math.max(...centres) - Math.min(...centres), `the names' centres: ${centres}`).toBeLessThanOrEqual(1);
+    const row = page.locator('#nlWeeksPanel tbody tr').nth(10);
+    await row.evaluate(e => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 300));
+    const tabs = page.locator('#nlWeeksTabs');
+    await expect(tabs).toHaveClass(/\bis-stuck\b/);
+    const m = await tabs.evaluate(t => {
+        const sheet = /** @type {Element} */ (document.querySelector('main.app')).getBoundingClientRect(), r = t.getBoundingClientRect();
+        const tabsRect = [...t.querySelectorAll('.nl-tab')].map(b => b.getBoundingClientRect());
+        return { left: r.left - sheet.left, right: sheet.right - r.right, track: parseFloat(getComputedStyle(t, '::before').width),
+                 oneRow: tabsRect.every(b => Math.abs(b.top - tabsRect[0].top) < 1) };
+    });
+    expect([m.left, m.right], 'stuck, the strip reaches the sheet\'s edges').toEqual([0, 0]);
+    expect(m.track, 'the track runs under all three tabs').toBeGreaterThan(300);
+    expect(m.oneRow, 'the three tabs share one row').toBe(true);
 });

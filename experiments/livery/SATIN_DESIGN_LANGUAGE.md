@@ -487,6 +487,20 @@ Measured at 375 and 320px and ×1.3: nothing breaks (today's masthead name is cu
 the inline "Have your say" (a link in a sentence, as the guides' credits); the page **50px shorter** than today's, each
 section a few pixels taller for its 18px title.
 
+**The finishing pass (owner, 8 Dec 2026, "Do all"):**
+
+| Part | Satin |
+|---|---|
+| The tabs once stuck under the header | the strip goes **edge to edge on the sheet's paper** with a hairline beneath, and the sunken track is **drawn behind the tabs** (each tab in its own column), so the track runs the sheet's width rather than shrinking to its first tab |
+| Once the vote is in: the winner | the winner's name in **full navy on a breath of navy with a fine ring**; the other two names step back to quiet ink at 600 — what was chosen leads, nothing is faded |
+| The three names | **level**: each title holds two lines' height and centres its words, so a one-line name and a two-line name stand on one line |
+
+**Checked by machine, not by eye** (`e2e/satin-pages.spec.js`): a Tab walk of the open page, the stuck tabs and a file
+open meets **every stop with a ring** (37; removing one ring fails it), axe finds nothing in those three states, the names'
+centres agree within 1px, and the stuck strip spans the sheet with its track wider than 300px — each guard mutation-proven.
+The engines: Chromium here; iPhone WebKit runs on every branch in CI. **Not yet checked: a real screen reader** — VoiceOver
+and TalkBack are a person's job, on a phone.
+
 ## 13. Not yet designed
 
 So nobody assumes it is: desktop and print; Pay, Operations, Trains and the Link Designer; the
