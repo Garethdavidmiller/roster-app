@@ -64,13 +64,14 @@ body.satinsel .selector-note-text {
 body.satinsel .selector-note-text strong {
   display: block; margin-bottom: 2px; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; letter-spacing: -0.01em;
 }
-/* The ? in the tile's corner: the app's quiet circle, with its reach. */
+/* The ? in the tile's corner: the app's quiet circle (36px, every control circle's size — it was 32 until the audit of
+   8 Dec 2026), with its reach. */
 body.satinsel #selectorNoteBox .btn-card-tips {
-  position: absolute; top: 22px; right: 22px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
+  position: absolute; top: 20px; right: 20px; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%;
   display: grid; place-items: center; box-shadow: none;
   background: color-mix(in oklab, var(--primary-blue) 9%, white); color: var(--primary-blue); font-size: var(--type-body); font-weight: 700;
 }
-body.satinsel #selectorNoteBox .btn-card-tips::before { content: ''; position: absolute; inset: -6px; }
+body.satinsel #selectorNoteBox .btn-card-tips::before { content: ''; position: absolute; inset: -4px; }
 body.satinsel #selectorNoteBox .btn-card-tips:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 /* The way onward: a row across the tile's foot, its page's tile, its name, the page in a quiet word, and ›. */
 body.satinsel .selector-onward {
@@ -80,7 +81,7 @@ body.satinsel .selector-onward {
   background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600;
 }
 body.satinsel .selector-onward::after { content: '›'; color: var(--primary-blue); font-size: 20px; font-weight: 600; line-height: 1; margin-left: 2px; }
-body.satinsel .selector-onward .sp-ptile { width: 30px; height: 30px; font-size: var(--type-button); border-radius: 9px; }
+body.satinsel .selector-onward .sp-ptile { width: 30px; height: 30px; font-size: var(--type-button); border-radius: 10px; }   /* a page tile's corner (§4.2) */
 /* The name, and the page it opens on a quiet line beneath it: side by side the name broke onto two lines. */
 body.satinsel .selector-onward { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 10px; padding-block: 7px; align-content: center; }
 body.satinsel .selector-onward .sp-ptile { grid-row: 1 / span 2; }
@@ -189,7 +190,7 @@ body.satinsel .yr-grid { border-spacing: 2px; }
 body.satinsel .yr-grid th { color: var(--text-light); font-weight: 600; }
 body.satinsel .yr-day {
   --k: var(--border-mid);
-  height: 21px; border-radius: 5px; color: var(--text-dark);
+  height: 21px; border-radius: 7px; color: var(--text-dark); font-size: var(--type-badge);   /* a chip in a list: 7px, 11px (§4.2, §5) */
   background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
 }
 body.satinsel .yr-day.tv-early { --k: var(--orange); }

@@ -1,0 +1,52 @@
+/* ── THE CALENDAR'S OFFERS, TWO WAYS (the audit of 8 Dec 2026) ────────────────────────────────────────────────────
+   The notification offer ("Get a notification for each new Daily Huddle…") and the install offer share `.top-prompt`.
+   Satin had drawn them as a raised card ON THE NAVY FRAME, above the sheet — the one thing on the Calendar that broke
+   "one light sheet under one navy frame". Two answers, photographed side by side (out/notif-*.png); the owner chooses,
+   and the chosen one moves into livery-page-satin.css. Words unchanged in both.
+
+   A · IN THE SHEET. The offer is the sheet's first row: paper, the sheet's 24px corners above it, a hairline below it,
+       then the month. Its two answers are the app's two buttons, side by side: "Not now" the quiet navy tint,
+       "Turn on" navy (§6.1 Acts). It reads as part of the page, as the Links Selector's note does.
+   B · IN THE FRAME. No card: the offer is a line of the navy masthead itself — white words, the muted line under them,
+       "Turn on" the white button, "Not now" a quiet word — and the sheet starts below it, as it always does. */
+
+/* ── A · IN THE SHEET ── */
+body.spnotifA .top-prompt {
+  margin: 0; padding: 16px 16px 14px; border: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  background: var(--surface); box-shadow: none;
+  color: var(--text-dark); font-size: var(--type-label); line-height: 1.45;
+  flex-wrap: wrap; gap: 12px 8px; align-items: stretch;
+}
+body.spnotifA .top-prompt-text { flex: 1 1 100%; color: var(--text-dark); text-wrap: pretty; }
+body.spnotifA .top-prompt-steps { margin-top: 4px; color: var(--text-mid); font-size: var(--type-small); }
+body.spnotifA .top-prompt-later,
+body.spnotifA .top-prompt-action {
+  flex: 1 1 0; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-button);
+  font-size: var(--type-button); font-weight: 600;
+}
+body.spnotifA .top-prompt-later { order: 1; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
+body.spnotifA .top-prompt-action { order: 2; background: var(--primary-blue); color: white; }
+body.spnotifA .top-prompt-action:focus-visible,
+body.spnotifA .top-prompt-later:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+body.spnotifA .top-prompt-dismiss {
+  width: 36px; height: 36px; padding: 0; border-radius: 50%; align-self: flex-start;
+  background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue); font-size: var(--type-body);
+}
+/* The month below loses its top corners and gains the hairline: the sheet begins at the offer. */
+body.spnotifA .top-prompt[style*="flex"] ~ #calendarDisplay .calendar-container {
+  border-radius: 0; border-top: 1px solid var(--border-light); padding-top: 12px;
+}
+
+/* ── B · IN THE FRAME ── */
+body.spnotifB .top-prompt {
+  margin: -6px 0 0; padding: 0 16px 16px; border: 0; border-radius: 0; background: none; box-shadow: none;
+  color: rgba(255, 255, 255, 0.9); font-size: var(--type-label); line-height: 1.45; gap: 8px 10px; flex-wrap: wrap;
+}
+body.spnotifB .top-prompt-text { flex: 1 1 100%; text-wrap: pretty; }
+body.spnotifB .top-prompt-steps { margin-top: 4px; color: var(--on-navy-muted); font-size: var(--type-small); }
+body.spnotifB .top-prompt-action {
+  flex: none; min-height: 40px; padding: 0 18px; border: 0; border-radius: var(--radius-button);
+  background: white; color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; position: relative;
+}
+body.spnotifB .top-prompt-action::before { content: ''; position: absolute; inset: -2px 0; }
+body.spnotifB .top-prompt-later { min-height: 44px; padding: 0 8px; color: var(--on-navy-muted); font-size: var(--type-button); font-weight: 600; }

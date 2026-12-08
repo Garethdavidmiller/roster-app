@@ -48,7 +48,7 @@ body.satinal .al-lb-yearnav {
   border: 1px solid color-mix(in oklab, var(--al) 34%, white); border-bottom: 0;
   border-radius: 14px 14px 0 0;
 }
-body.satinal .al-lb-year { color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; text-align: center; }
+body.satinal .al-lb-year { color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; text-align: center; }   /* 18: a heading between arrows, as the pickers' month */
 body.satinal .al-lb-yearbtn {
   width: 32px; height: 32px; background: var(--primary-blue); color: white; font-size: var(--type-medium); font-weight: 600;
   position: relative;

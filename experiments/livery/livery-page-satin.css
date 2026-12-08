@@ -182,6 +182,8 @@ body.satinpage .sf-body {
   display: flex; flex-direction: column; align-items: center; line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
+/* The words are DRAWN from each span's data-t (satin-common.js → dressCells says why: the cell's name already says them). */
+body.satinpage .sf-body [data-t]::before { content: attr(data-t); }
 body.satinpage .sf-kind,
 body.satinpage .sf-word { font-size: var(--type-badge); font-weight: 600; color: var(--ink); margin-bottom: 3px; }
 body.satinpage .sf-start,

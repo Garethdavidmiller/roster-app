@@ -230,11 +230,16 @@ export function dressCells(root) {
         const [glyph, word] = [...b.querySelectorAll('span')].map(s => s.textContent ?? '');
         const body = hide(el('div', 'sf-body'));
         const t = c.querySelector('.shift-time')?.textContent?.replace(/\s/g, '') ?? '';
+        // THE WORDS ARE DRAWN, NOT WRITTEN (the audit of 8 Dec 2026): each one is the span's `data-t`, painted by CSS
+        // (`.sf-body [data-t]::before`). The cell's spoken name already says them — "Late 14:00-22:30" — and written as
+        // text, start and end on lines of their own read "Late 14:0022:30", which is not in that name, so a voice
+        // command naming what it sees could miss the day (WCAG 2.5.3, Label in Name). Drawn, there is nothing to miss.
+        const word2 = (/** @type {string} */ cls, /** @type {string} */ text) => { const s = el('span', cls); s.dataset.t = text; return s; };
         if (/^\d\d:\d\d-\d\d:\d\d$/.test(t)) {
             const [s, e] = t.split('-');
-            body.append(el('span', 'sf-kind', word), el('span', 'sf-start', s), el('span', 'sf-end', e));
+            body.append(word2('sf-kind', word), word2('sf-start', s), word2('sf-end', e));
         } else {
-            body.append(el('span', 'sf-word', word));
+            body.append(word2('sf-word', word));
         }
         if (!c.classList.contains('rest-day') && glyph) c.append(hide(el('span', 'sf-glyph', glyph)));
         /** @type {{ icon?: string, label?: string }[]} */

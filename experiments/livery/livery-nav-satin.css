@@ -68,6 +68,12 @@ body.satinnav .nav-panel-section-heading,
 body.satinnav .nav-panel-guides-heading { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none; }
 body.satinnav .nav-panel-guides-count { background: var(--nav-raised); color: var(--primary-blue); }
 body.satinnav .nav-panel-guides-arrow { color: var(--text-light); }
+/* Its 44px reach, measured (the audit of 8 Dec 2026): 43 — the guide search box under it is painted over its foot (from
+   4px above the toggle's own bottom edge). The reach moves UP into the empty paper above instead, the label exactly
+   where it was: 24px above it, 5px below, and the margins taken back by the same amounts. Probed: 45px clear. */
+@media (pointer: coarse) {
+  body.satinnav .nav-panel-guides-toggle { padding-block: 24px 5px; margin-block: -20px -1px; }
+}
 body.satinnav .nav-panel-link { color: var(--primary-blue); font-weight: 600; padding: 5px 8px 5px 6px; gap: 12px; }
 body.satinnav .nav-panel-link > span:first-child {
   flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-size: var(--type-medium);
@@ -81,7 +87,9 @@ body.satinnav .nav-gs-input::placeholder { color: var(--text-light); }
 
 /* The foot: who is signed in, the bell as a quiet circle, sign-out in the error words' colour. */
 body.satinnav .nav-panel-footer { background: var(--surface); border-top: 1px solid var(--border-light); border-bottom-right-radius: var(--radius-panel); }
-body.satinnav .nav-panel-avatar { background: var(--nav-raised-strong); color: var(--primary-blue); }
+/* The initials keep the member's own colour (roster-data.js → avatarHue, set on the element, chosen to carry WHITE
+   initials). Satin once wrote navy initials here, onto that colour: 2.9:1, under the 4.5 the text needs (the audit of
+   8 Dec 2026). The colour is the member's, so the circle is left as the app draws it. */
 body.satinnav .nav-panel-member { color: var(--primary-blue); font-weight: 600; }
 body.satinnav .nav-panel-bell {
   width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; padding: 0;

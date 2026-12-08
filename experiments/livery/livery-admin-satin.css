@@ -19,26 +19,28 @@
    Every word is today's. Tokens only. Prototype: the masthead and the week's quiet line are moved in the
    spec (a build writes them). */
 
-/* ── THE FRAME ──────────────────────────────────────────────────────────────────────────────────────── */
+/* ── THE FRAME ── (the masthead's rules are `body.satinmast`: every sub-page wears them — Admin, Settings and the Links
+   Selector, whose header is the same markup — so the three cannot drift; the audit of 8 Dec 2026 found the Selector's
+   logo still today's) ──────────────────────────────────────────────────────────────────────────────────────── */
 body.satinadmin { background: var(--primary-blue); }
-body.satinadmin .app-header { padding: 12px 16px 14px; gap: 12px; }
-body.satinadmin .btn-burger {
+body.satinmast .app-header { padding: 12px 16px 14px; gap: 12px; }
+body.satinmast .btn-burger {
   width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 0; color: transparent; flex: none;
   display: grid; place-items: center;
   background: var(--on-navy-raised); box-shadow: inset 0 0 0 1px var(--on-navy-hairline);
 }
-body.satinadmin .btn-burger::after {
+body.satinmast .btn-burger::after {
   content: ''; width: 17px; height: 2px; border-radius: 2px; background: white;
   box-shadow: 0 -5.5px 0 white, 0 5.5px 0 white;
 }
-body.satinadmin .app-header-brand { justify-content: flex-start; gap: 10px; min-width: 0; }
-body.satinadmin .app-icon {
+body.satinmast .app-header-brand { justify-content: flex-start; gap: 10px; min-width: 0; }
+body.satinmast .app-icon {
   width: 34px; height: 34px; border-radius: 10px; border: 0; padding: 0;
   box-shadow: 0 0 0 1px var(--on-navy-hairline), 0 2px 6px color-mix(in srgb, black 35%, transparent);
 }
-body.satinadmin .app-header h1 { font-size: var(--type-large); letter-spacing: -0.02em; line-height: 1.1; text-align: left; }
-body.satinadmin .sp-w1 { color: white; }
-body.satinadmin .sp-w2 { color: var(--on-navy-muted); font-weight: 600; margin-left: 0.28em; }
+body.satinmast .app-header h1 { font-size: var(--type-large); letter-spacing: -0.02em; line-height: 1.1; text-align: left; }
+body.satinmast .sp-w1 { color: white; }
+body.satinmast .sp-w2 { color: var(--on-navy-muted); font-weight: 600; margin-left: 0.28em; }
 /* Where you are: Admin's tile, as the bar and the menu draw it, and its name beside it. */
 body.satinadmin #adminBadge {
   --k: var(--border-mid);
@@ -137,7 +139,7 @@ body.satinadmin .bulk-bar {
   background: var(--surface-sunken); border: 0; border-radius: 14px; padding: 12px 12px 10px; margin-bottom: 14px; gap: 10px;
 }
 body.satinadmin .bulk-bar-label {
-  color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; border-bottom: 0; padding: 0; margin: 0;
+  color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; border-bottom: 0; padding: 0; margin: 0;
 }
 body.satinadmin .bulk-step { border-top: 0; padding: 0; margin: 0; gap: 6px; }
 body.satinadmin .bulk-step-label { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; gap: 4px; }
@@ -158,7 +160,7 @@ body.satinadmin .btn-bulk-select {
 body.satinadmin .btn-bulk-select:active { background: white; }
 body.satinadmin .btn-bulk-apply {
   min-height: 44px; border-radius: var(--radius-button); border: 0;
-  background: var(--primary-blue); color: white; font-size: var(--type-body); font-weight: 600; opacity: 1;
+  background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; opacity: 1;
 }
 body.satinadmin .btn-bulk-apply:disabled {
   background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); box-shadow: none;
@@ -272,8 +274,8 @@ body.satinadmin .staged-discard-btn { background: var(--on-navy-raised); color: 
    · A collapsed section's datum ("2027: 32 left", the Saved count) pushed an 18px title onto two lines: it
      moves under the hint, a pill on the quiet line, and the title keeps its line. */
 body.satinadmin #adminBadge { font-size: 0; gap: 0; }
-body.satinadmin .btn-burger { position: relative; }
-body.satinadmin .btn-burger::after { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+body.satinmast .btn-burger { position: relative; }
+body.satinmast .btn-burger::after { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 body.satinadmin main.container { padding-top: 0; }
 body.satinadmin .card-header-toggle {
   display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 8px; row-gap: 8px; align-items: start;
@@ -339,7 +341,7 @@ body.satinadmin #adminBadge .badge-glyph {
   box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold);
 }
 
-body.satinadmin .app-header { min-height: 0; padding: 12px 16px 16px; margin-bottom: 0; }
+body.satinmast .app-header { min-height: 0; padding: 12px 16px 16px; margin-bottom: 0; }
 
 body.satinadmin .bulk-bar {
   background: white; box-shadow: inset 0 0 0 1px var(--border-light); padding: 14px 14px 12px;
@@ -367,7 +369,7 @@ body.satinadmin .day-row .col-base .shift-badge { font-weight: 600; }
 /* 4, measured: the page's own frame (20px above, 10px each side) set Admin's sheet 18px lower and 12px
    narrower than the month's. Same frame as the Calendar's: 3px at a phone's edge, the masthead's own 12/16. */
 body.satinadmin { padding: max(3px, env(safe-area-inset-top)) max(3px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left)); }
-body.satinadmin .app-header { margin: 0; }
+body.satinmast .app-header { margin: 0; }
 /* The picker's chevron the month's size, beside the name rather than under it. */
 body.satinadmin .sp-sub .fieldpick { background-size: 0.62em auto; padding-right: 14px; }
 /* Where you are: the menu's ring weight exactly — 2px of gold off the tile, not a frame round it. */
@@ -376,10 +378,10 @@ body.satinadmin #adminBadge .badge-glyph { box-shadow: 0 0 0 2px var(--accent-go
    instead of cutting the app's name: 16px type (the live header's own small-phone step), the menu circle
    36px, 8px between. Measured: the name fits whole with 4px to spare. */
 @media (max-width: 359px) {
-  body.satinadmin .app-header { gap: 8px; padding-inline: 12px; }
-  body.satinadmin .app-header-brand { gap: 8px; }
-  body.satinadmin .btn-burger { width: 36px; height: 36px; }
-  body.satinadmin .app-header h1 { font-size: var(--type-medium); }
+  body.satinmast .app-header { gap: 8px; padding-inline: 12px; }
+  body.satinmast .app-header-brand { gap: 8px; }
+  body.satinmast .btn-burger { width: 36px; height: 36px; }
+  body.satinmast .app-header h1 { font-size: var(--type-medium); }
   /* The bulk bar's pills keep a pill's proportions when they wrap, not a 44px disc. */
   body.satinadmin .bulk-type-group .type-pill-btn { padding-inline: 12px; }
 }
@@ -400,7 +402,7 @@ body.satinadmin .sp-sub #thisWeekBtn .week-today-word { line-height: 1.3; }
    into their track; "AL" is never narrower than a thumb; Apply and the two clock boxes stand 44px tall.
    Left as today, by reason: a day's 22px tick box — the day's name beside it is the same target (its
    <label>), so a thumb has the box AND the words. */
-body.satinadmin .app-icon {
+body.satinmast .app-icon {
   box-sizing: content-box; padding: 5px; margin: -5px; border-radius: 15px; box-shadow: none;
   outline: 1px solid var(--on-navy-hairline); outline-offset: -5px;
   filter: drop-shadow(0 2px 4px color-mix(in srgb, black 35%, transparent));
@@ -431,10 +433,10 @@ body.satinadmin:not(.member-locked) .selectors.is-stuck { box-shadow: 0 1px 0 va
 /* Measured again: the logo's reach ran under the app's name (a later sibling, painted over it), so the
    picture's padding stays on its own side and the gap closes by the same 5px; the week picker's reach was
    clipped by its wrapper; Apply's foot was under the hint's -2px margin. */
-body.satinadmin .app-icon { margin: -5px 0 -5px -5px; }
+body.satinmast .app-icon { margin: -5px 0 -5px -5px; }
 /* The logo is the way back to the Calendar, a Tab stop: its hairline is a decoration, so focus draws the light ring. */
-body.satinadmin .app-icon:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
-body.satinadmin .app-header-brand { gap: 5px; }
+body.satinmast .app-icon:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
+body.satinmast .app-header-brand { gap: 5px; }
 body.satinadmin .week-date-wrap { overflow: visible; }
 body.satinadmin .week-nav-label { z-index: 1; }
 body.satinadmin #bulkApplyHint { margin-top: 2px; }
@@ -445,8 +447,8 @@ body.satinadmin #bulkApplyHint { margin-top: 2px; }
 body.satinadmin .week-nav-label { overflow: visible; }
 body.satinadmin .week-nav-label::before { inset: -15px -4px -1px; }
 body.satinadmin .sp-sub .fieldpick::before { inset: -1px -4px -15px; }
-body.satinadmin .app-icon { margin: -5px 0; }
-body.satinadmin .app-header-brand { margin-left: -5px; }
+body.satinmast .app-icon { margin: -5px 0; }
+body.satinmast .app-header-brand { margin-left: -5px; }
 /* It did not stick: Change a Shift's card clips with `overflow: hidden`, which makes the card the heading's
    scroll box, and a card never scrolls. `overflow: clip` clips the same overflow WITHOUT being a scroll box,
    so the heading sticks to the screen and the card still contains what larger text pushes out. */
@@ -454,10 +456,10 @@ body.satinadmin #change-shift.card { overflow: clip; }
 
 /* ══ LARGER TEXT: as the Calendar's masthead — the name never ellipses; "Roster" takes a second line when
    the first is full (measured: 375px at 1.3×). The shared header's one-line ellipsis is undone here. */
-body.satinadmin .app-header h1 { white-space: normal; overflow: visible; text-overflow: clip; min-width: 0; }
-body.satinadmin .sp-w1, body.satinadmin .sp-w2 { display: inline-block; white-space: nowrap; }
-body.satinadmin .sp-w2 { margin-left: 0; }
-body.satinadmin .sp-w1 { margin-right: 0.28em; }
+body.satinmast .app-header h1 { white-space: normal; overflow: visible; text-overflow: clip; min-width: 0; }
+body.satinmast .sp-w1, body.satinmast .sp-w2 { display: inline-block; white-space: nowrap; }
+body.satinmast .sp-w2 { margin-left: 0; }
+body.satinmast .sp-w1 { margin-right: 0.28em; }
 
 /* ══ THE THREE FOLDED SECTIONS, OPENED (owner: "the saved changes screen on admin, is that cohesive with
    the rest of the satin design?" — it was not, and nor were Leave and Absence: today's design under Satin
@@ -500,7 +502,7 @@ body.satinadmin .rp-chips { gap: 8px; margin-bottom: 12px; }
 body.satinadmin .rp-chip {
   min-height: 44px; display: flex; align-items: center; justify-content: center; padding: 0 10px;
   border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light);
-  color: var(--text-mid); font-size: var(--type-body); font-weight: 600;
+  color: var(--text-mid); font-size: var(--type-button); font-weight: 600;
 }
 body.satinadmin .rp-chip.rp-chip-set {
   background: color-mix(in oklab, var(--page-accent) 10%, white);
@@ -534,7 +536,7 @@ body.satinadmin .rp-today.rp-in-range:not(.rp-from):not(.rp-to) {
 body.satinadmin .al-preview { border-radius: 10px; }
 body.satinadmin .al-booked-box { border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); margin-top: 12px; }
 body.satinadmin .al-booked-header { background: none; min-height: 52px; padding: 4px 8px 4px 14px; }
-body.satinadmin .al-booked-title { color: var(--primary-blue); font-size: var(--type-body); }
+body.satinadmin .al-booked-title { color: var(--primary-blue); font-size: var(--type-button); }
 body.satinadmin .al-booked-box .collapse-chevron { flex: none; }
 
 /* Saved Changes: the list's controls, then each change as a tile. */
@@ -554,7 +556,7 @@ body.satinadmin .btn-show-all-overrides.active {
 body.satinadmin .overrides-month-filter.fieldpick {
   width: auto; height: 32px; margin-left: auto; padding: 0 16px 0 2px; position: relative;
   border: 0; box-shadow: none; background-color: transparent; background-position: right 0 center; background-size: 0.62em auto;
-  color: var(--primary-blue); font-size: var(--type-body); font-weight: 700;
+  color: var(--primary-blue); font-size: var(--type-label); font-weight: 700;
 }
 body.satinadmin .overrides-month-filter.fieldpick::before { content: ''; position: absolute; inset: -6px -4px; }
 body.satinadmin .overrides-month-filter .fieldpick-sizer { display: none; }
@@ -634,7 +636,7 @@ body.satinadmin #prevWeekBtn, body.satinadmin #nextWeekBtn, body.satinadmin .rp-
    · THE YEAR'S LEAVE stood 88px against today's 63: "2027 allowance" broke onto a second line under a 30px
      figure. Its labels hold one line, and the card's padding is the leave sheet's.
    · "Recorded … dates" was a 52px row against today's 36: 44, a thumb's height and no more. */
-body.satinadmin .app-header { padding-top: 6px; padding-bottom: 6px; }
+body.satinmast .app-header { padding-top: 6px; padding-bottom: 6px; }
 body.satinadmin .card-header-toggle > div:first-child,
 body.satinadmin #change-shift .card-header--row > div:first-child { display: contents !important; }
 body.satinadmin .card-header-toggle,
@@ -663,7 +665,7 @@ body.satinadmin .al-booked-header { min-height: 44px; padding-block: 2px; }
    hint was set a step above every card hint in the app. The circles now overhang the title row by 7px each way
    — into the padding above and an 8px gap below, so they never touch the hint's line — and the hint takes the
    app's card-hint size (12px). The masthead is 56px, as on the Calendar. */
-body.satinadmin .app-header { padding-top: 8px; padding-bottom: 8px; }
+body.satinmast .app-header { padding-top: 8px; padding-bottom: 8px; }
 body.satinadmin .card-header-toggle,
 body.satinadmin #change-shift .card-header--row { row-gap: 8px; padding-top: 14px; padding-bottom: 12px; }
 body.satinadmin #change-shift .card-header--row { padding-bottom: 2px; }
@@ -772,7 +774,7 @@ body.satinadmin .al-confirm-bar .al-confirm-sub { color: var(--text-mid); font-s
 body.satinadmin .al-confirm-bar .al-confirm-btns { gap: 8px; }
 body.satinadmin .al-confirm-bar .btn-confirm-save,
 body.satinadmin .al-confirm-bar .btn-confirm-cancel {
-  min-height: 44px; padding: 0 18px; border-radius: var(--radius-button); font-size: var(--type-body); font-weight: 600; border: 0;
+  min-height: 44px; padding: 0 18px; border-radius: var(--radius-button); font-size: var(--type-button); font-weight: 600; border: 0;
 }
 body.satinadmin .al-confirm-bar .btn-confirm-save { background: var(--primary-blue); color: white; }
 body.satinadmin .al-confirm-bar .btn-confirm-cancel { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
@@ -786,7 +788,7 @@ body.satinadmin #unsavedBanner {
 body.satinadmin #unsavedBannerMsg { font-size: var(--type-body); font-weight: 600; line-height: 1.4; }
 body.satinadmin .unsaved-banner-btns { width: 100%; }
 body.satinadmin .unsaved-discard-btn, body.satinadmin .unsaved-keep-btn {
-  flex: 1; min-height: 44px; border: 0; border-radius: var(--radius-button); font-size: var(--type-body); font-weight: 600;
+  flex: 1; min-height: 44px; border: 0; border-radius: var(--radius-button); font-size: var(--type-button); font-weight: 600;
 }
 body.satinadmin .unsaved-discard-btn { background: var(--on-navy-raised); color: white; }
 body.satinadmin .unsaved-keep-btn { background: white; color: var(--primary-blue); order: 2; }
@@ -816,7 +818,7 @@ body.satinadmin .al-period-row {
   border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light);
   min-height: 52px; padding: 6px 6px 6px 12px; margin-bottom: 6px;
 }
-body.satinadmin .al-period-dates { color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
+body.satinadmin .al-period-dates { color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; }
 body.satinadmin .al-period-note { color: var(--text-mid); font-weight: 600; }
 body.satinadmin .al-period-count, body.satinadmin .al-period-free {
   border: 0; border-radius: 7px; padding: 2px 7px; font-size: var(--type-badge); font-weight: 700;
@@ -888,7 +890,7 @@ body.satinadmin .list-feedback.success:not(:empty), body.satinadmin .list-feedba
 /* The logo's 44px reach, measured once more (the sign-in pass): 44×42 — the brand box (`overflow: hidden`, for a long
    name) clips the picture, which stands 1px over its top and 2px under its foot. Clipped with a margin instead, the
    name still ends where it did and the whole picture is the target. */
-body.satinadmin .app-header-brand { overflow: clip; overflow-clip-margin: 4px; }
+body.satinmast .app-header-brand { overflow: clip; overflow-clip-margin: 4px; }
 
 /* ══ THE YEAR'S LEAVE: FOUR EQUAL FIGURES (owner, 7 Dec 2026: "the annual leave total bar seems taller than the older
    one and not well designed"; then, of a redraw with Remaining as a large headline and a bar beneath: "the new box
@@ -913,7 +915,7 @@ body.satinadmin .al-banner-numbers {
 body.satinadmin .al-banner-divider { width: 1px; height: 28px; align-self: center; background: color-mix(in oklab, var(--al) 26%, white); opacity: 1; }
 body.satinadmin .al-banner-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 2px; min-width: 0; }
 body.satinadmin .al-banner .stat-val {
-  font-size: 22px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; color: var(--primary-blue); font-variant-numeric: tabular-nums;
+  font-size: var(--type-xl); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; color: var(--primary-blue); font-variant-numeric: tabular-nums;
 }
 body.satinadmin .al-banner .stat-remaining .stat-val { color: var(--al-text); }
 body.satinadmin .al-banner.al-banner-low .stat-remaining .stat-val { color: var(--orange-text); }
@@ -924,3 +926,14 @@ body.satinadmin .al-banner .stat-lbl {
 body.satinadmin .al-banner .stat-breakdown:not([hidden]) { display: block; margin-top: 2px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.3; text-align: center; white-space: normal; }
 body.satinadmin .al-banner-warning-msg:not([hidden]) { display: table; margin: 8px auto 0; }
 
+
+
+/* ══ THE AUDIT OF 8 DEC 2026: every value back on Satin's lists (§4.2, §5) ══════════════════════════════════════════
+   · Buttons and the names in rows are 15px, as Save and the sign-in's button already were: Apply, the range's start and
+     end, the confirm and unsaved-banner buttons, "Recorded … dates" and a booked period's dates were 14.
+   · The month filter's face is the name picker's 13px.
+   · The year's four figures are 24px, the bottom of §5's range for "a figure that is the point" (they were 22; the
+     Calendar's leave sheet draws the same four at 30, in a taller sheet).
+   · The folded leave card's "2026: 32 left" chip set its figure in <strong> on a 700 chip: the browser made it 900, a
+     weight Satin does not have. */
+body.satinadmin .card-year-chip strong { font-weight: inherit; }

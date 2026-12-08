@@ -73,6 +73,7 @@
     body.satinpage .sf-glyph { position: absolute; top: 5px; right: 5px; font-size: 9px; line-height: 1; }
     body.satinpage .sf-mark { margin-left: 2px; font-size: 8px; vertical-align: 1px; }
     body.satinpage .sf-body { position: absolute; top: 22px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    body.satinpage .sf-body [data-t]::before { content: attr(data-t); }
     body.satinpage .sf-kind, body.satinpage .sf-word { font-size: var(--type-badge); font-weight: 600; color: var(--ink); margin-bottom: 3px; }
     body.satinpage .sf-start, body.satinpage .sf-end { font-size: var(--type-label); font-weight: 600; color: var(--primary-blue); letter-spacing: -0.015em; }
     body.satinpage .calendar-day.today { z-index: 2; overflow: visible; box-shadow: 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold), 0 4px 12px var(--gold-glow); }
@@ -173,7 +174,7 @@
     body.satinteam .team-view-container { background: var(--surface); border: 0; box-shadow: none; margin: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; padding: 12px 10px 8px; }
     body.satinteam .grade-tabs-row { margin-bottom: 6px; }
     body.satinteam .grade-tabs { background: var(--surface-sunken); border-radius: var(--radius-pill); padding: 3px; gap: 2px; box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satinteam .grade-tab { height: 32px; padding: 0 14px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-mid); font-size: var(--type-body); font-weight: 600; box-shadow: none; }
+    body.satinteam .grade-tab { height: 32px; padding: 0 14px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; box-shadow: none; }
     body.satinteam .grade-tab.active, body.satinteam .grade-tab[aria-pressed="true"], body.satinteam .grade-tab[aria-selected="true"] { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1); }
     body.satinteam .btn-card-tips { width: 32px; height: 32px; border: 0; border-radius: 50%; background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue); }
     body.satinteam .team-week-row { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 6px; margin-bottom: 4px; }
@@ -230,6 +231,8 @@
     body.satinteam .grade-tab { position: relative; z-index: 1; }
     body.satinteam .grade-tab::before { inset: -7px 0; }
     body.satinteam .team-table th.tv-name-col { max-width: 6.8em; }
+    body.satinteam .team-table th.tv-name-col { max-width: none; }
+    body.satinteam .team-table tbody th.tv-name-col { overflow: visible; text-overflow: clip; }
     body.satinteam .btn-card-tips { width: 36px; height: 36px; }
     /* ── experiments/livery/livery-day-satin.css ── */
     body.satinday #dayDetailLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); }
@@ -325,7 +328,7 @@
     body.satinal .al-lb-title { grid-column: 2; align-self: end; margin-right: 44px; color: var(--primary-blue); font-size: 20px; letter-spacing: -0.02em; line-height: 1.15; }
     body.satinal .al-lb-who { grid-column: 2; align-self: start; justify-self: start; margin-top: -6px; padding: 0; background: none; border-radius: 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
     body.satinal .al-lb-yearnav { margin: 6px 0 -8px; padding: 8px 10px 0; justify-content: space-between; background: color-mix(in oklab, var(--al) 10%, white); border: 1px solid color-mix(in oklab, var(--al) 34%, white); border-bottom: 0; border-radius: 14px 14px 0 0; }
-    body.satinal .al-lb-year { color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; text-align: center; }
+    body.satinal .al-lb-year { color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; text-align: center; }
     body.satinal .al-lb-yearbtn { width: 32px; height: 32px; background: var(--primary-blue); color: white; font-size: var(--type-medium); font-weight: 600; position: relative; }
     body.satinal .al-lb-yearbtn::before { content: ''; position: absolute; inset: -6px; }
     body.satinal .al-lb-yearbtn[aria-disabled="true"] { opacity: 1; background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-light); }

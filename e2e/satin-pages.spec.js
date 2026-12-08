@@ -13,8 +13,9 @@
  *   · PHONES ONLY, for now: a computer with the switch on keeps today's pages.
  */
 import { test, expect } from './fixtures.js';
+import AxeBuilder from '@axe-core/playwright';
 import { CONFIG } from '../roster-data.js';
-import { seedSession, seedMemberSession, isTouchProject, collectFatalErrors } from './helpers.js';
+import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors } from './helpers.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 const KEY = 'myb_satin_calendar';
@@ -138,4 +139,31 @@ test('satin pages: a guide wears it, and its back link and PDF button keep their
     // guide-back.js ran after the move: the arrow names, and goes to, the page it came from.
     await expect(page.locator('.page-header .btn-back')).toHaveAttribute('aria-label', 'Back to Admin');
     await expect(page.locator('.sp-gdoor #savePdfBtn')).toHaveAttribute('aria-label', 'PDF — save or print this guide');
+});
+
+// THE AUDIT OF 8 DEC 2026 — three faults Satin had added, each held here so it cannot come back unseen.
+test('satin pages: a guide\'s moved title is a section named by it, so a screen reader moving by landmark finds it', async ({ page }, info) => {
+    onPhone(info);
+    await switchOn(page);
+    await page.goto('/railcard-guide.html');
+    await expect(page.getByRole('region', { name: 'Railcard Guide' })).toBeVisible();
+});
+
+test('satin pages: what the Calendar draws in a day is in the day\'s name, and the menu\'s initials can be read', async ({ page }, info) => {
+    onPhone(info);
+    await suppressCalendarNotices(page);
+    await seedCalendarMember(page, ADMIN);
+    await switchOn(page);
+    await page.goto('/');
+    await expect(page.locator('.calendar-day .sf-body').first()).toBeAttached();
+    // Label in Name (WCAG 2.5.3): the words drawn in a day ("Late", "14:00", "22:30") are painted from data-t, not
+    // written, because written as lines of their own they read "Late14:0022:30", which no day's name says.
+    const cells = await new AxeBuilder({ page }).include('#calendarDisplay').withRules(['label-content-name-mismatch']).analyze();
+    expect(cells.violations.map(v => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+    // The initials keep the member's own colour, which is chosen for WHITE initials; navy on it was 2.9:1.
+    await page.locator('#navMenuBtn').click();
+    await expect(page.locator('#navPanelAvatar')).toBeVisible();
+    await page.waitForTimeout(600);   // the menu slides in; a scan mid-slide reads colours that are still moving
+    const initials = await new AxeBuilder({ page }).include('.nav-panel-footer').withRules(['color-contrast']).analyze();
+    expect(initials.violations.map(v => `${v.id}: ${v.nodes.length}`)).toEqual([]);
 });
