@@ -33,8 +33,8 @@ body.satinsel #selectorBadge {
 }
 body.satinsel #selectorBadge .badge-glyph {
   width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0;
-  background: color-mix(in oklab, var(--k) 30%, var(--primary-blue));
-  box-shadow: 0 0 0 2px var(--accent-gold);
+  background: color-mix(in oklab, var(--k) 16%, white);
+  box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold);
 }
 body.satinsel .container > .app-header { margin: 0; }
 body.satinsel .container { padding: 0; }
@@ -287,3 +287,7 @@ body.satinsel .sel-totals-head { margin-bottom: 8px; }
 body.satinsel .sel-total { padding: 7px 9px 8px; }
 body.satinsel .sel-total .sp-n { font-size: var(--type-large); }
 body.satinsel .sel-total .sp-l { margin-top: 1px; line-height: 1.2; }
+
+/* The name's two words: one space between them, as every masthead (the Calendar's word gap came with satinpage, and the
+   sub-page's with satinmast, so the Selector, which wears both, had two). */
+body.satinsel.satinmast .sp-w2 { margin-left: 0; }   /* the masthead and About alike */

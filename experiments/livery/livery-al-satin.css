@@ -85,8 +85,8 @@ body.satinal .al-lb-actions > .al-lb-link {
 body.satinal .al-lb-actions > .al-lb-link.sp-admin { --t: var(--border-mid); }
 body.satinal .al-lb-actions .sp-tile {
   width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-size: var(--type-medium); flex: none;
-  background: color-mix(in oklab, var(--t) 30%, var(--primary-blue));
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 55%, var(--primary-blue));
+  background: color-mix(in oklab, var(--t) 16%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 46%, white);
 }
 body.satinal .al-lb-link:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 /* The heading's three parts take their places in the sheet's grid (the "everything full width" rule above is

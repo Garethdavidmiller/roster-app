@@ -2,7 +2,7 @@
  * guide-satin.css — THE NEW DESIGN (Satin), on the five guides: their palette re-pointed and the shell as the app's. On trial behind each device's own switch (owner, 7 Dec 2026).
  *
  * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on
- * Admin, Settings, the Links Selector and New CEA Link, guide-satin.js on the guides), and those load only on a phone whose
+ * Admin, Settings, the Links Selector, New CEA Link and Trains, guide-satin.js on the guides), and those load only on a phone whose
  * Settings switch is on (satin-flag.js). For everybody else these rules match nothing. They are parts of the page's
  * own stylesheet so the offline cache holds them and they apply with the page's first paint, not a moment after it.
  *
@@ -23,7 +23,7 @@
         body.satinguide .sp-gbrand img { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12); }
         body.satinguide .sp-gname { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
         body.satinguide .sp-gname .sp-w2 { color: rgba(255, 255, 255, 0.7); font-weight: 600; margin-left: 0.28em; }
-        body.satinguide .sp-ghere { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; background: rgba(255, 255, 255, 0.12); box-shadow: 0 0 0 1px var(--navy), 0 0 0 3px var(--gold); }
+        body.satinguide .sp-ghere { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; background: color-mix(in oklab, var(--navy) 7%, white); box-shadow: 0 0 0 1px var(--navy), 0 0 0 3px var(--gold); }
         body.satinguide .btn-back { flex: none; width: 40px; height: 40px; min-width: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.09); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); color: white; font-size: 24px; line-height: 1; position: relative; }
         body.satinguide .btn-back::before { content: ''; position: absolute; inset: -2px; }
         body.satinguide .btn-back { min-height: 0; }

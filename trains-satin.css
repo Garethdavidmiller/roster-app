@@ -2,7 +2,7 @@
  * trains-satin.css — THE NEW DESIGN (Satin), on Trains: what only Trains has. On trial behind each device's own switch (owner, 7 Dec 2026).
  *
  * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on
- * Admin, Settings, the Links Selector and New CEA Link, guide-satin.js on the guides), and those load only on a phone whose
+ * Admin, Settings, the Links Selector, New CEA Link and Trains, guide-satin.js on the guides), and those load only on a phone whose
  * Settings switch is on (satin-flag.js). For everybody else these rules match nothing. They are parts of the page's
  * own stylesheet so the offline cache holds them and they apply with the page's first paint, not a moment after it.
  *
@@ -44,10 +44,6 @@
     body.satintrains .tr-chip, body.satintrains .tr-delta { border-radius: 7px; font-size: var(--type-badge); font-weight: 700; padding: 2px 7px; }
     body.satintrains .tr-more { min-height: 44px; border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
     body.satintrains #trCountdown { background: var(--surface-sunken); color: var(--text-mid); box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satintrains .tr-controls { container: tr-ctl / inline-size; }
-    @container tr-ctl (min-width: 21em) {
-        body.satintrains .tr-tabs .tr-tab { white-space: nowrap; padding-inline: 2px; letter-spacing: -0.01em; }
-    }
     body.satintrains .tr-tabs .tr-tab { text-wrap-style: balance; }
     body.satintrains .card .tr-jr-first, body.satintrains .card .tr-answer { margin: 0 0 12px; padding: 12px 14px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 22%, white); }
     body.satintrains .tr-jr-first .tr-jr-time { font-size: var(--type-xl); letter-spacing: -0.02em; color: var(--primary-blue); }
@@ -76,4 +72,22 @@
     body.satintrains .tr-grid .tr-col-on { background: color-mix(in oklab, var(--primary-blue) 6%, white); }
     body.satintrains #trOverviewCard { border-top: 0; }
     body.satintrains .tr-tabs:not(.tr-tabs--seg):not(.tr-tabs--in-card) .tr-tab { font-size: var(--type-small); }
+    body.satintrains .tr-tabs:not(.tr-tabs--in-card), body.satintrains .tr-tabs--in-card { gap: 4px; padding: 4px; border-radius: 14px; }
+    body.satintrains .tr-tabs .tr-tab { color: var(--text-dark); }
+    body.satintrains .tr-tabs .tr-tab[aria-pressed="true"] { box-shadow: 0 1px 2px color-mix(in srgb, var(--primary-blue) 16%, transparent), 0 0 0 1px var(--border-light); }
+    body.satintrains .tr-tabs:not(.tr-tabs--seg):not(.tr-tabs--in-card) .tr-tab { min-height: 64px; padding: 8px 6px; font-size: var(--type-label); line-height: 1.25; }
+    body.satintrains .tr-tab-icon { font-size: 20px; line-height: 1.2; margin-bottom: 2px; }
+    body.satintrains .card .tr-jr-first, body.satintrains .card .tr-answer { background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
+    body.satintrains .tr-grid .tr-col-on { background: color-mix(in oklab, var(--primary-blue) 7%, white); }
+    body.satintrains .tr-verdict--less, body.satintrains .tr-verdict--moved { background: color-mix(in oklab, var(--orange) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 34%, white); }
+    body.satintrains .tr-verdict { padding: 10px 12px 12px; }
+    body.satintrains .tr-chip, body.satintrains .tr-delta { --k: var(--border-mid); --ink: var(--text-mid); background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 34%, white); color: var(--ink); }
+    body.satintrains .tr-chip--new, body.satintrains .tr-delta--up { --k: var(--green); --ink: var(--success-text); }
+    body.satintrains .tr-chip--gone, body.satintrains .tr-delta--down { --k: var(--error-red); --ink: var(--error-text); }
+    body.satintrains .tr-chip--moved { --k: var(--orange); --ink: var(--orange-text); }
+    body.satintrains .tr-chip--rerouted { --k: var(--primary-blue); --ink: var(--primary-blue); }
+    body.satintrains .tr-chip--same { background: none; box-shadow: none; }
+    body.satintrains .tr-more, body.satintrains .tr-change-station, body.satintrains .tr-pick { min-height: 44px; padding: 8px 14px; border: 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
+    body.satintrains .tr-pick[aria-pressed="true"] { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 40%, white); font-weight: 700; }
+    body.satintrains .tr-pick[aria-pressed="true"]::before { content: '✓ '; }
 }

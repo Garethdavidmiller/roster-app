@@ -56,6 +56,7 @@ const SCENES = {
   'changes':    { shot: '#trChangesCard' },
   'saturdays':  { act: p => p.locator('.tr-tab[data-day="SO"]').click(), shot: '#trChangesCard' },
   'stations':   { act: p => view(p, 'stations'), shot: 'view' },
+  'stations-full': { act: p => view(p, 'stations'), shot: 'full' },
   'station':    { act: p => pickStation(p, 'Gerrards Cross'), shot: 'full' },
   'station-top':{ act: p => pickStation(p, 'Gerrards Cross'), shot: 'view' },
   'last':       { act: async p => { await view(p, 'stations'); }, shot: '#trLastCard' },

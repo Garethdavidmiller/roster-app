@@ -100,10 +100,15 @@ Mix in **OKLAB**, never OKLCH: OKLCH swung the tints' hues (salmon, magenta) and
 
 | Recipe | Fill | Edge (inset 1px shadow) | Used for |
 |---|---|---|---|
-| **Tile** | `color-mix(in oklab, var(--k) 16%, white)` | `color-mix(in oklab, var(--k) 46%, white)` | a day, a chip, a page tile on paper |
+| **Tile** | `color-mix(in oklab, var(--k) 16%, white)` | `color-mix(in oklab, var(--k) 46%, white)` | a day, a chip, a page tile — on paper **and on navy** (the masthead, the bar, the menu, a navy act's tile) |
 | **Quiet tint** | `--k` 10% | `--k` 34–46% | a pill at rest, the year's leave card, a receipt |
 | **Solid** | `var(--k)` | none | a chosen meaning (an AL pill when picked) — ink white |
-| **On navy** | `color-mix(in oklab, var(--k) 30%, var(--primary-blue))` | `--k` 55% into navy | a page tile in the bar or the masthead |
+
+**There is no "on navy" recipe any more** (owner, 8 Dec 2026: "the colour fill in the top right page pills looks muddy on
+each page"). A page's colour mixed 30% into navy came out murky for every page — raspberry plum, gold khaki, indigo ink —
+so a page tile is the Tile recipe wherever it sits, the menu's already was. On the masthead it wears the one gold ring:
+a navy hairline, then 2px of gold (`0 0 0 1px` navy, `0 0 0 3px` gold) — on the pale tile, gold touching the tint lost its
+edge. A guide's tile, which has no page colour, is the paper's breath of navy, as its own head tile.
 
 Edges are `box-shadow: inset 0 0 0 1px …`, never `border`, so an edge never changes a box's size.
 
@@ -376,16 +381,19 @@ and polish the trains page".**
 | Part | Satin |
 |---|---|
 | The countdown ("5 days to go", "Now running") | the **grey chip** — a plain fact, not good news — leading the overview's hint by the grid. **Never moved into the hint**, as Admin's datum is: `trains-cards.js` rewrites that hint on every redraw and took a moved chip with it |
-| The three views, the day | inside the sheet, **one sunken track each, the chosen one raised paper** with navy words (as New CEA Link's tabs); the views icon over word at the bar's 12px; raspberry stays the page's tile. Today: raspberry tiles on the navy |
+| The three views, the day | inside the sheet, **one sunken track each, the chosen one raised paper** with navy words — New CEA Link's track and tiles exactly (14px corner, 4px in and between, the soft navy lift); the views icon (20px) over word (13px), a long word on two balanced lines; raspberry stays the page's tile. Today: raspberry tiles on the navy |
 | Going there / coming back, the grid's Now / From | the same track, 44px, inside their section |
-| What's changing | **one card of rows** (§6.5's pack): a hairline between, the kind a 7px chip in its meaning's tint (green more, red fewer), the lead 15px navy, the › navy. Today: a bordered box each |
-| Show more, Change station | a **quiet button** on the sunken tint, 12px corner — never a dashed box (dashed is "cannot be chosen") |
-| Find a train's answer | the first train, and "the 17:15" compared, a **breath of navy** — what it found — at 14px corners, the time at 24px navy; the next two are rows under hairlines; "Scheduled" a 7px chip |
-| "Or did you mean", the stations to choose | quiet buttons (a choice to make, 12px), chosen a breath of navy |
-| A station's answer | a tile in its meaning's tint: **more green, fewer or moved orange** (a cost to weigh), not known grey; no coloured edge |
+| What's changing | **one card of rows** (§6.5's pack): a hairline between, the kind a 7px chip in the quiet tint of its meaning (green more, red fewer, orange moved), the lead 15px navy, the › navy. Today: a bordered box each |
+| Show more, Change station | the **quiet act** (§6.1 "Acts": 44px, 12px corner, a quiet navy tint, navy words) — never a dashed box (dashed is "cannot be chosen") |
+| Find a train's answer | the first train, and "the 17:15" compared, the **note's breath of navy** (5%, edge 13% — what is there, as New CEA Link's and the Selector's notes; 7% is for what you chose) at 14px corners, the time at 24px navy; the next two are rows under hairlines; "Scheduled" a 7px chip |
+| "Or did you mean", the stations to choose | quiet acts; a station you picked edged in navy with a navy ✓ (chosen in a list) |
+| A station's answer | New CEA Link's gains and costs (9%, edge 34%): **more green, fewer or moved orange** (a cost to weigh), not known grey; no coloured edge |
 | The figures, the trains, the last trains | Admin's **sunken head row**; Train by train a folded white card |
 | Where they stop | the grid's head a sunken row; the chosen column a breath of navy |
 | Signed out | the door's head with **🚆 and Trains** |
+
+**The cohesion pass** (owner, 8 Dec 2026: "compare to the design guide and other satin pages"): each part measured
+against the same part on New CEA Link and the sign-in screen, and given the same recipe — the table above is the result.
 
 Measured at 375 and 320px and ×1.3: nothing breaks; every control reaches 44px; every corner, circle and size on the
 lists. The page is 9–37px taller than today's on three views (its 18px section titles) and 51px shorter on the lookup.
