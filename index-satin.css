@@ -143,6 +143,10 @@
     body.spbar { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
     body.satinpage .calendar-day { border-radius: 10px; }
     body.spbar .sp-bar .btn-ico, body.spbar .sp-bar button.today-btn > span[aria-hidden="true"] { border-radius: 10px; }
+    body.spbar .sp-bar { align-items: start; }
+    body.spbar .sp-bar button, body.spsub .sp-bar button.today-btn { height: auto; min-height: 56px; justify-content: flex-start; padding: 4px 0 2px; align-self: start; }
+    body.spbar .sp-bar .btn-ico, body.spbar .sp-bar button.today-btn > span[aria-hidden="true"] { flex: none; }
+    body.spbar .sp-bar button > span:not([aria-hidden="true"]):not(.btn-ico) { line-height: 1.15; }
     body.satinpage .title-icon { box-sizing: content-box; padding: 5px; margin: -5px; border-radius: 15px; box-shadow: none; outline: 1px solid var(--on-navy-hairline); outline-offset: -5px; filter: drop-shadow(0 2px 4px color-mix(in srgb, black 35%, transparent)); }
     body.satinpage .title-icon:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
     body.satinpage .calendar-header button#prevMonth, body.satinpage .calendar-header button#nextMonth, body.satinpage .month-year, body.spsub .sp-sub .fieldpick { position: relative; }
