@@ -174,8 +174,10 @@ body.satinpage .calendar-day.rest-day .day-number { color: var(--text-light); }
 body.satinpage .calendar-day .shift-badge,
 body.satinpage .calendar-day .shift-time,
 body.satinpage .calendar-day::before { display: none; }
-body.satinpage .sf-glyph { position: absolute; top: 5px; right: 5px; font-size: 9px; line-height: 1; }
-body.satinpage .sf-mark  { margin-left: 2px; font-size: 8px; vertical-align: 1px; }
+body.satinpage .sf-glyph,
+body.satinpage .sf-corner { position: absolute; top: 5px; right: 5px; font-size: 9px; line-height: 1; }
+/* The corner's day mark (satin-common.js → dressCells: one thing in the corner, the date alone beside it). Unlike the
+   shift's emoji it is the only place the cell says it, so it stays on the narrowest phones, where the emoji goes. */
 /* One line for every kind of day's word, the times even beneath it (owner, 6 Dec 2026). */
 body.satinpage .sf-body {
   position: absolute; top: 22px; left: 0; right: 0;

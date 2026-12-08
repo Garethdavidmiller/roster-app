@@ -70,8 +70,7 @@
     body.satinpage .day-number { position: absolute; top: 6px; left: 6px; width: auto; margin: 0; padding: 0 !important; font-size: var(--type-badge); font-weight: 700; line-height: 1; color: var(--text-dark); text-align: left; font-variant-numeric: tabular-nums; }
     body.satinpage .calendar-day.rest-day .day-number { color: var(--text-light); }
     body.satinpage .calendar-day .shift-badge, body.satinpage .calendar-day .shift-time, body.satinpage .calendar-day::before { display: none; }
-    body.satinpage .sf-glyph { position: absolute; top: 5px; right: 5px; font-size: 9px; line-height: 1; }
-    body.satinpage .sf-mark { margin-left: 2px; font-size: 8px; vertical-align: 1px; }
+    body.satinpage .sf-glyph, body.satinpage .sf-corner { position: absolute; top: 5px; right: 5px; font-size: 9px; line-height: 1; }
     body.satinpage .sf-body { position: absolute; top: 22px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.1; font-variant-numeric: tabular-nums; }
     body.satinpage .sf-body [data-t]::before { content: attr(data-t); }
     body.satinpage .sf-kind, body.satinpage .sf-word { font-size: var(--type-badge); font-weight: 600; color: var(--ink); margin-bottom: 3px; }
@@ -429,7 +428,7 @@
     body.satinpage .sp-dot,
     body.satinpage .sf-body,
     body.satinpage .sf-glyph,
-    body.satinpage .sf-mark,
+    body.satinpage .sf-corner,
     body.satinpage .calendar-header #prevMonth,
     body.satinpage .calendar-header #nextMonth,
     body.satinpage .sp-sub > .control-group { display: none !important; }

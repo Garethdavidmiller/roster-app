@@ -167,3 +167,30 @@ test('satin pages: what the Calendar draws in a day is in the day\'s name, and t
     const initials = await new AxeBuilder({ page }).include('.nav-panel-footer').withRules(['color-contrast']).analyze();
     expect(initials.violations.map(v => `${v.id}: ${v.nodes.length}`)).toEqual([]);
 });
+
+// THE CORNER SAYS ONE THING (owner, 8 Dec 2026): the bank holiday's star and the shift's emoji fought for one corner,
+// and Christmas Day's tree was drawn twice. December 2026 has all three: payday on the 18th, Christmas on the 25th,
+// the Boxing Day bank holiday on Monday the 28th.
+test('satin pages: a day\'s corner holds one thing — its mark, or else its shift\'s emoji — and Christmas has one tree', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date('2026-12-08T09:00:00Z'));
+    await suppressCalendarNotices(page);
+    await seedCalendarMember(page, ADMIN);
+    await switchOn(page);
+    await page.goto('/');
+    await expect(page.locator('.month-year').first()).toHaveText(/December 2026/);
+    await expect(page.locator('.calendar-day .sf-body').first()).toBeAttached();
+    const days = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.calendar-day:not(.other-month)')].map(c => [
+        c.querySelector('.day-number')?.firstChild?.textContent?.trim(),
+        { corner: c.querySelector('.sf-corner')?.textContent ?? '', glyph: c.querySelector('.sf-glyph')?.textContent ?? '',
+          tree: getComputedStyle(c, '::after').content, date: c.querySelector('.day-number')?.textContent?.trim() },
+    ])));
+    for (const [n, d] of Object.entries(days)) {
+        expect(!!d.corner && !!d.glyph, `the ${n}th has a mark AND a shift emoji in its corner`).toBe(false);
+        expect(d.date, `the ${n}th's date stands alone`).toBe(n);
+    }
+    expect(days['18'].corner, 'payday').toBe('💷');
+    expect(days['28'].corner, 'the bank holiday').toBe('⭐');
+    expect(days['25'].corner, 'Christmas Day: its tree is at its foot, not in the corner too').toBe('');
+    expect(days['25'].tree).toContain('🎄');
+});

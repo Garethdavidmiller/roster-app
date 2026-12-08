@@ -241,12 +241,20 @@ export function dressCells(root) {
         } else {
             body.append(word2('sf-word', word));
         }
-        if (!c.classList.contains('rest-day') && glyph) c.append(hide(el('span', 'sf-glyph', glyph)));
+        // THE CORNER SAYS ONE THING (owner, 8 Dec 2026: the bank holiday's star and the shift's emoji were "fighting for
+        // the same position", and Christmas Day's tree was drawn twice). The date stands alone at the top left; the top
+        // right holds what the day IS or PAYS when it is something you would otherwise miss — a bank holiday ⭐, Easter
+        // 🐣, payday 💷, cut-off ✂️ — and otherwise the shift's emoji, which the day's word already says. Christmas Day's
+        // mark is the tree at the foot of the day (index.css), its bank holiday included, so it is not repeated here.
+        // The day sheet still lists every marker (calendar-renderer.js → dayMarkers).
         /** @type {{ icon?: string, label?: string }[]} */
         let found = [];
         try { found = JSON.parse(/** @type {HTMLElement} */ (c).dataset.detailMarkers || '[]'); } catch { /* no markers */ }
-        const marks = found.filter(m => m.label !== 'Today').map(m => m.icon ?? '').join('');
-        if (marks) c.querySelector('.day-number')?.append(hide(el('span', 'sf-mark', marks)));
+        const christmas = found.some(m => m.label === 'Christmas Day');
+        const marks = found.filter(m => m.label !== 'Today' && m.label !== 'Christmas Day' && !(christmas && m.label === 'Bank holiday'))
+            .map(m => m.icon ?? '').join('');
+        if (marks) c.append(hide(el('span', 'sf-corner', marks)));
+        else if (!c.classList.contains('rest-day') && glyph) c.append(hide(el('span', 'sf-glyph', glyph)));
         c.append(body);
     }
 }

@@ -122,6 +122,11 @@ Edges are `box-shadow: inset 0 0 0 1px …`, never `border`, so an edge never ch
 **Consequence that bit twice:** a pill given a 44px minimum width becomes a circle when its word is short ("AL") —
 and then it reads as a control. Type pills are at least **52px** wide.
 
+**A day's corner says one thing** (owner, 8 Dec 2026). The date stands alone at the top left. The top right holds what
+the day IS or PAYS when it is something you would otherwise miss — ⭐ a bank holiday, 🐣 Easter, 💷 payday, ✂️ the
+cut-off — and otherwise the shift's emoji, which the day's word already says. Christmas Day's mark is the tree at its
+foot, its bank holiday included, and is never repeated in the corner. The day sheet lists every marker.
+
 ### 4.2 The sizes — the only ones there are
 
 **Corners**
