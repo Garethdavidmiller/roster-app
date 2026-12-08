@@ -112,6 +112,39 @@ edge. A guide's tile, which has no page colour, is the paper's breath of navy, a
 
 Edges are `box-shadow: inset 0 0 0 1px …`, never `border`, so an edge never changes a box's size.
 
+### 3.4 The colour register — one meaning per colour, on every page
+
+(Owner, 8 Dec 2026: "write the register".) The Calendar's charm is that **every repeated thing wears the colour of
+what it means**, and a colour means the same on every page: peach is an early wherever you meet it. The card pages
+were near-colourless (1–2% of the screen against the Calendar's 20%), and a first prototype gave them colour by
+borrowing — Birmingham trains in Late's blue, Password in gold — which taught the reader the wrong thing. This register
+is the cure: **a colour is a meaning, and a meaning has one colour.**
+
+| Family | Colours | Means — and only this | Where it is drawn |
+|---|---|---|---|
+| **Kinds of day** | §3.2's `--k` per kind; Rest outlined | a shift, a day, or a choice *about* that kind of day (Prefer lates is Late's blue; Work Sundays is RDW's) | the month, Team, the day and leave sheets, Admin's week rows, the leave picker, Saved Changes, the type pills, New CEA Link's weeks and its "What it means if you…" choices, the Selector's month |
+| **Status** | green · orange · error red | done, more, new — needs doing, fewer, moved — failed, gone, destroys | Settings' section tiles (from each card's own status chip), Trains' changes and answers, a guide's verdicts, receipts and errors |
+| **Now** | gold | today, this week, the page you are on | today's ring and disc, "This week", You are here, the masthead's ring |
+| **A page** | the page's own colour | that page, as a destination or as itself | the menu's tiles, the masthead's page tile, a notice's badge — **never a meaning inside a page** |
+| **Structure** | navy, a breath of navy, paper | an action; a chosen item; nothing | buttons, chosen rows, the ground |
+
+**The rules**
+
+1. **A repeated thing wears colour only when it has one of these meanings.** With none, it stays paper or a breath of
+   navy. A new meaning — a train's route, a proposal's identity — gets a new family agreed with the owner, or no colour:
+   it never borrows one. (8 Dec 2026: routes and proposals take no colour.)
+2. **One strength for a thing that *is*:** the Tile recipe, 16% fill, 46% edge. The Quiet tint stays for a pill at rest,
+   a chip and a receipt. No other strengths, and **no gradients**.
+3. **A state is told by a sign, never by more tint.** A day being changed takes its NEW kind's tile with a **2px edge**
+   in that kind and its box ticked; a saved change keeps its kind's tile and the navy **Saved** tag; something **outside
+   what the page shows** — your days before a proposal starts — is its kind's **dashed edge, no fill** (§6: dashed is
+   "not part of this").
+4. **Solid colour is for a chosen meaning and for actions**, and white words go only on a solid colour that holds 4.5:1
+   for them — never on Early's orange or on gold; those take their ink.
+5. **A page's colour stays at the door.** Inside a page, its colour is the masthead tile and nothing else, so a page's
+   own content can wear its meanings without competing with the page.
+6. **Colour is never the only sign.** Every coloured thing also says what it is, in its words or its emoji.
+
 ---
 
 ## 4. Shape
