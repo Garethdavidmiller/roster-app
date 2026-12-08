@@ -387,12 +387,12 @@ body.satinadmin .sp-sub .fieldpick { background-size: 0.62em auto; padding-right
 /* Where you are: the menu's ring weight exactly — 2px of gold off the tile, not a frame round it. */
 body.satinadmin #adminBadge .badge-glyph { box-shadow: 0 0 0 2px var(--accent-gold); }
 /* A 320px phone: the name, the logo and Admin's tile did not fit ("Marylebone…"). The masthead tightens
-   instead of cutting the app's name: 16px type (the live header's own small-phone step), the menu circle
-   36px, 8px between. Measured: the name fits whole with 4px to spare. */
+   instead of cutting the app's name: 16px type (the live header's own small-phone step), 8px between. The menu
+   stays the 40px circle and the masthead 56px, as on every page (the cross-page audit, 8 Dec 2026: Admin,
+   Settings and New CEA Link had shrunk it to 36 and 52 where the Selector kept 40 and 56; the name still fits). */
 @media (max-width: 359px) {
   body.satinmast .app-header { gap: 8px; padding-inline: 12px; }
   body.satinmast .app-header-brand { gap: 8px; }
-  body.satinmast .btn-burger { width: 36px; height: 36px; }
   body.satinmast .app-header h1 { font-size: var(--type-medium); }
   /* The bulk bar's pills keep a pill's proportions when they wrap, not a 44px disc. */
   body.satinadmin .bulk-type-group .type-pill-btn { padding-inline: 12px; }
@@ -678,6 +678,9 @@ body.satinadmin .al-booked-header { min-height: 44px; padding-block: 2px; }
    — into the padding above and an 8px gap below, so they never touch the hint's line — and the hint takes the
    app's card-hint size (12px). The masthead is 56px, as on the Calendar. */
 body.satinmast .app-header { padding-top: 8px; padding-bottom: 8px; }
+/* Signed out there is no menu circle to make the masthead 56px, and it stood 50: the name moved 3px on signing in
+   (the cross-page audit, 8 Dec 2026). The masthead holds its height itself. */
+body.satinmast .app-header { min-height: 56px; box-sizing: border-box; align-items: center; }
 body.satinadmin .card-header-toggle,
 body.satinadmin #change-shift .card-header--row { row-gap: 8px; padding-top: 14px; padding-bottom: 12px; }
 body.satinadmin #change-shift .card-header--row { padding-bottom: 2px; }

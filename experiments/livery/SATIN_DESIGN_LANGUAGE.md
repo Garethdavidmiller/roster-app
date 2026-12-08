@@ -148,6 +148,20 @@ foot, its bank holiday included, and is never repeated in the corner. The day sh
 | **40px** | the masthead's menu, the one control on the navy frame |
 | 26px | the member's initials in the menu (an avatar, not a control) |
 
+**Tiles** — a square on the 10px corner holding one emoji, **the emoji half the tile** (measured on every page by
+`audit.spec.mjs`, 8 Dec 2026)
+
+| Size | For |
+|---|---|
+| **48px** | a page's head on its sheet — the door (sign in), a guide's head |
+| **40px** | a pop-up's head (§6.1) — a notice, the leave sheet, a page tile in a pop-up |
+| **36px** | a menu row's tile; a navy action's tile (the leave sheet's Record leave, Leave dates) |
+| **34px** | a page's tile on the navy masthead, ringed in gold where you are |
+| **32px** | a row's icon in a list — the menu's Latest rows, Tips' lessons, About's links, a pack file, the onward rows that join the Links Selector and New CEA Link |
+
+**Today's date** is a navy disc behind the gold figure, sized to the figure it holds: 11px in a month's cell, 13px in
+Admin's day row. A marker, not a control — so not a circle size above.
+
 **Nine stray corners and four stray circle sizes were found by measuring, not by looking.** If a value is not in
 these tables, it is a bug.
 
@@ -164,6 +178,7 @@ Inter, the app's only typeface. **Three weights: 400, 600, 700.** Figures that l
 | **15px** | names in rows (a day's name, a saved change's date), buttons |
 | **14px** | prose — a sheet's or a pop-up's body text, a banner's message (the app's `--type-body`); never a title, a button or a label |
 | 16px / 700 | the menu's own name, beside its tile and the ✕ — measured: at 18 "Marylebone Roster" takes two lines in the 288px menu (8 Dec 2026) |
+| 16px / 700 | the masthead name on a phone under 360px wide where a page's tile shares the masthead (Admin, Settings, the Selector, New CEA Link; a guide from 340px) — at 18 it does not fit; the menu stays the 40px circle and the masthead 56px |
 | **13px** / 600 | the quiet line under a heading ("G. Miller · CEA Week 15"), labels |
 | **12px** | hints and notes (the app's card-hint size) |
 | **11px** / 600–700 | chips, badges, column heads |

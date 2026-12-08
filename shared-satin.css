@@ -459,7 +459,6 @@
     @media (max-width: 359px) {
         body.satinmast .app-header { gap: 8px; padding-inline: 12px; }
         body.satinmast .app-header-brand { gap: 8px; }
-        body.satinmast .btn-burger { width: 36px; height: 36px; }
         body.satinmast .app-header h1 { font-size: var(--type-medium); }
         body.satinadmin .bulk-type-group .type-pill-btn { padding-inline: 12px; }
     }
@@ -584,6 +583,7 @@
     body.satinadmin .al-banner-stat { padding-inline: 0; min-width: 0; }
     body.satinadmin .al-booked-header { min-height: 44px; padding-block: 2px; }
     body.satinmast .app-header { padding-top: 8px; padding-bottom: 8px; }
+    body.satinmast .app-header { min-height: 56px; box-sizing: border-box; align-items: center; }
     body.satinadmin .card-header-toggle, body.satinadmin #change-shift .card-header--row { row-gap: 8px; padding-top: 14px; padding-bottom: 12px; }
     body.satinadmin #change-shift .card-header--row { padding-bottom: 2px; }
     body.satinadmin .card-header-toggle .btn-card-tips, body.satinadmin .card-header-toggle .collapse-chevron, body.satinadmin #change-shift .card-header--row .btn-card-tips { margin-block: -7px; }

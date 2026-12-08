@@ -83,6 +83,10 @@ body.satinguide .btn-back {
   position: relative;
 }
 body.satinguide .btn-back::before { content: ''; position: absolute; inset: -2px; }
+/* 56px, as every page's masthead (the cross-page audit, 8 Dec 2026: it stood 64 — the shell's 44px minimum on the
+   back link, and 10px padding where the pages have 8). The ::before above keeps its reach at 44. */
+body.satinguide .btn-back { min-height: 0; }
+body.satinguide .page-header { padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: 8px; }
 @media (max-width: 340px) { body.satinguide .sp-gname { font-size: 16px; } }
 /* THE DOOR: the sheet opens on the guide's head — its tile, the title at 20px (the page heading), the question it
    answers as the quiet line, and PDF a quiet circle (circle = control). It scrolls away; the chips stay. */
@@ -164,5 +168,6 @@ body.satinguide :is(.box-yellow, .amber) :is(strong:first-child, .gotcha-title) 
 
 /* ── TAGS AND PILLS: 7px chips and pills in their meaning's tint ──────────────────────────────────── */
 body.satinguide :is(.tag, .tl-tag) { border-radius: 7px; font-weight: 700; }
+body.satinguide .tl-tag { font-size: 11px; }   /* a chip's size (§5); it was 10, off the list (audit, 8 Dec 2026) */
 body.satinguide .pill { border-radius: 999px; }
 }

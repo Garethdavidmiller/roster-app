@@ -30,7 +30,7 @@
     body.satinsel #selectorNoteBox .btn-card-tips:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     body.satinsel .selector-onward { display: flex; align-items: center; gap: 10px; width: auto; max-width: none; min-height: 48px; margin: 10px -52px -12px -14px; padding: 0 14px; border-radius: 0 0 14px 14px; border-top: 1px solid color-mix(in oklab, var(--primary-blue) 13%, white); background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
     body.satinsel .selector-onward::after { content: '›'; color: var(--primary-blue); font-size: 20px; font-weight: 600; line-height: 1; margin-left: 2px; }
-    body.satinsel .selector-onward .sp-ptile { width: 30px; height: 30px; font-size: var(--type-button); border-radius: 10px; }
+    body.satinsel .selector-onward .sp-ptile { width: 32px; height: 32px; font-size: var(--type-medium); border-radius: 10px; }
     body.satinsel .selector-onward { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 10px; padding-block: 7px; align-content: center; }
     body.satinsel .selector-onward .sp-ptile { grid-row: 1 / span 2; }
     body.satinsel .selector-onward::after { grid-row: 1 / span 2; grid-column: 3; }
