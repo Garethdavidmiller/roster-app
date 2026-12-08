@@ -166,6 +166,7 @@ function startSelector() {
             dressMonthPanels({ prev, next, lastFocus });
             dressCells(document.getElementById('calendarDisplay'));
             dressTotals();
+            dressCompareTimes();
         }
         dressSelectorDaySheet();
         dressShared();
@@ -177,6 +178,22 @@ function startSelector() {
  * (each button keeps its full name for a screen reader). Empty until approved.
  */
 const SELECTOR_BAR_WORDS = /** @type {Record<string, string>} */ ({});
+
+/**
+ * Compare all and With my roster: a time too wide for its column stands START OVER END, as a day in the month draws it —
+ * never broken at its dash (links-selector-render.js keeps it whole). Its parts are spans here; whether they stack is a
+ * container query in em (links-selector-satin.css), so a time that fits stays on one line, as today's does. The cell
+ * names its day in its own label, so nothing is lost to a screen reader. (The Links Selector pass, 8 Dec 2026: at
+ * 1.3x text, and with three columns on a 320px phone, "15:15-23:25" ran out of its cell into the next.)
+ */
+function dressCompareTimes() {
+    for (const t of document.querySelectorAll('.cmp-table .cmp-time:not(.sp-split)')) {
+        const m = (t.textContent ?? '').trim().match(/^(\d\d:\d\d)-(\d\d:\d\d)$/);
+        if (!m) continue;
+        t.classList.add('sp-split');
+        t.replaceChildren(el('span', 'sp-t1', m[1]), el('span', 'sp-dash', '-'), el('span', 'sp-t2', m[2]));
+    }
+}
 
 /** What a month adds up to: each count a figure over its word ("9" / "earlies"). */
 function dressTotals() {

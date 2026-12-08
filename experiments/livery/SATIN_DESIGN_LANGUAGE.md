@@ -440,6 +440,11 @@ on paper**; a month's totals are **figure tiles** in their kinds' tints; in a ta
 breath of navy and your own roster's is ringed in gold (where you are today); a link that named nothing here is the
 orange tile.
 
+
+**Compare all and With my roster at larger text** (the Links Selector pass, 8 Dec 2026). A proposal's name wraps in
+its column head; a time too wide for its column stands start over end, as a day in the month does — never broken at
+its dash. Whether it stacks is a container query in em, so at the normal size on a 375px phone every time keeps its
+one line. "Your roster today" keeps its gold ring: gold is now, and your roster today is the now beside the proposals.
 ## 13. Not yet designed
 
 So nobody assumes it is: desktop and print; Pay, Operations, Trains, Links and New CEA Link; the

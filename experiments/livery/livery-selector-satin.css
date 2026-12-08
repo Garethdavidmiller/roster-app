@@ -209,6 +209,20 @@ body.satinsel .cmp-table thead th {
   font-size: var(--type-badge); font-weight: 700; line-height: 1.2;
 }
 body.satinsel .cmp-table thead th.tv-name-col { padding-left: 4px; color: var(--text-light); }
+/* LARGER TEXT (the Links Selector pass, 8 Dec 2026): at 1.3x the three proposals' names ran into each other ("Level
+   CrossingMiddle Ground") — Team Week View's one-line heads, which this table shares, kept them on one line. A
+   proposal's name wraps, as the page's own sheet lets it (links-selector.css). */
+body.satinsel .cmp-table thead th { white-space: normal; text-wrap: balance; }
+/* …and a time too wide for its column stands start over end, as a day in the month does — never broken at its dash
+   (satin-page.js → dressCompareTimes splits it into spans). The question is the column's width FOR ITS TEXT, so it is a
+   container query in em (css-tokens.md → "Larger text: ask the box, in em"): at the normal size on a 375px phone every
+   time keeps its one line. */
+body.satinsel .cmp-table .cmp-time { display: block; container-type: inline-size; }
+@container (max-width: 6.6em) {
+  body.satinsel .cmp-table .cmp-time .sp-dash { display: none; }
+  body.satinsel .cmp-table .cmp-time .sp-t1,
+  body.satinsel .cmp-table .cmp-time .sp-t2 { display: block; }
+}
 body.satinsel .cmp-table thead th.cmp-chosen {
   background: color-mix(in oklab, var(--primary-blue) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white);
   color: var(--primary-blue);

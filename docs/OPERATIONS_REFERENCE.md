@@ -1,6 +1,6 @@
 # Operations Reference — Marylebone Roster
 
-*Last updated: December 2026 — v28.30 · Updated every 0.10 version*
+*Last updated: December 2026 — v28.40 · Updated every 0.10 version*
 
 How the app is run day to day: the steps and facts an operator or an editor needs. Referenced from
 `CLAUDE.md`. What changed at which version is in git, not here.
@@ -1149,6 +1149,14 @@ still runs: the scheduled retention purge (`functions/overtime-purge.js`), which
 (`MAINTENANCE_CALENDAR.md`).
 
 ---
+
+## "The app looks different" — the new design on trial
+
+Settings → **New design (test)** turns the new design (Satin) on or off **for that device only**, on a phone. A
+colleague who says the Calendar or Admin suddenly looks different has turned it on there, or is looking at a page
+that has it beside one that has not yet (Pay, Operations, Trains, New CEA Link and the Link Designer keep today's
+look). The same switch turns it off; nothing they have recorded changes either way. `KNOWN_LIMITATIONS.md` → The new
+design.
 
 ## The Trains page's timetables
 

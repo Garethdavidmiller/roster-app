@@ -5,8 +5,8 @@ paths:
 
 # CSS token and surface rules
 
-**`shared.css`, `index.css` and `admin.css` are each SEVEN files, `operations.css` and `paycalc.css` SIX** (4 Dec
-2026), listed in cascade order once, in `STYLESHEET_PARTS` (`scripts/app-pages.mjs`); each keeps its own name for the
+**`shared.css` and `index.css` are each EIGHT files, `admin.css` SEVEN, `operations.css` and `paycalc.css` SIX, and
+`settings.css` and `links-selector.css` TWO** (8 Dec 2026; four end in a generated Satin sheet), listed in cascade order once, in `STYLESHEET_PARTS` (`scripts/app-pages.mjs`); each keeps its own name for the
 first part (`:root` stays in `shared.css`). A page links every part, in order and side by side — the link order IS the cascade, so a rule
 moved between parts can change what wins (`page-contract-parity.test.mjs`). Below, "shared.css" means the sheet.
 

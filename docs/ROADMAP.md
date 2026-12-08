@@ -1,6 +1,6 @@
 # Marylebone Roster — Product Roadmap
 
-*Last updated: December 2026 — v28.30 · Updated every 0.10 version*
+*Last updated: December 2026 — v28.40 · Updated every 0.10 version*
 
 **What should we build next, why, and what has to be true before we do it?** That is the only
 question this file answers. Everything that has already been built, removed, tried and reverted, or
@@ -125,6 +125,16 @@ admin's beta, then open to the same audience since v27.28 (`CONFIG.LINKS_SELECTO
   the generator's table of near-identical rows could be redesigned (its reason for waiting, the uplift
   control, lapsed when that was declined); and nobody has said whether other grades cover the 05:55
   first departure and the post-midnight last trains, which would settle whether those ends are gaps.
+
+### The new design (Satin) — on trial behind a per-device switch
+**Status:** Committed — live for anyone who turns it on, phones only (v28.36–v28.40) · **Owner:** the owner, page by page
+
+The Calendar, Admin, Settings, the Links Selector, the menu and pop-ups, the sign-in screens and the guides wear it;
+Pay, Operations, Trains, New CEA Link and the Link Designer are next to be designed. Its rules are
+`experiments/livery/SATIN_DESIGN_LANGUAGE.md`; the prototype stylesheets there are joined into the served ones by
+`join-satin.py` (never edited by hand). Before it could become everyone's: the remaining pages, desktop and print, an
+iPhone Safari and screen-reader pass, and real people doing real tasks with it. `KNOWN_LIMITATIONS.md` says what a
+member meets meanwhile.
 
 ### Roster import — let the PDF's own grid decide the day
 **Status:** Committed — phases 1 and 2 shipped, phase 3 not started · **Owner:** Gareth · **Proof:** `experiments/roster-pdf-geometry/` · **Code:** `functions/roster-geometry.js`, `functions/roster-prompt.js` · **Contract:** `.claude/rules/roster-import.md`
