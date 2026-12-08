@@ -140,9 +140,9 @@ const NEWLINK_VOTE_RECORD = {
 };
 
 /**
- * What App Notices keeps of the "vote now" notice (owner, 4 Dec 2026). Listed for 180 days, long after the vote has
- * closed, so it never says "now" or "soon" (the notice's words do): it says when voting opened and where to look, which
- * stay true.
+ * What App Notices keeps of the "vote now" notice (owner, 4 Dec 2026; RETIRED 7 Dec 2026, replaced by the result on 8 Dec). Listed
+ * for 180 days, long after the vote has closed, so it never says "now" or "soon" (the notice's words did): it says when
+ * voting opened and where to look, which stay true. Revised on every load, as the earlier New link records are.
  */
 const NEWLINK_VOTE_OPEN_RECORD = {
     id: 'newlink-vote-open-2026', section: 'New CEA Link', date: '4 Dec 2026',
@@ -150,6 +150,17 @@ const NEWLINK_VOTE_OPEN_RECORD = {
     body: 'Voting on which of the three proposals becomes the new link opened on 4\u00a0December 2026 — for how to vote, '
         + 'see Nathan’s email. Each proposal is on the New CEA Link page — open it from the menu: '
         + '☰\u00a0then 🔁\u00a0New\u00a0CEA\u00a0Link.',
+};
+
+/**
+ * What App Notices keeps of the result notice (8 Dec 2026): which design was chosen, from when, and where to see it. Listed
+ * for 180 days, long after the link has started, so nothing in it is "new", "now" or "starts".
+ */
+const NEWLINK_RESULT_RECORD = {
+    id: 'newlink-result-2026', section: 'New CEA Link', date: '8 Dec 2026',
+    title: 'The new CEA link: Balanced V6',
+    body: 'Balanced V6 was chosen as the new CEA link, from January 2027. Its weeks are on the New CEA Link page — open it from '
+        + 'the menu: ☰\u00a0then 🔁\u00a0New\u00a0CEA\u00a0Link.',
 };
 
 /**
@@ -178,14 +189,14 @@ const TEAM_RECORD = {
 };
 
 /**
- * What App Notices keeps of the Links Selector notice. Nothing in it dates — no "new", no count of
- * proposals, no vote — so it stays true for the 180 days the record is listed, while the proposals are still proposals.
- * Its route names the drawer pill by its label (`NAV_PAGES`, nav-destinations.js), which the test holds it to.
+ * What App Notices keeps of the Links Selector notice. Nothing in it dates — no count of proposals, no vote — so it stays
+ * true for the 180 days the record is listed; since the vote's result (8 Dec 2026) it names the new link, which the page now
+ * shows alone. Its route names the drawer pill by its label (`NAV_PAGES`, nav-destinations.js), which the test holds it to.
  */
 const SELECTOR_RECORD = {
     id: 'links-selector-2026', section: 'Links Selector', date: '28 Nov 2026',
-    title: 'See the proposals as a calendar',
-    body: 'The Links Selector shows a proposal for the new link as a calendar, so you can see your shifts and rest days '
+    title: 'See the new link as a calendar',
+    body: 'The Links Selector shows the new CEA link as a calendar, so you can see your shifts and rest days '
         + 'month by month. Open it from the menu: ☰\u00a0then 🗓️\u00a0Links\u00a0Selector.',
 };
 
@@ -377,7 +388,6 @@ const FOLLOWED_ENDS = {
     myb_notice_timetable_2026_done:   [OCTOBER_LAST_DAY, 1],
     myb_notice_ytd_figures_2026_done: [OCTOBER_LAST_DAY, 1],
     myb_notice_install_app_2026_done: ['22 Oct 2026', 90],
-    myb_notice_newlink_vote_open_2026_done: ['7 Dec 2026', 0.75],   // 18:00 on Monday 7 December
     myb_notice_timetable_soon_2026_done: ['12 Dec 2026', 1],
     myb_notice_team_view_2026_done: ['27 Nov 2026', 90],
     myb_notice_links_selector_2026_done: ['11 Dec 2026', 1],
@@ -523,7 +533,7 @@ export function initCalendarNotices({ after } = {}) {
     // offered — the record outlives the notice by months (`reviseArchivedNotice`).
     // The two New link records name the pill as it has been labelled since v27.15 ("🔁 New CEA Link"); the
     // Great Central record says Marylebone OPENED in 1899, as its notice does (its first day said "built").
-    for (const record of [TIMETABLE_SOON_RECORD, NEWLINK_RECORD, NEWLINK_VOTE_RECORD, GREAT_CENTRAL_RECORD]) reviseArchivedNotice(record);
+    for (const record of [TIMETABLE_SOON_RECORD, NEWLINK_RECORD, NEWLINK_VOTE_RECORD, NEWLINK_VOTE_OPEN_RECORD, GREAT_CENTRAL_RECORD]) reviseArchivedNotice(record);
     if (!lsAvailable()) return;
     if (after) _after = Promise.resolve(after).catch(() => {});
     // Asked for by address ("Read in full" on another page) — after the IIFEs below have built each lightbox, which
@@ -629,8 +639,9 @@ export function initCalendarNotices({ after } = {}) {
     // words NAME THE DATE on every line ("this weekend" named the wrong weekend on a Sunday). A
     // Saturday-evening push goes too (functions/documents.js, sendTimetableReminder).
     // AFTER THE OTHERS UNTIL ITS FINAL WEEK, then FIRST (owner, 16 Nov 2026): until 6 December it waits for
-    // the install notice where that is this device's (`installRoute()`) and the New link notice where that is
-    // the member's (`canOpenNewlink`) — never for one the device or member will not get. Flags are read at
+    // the install notice where that is this device's (`installRoute()`) — never for one the device will not get. It
+    // waited for the New link "vote now" notice too, until that was retired for the result (8 Dec 2026), which posted in
+    // its final week, when it waits for nobody: nothing New link is ahead of it now. Flags are read at
     // WIRING time (never on the load another is answered); who and the route at OPEN time (a front-door
     // sign-in has no session at wiring). From `FINAL_WEEK` it waits for nobody.
     // A NOTICE THAT STARTS ON A DATE: a device arriving early is left UNFLAGGED. calendar-notices.test.mjs
@@ -641,7 +652,6 @@ export function initCalendarNotices({ after } = {}) {
         const FINAL_WEEK      = new Date(2026, 11, 6);     // local midnight, Sunday 6 December — from then it waits for nobody
         const CHANGE_EVE      = '12 Dec 2026';             // offered through the whole of the Saturday; gone on the day itself
         const FOLLOWS_INSTALL = 'myb_notice_install_app_2026_done';   // …where that notice is this device's
-        const FOLLOWS_NEWLINK = 'myb_notice_newlink_vote_open_2026_done';  // …where that notice is the member's (the "vote now" notice since 4 Dec)
 
         const overlay = document.getElementById('timetableSoonNoticeLb');
         if (!overlay) return;
@@ -650,7 +660,6 @@ export function initCalendarNotices({ after } = {}) {
         if (Date.now() < STARTS.getTime()) return;
         const finalWeek         = Date.now() >= FINAL_WEEK.getTime();
         const installNoticeDone = followedDone(FOLLOWS_INSTALL);
-        const newlinkNoticeDone = followedDone(FOLLOWS_NEWLINK);
 
         const markDone = () => lsSet(DONE_KEY, '1');
 
@@ -666,11 +675,9 @@ export function initCalendarNotices({ after } = {}) {
         document.getElementById('timetableSoonNoticeLater')?.addEventListener('click', () => lb.close());
 
         // 'members', as the October notice was — the only audience since the staff PIN was retired
-        // A device still waiting for the install or New link notice is left unflagged, so
-        // a later load still gets it.
+        // A device still waiting for the install notice is left unflagged, so a later load still gets it.
         _openWhenAudienceAllows(lb, 'members',
-            () => finalWeek || ((installNoticeDone || !installRoute())
-                && (newlinkNoticeDone || !canOpenNewlink(getSession()?.name))));
+            () => finalWeek || installNoticeDone || !installRoute());
     }());
 
     // ── Put the roster on your home screen (owner, 22 Oct 2026) ── The whole case for installing, made once
@@ -801,30 +808,29 @@ export function initCalendarNotices({ after } = {}) {
         _openWhenAudienceAllows(lb, 'members', () => onPagesMirror() && (installNoticeDone || !installRoute()));
     }());
 
-    // ── Vote now on the new CEA link (owner, 4 Dec 2026) ── REPLACES "Voting on the new link starts soon" (26 Nov) in
-    // the same place in the queue, on a NEW key, so a member who closed that one still gets this. Voting has started and
-    // closes soon; how to vote is in Nathan's email (owner) — the app says nothing more of how the vote is run. A ONE-OFF;
-    // its body names the menu route, so "Not now" loses nothing.
+    // ── The new CEA link: Balanced V6 (owner, 6 Dec 2026: "Calendar notice") ── The vote's result. REPLACES "Vote now"
+    // (4 Dec) in the same place, for the same people, on a NEW key — a member who closed "Vote now" still gets this. Its
+    // words name the design and the start month and nothing about how the vote was run, and its link opens that design's
+    // weeks on New CEA Link (`?weeks=`). A ONE-OFF; its body names the menu route, so "Not now" loses nothing.
     // ONLY WHERE THE PAGE WOULD LET THEM IN: the drawer pill's own `canOpenNewlink` (newlink-config.test.mjs holds it
     // to the page's door), asked at OPEN time; refused → unflagged. Not newlink-config.js: newlink-boundary.test.mjs
-    // keeps the proposals' modules out of the Calendar.
+    // keeps the proposals' modules out of the Calendar, which is why the name is written here and in index.html.
     // IN SEQUENCE: waits for the install notice only where that is this device's (a desktop never gets it, and the
-    // managers this is for are mostly on desktops); the timetable notice, and so every notice after it, waits for this
-    // one until the timetable notice's final week (`FOLLOWS_NEWLINK`). Flag read at WIRING time.
-    // From `STARTS` (before it, unflagged) until 18:00 on Monday 7 December (owner: "expire on Monday evening at 6pm"):
-    // `LAST_DAY` plus three quarters of a day, asked at wiring AND again once access is decided, so a Calendar loaded
-    // before six whose sign-in lands after it does not offer it then. Its end is in `FOLLOWED_ENDS`. Archived on OPEN.
+    // managers this is for are mostly on desktops). Nothing waits for it. Wired where "Vote now" was: after the timetable
+    // and install notices, so in the timetable notice's final week that one asks for the screen first.
+    // From `STARTS` (before it, unflagged) for two weeks (`DAYS`), asked at wiring AND again once access is decided.
+    // Archived on OPEN. Never shown again in full from App Notices: "until then" dates (its record is worded to stay true).
     (function () {
-        const DONE_KEY        = 'myb_notice_newlink_vote_open_2026_done';   // NOT the "starts soon" key: it would hide this from all who closed that
-        const STARTS          = new Date(2026, 11, 4);     // local midnight, Friday 4 December — its posting day
-        const LAST_DAY        = '7 Dec 2026';              // Monday 7 December…
-        const UNTIL_18_00     = 0.75;                      // …until 18:00: three quarters of the day, as `isNoticeExpired` counts
+        const DONE_KEY        = 'myb_notice_newlink_result_2026_done';   // NOT the "vote now" key: it would hide this from all who closed that
+        const STARTS          = new Date(2026, 11, 8);     // local midnight, Tuesday 8 December — its posting day
+        const POSTED          = '8 Dec 2026';
+        const DAYS            = 14;                       // two weeks
         const FOLLOWS_INSTALL = 'myb_notice_install_app_2026_done';   // …where that notice is this device's
 
         const overlay = document.getElementById('newlinkNoticeLb');
         if (!overlay) return;
         if (lsGet(DONE_KEY)) return;
-        if (isNoticeExpired(LAST_DAY, UNTIL_18_00)) { lsSet(DONE_KEY, '1'); return; }
+        if (isNoticeExpired(POSTED, DAYS)) { lsSet(DONE_KEY, '1'); return; }
         if (Date.now() < STARTS.getTime()) return;
         const installNoticeDone = followedDone(FOLLOWS_INSTALL);
 
@@ -834,7 +840,7 @@ export function initCalendarNotices({ after } = {}) {
             overlay,
             content:  /** @type {HTMLElement} */ (document.getElementById('newlinkNoticeContent')),
             closeBtn: /** @type {HTMLElement} */ (document.getElementById('newlinkNoticeClose')),
-            onOpen() { archiveNotice(NEWLINK_VOTE_OPEN_RECORD); },
+            onOpen() { archiveNotice(NEWLINK_RESULT_RECORD); },
             onClose() { markDone(); },
         });
 
@@ -843,7 +849,7 @@ export function initCalendarNotices({ after } = {}) {
 
         // 'members' — the page is signed-in only (owner, 2 Nov 2026), as every notice now is.
         _openWhenAudienceAllows(lb, 'members',
-            () => !isNoticeExpired(LAST_DAY, UNTIL_18_00) && canOpenNewlink(getSession()?.name) && (installNoticeDone || !installRoute()));
+            () => !isNoticeExpired(POSTED, DAYS) && canOpenNewlink(getSession()?.name) && (installNoticeDone || !installRoute()));
     }());
 
     // ── See who you're on duty with: Team Week View (owner, 27 Nov 2026) ── Team View answers two questions
@@ -899,9 +905,10 @@ export function initCalendarNotices({ after } = {}) {
         _openWhenAudienceAllows(lb, 'members', () => signedInRowIsNotOtherStaff() && (installNoticeDone || !installRoute()));
     }());
 
-    // ── See the proposals as a calendar: the Links Selector (owner, 28 Nov 2026) ── For two weeks: what the
+    // ── See the new link as a calendar: the Links Selector (owner, 28 Nov 2026) ── For two weeks: what the
     // page is in the reader's terms, what to choose, that their own roster stays as it is, and the drawer
-    // route; the link opens the page, whose first-visit panel explains the rest.
+    // route; the link opens the page, whose first-visit panel explains the rest. Since the vote's result (8 Dec 2026) its
+    // words name the new link, which the page shows alone, on the same key: a member who has read it is not asked again.
     // FOR WHOEVER THE PAGE ADMITS (`canOpenSelector`, the pill's own question) — never an invitation the page
     // refuses. Asked at OPEN time; refused → unflagged.
     // IN SEQUENCE, last but for the history notice that follows it: after the Team View notice (`FOLLOWS`, whose
