@@ -1,0 +1,68 @@
+/*
+ * settings-satin.css — THE NEW DESIGN (Satin), on Settings: what only Settings has. On trial behind each device's own switch (owner, 7 Dec 2026).
+ *
+ * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on
+ * Admin, Settings, the Links Selector and New CEA Link, guide-satin.js on the guides), and those load only on a phone whose
+ * Settings switch is on (satin-flag.js). For everybody else these rules match nothing. They are parts of the page's
+ * own stylesheet so the offline cache holds them and they apply with the page's first paint, not a moment after it.
+ *
+ * GENERATED — never edit by hand. experiments/livery/join-satin.py joins the prototype that was photographed and
+ * measured there (each section names its file, whose comments keep the reasoning; SATIN_DESIGN_LANGUAGE.md is the
+ * design), keeping only what this sheet's pages can show. A change to Satin is made there and joined again.
+ *
+ * SCREEN ONLY: a printout stays today's.
+ */
+@media screen {
+    /* ── experiments/livery/livery-settings-satin.css ── */
+    body.satinsettings main.app { background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 12px 0 6px; box-shadow: var(--shadow-3); }
+    body.satinsettings .col-main, body.satinsettings .col-side { gap: 0; }
+    body.satinsettings .settings-summary { margin: 0 16px 4px; padding: 12px 14px; border: 0; border-radius: 14px; gap: 4px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinsettings .settings-summary .status-strip-line { color: var(--text-dark); font-size: var(--type-button); font-weight: 700; letter-spacing: -0.01em; }
+    body.satinsettings .settings-summary[data-tone="todo"] { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
+    body.satinsettings .settings-summary[data-tone="todo"] .status-strip-line { color: var(--orange-text); }
+    body.satinsettings .settings-summary[data-tone="todo"] .status-strip-line::before { content: '⚠ '; }
+    body.satinsettings .settings-summary[data-tone="all-set"] { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
+    body.satinsettings .settings-summary[data-tone="all-set"] .status-strip-line { color: var(--success-text); }
+    body.satinsettings .settings-summary[data-tone="error"] { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); }
+    body.satinsettings .settings-summary[data-tone="error"] .status-strip-line { color: var(--error-text); font-size: var(--type-label); font-weight: 600; }
+    body.satinsettings .settings-summary-items { list-style: none; margin: 2px 0 -6px; padding: 0; }
+    body.satinsettings .settings-summary-items li { margin: 0; }
+    body.satinsettings .settings-summary-items li + li { border-top: 1px solid color-mix(in oklab, var(--orange) 26%, white); }
+    body.satinsettings .settings-summary-items a { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
+    body.satinsettings .settings-summary-items a::after { content: '›'; color: var(--orange-text); font-size: 20px; font-weight: 600; line-height: 1; }
+    body.satinsettings .group-label { margin: 0; padding: 14px 16px 0; border-top: 1px solid var(--border-light); color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none; }
+    body.satinsettings .col-main > .group-label:first-child { border-top: 0; padding-top: 12px; }
+    body.satinsettings .group-label + .card { border-top: 0; }
+    body.satinsettings .group-label + .card .card-header-toggle { padding-top: 12px; }
+    body.satinsettings .card-year-chip { background: var(--bg-faint); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); }
+    body.satinsettings .card-year-chip[data-tone="ok"] { background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); color: var(--success-text); }
+    body.satinsettings .card-year-chip[data-tone="action"], body.satinsettings .card-year-chip[data-tone="blocked"] { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
+    body.satinsettings .card:has(.card-collapsible-body.open) .hint > .card-year-chip:not(:empty) { display: inline-block; }
+    body.satinsettings .card-collapsible-body > .card-body { padding: 2px 0 6px; }
+    body.satinsettings .card-explainer, body.satinsettings .install-note { color: var(--text-dark); font-size: var(--type-body); line-height: 1.5; margin: 0 0 12px; max-width: none; }
+    body.satinsettings .card-explainer strong { color: var(--primary-blue); }
+    body.satinsettings .field-eyebrow, body.satinsettings .contact-label { display: block; margin: 12px 0 4px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none; }
+    body.satinsettings .pw-help, body.satinsettings .pw-forgot { color: var(--text-mid); font-size: var(--type-small); line-height: 1.45; }
+    body.satinsettings .btn-action { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 12px 0 0; padding: 0 16px; border: 0; border-radius: var(--radius-button); box-shadow: none; box-sizing: border-box; font-size: var(--type-button); font-weight: 600; text-decoration: none; }
+    body.satinsettings .btn-action.btn-primary { background: var(--primary-blue); color: white; }
+    body.satinsettings .btn-action.btn-secondary { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
+    body.satinsettings .btn-action[hidden] { display: none; }
+    body.satinsettings .pw-nudge:not([hidden]) { margin: 0 0 6px; padding: 10px 12px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--text-dark); font-size: var(--type-label); line-height: 1.45; }
+    body.satinsettings .pw-nudge:not([hidden])::before { content: '⚠ '; color: var(--orange-text); font-weight: 700; }
+    body.satinsettings .contact-feedback:not(:empty) { margin: 10px 0 0; color: var(--text-mid); font-size: var(--type-label); line-height: 1.45; }
+    body.satinsettings .contact-feedback.ok:not(:empty), body.satinsettings .contact-feedback.error:not(:empty) { padding: 10px 12px; border-radius: 10px; font-weight: 600; }
+    body.satinsettings .contact-feedback.ok:not(:empty) { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
+    body.satinsettings .contact-feedback.error:not(:empty) { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
+    body.satinsettings .btn-contact-remove:not([hidden]) { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 8px 0 0; background: none; border: 0; color: var(--error-text); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
+    body.satinsettings #notifKinds { color: var(--text-mid); font-size: var(--type-label); }
+    body.satinsettings #notifKindsLead { color: var(--primary-blue); font-weight: 600; }
+    body.satinsettings #notifStatusMsg:not(:empty), body.satinsettings #notifDeniedMsg:not([hidden]) { color: var(--text-mid); font-size: var(--type-label); line-height: 1.45; margin-top: 4px; }
+    body.satinsettings .install-steps:not([hidden]) { list-style: none; counter-reset: step; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
+    body.satinsettings .install-steps li { counter-increment: step; position: relative; display: block; padding-left: 32px; min-height: 22px; color: var(--text-dark); font-size: var(--type-label); line-height: 1.5; }
+    body.satinsettings .install-steps li[hidden] { display: none; }
+    body.satinsettings .install-steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700; }
+    body.satinsettings .install-steps strong { color: var(--primary-blue); }
+    body.satinsettings .pay-data-inventory:not(:empty) { color: var(--text-dark); font-size: var(--type-label); font-weight: 600; margin: 0 0 4px; }
+    /* ── `hidden` still hides ── */
+    body.satinsettings .btn-contact-remove[hidden], body.satinsettings .install-steps[hidden] { display: none; }
+}

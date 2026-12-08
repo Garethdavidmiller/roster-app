@@ -468,6 +468,16 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
                     // first column a partial column somewhere is unavoidable; on the far side, away from
                     // today, is the better trade.
                     tableWrap.scrollLeft = cellLeft - wrapLeft - nameWidth;
+                    // A table drawn with GAPS between its cells (the new design's border-spacing, under the names'
+                    // paper) keeps that gap between the names and today, so today's own gold edge is never under
+                    // the names (owner, 8 Dec 2026: the edge had been lifted above them, and then scrolled across
+                    // the names). Measured once the names have stuck. Today's design draws no gaps: unchanged.
+                    const cs = getComputedStyle(/** @type {Element} */ (tableWrap.querySelector('table') ?? tableWrap));
+                    const gap = cs.borderCollapse === 'separate' ? parseFloat(cs.borderSpacing) || 0 : 0;
+                    if (gap > 0) {
+                        const under = nameTh.getBoundingClientRect().right + gap - todayTh.getBoundingClientRect().left;
+                        if (under > 0) tableWrap.scrollLeft -= under;
+                    }
                     appLeft = tableWrap.scrollLeft;
                 }
             });

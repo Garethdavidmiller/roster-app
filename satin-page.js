@@ -1,0 +1,289 @@
+// @ts-check
+/**
+ * satin-page.js — THE NEW DESIGN (Satin) on Admin, Settings, the Links Selector and New CEA Link, for whoever has turned it on in
+ * Settings, on a phone (satin-flag.js). Each page's coordinator imports it only then; nobody else's page loads it.
+ * The Calendar is satin-calendar.js; the menu, pop-ups and sign-in cards every page shares are satin-common.js.
+ *
+ * Owns: the body classes that switch each page's Satin rules on (shared-satin.css, and the page's own satin part —
+ * admin-satin.css, settings-satin.css, links-selector-satin.css — all inert until then), and the moves the design
+ * makes to the page's own elements, as the prototype photographed them (experiments/livery/*.spec.mjs).
+ *
+ * THE RULE THAT KEEPS IT SAFE, as on the Calendar: it MOVES and ANNOTATES the page's real controls, never replaces one,
+ * so every id, handler and label is kept; what it adds is `aria-hidden`; it writes no data. Where the design changes
+ * WORDS, only words the owner has approved are used (Admin's three Tips lines, 6 Dec 2026).
+ */
+import { el, hide, watch, dressShared, dressSubMasthead, chipsIntoHints, dressMonthPanels, dressCells } from './satin-common.js';
+
+/** Each page's body classes: the shared recipe's, then its own. */
+const BODY = /** @type {Record<string, string[]>} */ ({
+    admin: ['satinadmin', 'satinmast', 'satinnav'],
+    settings: ['satinadmin', 'satinsettings', 'satinmast', 'satinnav'],
+    selector: ['satinpage', 'satinsel', 'satinday', 'satinmast', 'satinnav', 'satinteam', 'spbar'],
+    newlink: ['satinadmin', 'satinnewlink', 'satinmast', 'satinnav'],
+});
+
+/**
+ * ADMIN'S TIPS IN SATIN'S WORDS (owner, 6 Dec 2026: "Approve the Tips wording changes"). Today's three lines describe
+ * today's colours — a gold row, a gold edge, cream rows — which Satin does not draw; each is replaced only where the
+ * design is worn. A line that is no longer there is left alone and said, never guessed at.
+ */
+export const SATIN_ADMIN_TIPS = /** @type {[string, string][]} */ ([
+    ['The row turns <strong>gold</strong>, with a gold edge, to show it is ready to save;',
+        'The row takes the colour of what it will become — teal for leave, and so on — to show it is ready to save;'],
+    ['A ticked day with no type yet has the gold edge only, and saves nothing until it has one.',
+        'A ticked day with no type yet is shaded lightly, and saves nothing until it has one.'],
+    ['A row already carrying a change is <strong>cream</strong>. Saving over one replaces what was there, so check the cream rows before you save.',
+        'A row already carrying a change shows <strong>Saved</strong> beside its date. Saving over one replaces what was there, so check those rows before you save.'],
+]);
+
+/**
+ * Switch a page to Satin. Safe to call more than once; only the first does anything.
+ * @param {'admin'|'settings'|'selector'|'newlink'} page
+ */
+export function startSatinPage(page) {
+    if (document.body.dataset.satinPage) return;
+    document.body.classList.add(...(BODY[page] ?? []));
+    document.body.dataset.satinPage = page;
+    dressSubMasthead();
+    if (page === 'admin') startAdmin();
+    if (page === 'settings') startSettings();
+    if (page === 'selector') startSelector();
+    if (page === 'newlink') startNewlink();
+}
+
+/**
+ * THE LINKS SELECTOR'S TIPS IN SATIN'S WORDS (owner, 8 Dec 2026: "Make all three word changes"). Today's line names
+ * "← Prev and Next →"; Satin's month arrows carry no words, so it names what the reader sees.
+ */
+export const SATIN_SELECTOR_TIPS = /** @type {[string, string][]} */ ([
+    ['Swipe, or use ← Prev and Next →, or tap', 'Swipe, or use the ‹ › arrows beside the month, or tap'],
+    ['<strong>With my roster</strong>', '<strong>With mine</strong>'],
+]);
+
+/**
+ * The panel's other mentions of the bar's two renamed views (SELECTOR_BAR_WORDS), so it names each button as the bar
+ * shows it. Only one of the panel's two versions is live — once a proposal is chosen there is no Compare all — so a
+ * line not found here is expected and not reported.
+ */
+const SATIN_SELECTOR_TIPS_EITHER = /** @type {[string, string][]} */ ([
+    ['<strong>Compare all</strong>', '<strong>Compare</strong>'],
+    ['In Compare all and With my roster they are', 'In Compare and With mine they are'],
+    ['In With my roster they are', 'In With mine they are'],
+]);
+
+/**
+ * Replace today's words with Satin's, in a Tips object, wherever today's are still found.
+ * @param {Record<string, { sections?: { items?: { html?: string }[] }[] }>} tips
+ * @param {[string, string][]} [swaps] today's words and Satin's, in pairs
+ * @param {string} [page] the page, named in the warning; empty where a line may rightly be absent
+ */
+export function satinTipWords(tips, swaps = SATIN_ADMIN_TIPS, page = 'Admin') {
+    let missing = 0;
+    for (const [was, now] of swaps) {
+        let found = false;
+        for (const card of Object.values(tips)) for (const section of card.sections ?? []) for (const item of section.items ?? []) {
+            if (typeof item.html === 'string' && item.html.includes(was)) { item.html = item.html.replace(was, now); found = true; }
+        }
+        if (!found) missing++;
+    }
+    if (missing && page) console.warn(`[satin] ${missing} of ${page}'s Tips lines were not found; they keep today's words`);
+}
+
+/**
+ * The Links Selector's ? panel in Satin's words. The page passes its own CARD_TIPS (the panel reads them each time it
+ * opens), so this module never imports links-selector-tips.js: Admin loads it too, and must not reach a proposal.
+ * @param {Record<string, { sections?: { items?: { html?: string }[] }[] }>} tips
+ */
+export function satinSelectorTipWords(tips) {
+    satinTipWords(tips, SATIN_SELECTOR_TIPS, 'the Links Selector');
+    satinTipWords(tips, SATIN_SELECTOR_TIPS_EITHER, '');
+}
+
+/**
+ * NEW CEA LINK (owner, 8 Dec 2026: "Do your suggestions"): a card page, Admin's recipe (SATIN_DESIGN_LANGUAGE.md §6.2,
+ * newlink-satin.css for what only it has). Here, only what the stylesheet cannot do: the way to the Links Selector leads
+ * with THAT page's tile, as the Selector's own note leads with this page's — on every draw, since the weeks' panel is
+ * drawn again whenever another proposal is chosen.
+ */
+function startNewlink() {
+    watch(() => {
+        for (const icon of document.querySelectorAll('.nl-onward .nl-file-icon')) {
+            icon.className = 'sp-ptile';
+            /** @type {HTMLElement} */ (icon).dataset.page = 'selector';
+        }
+        dressShared();
+    });
+}
+
+/** ADMIN: who joins the week's quiet line; today's date in the navy pill; each folded section's datum on its hint. */
+function startAdmin() {
+    // The same module instance Admin's Tips panel reads (admin-app.js imports it), so the words change where they show.
+    import('./admin-tips.js').then(m => satinTipWords(m.CARD_TIPS)).catch(err => console.warn('[satin] Admin Tips words:', err));
+    // The heading sticks for a manager; a hairline marks it only while it is stuck.
+    const sel = document.querySelector('.selectors');
+    if (sel) {
+        const mark = el('div', 'sp-stick-mark');
+        sel.before(mark);
+        new IntersectionObserver(([e]) => sel.classList.toggle('is-stuck', !e.isIntersecting && e.boundingClientRect.top < 0)).observe(mark);
+    }
+    watch(() => { dressWeekNav(); dressToday(); chipsIntoHints(); dressShared(); });
+}
+
+/**
+ * Who joins the week's quiet line, under the arrows: the name's picker, its select and Today. Asked on every pass, not
+ * once, because the picker's button is drawn after the page signs in (select-sheet.js), and Satin starts before that
+ * so the sign-in screen wears it too. Only moved when the line is not already in order, so a focused control stays put.
+ */
+function dressWeekNav() {
+    const nav = document.querySelector('.week-nav');
+    if (!nav) return;
+    let sub = nav.querySelector(':scope > .sp-sub');
+    if (!sub) { sub = el('div', 'sp-sub'); nav.append(sub); }
+    const want = ['fieldMemberTrigger', 'fieldMember', 'thisWeekBtn'].map(id => document.getElementById(id)).filter(e => !!e);
+    const have = [...sub.children];
+    if (want.length !== have.length || want.some((e, i) => e !== have[i])) sub.append(...want);
+}
+
+/** Today's date in the week grid: its number in the navy pill, as the month's cell and Team's day head draw it. */
+function dressToday() {
+    const date = document.querySelector('.day-row.today .day-date');
+    if (!date || date.querySelector('.sp-today-num')) return;
+    const txt = [...date.childNodes].find(n => n.nodeType === 3 && /\d/.test(n.textContent ?? ''));
+    if (!txt) return;
+    const [num, ...rest] = (txt.textContent ?? '').trim().split(' ');
+    txt.replaceWith(el('span', 'sp-today-num', num), ' ' + rest.join(' '));
+}
+
+/** SETTINGS: each folded section's datum on its hint; the page one sheet. */
+function startSettings() {
+    document.querySelector('main.app')?.classList.add('sp-sheet');
+    watch(() => { chipsIntoHints(); dressShared(); });
+}
+
+/**
+ * THE LINKS SELECTOR (SATIN_DESIGN_LANGUAGE.md §6.4): one sheet between the masthead and a bar; the note's way onward a
+ * row with its page's tile; the proposal and the week as two labelled rows (today's labels, shown); the arrows beside
+ * the month; Start and the four views in the bar. A refusal page has no controls, and only its card is dressed.
+ */
+function startSelector() {
+    const $ = (/** @type {string} */ id) => document.getElementById(id);
+    const controls = $('selectorControls');
+    const prev = $('prevMonth'), next = $('nextMonth'), start = $('selectorStartBtn');
+    const lastFocus = { el: /** @type {Element|null} */ (null) };
+    /** The page's controls, dressed once, the first pass they are on screen: the sign-in screen comes first. */
+    const dressControls = () => {
+        if (!controls || controls.hidden || !prev || !next || !start || controls.dataset.satin) return;
+        controls.dataset.satin = '1';
+        const container = /** @type {HTMLElement} */ (document.querySelector('.container'));
+        const note = $('selectorNoteBox'), linkNote = $('selectorLinkNote');
+        if (note) container.insertBefore(note, controls);
+        if (linkNote) container.insertBefore(linkNote, controls);
+        prev.textContent = '‹';
+        next.textContent = '›';
+        const pair = el('div', 'sp-choice');
+        for (const g of controls.querySelectorAll('.control-group--stacked')) {
+            const label = g.querySelector('label');
+            label?.classList.remove('visually-hidden');
+            const shorter = label && SELECTOR_LABEL_WORDS[(label.textContent ?? '').trim()];
+            if (label && shorter) label.textContent = shorter;
+            pair.append(g);
+        }
+        const views = ['selectorViewMonth', 'selectorViewYear', 'selectorViewCompare', 'selectorViewMine'].map(id => $(id));
+        controls.replaceChildren(pair);
+        const onward = $('selectorOnward')?.querySelector('.selector-onward-icon');
+        if (onward instanceof HTMLElement && !onward.classList.contains('sp-ptile')) { onward.classList.add('sp-ptile'); onward.dataset.page = 'newlink'; }
+        // The bar: Start (an act), a hairline, then the four views (a choice). Start leaves the gold Today class.
+        const bar = el('nav', 'sp-bar sp-selbar');
+        bar.setAttribute('aria-label', 'Links Selector views');
+        const flag = start.firstElementChild;
+        if (flag) { flag.textContent = '🚩'; flag.className = 'btn-ico'; }
+        start.classList.replace('today-btn', 'sp-start');
+        bar.append(start);
+        const ICONS = ['📅', '🗓️', '⚖️', '👤'];
+        views.forEach((b, i) => {
+            if (!b) return;
+            const word = (b.textContent ?? '').trim();
+            const [shown, spoken] = SELECTOR_BAR_WORDS[word] ?? [word, word];
+            b.replaceChildren(hide(el('span', 'btn-ico', ICONS[i])), el('span', '', shown));
+            if (spoken !== shown) b.setAttribute('aria-label', spoken);
+            bar.append(b);
+        });
+        document.body.append(bar);
+        const sheet = el('div', 'sp-sheet');
+        container.insertBefore(sheet, note ?? controls);
+        for (const part of [note, linkNote, controls, $('calendarDisplay'), $('calendarLegend')]) if (part) sheet.append(part);
+        document.addEventListener('focusin', e => { lastFocus.el = /** @type {Element} */ (e.target); });
+    };
+    watch(() => {
+        dressControls();
+        if (controls?.dataset.satin) {
+            dressMonthPanels({ prev, next, lastFocus });
+            dressCells(document.getElementById('calendarDisplay'));
+            dressTotals();
+            dressCompareTimes();
+        }
+        dressSelectorDaySheet();
+        dressAboutTips();
+        dressShared();
+    });
+}
+
+/** About's Tips name the two renamed views as the bar shows them (its words are set late once a link is chosen). */
+function dressAboutTips() {
+    for (const [id, was] of /** @type {[string, string][]} */ ([['selectorTipCompare', 'Compare all '], ['selectorTipMine', 'With my roster ']])) {
+        const words = document.getElementById(id)?.firstElementChild;
+        const text = words?.textContent ?? '';
+        if (words && text.startsWith(was)) words.textContent = SELECTOR_BAR_WORDS[was.trim()][0] + text.slice(was.length - 1);
+    }
+}
+
+/**
+ * The bar's words, shorter for its narrow columns so every one keeps to one line (owner, 8 Dec 2026: "Make all three
+ * word changes"): [shown, spoken]. What is spoken STARTS with what is shown (WCAG 2.5.3, Label in Name), so a reader
+ * who says "Compare" or "With mine" to voice control presses the button, and a screen reader still hears the whole idea.
+ */
+const SELECTOR_BAR_WORDS = /** @type {Record<string, [string, string]>} */ ({
+    'Compare all': ['Compare', 'Compare all'],
+    'With my roster': ['With mine', 'With mine: my roster beside the proposal'],
+});
+
+/** The choice's labels, shown in Satin (today's are hidden), in the owner's shorter words (8 Dec 2026). */
+const SELECTOR_LABEL_WORDS = /** @type {Record<string, string>} */ ({
+    'The week you start on': 'You start on',
+});
+
+/**
+ * Compare all and With my roster: a time too wide for its column stands START OVER END, as a day in the month draws it —
+ * never broken at its dash (links-selector-render.js keeps it whole). Its parts are spans here; whether they stack is a
+ * container query in em (links-selector-satin.css), so a time that fits stays on one line, as today's does. The cell
+ * names its day in its own label, so nothing is lost to a screen reader. (The Links Selector pass, 8 Dec 2026: at
+ * 1.3x text, and with three columns on a 320px phone, "15:15-23:25" ran out of its cell into the next.)
+ */
+function dressCompareTimes() {
+    for (const t of document.querySelectorAll('.cmp-table .cmp-time:not(.sp-split)')) {
+        const m = (t.textContent ?? '').trim().match(/^(\d\d:\d\d)-(\d\d:\d\d)$/);
+        if (!m) continue;
+        t.classList.add('sp-split');
+        t.replaceChildren(el('span', 'sp-t1', m[1]), el('span', 'sp-dash', '-'), el('span', 'sp-t2', m[2]));
+    }
+}
+
+/** What a month adds up to: each count a figure over its word ("9" / "earlies"). */
+function dressTotals() {
+    for (const t of document.querySelectorAll('.sel-total > span:last-child:not(.sp-split)')) {
+        const m = (t.textContent ?? '').trim().match(/^(\d+)\s+(.*)$/);
+        if (!m) continue;
+        t.classList.add('sp-split');
+        t.replaceChildren(el('b', 'sp-n', m[1]), ' ', el('span', 'sp-l', m[2]));
+    }
+}
+
+/** The day sheet: the day's kind from the sheet's own words. */
+function dressSelectorDaySheet() {
+    const sheet = document.getElementById('dayDetailContent');
+    if (!sheet) return;
+    const w = document.getElementById('dayDetailShiftWords')?.textContent ?? '';
+    const kind = /Early/i.test(w) ? 'early' : /Late/i.test(w) ? 'late' : /Night/i.test(w) ? 'night' : /Spare/i.test(w) ? 'spare'
+        : /leave/i.test(w) ? 'al' : /Rest/i.test(w) ? 'rest' : 'other';
+    if (sheet.dataset.kind !== kind) sheet.dataset.kind = kind;
+}

@@ -161,6 +161,7 @@
     <link rel="modulepreload" href="./roster-data.js">
     <link rel="modulepreload" href="./roster-member-data.js">
     <link rel="modulepreload" href="./roster-roles.js">
+    <link rel="modulepreload" href="./satin-flag.js">
     <link rel="modulepreload" href="./select-sheet.js">
     <link rel="modulepreload" href="./session.js">
     <link rel="modulepreload" href="./sheet-drag.js">
@@ -197,6 +198,7 @@
     <link rel="stylesheet" href="shared-nav.css">
     <link rel="stylesheet" href="shared-login.css">
     <link rel="stylesheet" href="shared-cards.css">
+    <link rel="stylesheet" href="shared-satin.css">
 
     <link rel="stylesheet" href="./index.css">
     <link rel="stylesheet" href="./index-layouts.css">
@@ -205,6 +207,7 @@
     <link rel="stylesheet" href="./index-panels.css">
     <link rel="stylesheet" href="./index-viewers.css">
     <link rel="stylesheet" href="./index-loading.css">
+    <link rel="stylesheet" href="./index-satin.css">
 </head>
 <body spellcheck="false">
     <!-- iOS splash screen — shown immediately, removed a frame after the first render -->
@@ -293,6 +296,30 @@
         </div>
     </div>
 
+    <!-- One-time notice: the countdown to the new timetable (owner, 8 Dec 2026: "replace the new timetable starts soon one.
+         It must go first in the sequence on calendar. It should announce that it is 5 days until the new timetable").
+         Offered 8 to 12 December to members, FIRST; answering it answers the notice below too (calendar-notices.js).
+         The title is the count on the day it opens — "5 days" on the 8th, "tomorrow" on the 12th — so it is never
+         a day out; the markup holds the first day's words. -->
+    <div id="timetableCountdownNoticeLb" class="lb-overlay" role="dialog" aria-labelledby="timetableCountdownTitle" aria-modal="true">
+        <div id="timetableCountdownNoticeContent" class="lb-content notice-lb-content">
+            <button id="timetableCountdownNoticeClose" class="lb-close" type="button" aria-label="Close">✕</button>
+            <div class="notice-head">
+                <div class="notice-badge notice-badge--trains">🚆 Trains</div>
+                <div class="lightbox-app-name" id="timetableCountdownTitle">5 days until the new timetable</div>
+                <div class="notice-date">Posted 8 December 2026</div>
+            </div>
+            <div class="notice-main">
+                <p class="notice-body">Chiltern’s trains move to the new timetable on <strong>Sunday 13&nbsp;December</strong>: from that day, the times in the Trains page’s <strong>From 13&nbsp;Dec</strong> columns are the ones running.</p>
+                <p class="notice-body">The <strong>Trains</strong> page shows what changes at every station, the last trains, and where each train stops. Open it any time from the menu: ☰&nbsp;then 🚆&nbsp;Trains.</p>
+            </div>
+            <div class="notice-actions">
+                <a href="./trains.html" id="timetableCountdownNoticeGo" class="notice-cta">Open the Trains page &rarr;</a>
+                <button id="timetableCountdownNoticeLater" class="notice-later" type="button">Not now</button>
+            </div>
+        </div>
+    </div>
+
     <!-- One-time notice: the new timetable starts on Sunday 13 December (v24.94; calendar-notices.js).
          Offered 16 November to 12 December to members, after the install and New link notices
          until the final week, then first. Every line names the date: on a Sunday in its run, "on Sunday"
@@ -340,7 +367,7 @@
 
     <!-- One-time notice: the vote's result — Middle Ground is the new CEA link (owner, 6 Dec 2026: "Calendar notice";
          calendar-notices.js). It REPLACES "Vote now", in the same place, for the same people (the page's own
-         canOpenNewlink), on a NEW key, for two weeks from 7 December 2026. Nothing about how the vote was run; nothing that
+         canOpenNewlink), on a NEW key, for two weeks from 8 December 2026. Nothing about how the vote was run; nothing that
          stops being true once the link has started. Its link opens the chosen design's weeks (`?weeks=`, newlink-app.js). -->
     <div id="newlinkNoticeLb" class="lb-overlay" role="dialog" aria-label="The new CEA link: Middle Ground" aria-modal="true">
         <div id="newlinkNoticeContent" class="lb-content notice-lb-content">
@@ -348,7 +375,7 @@
             <div class="notice-head">
                 <div class="notice-badge notice-badge--newlink">🔁 New CEA Link</div>
                 <div class="lightbox-app-name">The new CEA link: Middle Ground</div>
-                <div class="notice-date">Posted 7 December 2026</div>
+                <div class="notice-date">Posted 8 December 2026</div>
             </div>
             <div class="notice-main">
                 <p class="notice-body"><strong>Middle Ground</strong> has been chosen as the new CEA link. It starts in January 2027, and until then you work today’s link.</p>
@@ -383,7 +410,7 @@
     </div>
 
     <!-- One-time notice: what the Links Selector is, with a link to it (owner, 28 Nov 2026; calendar-notices.js). Last in
-         the Calendar's queue, for whoever the page admits, 28 November to 11 December. Since the vote's result (7 December 2026)
+         the Calendar's queue, for whoever the page admits, 28 November to 11 December. Since the vote's result (8 December 2026)
          it speaks of the new link, which the page now shows alone. -->
     <div id="selectorNoticeLb" class="lb-overlay" role="dialog" aria-label="See the new link as a calendar" aria-modal="true">
         <div id="selectorNoticeContent" class="lb-content notice-lb-content">

@@ -32,6 +32,7 @@ import { selectBackupKeys } from './paycalc-transfer.js';
 import { pcPrefix, setPaycalcNamespace } from './paycalc-migrations.js';
 import { payslipsShownTo } from './paycalc-periods.js';
 import { lsKeys } from './ls.js';
+import { satinAllowed, satinCalendarOn, setSatinCalendar, isPhone, satinWanted } from './satin-flag.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { initTipsLightbox } from './tips-lightbox.js';
 import { registerServiceWorker, reloadWhenNotBusy } from './sw-register.js';
@@ -44,6 +45,11 @@ import { markPageReady } from './perf-reporter.js';
  * own-password.js, paycalc-inventory.js).
  */
 export function init() {
+    // THE NEW DESIGN ON TRIAL (Satin; satin-flag.js): on a phone whose Settings switch is on, from the first paint, so
+    // the sign-in screen wears it too. satin-page.js moves and annotates this page's own controls, never replaces one;
+    // a Satin that fails to start leaves today's page as it is.
+    if (satinWanted()) import('./satin-page.js').then(m => m.startSatinPage('settings')).catch(err => console.error('[satin] could not start:', err));
+
     // Listen for the browser's install offer NOW, before the sign-in wait (Sep 2026 review):
     // Chromium fires `beforeinstallprompt` once, early, and the Device card is wired only after
     // sign-in — so the event had come and gone before anything listened, and the row never showed.
@@ -249,6 +255,10 @@ export function init() {
             _cardHandles['install'] = initCardCollapse('deviceToggleHeader', 'deviceBody', 'deviceChevron');
             initDeviceCard((state, chip) => reportSetting('install', state, chip), installOffer, holdsPayFigures);
         });
+
+        // THE NEW DESIGN ON TRIAL (Satin, satin-flag.js): every signed-in member sees it, and it changes this device only.
+        // It reports to no summary — it is a choice, never a to-do — so it takes no status id.
+        wireCard(null, () => initSatinCard(currentUser));
 
         // Icon lightbox
         wireCard(null, initIconLightbox);
@@ -517,4 +527,31 @@ export function init() {
         // Android Back, focus trap). Do not re-wire it here — a duplicate handler used to
         // live in this function and left the nav-panel state flags out of sync.
     }
+}
+
+/**
+ * The new design's card (Satin): shown to anybody signed in; its box is this device's switch (satin-flag.js). Every Satin
+ * page reads the switch as it opens, so the note says so — a page already open, this one included, changes on its next load.
+ * @param {string|null|undefined} name the signed-in name
+ */
+function initSatinCard(name) {
+    const card = document.getElementById('satinCard');
+    const box = /** @type {HTMLInputElement|null} */ (document.getElementById('satinToggle'));
+    const note = document.getElementById('satinNote');
+    const chip = document.getElementById('satinStatusChip');
+    if (!card || !box) return;
+    const allowed = satinAllowed(name);
+    card.hidden = !allowed;
+    if (!allowed) return;
+    initCardCollapse('satinToggleHeader', 'satinBody', 'satinChevron');
+    const phone = isPhone();
+    const show = (/** @type {boolean} */ on) => {
+        box.checked = on;
+        if (chip) { chip.textContent = on ? 'On' : 'Off'; chip.dataset.tone = on ? 'ok' : 'plain'; }
+        if (note) note.textContent = !on ? 'Off on this device: the app looks as it always has.'
+            : phone ? 'On for this phone. Each page changes the next time it opens, this one included.'
+            : 'On, but this device is not a phone, so the app here looks as it always has. The new design is on phones only, for now.';
+    };
+    show(satinCalendarOn());
+    box.addEventListener('change', () => { setSatinCalendar(box.checked); show(box.checked); });
 }

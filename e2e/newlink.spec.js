@@ -9,7 +9,7 @@
  */
 import { test, expect, withLinksDesigners, chooseNewLink } from './fixtures.js';
 import { collectFatalErrors, isTouchProject, scaleText, seedSession, signInThroughOverlay, waitForPageSettled } from './helpers.js';
-import { CHANGES, PACK } from '../newlink-data.js';
+import { PACK } from '../newlink-data.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
 
 /**
@@ -41,8 +41,7 @@ test.describe('new link', () => {
         await expect(page.locator('#nlStatus')).toContainText('Have your say before the decision is made.');
         // EVENLY: nothing on the page names a recommendation (owner, 2 Nov 2026: "No, three evenly")
         await expect(page.locator('main')).not.toContainText(/recommend/i);
-        // what has changed since Short Run was shown, and what all three share — gains AND costs
-        await expect(page.locator('#nlChangesList li')).toHaveCount(CHANGES.length);   // every line the data holds, however many
+        // what all three share — gains AND costs
         await expect(page.locator('.nl-side--gain li').first()).toBeVisible();
         await expect(page.locator('.nl-side--cost li').first()).toBeVisible();
         expect(errors).toEqual([]);
@@ -501,19 +500,21 @@ test.describe('new link', () => {
         });
     }
 
-    test('what has changed since Short Run starts folded, its header still saying Short Run has gone, and opens on a press', async ({ page }) => {
+    // SHORT RUN HAS GONE FROM THE PAGE (owner, 8 Dec 2026: "the information about short run being removed from the
+    // shortlist and what's changed since short run was shown can go now"): the page leads with the three, and names a
+    // proposal that left the shortlist a month ago nowhere.
+    test('Short Run, and what changed since it was shown, are gone: the page starts with the three', async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
-        await expect(page.locator('#nlChangesBody')).not.toHaveClass(/\bopen\b/);
-        await expect(page.locator('#nlChangesList li').first()).toBeHidden();
-        await expect(page.locator('#nlChangesToggleHeader .hint')).toHaveText('Short Run is no longer on the shortlist');
+        await expect(page.locator('.nl-name-title')).toHaveText(['Balanced V6', 'Level Crossing', 'Middle Ground']);
+        await expect(page.locator('#nlChangesCard')).toHaveCount(0);
+        await expect(page.locator('body')).not.toContainText(/Short Run/);
+        await expect(page.locator('main > .card').nth(1), 'the card after the top is what all three share').toHaveAttribute('id', 'nlCommonCard');
         await expect(page.locator('#nlDifferBody'), 'where they differ starts open: it is what the page was missing').toHaveClass(/\bopen\b/);
-        await page.locator('#nlChangesToggleHeader').click();
-        await expect(page.locator('#nlChangesList li').first()).toBeVisible();
     });
 
-    // PAPER HAS NO TAP-TO-EXPAND (17 Nov 2026). The two folded cards — what has changed, and how the figures are worked
-    // out, the method notes among them — printed as their headers alone. Asked through the cascade under print media, as
+    // PAPER HAS NO TAP-TO-EXPAND (17 Nov 2026). The folded card — how the figures are worked out, the method notes among
+    // them — printed as its header alone (what had changed since Short Run, folded too, went on 8 Dec 2026). Asked through the cascade under print media, as
     // the Link Designer sheet is: a source scan would answer whether the rule is written, not whether it wins.
     test('on paper the folded cards print open, and their chevrons do not print', async ({ page }) => {
         await seedSession(page, 'G. Miller');
@@ -521,7 +522,7 @@ test.describe('new link', () => {
         await expect(page.locator('#nlHowBody'), 'premise: folded on screen').not.toHaveClass(/\bopen\b/);
         await expect(page.locator('#nlHowList li').first()).toBeHidden();
         await page.emulateMedia({ media: 'print' });
-        for (const id of ['#nlChangesList', '#nlHowList']) await expect(page.locator(`${id} li`).first(), `${id} on paper`).toBeVisible();
+        for (const id of ['#nlHowList']) await expect(page.locator(`${id} li`).first(), `${id} on paper`).toBeVisible();
         await expect(page.locator('#nlHowChevron')).toBeHidden();
         await page.emulateMedia({ media: 'screen' });
         await expect(page.locator('#nlHowList li').first(), 'and folded again on screen').toBeHidden();

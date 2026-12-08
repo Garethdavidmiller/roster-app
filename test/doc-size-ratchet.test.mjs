@@ -68,7 +68,7 @@ const size = (/** @type {string} */ f) => countChars(readRepoFile(f, REPO_ROOT_U
 const CAPS = {
     '.claude/rules/admin.md':                11_000,
     '.claude/rules/calendar.md':             17_000,
-    '.claude/rules/css-tokens.md':           60_000,
+    '.claude/rules/css-tokens.md':           60_200,   // 7 Dec 2026: the chosen-fill rule narrowed to SOLID navy (a named tint allowed)
     '.claude/rules/guide-pages.md':          52_000,
     '.claude/rules/link-designer.md':         21_000,
     '.claude/rules/nav-drawer.md':           12_000,

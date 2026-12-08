@@ -1,0 +1,168 @@
+/* ── THE GUIDES IN SATIN (owner, 6 Dec 2026: "also do the guides and glossary at the same time") ─────────────
+   The five guides load none of the app's stylesheets (guide-shell.css alone, guide-pages.md), so Satin reaches
+   them in two moves, and invents nothing:
+     1. THEIR PALETTE, RE-POINTED. Every guide colours its callouts, tags and pills through guide-shell.css's own
+        names (--amber-bg, --green-bg, --red-bg, --info-bg …). Under body.satinguide those names take Satin's
+        meanings and mixes — orange for a warning (never gold), green good news, the error's red, a breath of
+        navy for a plain note — so all five guides change together, and each page's own rules are untouched.
+     2. THE SHELL, AS THE APP'S. The header is the masthead (the back control a quiet circle on the navy, the
+        title 18px, the PDF a quiet button), and the page under it is ONE SHEET: its 24px corners drawn under the
+        header, which stays pinned, so the guide scrolls under a curved edge as a sheet does. The section chips
+        are a row of grey chips; the one you are at is chosen as Satin chooses in a list — a breath of navy, in
+        navy (gold is only "now"). Section titles are 18px in navy with a hairline above, the section's own.
+        Cards are paper with a hairline edge at 14px; boxes and callouts are quiet-tint tiles at 10px, their
+        coloured left bars gone (tint = meaning; a bar said it twice).
+   PRINT IS UNTOUCHED: everything is inside @media screen, so the Staff Guide still prints on one sheet.
+   The literal colours below are the app's own token VALUES (shared.css :root), restated because a guide loads
+   no app stylesheet — the same reason guide-shell.css restates the brand. */
+@media screen {
+body.satinguide {
+  --sg-surface: oklch(98% 0.004 250deg);
+  --sg-sunken:  oklch(96.3% 0.006 250deg);
+  --sg-hair:    oklch(93.1% 0 0);
+  --sg-orange:  oklch(77.0% 0.1741 64.1deg);
+  --sg-orange-text: oklch(44.0% 0.1741 64.1deg);
+  --sg-green:   oklch(48.5% 0.145 144.2deg);
+  --sg-green-text: oklch(42.5% 0.1159 144.3deg);
+  --sg-red:     oklch(56.8% 0.2002 26.4deg);
+  --sg-mid:     oklch(45.0% 0 0);
+  --sg-shadow-1: 0 1px 2px rgba(0,22,48,0.08), 0 2px 8px rgba(0,22,48,0.10);
+
+  /* 1. THE PALETTE, RE-POINTED — Satin's meanings in guide-shell.css's own names. */
+  --bg: var(--sg-surface);
+  --rule: var(--sg-hair);
+  --border: var(--sg-hair);
+  --mid: var(--sg-mid);
+  --amber: var(--sg-orange-text);
+  --amber-bg: color-mix(in oklab, var(--sg-orange) 10%, white);
+  --amber-bdr: color-mix(in oklab, var(--sg-orange) 40%, white);
+  --green: var(--sg-green-text);
+  --green-bg: color-mix(in oklab, var(--sg-green) 9%, white);
+  --green-bdr: color-mix(in oklab, var(--sg-green) 34%, white);
+  --red: color-mix(in oklch, var(--sg-red) 82%, black);
+  --red-bg: color-mix(in oklch, var(--sg-red) 10%, white);
+  --red-bdr: color-mix(in oklab, var(--sg-red) 40%, white);
+  --info-bg: color-mix(in oklab, var(--navy) 5%, white);
+  --navy-bg: color-mix(in oklab, var(--navy) 5%, white);
+  --tip-bg: color-mix(in oklab, var(--navy) 5%, white);
+  --tip-border: color-mix(in oklab, var(--navy) 18%, white);
+  --tip-strong: var(--navy);
+  --yellow-bdr: color-mix(in oklab, var(--sg-orange) 40%, white);
+  --blue-bdr: color-mix(in oklab, var(--navy) 18%, white);
+  --warn-text: var(--sg-orange-text);
+  --shadow-card: none;
+
+  background: var(--sg-surface);
+}
+
+/* ── 2. THE MASTHEAD ─────────────────────────────────────────────────────────────────────────────── */
+body.satinguide .page-header { border-bottom: 0; padding-bottom: 12px; gap: 12px; }
+/* The sheet's corners, drawn UNDER the pinned header: navy outside a 24px curve at each end, so what scrolls
+   meets a rounded edge, as a sheet's. Pointer-free: nothing under it is lost to a tap. */
+body.satinguide .page-header::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 24px; pointer-events: none;
+  background:
+    radial-gradient(circle at 100% 100%, transparent 23.5px, var(--navy) 24px) left top / 24px 24px no-repeat,
+    radial-gradient(circle at 0 100%, transparent 23.5px, var(--navy) 24px) right top / 24px 24px no-repeat;
+}
+/* THE MASTHEAD IS THE APP'S (second pass, owner: "the headers to the guides — is that Satin or legacy?" — it was
+   today's bar recoloured). Back as a quiet circle; the app's tile and its name in two weights, as on every page;
+   the guide's own tile at the right, ringed in gold — where you are, as Admin's 📝 and Settings' ⚙️ are. */
+body.satinguide .page-header { min-height: 56px; padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: 10px; }
+body.satinguide .sp-gbrand { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+body.satinguide .sp-gbrand img { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12); }
+body.satinguide .sp-gname { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
+body.satinguide .sp-gname .sp-w2 { color: rgba(255, 255, 255, 0.7); font-weight: 600; margin-left: 0.28em; }
+body.satinguide .sp-ghere {
+  flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px;
+  background: rgba(255, 255, 255, 0.12); box-shadow: 0 0 0 1px var(--navy), 0 0 0 3px var(--gold);
+}
+body.satinguide .btn-back {
+  flex: none; width: 40px; height: 40px; min-width: 0; padding: 0; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(255, 255, 255, 0.09); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); color: white; font-size: 24px; line-height: 1;
+  position: relative;
+}
+body.satinguide .btn-back::before { content: ''; position: absolute; inset: -2px; }
+@media (max-width: 340px) { body.satinguide .sp-gname { font-size: 16px; } }
+/* THE DOOR: the sheet opens on the guide's head — its tile, the title at 20px (the page heading), the question it
+   answers as the quiet line, and PDF a quiet circle (circle = control). It scrolls away; the chips stay. */
+body.satinguide .sp-gdoor {
+  display: grid; grid-template-columns: 48px minmax(0, 1fr) 36px; column-gap: 14px; align-items: center;
+  padding: 18px 16px 6px; background: var(--sg-surface);
+}
+body.satinguide .sp-gtile {
+  width: 48px; height: 48px; border-radius: 10px; display: grid; place-items: center; font-size: 24px;
+  background: color-mix(in oklab, var(--navy) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 22%, white);
+}
+body.satinguide .sp-gdoor h1 { color: var(--navy); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; margin: 0; text-wrap: balance; }
+body.satinguide .sp-gq { color: var(--sg-mid); font-size: 13px; font-weight: 600; line-height: 1.35; margin: 2px 0 0; }
+body.satinguide .sp-gdoor .btn-pdf {
+  width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; position: relative;
+  background: color-mix(in oklab, var(--navy) 6%, white); color: var(--navy); font-size: 17px; font-weight: 700; box-shadow: none;
+}
+body.satinguide .sp-gdoor .btn-pdf::before { content: ''; position: absolute; inset: -4px; }
+
+/* ── THE SHEET'S FIRST LINES: the sources note, then the section chips ────────────────────────────── */
+/* What the sources say: a plain fact about the page, the sunken tile, its title carrying the tone. */
+body.satinguide .source-banner {
+  margin: 14px 16px 0; padding: 12px 14px; border: 0; border-radius: 14px;
+  background: var(--sg-sunken); box-shadow: inset 0 0 0 1px var(--sg-hair);
+}
+body.satinguide .source-banner p { font-size: 13px; line-height: 1.5; }
+body.satinguide .draft-title { color: var(--sg-orange-text); font-size: 14px; letter-spacing: 0; }
+/* The chips: a row of grey chips on the sheet; the one you are at a breath of navy, in navy. */
+body.satinguide .chip-bar { background: var(--sg-surface); border-bottom: 1px solid var(--sg-hair); padding-top: 12px; padding-bottom: 10px; gap: 6px; }
+body.satinguide .chip {
+  min-height: 34px; min-width: 44px; padding: 0 12px; border: 0; border-radius: 12px;
+  background: var(--sg-sunken); box-shadow: inset 0 0 0 1px var(--sg-hair); color: var(--sg-mid);
+  font-size: 13px; font-weight: 600;
+}
+body.satinguide .chip[aria-current], body.satinguide .chip:active {
+  background: color-mix(in oklab, var(--navy) 9%, white); box-shadow: inset 0 0 0 1.5px var(--navy); color: var(--navy);
+}
+
+/* ── THE SECTIONS: an 18px navy title under a hairline, as every Satin section ──────────────────────── */
+body.satinguide h2 { font-size: 18px; letter-spacing: -0.02em; line-height: 1.25; color: var(--navy); }
+body.satinguide h2::before { display: none; }
+body.satinguide h2::after { display: none; }
+body.satinguide main h2:not(:first-child), body.satinguide .page h2:not(:first-child) { padding-top: 18px; border-top: 1px solid var(--sg-hair); }
+body.satinguide h3 { font-size: 15px; }
+
+/* ── CARDS: paper with a hairline edge, 14px; a card that had a coloured BAR for its kind takes a TINT of it ──
+   Satin's rule is tint = meaning (a day tile takes its kind's tint; a bar said it a second time, and only down one
+   edge). The kinds keep their colours — the Railcard's green "no time limit", orange "minimum fare", red "fixed
+   restriction", navy "a fare"; the Rangers' green and orange — as a 6% tint and a 30% edge, the title in its ink. */
+body.satinguide { --sg-grey: oklch(70% 0 0); }
+body.satinguide .card { background: white; border-radius: 14px; border: 0; box-shadow: inset 0 0 0 1px var(--sg-hair); }
+body.satinguide :is(.rc, .qc-group, .rr-card, .rr-no-item) {
+  --t: var(--sg-grey);
+  border: 0; border-radius: 14px; background: color-mix(in oklab, var(--t) 6%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 30%, white);
+}
+body.satinguide .rc, body.satinguide .qc-none, body.satinguide .rr-green { --t: var(--sg-green); }
+body.satinguide :is(.rc.amber, .qc-min, .rr-amber) { --t: var(--sg-orange); }
+body.satinguide :is(.rc.red, .qc-fixed, .rr-no-item) { --t: var(--sg-red); }
+body.satinguide :is(.rc.rc-navy, .qc-fare) { --t: var(--navy); }
+body.satinguide .gotcha--wide { background: white; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
+
+/* ── BOXES AND CALLOUTS: quiet-tint tiles at 10px — the meaning in the tint, no bar ───────────────── */
+body.satinguide :is(.box, .weekend-note, .rc-chiltern, .quick, .rr-chiltern, .gotcha:has(> .gotcha-title), .info,
+  .rc-correction, .rc-transition, .rc-unsourced, .fip-unresolved) {
+  --t: var(--navy);
+  border: 0; border-radius: 10px; background: color-mix(in oklab, var(--t) 7%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 26%, white);
+}
+body.satinguide :is(.box-yellow, .rc-chiltern, .rr-chiltern, .gotcha:has(> .gotcha-title), .rc-transition) {
+  --t: var(--sg-orange); background: color-mix(in oklab, var(--t) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 40%, white);
+}
+body.satinguide :is(.box-red, .rr-chiltern.rr-unresolved, .rc-correction, .fip-unresolved) {
+  --t: var(--sg-red); background: color-mix(in oklch, var(--t) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 36%, white);
+}
+body.satinguide .weekend-note { --t: var(--sg-green); background: color-mix(in oklab, var(--t) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 34%, white); }
+body.satinguide .rc-unsourced { --t: var(--sg-grey); }
+body.satinguide :is(.box-yellow, .amber) :is(strong:first-child, .gotcha-title) { color: var(--sg-orange-text); }
+
+/* ── TAGS AND PILLS: 7px chips and pills in their meaning's tint ──────────────────────────────────── */
+body.satinguide :is(.tag, .tl-tag) { border-radius: 7px; font-weight: 700; }
+body.satinguide .pill { border-radius: 999px; }
+}

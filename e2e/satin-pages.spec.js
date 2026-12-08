@@ -1,0 +1,431 @@
+// @ts-check
+/**
+ * satin-pages.spec.js — the new design (Satin) on the rest of the pages that were designed (owner, 7 Dec 2026: "make
+ * the rest of the currently designed work live"): Admin, Settings and the Links Selector (satin-page.js), the menu,
+ * pop-ups and sign-in screens every page shares (satin-common.js), and the guides (guide-satin.js). The Calendar's own
+ * tests are satin-calendar.spec.js.
+ *
+ * What it must never do, first:
+ *   · OFF, every page is today's, and none of the Satin modules is even downloaded.
+ *   · ON, a page's own controls are MOVED, never replaced — so each one still does what it did: Admin's Today, the
+ *     Selector's views and arrows, the Settings switch, a guide's back link and PDF button with their own labels.
+ *   · The SIGN-IN screen wears it too, before anybody is signed in: the switch is the device's.
+ *   · PHONES ONLY, for now: a computer with the switch on keeps today's pages.
+ */
+import { test, expect } from './fixtures.js';
+import AxeBuilder from '@axe-core/playwright';
+import { CONFIG } from '../roster-data.js';
+import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText } from './helpers.js';
+
+const ADMIN = CONFIG.ADMIN_NAMES[0];
+const KEY = 'myb_satin_calendar';
+// links-selector-app.js → WELCOME_KEY: past the first visit, whose ? panel opens by itself.
+const SELECTOR_WELCOME_KEY = 'myb_links_selector_welcome_seen';
+
+/** @param {import('@playwright/test').TestInfo} info */
+const onPhone = info => test.skip(!isTouchProject(info), 'Satin shows on phones only, for now (satin-flag.js)');
+/** @param {import('@playwright/test').Page} page */
+const switchOn = page => page.addInitScript(k => localStorage.setItem(k, '1'), KEY);
+/** Was this module downloaded on this page? @param {import('@playwright/test').Page} page @param {string} file */
+const loaded = (page, file) => page.evaluate(f => performance.getEntriesByType('resource').some(e => e.name.endsWith(`/${f}`)), file);
+
+test('satin pages: off, Admin and a guide are today\'s, and no Satin module is downloaded', async ({ page }) => {
+    await seedSession(page, ADMIN);
+    await page.goto('/admin.html');
+    await expect(page.locator('#thisWeekBtn')).toBeVisible();
+    await page.waitForTimeout(400);
+    await expect(page.locator('body')).not.toHaveClass(/satinadmin/);
+    await expect(page.locator('.week-nav .sp-sub')).toHaveCount(0);
+    expect(await loaded(page, 'satin-page.js'), 'satin-page.js is not downloaded with the switch off').toBe(false);
+    expect(await loaded(page, 'satin-common.js')).toBe(false);
+    await page.goto('/railcard-guide.html');
+    await page.waitForTimeout(300);
+    await expect(page.locator('body')).not.toHaveClass(/satinguide/);
+    await expect(page.locator('.sp-gdoor')).toHaveCount(0);
+});
+
+test('satin pages: a computer with the switch on keeps today\'s Admin', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'the refusal is a computer\'s; a phone wears Satin');
+    await seedSession(page, ADMIN);
+    await switchOn(page);
+    await page.goto('/admin.html');
+    await expect(page.locator('#thisWeekBtn')).toBeVisible();
+    await page.waitForTimeout(400);
+    await expect(page.locator('body')).not.toHaveClass(/satinadmin/);
+    expect(await loaded(page, 'satin-page.js')).toBe(false);
+});
+
+test('satin pages: Admin wears it, and its moved controls still act', async ({ page }, info) => {
+    onPhone(info);
+    const errors = collectFatalErrors(page);
+    await seedSession(page, ADMIN);
+    await switchOn(page);
+    await page.goto('/admin.html');
+    await expect(page.locator('body')).toHaveClass(/satinadmin/);
+    expect(await loaded(page, 'satin-page.js')).toBe(true);
+    // Who and Today join the week's quiet line — moved, with their ids.
+    await expect(page.locator('.week-nav > .sp-sub #thisWeekBtn')).toHaveCount(1);
+    await expect(page.locator('.week-nav > .sp-sub #fieldMemberTrigger')).toHaveCount(1);
+    await expect(page.locator('#thisWeekBtn')).toHaveCount(1);
+    // Today still brings the week back after a step away.
+    const week = page.locator('#weekNavLabel');
+    const before = await week.textContent();
+    await page.locator('#nextWeekBtn').click();
+    await expect(week).not.toHaveText(before ?? '');
+    await page.locator('#thisWeekBtn').click();
+    await expect(week).toHaveText(before ?? '');
+    // The Tips words the owner approved for Satin's colours replace today's.
+    const tips = await page.evaluate(async () => JSON.stringify((await import('/admin-tips.js')).CARD_TIPS));
+    expect(tips).toContain('takes the colour of what it will become');
+    expect(tips).not.toContain('The row turns <strong>gold</strong>');
+    expect(errors).toEqual([]);
+});
+
+test('satin pages: Admin\'s sign-in screen wears it before anybody is signed in', async ({ page }, info) => {
+    onPhone(info);
+    await switchOn(page);
+    await page.goto('/admin.html');
+    await expect(page.locator('#loginCard')).toBeVisible();
+    await expect(page.locator('body')).toHaveClass(/satinadmin/);
+    await expect(page.locator('#loginCard .sp-door-head')).toHaveCount(1);
+    await expect(page.locator('#loginCard .sp-door-line')).toHaveText('Admin');
+});
+
+test('satin pages: Settings wears it, and the switch on it still turns the design off', async ({ page }, info) => {
+    onPhone(info);
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.goto('/settings.html');
+    await expect(page.locator('body')).toHaveClass(/satinsettings/);
+    await expect(page.locator('main.app.sp-sheet')).toHaveCount(1);
+    await expect(page.locator('#satinCard')).toBeVisible();
+    await page.locator('#satinChevron').click();
+    const box = page.locator('#satinToggle');
+    await expect(box).toBeChecked();
+    await box.uncheck();
+    expect(await page.evaluate(k => localStorage.getItem(k), KEY), 'off removes the key').toBeNull();
+});
+
+test('satin pages: the Links Selector wears it — Start and the views in the bar, the arrows beside the month', async ({ page }, info) => {
+    onPhone(info);
+    const errors = collectFatalErrors(page);
+    await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
+    await page.addInitScript(k => localStorage.setItem(k, '1'), SELECTOR_WELCOME_KEY);
+    await seedSession(page, ADMIN);
+    await switchOn(page);
+    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await expect(page.locator('body')).toHaveClass(/satinsel/);
+    await expect(page.locator('.sp-selbar #selectorStartBtn')).toHaveCount(1);
+    await expect(page.locator('.sp-selbar #selectorViewYear')).toHaveCount(1);
+    await expect(page.locator('.month-year')).toHaveText('January 2027');
+    await page.locator('#nextMonth').click();
+    await expect(page.locator('.month-year')).toHaveText('February 2027');
+    await page.locator('#prevMonth').click();
+    await expect(page.locator('.month-year')).toHaveText('January 2027');
+    // A view in the bar still changes the view.
+    await page.locator('#selectorViewYear').click();
+    await expect(page.locator('#selectorViewYear')).toHaveAttribute('aria-pressed', 'true');
+    expect(errors).toEqual([]);
+});
+
+test('satin pages: a guide wears it, and its back link and PDF button keep their labels', async ({ page }, info) => {
+    onPhone(info);
+    await switchOn(page);
+    await page.goto('/railcard-guide.html?from=admin.html');
+    await expect(page.locator('body')).toHaveClass(/satinguide/);
+    expect(await loaded(page, 'guide-satin.js')).toBe(true);
+    await expect(page.locator('.sp-gdoor h1')).toHaveText('Railcard Guide');
+    await expect(page.locator('.sp-gdoor .sp-gq')).toHaveText('Which railcard gives what discount');
+    // guide-back.js ran after the move: the arrow names, and goes to, the page it came from.
+    await expect(page.locator('.page-header .btn-back')).toHaveAttribute('aria-label', 'Back to Admin');
+    await expect(page.locator('.sp-gdoor #savePdfBtn')).toHaveAttribute('aria-label', 'PDF — save or print this guide');
+});
+
+// THE AUDIT OF 8 DEC 2026 — three faults Satin had added, each held here so it cannot come back unseen.
+test('satin pages: a guide\'s moved title is a section named by it, so a screen reader moving by landmark finds it', async ({ page }, info) => {
+    onPhone(info);
+    await switchOn(page);
+    await page.goto('/railcard-guide.html');
+    await expect(page.getByRole('region', { name: 'Railcard Guide' })).toBeVisible();
+});
+
+test('satin pages: what the Calendar draws in a day is in the day\'s name, and the menu\'s initials can be read', async ({ page }, info) => {
+    onPhone(info);
+    await suppressCalendarNotices(page);
+    await seedCalendarMember(page, ADMIN);
+    await switchOn(page);
+    await page.goto('/');
+    await expect(page.locator('.calendar-day .sf-body').first()).toBeAttached();
+    // Label in Name (WCAG 2.5.3): the words drawn in a day ("Late", "14:00", "22:30") are painted from data-t, not
+    // written, because written as lines of their own they read "Late14:0022:30", which no day's name says.
+    const cells = await new AxeBuilder({ page }).include('#calendarDisplay').withRules(['label-content-name-mismatch']).analyze();
+    expect(cells.violations.map(v => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+    // The initials keep the member's own colour, which is chosen for WHITE initials; navy on it was 2.9:1.
+    await page.locator('#navMenuBtn').click();
+    await expect(page.locator('#navPanelAvatar')).toBeVisible();
+    await page.waitForTimeout(600);   // the menu slides in; a scan mid-slide reads colours that are still moving
+    const initials = await new AxeBuilder({ page }).include('.nav-panel-footer').withRules(['color-contrast']).analyze();
+    expect(initials.violations.map(v => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+});
+
+// THE CORNER SAYS ONE THING (owner, 8 Dec 2026): the bank holiday's star and the shift's emoji fought for one corner,
+// and Christmas Day's tree was drawn twice. December 2026 has all three: payday on the 18th, Christmas on the 25th,
+// the Boxing Day bank holiday on Monday the 28th.
+test('satin pages: a day\'s corner holds one thing — its mark, or else its shift\'s emoji — and Christmas has one tree', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date('2026-12-08T09:00:00Z'));
+    await suppressCalendarNotices(page);
+    await seedCalendarMember(page, ADMIN);
+    await switchOn(page);
+    await page.goto('/');
+    await expect(page.locator('.month-year').first()).toHaveText(/December 2026/);
+    await expect(page.locator('.calendar-day .sf-body').first()).toBeAttached();
+    const days = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.calendar-day:not(.other-month)')].map(c => [
+        c.querySelector('.day-number')?.firstChild?.textContent?.trim(),
+        { corner: c.querySelector('.sf-corner')?.textContent ?? '', glyph: c.querySelector('.sf-glyph')?.textContent ?? '',
+          tree: getComputedStyle(c, '::after').content, date: c.querySelector('.day-number')?.textContent?.trim() },
+    ])));
+    for (const [n, d] of Object.entries(days)) {
+        expect(!!d.corner && !!d.glyph, `the ${n}th has a mark AND a shift emoji in its corner`).toBe(false);
+        expect(d.date, `the ${n}th's date stands alone`).toBe(n);
+    }
+    expect(days['18'].corner, 'payday').toBe('💷');
+    expect(days['28'].corner, 'the bank holiday').toBe('⭐');
+    expect(days['25'].corner, 'Christmas Day: its tree is at its foot, not in the corner too').toBe('');
+    expect(days['25'].tree).toContain('🎄');
+});
+
+// ONE WIDTH (owner, 8 Dec 2026: App Notices "doesn't seem to be the same size as other pop outs. It is particularly
+// narrow"): About took the standard width in Satin and the menu's two pop-ups kept today's compact one, 300px against
+// 338 on a 375px phone. And the empty history's line kept the NAVY panel's ink, white on Satin's paper.
+test('satin pages: App Notices is About\'s width, and its empty line can be read', async ({ page }, info) => {
+    onPhone(info);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await suppressCalendarNotices(page);
+    await seedCalendarMember(page, ADMIN);
+    await switchOn(page);
+    await page.goto('/');
+    await expect(page.locator('.calendar-day .sf-body').first()).toBeAttached();
+    const width = (/** @type {string} */ sel) => page.locator(sel).evaluate(e => Math.round(e.getBoundingClientRect().width));
+    await page.locator('.title-icon').first().click();
+    await expect(page.locator('#iconLightboxContent')).toBeVisible();
+    // Its LAYOUT width, which no opening transform touches; App Notices is then polled until it draws at it.
+    const about = await page.locator('#iconLightboxContent').evaluate(e => /** @type {HTMLElement} */ (e).offsetWidth);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#iconLightbox')).not.toHaveClass(/visible/);
+    await page.locator('#navMenuBtn').click();
+    await page.locator('.nav-panel-link--notices').click();
+    await expect(page.locator('#navNoticesContent')).toBeVisible();
+    // POLLED, not read once after a sleep: the panel opens from scale(0.88) (shared-overlays.css), and on a
+    // loaded runner WebKit measured it at 297px, 338 × 0.88, still opening (8 Dec 2026). A panel that never
+    // grows to About's width still fails here, after the timeout.
+    await expect.poll(() => width('#navNoticesContent'), { message: 'App Notices against About', timeout: 5000 }).toBe(about);
+    await expect(page.locator('#navNoticesEmpty')).toBeVisible();
+    const scan = await new AxeBuilder({ page }).include('#navNoticesContent').withRules(['color-contrast']).analyze();
+    expect(scan.violations.map(v => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+});
+
+// THE LINKS SELECTOR PASS (8 Dec 2026): Compare all at 1.3x text — the proposals' names ran into each other, and
+// "15:15-23:25" ran out of its cell into the next. Names wrap; a time too wide for its column stands start over end.
+test('satin pages: Compare all at larger text keeps every name and every time inside its own column', async ({ page }, info) => {
+    onPhone(info);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
+    await page.addInitScript(k => localStorage.setItem(k, '1'), SELECTOR_WELCOME_KEY);
+    await seedSession(page, ADMIN);
+    await switchOn(page);
+    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await expect(page.locator('.sp-selbar')).toBeVisible();
+    await page.locator('#selectorViewCompare').click();
+    await expect(page.locator('.cmp-table .cmp-time').first()).toBeVisible();
+    await scaleText(page, 1.3);
+    await page.waitForTimeout(300);
+    const out = await page.evaluate(() => {
+        /** @type {string[]} */ const bad = [];
+        for (const th of document.querySelectorAll('.cmp-table thead th')) {
+            const range = document.createRange(); range.selectNodeContents(th);
+            const r = range.getBoundingClientRect(), b = th.getBoundingClientRect();
+            if (r.width && (r.left < b.left - 0.5 || r.right > b.right + 0.5)) bad.push(`head "${th.textContent?.trim()}"`);
+        }
+        // The time's TEXT, measured as drawn (a range over it), whatever it is split into — or not.
+        for (const t of document.querySelectorAll('.cmp-table .cmp-time')) {
+            const td = /** @type {Element} */ (t.closest('td'));
+            const range = document.createRange(); range.selectNodeContents(t);
+            for (const r of range.getClientRects()) {
+                const b = td.getBoundingClientRect();
+                if (r.width && (r.left < b.left - 0.5 || r.right > b.right + 0.5)) { bad.push(`time "${t.textContent}"`); break; }
+            }
+        }
+        return bad;
+    });
+    expect(out, 'out of its column at 1.3x').toEqual([]);
+});
+
+// THE OWNER'S WORDS FOR THE SELECTOR IN SATIN (8 Dec 2026: "Make all three word changes"): the bar's "Compare" and
+// "With mine", each speaking a name that STARTS with what it shows (WCAG 2.5.3); "You start on" over the week; and the ?
+// panel naming the arrows Satin draws, not "← Prev and Next →", which it does not. The panel and About's Tips name the
+// two renamed views as the bar shows them.
+test('satin pages: the Links Selector speaks the owner\'s shorter words, and each still names what it shows', async ({ page }, info) => {
+    onPhone(info);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
+    await page.addInitScript(k => localStorage.setItem(k, '1'), SELECTOR_WELCOME_KEY);
+    await seedSession(page, ADMIN);
+    await switchOn(page);
+    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await expect(page.locator('.sp-selbar')).toBeVisible();
+    for (const [id, shown, name] of [['selectorViewCompare', 'Compare', 'Compare all'], ['selectorViewMine', 'With mine', 'With mine: my roster beside the proposal']]) {
+        const b = page.locator(`#${id}`);
+        await expect(b.locator('span:not(.btn-ico)')).toHaveText(shown);
+        await expect(b).toHaveAccessibleName(name);
+        expect(name.startsWith(shown), `${id}: the name starts with the words shown`).toBe(true);
+        // One line: the words are no taller than one line of their own type.
+        const lines = await b.locator('span:not(.btn-ico)').evaluate(s => Math.round(s.getBoundingClientRect().height / parseFloat(getComputedStyle(s).lineHeight)));
+        expect(lines, `${shown} keeps to one line`).toBe(1);
+    }
+    // select-sheet.js points the label at the picker's button; its name holds the words shown, as 2.5.3 asks.
+    const weekLabel = page.locator('.sp-choice label', { hasText: 'start on' });
+    await expect(weekLabel).toHaveText('You start on');
+    const forId = /** @type {string} */ (await weekLabel.getAttribute('for'));
+    await expect(page.locator(`[id="${forId}"]`)).toHaveAccessibleName(/you start on/i);
+    await expect(page.locator('#selectorTipCompare')).toHaveText('Compare shows every proposal side by side');
+    await expect(page.locator('#selectorTipMine')).toHaveText('With mine puts your roster today beside a proposal');
+    await page.locator('#selectorNoteBox .btn-card-tips').click();
+    const panel = page.locator('#tipsLbBody');
+    await expect(panel).toContainText('use the ‹ › arrows beside the month');
+    await expect(panel).not.toContainText('Prev and Next');
+    await expect(panel).not.toContainText('Compare all');
+    await expect(panel).not.toContainText('With my roster');
+    await expect(panel).toContainText('With mine');
+});
+
+// NEW CEA LINK (owner, 8 Dec 2026: "Do your suggestions"): a card page in Admin's recipe, with what only it has
+// (newlink-satin.css; SATIN_DESIGN_LANGUAGE.md §6.5). Off, it is today's and loads no Satin module; on, its tile is in
+// the masthead, the way to the Links Selector leads with THAT page's tile on every draw, a chosen tile is raised paper
+// (never the page's solid teal), the costs are a warning's orange, and the grid's label is no warning at all.
+test('satin pages: New CEA Link — off, today\'s; on, the card page with its own tiles, choices and grid', async ({ page }, info) => {
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/newlink.html');
+    await expect(page.locator('.nl-name-title')).toHaveCount(3);
+    await page.waitForTimeout(400);
+    await expect(page.locator('body')).not.toHaveClass(/satinnewlink/);
+    expect(await loaded(page, 'satin-page.js'), 'satin-page.js is not downloaded with the switch off').toBe(false);
+    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+
+    await switchOn(page);
+    await page.reload();
+    await expect(page.locator('body')).toHaveClass(/satinadmin/);
+    await expect(page.locator('body')).toHaveClass(/satinnewlink/);
+    await expect(page.locator('#newlinkBadge .badge-glyph')).toBeVisible();
+    await expect(page.locator('#newlinkBadge .badge-name-full')).toBeHidden();
+    await expect(page.locator('.nl-picks .nl-onward .sp-ptile[data-page="selector"]')).toHaveCount(1);
+    // The costs: a warning's orange quiet tint (the green beside it good news).
+    const tint = (/** @type {string} */ sel) => page.locator(sel).first().evaluate(e => getComputedStyle(e).backgroundColor);
+    expect(await tint('.nl-side--cost'), 'costs are not the gains\' green').not.toBe(await tint('.nl-side--gain'));
+    // A chosen tile is raised PAPER, not the page's teal; the grid's label carries no ⚠️ and no red.
+    await page.locator('#nlPersonaChips button').nth(1).click();
+    const chosen = page.locator('#nlPersonaChips button[aria-pressed="true"]');
+    await expect(chosen).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(page.locator('.nl-flag').first()).toBeVisible();
+    await expect(page.locator('.nl-flag > [aria-hidden="true"]').first()).toBeHidden();
+    await expect(page.locator('.nl-flag').first()).toHaveCSS('border-top-style', 'none');
+    // Another proposal's weeks are drawn afresh, and its way to the calendar still leads with the Selector's tile.
+    await page.locator('#nlWeeksTabs button').nth(2).click();
+    await expect(page.locator('.nl-weeks-one.is-chosen .nl-onward .sp-ptile[data-page="selector"]')).toHaveCount(1);
+    await expect(page.locator('.nl-weeks-one.is-chosen .nl-onward .nl-file-icon')).toHaveCount(0);
+});
+
+// NEW CEA LINK'S OTHER STATES (owner, 8 Dec 2026: "Are all states … rendered in … satin"): its sign-in door named
+// "Calendar" with the 📅 tile, and its "not for you" card wore the Calendar's gold, until the door knew the page
+// (satin-common.js → PAGE_DOOR); the pack's PDF viewer was today's full-screen navy bar until it became a sheet.
+test('satin pages: New CEA Link\'s sign-in names the page, and a pack file opens in a sheet', async ({ page }, info) => {
+    onPhone(info);
+    await switchOn(page);
+    await page.goto('/newlink.html');
+    const door = page.locator('#loginCard .sp-door-head');
+    await expect(door.locator('.sp-ptile')).toHaveAttribute('data-page', 'newlink');
+    await expect(door.locator('.sp-door-line')).toHaveText('New CEA Link');
+
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/newlink.html');
+    await expect(page.locator('body')).toHaveClass(/satinnewlink/);
+    await page.locator('#nlPackList .nl-file').first().click();
+    const panel = page.locator('#pdfViewerPanel');
+    await expect(panel).toBeVisible();
+    await expect(panel, 'a sheet: the 24px corner on top').toHaveCSS('border-top-left-radius', '24px');
+    await expect(page.locator('.pdf-viewer-bar'), 'a paper head, not a navy bar').not.toHaveCSS('background-color', await page.evaluate(() => getComputedStyle(document.querySelector('.app-header') ?? document.body).backgroundColor));
+    const close = await page.locator('#pdfViewerClose').boundingBox();
+    const zoomIn = await page.locator('#pdfViewerZoomIn').boundingBox();
+    expect(close && zoomIn && close.y + close.height <= zoomIn.y, 'the ✕ stands above the zoom\'s +, not on it').toBe(true);
+});
+
+// NEW CEA LINK FOR THE KEYBOARD AND THE SCREEN READER (owner, 8 Dec 2026: "Do all"): no screenshot shows a focus ring,
+// so every Tab stop on the dressed page is walked and must show one — an outline or a ring drawn as a shadow — and the
+// page is scanned by axe in its states (the persona panel open, another proposal's weeks, a file open) for contrast,
+// names and roles. A phone's keyboard is rare; a Bluetooth one, or Switch Control, is not.
+test('satin pages: New CEA Link — every Tab stop shows a focus ring, and axe finds nothing in its states', async ({ page }, info) => {
+    onPhone(info);
+    test.setTimeout(90_000);
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.goto('/newlink.html');
+    await expect(page.locator('body')).toHaveClass(/satinnewlink/);
+    await page.locator('#nlPersonaChips button').nth(1).click();
+    /** @type {string[]} */ const bare = [];
+    const seen = new Set();
+    await page.locator('#nlStatusCard .btn-card-tips').focus();
+    for (let i = 0; i < 80; i++) {
+        await page.keyboard.press('Tab');
+        const hit = await page.evaluate(() => {
+            const el = /** @type {HTMLElement|null} */ (document.activeElement);
+            if (!el || el === document.body || !el.closest('main')) return null;
+            const cs = getComputedStyle(el);
+            const ring = (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2) || /\d+px\s+\d+px\s+0px\s+[1-9]/.test(cs.boxShadow) || /0px 0px 0px [2-9]px/.test(cs.boxShadow);
+            const id = el.id || `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}:${(el.textContent ?? '').trim().slice(0, 20)}`;
+            // The control itself is marked, not its words: the one-page sheet is linked twice, in the same words.
+            const again = el.dataset.walked === '1';
+            el.dataset.walked = '1';
+            return { id, ring, again };
+        });
+        if (!hit) continue;
+        if (hit.again) break;
+        seen.add(`${seen.size}:${hit.id}`);
+        if (!hit.ring) bare.push(hit.id);
+    }
+    expect(seen.size, 'premise: the walk reached the page\'s controls').toBeGreaterThanOrEqual(30);
+    expect(bare, 'a Tab stop with no visible focus ring').toEqual([]);
+    for (const step of [async () => {}, async () => page.locator('#nlWeeksTabs button').nth(2).click(),
+        async () => { await page.locator('#nlPackList .nl-file').first().click(); await expect(page.locator('#pdfViewerPanel')).toBeVisible(); }]) {
+        await step();
+        await page.waitForTimeout(400);
+        const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+        expect(scan.violations.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+    }
+});
+
+// NEW CEA LINK'S POLISH (owner, 8 Dec 2026: "Do all"): the three names stand level whatever their lines; stuck, the
+// proposals' strip runs to the sheet's edges with its track whole (the track once fell to 16px, the tabs pushed into
+// columns of their own).
+test('satin pages: New CEA Link — the names stand level, and the stuck tabs keep their track across the sheet', async ({ page }, info) => {
+    onPhone(info);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.goto('/newlink.html');
+    await expect(page.locator('body')).toHaveClass(/satinnewlink/);
+    const centres = await page.locator('.nl-name-title').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));
+    expect(Math.max(...centres) - Math.min(...centres), `the names' centres: ${centres}`).toBeLessThanOrEqual(1);
+    const row = page.locator('#nlWeeksPanel tbody tr').nth(10);
+    await row.evaluate(e => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 300));
+    const tabs = page.locator('#nlWeeksTabs');
+    await expect(tabs).toHaveClass(/\bis-stuck\b/);
+    const m = await tabs.evaluate(t => {
+        const sheet = /** @type {Element} */ (document.querySelector('main.app')).getBoundingClientRect(), r = t.getBoundingClientRect();
+        const tabsRect = [...t.querySelectorAll('.nl-tab')].map(b => b.getBoundingClientRect());
+        return { left: r.left - sheet.left, right: sheet.right - r.right, track: parseFloat(getComputedStyle(t, '::before').width),
+                 oneRow: tabsRect.every(b => Math.abs(b.top - tabsRect[0].top) < 1) };
+    });
+    expect([m.left, m.right], 'stuck, the strip reaches the sheet\'s edges').toEqual([0, 0]);
+    expect(m.track, 'the track runs under all three tabs').toBeGreaterThan(300);
+    expect(m.oneRow, 'the three tabs share one row').toBe(true);
+});

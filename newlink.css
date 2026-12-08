@@ -496,12 +496,6 @@ body {
    145px cells, a default tab and 40% of every text card empty was the review's finding (2 Nov 2026). */
 @media (min-width: 1024px) {
     .nl-lead, .nl-callout, .nl-gist, .nl-note, #nlSayList .nl-list, #nlHowList .nl-list { max-width: 72ch; }
-    /* Two COLUMNS the list flows down, not a grid of rows: a row is as tall as its taller item, so a two-line point beside
-       a four-line one left a hole under it, and the points read left, right, left (the 9 Nov 2026 polish). Spacing is
-       padding, not margin: a margin at the top of the second column is kept by some engines and dropped by others. */
-    #nlChangesList .nl-list { columns: 2; column-gap: 44px; margin-bottom: -8px; }   /* the last point's padding back */
-    #nlChangesList .nl-list li { padding-bottom: 8px; break-inside: avoid; }
-    #nlChangesList .nl-list li + li { margin-top: 0; }
     .nl-gists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
     .nl-gists li:nth-child(2) { border-top: none; padding-top: 0; }
     /* The top card in two columns: what the page is on the left, the three names on the right — they were

@@ -16,10 +16,8 @@
 //     2026 the pack names none either (owner: "Remove the marks"), so there is nothing to read;
 //   · anything about a person. The page has no member data, no pay estimate of anyone's own, and no votes.
 //
-// EVERY SENTENCE IS ASSERTED, as on the sheets: a design that stops fitting one stops this script. The "What's changed
-// since Short Run was shown" lines are DRAFTS for the owner to correct ("Draft them; I'll correct") — each one's figure is
-// asserted like the rest. Redrafted on 8 Nov 2026 for the new shortlist; the history they carried until then (In Step's and
-// Even Step's beginnings, Short Run's 31 Oct cover-week figure) went with the designs it was about.
+// EVERY SENTENCE IS ASSERTED, as on the sheets: a design that stops fitting one stops this script. (The "What's changed since
+// Short Run was shown" lines went on 8 Dec 2026, on the owner's word; their claims below stay, holding the sheets.)
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { GROUPS, TC, C, BV, LC, MG, FIG, RATE, claim, tidyText, isBest, hm, H, Hmax, first, timed, MS, SHORTLIST, grid } from './what-it-means-data.mjs';
@@ -80,22 +78,9 @@ const satAt = (p, t) => Object.values(p).filter(r => r.sat === t).length;
 claim('on all three, two Saturday office lates to 22:30; today’s to 22:00', C.every(c => satAt(c.p, '14:30-22:30') === 2) && satAt(TC.p, '14:30-22:00') === 2 && satAt(TC.p, '14:30-22:30') === 0);
 // PLAIN WORDS (owner, 12 Nov 2026: "It should be for dummies"): "not counting cover weeks" where the page said "cover weeks
 // aside", and the leave line says what 14 days' leave buys rather than "30 days off for 14 at best"
-const CHANGES = [
-  'The shortlist is new: Balanced V6, Level Crossing and Middle Ground. Short Run, the proposal shown to colleagues first, is no longer on it.',
-  'All three keep closing weeks apart: a week of closing shifts is never followed by another, not counting cover weeks. On Short Run three closing weeks fall together.',
-  'All three keep today’s leave: 14 days’ leave still buys four full weeks off, Sunday to Saturday, or up to 30 days off in a row. On Short Run four weeks off take 15 days’ leave, and 14 days buy 28 at most.',
-  // "ON ONE SHIFT TIME" SAID AS WHAT IT COUNTS (owner, 12 Nov 2026: "for dummies"): report-data.mjs feel()'s oneTurn is a week
-  // whose Monday-to-Friday shifts are all the same one AND whose shifts, the weekend included, are all earlies or all lates, so the
-  // line says both halves. It said only the first until the 13 Nov review: Balanced V6 has an eighth week with the same shift every
-  // weekday that mixes earlies and lates, so "does in 7" read as a week short of what the words described
-  // ONE THING A SENTENCE (the 22 Nov review): the second half said three things in one breath, so it is two sentences
-  'Level Crossing and Middle Ground keep the same shift every weekday, with no mix of earlies and lates, in 18 of their 21 weeks of set shifts, as Short Run does. Balanced V6 does in 7 of its 21, so its shift times change more within a week. Its runs of earlies, or of lates, are 3 weeks at most, or 5 if a cover week falls badly.',
-  // OF THE ROTA, not of a person: someone on it finishes at 13:45 each weekday, where one person has 12 or 20 a year
-  'All three keep a shift finishing at 13:45 on every weekday of the rota. Short Run has none.',
-  // AGAINST TODAY, NOT SHORT RUN (the 22 Nov review): Short Run's two Saturday office lates finish at 22:30 too, so this is a
-  // change from today's link, as the claim below asserts, and the line says so
-  'On all three, the two Saturday ticket-office lates finish at 22:30, not 22:00 as today, to cash up after the office shuts at 22:10.',
-].map(t);
+// "WHAT'S CHANGED SINCE SHORT RUN WAS SHOWN" WENT ON 8 Dec 2026 (owner: "the information about short run being removed from
+// the shortlist and what's changed since short run was shown can go now"): a month on, the shortlist is the three, and the
+// lines that compared them with Short Run went with it. The claims above still hold the pack's sheets to their figures.
 
 // ── WHAT ALL THREE GIVE EVERYONE, AND WHAT THEY COST ──────────────────────────────────────────────────────────────────
 const shared = (what, get) => { const v = C.map(c => get(c)); claim(`${what}, the same on all three`, v.every(x => x === v[0])); return v[0]; };
@@ -123,7 +108,7 @@ const GAINS = [
   `At least ${hm(restLo)} off between shifts, not counting cover weeks (today ${hm(H(TC.f.rest))}).`,
   `No avoidable fatigue warnings, not counting cover weeks (today ${first(TC.f.ff)}).`,
 ].map(t);
-const late23 = shared('finishes at 23:00 or later', c => +c.f.late23);   // the leave is not a cost on any of the three since 8 Nov 2026 (CHANGES says so)
+const late23 = shared('finishes at 23:00 or later', c => +c.f.late23);   // the leave is not a cost on any of the three since 8 Nov 2026
 // NOT ONE FIGURE OF RUNS SINCE 8 NOV 2026: Balanced V6's are shorter (3, up to 5) than the other two's (5, up to 7), so ranges
 const block = C.map(c => +c.f.block), blockUpTo = C.map(c => +c.f.blockUpTo);
 const sat = shared('Saturdays a year', c => +c.f.sat);
@@ -350,9 +335,6 @@ function deepFreeze(o) {
 /** The figure columns, in order: today's link, then the three proposals A to Z. */
 export const COLUMNS = deepFreeze(${lit(COLUMNS)});
 
-/** What has changed since colleagues were first shown Short Run — drafts, for the owner to correct. */
-export const CHANGES = deepFreeze(${lit(CHANGES)});
-
 /** What all three proposals give everyone, against today. */
 export const GAINS = deepFreeze(${lit(GAINS)});
 
@@ -384,5 +366,5 @@ if (process.argv.includes('--check')) {
   console.log('newlink-data.js is current');
 } else {
   writeFileSync(OUT, src);
-  console.log(`wrote newlink-data.js — ${CHANGES.length} changes, ${GAINS.length} gains, ${COSTS.length} costs, ${DIFFERS.reduce((n, d) => n + d.better.length + d.worse.length, 0)} points where they differ, ${PERSONAS.length} ways of working (${PERSONAS.reduce((n, p) => n + p.rows.length, 0)} rows), ${PACK.length} pack files`);
+  console.log(`wrote newlink-data.js — ${GAINS.length} gains, ${COSTS.length} costs, ${DIFFERS.reduce((n, d) => n + d.better.length + d.worse.length, 0)} points where they differ, ${PERSONAS.length} ways of working (${PERSONAS.reduce((n, p) => n + p.rows.length, 0)} rows), ${PACK.length} pack files`);
 }

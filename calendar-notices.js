@@ -92,6 +92,28 @@ const TIMETABLE_SOON_RECORD = {
 };
 
 /**
+ * The countdown notice's title on the day it opens: "5 days until the new timetable" … then "…starts tomorrow". Whole
+ * days between local midnights, so the hour never changes the count. @param {number} now  the moment it opens (ms)
+ * @param {Date} changeDay  local midnight on the day the new timetable runs
+ * @returns {string}
+ */
+export function timetableCountdownWords(now, changeDay) {
+    const today = new Date(now);
+    today.setHours(0, 0, 0, 0);
+    const days = Math.round((changeDay.getTime() - today.getTime()) / 86_400_000);
+    if (days <= 1) return 'The new timetable starts tomorrow';
+    return `${days} days until the new timetable`;
+}
+
+/** What App Notices keeps of the countdown (8 Dec 2026): listed for 180 days, so it never says how many days are left. */
+const TIMETABLE_COUNTDOWN_RECORD = {
+    id: 'timetable-countdown-2026', section: 'Trains', date: '8 Dec 2026',
+    title: 'Five days to the new timetable',
+    body: 'Posted five days before Chiltern’s new timetable, which runs from Sunday 13 December 2026. The Trains page shows '
+        + 'what changes at every station, and the last trains — open it from the menu: ☰\u00a0then 🚆\u00a0Trains.',
+};
+
+/**
  * What App Notices keeps of the FIRST New link notice, retired on 26 Nov for the one below. Still revised
  * on every load, because a device that archived it keeps the record for 180 days. It used to add "Nothing is decided
  * yet", which the record would go on saying after the choice is made; the page itself says where things stand. Its route
@@ -118,7 +140,7 @@ const NEWLINK_VOTE_RECORD = {
 };
 
 /**
- * What App Notices keeps of the "vote now" notice (owner, 4 Dec 2026; RETIRED 7 Dec 2026, replaced by the result). Listed
+ * What App Notices keeps of the "vote now" notice (owner, 4 Dec 2026; RETIRED 7 Dec 2026, replaced by the result on 8 Dec). Listed
  * for 180 days, long after the vote has closed, so it never says "now" or "soon" (the notice's words did): it says when
  * voting opened and where to look, which stay true. Revised on every load, as the earlier New link records are.
  */
@@ -131,11 +153,11 @@ const NEWLINK_VOTE_OPEN_RECORD = {
 };
 
 /**
- * What App Notices keeps of the result notice (7 Dec 2026): which design was chosen, from when, and where to see it. Listed
+ * What App Notices keeps of the result notice (8 Dec 2026): which design was chosen, from when, and where to see it. Listed
  * for 180 days, long after the link has started, so nothing in it is "new", "now" or "starts".
  */
 const NEWLINK_RESULT_RECORD = {
-    id: 'newlink-result-2026', section: 'New CEA Link', date: '7 Dec 2026',
+    id: 'newlink-result-2026', section: 'New CEA Link', date: '8 Dec 2026',
     title: 'The new CEA link: Middle Ground',
     body: 'Middle Ground was chosen as the new CEA link, from January 2027. Its weeks are on the New CEA Link page — open it from '
         + 'the menu: ☰\u00a0then 🔁\u00a0New\u00a0CEA\u00a0Link.',
@@ -168,7 +190,7 @@ const TEAM_RECORD = {
 
 /**
  * What App Notices keeps of the Links Selector notice. Nothing in it dates — no count of proposals, no vote — so it stays
- * true for the 180 days the record is listed; since the vote's result (7 Dec 2026) it names the new link, which the page now
+ * true for the 180 days the record is listed; since the vote's result (8 Dec 2026) it names the new link, which the page now
  * shows alone. Its route names the drawer pill by its label (`NAV_PAGES`, nav-destinations.js), which the test holds it to.
  */
 const SELECTOR_RECORD = {
@@ -572,6 +594,43 @@ export function initCalendarNotices({ after } = {}) {
         _openWhenAudienceAllows(lb, 'members');
     }());
 
+    // ── The countdown to the new timetable (owner, 8 Dec 2026: "replace the new timetable starts soon one. It must go
+    // first…") ── Members, 8–12 December, a ONE-OFF. FIRST: only the Christmas and New Year notices are wired ahead,
+    // and they are not due until the 22nd. It REPLACES the one below: any answer answers both (`REPLACES`), so nobody
+    // is told twice and the notices queued behind that one carry on. Its title counts the days (a fixed "5" is wrong on four).
+    (function () {
+        const DONE_KEY    = 'myb_notice_timetable_countdown_2026_done';
+        const REPLACES    = 'myb_notice_timetable_soon_2026_done';   // the timetable notice below, answered with this one
+        const STARTS      = new Date(2026, 11, 8);     // local midnight, Tuesday 8 December — its posting day
+        const CHANGE_DAY  = new Date(2026, 11, 13);    // local midnight, Sunday 13 December — the new timetable
+        const CHANGE_EVE  = '12 Dec 2026';             // offered through the whole of the Saturday; gone on the day itself
+
+        const overlay = document.getElementById('timetableCountdownNoticeLb');
+        if (!overlay) return;
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(CHANGE_EVE, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+
+        const markDone = () => { lsSet(DONE_KEY, '1'); lsSet(REPLACES, '1'); };
+
+        const lb = createLightbox({
+            overlay,
+            content:  /** @type {HTMLElement} */ (document.getElementById('timetableCountdownNoticeContent')),
+            closeBtn: /** @type {HTMLElement} */ (document.getElementById('timetableCountdownNoticeClose')),
+            onOpen() {
+                const title = document.getElementById('timetableCountdownTitle');
+                if (title) title.textContent = timetableCountdownWords(Date.now(), CHANGE_DAY);
+                archiveNotice(TIMETABLE_COUNTDOWN_RECORD);
+            },
+            onClose() { markDone(); },
+        });
+
+        _wireNoticeLink('timetableCountdownNoticeGo', lb, markDone);
+        document.getElementById('timetableCountdownNoticeLater')?.addEventListener('click', () => lb.close());
+
+        _openWhenAudienceAllows(lb, 'members');
+    }());
+
     // WIRED BEFORE THE INSTALL NOTICE: in its final week (6–12 December) this waits for nobody, and the first
     // to ask for the screen takes it (openNoticeIfClear leaves the other unflagged for next load). The
     // time-critical reminder goes first.
@@ -581,7 +640,7 @@ export function initCalendarNotices({ after } = {}) {
     // Saturday-evening push goes too (functions/documents.js, sendTimetableReminder).
     // AFTER THE OTHERS UNTIL ITS FINAL WEEK, then FIRST (owner, 16 Nov 2026): until 6 December it waits for
     // the install notice where that is this device's (`installRoute()`) — never for one the device will not get. It
-    // waited for the New link "vote now" notice too, until that was retired for the result (7 Dec 2026), which posted in
+    // waited for the New link "vote now" notice too, until that was retired for the result (8 Dec 2026), which posted in
     // its final week, when it waits for nobody: nothing New link is ahead of it now. Flags are read at
     // WIRING time (never on the load another is answered); who and the route at OPEN time (a front-door
     // sign-in has no session at wiring). From `FINAL_WEEK` it waits for nobody.
@@ -763,8 +822,8 @@ export function initCalendarNotices({ after } = {}) {
     // Archived on OPEN. Never shown again in full from App Notices: "until then" dates (its record is worded to stay true).
     (function () {
         const DONE_KEY        = 'myb_notice_newlink_result_2026_done';   // NOT the "vote now" key: it would hide this from all who closed that
-        const STARTS          = new Date(2026, 11, 7);     // local midnight, Monday 7 December — its posting day
-        const POSTED          = '7 Dec 2026';
+        const STARTS          = new Date(2026, 11, 8);     // local midnight, Tuesday 8 December — its posting day
+        const POSTED          = '8 Dec 2026';
         const DAYS            = 14;                       // two weeks
         const FOLLOWS_INSTALL = 'myb_notice_install_app_2026_done';   // …where that notice is this device's
 
@@ -848,7 +907,7 @@ export function initCalendarNotices({ after } = {}) {
 
     // ── See the new link as a calendar: the Links Selector (owner, 28 Nov 2026) ── For two weeks: what the
     // page is in the reader's terms, what to choose, that their own roster stays as it is, and the drawer
-    // route; the link opens the page, whose first-visit panel explains the rest. Since the vote's result (7 Dec 2026) its
+    // route; the link opens the page, whose first-visit panel explains the rest. Since the vote's result (8 Dec 2026) its
     // words name the new link, which the page shows alone, on the same key: a member who has read it is not asked again.
     // FOR WHOEVER THE PAGE ADMITS (`canOpenSelector`, the pill's own question) — never an invitation the page
     // refuses. Asked at OPEN time; refused → unflagged.

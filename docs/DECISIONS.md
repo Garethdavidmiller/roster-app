@@ -449,7 +449,7 @@ Audience: one switch, `CONFIG.LINKS_SELECTOR_OPEN`. Built from the Calendar's ce
 lead to each other; the other views (Year, Compare all, Compare with mine) open only from a tab or an address,
 never remembered; "Your roster today" reads the base roster only, no Firestore.
 
-## The vote's result: Middle Ground is the new CEA link (7 Dec 2026)
+## The vote's result: Middle Ground is the new CEA link (8 Dec 2026)
 
 `CHOSEN` switched both pages through one function, `chosenProposal` (owner, 6 Dec 2026): **New CEA Link —
 the winner leads** (its tile outlined, its weeks first; the other two kept as the record) and **the Links
