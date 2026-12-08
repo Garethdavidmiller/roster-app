@@ -92,6 +92,33 @@ const TIMETABLE_SOON_RECORD = {
 };
 
 /**
+ * The countdown notice's title on the day it opens: "5 days until the new timetable" … "2 days until the new timetable", then
+ * "The new timetable starts tomorrow". Whole days between local midnights, rounded, so the hour it is opened never
+ * changes the count. Pure, for calendar-notices.test.mjs.
+ * @param {number} now  the moment it opens (ms)
+ * @param {Date} changeDay  local midnight on the day the new timetable runs
+ * @returns {string}
+ */
+export function timetableCountdownWords(now, changeDay) {
+    const today = new Date(now);
+    today.setHours(0, 0, 0, 0);
+    const days = Math.round((changeDay.getTime() - today.getTime()) / 86_400_000);
+    if (days <= 1) return 'The new timetable starts tomorrow';
+    return `${days} days until the new timetable`;
+}
+
+/**
+ * What App Notices keeps of the countdown to the new timetable (owner, 8 Dec 2026). Listed for 180 days, so it says when it
+ * was posted rather than how many days are left, which the notice's own title counts.
+ */
+const TIMETABLE_COUNTDOWN_RECORD = {
+    id: 'timetable-countdown-2026', section: 'Trains', date: '8 Dec 2026',
+    title: 'Five days to the new timetable',
+    body: 'Posted five days before Chiltern’s new timetable, which runs from Sunday 13 December 2026. The Trains page shows '
+        + 'what changes at every station, and the last trains — open it from the menu: ☰\u00a0then 🚆\u00a0Trains.',
+};
+
+/**
  * What App Notices keeps of the FIRST New link notice, retired on 26 Nov for the one below. Still revised
  * on every load, because a device that archived it keeps the record for 180 days. It used to add "Nothing is decided
  * yet", which the record would go on saying after the choice is made; the page itself says where things stand. Its route
@@ -558,6 +585,48 @@ export function initCalendarNotices({ after } = {}) {
         if (lsGet(DONE_KEY)) return;
         if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
         if (Date.now() < STARTS.getTime()) return;
+
+        _openWhenAudienceAllows(lb, 'members');
+    }());
+
+    // ── The countdown to the new timetable (owner, 8 Dec 2026: "replace the new timetable starts soon one. It must go
+    // first in the sequence on calendar. It should announce that it is 5 days until the new timetable") ── Members;
+    // 8 to 12 December; a ONE-OFF (every dismissal marks it done). FIRST: wired ahead of every notice but the Christmas
+    // and New Year ones, which are not due until the 22nd, and it waits for nobody.
+    // IT REPLACES THE ONE BELOW: answering it answers that one too (`REPLACES`), so a member who never saw the first
+    // timetable notice is not told twice, and every notice that waits behind that one carries on as before.
+    // THE TITLE COUNTS THE DAYS ON THE DAY IT OPENS: "5 days" on the 8th, "tomorrow" on the 12th. A fixed "5 days"
+    // would be wrong on four of its five days.
+    (function () {
+        const DONE_KEY    = 'myb_notice_timetable_countdown_2026_done';
+        const REPLACES    = 'myb_notice_timetable_soon_2026_done';   // the timetable notice below, answered with this one
+        const STARTS      = new Date(2026, 11, 8);     // local midnight, Tuesday 8 December — its posting day
+        const CHANGE_DAY  = new Date(2026, 11, 13);    // local midnight, Sunday 13 December — the new timetable
+        const CHANGE_EVE  = '12 Dec 2026';             // offered through the whole of the Saturday; gone on the day itself
+
+        const overlay = document.getElementById('timetableCountdownNoticeLb');
+        if (!overlay) return;
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(CHANGE_EVE, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+
+        const markDone = () => { lsSet(DONE_KEY, '1'); lsSet(REPLACES, '1'); };
+
+        const lb = createLightbox({
+            overlay,
+            content:  /** @type {HTMLElement} */ (document.getElementById('timetableCountdownNoticeContent')),
+            closeBtn: /** @type {HTMLElement} */ (document.getElementById('timetableCountdownNoticeClose')),
+            onOpen() {
+                // The dialog is named by this title (aria-labelledby), so what is read out is what is shown.
+                const title = document.getElementById('timetableCountdownTitle');
+                if (title) title.textContent = timetableCountdownWords(Date.now(), CHANGE_DAY);
+                archiveNotice(TIMETABLE_COUNTDOWN_RECORD);
+            },
+            onClose() { markDone(); },
+        });
+
+        _wireNoticeLink('timetableCountdownNoticeGo', lb, markDone);
+        document.getElementById('timetableCountdownNoticeLater')?.addEventListener('click', () => lb.close());
 
         _openWhenAudienceAllows(lb, 'members');
     }());

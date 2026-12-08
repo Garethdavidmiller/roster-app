@@ -551,6 +551,38 @@ test('Team View notice: its button opens Team Week View, and it fits the smalles
     expect(errors).toHaveLength(0);
 });
 
+// ── The countdown to the new timetable: first, 8–12 December, and it replaces the timetable notice (owner, 8 Dec 2026) ──
+//
+// Who gets it, its days, its place in the queue and every count are pinned in calendar-notices.test.mjs (block 34). What
+// only a browser shows: with BOTH timetable notices owed, the countdown is the one that opens, its title is the day's
+// count and names the dialog, the card fits the two smallest phones, and one answer answers both.
+const COUNTDOWN_FIRST_DAY = new Date('2026-12-08T09:00:00Z');
+for (const [width, height] of [[360, 740], [375, 667]]) {
+    test(`Timetable countdown: opens first on 8 December, fits a ${width}x${height} phone without scrolling, and answers the timetable notice too`, async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        await page.setViewportSize({ width, height });
+        await page.clock.setFixedTime(COUNTDOWN_FIRST_DAY);
+        await seedMemberSession(page);
+        await clearNoticeFlags(page, ['myb_notice_timetable_countdown_2026_done', 'myb_notice_timetable_soon_2026_done']);
+        await page.goto('/');
+        const notice = page.locator('#timetableCountdownNoticeLb');
+        await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
+        await expect(page.locator('#timetableSoonNoticeLb'), 'the notice it replaces stays shut').not.toHaveClass(/\bopen\b/);
+        await expect(page.locator('#timetableCountdownTitle')).toHaveText('5 days until the new timetable');
+        await expect(page.getByRole('dialog', { name: '5 days until the new timetable' })).toBeVisible();
+        await waitForOverlayAtRest(page.locator('#timetableCountdownNoticeContent'));   // so the card is measured at rest
+        const fit = await page.locator('#timetableCountdownNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight);
+        expect(fit, 'it fits without scrolling').toBeLessThanOrEqual(0);
+        await page.locator('#timetableCountdownNoticeLater').click();
+        await expect(notice).not.toHaveClass(/\bopen\b/);
+        expect(await page.evaluate(() => [localStorage.getItem('myb_notice_timetable_countdown_2026_done'),
+            localStorage.getItem('myb_notice_timetable_soon_2026_done')]), 'one answer answers both').toEqual(['1', '1']);
+        await page.waitForTimeout(2500);                      // past the defer: nothing follows on this load
+        await expect(page.locator('.notice-lb-content:visible'), 'nothing after it on its own load').toHaveCount(0);
+        expect(errors).toHaveLength(0);
+    });
+}
+
 // ── The Links Selector notice: what the page is, with a link to it, 28 November – 11 December (owner, 28 Nov 2026) ──
 //
 // Who gets it, the order and every date are pinned in calendar-notices.test.mjs; the order on a real page is the final-week

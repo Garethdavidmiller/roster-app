@@ -3397,3 +3397,117 @@ describe('33 · a thought for the New Year (05:00 31 Dec – 3 Jan): the Christm
         assert.doesNotMatch(text, /\btonight\b|Corn Exchange|notice-actions|<a |!/i);
     });
 });
+
+describe('34 · the countdown to the new timetable (8–12 Dec): FIRST, and it replaces the timetable notice (owner, 8 Dec 2026)', () => {
+    // "Replace the new timetable starts soon one. It must go first in the sequence on calendar. It should announce that it
+    // is 5 days until the new timetable." What a wrong answer costs: a count a day out, a member told twice about one
+    // timetable, a notice queued behind another in its own five days, or the notices that waited for the old one stuck.
+    const html = readFileSync(new URL('./index.html', new URL('.', REPO_ROOT_URL)), 'utf8');
+    const at = html.indexOf('<div id="timetableCountdownNoticeLb"');
+    const block = html.slice(at, html.indexOf('\n    </div>\n', at));
+    const text = block.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+    const OVERLAY = 'timetableCountdownNoticeLb';
+    const IIFE = IIFE_OF(OVERLAY);
+    const KEY = 'myb_notice_timetable_countdown_2026_done';
+    const SOON = /** @type {{ overlay: string }} */ (NOTICES.find(n => n.overlay === 'timetableSoonNoticeLb'));
+    const opened = () => _openedViaHelper.map(lb => lb._cfg.overlay.id);
+    const PRESENT = [...NOTICES.map(n => n.overlay), 'timetableCountdownTitle', 'timetableCountdownNoticeGo', 'timetableCountdownNoticeLater'];
+    // A member's phone browser that has answered nothing since the install notice: the old timetable notice and every
+    // notice queued behind it are still owed, and both timetable notices are due.
+    const OWED = { accessType: /** @type {const} */ ('named'), session: { name: 'G. Miller' }, present: PRESENT,
+                   store: { myb_notice_install_app_2026_done: '1' } };
+
+    test('its own key, members only, waiting for nobody, from 8 December to the end of the 12th, wired before the timetable notice and behind only the two not due until the 22nd', () => {
+        const n = /** @type {{ overlay: string, audience: string, follows: string|null, followsInstall: string|null, followsNewlink: string|null, starts: number|null }} */ (NOTICES.find(x => x.overlay === OVERLAY));
+        assert.equal(DONE_KEY_OF(n), KEY);
+        assert.equal(n.audience, 'members');
+        assert.equal(n.starts, new Date(2026, 11, 8).getTime());
+        assert.deepEqual([n.follows, n.followsInstall, n.followsNewlink], [null, null, null], 'it waits for nobody');
+        assert.deepEqual(NOTICES.slice(0, 4).map(x => x.overlay), ['christmasNoticeLb', 'newYearNoticeLb', OVERLAY, SOON.overlay]);
+        for (const ahead of NOTICES.slice(0, 2)) {
+            assert.ok(/** @type {{ starts: number }} */ (ahead).starts > new Date(2026, 11, 13).getTime(), `${ahead.overlay} is not due in its days`);
+        }
+        assert.match(IIFE, /const CHANGE_EVE {2}= '12 Dec 2026';/);
+        assert.match(IIFE, /isNoticeExpired\(CHANGE_EVE, 1\)\) \{ lsSet\(DONE_KEY, '1'\); return; \}/);
+        assert.match(IIFE, /const CHANGE_DAY {2}= new Date\(2026, 11, 13\);/);
+        assert.equal(/const REPLACES\s*=\s*'([^']+)'/.exec(IIFE)?.[1], DONE_KEY_OF(SOON), 'it replaces the timetable notice, by that notice\'s own key');
+        assert.doesNotMatch(IIFE, /_readAgain|_historyLightbox/, 'not offered again from App Notices: it is a count');
+    });
+
+    test('its title counts the days to Sunday 13 December, whatever the hour it opens', async () => {
+        const { timetableCountdownWords } = await import(`../calendar-notices.js?words=${++_n}`);
+        const CHANGE = new Date(2026, 11, 13);
+        const want = ['5 days until the new timetable', '4 days until the new timetable', '3 days until the new timetable',
+                      '2 days until the new timetable', 'The new timetable starts tomorrow'];
+        want.forEach((w, i) => {
+            for (const [h, m] of [[0, 0], [9, 0], [23, 59]]) {
+                assert.equal(timetableCountdownWords(new Date(2026, 11, 8 + i, h, m).getTime(), CHANGE), w, `${8 + i} Dec ${h}:${m}`);
+            }
+        });
+        assert.equal(timetableCountdownWords(new Date(2026, 11, 8, 9).getTime(), CHANGE), '5 days until the new timetable', 'the owner\'s "5 days", on the day it is posted');
+    });
+
+    test('not on 7 December; on the 8th it takes the screen FIRST, over the timetable notice, which waits unflagged', async () => {
+        mock.timers.setTime(new Date(2026, 11, 7, 21, 0).getTime());
+        await wire(OWED);
+        await settleAccess();
+        assert.ok(!opened().includes(OVERLAY), 'not the evening before');
+        mock.timers.setTime(new Date(2026, 11, 8, 9, 0).getTime());
+        await wire(OWED);
+        _oneScreen = true;                                    // the first to open has the screen, as on a phone
+        await settleAccess();
+        assert.deepEqual(opened(), [OVERLAY], 'first to ask for the screen, and the only notice this load');
+        assert.deepEqual(_writes, [], 'nothing flagged by opening, the timetable notice included');
+    });
+
+    test('opening it sets the day\'s count and files its record; any answer answers the timetable notice too', async () => {
+        mock.timers.setTime(new Date(2026, 11, 10, 9, 0).getTime());
+        await wire(OWED);
+        await settleAccess();
+        const lb = /** @type {any} */ (_openedViaHelper.find(l => l._cfg.overlay.id === OVERLAY));
+        assert.ok(lb, 'premise: it opened');
+        lb._cfg.onOpen();
+        assert.equal(_els.get('timetableCountdownTitle')?.textContent, '3 days until the new timetable');
+        const filed = _archived.find(r => r.id === 'timetable-countdown-2026');
+        assert.equal(filed?.section, 'Trains');
+        assert.equal(filed?.date, '8 Dec 2026');
+        assert.doesNotMatch(`${filed?.title} ${filed?.body}`, /\b[1-4] days\b|tomorrow|\bnow\b|\bsoon\b/i, 'App Notices keeps it 180 days: words that stay true');
+        lb._cfg.onClose();
+        assert.deepEqual(_writes, [[KEY, '1'], ['myb_notice_timetable_soon_2026_done', '1']]);
+        // Its link answers it the same way, before it leaves for the Trains page.
+        await wire(OWED);
+        await settleAccess();
+        _listeners.get('timetableCountdownNoticeGo:click')?.({ button: 0 });
+        assert.deepEqual(_writes, [[KEY, '1'], ['myb_notice_timetable_soon_2026_done', '1']]);
+        assert.equal(_followed.length, 1, 'and the link is followed as every notice link is');
+    });
+
+    test('answered, the next load offers the notices that waited for the timetable notice, and never that notice', async () => {
+        mock.timers.setTime(new Date(2026, 11, 9, 9, 0).getTime());
+        await wire({ ...OWED, store: { ...OWED.store, [KEY]: '1', myb_notice_timetable_soon_2026_done: '1' } });
+        await settleAccess();
+        assert.ok(!opened().includes(OVERLAY) && !opened().includes(SOON.overlay));
+        assert.ok(opened().length > 0, 'the queue behind the timetable notice carries on');
+    });
+
+    test('after 12 December a device that never saw it is marked done without it, and it opens no more', async () => {
+        mock.timers.setTime(new Date(2026, 11, 13, 9, 0).getTime());
+        await wire({ ...OWED, expired: (day, days) => day === '12 Dec 2026' && days === 1 });
+        await settleAccess();
+        assert.ok(!opened().includes(OVERLAY));
+        assert.ok(_writes.some(([k, v]) => k === KEY && v === '1'), 'flagged without being shown');
+    });
+
+    test('its words: the Trains badge, the first day\'s count in the markup, the date named, two paragraphs, a link and "Not now"', () => {
+        assert.ok(block.includes('role="dialog" aria-labelledby="timetableCountdownTitle"'), 'named by its own title, so what is read out is the count shown');
+        assert.ok(block.includes('<div class="notice-badge notice-badge--trains">🚆 Trains</div>'));
+        assert.ok(block.includes('<div class="lightbox-app-name" id="timetableCountdownTitle">5 days until the new timetable</div>'));
+        assert.ok(block.includes('<div class="notice-date">Posted 8 December 2026</div>'));
+        assert.equal((block.match(/<p class="notice-body">/g) ?? []).length, 2, 'the news, then the route');
+        assert.match(text, /on Sunday 13 December ?: from that day, the times in the Trains page’s From 13 Dec columns are the ones running\./);
+        assert.match(text, /Open it any time from the menu: ☰ then 🚆 Trains\./);
+        assert.ok(block.includes('<a href="./trains.html" id="timetableCountdownNoticeGo" class="notice-cta">Open the Trains page &rarr;</a>'));
+        assert.ok(block.includes('<button id="timetableCountdownNoticeLater" class="notice-later" type="button">Not now</button>'));
+        assert.doesNotMatch(text, /!|this weekend|on Sunday\b(?! 13)/, 'calm, and every Sunday it names is the 13th');
+    });
+});
