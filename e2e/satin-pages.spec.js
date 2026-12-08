@@ -194,3 +194,31 @@ test('satin pages: a day\'s corner holds one thing — its mark, or else its shi
     expect(days['25'].corner, 'Christmas Day: its tree is at its foot, not in the corner too').toBe('');
     expect(days['25'].tree).toContain('🎄');
 });
+
+// ONE WIDTH (owner, 8 Dec 2026: App Notices "doesn't seem to be the same size as other pop outs. It is particularly
+// narrow"): About took the standard width in Satin and the menu's two pop-ups kept today's compact one, 300px against
+// 338 on a 375px phone. And the empty history's line kept the NAVY panel's ink, white on Satin's paper.
+test('satin pages: App Notices is About\'s width, and its empty line can be read', async ({ page }, info) => {
+    onPhone(info);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await suppressCalendarNotices(page);
+    await seedCalendarMember(page, ADMIN);
+    await switchOn(page);
+    await page.goto('/');
+    await expect(page.locator('.calendar-day .sf-body').first()).toBeAttached();
+    const width = (/** @type {string} */ sel) => page.locator(sel).evaluate(e => Math.round(e.getBoundingClientRect().width));
+    await page.locator('.title-icon').first().click();
+    await expect(page.locator('#iconLightboxContent')).toBeVisible();
+    await page.waitForTimeout(500);
+    const about = await width('#iconLightboxContent');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#iconLightbox')).not.toHaveClass(/visible/);
+    await page.locator('#navMenuBtn').click();
+    await page.locator('.nav-panel-link--notices').click();
+    await expect(page.locator('#navNoticesContent')).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(await width('#navNoticesContent'), 'App Notices against About').toBe(about);
+    await expect(page.locator('#navNoticesEmpty')).toBeVisible();
+    const scan = await new AxeBuilder({ page }).include('#navNoticesContent').withRules(['color-contrast']).analyze();
+    expect(scan.violations.map(v => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+});

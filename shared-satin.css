@@ -115,7 +115,10 @@
     body.satinpage #iconLightboxContent > .lightbox-print-wrap ~ .lightbox-bug-link:first-of-type, body.satinadmin #iconLightboxContent > .lightbox-print-wrap ~ .lightbox-bug-link:first-of-type, body.satinpage #iconLightboxContent > .lightbox-badge + .lightbox-bug-link, body.satinadmin #iconLightboxContent > .lightbox-badge + .lightbox-bug-link { margin-top: 10px; }
     body.satinpage #navNoticesContent, body.satinadmin #navNoticesContent { padding: 20px 18px 18px; }
     body.satinpage #navNoticesContent > .nav-cs-title, body.satinadmin #navNoticesContent > .nav-cs-title { padding-inline: 0 48px; margin-bottom: 2px; }
+    body.satinpage #navNoticesContent, body.satinpage #navComingSoonContent, body.satinadmin #navNoticesContent, body.satinadmin #navComingSoonContent { width: min(var(--modal-standard), var(--modal-cap)); }
     body.satinpage .nav-notices-intro, body.satinadmin .nav-notices-intro { margin: 0 0 12px; }
+    body.satinpage .nav-notices-empty, body.satinadmin .nav-notices-empty { color: var(--text-mid); font-size: var(--type-label); text-align: left; padding: 4px 0 0; }
+    body.satinpage .nav-cs-body, body.satinadmin .nav-cs-body { color: var(--text-dark); }
     body.satinpage .nav-notices-list, body.satinadmin .nav-notices-list { gap: 6px; }
     body.satinpage .notices-item, body.satinadmin .notices-item { background: white; border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--border-light); padding: 10px 12px; margin: 0 0 6px; }
     body.satinpage .notices-item-section, body.satinadmin .notices-item-section { font-size: var(--type-small); font-weight: 700; letter-spacing: 0; text-transform: none; }
