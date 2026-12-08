@@ -58,7 +58,7 @@ body.satinsettings .settings-summary-items a::after { content: '›'; color: var
 /* ── THE GROUPS: quiet labels on the sheet, each opening its sections under a hairline ───────────────── */
 body.satinsettings .group-label {
   margin: 0; padding: 14px 16px 0; border-top: 1px solid var(--border-light);
-  color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none;
+  color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-transform: none;
 }
 body.satinsettings .col-main > .group-label:first-child { border-top: 0; padding-top: 12px; }
 body.satinsettings .group-label + .card { border-top: 0; }

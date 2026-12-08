@@ -429,3 +429,41 @@ test('satin pages: New CEA Link — the names stand level, and the stuck tabs ke
     expect(m.track, 'the track runs under all three tabs').toBeGreaterThan(300);
     expect(m.oneRow, 'the three tabs share one row').toBe(true);
 });
+
+// ONE MASTHEAD (the cross-page audit, 8 Dec 2026, experiments/livery/audit.spec.mjs): every page's masthead had passed
+// its own checks, but side by side it was 56px on the Calendar and the Selector, 52 on Admin, Settings and New CEA
+// Link at 320px (the menu shrunk to a 36px circle), 50 on a sign-in screen (the name moved 3px on signing in) and 64
+// on a guide. The guide's rule: the masthead is 56px and its menu the 40px circle, on every page and at every width.
+test('satin pages: every masthead is 56px with the 40px menu circle — each page, signed in or out, at 375 and 320px', async ({ page }, info) => {
+    onPhone(info);
+    test.setTimeout(90_000);
+    await page.addInitScript(k => localStorage.setItem(k, '1'), SELECTOR_WELCOME_KEY);
+    await switchOn(page);
+    /** @type {Array<[string, string, string]>} the page, its masthead, signed out or in */
+    const PAGES = [['/admin.html', '.app-header', 'out'], ['/railcard-guide.html', '.page-header', 'out'],
+        ['/', '.header', 'in'], ['/admin.html', '.app-header', 'in'], ['/settings.html', '.app-header', 'in'],
+        ['/newlink.html', '.app-header', 'in'], ['/links-selector.html?proposal=LC-26-T10&line=7', '.app-header', 'in']];
+    const found = [];
+    // Signed out first, at both widths: seeding a session is an init script that runs on every later navigation.
+    for (const who of ['out', 'in']) {
+        if (who === 'in') { await suppressCalendarNotices(page); await seedCalendarMember(page, ADMIN); await seedSession(page, ADMIN); }
+        for (const width of [375, 320]) {
+            await page.setViewportSize({ width, height: 812 });
+            for (const [url, head] of PAGES.filter(p => p[2] === who).map(p => [p[0], p[1]])) {
+                await page.goto(url);
+                await expect(page.locator('body')).toHaveClass(/satin/);
+                await page.waitForTimeout(400);
+                const m = await page.locator(head).first().evaluate(h => {
+                    const menu = [...h.querySelectorAll('#navMenuBtn, .btn-back')].find(e => e.getBoundingClientRect().width);
+                    const r = menu?.getBoundingClientRect();
+                    return { height: Math.round(h.getBoundingClientRect().height), menu: r ? `${Math.round(r.width)}×${Math.round(r.height)}` : 'none' };
+                });
+                found.push(`${url} ${who} ${width}: ${m.height}px, menu ${m.menu}`);
+            }
+        }
+    }
+    const wrong = found.filter(f => !/: 56px, menu (40×40|none)$/.test(f));
+    expect(wrong, `every masthead 56px, its menu a 40px circle:\n${found.join('\n')}`).toEqual([]);
+    // A premise: the signed-out walk really was signed out (no menu offered), or it proves nothing about that state.
+    expect(found.filter(f => / out \d+: .*menu none$/.test(f)).length, 'the signed-out Admin offers no menu').toBeGreaterThan(0);
+});

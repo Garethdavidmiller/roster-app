@@ -26,6 +26,8 @@
         body.satinguide .sp-ghere { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; background: rgba(255, 255, 255, 0.12); box-shadow: 0 0 0 1px var(--navy), 0 0 0 3px var(--gold); }
         body.satinguide .btn-back { flex: none; width: 40px; height: 40px; min-width: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.09); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); color: white; font-size: 24px; line-height: 1; position: relative; }
         body.satinguide .btn-back::before { content: ''; position: absolute; inset: -2px; }
+        body.satinguide .btn-back { min-height: 0; }
+        body.satinguide .page-header { padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: 8px; }
         @media (max-width: 340px) {
             body.satinguide .sp-gname { font-size: 16px; }
         }
@@ -61,6 +63,7 @@
         body.satinguide .rc-unsourced { --t: var(--sg-grey); }
         body.satinguide .box-yellow strong:first-child, body.satinguide .box-yellow .gotcha-title, body.satinguide .amber strong:first-child, body.satinguide .amber .gotcha-title { color: var(--sg-orange-text); }
         body.satinguide .tag, body.satinguide .tl-tag { border-radius: 7px; font-weight: 700; }
+        body.satinguide .tl-tag { font-size: 11px; }
         body.satinguide .pill { border-radius: 999px; }
     }
 }

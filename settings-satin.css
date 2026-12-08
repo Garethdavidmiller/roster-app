@@ -30,7 +30,7 @@
     body.satinsettings .settings-summary-items li + li { border-top: 1px solid color-mix(in oklab, var(--orange) 26%, white); }
     body.satinsettings .settings-summary-items a { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
     body.satinsettings .settings-summary-items a::after { content: '›'; color: var(--orange-text); font-size: 20px; font-weight: 600; line-height: 1; }
-    body.satinsettings .group-label { margin: 0; padding: 14px 16px 0; border-top: 1px solid var(--border-light); color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none; }
+    body.satinsettings .group-label { margin: 0; padding: 14px 16px 0; border-top: 1px solid var(--border-light); color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-transform: none; }
     body.satinsettings .col-main > .group-label:first-child { border-top: 0; padding-top: 12px; }
     body.satinsettings .group-label + .card { border-top: 0; }
     body.satinsettings .group-label + .card .card-header-toggle { padding-top: 12px; }
