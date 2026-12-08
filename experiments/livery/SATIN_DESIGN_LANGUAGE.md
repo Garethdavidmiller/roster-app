@@ -360,6 +360,18 @@ edge only").
 Before shipping, search every Tips panel, guide page and notice for **gold, yellow, cream, amber, blue band, gold
 edge** and check each still describes what the screen shows.
 
+**Approved by the owner, 8 December 2026** — the Links Selector ("Make all three word changes"). Shipped with the
+selector's Satin, in `satin-page.js` (`SELECTOR_BAR_WORDS`, `SELECTOR_LABEL_WORDS`, `SATIN_SELECTOR_TIPS`); today's
+page keeps today's words.
+
+| Says today | Says in Satin (approved) | Why |
+|---|---|---|
+| bar: "Compare all", "With my roster" | "Compare", "With mine" — spoken "Compare all", "With mine: my roster beside the proposal" | every label on one line; what is spoken starts with what is shown (WCAG 2.5.3) |
+| "The week you start on" | "You start on" | shorter beside "Week 7"; and the picker's spoken name, "Which week do you start on?", now holds the words shown |
+| "Swipe, or use ← Prev and Next →, or tap…" | "Swipe, or use the ‹ › arrows beside the month, or tap…" | Satin's arrows carry no words |
+
+The ? panel and About's Tips name the two views as the bar shows them ("Compare", "With mine").
+
 ---
 
 ## 10. The checks — run them, don't eyeball

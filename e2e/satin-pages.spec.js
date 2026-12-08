@@ -258,3 +258,41 @@ test('satin pages: Compare all at larger text keeps every name and every time in
     });
     expect(out, 'out of its column at 1.3x').toEqual([]);
 });
+
+// THE OWNER'S WORDS FOR THE SELECTOR IN SATIN (8 Dec 2026: "Make all three word changes"): the bar's "Compare" and
+// "With mine", each speaking a name that STARTS with what it shows (WCAG 2.5.3); "You start on" over the week; and the ?
+// panel naming the arrows Satin draws, not "← Prev and Next →", which it does not. The panel and About's Tips name the
+// two renamed views as the bar shows them.
+test('satin pages: the Links Selector speaks the owner\'s shorter words, and each still names what it shows', async ({ page }, info) => {
+    onPhone(info);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
+    await page.addInitScript(k => localStorage.setItem(k, '1'), SELECTOR_WELCOME_KEY);
+    await seedSession(page, ADMIN);
+    await switchOn(page);
+    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await expect(page.locator('.sp-selbar')).toBeVisible();
+    for (const [id, shown, name] of [['selectorViewCompare', 'Compare', 'Compare all'], ['selectorViewMine', 'With mine', 'With mine: my roster beside the proposal']]) {
+        const b = page.locator(`#${id}`);
+        await expect(b.locator('span:not(.btn-ico)')).toHaveText(shown);
+        await expect(b).toHaveAccessibleName(name);
+        expect(name.startsWith(shown), `${id}: the name starts with the words shown`).toBe(true);
+        // One line: the words are no taller than one line of their own type.
+        const lines = await b.locator('span:not(.btn-ico)').evaluate(s => Math.round(s.getBoundingClientRect().height / parseFloat(getComputedStyle(s).lineHeight)));
+        expect(lines, `${shown} keeps to one line`).toBe(1);
+    }
+    // select-sheet.js points the label at the picker's button; its name holds the words shown, as 2.5.3 asks.
+    const weekLabel = page.locator('.sp-choice label', { hasText: 'start on' });
+    await expect(weekLabel).toHaveText('You start on');
+    const forId = /** @type {string} */ (await weekLabel.getAttribute('for'));
+    await expect(page.locator(`[id="${forId}"]`)).toHaveAccessibleName(/you start on/i);
+    await expect(page.locator('#selectorTipCompare')).toHaveText('Compare shows every proposal side by side');
+    await expect(page.locator('#selectorTipMine')).toHaveText('With mine puts your roster today beside a proposal');
+    await page.locator('#selectorNoteBox .btn-card-tips').click();
+    const panel = page.locator('#tipsLbBody');
+    await expect(panel).toContainText('use the ‹ › arrows beside the month');
+    await expect(panel).not.toContainText('Prev and Next');
+    await expect(panel).not.toContainText('Compare all');
+    await expect(panel).not.toContainText('With my roster');
+    await expect(panel).toContainText('With mine');
+});
