@@ -1,0 +1,116 @@
+/*
+ * newlink-satin.css — THE NEW DESIGN (Satin), on New CEA Link: what only New CEA Link has. On trial behind each device's own switch (owner, 7 Dec 2026).
+ *
+ * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on
+ * Admin, Settings, the Links Selector and New CEA Link, guide-satin.js on the guides), and those load only on a phone whose
+ * Settings switch is on (satin-flag.js). For everybody else these rules match nothing. They are parts of the page's
+ * own stylesheet so the offline cache holds them and they apply with the page's first paint, not a moment after it.
+ *
+ * GENERATED — never edit by hand. experiments/livery/join-satin.py joins the prototype that was photographed and
+ * measured there (each section names its file, whose comments keep the reasoning; SATIN_DESIGN_LANGUAGE.md is the
+ * design), keeping only what this sheet's pages can show. A change to Satin is made there and joined again.
+ *
+ * SCREEN ONLY: a printout stays today's.
+ */
+@media screen {
+    /* ── experiments/livery/livery-newlink-satin.css ── */
+    body.satinnewlink main.app { background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 4px 0 6px; box-shadow: var(--shadow-3); gap: 0; }
+    body.satinnewlink #nlStatusCard { border-top: 0; }
+    body.satinnewlink .card-collapsible-body > .card-body { padding: 2px 0 8px; }
+    body.satinnewlink #nlStatusCard .card-header--row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 6px; align-items: start; padding: 14px 16px 10px; }
+    body.satinnewlink #nlStatusCard .card-header--row > div:first-child { display: contents; }
+    body.satinnewlink #nlStatusCard .card-header--row h2 { grid-column: 1; grid-row: 1; margin: 0; align-self: center; }
+    body.satinnewlink #nlStatusCard .card-header--row .hint { grid-column: 1 / -1; grid-row: 2; margin: 0; }
+    body.satinnewlink #nlStatusCard .card-header-actions { grid-column: 2; grid-row: 1; margin: -4px 0; }
+    body.satinnewlink .nl-callout { margin: 0 0 12px; padding: 12px 14px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); color: var(--text-dark); font-size: var(--type-body); line-height: 1.5; }
+    body.satinnewlink .nl-callout strong { color: var(--primary-blue); font-weight: 700; }
+    body.satinnewlink .nl-picks { margin: 0 0 14px; border-radius: 14px; overflow: clip; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinnewlink .nl-names { gap: 0; margin: 0; }
+    body.satinnewlink .nl-names > li + li { box-shadow: inset 1px 0 0 var(--border-light); }
+    body.satinnewlink .nl-name { width: 100%; min-height: 64px; margin: 0; padding: 10px 6px; border: 0; border-radius: 0; box-shadow: none; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+    body.satinnewlink .nl-name-title { color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; text-align: center; text-wrap: balance; }
+    body.satinnewlink .nl-name-go { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
+    body.satinnewlink .nl-name-go::after { content: '\00a0›'; color: var(--primary-blue); }
+    body.satinnewlink .nl-name:focus-visible { outline: var(--focus-outline); outline-offset: -3px; }
+    body.satinnewlink .nl-name--won { background: color-mix(in oklab, var(--primary-blue) 6%, white); }
+    body.satinnewlink .nl-file { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; column-gap: 12px; row-gap: 1px; min-height: 52px; padding: 8px 14px; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; text-decoration: none; }
+    body.satinnewlink .nl-file::after { content: '›'; grid-column: 3; grid-row: 1 / span 2; align-self: center; color: var(--primary-blue); font-size: 20px; font-weight: 600; line-height: 1; }
+    body.satinnewlink .nl-file-icon { grid-column: 1; grid-row: 1 / span 2; align-self: center; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); margin: 0; background: var(--bg-faint); box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinnewlink .nl-file-name { grid-column: 2; grid-row: 1; align-self: end; min-width: 0; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; line-height: 1.3; }
+    body.satinnewlink .nl-file-meta { grid-column: 2; grid-row: 2; justify-self: start; align-self: start; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.35; white-space: normal; }
+    body.satinnewlink .nl-file:focus-visible { outline: var(--focus-outline); outline-offset: -3px; }
+    body.satinnewlink .nl-onward .sp-ptile { grid-column: 1; grid-row: 1 / span 2; align-self: center; width: 32px; height: 32px; font-size: var(--type-medium); }
+    body.satinnewlink .nl-picks .nl-onward { box-shadow: inset 0 1px 0 var(--border-light); }
+    body.satinnewlink .nl-files { gap: 0; margin: 0; padding: 0; border-radius: 14px; overflow: clip; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinnewlink .nl-files > li + li { box-shadow: inset 0 1px 0 var(--border-light); }
+    body.satinnewlink #nlDifferList > .nl-files { margin-top: 12px; }
+    body.satinnewlink .nl-weeks-one > .nl-onward { margin: 12px 0 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinnewlink #nlPackList > .nl-sub { margin: 16px 0 6px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; }
+    body.satinnewlink #nlPackList > .nl-sub:first-child { margin-top: 2px; }
+    body.satinnewlink .nl-lead, body.satinnewlink .nl-gist { color: var(--text-dark); font-size: var(--type-body); line-height: 1.55; margin: 0 0 10px; }
+    body.satinnewlink .nl-lead strong, body.satinnewlink .nl-gist strong, body.satinnewlink .nl-list strong { color: var(--primary-blue); }
+    body.satinnewlink .nl-lead:last-child { margin-bottom: 0; }
+    body.satinnewlink .nl-note { color: var(--text-mid); font-size: var(--type-small); line-height: 1.5; margin: 12px 0 0; }
+    body.satinnewlink .nl-note strong { color: var(--text-dark); }
+    body.satinnewlink .nl-inline { padding: 0; border: 0; background: none; color: var(--primary-blue); font: inherit; font-weight: 600; text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--primary-blue) 35%, white); text-underline-offset: 2px; }
+    body.satinnewlink .nl-list { margin: 0; padding-left: 18px; }
+    body.satinnewlink .nl-list li { color: var(--text-dark); font-size: var(--type-body); line-height: 1.5; margin: 0 0 6px; }
+    body.satinnewlink .nl-list li:last-child { margin-bottom: 0; }
+    body.satinnewlink .nl-list li::marker { color: var(--primary-blue); }
+    body.satinnewlink .nl-common, body.satinnewlink .nl-differ-one { display: grid; gap: 8px; }
+    body.satinnewlink .nl-side { --k: var(--border-mid); --ink: var(--text-dark); margin: 0; padding: 10px 12px 12px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--k) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 34%, white); }
+    body.satinnewlink .nl-side--gain { --k: var(--green); --ink: var(--success-text); }
+    body.satinnewlink .nl-side--cost { --k: var(--orange); --ink: var(--orange-text); }
+    body.satinnewlink .nl-side-h { margin: 0 0 6px; color: var(--ink); font-size: var(--type-button); font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; }
+    body.satinnewlink .nl-side .nl-list li::marker { color: var(--ink); }
+    body.satinnewlink .nl-differ { display: grid; gap: 0; }
+    body.satinnewlink .nl-differ-one { padding: 14px 0; }
+    body.satinnewlink .nl-differ-one:first-child { padding-top: 2px; }
+    body.satinnewlink .nl-differ-one + .nl-differ-one { border-top: 1px solid var(--border-light); }
+    body.satinnewlink .nl-sub { margin: 0; color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; letter-spacing: -0.01em; }
+    body.satinnewlink .nl-differ-one > .nl-sub { margin-bottom: 0; }
+    body.satinnewlink .nl-tiles, body.satinnewlink .nl-tabs { gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinnewlink .nl-tile, body.satinnewlink .nl-tab { margin: 0; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--text-dark); font-weight: 600; }
+    body.satinnewlink .nl-tile { min-height: 64px; padding: 8px 6px; gap: 2px; }
+    body.satinnewlink .nl-tile-icon { font-size: 20px; line-height: 1.2; }
+    body.satinnewlink .nl-tile-label { font-size: var(--type-label); line-height: 1.25; }
+    body.satinnewlink .nl-tab { min-height: 44px; padding: 6px 8px; font-size: var(--type-label); line-height: 1.2; }
+    body.satinnewlink .nl-tile[aria-pressed="true"], body.satinnewlink .nl-tab[aria-pressed="true"] { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: 0 1px 2px color-mix(in srgb, var(--primary-blue) 16%, transparent), 0 0 0 1px var(--border-light); }
+    body.satinnewlink .nl-tile:focus-visible, body.satinnewlink .nl-tab:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
+    body.satinnewlink .nl-persona { margin-top: 16px; }
+    body.satinnewlink .nl-persona-h { margin: 0 0 4px; color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+    body.satinnewlink .nl-fig { margin-top: 6px; }
+    body.satinnewlink .nl-fig thead th { padding: 8px 4px; background: var(--surface-sunken); border: 0; color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700; line-height: 1.25; letter-spacing: 0; }
+    body.satinnewlink .nl-fig thead th.nl-today { background: var(--surface-sunken); color: var(--gold-text); }
+    body.satinnewlink .nl-fig thead th:first-child { border-radius: 10px 0 0 10px; }
+    body.satinnewlink .nl-fig thead th:last-child { border-radius: 0 10px 10px 0; }
+    body.satinnewlink .nl-fig .nl-fig-label th { padding: 12px 4px 2px; color: var(--text-dark); font-size: var(--type-label); font-weight: 600; text-align: left; }
+    body.satinnewlink .nl-fig .nl-fig-row td { padding: 2px 4px 12px; border-bottom: 1px solid var(--border-light); color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; }
+    body.satinnewlink .nl-fig td.nl-today { color: var(--text-mid); font-weight: 400; }
+    body.satinnewlink .nl-fig .nl-best b, body.satinnewlink .nl-best-key { padding: 1px 7px; border: 0; border-radius: var(--radius-pill); white-space: nowrap; background: color-mix(in oklab, var(--green) 12%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white); color: var(--success-text); font-weight: 700; }
+    body.satinnewlink .nl-back { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin: 14px 0 0; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
+    body.satinnewlink .nl-key { margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
+    body.satinnewlink .nl-key li { display: flex; align-items: flex-start; gap: 8px; color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
+    body.satinnewlink .nl-swatch { flex: none; width: 16px; height: 16px; margin-top: 1px; border-radius: 4px; }
+    body.satinnewlink .nl-flag { display: inline-flex; align-items: center; margin: 0 0 8px; padding: 2px 10px; border: 0; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--primary-blue) 6%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; }
+    body.satinnewlink .nl-flag > [aria-hidden="true"] { display: none; }
+    body.satinnewlink .nl-weeks-one { margin-top: 14px; padding: 0; border: 0; border-radius: 0; background: none; }
+    body.satinnewlink .nl-weeks-wrap { border: 0; border-radius: 0; padding: 0; background: none; box-shadow: none; }
+    body.satinnewlink .nl-weeks { border-collapse: separate; border-spacing: 2px; }
+    body.satinnewlink .nl-weeks caption { padding: 0 0 6px; text-align: left; color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; letter-spacing: -0.01em; }
+    body.satinnewlink .nl-ref { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: var(--radius-pill); vertical-align: 1px; background: var(--bg-faint); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; letter-spacing: 0; }
+    body.satinnewlink .nl-weeks thead th { padding: 0 0 2px; color: var(--text-mid); font-size: var(--type-badge); font-weight: 700; }
+    body.satinnewlink .nl-weeks tbody th { color: var(--text-mid); font-size: var(--type-small); font-weight: 700; font-variant-numeric: tabular-nums; }
+    body.satinnewlink .nl-d, body.satinnewlink .nl-swatch { --k: var(--border-mid); border: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    body.satinnewlink .nl-d { border-radius: 7px; padding: 3px 2px; color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    body.satinnewlink .nl-d--early { --k: var(--orange); }
+    body.satinnewlink .nl-d--late { --k: var(--blue-sky); }
+    body.satinnewlink .nl-d--night { --k: var(--night); }
+    body.satinnewlink .nl-d--rest { background: none; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); font-weight: 600; }
+    body.satinnewlink .nl-d--cover { --k: var(--purple); color: var(--purple); font-weight: 700; }
+    body.satinnewlink .nl-swatch.nl-d--rest { box-shadow: inset 0 0 0 1px var(--border-mid); }
+    @container nl-file (max-width: 22em) {
+        body.satinnewlink .nl-d { font-size: var(--type-badge); padding: 3px 1px; letter-spacing: -0.01em; }
+        body.satinnewlink .nl-weeks { border-spacing: 2px; }
+    }
+}

@@ -20,7 +20,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { COLUMNS, CHANGES, GAINS, COSTS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK } from '../newlink-data.js';
+import { COLUMNS, GAINS, COSTS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK } from '../newlink-data.js';
 import { PROPOSALS, proposalDisplayName } from '../link-designer-proposals.js';
 import { assessFatigue } from '../link-designer-fatigue.js';
 import { ROTATING_LINES } from '../link-designer-design.js';
@@ -93,7 +93,6 @@ test('a way of working with no green mark says why in the notes (the bug check, 
 
 test('what all three share comes as gains AND costs, never one without the other', () => {
     assert.ok(GAINS.length >= 3 && COSTS.length >= 3);
-    assert.ok(CHANGES.length >= 3, 'the drafted "what has changed" lines');
 });
 
 test('a figure counted cover weeks aside says so wherever a sentence quotes it (the bug check, 9 Nov 2026)', () => {
@@ -110,7 +109,7 @@ test('a figure counted cover weeks aside says so wherever a sentence quotes it (
     // SENTENCE BY SENTENCE, not line by line (12 Nov 2026): "At most 5 days at work in a row (today 7). If a cover week falls
     // badly, …" passed whole, its second sentence's basis standing in for the first's — a mutation that dropped the first's
     // "not counting cover weeks" stayed green
-    const lines = [...CHANGES, ...GAINS, ...COSTS, ...DIFFERS.flatMap(d => [...d.better, ...d.worse])]
+    const lines = [...GAINS, ...COSTS, ...DIFFERS.flatMap(d => [...d.better, ...d.worse])]
         .flatMap(s => s.replace(/\u00a0/g, ' ').split(/(?<=\.)\s+(?=[A-Z])/)).filter(s => QUOTES.test(s));
     assert.ok(lines.length >= 4, `premise: the page's sentences quote the set shifts' figures (found ${lines.length})`);
     for (const s of lines) assert.match(s, SAYS, `"${s}" quotes a figure counted cover weeks aside, and does not say so`);
@@ -130,7 +129,7 @@ test('the key promises no margin the marks do not keep (the bug check, 9 Nov 202
 });
 
 test('nothing in it names a recommendation (owner, 2 Nov 2026: "No, three evenly")', () => {
-    const all = JSON.stringify({ COLUMNS, CHANGES, GAINS, COSTS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK });
+    const all = JSON.stringify({ COLUMNS, GAINS, COSTS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK });
     assert.doesNotMatch(all, /recommend/i);
 });
 

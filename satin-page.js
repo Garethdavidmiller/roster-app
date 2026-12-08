@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * satin-page.js — THE NEW DESIGN (Satin) on Admin, Settings and the Links Selector, for whoever has turned it on in
+ * satin-page.js — THE NEW DESIGN (Satin) on Admin, Settings, the Links Selector and New CEA Link, for whoever has turned it on in
  * Settings, on a phone (satin-flag.js). Each page's coordinator imports it only then; nobody else's page loads it.
  * The Calendar is satin-calendar.js; the menu, pop-ups and sign-in cards every page shares are satin-common.js.
  *
@@ -19,6 +19,7 @@ const BODY = /** @type {Record<string, string[]>} */ ({
     admin: ['satinadmin', 'satinmast', 'satinnav'],
     settings: ['satinadmin', 'satinsettings', 'satinmast', 'satinnav'],
     selector: ['satinpage', 'satinsel', 'satinday', 'satinmast', 'satinnav', 'satinteam', 'spbar'],
+    newlink: ['satinadmin', 'satinnewlink', 'satinmast', 'satinnav'],
 });
 
 /**
@@ -37,7 +38,7 @@ export const SATIN_ADMIN_TIPS = /** @type {[string, string][]} */ ([
 
 /**
  * Switch a page to Satin. Safe to call more than once; only the first does anything.
- * @param {'admin'|'settings'|'selector'} page
+ * @param {'admin'|'settings'|'selector'|'newlink'} page
  */
 export function startSatinPage(page) {
     if (document.body.dataset.satinPage) return;
@@ -47,6 +48,7 @@ export function startSatinPage(page) {
     if (page === 'admin') startAdmin();
     if (page === 'settings') startSettings();
     if (page === 'selector') startSelector();
+    if (page === 'newlink') startNewlink();
 }
 
 /**
@@ -95,6 +97,22 @@ export function satinTipWords(tips, swaps = SATIN_ADMIN_TIPS, page = 'Admin') {
 export function satinSelectorTipWords(tips) {
     satinTipWords(tips, SATIN_SELECTOR_TIPS, 'the Links Selector');
     satinTipWords(tips, SATIN_SELECTOR_TIPS_EITHER, '');
+}
+
+/**
+ * NEW CEA LINK (owner, 8 Dec 2026: "Do your suggestions"): a card page, Admin's recipe (SATIN_DESIGN_LANGUAGE.md §6.2,
+ * newlink-satin.css for what only it has). Here, only what the stylesheet cannot do: the way to the Links Selector leads
+ * with THAT page's tile, as the Selector's own note leads with this page's — on every draw, since the weeks' panel is
+ * drawn again whenever another proposal is chosen.
+ */
+function startNewlink() {
+    watch(() => {
+        for (const icon of document.querySelectorAll('.nl-onward .nl-file-icon')) {
+            icon.className = 'sp-ptile';
+            /** @type {HTMLElement} */ (icon).dataset.page = 'selector';
+        }
+        dressShared();
+    });
 }
 
 /** ADMIN: who joins the week's quiet line; today's date in the navy pill; each folded section's datum on its hint. */

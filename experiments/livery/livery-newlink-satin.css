@@ -87,7 +87,7 @@ body.satinnewlink .nl-file::after {
 }
 body.satinnewlink .nl-file-icon {
   grid-column: 1; grid-row: 1 / span 2; align-self: center;
-  width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: 16px; margin: 0;
+  width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); margin: 0;
   background: var(--bg-faint); box-shadow: inset 0 0 0 1px var(--border-light);
 }
 body.satinnewlink .nl-file-name {
@@ -101,7 +101,7 @@ body.satinnewlink .nl-file-meta {
 }
 body.satinnewlink .nl-file:focus-visible { outline: var(--focus-outline); outline-offset: -3px; }
 /* The Links Selector's own tile, as the Selector's note draws New CEA Link's. */
-body.satinnewlink .nl-onward .sp-ptile { grid-column: 1; grid-row: 1 / span 2; align-self: center; width: 32px; height: 32px; font-size: 16px; }
+body.satinnewlink .nl-onward .sp-ptile { grid-column: 1; grid-row: 1 / span 2; align-self: center; width: 32px; height: 32px; font-size: var(--type-medium); }
 body.satinnewlink .nl-picks .nl-onward { box-shadow: inset 0 1px 0 var(--border-light); }
 /* A list of files is ONE card of rows, a hairline between them; the way to the calendar under the weeks, a card of
    one row. */
@@ -202,7 +202,7 @@ body.satinnewlink .nl-fig .nl-fig-row td {
 body.satinnewlink .nl-fig td.nl-today { color: var(--text-mid); font-weight: 400; }
 /* The best of the three: good news, a green pill. */
 body.satinnewlink :is(.nl-fig .nl-best b, .nl-best-key) {
-  padding: 1px 7px; border: 0; border-radius: 999px; white-space: nowrap;
+  padding: 1px 7px; border: 0; border-radius: var(--radius-pill); white-space: nowrap;
   background: color-mix(in oklab, var(--green) 12%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white);
   color: var(--success-text); font-weight: 700;
 }
@@ -221,7 +221,7 @@ body.satinnewlink .nl-key li { display: flex; align-items: flex-start; gap: 8px;
 body.satinnewlink .nl-swatch { flex: none; width: 16px; height: 16px; margin-top: 1px; border-radius: 4px; }
 /* "A proposal — not your roster": what the grid IS — a breath of navy, as the page's note (never a warning). */
 body.satinnewlink .nl-flag {
-  display: inline-flex; align-items: center; margin: 0 0 8px; padding: 2px 10px; border: 0; border-radius: 999px;
+  display: inline-flex; align-items: center; margin: 0 0 8px; padding: 2px 10px; border: 0; border-radius: var(--radius-pill);
   background: color-mix(in oklab, var(--primary-blue) 6%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
   color: var(--primary-blue); font-size: var(--type-small); font-weight: 600;
 }
@@ -233,7 +233,7 @@ body.satinnewlink .nl-weeks caption {
   padding: 0 0 6px; text-align: left; color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; letter-spacing: -0.01em;
 }
 body.satinnewlink .nl-ref {
-  display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; vertical-align: 1px;
+  display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: var(--radius-pill); vertical-align: 1px;
   background: var(--bg-faint); box-shadow: inset 0 0 0 1px var(--border-light);
   color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; letter-spacing: 0;
 }

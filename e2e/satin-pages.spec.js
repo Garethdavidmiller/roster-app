@@ -296,3 +296,39 @@ test('satin pages: the Links Selector speaks the owner\'s shorter words, and eac
     await expect(panel).not.toContainText('With my roster');
     await expect(panel).toContainText('With mine');
 });
+
+// NEW CEA LINK (owner, 8 Dec 2026: "Do your suggestions"): a card page in Admin's recipe, with what only it has
+// (newlink-satin.css; SATIN_DESIGN_LANGUAGE.md §6.5). Off, it is today's and loads no Satin module; on, its tile is in
+// the masthead, the way to the Links Selector leads with THAT page's tile on every draw, a chosen tile is raised paper
+// (never the page's solid teal), the costs are a warning's orange, and the grid's label is no warning at all.
+test('satin pages: New CEA Link — off, today\'s; on, the card page with its own tiles, choices and grid', async ({ page }, info) => {
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/newlink.html');
+    await expect(page.locator('.nl-name-title')).toHaveCount(3);
+    await page.waitForTimeout(400);
+    await expect(page.locator('body')).not.toHaveClass(/satinnewlink/);
+    expect(await loaded(page, 'satin-page.js'), 'satin-page.js is not downloaded with the switch off').toBe(false);
+    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+
+    await switchOn(page);
+    await page.reload();
+    await expect(page.locator('body')).toHaveClass(/satinadmin/);
+    await expect(page.locator('body')).toHaveClass(/satinnewlink/);
+    await expect(page.locator('#newlinkBadge .badge-glyph')).toBeVisible();
+    await expect(page.locator('#newlinkBadge .badge-name-full')).toBeHidden();
+    await expect(page.locator('.nl-picks .nl-onward .sp-ptile[data-page="selector"]')).toHaveCount(1);
+    // The costs: a warning's orange quiet tint (the green beside it good news).
+    const tint = (/** @type {string} */ sel) => page.locator(sel).first().evaluate(e => getComputedStyle(e).backgroundColor);
+    expect(await tint('.nl-side--cost'), 'costs are not the gains\' green').not.toBe(await tint('.nl-side--gain'));
+    // A chosen tile is raised PAPER, not the page's teal; the grid's label carries no ⚠️ and no red.
+    await page.locator('#nlPersonaChips button').nth(1).click();
+    const chosen = page.locator('#nlPersonaChips button[aria-pressed="true"]');
+    await expect(chosen).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(page.locator('.nl-flag').first()).toBeVisible();
+    await expect(page.locator('.nl-flag > [aria-hidden="true"]').first()).toBeHidden();
+    await expect(page.locator('.nl-flag').first()).toHaveCSS('border-top-style', 'none');
+    // Another proposal's weeks are drawn afresh, and its way to the calendar still leads with the Selector's tile.
+    await page.locator('#nlWeeksTabs button').nth(2).click();
+    await expect(page.locator('.nl-weeks-one.is-chosen .nl-onward .sp-ptile[data-page="selector"]')).toHaveCount(1);
+    await expect(page.locator('.nl-weeks-one.is-chosen .nl-onward .nl-file-icon')).toHaveCount(0);
+});

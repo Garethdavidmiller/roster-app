@@ -457,9 +457,32 @@ orange tile.
 its column head; a time too wide for its column stands start over end, as a day in the month does — never broken at
 its dash. Whether it stacks is a container query in em, so at the normal size on a 375px phone every time keeps its
 one line. "Your roster today" keeps its gold ring: gold is now, and your roster today is the now beside the proposals.
+### 6.5 New CEA Link is a card page
+
+It takes Admin's recipe whole (§6.2) — the masthead with its tile (🔁, the page's teal, ringed in gold), the one sheet,
+the sections under hairlines with their 18px titles and quiet circles — and `livery-newlink-satin.css` adds only what it
+alone has (`newlinksatin.spec.mjs`, 14 states, today's beside Satin's). **Approved by the owner, 8 Dec 2026 ("Do your
+suggestions"):**
+
+| Part | Satin |
+|---|---|
+| The note at the top ("Nothing is decided") | a **breath of navy** — what the page is, as the Links Selector's note |
+| The three proposals | **one card**: the names side by side, each "See its weeks ›"; across its foot the way to the Links Selector, led by **that page's tile** (the Selector's note ends in the same row pointing back) |
+| What is better | a **green** quiet-tint card — good news |
+| What is worse, what it costs | an **orange** quiet-tint card — a warning, think before you go on (not grey: a cost is to be weighed, not a plain fact) |
+| The persona tiles, the proposal tabs | one **sunken track** each, the chosen one **raised paper** — today's solid teal read as "the new link" |
+| The figures | the head a **sunken row**; Today's column in **gold ink** (gold is now), its figures quiet; the best a **green pill** |
+| "A proposal — not your roster" | a **navy pill without the ⚠️** — what the grid is, never a warning (today: red, dashed) |
+| The 26 weeks | Team Week View's **7px chips**; a rest day outlined, no fill; a cover week Spare's purple; **no dashed outline** (dashed is "cannot be chosen"); on a narrow grid (a container query in em, under 22em) the times a step smaller |
+| The pack | **one card of rows** per group, the icon in the 32px tile, the format and length the quiet line, › |
+
+Measured at 375 and 320px and ×1.3: nothing breaks (today's masthead name is cut at ×1.3); every control reaches 44px but
+the inline "Have your say" (a link in a sentence, as the guides' credits); the page **50px shorter** than today's, each
+section a few pixels taller for its 18px title.
+
 ## 13. Not yet designed
 
-So nobody assumes it is: desktop and print; Pay, Operations, Trains, Links and New CEA Link; the
+So nobody assumes it is: desktop and print; Pay, Operations, Trains and the Link Designer; the
 Safari on iPhone and screen
 readers (unchecked); and real people doing real tasks — the recommended next step
 before any of this ships.

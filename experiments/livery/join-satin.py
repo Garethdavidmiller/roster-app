@@ -6,11 +6,12 @@
 Writes, at the root, one Satin part per stylesheet that a Satin page loads (scripts/app-pages.mjs → STYLESHEET_PARTS),
 so each page carries only the rules it can show:
   · shared-satin.css    (a part of shared.css: every app page) — the pop-ups, the menu, the sign-in screens and the
-                        card pages' recipe (Admin and Settings);
+                        card pages' recipe (Admin, Settings and New CEA Link);
   · index-satin.css     (a part of index.css: the Calendar and the Links Selector) — the month, Team Week View, the day
                         and leave sheets, On with you;
   · settings-satin.css  (a part of settings.css) — what only Settings has;
   · links-selector-satin.css (a part of links-selector.css) — what only the Links Selector has;
+  · newlink-satin.css   (a part of newlink.css) — what only New CEA Link has;
   · guide-satin.css     (beside guide-shell.css on the five guides, which load no app stylesheet).
 The prototype files under experiments/livery/ stay the source — their comments hold the reasoning — so a change to Satin
 is made there and joined again; the served files are never edited by hand.
@@ -145,7 +146,7 @@ HEAD = '''/*
  * {name} — THE NEW DESIGN (Satin), {what}. On trial behind each device's own switch (owner, 7 Dec 2026).
  *
  * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on
- * Admin, Settings and the Links Selector, guide-satin.js on the guides), and those load only on a phone whose
+ * Admin, Settings, the Links Selector and New CEA Link, guide-satin.js on the guides), and those load only on a phone whose
  * Settings switch is on (satin-flag.js). For everybody else these rules match nothing. They are parts of the page's
  * own stylesheet so the offline cache holds them and they apply with the page's first paint, not a moment after it.
  *
@@ -192,10 +193,10 @@ def build(parts, out, what, drop=(), extra='', tail='', hidden=()):
     print(f'{out}: {len(text.splitlines())} lines')
 
 
-CARD_PAGES = ['.satinadmin', '.satinsettings']
+CARD_PAGES = ['.satinadmin', '.satinsettings', '.satinnewlink']
 build(['overlays', 'nav', 'admin'], 'shared-satin.css',
       'on every app page: the pop-ups (notices, About, pickers, the document viewers), the menu, the sign-in screens, and '
-      'the card pages\' recipe (Admin and Settings)',
+      'the card pages\' recipe (Admin, Settings and New CEA Link)',
       drop=['.satinguide', '#sp-x', '.sp-docdate'],
       hidden=['body.satinnav .nav-panel-bell', 'body.satinadmin .al-banner', 'body.satinadmin .al-banner .stat-breakdown',
               'body.satinadmin .al-banner-warning-msg', 'body.satinpage .dialog-btn', 'body.satinadmin .dialog-btn', 'body.satinpage .notice-cta', 'body.satinadmin .notice-cta',
@@ -212,6 +213,8 @@ build(['page', 'team', 'day', 'al', 'onwith'], 'index-satin.css',
 build(['settings'], 'settings-satin.css', 'on Settings: what only Settings has',
       drop=['.satinguide', '.satinsel', '.contact-suffix', '.contact-hint'],
       hidden=['body.satinsettings .btn-contact-remove', 'body.satinsettings .install-steps'])
+build(['newlink'], 'newlink-satin.css', 'on New CEA Link: what only New CEA Link has',
+      drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings'])
 build(['selector'], 'links-selector-satin.css', 'on the Links Selector: what only the Selector has',
       drop=CARD_PAGES + ['.satinguide'], hidden=['body.satinsel .selector-link-note'])
 build(['guides'], 'guide-satin.css', 'on the five guides: their palette re-pointed and the shell as the app\'s',
