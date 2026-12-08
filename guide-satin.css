@@ -66,4 +66,5 @@
         body.satinguide .tl-tag { font-size: 11px; }
         body.satinguide .pill { border-radius: 999px; }
     }
+    body.satinguide .sp-gdoor .btn-pdf:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 }

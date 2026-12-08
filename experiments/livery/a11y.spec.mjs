@@ -225,7 +225,8 @@ async function keyboardWalk(page) {
                 if (covered === pts.length) issues.push(`wholly hidden under ${by}`); else if (covered >= 2) issues.push(`partly hidden under ${by}`);
             }
             const dlg = document.querySelector('[data-a11y-dialog]'); if (dlg && !dlg.contains(el)) issues.push('focus left the open pop-up');
-            return { i, el: `${name(el)} "${label(el)}"`, focused, behind: bgOf(el.parentElement || el).c, issues };
+            const pcs = el.parentElement ? getComputedStyle(el.parentElement) : null;
+            return { i, el: `${name(el)} "${label(el)}"`, focused, parentOutline: pcs ? pcs.outlineStyle + pcs.outlineWidth : '', behind: bgOf(el.parentElement || el).c, issues };
         }, i);
         if (s.end || s.loop) break;
         stops.push(s);
@@ -243,6 +244,10 @@ async function keyboardWalk(page) {
             if (s.focused.shadow !== was.shadow) changes.push('shadow');
             if (s.focused.bg !== was.bg) changes.push('fill');
             if (s.focused.border !== was.border) changes.push('edge');
+            // A control whose ring is drawn on the row around it (the Selector's choices, by `:has`).
+            if (!changes.length && s.parentOutline && s.parentOutline !== getComputedStyle(el.parentElement).outlineStyle + getComputedStyle(el.parentElement).outlineWidth) changes.push('ring on its row');
+            // A pop-up's panel takes focus when it opens (overlay.js) and is drawn without a ring on purpose; Tab never stops on it.
+            if (!changes.length && el.getAttribute('tabindex') === '-1') changes.push('panel, focused on opening');
             if (!changes.length) s.issues.push('NO visible focus indicator');
             else {
                 // The ring's contrast against what is behind it: the outline's colour, or the brightest-contrast colour new in the shadow.

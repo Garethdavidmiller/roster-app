@@ -171,3 +171,8 @@ body.satinguide :is(.tag, .tl-tag) { border-radius: 7px; font-weight: 700; }
 body.satinguide .tl-tag { font-size: 11px; }   /* a chip's size (§5); it was 10, off the list (audit, 8 Dec 2026) */
 body.satinguide .pill { border-radius: 999px; }
 }
+
+/* THE PDF BUTTON'S FOCUS RING IS NAVY (8 Dec 2026, the accessibility audit). guide-shell.css rings it white, for
+   today's navy header; Satin moved it into the light door, where white on white could not be seen at all. The
+   guides load no app stylesheet, so the ring is written as guide-shell.css writes its navy ones. */
+body.satinguide .sp-gdoor .btn-pdf:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }

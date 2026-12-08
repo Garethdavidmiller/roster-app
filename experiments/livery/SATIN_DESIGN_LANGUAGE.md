@@ -210,6 +210,19 @@ Titles carry `letter-spacing: -0.02em`. Sentence case everywhere; **shift badge 
 | **Destroys** | error red **fill** for the act; a two-tap **"Delete?" pill** in the error tint | navy |
 | **Saved (toast)** | a navy pill at the foot | — |
 
+**The focus ring follows the surface it is drawn on** (8 Dec 2026, the accessibility audit): navy
+(`--focus-outline`) on paper and on every white pop-up and the menu; the light ring (`--focus-outline-light`)
+inside a button on the navy bars; gold only where Satin keeps a navy surface. Satin repainted three surfaces and
+kept the old ring on each — navy on the Calendar's navy bar, gold on the white menu and pop-ups, white on a guide's
+light PDF button — so **a surface Satin recolours takes its rings with it, in the same change**. Each ring reaches
+3:1 against what is behind it: `e2e/satin-pages.spec.js` → "every focus ring stands out from its surface".
+
+**Chosen is shown by shape, weight and lift, not by colour alone** (owner, 8 Dec 2026: no navy edge). The chosen item
+in a track is white paper raised on a sunken grey track, its words bolder, with a soft shadow — the fill alone is
+about 1.1:1, under the 3:1 WCAG 1.4.11 asks of a state's colour, and the owner chose this look over adding an edge.
+Every chosen item also says so to a screen reader (`aria-pressed`, `aria-selected` or `aria-current`), and that
+part is not optional. `a11y.spec.mjs` reports these as "says … fill 1.1:1 · weight, lift": that is this decision.
+
 **No box inside a tinted thing.** A note, a warning or a question inside a day row (already tinted with what it is
 becoming) is a quiet line under a hairline, never a third coloured layer.
 
@@ -444,7 +457,11 @@ growing with their text.
   size).
 - **Clip, don't scroll**: a card that must contain overflow uses `overflow: clip`, not `hidden` — `hidden` makes it
   a scroll box, and a sticky heading inside it never sticks.
-- **Check 320px, 375px, ×1.3 text and a 667px-tall screen** before calling anything done.
+- **A chosen value wraps, never ellipses** — the Links Selector's proposal name once read "Level Cross…" at 2x text.
+- **A bar of words and buttons wraps when it runs out of room** (Admin's Unsaved bar: the words keep an `8em`
+  floor, so at the normal size it is one line, and at large text the buttons drop beneath the words).
+- **Check 320px, 375px, ×1.3 text and a 667px-tall screen** before calling anything done — and **2x text**, Android's
+  largest, through `a11y.spec.mjs`.
 
 ---
 
@@ -506,6 +523,11 @@ SATIN_CHECK=1 SATIN_STYLE=1 LIVERY_CHROMIUM=/opt/pw-browsers/chromium \
   npx playwright test --config=experiments/livery/playwright.config.mjs --trace off \
   experiments/livery/admin.spec.mjs -g "admin satin" --reporter=line
 ```
+
+**The accessibility audit** is `a11y.spec.mjs`: the real app with the switch on, 37 states at 375px — axe at
+WCAG 2.2 AA, the text axe cannot decide measured from the pixels, what a screen reader announces, chosen states (said
+and seen), targets, a Tab walk (ring contrast, hidden focus, the pop-up trap), reduce motion and 2x text. A survey:
+it fails nothing, so read its output after any change to a surface's colour.
 
 Specs that compare today's and Satin's: `satinpage` (the month), `calstates` (the Calendar's other states),
 `teamsatin`, `daysatin`, `alsatin`, `onwith`, `navpanel`, `overlays` and `viewers` (the pop-ups and the document

@@ -515,3 +515,96 @@ test('satin pages: Trains\' sign-in names the page', async ({ page }, info) => {
     await expect(page.locator('body')).toHaveClass(/satintrains/);
     await expect(page.locator('.sp-door-line').first()).toHaveText('Trains');
 });
+
+// THE FOCUS RINGS STAND OUT (8 Dec 2026, the accessibility audit, experiments/livery/a11y.spec.mjs). Satin repainted
+// surfaces and three kept a ring chosen for the old colour: navy on the Calendar's navy bar (1:1), gold on the white
+// menu and pop-ups (1.5:1), white on a guide's light PDF button. Each ring must reach 3:1 against what is behind it —
+// the button itself for a ring drawn inside, the surface round it for one drawn outside.
+/** The focused element's ring, held against what is painted behind it. @param {import('@playwright/test').Page} page @param {string} sel */
+async function ringContrast(page, sel) {
+    await page.keyboard.press('Shift');   // keyboard modality, so .focus() shows :focus-visible
+    return page.evaluate(s => {
+        const el = /** @type {HTMLElement} */ (document.querySelector(s));
+        el.focus();
+        const cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d', { willReadFrequently: true }));
+        /** @param {string} c */
+        const rgba = c => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+        /** @param {Element|null} e */
+        const behind = e => { const stack = []; for (; e; e = e.parentElement) { const c = rgba(getComputedStyle(e).backgroundColor); if (c[3] > 0) { stack.push(c); if (c[3] > 0.99) break; } }
+            let out = [255, 255, 255]; for (let i = stack.length - 1; i >= 0; i--) { const a = stack[i][3]; out = [0, 1, 2].map(k => stack[i][k] * a + out[k] * (1 - a)); } return out; };
+        /** @param {number[]} c */
+        const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+        const cs = getComputedStyle(el);
+        if (!el.matches(':focus-visible') || cs.outlineStyle === 'none' || parseFloat(cs.outlineWidth) < 2) return 0;
+        const ring = rgba(cs.outlineColor), ground = behind(parseFloat(cs.outlineOffset) < 0 ? el : el.parentElement);
+        const mixed = [0, 1, 2].map(k => ring[k] * ring[3] + ground[k] * (1 - ring[3]));
+        const a = lum(mixed), b = lum(ground);
+        return Math.round((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) * 100) / 100;
+    }, sel);
+}
+
+test('satin pages: every focus ring stands out from its surface — the Calendar\'s bar, the menu, the pop-ups and sheets, a guide', async ({ page }, info) => {
+    onPhone(info);
+    test.setTimeout(60_000);
+    await seedCalendarMember(page, ADMIN);
+    await suppressCalendarNotices(page);
+    await switchOn(page);
+    await page.goto('/');
+    await expect(page.locator('body')).toHaveClass(/satinpage/);
+    await page.locator('.calendar-day .sf-body').first().waitFor({ state: 'attached' });
+    /** @type {Record<string, number>} */ const got = {};
+    const read = async (/** @type {string} */ sel) => { got[sel] = await ringContrast(page, sel); };
+    for (const sel of ['#todayBtn', '#teamViewBtn', '#alBtn', '#adminBtn', '#payBtn']) await read(sel);
+    await page.locator('#navMenuBtn').click();
+    await expect(page.locator('#navPanelClose')).toBeVisible();
+    for (const sel of ['#navPanelClose', '.nav-panel-pill:not([aria-current])', '.nav-panel-link', '#navSignOutBtn']) await read(sel);
+    await page.keyboard.press('Escape');
+    await page.locator('.title-icon').first().click();
+    await expect(page.locator('#iconLightboxClose')).toBeVisible();
+    for (const sel of ['#iconLightboxClose', '#lightboxPrintBtn', '#bugReportLink']) await read(sel);
+    await page.keyboard.press('Escape');
+    await page.locator('.calendar-day.today').click();
+    await expect(page.locator('#dayDetailClose')).toBeVisible();
+    await read('#dayDetailClose');
+    await page.keyboard.press('Escape');
+    await page.locator('#alBtn').click();
+    await expect(page.locator('#alLightboxClose')).toBeVisible();
+    await read('#alLightboxClose');
+    await page.goto('/railcard-guide.html?from=admin.html');
+    await expect(page.locator('body')).toHaveClass(/satinguide/);
+    await read('#savePdfBtn');
+    const faint = Object.entries(got).filter(([, r]) => r < 3).map(([s, r]) => `${s} ${r}:1`);
+    expect(faint, 'a focus ring under 3:1 against its surface (0 = no ring at all)').toEqual([]);
+});
+
+test('satin pages: at Android\'s largest text, Admin\'s Unsaved bar stays on the screen and the Selector\'s proposal is not cut', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date(2027, 1, 10, 9, 0));
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.goto('/admin.html');
+    await expect(page.locator('body')).toHaveClass(/satinadmin/);
+    await page.locator('#day-cb-2027-02-12').check({ force: true });
+    await page.locator('.day-row[data-date="2027-02-12"] .pill-annual_leave').click();
+    await expect(page.locator('#stagedBar')).toBeVisible();
+    const oneLine = await page.locator('#stagedBar').boundingBox();
+    await scaleText(page, 2);
+    await page.waitForTimeout(300);
+    const past = await page.evaluate(() => [...document.querySelectorAll('#stagedBar, #stagedBar *')]
+        .filter(e => e.getBoundingClientRect().right > innerWidth + 1).map(e => e.id || e.className));
+    expect(past, 'nothing in the Unsaved bar runs past the screen\'s edge at 2x text').toEqual([]);
+    expect((await page.locator('#stagedBar').boundingBox())?.height, 'premise: at 2x the bar has wrapped onto more rows').toBeGreaterThan((oneLine?.height ?? 0) * 1.5);
+    // …and it is the BAR that wrapped: the words keep the bar's width, rather than a column one word wide beside the buttons.
+    const widths = await page.evaluate(() => [document.querySelector('.staged-bar-label'), document.getElementById('stagedBar')].map(e => e?.getBoundingClientRect().width ?? 0));
+    expect(widths[0], 'the Unsaved words take the bar\'s width at 2x text').toBeGreaterThan(widths[1] * 0.7);
+    await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
+    await seedSession(page, ADMIN);
+    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await expect(page.locator('body')).toHaveClass(/satinsel/);
+    await scaleText(page, 2);
+    await page.waitForTimeout(300);
+    const cut = await page.evaluate(() => { const f = /** @type {HTMLElement} */ (document.querySelector('#selectorControls .fieldpick .fieldpick-face'));
+        return { overflow: f.scrollWidth > f.clientWidth + 1, ellipsis: getComputedStyle(f).textOverflow === 'ellipsis', text: f.textContent?.trim() }; });
+    expect(cut.text, 'premise: the proposal\'s name is shown').toContain('Level Crossing');
+    expect(cut.ellipsis || cut.overflow, 'the proposal\'s name is whole at 2x text').toBe(false);
+});

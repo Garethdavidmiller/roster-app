@@ -221,3 +221,7 @@ body.satinday .day-detail-team-btn > span[aria-hidden="true"]:first-child { bord
 /* Audit (6 Dec 2026): the ✕'s reach measured 44×40 — the sheet's drag handle (a sticky strip, z-index 1, shared.css)
    lay over its top 5px. The ✕ stands above it; the handle is pointer-only, and the bar it draws is not under the ✕. */
 body.satinday #dayDetailClose { z-index: 2; }
+
+/* The ✕'s focus ring is NAVY (8 Dec 2026, the accessibility audit): index-panels.css gives it the gold ring of a
+   navy glass panel, 1.5:1 on this white sheet. Outside the disc, round, as every other ✕ in Satin draws it. */
+body.satinday #dayDetailClose:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: 50%; }

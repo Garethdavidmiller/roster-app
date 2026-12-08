@@ -129,3 +129,9 @@ body.satinnav .nav-gs-result { min-height: 44px; align-items: center; }
 body.satinnav .nav-gs-result > span:first-child { background: color-mix(in oklab, var(--primary-blue) 6%, white); }
 body.satinnav .nav-gs-result .nav-link-title { color: var(--primary-blue); font-weight: 600; }
 body.satinnav .nav-gs-result .nav-link-sub { color: var(--text-mid); }
+
+/* THE MENU'S FOCUS RING IS NAVY (8 Dec 2026, the accessibility audit). shared-nav.css rings every drawer control in
+   gold because today's drawer is navy; Satin's is white paper, where gold is 1.5:1 and fails the 3:1 a focus ring
+   needs (css-tokens.md: gold is for dark surfaces only). The search field already had its navy ring. */
+body.satinnav :is(.nav-panel-pill, .nav-panel-link, .nav-panel-brand, .nav-panel-close, .nav-panel-bell,
+  .nav-panel-signout, .nav-panel-guides-toggle):focus-visible { outline: var(--focus-outline); }
