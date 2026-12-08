@@ -176,3 +176,38 @@ test('satin: the Settings card is the switch the Calendar reads, on and off', as
     await openCalendar(page);
     await expect(page.locator('body')).not.toHaveClass(/satinpage/);
 });
+
+// TEAM WEEK VIEW: TODAY'S GOLD EDGES STAY UNDER THE NAMES (owner, 8 Dec 2026, with a photo: "the two gold lines scroll
+// through the names when you scroll the days"). They had been lifted above the sticky names so the left one showed on a
+// table that opened with today a couple of pixels under them; now they sit under the names as every cell does, and the
+// table opens with today clear of the names by the gap between cells (calendar-team-view.js).
+test('satin: Team Week View opens with today clear of the names, and its gold edges pass UNDER the names as the days scroll', async ({ page }, info) => {
+    onPhone(info);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.clock.setFixedTime(new Date('2026-12-10T09:00:00Z'));   // a Thursday: the week opens scrolled to today
+    await seedCalendarMember(page, ADMIN);
+    await switchOn(page);
+    await openCalendar(page);
+    await page.locator('#teamViewBtn').click();
+    const wrap = page.locator('.team-table-wrap');
+    await expect(page.locator('.team-table tbody td.tv-today-col').first()).toBeVisible();
+    await expect.poll(() => wrap.evaluate(w => w.scrollLeft), { message: 'premise: it opened scrolled to today' }).toBeGreaterThan(0);
+    const geometry = () => page.evaluate(() => {
+        const name = /** @type {Element} */ (document.querySelector('.team-table tbody th.tv-name-col'));
+        const today = /** @type {Element} */ (document.querySelector('.team-table tbody td.tv-today-col'));
+        return { nameRight: name.getBoundingClientRect().right, todayLeft: today.getBoundingClientRect().left };
+    });
+    const opened = await geometry();
+    expect(opened.todayLeft, 'today\'s left gold edge is clear of the names when the week opens').toBeGreaterThanOrEqual(opened.nameRight + 1);
+    // Scrolled on, today's column goes under the names — and its edges with it.
+    await wrap.evaluate(w => { w.scrollLeft += 120; });
+    const scrolled = await geometry();
+    expect(scrolled.todayLeft, 'premise: today is now partly under the names').toBeLessThan(scrolled.nameRight);
+    const layers = await page.evaluate(() => {
+        const name = /** @type {Element} */ (document.querySelector('.team-table tbody th.tv-name-col'));
+        const today = /** @type {Element} */ (document.querySelector('.team-table tbody td.tv-today-col'));
+        const z = (/** @type {string} */ v) => (v === 'auto' ? 0 : Number(v));
+        return { name: z(getComputedStyle(name).zIndex), edges: [z(getComputedStyle(today, '::before').zIndex), z(getComputedStyle(today, '::after').zIndex)] };
+    });
+    for (const edge of layers.edges) expect(edge, 'a gold edge is drawn under the sticky names').toBeLessThan(layers.name);
+});
