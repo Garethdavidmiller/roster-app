@@ -50,19 +50,51 @@ export function startSatinPage(page) {
 }
 
 /**
+ * THE LINKS SELECTOR'S TIPS IN SATIN'S WORDS (owner, 8 Dec 2026: "Make all three word changes"). Today's line names
+ * "← Prev and Next →"; Satin's month arrows carry no words, so it names what the reader sees.
+ */
+export const SATIN_SELECTOR_TIPS = /** @type {[string, string][]} */ ([
+    ['Swipe, or use ← Prev and Next →, or tap', 'Swipe, or use the ‹ › arrows beside the month, or tap'],
+    ['<strong>With my roster</strong>', '<strong>With mine</strong>'],
+]);
+
+/**
+ * The panel's other mentions of the bar's two renamed views (SELECTOR_BAR_WORDS), so it names each button as the bar
+ * shows it. Only one of the panel's two versions is live — once a proposal is chosen there is no Compare all — so a
+ * line not found here is expected and not reported.
+ */
+const SATIN_SELECTOR_TIPS_EITHER = /** @type {[string, string][]} */ ([
+    ['<strong>Compare all</strong>', '<strong>Compare</strong>'],
+    ['In Compare all and With my roster they are', 'In Compare and With mine they are'],
+    ['In With my roster they are', 'In With mine they are'],
+]);
+
+/**
  * Replace today's words with Satin's, in a Tips object, wherever today's are still found.
  * @param {Record<string, { sections?: { items?: { html?: string }[] }[] }>} tips
+ * @param {[string, string][]} [swaps] today's words and Satin's, in pairs
+ * @param {string} [page] the page, named in the warning; empty where a line may rightly be absent
  */
-export function satinTipWords(tips) {
+export function satinTipWords(tips, swaps = SATIN_ADMIN_TIPS, page = 'Admin') {
     let missing = 0;
-    for (const [was, now] of SATIN_ADMIN_TIPS) {
+    for (const [was, now] of swaps) {
         let found = false;
         for (const card of Object.values(tips)) for (const section of card.sections ?? []) for (const item of section.items ?? []) {
             if (typeof item.html === 'string' && item.html.includes(was)) { item.html = item.html.replace(was, now); found = true; }
         }
         if (!found) missing++;
     }
-    if (missing) console.warn(`[satin] ${missing} of Admin's Tips lines were not found; they keep today's words`);
+    if (missing && page) console.warn(`[satin] ${missing} of ${page}'s Tips lines were not found; they keep today's words`);
+}
+
+/**
+ * The Links Selector's ? panel in Satin's words. The page passes its own CARD_TIPS (the panel reads them each time it
+ * opens), so this module never imports links-selector-tips.js: Admin loads it too, and must not reach a proposal.
+ * @param {Record<string, { sections?: { items?: { html?: string }[] }[] }>} tips
+ */
+export function satinSelectorTipWords(tips) {
+    satinTipWords(tips, SATIN_SELECTOR_TIPS, 'the Links Selector');
+    satinTipWords(tips, SATIN_SELECTOR_TIPS_EITHER, '');
 }
 
 /** ADMIN: who joins the week's quiet line; today's date in the navy pill; each folded section's datum on its hint. */
@@ -132,7 +164,10 @@ function startSelector() {
         next.textContent = '›';
         const pair = el('div', 'sp-choice');
         for (const g of controls.querySelectorAll('.control-group--stacked')) {
-            g.querySelector('label')?.classList.remove('visually-hidden');
+            const label = g.querySelector('label');
+            label?.classList.remove('visually-hidden');
+            const shorter = label && SELECTOR_LABEL_WORDS[(label.textContent ?? '').trim()];
+            if (label && shorter) label.textContent = shorter;
             pair.append(g);
         }
         const views = ['selectorViewMonth', 'selectorViewYear', 'selectorViewCompare', 'selectorViewMine'].map(id => $(id));
@@ -150,8 +185,9 @@ function startSelector() {
         views.forEach((b, i) => {
             if (!b) return;
             const word = (b.textContent ?? '').trim();
-            b.replaceChildren(hide(el('span', 'btn-ico', ICONS[i])), el('span', '', SELECTOR_BAR_WORDS[word] ?? word));
-            if ((SELECTOR_BAR_WORDS[word] ?? word) !== word) b.setAttribute('aria-label', word);
+            const [shown, spoken] = SELECTOR_BAR_WORDS[word] ?? [word, word];
+            b.replaceChildren(hide(el('span', 'btn-ico', ICONS[i])), el('span', '', shown));
+            if (spoken !== shown) b.setAttribute('aria-label', spoken);
             bar.append(b);
         });
         document.body.append(bar);
@@ -166,17 +202,53 @@ function startSelector() {
             dressMonthPanels({ prev, next, lastFocus });
             dressCells(document.getElementById('calendarDisplay'));
             dressTotals();
+            dressCompareTimes();
         }
         dressSelectorDaySheet();
+        dressAboutTips();
         dressShared();
     });
 }
 
+/** About's Tips name the two renamed views as the bar shows them (its words are set late once a link is chosen). */
+function dressAboutTips() {
+    for (const [id, was] of /** @type {[string, string][]} */ ([['selectorTipCompare', 'Compare all '], ['selectorTipMine', 'With my roster ']])) {
+        const words = document.getElementById(id)?.firstElementChild;
+        const text = words?.textContent ?? '';
+        if (words && text.startsWith(was)) words.textContent = SELECTOR_BAR_WORDS[was.trim()][0] + text.slice(was.length - 1);
+    }
+}
+
 /**
- * The bar's words. Today's labels are used unless the owner has approved a shorter one for the bar's narrow columns
- * (each button keeps its full name for a screen reader). Empty until approved.
+ * The bar's words, shorter for its narrow columns so every one keeps to one line (owner, 8 Dec 2026: "Make all three
+ * word changes"): [shown, spoken]. What is spoken STARTS with what is shown (WCAG 2.5.3, Label in Name), so a reader
+ * who says "Compare" or "With mine" to voice control presses the button, and a screen reader still hears the whole idea.
  */
-const SELECTOR_BAR_WORDS = /** @type {Record<string, string>} */ ({});
+const SELECTOR_BAR_WORDS = /** @type {Record<string, [string, string]>} */ ({
+    'Compare all': ['Compare', 'Compare all'],
+    'With my roster': ['With mine', 'With mine: my roster beside the proposal'],
+});
+
+/** The choice's labels, shown in Satin (today's are hidden), in the owner's shorter words (8 Dec 2026). */
+const SELECTOR_LABEL_WORDS = /** @type {Record<string, string>} */ ({
+    'The week you start on': 'You start on',
+});
+
+/**
+ * Compare all and With my roster: a time too wide for its column stands START OVER END, as a day in the month draws it —
+ * never broken at its dash (links-selector-render.js keeps it whole). Its parts are spans here; whether they stack is a
+ * container query in em (links-selector-satin.css), so a time that fits stays on one line, as today's does. The cell
+ * names its day in its own label, so nothing is lost to a screen reader. (The Links Selector pass, 8 Dec 2026: at
+ * 1.3x text, and with three columns on a 320px phone, "15:15-23:25" ran out of its cell into the next.)
+ */
+function dressCompareTimes() {
+    for (const t of document.querySelectorAll('.cmp-table .cmp-time:not(.sp-split)')) {
+        const m = (t.textContent ?? '').trim().match(/^(\d\d:\d\d)-(\d\d:\d\d)$/);
+        if (!m) continue;
+        t.classList.add('sp-split');
+        t.replaceChildren(el('span', 'sp-t1', m[1]), el('span', 'sp-dash', '-'), el('span', 'sp-t2', m[2]));
+    }
+}
 
 /** What a month adds up to: each count a figure over its word ("9" / "earlies"). */
 function dressTotals() {

@@ -1357,7 +1357,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `satin-calendar.js` — `startSatinCalendar`
 - `satin-common.js` — `el` · `hide` · `watch` · `dressSubMasthead` · `chipsIntoHints` · `dressShared` · `dressMonthPanels` · `dressCells`
 - `satin-flag.js` — `SATIN_CALENDAR_KEY` · `satinAllowed` · `satinCalendarOn` · `setSatinCalendar` · `PHONE_MAX_SHORT_SIDE` · `isPhone` · `satinWanted`
-- `satin-page.js` — `SATIN_ADMIN_TIPS` · `startSatinPage` · `satinTipWords`
+- `satin-page.js` — `SATIN_ADMIN_TIPS` · `startSatinPage` · `SATIN_SELECTOR_TIPS` · `satinTipWords` · `satinSelectorTipWords`
 - `select-sheet.js` — `readGroups` · `triggerLabel` · `widestOptionLabel` · `shouldOfferSearch` · `searchLabelFor` · `optionMatches` · `filterGroups` · `enhanceSelect` · `openOptionSheet` · `initSelectSheets`
 - `service-worker.js` — none
 - `session.js` — `terminalAuthEvent` · `AUTH_KEY` · `SESSION_MS` · `SESSION_VER` · `sessionReady` · `resolveSession` · `getFirebaseIdentity` · `firebaseSessionIsNamed` · `signedInAs` · `getFirebaseAuthError` · `AUTH_RESTORE_TIMEOUT_MS` · `restoreFirstAuthUser` · `primeAuth` · `ensureFirebaseSession` · `isTransientAuthError` · `ensureNamedSession` · `refreshClaimsIfStale` · `getSession` · `saveSession` · `clearSession` · `reconcileExpiredIdentity` · `renewWhenServerVouches` · `renewInstalledSession` · `releasePushForEndingHold` · `ACCESS_DECISION_BUDGET_MS`

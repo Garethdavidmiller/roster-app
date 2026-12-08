@@ -111,7 +111,7 @@ export function init() {
     // THE NEW DESIGN ON TRIAL (Satin; satin-flag.js): on a phone whose Settings switch is on, from the first paint, so
     // the sign-in screen wears it too. satin-page.js moves and annotates this page's own controls, never replaces one;
     // a Satin that fails to start leaves today's page as it is.
-    if (satinWanted()) import('./satin-page.js').then(m => m.startSatinPage('selector')).catch(err => console.error('[satin] could not start:', err));
+    if (satinWanted()) import('./satin-page.js').then(m => { m.startSatinPage('selector'); m.satinSelectorTipWords(CARD_TIPS); }).catch(err => console.error('[satin] could not start:', err));
 
     registerServiceWorker();   // BEFORE the sign-in gate, as every page: a signed-out view must still take an update
     reconcileExpiredIdentity().catch(() => {});   // it handles and logs its own failures

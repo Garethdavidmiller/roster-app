@@ -98,6 +98,12 @@
     body.satinsel .cmp-table { border-spacing: 2px; }
     body.satinsel .cmp-table thead th { padding: 6px 4px; border-radius: 7px; background: none; color: var(--text-mid); font-size: var(--type-badge); font-weight: 700; line-height: 1.2; }
     body.satinsel .cmp-table thead th.tv-name-col { padding-left: 4px; color: var(--text-light); }
+    body.satinsel .cmp-table thead th { white-space: normal; text-wrap: balance; }
+    body.satinsel .cmp-table .cmp-time { display: block; container-type: inline-size; }
+    @container (max-width: 6.6em) {
+        body.satinsel .cmp-table .cmp-time .sp-dash { display: none; }
+        body.satinsel .cmp-table .cmp-time .sp-t1, body.satinsel .cmp-table .cmp-time .sp-t2 { display: block; }
+    }
     body.satinsel .cmp-table thead th.cmp-chosen { background: color-mix(in oklab, var(--primary-blue) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); color: var(--primary-blue); }
     body.satinsel .cmp-table thead th.cmp-mine { background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent-gold); color: var(--gold-text); }
     body.satinsel .cmp-table .cmp-week th { padding: 12px 4px 3px; background: none; border: 0; border-radius: 0; color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0; }
