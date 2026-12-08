@@ -288,6 +288,69 @@ grey, the one you are at a breath of navy (gold is only "now"); section titles 1
 of that kind** (the Railcard's green, orange, red and navy; the Rangers' green and orange) — tint = meaning, said
 once. The glossary is the shared Tips panel and was already Satin (§6.1).
 
+### 6.4 The Links Selector is the Calendar's sister
+
+It draws a proposal in the Calendar's own cells, so it takes the Satin Calendar whole — the sheet, the month heading
+with its arrow circles, the cells, the key, the bar along the foot — with the sub-pages' masthead (🗓️ in the sky
+blue, ringed in gold), Team Week View's tiles for its tables and the shared pop-ups (`livery-selector-satin.css`,
+`selectorsatin.spec.mjs`, 14 states). What only it has: the note is a **breath of navy** (what the page is, never a
+warning), its first words its title, the ? a circle in its corner, the way to New CEA Link a row with that page's
+tile and ›; **the choice is two rows, a label and its answer** (the proposal; the week you start on) — side by side,
+"Week 1 · cover week" was cut at 375px; the bar is **Start, a hairline, then the four views**, the one you are on the
+raised rung (Start is an act and the views a choice; neither is gold); a day before the link is a **dashed outline
+on paper**; a month's totals are **figure tiles** in their kinds' tints; in a table the chosen proposal's column is a
+breath of navy and your own roster's is ringed in gold (where you are today); a link that named nothing here is the
+orange tile.
+
+
+**Compare all and With my roster at larger text** (the Links Selector pass, 8 Dec 2026). A proposal's name wraps in
+its column head; a time too wide for its column stands start over end, as a day in the month does — never broken at
+its dash. Whether it stacks is a container query in em, so at the normal size on a 375px phone every time keeps its
+one line. "Your roster today" keeps its gold ring: gold is now, and your roster today is the now beside the proposals.
+### 6.5 New CEA Link is a card page
+
+It takes Admin's recipe whole (§6.2) — the masthead with its tile (🔁, the page's teal, ringed in gold), the one sheet,
+the sections under hairlines with their 18px titles and quiet circles — and `livery-newlink-satin.css` adds only what it
+alone has (`newlinksatin.spec.mjs`, 14 states, today's beside Satin's). **Approved by the owner, 8 Dec 2026 ("Do your
+suggestions"):**
+
+| Part | Satin |
+|---|---|
+| The note at the top ("Nothing is decided") | a **breath of navy** — what the page is, as the Links Selector's note |
+| The three proposals | **one card**: the names side by side, each "See its weeks ›"; across its foot the way to the Links Selector, led by **that page's tile** (the Selector's note ends in the same row pointing back) |
+| What is better | a **green** quiet-tint card — good news |
+| What is worse, what it costs | an **orange** quiet-tint card — a warning, think before you go on (not grey: a cost is to be weighed, not a plain fact) |
+| The persona tiles, the proposal tabs | one **sunken track** each, the chosen one **raised paper** — today's solid teal read as "the new link" |
+| The figures | the head a **sunken row**; Today's column in **gold ink** (gold is now), its figures quiet; the best a **green pill** |
+| "A proposal — not your roster" | a **navy pill without the ⚠️** — what the grid is, never a warning (today: red, dashed) |
+| The 26 weeks | Team Week View's **7px chips**; a rest day outlined, no fill; a cover week Spare's purple; **no dashed outline** (dashed is "cannot be chosen"); on a narrow grid (a container query in em, under 22em) the times a step smaller |
+| The pack | **one card of rows** per group, the icon in the 32px tile, the format and length the quiet line, › |
+| Once the vote is in: "Chosen" | a **navy pill with ✓**, a breath of navy — as every chosen thing; the page's teal stays the page's tile |
+| A pack file opened (the PDF viewer) | a **sheet from the foot** over the dimmed page, as the Daily Huddle (§6.1): the name at 18px, its details the quiet line, the ✕ and the zoom quiet 36px circles (the ✕ above the +), the pages on the sunken ground with a hairline |
+| Signed out, or not for you | the door's head with **this page's tile and name** (🔁, New CEA Link) — it said "Calendar" until the door knew the page |
+
+Every state photographed (`newlinksatin.spec.mjs`): open, the six short answers, a way of working, Everything, each tab,
+the ? panels, signed out, not for you, a file open, the start come with nothing chosen, and the winner before and after the
+start (served as a winner PR serves it).
+
+Measured at 375 and 320px and ×1.3: nothing breaks (today's masthead name is cut at ×1.3); every control reaches 44px but
+the inline "Have your say" (a link in a sentence, as the guides' credits); the page **50px shorter** than today's, each
+section a few pixels taller for its 18px title.
+
+**The finishing pass (owner, 8 Dec 2026, "Do all"):**
+
+| Part | Satin |
+|---|---|
+| The tabs once stuck under the header | the strip goes **edge to edge on the sheet's paper** with a hairline beneath, and the sunken track is **drawn behind the tabs** (each tab in its own column), so the track runs the sheet's width rather than shrinking to its first tab |
+| Once the vote is in: the winner | the winner's name in **full navy on a breath of navy with a fine ring**; the other two names step back to quiet ink at 600 — what was chosen leads, nothing is faded |
+| The three names | **level**: each title holds two lines' height and centres its words, so a one-line name and a two-line name stand on one line |
+
+**Checked by machine, not by eye** (`e2e/satin-pages.spec.js`): a Tab walk of the open page, the stuck tabs and a file
+open meets **every stop with a ring** (37; removing one ring fails it), axe finds nothing in those three states, the names'
+centres agree within 1px, and the stuck strip spans the sheet with its track wider than 300px — each guard mutation-proven.
+The engines: Chromium here; iPhone WebKit runs on every branch in CI. **Not yet checked: a real screen reader** — VoiceOver
+and TalkBack are a person's job, on a phone.
+
 ## 7. Size, touch and height
 
 ### 7.1 Touch: a 44px reach
@@ -397,8 +460,12 @@ SATIN_CHECK=1 SATIN_STYLE=1 LIVERY_CHROMIUM=/opt/pw-browsers/chromium \
   experiments/livery/admin.spec.mjs -g "admin satin" --reporter=line
 ```
 
-Specs that compare today's and Satin's: `satinpage` (the month), `teamsatin`, `daysatin`, `alsatin`, `onwith`,
-`navpanel`, `admin` (rest, editing, sections), `adminstates` (sixteen pickers and states). Screenshots go to
+Specs that compare today's and Satin's: `satinpage` (the month), `calstates` (the Calendar's other states),
+`teamsatin`, `daysatin`, `alsatin`, `onwith`, `navpanel`, `overlays` and `viewers` (the pop-ups and the document
+viewers), `admin` (rest, editing, sections), `adminstates` (sixteen pickers and states), `settingssatin`,
+`selectorsatin` (the Links Selector), `newlinksatin` (New CEA Link) and `guidessatin` (the guides and the glossary).
+The real app wearing Satin, behind the switch, is held by `e2e/satin-calendar.spec.js` and `e2e/satin-pages.spec.js`,
+which run in CI in Chromium and in iPhone WebKit. Screenshots go to
 `out/` — **gitignored, because they show colleagues' names**.
 
 ---
@@ -438,72 +505,12 @@ Specs that compare today's and Satin's: `satinpage` (the month), `teamsatin`, `d
 
 ---
 
-### 6.4 The Links Selector is the Calendar's sister
-
-It draws a proposal in the Calendar's own cells, so it takes the Satin Calendar whole — the sheet, the month heading
-with its arrow circles, the cells, the key, the bar along the foot — with the sub-pages' masthead (🗓️ in the sky
-blue, ringed in gold), Team Week View's tiles for its tables and the shared pop-ups (`livery-selector-satin.css`,
-`selectorsatin.spec.mjs`, 14 states). What only it has: the note is a **breath of navy** (what the page is, never a
-warning), its first words its title, the ? a circle in its corner, the way to New CEA Link a row with that page's
-tile and ›; **the choice is two rows, a label and its answer** (the proposal; the week you start on) — side by side,
-"Week 1 · cover week" was cut at 375px; the bar is **Start, a hairline, then the four views**, the one you are on the
-raised rung (Start is an act and the views a choice; neither is gold); a day before the link is a **dashed outline
-on paper**; a month's totals are **figure tiles** in their kinds' tints; in a table the chosen proposal's column is a
-breath of navy and your own roster's is ringed in gold (where you are today); a link that named nothing here is the
-orange tile.
-
-
-**Compare all and With my roster at larger text** (the Links Selector pass, 8 Dec 2026). A proposal's name wraps in
-its column head; a time too wide for its column stands start over end, as a day in the month does — never broken at
-its dash. Whether it stacks is a container query in em, so at the normal size on a 375px phone every time keeps its
-one line. "Your roster today" keeps its gold ring: gold is now, and your roster today is the now beside the proposals.
-### 6.5 New CEA Link is a card page
-
-It takes Admin's recipe whole (§6.2) — the masthead with its tile (🔁, the page's teal, ringed in gold), the one sheet,
-the sections under hairlines with their 18px titles and quiet circles — and `livery-newlink-satin.css` adds only what it
-alone has (`newlinksatin.spec.mjs`, 14 states, today's beside Satin's). **Approved by the owner, 8 Dec 2026 ("Do your
-suggestions"):**
-
-| Part | Satin |
-|---|---|
-| The note at the top ("Nothing is decided") | a **breath of navy** — what the page is, as the Links Selector's note |
-| The three proposals | **one card**: the names side by side, each "See its weeks ›"; across its foot the way to the Links Selector, led by **that page's tile** (the Selector's note ends in the same row pointing back) |
-| What is better | a **green** quiet-tint card — good news |
-| What is worse, what it costs | an **orange** quiet-tint card — a warning, think before you go on (not grey: a cost is to be weighed, not a plain fact) |
-| The persona tiles, the proposal tabs | one **sunken track** each, the chosen one **raised paper** — today's solid teal read as "the new link" |
-| The figures | the head a **sunken row**; Today's column in **gold ink** (gold is now), its figures quiet; the best a **green pill** |
-| "A proposal — not your roster" | a **navy pill without the ⚠️** — what the grid is, never a warning (today: red, dashed) |
-| The 26 weeks | Team Week View's **7px chips**; a rest day outlined, no fill; a cover week Spare's purple; **no dashed outline** (dashed is "cannot be chosen"); on a narrow grid (a container query in em, under 22em) the times a step smaller |
-| The pack | **one card of rows** per group, the icon in the 32px tile, the format and length the quiet line, › |
-| Once the vote is in: "Chosen" | a **navy pill with ✓**, a breath of navy — as every chosen thing; the page's teal stays the page's tile |
-| A pack file opened (the PDF viewer) | a **sheet from the foot** over the dimmed page, as the Daily Huddle (§6.1): the name at 18px, its details the quiet line, the ✕ and the zoom quiet 36px circles (the ✕ above the +), the pages on the sunken ground with a hairline |
-| Signed out, or not for you | the door's head with **this page's tile and name** (🔁, New CEA Link) — it said "Calendar" until the door knew the page |
-
-Every state photographed (`newlinksatin.spec.mjs`): open, the six short answers, a way of working, Everything, each tab,
-the ? panels, signed out, not for you, a file open, the start come with nothing chosen, and the winner before and after the
-start (served as a winner PR serves it).
-
-Measured at 375 and 320px and ×1.3: nothing breaks (today's masthead name is cut at ×1.3); every control reaches 44px but
-the inline "Have your say" (a link in a sentence, as the guides' credits); the page **50px shorter** than today's, each
-section a few pixels taller for its 18px title.
-
-**The finishing pass (owner, 8 Dec 2026, "Do all"):**
-
-| Part | Satin |
-|---|---|
-| The tabs once stuck under the header | the strip goes **edge to edge on the sheet's paper** with a hairline beneath, and the sunken track is **drawn behind the tabs** (each tab in its own column), so the track runs the sheet's width rather than shrinking to its first tab |
-| Once the vote is in: the winner | the winner's name in **full navy on a breath of navy with a fine ring**; the other two names step back to quiet ink at 600 — what was chosen leads, nothing is faded |
-| The three names | **level**: each title holds two lines' height and centres its words, so a one-line name and a two-line name stand on one line |
-
-**Checked by machine, not by eye** (`e2e/satin-pages.spec.js`): a Tab walk of the open page, the stuck tabs and a file
-open meets **every stop with a ring** (37; removing one ring fails it), axe finds nothing in those three states, the names'
-centres agree within 1px, and the stuck strip spans the sheet with its track wider than 300px — each guard mutation-proven.
-The engines: Chromium here; iPhone WebKit runs on every branch in CI. **Not yet checked: a real screen reader** — VoiceOver
-and TalkBack are a person's job, on a phone.
-
 ## 13. Not yet designed
 
-So nobody assumes it is: desktop and print; Pay, Operations, Trains and the Link Designer; the
-Safari on iPhone and screen
-readers (unchecked); and real people doing real tasks — the recommended next step
-before any of this ships.
+So nobody assumes it is:
+- **Pages:** Pay, Operations, Trains and the Link Designer. With the switch on they keep today's design, so moving to
+  one from a Satin page shows the seam.
+- **Desktop and print:** Satin is phones only, by decision (7 Dec 2026); a printout stays today's.
+- **Checked by machine only:** iPhone Safari's engine runs the real-app Satin tests on every branch in CI, but nobody
+  has looked at Satin on a real iPhone; VoiceOver and TalkBack are unchecked.
+- **Real people doing real tasks** — the recommended next step before any of this ships.
