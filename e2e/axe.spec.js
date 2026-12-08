@@ -1186,6 +1186,22 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(v.length, report(v)).toBe(0);
     });
 
+    test('the timetable countdown notice open (calendar) — first, 8 to 12 December (owner, 8 Dec 2026)', async ({ page }) => {
+        // The Trains badge again, on the notice that replaced the one above for its last five days; and a dialog named by
+        // its own title (aria-labelledby), which no other notice is. The seeders mark every notice done, so clearing
+        // this one's flag alone is the setup.
+        await page.clock.setFixedTime(new Date('2026-12-08T09:00:00Z'));
+        await seedSession(page, 'G. Miller');
+        await seedMemberSession(page, 'G. Miller');
+        await seedMember(page);
+        await clearNoticeFlags(page, ['myb_notice_timetable_countdown_2026_done']);
+        await page.goto('/');
+        await expect(page.locator('.calendar-day').first()).toBeVisible();
+        await expect(page.locator('#timetableCountdownNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
+        const v = await scan(page, { exclude: ['.other-month'] });
+        expect(v.length, report(v)).toBe(0);
+    });
+
     test('the New link notice open (calendar) — the New link badge on the glass (v25.61)', async ({ page }) => {
         // The teal New link badge under white type, a pairing no other notice carries (5.19:1 on paper — css-tokens.md;
         // this is where it is measured on the glass). Members the page admits, for two weeks from 7 Dec 2026 (the result),

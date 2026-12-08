@@ -28,16 +28,6 @@ function deepFreeze(o) {
 /** The figure columns, in order: today's link, then the three proposals A to Z. */
 export const COLUMNS = deepFreeze(["Today", "Balanced V6", "Level Crossing", "Middle Ground"]);
 
-/** What has changed since colleagues were first shown Short Run — drafts, for the owner to correct. */
-export const CHANGES = deepFreeze([
-    "The shortlist is new: Balanced\u00a0V6, Level\u00a0Crossing and Middle\u00a0Ground. Short\u00a0Run, the proposal shown to colleagues first, is no longer on it.",
-    "All three keep closing weeks apart: a week of closing shifts is never followed by another, not counting cover weeks. On Short\u00a0Run three closing weeks fall together.",
-    "All three keep today’s leave: 14 days’ leave still buys four full weeks off, Sunday to Saturday, or up to 30 days off in a row. On Short\u00a0Run four weeks off take 15 days’ leave, and 14 days buy 28 at most.",
-    "Level\u00a0Crossing and Middle\u00a0Ground keep the same shift every weekday, with no mix of earlies and lates, in 18 of their 21 weeks of set shifts, as Short\u00a0Run does. Balanced\u00a0V6 does in 7 of its 21, so its shift times change more within a week. Its runs of earlies, or of lates, are 3 weeks at most, or 5 if a cover week falls badly.",
-    "All three keep a shift finishing at 13:45 on every weekday of the rota. Short\u00a0Run has none.",
-    "On all three, the two Saturday ticket-office lates finish at 22:30, not 22:00 as today, to cash up after the office shuts at 22:10."
-]);
-
 /** What all three proposals give everyone, against today. */
 export const GAINS = deepFreeze([
     "The same 35-hour week, so the same basic pay.",

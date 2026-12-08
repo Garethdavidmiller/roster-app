@@ -5,8 +5,8 @@ paths:
 
 # CSS token and surface rules
 
-**`shared.css`, `index.css` and `admin.css` are each SEVEN files, `operations.css` and `paycalc.css` SIX** (4 Dec
-2026), listed in cascade order once, in `STYLESHEET_PARTS` (`scripts/app-pages.mjs`); each keeps its own name for the
+**`shared.css` and `index.css` are each EIGHT files, `admin.css` SEVEN, `operations.css` and `paycalc.css` SIX, and
+`settings.css`, `links-selector.css` and `newlink.css` TWO** (8 Dec 2026; five end in a generated Satin sheet), listed in cascade order once, in `STYLESHEET_PARTS` (`scripts/app-pages.mjs`); each keeps its own name for the
 first part (`:root` stays in `shared.css`). A page links every part, in order and side by side — the link order IS the cascade, so a rule
 moved between parts can change what wins (`page-contract-parity.test.mjs`). Below, "shared.css" means the sheet.
 
@@ -79,10 +79,10 @@ is the shared micro field label ("Grade", "Tax code", …), in sentence case lik
   starts under the words. ONLY where the emoji is the title's sole element — a title holding a second
   element ("Link design — `<span>`26`</span>` lines") stays inline (shared.css → "A WRAPPED TITLE HANGS
   FROM ITS EMOJI"). `e2e/pages.spec.js` → "a card title's emoji sits inside its title, on its first
-  line, and a wrapped title hangs from it" measures all three on every card page at 360px.
+  line, and a wrapped title hangs from it" measures all three on every card page at 320px.
 - **The gap is a space, measured.** A space in Inter 700 at 14px is 3.19px; 0.25em is 3.5px. Pay's
-  "🏖️ Holiday Pay Premium (HPP)" title fits one line at 375px with **2px** to spare (and wraps at
-  360px), so a wider gap, a wider header chip or a bigger title size spends that line.
+  "🏖️ Holiday Pay Premium (HPP)" title fits one line at 360px and wraps at 340px (8 Dec 2026),
+  so a wider gap, a wider header chip or a bigger title size spends that line.
 - **The header shares the card's surface**: `--surface` with a hairline beneath it, the title
   `--type-body` at 700 with `-0.01em` tracking and `text-wrap: balance`. The `?` Tips circle is the shared
   `.btn-card-tips` (shared.css) on every card page, the Pay Calculator's included: 24px with
@@ -419,7 +419,8 @@ chip or toggle fills with `--page-accent`, its text `--page-accent-ink`, and car
 gold underline, no darker edge. A raised control keeps its siblings' `--shadow-1`; colour alone marks
 the choice, so one screen never shows two colours for one idea.
 - **Navy is for a button that DOES something** (Save, View-as-an-action, Answer). No chosen fill is
-  navy, exceptions included — otherwise a selected tab and an action button look alike.
+  SOLID navy, exceptions included — otherwise a selected tab and an action button look alike. A `MEANING`
+  entry may take a pale navy tint (≤25%): Satin's picked row (owner, 7 Dec 2026).
 - **A choice with a MEANING keeps its meaning's colour** — admin's shift-type pills and Other flavours,
   leave's swapped-day answer, Operations' enter (green) and skip (grey). Each is
   named, with its reason, in `page-identity-parity.test.mjs` → `MEANING`.
@@ -441,7 +442,7 @@ the choice, so one screen never shows two colours for one idea.
   adds the class or attribute — a toggle that swaps its words instead of a class never wears it.
 
 `page-identity-parity.test.mjs` refuses a chosen fill that does not read `--page-accent` unless it is
-in `MEANING`, refuses navy on any chosen fill, and fails on a `MEANING` entry whose rule has gone.
+in `MEANING`, refuses solid navy on any chosen fill, and fails on a `MEANING` entry whose rule has gone.
 **It can only see a choice spelled the way its `CHOSEN` pattern reads** (the aria states and the
 listed classes, in the test): a new spelling joins the pattern in the same commit, or its control goes
 unseen. The walk skips a

@@ -1,0 +1,342 @@
+/* ── NEW CEA LINK IN SATIN (owner, 8 Dec 2026: "start highly designed and polished satin design work on the new cea link
+   page"; "Prototype first") ──────────────────────────────────────────────────────────────────────────────────────
+   New CEA Link is a CARD PAGE, so it takes Admin's recipe whole (SATIN_DESIGN_LANGUAGE.md §6.2): it loads
+   livery-admin-satin.css (the masthead, the one sheet, the sections divided by hairlines, the folded headers with their
+   18px title, the quiet line, the ? and the open/close as quiet circles) and the shared pop-ups, under body.satinadmin.
+   Its tile (🔁, the page's teal, ringed in gold) is in livery-admin-satin.css beside Admin's and Settings', because a
+   badge reads its page's colour from the shared sheet. This file is only what New CEA Link has and no other page does:
+     · THE NOTE AT THE TOP ("Nothing is decided") is what the page IS, so it is a BREATH OF NAVY, as the Links Selector's
+       note is — never gold (gold is only "now"), never a warning.
+     · THE THREE PROPOSALS are one card: their names side by side, each a thing you open (its weeks), and across its
+       foot the way to see one as a calendar — the Links Selector's tile, its name, the page as a quiet line, and ›.
+       The Selector's own note ends in the same row pointing back here, so the two sister pages read as a pair.
+     · GAINS AND COSTS: what is better is GOOD NEWS (the green quiet tint); what is worse is a WARNING — think before you
+       go on (the orange quiet tint). Today they are a coloured left bar; a bar's kind becomes the tile's tint, as the
+       guides' cards did (§6.3). The bullets wear their side's ink.
+     · THE CHOICES — the seven "What it means if you…" tiles, the three proposals' tabs — are ONE SUNKEN TRACK each, and
+       the one you chose is RAISED PAPER: chosen, not the page's colour (today's solid teal read as "the new link").
+     · THE FIGURES: the table's head is a sunken row, not a navy bar; TODAY's column is the present, so its head is in
+       gold ink and its figures quiet; the best of the three is a green pill, good news, as today.
+     · THE WEEKS: each shift the Team Week View's chip (7px, the kind's tint and edge); a rest day outlined grey, no fill
+       (owner); a cover week Spare's purple across the row. The grid's dashed outline goes: dashed means "cannot be
+       chosen" (§6).
+     · THE FILES: one card of rows, each file's icon in the 32px tile every list row uses, its name in navy, the format
+       and length as the quiet line beneath, and ›.
+   Every word is today's. Tokens only. Prototype: the masthead's two weights and the onward row's tile are written by the
+   spec (a build writes them in satin-page.js). */
+
+/* ── THE SHEET: Admin's — paper, the 24px corner ─────────────────────────────────────────────────────────────── */
+body.satinnewlink main.app {
+  background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 4px 0 6px;
+  box-shadow: var(--shadow-3); gap: 0;
+}
+body.satinnewlink #nlStatusCard { border-top: 0; }
+/* Admin's open section pads its body 16px; this page's body sits in a .card-body of its own, so that one adds none
+   (Settings' arrangement). */
+body.satinnewlink .card-collapsible-body > .card-body { padding: 2px 0 8px; }
+
+/* ── THE FIRST SECTION'S HEAD: the title, its quiet line, the ? — Admin's folded head, with nothing to fold ───────── */
+body.satinnewlink #nlStatusCard .card-header--row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 6px; align-items: start;
+  padding: 14px 16px 10px;
+}
+body.satinnewlink #nlStatusCard .card-header--row > div:first-child { display: contents; }
+body.satinnewlink #nlStatusCard .card-header--row h2 { grid-column: 1; grid-row: 1; margin: 0; align-self: center; }
+body.satinnewlink #nlStatusCard .card-header--row .hint { grid-column: 1 / -1; grid-row: 2; margin: 0; }
+body.satinnewlink #nlStatusCard .card-header-actions { grid-column: 2; grid-row: 1; margin: -4px 0; }
+
+/* ── THE NOTE: what the page is, a breath of navy ────────────────────────────────────────────────────────────── */
+body.satinnewlink .nl-callout {
+  margin: 0 0 12px; padding: 12px 14px; border: 0; border-radius: 14px;
+  background: color-mix(in oklab, var(--primary-blue) 5%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
+  color: var(--text-dark); font-size: var(--type-body); line-height: 1.5;
+}
+body.satinnewlink .nl-callout strong { color: var(--primary-blue); font-weight: 700; }
+
+/* ── THE THREE PROPOSALS: one card — the names side by side, the way to the calendar across its foot ─────────────── */
+body.satinnewlink .nl-picks {
+  margin: 0 0 14px; border-radius: 14px; overflow: clip; background: white;
+  box-shadow: inset 0 0 0 1px var(--border-light);
+}
+body.satinnewlink .nl-names { gap: 0; margin: 0; }
+body.satinnewlink .nl-names > li + li { box-shadow: inset 1px 0 0 var(--border-light); }
+body.satinnewlink .nl-name {
+  width: 100%; min-height: 64px; margin: 0; padding: 10px 6px; border: 0; border-radius: 0; box-shadow: none;
+  background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+}
+body.satinnewlink .nl-name-title {
+  color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; letter-spacing: -0.01em; line-height: 1.2;
+  text-align: center; text-wrap: balance;
+}
+body.satinnewlink .nl-name-go { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
+body.satinnewlink .nl-name-go::after { content: '\00a0›'; color: var(--primary-blue); }   /* held to its words: at 320px a space let it drop */
+body.satinnewlink .nl-name:focus-visible { outline: var(--focus-outline); outline-offset: -3px; }
+/* THE WINNER LEADS (owner, 6 Dec 2026: "Winner leads"): once the vote is in, its cell is a breath of navy, edged, its
+   name at full strength; the other two stay as the record of the shortlist, their names a step back — still read, never
+   faded (a fade fails contrast). */
+body.satinnewlink .nl-names:has(.nl-name--won) .nl-name:not(.nl-name--won) .nl-name-title { color: var(--text-mid); font-weight: 600; }
+body.satinnewlink .nl-name--won {
+  background: color-mix(in oklab, var(--primary-blue) 7%, white);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 22%, white);
+}
+body.satinnewlink .nl-names > li:has(.nl-name--won) + li { box-shadow: none; }
+/* THE NAMES LINE UP: each in a two-line space, centred in it, so "Balanced V6" on one line sits level with its two-line
+   neighbours rather than above them. In em, so larger text keeps it. */
+body.satinnewlink .nl-name-title { min-height: 2.4em; display: flex; align-items: center; justify-content: center; }
+
+/* ── A ROW THAT LEADS ON (the Links Selector, a file): its tile, its name, a quiet line beneath, and › ───────────── */
+body.satinnewlink .nl-file {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center;
+  column-gap: 12px; row-gap: 1px; min-height: 52px; padding: 8px 14px; margin: 0;
+  border: 0; border-radius: 0; background: none; box-shadow: none; text-decoration: none;
+}
+body.satinnewlink .nl-file::after {
+  content: '›'; grid-column: 3; grid-row: 1 / span 2; align-self: center;
+  color: var(--primary-blue); font-size: 20px; font-weight: 600; line-height: 1;
+}
+body.satinnewlink .nl-file-icon {
+  grid-column: 1; grid-row: 1 / span 2; align-self: center;
+  width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); margin: 0;
+  background: var(--bg-faint); box-shadow: inset 0 0 0 1px var(--border-light);
+}
+body.satinnewlink .nl-file-name {
+  grid-column: 2; grid-row: 1; align-self: end; min-width: 0;
+  color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; line-height: 1.3;
+}
+body.satinnewlink .nl-file-meta {
+  grid-column: 2; grid-row: 2; justify-self: start; align-self: start;
+  padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none;
+  color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.35; white-space: normal;
+}
+body.satinnewlink .nl-file:focus-visible { outline: var(--focus-outline); outline-offset: -3px; }
+/* The Links Selector's own tile, as the Selector's note draws New CEA Link's. */
+body.satinnewlink .nl-onward .sp-ptile { grid-column: 1; grid-row: 1 / span 2; align-self: center; width: 32px; height: 32px; font-size: var(--type-medium); }
+body.satinnewlink .nl-picks .nl-onward { box-shadow: inset 0 1px 0 var(--border-light); }
+/* A list of files is ONE card of rows, a hairline between them; the way to the calendar under the weeks, a card of
+   one row. */
+body.satinnewlink .nl-files {
+  gap: 0; margin: 0; padding: 0; border-radius: 14px; overflow: clip; background: white;
+  box-shadow: inset 0 0 0 1px var(--border-light);
+}
+body.satinnewlink .nl-files > li + li { box-shadow: inset 0 1px 0 var(--border-light); }
+body.satinnewlink #nlDifferList > .nl-files { margin-top: 12px; }
+body.satinnewlink .nl-weeks-one > .nl-onward {
+  margin: 12px 0 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light);
+}
+/* The pack's groups: each proposal a quiet label over its card, as Settings' groups are. */
+body.satinnewlink #nlPackList > .nl-sub {
+  margin: 16px 0 6px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0;
+}
+body.satinnewlink #nlPackList > .nl-sub:first-child { margin-top: 2px; }
+
+/* ── PROSE: 14px, dark; a key word in navy ───────────────────────────────────────────────────────────────────── */
+body.satinnewlink :is(.nl-lead, .nl-gist) { color: var(--text-dark); font-size: var(--type-body); line-height: 1.55; margin: 0 0 10px; }
+body.satinnewlink :is(.nl-lead, .nl-gist, .nl-list) strong { color: var(--primary-blue); }
+body.satinnewlink .nl-lead:last-child { margin-bottom: 0; }
+body.satinnewlink .nl-note { color: var(--text-mid); font-size: var(--type-small); line-height: 1.5; margin: 12px 0 0; }
+body.satinnewlink .nl-note strong { color: var(--text-dark); }
+body.satinnewlink .nl-inline {
+  padding: 0; border: 0; background: none; color: var(--primary-blue); font: inherit; font-weight: 600;
+  text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--primary-blue) 35%, white); text-underline-offset: 2px;
+}
+/* A plain list (Have your say, What's changed, How the figures are worked out): its markers in navy. */
+body.satinnewlink .nl-list { margin: 0; padding-left: 18px; }
+body.satinnewlink .nl-list li { color: var(--text-dark); font-size: var(--type-body); line-height: 1.5; margin: 0 0 6px; }
+body.satinnewlink .nl-list li:last-child { margin-bottom: 0; }
+body.satinnewlink .nl-list li::marker { color: var(--primary-blue); }
+
+/* ── GAINS AND COSTS: good news in green, a warning in orange — a quiet-tint card each ─────────────────────────── */
+body.satinnewlink .nl-common, body.satinnewlink .nl-differ-one { display: grid; gap: 8px; }
+body.satinnewlink .nl-side {
+  --k: var(--border-mid); --ink: var(--text-dark);
+  margin: 0; padding: 10px 12px 12px; border: 0; border-radius: 14px;
+  background: color-mix(in oklab, var(--k) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 34%, white);
+}
+body.satinnewlink .nl-side--gain { --k: var(--green); --ink: var(--success-text); }
+body.satinnewlink .nl-side--cost { --k: var(--orange); --ink: var(--orange-text); }
+body.satinnewlink .nl-side-h {
+  margin: 0 0 6px; color: var(--ink); font-size: var(--type-button); font-weight: 700; letter-spacing: -0.01em; line-height: 1.3;
+}
+body.satinnewlink .nl-side .nl-list li::marker { color: var(--ink); }
+/* Each proposal's two cards under its name; a hairline between proposals, as between sections. */
+body.satinnewlink .nl-differ { display: grid; gap: 0; }
+body.satinnewlink .nl-differ-one { padding: 14px 0; }
+body.satinnewlink .nl-differ-one:first-child { padding-top: 2px; }
+body.satinnewlink .nl-differ-one + .nl-differ-one { border-top: 1px solid var(--border-light); }
+body.satinnewlink .nl-sub {
+  margin: 0; color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; letter-spacing: -0.01em;
+}
+body.satinnewlink .nl-differ-one > .nl-sub { margin-bottom: 0; }
+
+/* ── THE CHOICES: one sunken track, the chosen one raised paper ──────────────────────────────────────────────── */
+body.satinnewlink .nl-tiles {
+  gap: 4px; padding: 4px; border-radius: 14px;
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
+}
+/* THE PROPOSALS' TABS STICK while their weeks scroll (newlink.css), so the strip itself is PAPER and the track is drawn
+   behind the tabs' row (::before): stuck, the strip runs to the sheet's edges with a hairline where the rows go under —
+   a floating rounded track let the grid show past its corners (8 Dec 2026). The day names join it only while stuck. */
+body.satinnewlink .nl-tabs {
+  gap: 4px; margin: 0 -4px 8px; padding: 8px 8px 6px; border-radius: 0; background: var(--surface); box-shadow: none;
+}
+body.satinnewlink .nl-tabs::before {
+  content: ''; grid-row: 1; grid-column: 1 / -1; margin: -4px; border-radius: 14px;
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
+}
+/* Each tab placed by hand: left to auto-placement they would step past the track (which fills the row) into new columns. */
+body.satinnewlink .nl-tab { grid-row: 1; position: relative; }
+body.satinnewlink .nl-tab:nth-of-type(1) { grid-column: 1; }
+body.satinnewlink .nl-tab:nth-of-type(2) { grid-column: 2; }
+body.satinnewlink .nl-tab:nth-of-type(3) { grid-column: 3; }
+body.satinnewlink .nl-tabs.is-stuck { margin-inline: -16px; padding-inline: 20px; box-shadow: 0 1px 0 var(--border-light); }
+body.satinnewlink .nl-tabs-days { margin-top: 6px; color: var(--text-mid); font-size: var(--type-badge); }
+body.satinnewlink :is(.nl-tile, .nl-tab) {
+  margin: 0; border: 0; border-radius: 10px; background: none; box-shadow: none;
+  color: var(--text-dark); font-weight: 600;
+}
+body.satinnewlink .nl-tile { min-height: 64px; padding: 8px 6px; gap: 2px; }
+body.satinnewlink .nl-tile-icon { font-size: 20px; line-height: 1.2; }
+body.satinnewlink .nl-tile-label { font-size: var(--type-label); line-height: 1.25; }
+body.satinnewlink .nl-tab { min-height: 44px; padding: 6px 8px; font-size: var(--type-label); line-height: 1.2; }
+body.satinnewlink :is(.nl-tile, .nl-tab)[aria-pressed="true"] {
+  background: white; color: var(--primary-blue); font-weight: 700;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--primary-blue) 16%, transparent), 0 0 0 1px var(--border-light);
+}
+body.satinnewlink :is(.nl-tile, .nl-tab):focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
+
+/* ── ONE KIND OF COLLEAGUE: its title, the gist, the figures ──────────────────────────────────────────────────── */
+body.satinnewlink .nl-persona { margin-top: 16px; }
+body.satinnewlink .nl-persona-h {
+  margin: 0 0 4px; color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25;
+}
+/* The head: a sunken row of column names, not a navy bar; today's column is the present, in gold ink. */
+body.satinnewlink .nl-fig { margin-top: 6px; }
+body.satinnewlink .nl-fig thead th {
+  padding: 8px 4px; background: var(--surface-sunken); border: 0;
+  color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700; line-height: 1.25; letter-spacing: 0;
+}
+body.satinnewlink .nl-fig thead th.nl-today { background: var(--surface-sunken); color: var(--gold-text); }
+body.satinnewlink .nl-fig thead th:first-child { border-radius: 10px 0 0 10px; }
+body.satinnewlink .nl-fig thead th:last-child { border-radius: 0 10px 10px 0; }
+body.satinnewlink .nl-fig .nl-fig-label th {
+  padding: 12px 4px 2px; color: var(--text-dark); font-size: var(--type-label); font-weight: 600; text-align: left;
+}
+body.satinnewlink .nl-fig .nl-fig-row td {
+  padding: 2px 4px 12px; border-bottom: 1px solid var(--border-light);
+  color: var(--primary-blue); font-size: var(--type-button); font-weight: 700;
+}
+body.satinnewlink .nl-fig td.nl-today { color: var(--text-mid); font-weight: 400; }
+/* The best of the three: good news, a green pill. */
+body.satinnewlink :is(.nl-fig .nl-best b, .nl-best-key) {
+  padding: 1px 7px; border: 0; border-radius: var(--radius-pill); white-space: nowrap;
+  background: color-mix(in oklab, var(--green) 12%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white);
+  color: var(--success-text); font-weight: 700;
+}
+/* Back to the six short answers: the quiet act, full width. */
+body.satinnewlink .nl-back {
+  display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin: 14px 0 0;
+  border: 0; border-radius: var(--radius-button); box-shadow: none;
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue);
+  font-size: var(--type-button); font-weight: 600;
+}
+
+/* ── THE WEEKS ───────────────────────────────────────────────────────────────────────────────────────────────── */
+/* The key: each kind's chip, the words quiet. */
+body.satinnewlink .nl-key { margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
+body.satinnewlink .nl-key li { display: flex; align-items: flex-start; gap: 8px; color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
+body.satinnewlink .nl-swatch { flex: none; width: 16px; height: 16px; margin-top: 1px; border-radius: 4px; }
+/* "A proposal — not your roster": what the grid IS — a breath of navy, as the page's note (never a warning). */
+body.satinnewlink .nl-flag {
+  display: inline-flex; align-items: center; margin: 0 0 8px; padding: 2px 10px; border: 0; border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--primary-blue) 6%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
+  color: var(--primary-blue); font-size: var(--type-small); font-weight: 600;
+}
+body.satinnewlink .nl-flag > [aria-hidden="true"] { display: none; }
+body.satinnewlink .nl-weeks-one { margin-top: 14px; padding: 0; border: 0; border-radius: 0; background: none; }
+body.satinnewlink .nl-weeks-wrap { border: 0; border-radius: 0; padding: 0; background: none; box-shadow: none; }
+body.satinnewlink .nl-weeks { border-collapse: separate; border-spacing: 2px; }
+body.satinnewlink .nl-weeks caption {
+  padding: 0 0 6px; text-align: left; color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; letter-spacing: -0.01em;
+}
+body.satinnewlink .nl-ref {
+  display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: var(--radius-pill); vertical-align: 1px;
+  background: var(--bg-faint); box-shadow: inset 0 0 0 1px var(--border-light);
+  color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; letter-spacing: 0;
+}
+body.satinnewlink .nl-weeks thead th { padding: 0 0 2px; color: var(--text-mid); font-size: var(--type-badge); font-weight: 700; }
+body.satinnewlink .nl-weeks tbody th { color: var(--text-mid); font-size: var(--type-small); font-weight: 700; font-variant-numeric: tabular-nums; }
+/* A shift: Team Week View's chip — the kind's tint and edge, 7px. */
+body.satinnewlink :is(.nl-d, .nl-swatch) {
+  --k: var(--border-mid);
+  border: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+}
+body.satinnewlink .nl-d {
+  border-radius: 7px; padding: 3px 2px; color: var(--primary-blue);
+  font-size: var(--type-small); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums;
+}
+body.satinnewlink .nl-d--early { --k: var(--orange); }
+body.satinnewlink .nl-d--late  { --k: var(--blue-sky); }
+body.satinnewlink .nl-d--night { --k: var(--night); }
+/* A rest day: outlined grey, no fill (owner). */
+body.satinnewlink .nl-d--rest { background: none; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); font-weight: 600; }
+/* A cover week: Spare's purple across the row. */
+body.satinnewlink .nl-d--cover { --k: var(--purple); color: var(--purple); font-weight: 700; }
+body.satinnewlink .nl-swatch.nl-d--rest { box-shadow: inset 0 0 0 1px var(--border-mid); }
+/* A NARROW GRID (a 320px phone, or larger text): the times a step smaller and the chips' sides closer, so "15:45" keeps
+   clear of its chip's edges. Asked of the box, in em (§8): 375px measures 24.5em, 320px 20.6em, so 375px never changes. */
+@container nl-file (max-width: 22em) {
+  body.satinnewlink .nl-d { font-size: var(--type-badge); padding: 3px 1px; letter-spacing: -0.01em; }
+  body.satinnewlink .nl-weeks { border-spacing: 2px; }
+}
+
+/* ── THE "CHOSEN" TAG, once the vote is in: a state, so a pill — a breath of navy and a navy ✓, as every chosen thing
+   (§6); today's solid teal is the page's colour, which Satin keeps for the page's tile. ──────────────────────────── */
+body.satinnewlink .nl-name-won {
+  margin: 2px 0 0; padding: 1px 8px; border: 0; border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--primary-blue) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white);
+  color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700;
+}
+body.satinnewlink .nl-name-won::before { content: '✓\00a0'; }
+
+/* ── THE PACK'S PDF VIEWER: a SHEET from the foot over the dimmed page, as the Daily Huddle's (§6.1) — today it is a
+   full-screen navy bar. The head is paper: the file's name at 18px, its details the quiet line, the ✕ and the zoom the
+   quiet 36px circles; the pages lie on the sunken ground, each with a hairline (a presentation's first slide is navy). ── */
+body.satinnewlink .pdf-viewer {
+  background: color-mix(in srgb, var(--primary-blue) 45%, transparent);
+  padding-top: max(24px, calc(env(safe-area-inset-top) + 12px));
+}
+body.satinnewlink .pdf-viewer-panel {
+  background: var(--surface); border-radius: var(--radius-panel) var(--radius-panel) 0 0; overflow: clip; box-shadow: var(--shadow-3);
+}
+body.satinnewlink .pdf-viewer-bar {
+  padding: 16px max(16px, env(safe-area-inset-right)) 12px max(18px, env(safe-area-inset-left));
+  background: var(--surface); color: var(--primary-blue); border-bottom: 1px solid var(--border-light); row-gap: 8px;
+}
+/* Two rows, two columns: the name and the ✕, then the details and the zoom — the ✕ above the zoom's +, never on it. */
+body.satinnewlink .pdf-viewer-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
+body.satinnewlink .pdf-viewer-row { display: contents; }
+body.satinnewlink .pdf-viewer-close { grid-column: 2; grid-row: 1; justify-self: end; margin: 0; top: auto; right: auto; }
+body.satinnewlink .pdf-viewer-title { grid-column: 1; grid-row: 1; font-size: var(--type-large); letter-spacing: -0.02em; line-height: 1.25; }
+body.satinnewlink .pdf-viewer-meta { grid-column: 1; grid-row: 2; }
+body.satinnewlink .pdf-viewer-zoom { grid-column: 2; grid-row: 2; }
+body.satinnewlink .pdf-viewer-meta { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
+body.satinnewlink :is(.pdf-viewer-close, .pdf-viewer-zoom-btn) {
+  position: relative; width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; box-shadow: none;
+  background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue);
+}
+body.satinnewlink .pdf-viewer-close { font-size: var(--type-body); }
+body.satinnewlink .pdf-viewer-zoom-btn { font-size: var(--type-large); font-weight: 600; }
+body.satinnewlink :is(.pdf-viewer-close, .pdf-viewer-zoom-btn)::before { content: ''; position: absolute; inset: -4px; }
+body.satinnewlink .pdf-viewer-zoom { gap: 8px; }
+body.satinnewlink .pdf-viewer-zoom-btn:disabled { background: none; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-light); }
+body.satinnewlink .pdf-viewer-zoom-level { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
+body.satinnewlink .pdf-viewer-pages { background: var(--surface-sunken); }
+body.satinnewlink .pdf-viewer-page { outline: 1px solid var(--border-light); box-shadow: var(--shadow-1); }
+body.satinnewlink :is(.pdf-viewer-status, .pdf-viewer-foot) { color: var(--text-mid); }
+body.satinnewlink .pdf-viewer-foot a { color: var(--primary-blue); font-weight: 600; }
+body.satinnewlink .pdf-viewer-retry { background: var(--primary-blue); color: white; }
+/* On paper, the dark-ground gold focus ring would fail (1.5:1): the navy one. */
+body.satinnewlink :is(.pdf-viewer-close, .pdf-viewer-zoom-btn, .pdf-viewer-retry, .pdf-viewer-foot a):focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+body.satinnewlink .pdf-viewer-pages:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }

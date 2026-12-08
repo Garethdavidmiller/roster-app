@@ -19,7 +19,10 @@ test('a card title\'s emoji sits inside its title, on its first line, and a wrap
     // lays a title holding nothing else as a flex row, so a title that wraps keeps its words in one
     // block BESIDE the emoji rather than running back under it, and `align-items: baseline` keeps the
     // emoji on the first line rather than floating between the two. Measured on every card page at
-    // 360px, where real titles wrap ("Holiday Pay Premium (HPP)" among them):
+    // 320px, the narrowest phone, where real titles wrap: Pay's "Holiday Pay Premium (HPP)", Admin's
+    // "Record Annual Leave" and Settings' "Pay Calculator Data" (8 Dec 2026). It was 360px until New
+    // CEA Link's "What's changed since Short Run was shown" card went: that was the last title still
+    // wrapping there, and with it gone the walk found nothing to hang:
     //   · the emoji lies inside its title's box. v25.15's lesson, from the owner's phone: a 28px tile
     //     with a -3px margin hung out of the h2 onto the hint line beneath, and a 1x screenshot read as
     //     "close". The tile went at v25.16; the rule that nothing hangs out of a title did not;
@@ -28,7 +31,7 @@ test('a card title\'s emoji sits inside its title, on its first line, and a wrap
     // GEOMETRY, not a picture, for the reason above: these are a few pixels each, under any pixel
     // tolerance a baseline can afford, and a picture of the wrong answer looks nearly right.
     test.setTimeout(90_000);
-    await page.setViewportSize({ width: 360, height: 900 });
+    await page.setViewportSize({ width: 320, height: 900 });
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => { localStorage.setItem('myb_links_welcome_seen', '1'); });
     const EMOJI = '.card-header h2 > span[aria-hidden="true"]:first-child';
@@ -63,7 +66,10 @@ test('a card title\'s emoji sits inside its title, on its first line, and a wrap
                     lines: ls.length,
                     lefts: ls.map(x => Math.round(x.left * 10) / 10),
                     emojiRight: Math.round(er.right * 10) / 10,
-                    onFirstLine: ls.length ? mid >= ls[0].top - 0.5 && mid <= ls[0].bottom + 0.5 : true,
+                    // Within the first line's upper three-quarters, not merely on its bottom edge: a
+                    // two-line title under `align-items: center` puts the emoji's middle exactly ON
+                    // that edge, and a ±0.5px band let it pass (found by mutation, 8 Dec 2026).
+                    onFirstLine: ls.length ? mid >= ls[0].top - 0.5 && mid <= ls[0].bottom - (ls[0].bottom - ls[0].top) / 4 : true,
                 };
             }), EMOJI);
         // EACH page, not only the walk as a whole: every card page titles its cards, so a page
@@ -80,7 +86,7 @@ test('a card title\'s emoji sits inside its title, on its first line, and a wrap
         }
     }
     expect(measured, 'the walk must reach real card titles, or it proves nothing').toBeGreaterThan(20);
-    expect(wrapped, 'no title wrapped at 360px, so the hanging checks never ran — "Holiday Pay Premium (HPP)" did when this was written').toBeGreaterThan(0);
+    expect(wrapped, 'no title wrapped at 320px, so the hanging checks never ran — "Holiday Pay Premium (HPP)" did when this was written').toBeGreaterThan(0);
 });
 
 

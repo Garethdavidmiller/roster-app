@@ -14,9 +14,9 @@
  * ── WHY THE PAGE EXISTS ────────────────────────────────────────────────────────────────────────
  *
  * A slide deck shown once cannot answer "what does it mean for ME?" a week later, and three decks cannot be compared on
- * a phone. Since 8 Nov 2026 the shortlist is Balanced V6, Level Crossing and Middle Ground (Short Run, shown first,
- * left it then). The page leads with what changed since Short Run was shown (folded since 12 Nov 2026, as the owner
- * agreed — a first look starts with the three), then what all three share, then what sets each apart, then lets each
+ * a phone. Since 8 Nov 2026 the shortlist is Balanced V6, Level Crossing and Middle Ground. The page leads with the three
+ * (what changed since Short Run, the first proposal shown, was shown went on 8 Dec 2026 — owner: "can go now"), then
+ * what all three share, then what sets each apart, then lets each
  * colleague pick the way they work and read the three against today for exactly that — the pack's one-page sheet, made
  * into a choice.
  *
@@ -52,9 +52,10 @@ import { CARD_TIPS } from './newlink-tips.js';
 import { registerServiceWorker } from './sw-register.js';
 import { markPageReady, clearLoginStart } from './perf-reporter.js';
 import { initPdfViewer } from './pdf-viewer.js';
+import { satinWanted } from './satin-flag.js';
 import { isPlainClick } from './pdf-viewer-core.js';
 import { PROPOSALS } from './link-designer-proposals.js';
-import { COLUMNS, CHANGES, GAINS, COSTS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK } from './newlink-data.js';
+import { COLUMNS, GAINS, COSTS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK } from './newlink-data.js';
 import { CLOSES, STARTS, TIMETABLE_STARTS, PACK_BASE, HAVE_YOUR_SAY, CHOSEN, CONTACT, chosenProposal } from './newlink-config.js';
 import { renderStatus, statusPhase, statusHint, renderList, renderCommon, renderDiffers, renderPersonas, renderPersonaChips,
     renderAllWeeks, renderWeeksKey, renderWeeksTabs, renderPack, aToZ, designName, glanceFile, personaStatus, weeksStatus, weeksTitle } from './newlink-render.js';
@@ -68,7 +69,7 @@ import { renderStatus, statusPhase, statusHint, renderList, renderCommon, render
 const WINNER = chosenProposal();
 
 /** The collapsible cards, by the id prefix their header, body and chevron share. */
-const CARDS = ['nlChanges', 'nlCommon', 'nlDiffer', 'nlMeans', 'nlWeeks', 'nlSay', 'nlPack', 'nlHow'];
+const CARDS = ['nlCommon', 'nlDiffer', 'nlMeans', 'nlWeeks', 'nlSay', 'nlPack', 'nlHow'];
 
 /**
  * What the page is and who it is for — on the sign-in card (login-overlay.js → `about`) and on the card a colleague
@@ -86,6 +87,11 @@ const ABOUT = Object.freeze({
 
 /** Coordinator body, invoked by newlink-boot.js. Exported so a test can import without running. */
 export function init() {
+    // THE NEW DESIGN ON TRIAL (Satin; satin-flag.js): on a phone whose Settings switch is on, from the first paint, so the
+    // sign-in screen wears it too. satin-page.js dresses this page's own markup and never replaces a control; a Satin that
+    // fails to start leaves today's page as it is.
+    if (satinWanted()) import('./satin-page.js').then(m => m.startSatinPage('newlink')).catch(err => console.error('[satin] could not start:', err));
+
     registerServiceWorker();   // BEFORE the sign-in gate, as Operations/Trains: a signed-out view must still take an update
     // Tear down a lingering privileged Firebase identity whose local session has expired.
     reconcileExpiredIdentity().catch(() => {});   // it handles and logs its own failures; this only keeps an unexpected one from going unhandled
@@ -183,7 +189,6 @@ function renderStatic() {
         : 'What all three give everyone, and what they cost, against today');
     setText('nlWeeksHint', WINNER ? 'The new link and the other two proposals, week by week — not your roster yet'
         : 'Each proposal week by week — proposals, not your roster');
-    setHTML('nlChangesList', renderList(CHANGES));
     setHTML('nlCommonList', renderCommon({ gains: GAINS, costs: COSTS }));
     setHTML('nlDifferList', renderDiffers({ differs: DIFFERS, rule: DIFFER_RULE, glance: glanceFile(PACK), base: PACK_BASE }));
     setText('nlWeeksTitle', weeksTitle(PROPOSALS));

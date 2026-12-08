@@ -6,7 +6,7 @@
 //   Anything under docs/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '28.33';
+const APP_VERSION = '28.42';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -95,11 +95,14 @@ const APP_FILES = [
     'index-loading.css',
     'index-panels.css',
     'index-print.css',
+    'index-satin.css',
     'index-team.css',
     'index-viewers.css',
     'index.css',
     'link-designer.css',
+    'links-selector-satin.css',
     'links-selector.css',
+    'newlink-satin.css',
     'newlink.css',
     'operations-accounts.css',
     'operations-leave.css',
@@ -113,6 +116,7 @@ const APP_FILES = [
     'paycalc-panels.css',
     'paycalc-result.css',
     'paycalc.css',
+    'settings-satin.css',
     'settings.css',
     'shared-base.css',
     'shared-cards.css',
@@ -120,6 +124,7 @@ const APP_FILES = [
     'shared-login.css',
     'shared-nav.css',
     'shared-overlays.css',
+    'shared-satin.css',
     'shared.css',
     'trains.css',
     'about-lightbox.js',
@@ -411,6 +416,10 @@ const APP_FILES = [
     'roster-review-rows.js',
     'roster-review-states.js',
     'roster-roles.js',
+    'satin-calendar.js',
+    'satin-common.js',
+    'satin-flag.js',
+    'satin-page.js',
     'select-sheet.js',
     'session.js',
     'settings-app.js',
@@ -464,6 +473,7 @@ const MANAGED_FILES = [
     'fip-guide.html', 'staff-guide.html',
     'railcard-guide.html', 'rangers-guide.html',
     'guide-chips.js', 'guide-print.js', 'guide-back.js', 'fip-guide.js', 'legacy-redirect.js', 'guide-shell.css',
+    'guide-satin.js', 'guide-satin.css',
     'staff-guide.css', 'paycalc-guide.css', 'railcard-guide.css', 'rangers-guide.css', 'fip-guide.css', 'guide-doc.css',
     'purify.es.mjs',
     ...APP_FILES,
@@ -499,7 +509,9 @@ const SUPPLEMENTARY_ASSETS = [
     "./guide-print.js",
     "./guide-back.js",
     "./fip-guide.js",
+    "./guide-satin.js",
     "./guide-shell.css",
+    "./guide-satin.css",
     "./staff-guide.css",
     "./paycalc-guide.css",
     "./railcard-guide.css",

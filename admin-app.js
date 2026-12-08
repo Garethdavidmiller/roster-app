@@ -59,6 +59,7 @@ import { createFeedback } from './admin-feedback.js';
 import { initAdminWeekSwipe } from './admin-week-swipe.js';
 import { resolveDeepLink, createDeepLinkLanding } from './admin-deep-link.js';
 import { withSlowSaveNotice, writesInFlight } from './slow-save.js';
+import { satinWanted } from './satin-flag.js';
 
 /**
  * Admin's sign-in card (login-overlay.js → `about`; owner, 11 Nov 2026): Pay's arrangement, with Pay's
@@ -95,6 +96,11 @@ function openCollapsibleCard(body, chevron) {
  * in-place sign-in calls the nested initAuthorised(), NOT init(), so module wiring happens once.
  */
 export function init() {
+    // THE NEW DESIGN ON TRIAL (Satin; satin-flag.js): on a phone whose Settings switch is on, from the first paint, so
+    // the sign-in screen wears it too. satin-page.js moves and annotates this page's own controls, never replaces one;
+    // a Satin that fails to start leaves today's page as it is.
+    if (satinWanted()) import('./satin-page.js').then(m => m.startSatinPage('admin')).catch(err => console.error('[satin] could not start:', err));
+
     /** Where an `admin.html#…` arrival scrolls to, and the one-shot state behind its second scroll.
      *  Inside init() deliberately: at module scope it would be a bare `window` reference in the one
      *  coordinator whose stated property is that importing it runs nothing. */

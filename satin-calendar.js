@@ -1,0 +1,141 @@
+// @ts-check
+/**
+ * satin-calendar.js — THE SATIN CALENDAR, the new design on trial (owner, 7 Dec 2026). Loaded by calendar-app.js ONLY
+ * when satin-flag.js says this person has the Settings switch on, on this device, and it is a phone; nobody else's
+ * Calendar imports it, so everyone else's page is exactly as before.
+ *
+ * Owns: the body classes that switch Satin's rules on (index-satin.css, a part of index.css, and shared-satin.css for
+ * the menu and the pop-ups — inert until then) and the moves the design makes to the Calendar's own elements (the
+ * menu, pop-ups and sign-in cards are satin-common.js's; the design itself: experiments/livery/SATIN_DESIGN_LANGUAGE.md).
+ *
+ * THE RULE THAT KEEPS IT SAFE: it MOVES and ANNOTATES the Calendar's real elements, never replaces or re-implements
+ * them. The five buttons that go to the bar, the month arrows and the name picker are the same elements with the same
+ * handlers, ids and labels, so every key, swipe and test that finds them by id still does. It adds words nobody
+ * reads aloud (each addition is `aria-hidden`), and it writes no data.
+ *
+ * THE MONTH IS REDRAWN ON EVERY CHANGE (calendar-app.js → renderCalendar empties `#calendarDisplay`), and a swipe
+ * builds the months either side. So a MutationObserver re-dresses whatever the Calendar draws, once per frame:
+ *   · every month panel gets Satin's heading — the arrows either side of the month, the name and the weeks beneath —
+ *     and its cells the Satin layout (the word on one line, the times beneath, the emoji in the corner);
+ *   · only the panel ON SCREEN gets the real arrows and the real name picker; a panel waiting either side of a swipe
+ *     gets inert copies, so it slides in looking right;
+ *   · putting the real arrows back runs `updateNavButtonState` again: the Calendar sets their first/last-month state
+ *     in the same step that redraws the month, while they are, for that moment, out of the page;
+ *   · a control that had the keyboard's focus when the month was redrawn has it given back.
+ */
+import { updateNavButtonState } from './calendar-month-nav.js';
+import { el, hide, watch, dressShared, dressMonthPanels, dressCells } from './satin-common.js';
+
+const BODY_CLASSES = ['satinpage', 'spbar', 'spsub', 'satinteam', 'satinday', 'satinal', 'satinnav', 'satinonwith'];
+/** The five buttons the bar holds, Today first (owner: "could just be a pin like now"). */
+const BAR_IDS = ['todayBtn', 'teamViewBtn', 'alBtn', 'adminBtn', 'payBtn'];
+
+/** @type {HTMLElement|null} */ let realPrev = null;
+/** @type {HTMLElement|null} */ let realNext = null;
+/** @type {HTMLElement|null} */ let realName = null;
+/** The last element that had the keyboard's focus. @type {{ el: Element|null }} */ const lastFocus = { el: null };
+
+/**
+ * Switch the Calendar to Satin. Safe to call more than once; only the first does anything.
+ */
+export function startSatinCalendar() {
+    if (document.body.classList.contains('satinpage')) return;
+    realPrev = document.getElementById('prevMonth');
+    realNext = document.getElementById('nextMonth');
+    realName = document.querySelector('#navRow .control-group--stacked');
+    if (realPrev) realPrev.textContent = '‹';
+    if (realNext) realNext.textContent = '›';
+    document.body.classList.add(...BODY_CLASSES);
+    document.body.dataset.satinPage = 'calendar';
+    dressMasthead();
+    buildBar();
+    document.addEventListener('focusin', e => { lastFocus.el = /** @type {Element} */ (e.target); });
+    watch(dressAll);
+}
+
+/** Every pass is idempotent: each step looks for its own mark and leaves a dressed thing alone. */
+function dressAll() {
+    dressMonths();
+    dressTeamArrows();
+    dressDaySheet();
+    dressLeaveSheet();
+    dressOnWith();
+    dressShared();
+}
+
+/** The masthead: the app's name in two weights, the place in full white and the tool a step back. */
+function dressMasthead() {
+    const h1 = document.querySelector('.header h1');
+    if (!h1 || h1.querySelector('.sp-brand')) return;
+    const icon = h1.querySelector('img');
+    const brand = el('span', 'sp-brand');
+    brand.innerHTML = '<span class="sp-name"><span class="sp-w1">Marylebone</span><span class="sp-w2">Roster</span></span>';
+    h1.replaceChildren(...(icon ? [icon] : []), brand);
+}
+
+/** The bar along the foot: the Calendar's own five buttons, moved with their handlers. */
+function buildBar() {
+    const bar = el('nav', 'sp-bar');
+    bar.setAttribute('aria-label', 'Calendar actions');
+    for (const id of BAR_IDS) {
+        const b = document.getElementById(id);
+        if (b) bar.append(b);
+    }
+    document.body.append(bar);
+}
+
+/** Each month panel's heading in Satin's shape, the real arrows and name in the panel on screen, and its cells. */
+function dressMonths() {
+    dressMonthPanels({ prev: realPrev, next: realNext, name: realName, lastFocus, afterMove: updateNavButtonState });
+    dressCells(document.getElementById('calendarDisplay'));
+}
+
+/** Team Week View's arrows: the month's ‹ ›. */
+function dressTeamArrows() {
+    for (const [id, ch] of [['tvPrevWeek', '‹'], ['tvNextWeek', '›']]) {
+        const b = document.getElementById(id);
+        if (b && b.textContent !== ch) b.textContent = ch;
+    }
+}
+
+/** The day sheet: the day's kind from the sheet's own words, today and a change marked; each action its tile. */
+function dressDaySheet() {
+    const sheet = document.getElementById('dayDetailContent');
+    if (!sheet) return;
+    const w = document.getElementById('dayDetailShiftWords')?.textContent ?? '';
+    const kind = /Rest Day Working|RDW/i.test(w) ? 'rdw' : /Early/i.test(w) ? 'early' : /Late/i.test(w) ? 'late'
+        : /Night/i.test(w) ? 'night' : /Spare/i.test(w) ? 'spare' : /leave/i.test(w) ? 'al' : /Absent/i.test(w) ? 'sick'
+        : /Rest/i.test(w) ? 'rest' : 'other';
+    if (sheet.dataset.kind !== kind) sheet.dataset.kind = kind;
+    const open = document.querySelector('.calendar-day.dd-open-day');
+    sheet.toggleAttribute('data-today', !!open?.classList.contains('today'));
+    const change = document.getElementById('dayDetailChange');
+    sheet.toggleAttribute('data-changed', !!change && !change.hidden);
+    for (const chip of document.querySelectorAll('#dayDetailExtras .ddm-chip')) {
+        if (/Today/.test(chip.textContent ?? '') && !chip.classList.contains('sp-now')) chip.classList.add('sp-now');
+    }
+    for (const [id, e] of [['dayDetailPayBtn', '💷'], ['dayDetailLeaveBtn', '🏖️']]) {
+        const btn = document.getElementById(id);
+        if (btn && !btn.querySelector('.sp-tile')) btn.prepend(hide(el('span', 'sp-tile', e)));
+    }
+}
+
+/** The leave sheet: each action led by its page's tile. */
+function dressLeaveSheet() {
+    for (const a of document.querySelectorAll('#alLightboxContent .al-lb-link')) {
+        if (a.querySelector('.sp-tile')) continue;
+        const admin = /Record/.test(a.textContent ?? '');
+        if (admin) a.classList.add('sp-admin');
+        a.prepend(hide(el('span', 'sp-tile', admin ? '📝' : '🏖️')));
+    }
+}
+
+/** "Who's on with me": each role's count beside it. */
+function dressOnWith() {
+    for (const g of document.querySelectorAll('.tv-onwith-group')) {
+        const r = /** @type {HTMLElement|null} */ (g.querySelector('.tv-onwith-role'));
+        const n = String(g.querySelectorAll('.tv-onwith-row').length);
+        if (r && n !== '0' && r.dataset.count !== n) r.dataset.count = n;
+    }
+}
+

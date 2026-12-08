@@ -242,6 +242,44 @@ const MEANING = {
             '.roster-blocked .roster-choice-btn.is-chosen', '.roster-blocked .roster-choice-btn[data-swap].is-chosen',
         ],
     },
+    'index.css': {
+        // THE NEW DESIGN ON TRIAL (Satin; satin-flag.js; owner, 7 Dec 2026): its sheets match nothing until a phone's switch
+        // is on. Satin's language says a choice differently, by design (experiments/livery/SATIN_DESIGN_LANGUAGE.md): gold
+        // is only where you are, so what you PICKED is quieter.
+        'Satin: the grade you picked is RAISED PAPER in a sunken track — the tab row is one control, and the tab you are on rises out of it': [
+            'body.satinteam .grade-tab.active', 'body.satinteam .grade-tab[aria-pressed="true"]', 'body.satinteam .grade-tab[aria-selected="true"]',
+        ],
+    },
+    'shared.css': {
+        // The new design's pop-ups and card pages (shared-satin.css), on every page that wears it — see index.css above.
+        'Satin: the row, week, date or filter you picked is a BREATH OF NAVY — a pale tint, never the solid navy of a button that acts; today inside a picked week a GOLD ring, since gold is now': [
+            'body.satinpage .picker-opt.is-current', 'body.satinadmin .picker-opt.is-current', 'body.satinpage .dp-week .dp-day.dp-inweek:not(.dp-off)', 'body.satinadmin .dp-week .dp-day.dp-inweek:not(.dp-off)', 'body.satinpage .dp-day.dp-sel', 'body.satinadmin .dp-day.dp-sel', 'body.satinpage .dp-week .dp-day.dp-inweek.dp-sel', 'body.satinadmin .dp-week .dp-day.dp-inweek.dp-sel', 'body.satinpage .dp-week .dp-day.dp-inweek.dp-today', 'body.satinadmin .dp-week .dp-day.dp-inweek.dp-today',
+            'body.satinadmin .btn-show-all-overrides[aria-pressed="true"]', 'body.satinadmin .btn-show-all-overrides.active',
+            'body.satinadmin .day-row.active .overwrite-badge',
+        ],
+        'Satin: a shift TYPE on Admin — the colour is the type, as today\'s Admin and the Calendar': [
+            'body.satinadmin .type-pill-btn.active', 'body.satinadmin .pill-correction.active',
+        ],
+        'Satin: the week grid\'s ROW being edited takes a tint of what it will become — a row state, not a chosen control': [
+            'body.satinadmin .day-row.active', 'body.satinadmin .day-row.has-override.active',
+        ],
+        'Satin: an answer about ANNUAL LEAVE, in leave\'s own colour; an Other flavour, coloured as that kind of day': [
+            'body.satinadmin .al-swap-btn[aria-pressed="true"]', 'body.satinadmin .other-flavour-btn[aria-pressed="true"]', 'body.satinadmin .other-flavour-btn.active',
+        ],
+        'Satin: the leave year you picked is RAISED PAPER in a sunken track, as the grade tabs': [
+            'body.satinadmin .al-year-chip.is-active',
+        ],
+    },
+    'links-selector.css': {
+        'Satin: the view you are on, in the NAVY BAR — raised on the bar, its tile in its own colour mixed into the bar\'s navy, as the Calendar\'s bar draws every tile': [
+            'body.satinsel .sp-selbar .selector-view-btn[aria-pressed="true"]', 'body.satinsel .sp-selbar .selector-view-btn[aria-pressed="true"] .btn-ico',
+        ],
+    },
+    'newlink.css': {
+        'Satin: the kind of colleague, or the proposal, you picked is RAISED PAPER in a sunken track, as the grade tabs — today\'s solid teal read as "the new link" (owner, 8 Dec 2026)': [
+            'body.satinnewlink .nl-tile[aria-pressed="true"]', 'body.satinnewlink .nl-tab[aria-pressed="true"]',
+        ],
+    },
     'trains.css': {
         'a chosen COLUMN of times: a light tint down the table so the times stay readable; its heading\'s underline wears the page colour': [
             '.tr-grid .tr-col-on',
@@ -277,6 +315,48 @@ function selectorsOf(/** @type {string} */ list) {
     return out;
 }
 
+/**
+ * Is every navy in this fill a PALE TINT — `color-mix(in oklab, var(--primary-blue) N%, white)` with N at most
+ * NAVY_TINT_MAX — and never navy itself? The one form of navy a named exception may wear (the chosen-fill test).
+ * @param {string} fill
+ */
+const NAVY_TINT_MAX = 25;
+function navyTintOnly(fill) {
+    const all = fill.match(/var\(--primary-blue[\w-]*\)/g) ?? [];
+    const tints = [...fill.matchAll(/color-mix\(in oklab,\s*var\(--primary-blue\)\s+(\d+(?:\.\d+)?)%,\s*white\)/g)];
+    return all.length > 0 && tints.length === all.length && tints.every(m => Number(m[1]) <= NAVY_TINT_MAX);
+}
+
+/**
+ * A tile IN THE NAVY BAR (Satin's `.sp-bar`) is drawn as its own colour mixed into the bar's navy — on a navy ground
+ * the navy is the ground showing through, not "a button that acts". The one other form a named exception may take:
+ * `color-mix(in oklab, var(--k) N%, var(--primary-blue))`, in a selector under `.sp-bar` or `.sp-selbar`, and no
+ * other navy in the fill.
+ * @param {string} sel @param {string} fill
+ */
+function onTheNavyBar(sel, fill) {
+    const all = fill.match(/var\(--primary-blue[\w-]*\)/g) ?? [];
+    const mixes = [...fill.matchAll(/color-mix\(in oklab,\s*var\(--k\)\s+\d+(?:\.\d+)?%,\s*var\(--primary-blue\)\)/g)];
+    return /\.sp-(?:sel)?bar\b/.test(sel) && all.length > 0 && mixes.length === all.length;
+}
+
+test('a tile on the navy bar may be its colour mixed into the bar\'s navy — and nothing else may', () => {
+    const mix = 'color-mix(in oklab, var(--k) 48%, var(--primary-blue))';
+    assert.equal(onTheNavyBar('body.satinsel .sp-selbar .x[aria-pressed="true"] .btn-ico', mix), true);
+    assert.equal(onTheNavyBar('body.satinadmin .day-row.active', mix), false, 'off the bar');
+    assert.equal(onTheNavyBar('body.satinsel .sp-selbar .x.active', 'var(--primary-blue)'), false, 'solid navy on the bar');
+    assert.equal(onTheNavyBar('body.satinsel .sp-selbar .x.active', `${mix}, var(--primary-blue)`), false, 'a mix beside solid navy');
+});
+
+test('the navy a named exception may wear is a pale tint, never navy itself', () => {
+    assert.equal(navyTintOnly('color-mix(in oklab, var(--primary-blue) 7%, white)'), true);
+    assert.equal(navyTintOnly('radial-gradient(closest-side, color-mix(in oklab, var(--primary-blue) 22%, white) 62%, transparent 66%)'), true);
+    assert.equal(navyTintOnly('var(--primary-blue)'), false, 'solid navy');
+    assert.equal(navyTintOnly('radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%), color-mix(in oklab, var(--primary-blue) 12%, white)'), false, 'a solid disc beside a tint');
+    assert.equal(navyTintOnly('color-mix(in oklab, var(--primary-blue) 60%, white)'), false, 'a tint too strong to read as a breath');
+    assert.equal(navyTintOnly('var(--primary-blue-dark)'), false, 'a darker navy');
+});
+
 test('a chosen control fills with its page\'s colour — or is a choice with a meaning, named here', () => {
     const sheets = new Set(['shared.css', ...Object.values(SHEETS)]);
     const offenders = [], seen = new Set();
@@ -291,10 +371,16 @@ test('a chosen control fills with its page\'s colour — or is a choice with a m
                 // A pseudo-element is drawn ON the control — today's dot on a chosen date — not the
                 // control's fill, so it is not what this rule is about (v25.21).
                 if (/::?(?:before|after)\b/.test(sel)) continue;
-                // NEVER NAVY, exceptions included: navy is the colour of a button that does something,
-                // and a chosen state in it is the very confusion this rule ended. A named exception is
-                // trusted with its colour, but not with that one.
-                if (/var\(--primary-blue/.test(fill[1])) { offenders.push(`${sheet}: ${sel} → ${fill[1].trim()} (navy)`); continue; }
+                // NEVER SOLID NAVY, exceptions included: solid navy is the colour of a button that does
+                // something, and a chosen state in it is the very confusion this rule ended. A named exception
+                // may take a PALE TINT of navy and nothing stronger (`navyTintOnly`) — Satin's "breath of navy"
+                // for the row or date you picked (owner, 7 Dec 2026: grey "would be very boring, and it isn't
+                // even a solid blue"). An unnamed rule gets no navy at all, tint or not.
+                if (/var\(--primary-blue/.test(fill[1])) {
+                    const named = Object.values(MEANING[sheet] ?? {}).some(list => list.includes(sel));
+                    if (named && (navyTintOnly(fill[1]) || onTheNavyBar(sel, fill[1]))) { seen.add(`${sheet} ${sel}`); continue; }
+                    offenders.push(`${sheet}: ${sel} → ${fill[1].trim()} (navy)`); continue;
+                }
                 if (/var\(--page-accent\)/.test(fill[1])) { accented++; continue; }
                 const named = Object.values(MEANING[sheet] ?? {}).some(list => list.includes(sel));
                 if (named) seen.add(`${sheet} ${sel}`);
