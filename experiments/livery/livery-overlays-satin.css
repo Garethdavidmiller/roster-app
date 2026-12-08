@@ -263,7 +263,16 @@ body:is(.satinpage, .satinadmin) #iconLightboxContent > .lightbox-badge + .light
 /* ════ APP NOTICES: a list of what has been said, each a tile ═════════════════════════════════════════════════ */
 body:is(.satinpage, .satinadmin) #navNoticesContent { padding: 20px 18px 18px; }
 body:is(.satinpage, .satinadmin) #navNoticesContent > .nav-cs-title { padding-inline: 0 48px; margin-bottom: 2px; }
+/* ONE WIDTH FOR THE MENU'S POP-UPS AND ABOUT (owner, 8 Dec 2026: App Notices "doesn't seem to be the same size as other
+   pop outs. It is particularly narrow"). Measured on a 375px phone: About 338px, Tips 335, App Notices 300 — About took
+   the standard width in Satin and its two siblings from the menu kept today's compact one. Now all three are the
+   standard width (the notices', the dialogs'), which a phone caps at 90% of its width, as it does Tips. */
+body:is(.satinpage, .satinadmin) :is(#navNoticesContent, #navComingSoonContent) { width: min(var(--modal-standard), var(--modal-cap)); }
 body:is(.satinpage, .satinadmin) .nav-notices-intro { margin: 0 0 12px; }
+/* Two lines kept today's ink, made for the NAVY panel — white at 70%, invisible on Satin's paper (found 8 Dec 2026,
+   photographing the history with nothing in it): the empty history's line and the "coming soon" panel's message. */
+body:is(.satinpage, .satinadmin) .nav-notices-empty { color: var(--text-mid); font-size: var(--type-label); text-align: left; padding: 4px 0 0; }
+body:is(.satinpage, .satinadmin) .nav-cs-body { color: var(--text-dark); }
 body:is(.satinpage, .satinadmin) .nav-notices-list { gap: 6px; }
 body:is(.satinpage, .satinadmin) .notices-item {
   background: white; border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--border-light); padding: 10px 12px; margin: 0 0 6px;

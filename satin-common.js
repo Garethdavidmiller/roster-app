@@ -230,18 +230,31 @@ export function dressCells(root) {
         const [glyph, word] = [...b.querySelectorAll('span')].map(s => s.textContent ?? '');
         const body = hide(el('div', 'sf-body'));
         const t = c.querySelector('.shift-time')?.textContent?.replace(/\s/g, '') ?? '';
+        // THE WORDS ARE DRAWN, NOT WRITTEN (the audit of 8 Dec 2026): each one is the span's `data-t`, painted by CSS
+        // (`.sf-body [data-t]::before`). The cell's spoken name already says them — "Late 14:00-22:30" — and written as
+        // text, start and end on lines of their own read "Late 14:0022:30", which is not in that name, so a voice
+        // command naming what it sees could miss the day (WCAG 2.5.3, Label in Name). Drawn, there is nothing to miss.
+        const word2 = (/** @type {string} */ cls, /** @type {string} */ text) => { const s = el('span', cls); s.dataset.t = text; return s; };
         if (/^\d\d:\d\d-\d\d:\d\d$/.test(t)) {
             const [s, e] = t.split('-');
-            body.append(el('span', 'sf-kind', word), el('span', 'sf-start', s), el('span', 'sf-end', e));
+            body.append(word2('sf-kind', word), word2('sf-start', s), word2('sf-end', e));
         } else {
-            body.append(el('span', 'sf-word', word));
+            body.append(word2('sf-word', word));
         }
-        if (!c.classList.contains('rest-day') && glyph) c.append(hide(el('span', 'sf-glyph', glyph)));
+        // THE CORNER SAYS ONE THING (owner, 8 Dec 2026: the bank holiday's star and the shift's emoji were "fighting for
+        // the same position", and Christmas Day's tree was drawn twice). The date stands alone at the top left; the top
+        // right holds what the day IS or PAYS when it is something you would otherwise miss — a bank holiday ⭐, Easter
+        // 🐣, payday 💷, cut-off ✂️ — and otherwise the shift's emoji, which the day's word already says. Christmas Day's
+        // mark is the tree at the foot of the day (index.css), its bank holiday included, so it is not repeated here.
+        // The day sheet still lists every marker (calendar-renderer.js → dayMarkers).
         /** @type {{ icon?: string, label?: string }[]} */
         let found = [];
         try { found = JSON.parse(/** @type {HTMLElement} */ (c).dataset.detailMarkers || '[]'); } catch { /* no markers */ }
-        const marks = found.filter(m => m.label !== 'Today').map(m => m.icon ?? '').join('');
-        if (marks) c.querySelector('.day-number')?.append(hide(el('span', 'sf-mark', marks)));
+        const christmas = found.some(m => m.label === 'Christmas Day');
+        const marks = found.filter(m => m.label !== 'Today' && m.label !== 'Christmas Day' && !(christmas && m.label === 'Bank holiday'))
+            .map(m => m.icon ?? '').join('');
+        if (marks) c.append(hide(el('span', 'sf-corner', marks)));
+        else if (!c.classList.contains('rest-day') && glyph) c.append(hide(el('span', 'sf-glyph', glyph)));
         c.append(body);
     }
 }

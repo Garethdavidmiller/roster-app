@@ -163,7 +163,7 @@ PRINT = '''
     body.satinpage .sp-dot,
     body.satinpage .sf-body,
     body.satinpage .sf-glyph,
-    body.satinpage .sf-mark,
+    body.satinpage .sf-corner,
     body.satinpage .calendar-header #prevMonth,
     body.satinpage .calendar-header #nextMonth,
     body.satinpage .sp-sub > .control-group { display: none !important; }

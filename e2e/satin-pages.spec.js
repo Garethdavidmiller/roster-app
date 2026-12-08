@@ -13,8 +13,9 @@
  *   · PHONES ONLY, for now: a computer with the switch on keeps today's pages.
  */
 import { test, expect } from './fixtures.js';
+import AxeBuilder from '@axe-core/playwright';
 import { CONFIG } from '../roster-data.js';
-import { seedSession, seedMemberSession, isTouchProject, collectFatalErrors } from './helpers.js';
+import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors } from './helpers.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 const KEY = 'myb_satin_calendar';
@@ -138,4 +139,86 @@ test('satin pages: a guide wears it, and its back link and PDF button keep their
     // guide-back.js ran after the move: the arrow names, and goes to, the page it came from.
     await expect(page.locator('.page-header .btn-back')).toHaveAttribute('aria-label', 'Back to Admin');
     await expect(page.locator('.sp-gdoor #savePdfBtn')).toHaveAttribute('aria-label', 'PDF — save or print this guide');
+});
+
+// THE AUDIT OF 8 DEC 2026 — three faults Satin had added, each held here so it cannot come back unseen.
+test('satin pages: a guide\'s moved title is a section named by it, so a screen reader moving by landmark finds it', async ({ page }, info) => {
+    onPhone(info);
+    await switchOn(page);
+    await page.goto('/railcard-guide.html');
+    await expect(page.getByRole('region', { name: 'Railcard Guide' })).toBeVisible();
+});
+
+test('satin pages: what the Calendar draws in a day is in the day\'s name, and the menu\'s initials can be read', async ({ page }, info) => {
+    onPhone(info);
+    await suppressCalendarNotices(page);
+    await seedCalendarMember(page, ADMIN);
+    await switchOn(page);
+    await page.goto('/');
+    await expect(page.locator('.calendar-day .sf-body').first()).toBeAttached();
+    // Label in Name (WCAG 2.5.3): the words drawn in a day ("Late", "14:00", "22:30") are painted from data-t, not
+    // written, because written as lines of their own they read "Late14:0022:30", which no day's name says.
+    const cells = await new AxeBuilder({ page }).include('#calendarDisplay').withRules(['label-content-name-mismatch']).analyze();
+    expect(cells.violations.map(v => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+    // The initials keep the member's own colour, which is chosen for WHITE initials; navy on it was 2.9:1.
+    await page.locator('#navMenuBtn').click();
+    await expect(page.locator('#navPanelAvatar')).toBeVisible();
+    await page.waitForTimeout(600);   // the menu slides in; a scan mid-slide reads colours that are still moving
+    const initials = await new AxeBuilder({ page }).include('.nav-panel-footer').withRules(['color-contrast']).analyze();
+    expect(initials.violations.map(v => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+});
+
+// THE CORNER SAYS ONE THING (owner, 8 Dec 2026): the bank holiday's star and the shift's emoji fought for one corner,
+// and Christmas Day's tree was drawn twice. December 2026 has all three: payday on the 18th, Christmas on the 25th,
+// the Boxing Day bank holiday on Monday the 28th.
+test('satin pages: a day\'s corner holds one thing — its mark, or else its shift\'s emoji — and Christmas has one tree', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date('2026-12-08T09:00:00Z'));
+    await suppressCalendarNotices(page);
+    await seedCalendarMember(page, ADMIN);
+    await switchOn(page);
+    await page.goto('/');
+    await expect(page.locator('.month-year').first()).toHaveText(/December 2026/);
+    await expect(page.locator('.calendar-day .sf-body').first()).toBeAttached();
+    const days = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.calendar-day:not(.other-month)')].map(c => [
+        c.querySelector('.day-number')?.firstChild?.textContent?.trim(),
+        { corner: c.querySelector('.sf-corner')?.textContent ?? '', glyph: c.querySelector('.sf-glyph')?.textContent ?? '',
+          tree: getComputedStyle(c, '::after').content, date: c.querySelector('.day-number')?.textContent?.trim() },
+    ])));
+    for (const [n, d] of Object.entries(days)) {
+        expect(!!d.corner && !!d.glyph, `the ${n}th has a mark AND a shift emoji in its corner`).toBe(false);
+        expect(d.date, `the ${n}th's date stands alone`).toBe(n);
+    }
+    expect(days['18'].corner, 'payday').toBe('💷');
+    expect(days['28'].corner, 'the bank holiday').toBe('⭐');
+    expect(days['25'].corner, 'Christmas Day: its tree is at its foot, not in the corner too').toBe('');
+    expect(days['25'].tree).toContain('🎄');
+});
+
+// ONE WIDTH (owner, 8 Dec 2026: App Notices "doesn't seem to be the same size as other pop outs. It is particularly
+// narrow"): About took the standard width in Satin and the menu's two pop-ups kept today's compact one, 300px against
+// 338 on a 375px phone. And the empty history's line kept the NAVY panel's ink, white on Satin's paper.
+test('satin pages: App Notices is About\'s width, and its empty line can be read', async ({ page }, info) => {
+    onPhone(info);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await suppressCalendarNotices(page);
+    await seedCalendarMember(page, ADMIN);
+    await switchOn(page);
+    await page.goto('/');
+    await expect(page.locator('.calendar-day .sf-body').first()).toBeAttached();
+    const width = (/** @type {string} */ sel) => page.locator(sel).evaluate(e => Math.round(e.getBoundingClientRect().width));
+    await page.locator('.title-icon').first().click();
+    await expect(page.locator('#iconLightboxContent')).toBeVisible();
+    await page.waitForTimeout(500);
+    const about = await width('#iconLightboxContent');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#iconLightbox')).not.toHaveClass(/visible/);
+    await page.locator('#navMenuBtn').click();
+    await page.locator('.nav-panel-link--notices').click();
+    await expect(page.locator('#navNoticesContent')).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(await width('#navNoticesContent'), 'App Notices against About').toBe(about);
+    await expect(page.locator('#navNoticesEmpty')).toBeVisible();
+    const scan = await new AxeBuilder({ page }).include('#navNoticesContent').withRules(['color-contrast']).analyze();
+    expect(scan.violations.map(v => `${v.id}: ${v.nodes.length}`)).toEqual([]);
 });

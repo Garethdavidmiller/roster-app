@@ -16,9 +16,9 @@ import { el, hide, watch, dressShared, dressSubMasthead, chipsIntoHints, dressMo
 
 /** Each page's body classes: the shared recipe's, then its own. */
 const BODY = /** @type {Record<string, string[]>} */ ({
-    admin: ['satinadmin', 'satinnav'],
-    settings: ['satinadmin', 'satinsettings', 'satinnav'],
-    selector: ['satinpage', 'satinsel', 'satinday', 'satinnav', 'satinteam', 'spbar'],
+    admin: ['satinadmin', 'satinmast', 'satinnav'],
+    settings: ['satinadmin', 'satinsettings', 'satinmast', 'satinnav'],
+    selector: ['satinpage', 'satinsel', 'satinday', 'satinmast', 'satinnav', 'satinteam', 'spbar'],
 });
 
 /**

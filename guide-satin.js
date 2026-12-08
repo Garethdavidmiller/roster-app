@@ -58,7 +58,12 @@ export function startSatinGuide(doc = document, wanted = satinWanted()) {
     brand.append(icon, name);
     hdr.replaceChildren(back, brand, quiet(make('span', 'sp-ghere', glyph)));
 
-    const door = make('div', 'sp-gdoor');
+    // A NAMED SECTION, by the guide's own title (the audit of 8 Dec 2026): moved out of the header, the title sat in no
+    // landmark at all, so a screen reader moving by landmark skipped the guide's name. It cannot go into <main> — the
+    // chip bar comes between — so it is a region of its own, named by its heading.
+    const door = make('section', 'sp-gdoor');
+    if (!h1.id) h1.id = 'spGuideTitle';
+    door.setAttribute('aria-labelledby', h1.id);
     const words = doc.createElement('div');
     words.append(h1);
     if (guide?.sub) words.append(make('p', 'sp-gq', guide.sub));
