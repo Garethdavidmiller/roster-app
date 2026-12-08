@@ -335,7 +335,7 @@ roster-app/
 ├── satin-flag.js           ← the switch for trying Satin ("the new design"): this device's key, who may turn it on (anybody signed in), whether this device is a phone, and whether a page should wear it (`satinWanted`). Tested by satin-flag.test.mjs
 ├── satin-calendar.js       ← the Satin Calendar, loaded by calendar-app.js only when satin-flag.js says so: the body classes that switch on index-satin.css and shared-satin.css, and the moves the design makes to the page's OWN controls (never replacements). Driven by e2e/satin-calendar.spec.js
 ├── satin-common.js         ← what every Satin page shares: the menu, the pop-ups, the sign-in cards, the sub-pages' masthead, and the watcher that keeps them dressed. Driven by e2e/satin-calendar.spec.js and e2e/satin-pages.spec.js
-├── satin-page.js           ← Satin on Admin, Settings, the Links Selector and New CEA Link, loaded by each page's coordinator only when satin-flag.js says so: body classes, and the moves made to the page's own controls. Driven by e2e/satin-pages.spec.js
+├── satin-page.js           ← Satin on Admin, Settings, the Links Selector, New CEA Link and Trains, loaded by each page's coordinator only when satin-flag.js says so: body classes, and the moves made to the page's own controls. Driven by e2e/satin-pages.spec.js
 ├── huddle.js               ← the Daily Huddle manual upload card on Operations. See also dependency-pin-parity.test.mjs.
 ├── notif-card.js           ← the Settings Notifications card's wiring. Tested by notif-card.test.mjs. See also settings.spec.js.
 ├── notif-card-core.js      ← what that card SAYS for each device and state. Pure; tested by notif-card-core.test.mjs

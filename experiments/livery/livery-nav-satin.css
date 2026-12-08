@@ -41,8 +41,8 @@ body.satinnav .nav-panel-pill {
 }
 body.satinnav .nav-panel-pill .sp-ico {
   flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-large);
-  background: color-mix(in oklab, var(--k) 14%, white);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 32%, white);
+  background: color-mix(in oklab, var(--k) 16%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
 }
 body.satinnav .nav-panel-pill--calendar   { --k: var(--accent-gold); }
 body.satinnav .nav-panel-pill--admin      { --k: var(--primary-blue); }

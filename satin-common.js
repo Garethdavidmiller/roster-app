@@ -121,6 +121,7 @@ function dressViewers() {
 const PAGE_DOOR = /** @type {Record<string, [string, string, string]>} */ ({
     calendar: ['📅', 'calendar', 'Calendar'], admin: ['📝', 'admin', 'Admin'], settings: ['⚙️', 'settings', 'Settings'],
     selector: ['🗓️', 'selector', 'Links Selector'], newlink: ['🔁', 'newlink', 'New CEA Link'],
+    trains: ['🚆', 'trains', 'Trains'],
 });
 
 /**

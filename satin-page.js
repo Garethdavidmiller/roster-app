@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * satin-page.js — THE NEW DESIGN (Satin) on Admin, Settings, the Links Selector and New CEA Link, for whoever has turned it on in
+ * satin-page.js — THE NEW DESIGN (Satin) on Admin, Settings, the Links Selector, New CEA Link and Trains, for whoever has turned it on in
  * Settings, on a phone (satin-flag.js). Each page's coordinator imports it only then; nobody else's page loads it.
  * The Calendar is satin-calendar.js; the menu, pop-ups and sign-in cards every page shares are satin-common.js.
  *
@@ -20,6 +20,7 @@ const BODY = /** @type {Record<string, string[]>} */ ({
     settings: ['satinadmin', 'satinsettings', 'satinmast', 'satinnav'],
     selector: ['satinpage', 'satinsel', 'satinday', 'satinmast', 'satinnav', 'satinteam', 'spbar'],
     newlink: ['satinadmin', 'satinnewlink', 'satinmast', 'satinnav'],
+    trains: ['satinadmin', 'satintrains', 'satinmast', 'satinnav'],
 });
 
 /**
@@ -38,7 +39,7 @@ export const SATIN_ADMIN_TIPS = /** @type {[string, string][]} */ ([
 
 /**
  * Switch a page to Satin. Safe to call more than once; only the first does anything.
- * @param {'admin'|'settings'|'selector'|'newlink'} page
+ * @param {'admin'|'settings'|'selector'|'newlink'|'trains'} page
  */
 export function startSatinPage(page) {
     if (document.body.dataset.satinPage) return;
@@ -49,6 +50,7 @@ export function startSatinPage(page) {
     if (page === 'settings') startSettings();
     if (page === 'selector') startSelector();
     if (page === 'newlink') startNewlink();
+    if (page === 'trains') startTrains();
 }
 
 /**
@@ -113,6 +115,15 @@ function startNewlink() {
         }
         dressShared();
     });
+}
+
+/**
+ * TRAINS: a card page (trains-satin.css for what only it has). Only the shared dressing here — the countdown chip is
+ * NOT moved into its hint, as Admin's datum is: trains-cards.js rewrites that hint's words on every redraw, which would
+ * take a moved chip with them, so the stylesheet places it beside the hint instead.
+ */
+function startTrains() {
+    watch(() => dressShared());
 }
 
 /** ADMIN: who joins the week's quiet line; today's date in the navy pill; each folded section's datum on its hint. */

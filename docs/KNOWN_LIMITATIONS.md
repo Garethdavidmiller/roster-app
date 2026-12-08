@@ -36,7 +36,7 @@ durable lesson in the module header or contract that owns it, and any decision i
 ## The new design (Satin) is a trial, on phones, and not every page has it
 
 - **What happens.** Settings → New design (test) turns Satin on for that device (`satin-flag.js`, the key
-  `myb_satin_calendar`). It dresses the Calendar, Admin, Settings, the Links Selector, New CEA Link, the menu and pop-ups, the
+  `myb_satin_calendar`). It dresses the Calendar, Admin, Settings, the Links Selector, New CEA Link, Trains, the menu and pop-ups, the
   sign-in screens and the guides; Pay, Operations, Trains, New CEA Link and the Link Designer keep today's look, so a
   member moving between pages meets both. A tablet or computer keeps today's look with the switch on.
 - **Who notices.** Whoever turned it on. It changes how pages look, never what they show or who may see it.

@@ -467,3 +467,51 @@ test('satin pages: every masthead is 56px with the 40px menu circle — each pag
     // A premise: the signed-out walk really was signed out (no menu offered), or it proves nothing about that state.
     expect(found.filter(f => / out \d+: .*menu none$/.test(f)).length, 'the signed-out Admin offers no menu').toBeGreaterThan(0);
 });
+
+// TRAINS (owner, 8 Dec 2026: "highly and cohesively design and polish the trains page"). A card page, Admin's recipe;
+// trains-satin.css is only what it has. What it must never do: replace a control (the views, the day, the lookup keep
+// their ids and still act), or lose the countdown — Admin moves a section's datum INTO its hint, and Trains rewrites
+// its hint on every redraw, which took a moved chip with it in the prototype. The chip is placed by the grid instead.
+test('satin pages: Trains — off, today\'s; on, the card page, its views and day still act, and the countdown survives a redraw', async ({ page }, info) => {
+    await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/trains.html');
+    await expect(page.locator('#trChanges *').first()).toBeAttached();
+    await page.waitForTimeout(400);
+    await expect(page.locator('body')).not.toHaveClass(/satintrains/);
+    expect(await loaded(page, 'satin-page.js'), 'satin-page.js is not downloaded with the switch off').toBe(false);
+    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+
+    const errors = collectFatalErrors(page);
+    await switchOn(page);
+    await page.reload();
+    await expect(page.locator('body')).toHaveClass(/satintrains/);
+    await expect(page.locator('#trainsBadge .badge-glyph')).toBeVisible();
+    // The countdown: on the overview's header, beside its hint — never inside it.
+    const chip = page.locator('#trCountdown');
+    await expect(chip).toHaveText('5 days to go');
+    expect(await chip.evaluate(c => c.closest('.hint') === null), 'the chip is not moved into the hint').toBe(true);
+    // A redraw rewrites the hint (a day changed); the chip is still there, and still says it.
+    await page.locator('.tr-tab[data-day="SO"]').click();
+    await expect(page.locator('.tr-tab[data-day="SO"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(chip).toBeVisible();
+    await expect(chip).toHaveText('5 days to go');
+    // The views still change the view, and the chosen one is raised paper, not raspberry.
+    await page.locator('.tr-tab[data-view="stations"]').click();
+    await expect(page.locator('#trViewStations')).toBeVisible();
+    // Polled: the tab eases its fill, so a read straight after the click lands mid-transition.
+    await expect.poll(() => page.locator('.tr-tab[data-view="stations"]').evaluate(t => getComputedStyle(t).backgroundColor),
+        { message: 'the chosen view is paper' }).toBe('rgb(255, 255, 255)');
+    // The lookup still answers.
+    await page.locator('#trLookupInput').fill('Aylesbury 17:15');
+    await expect(page.locator('#trLookupResult .tr-jr-first')).toBeVisible();
+    expect(errors).toEqual([]);
+});
+
+test('satin pages: Trains\' sign-in names the page', async ({ page }, info) => {
+    onPhone(info);
+    await switchOn(page);
+    await page.goto('/trains.html');
+    await expect(page.locator('body')).toHaveClass(/satintrains/);
+    await expect(page.locator('.sp-door-line').first()).toHaveText('Trains');
+});

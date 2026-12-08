@@ -2,7 +2,7 @@
  * newlink-satin.css — THE NEW DESIGN (Satin), on New CEA Link: what only New CEA Link has. On trial behind each device's own switch (owner, 7 Dec 2026).
  *
  * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on
- * Admin, Settings, the Links Selector and New CEA Link, guide-satin.js on the guides), and those load only on a phone whose
+ * Admin, Settings, the Links Selector, New CEA Link and Trains, guide-satin.js on the guides), and those load only on a phone whose
  * Settings switch is on (satin-flag.js). For everybody else these rules match nothing. They are parts of the page's
  * own stylesheet so the offline cache holds them and they apply with the page's first paint, not a moment after it.
  *

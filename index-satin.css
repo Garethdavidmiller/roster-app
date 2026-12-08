@@ -2,7 +2,7 @@
  * index-satin.css — THE NEW DESIGN (Satin), on the Calendar and the Links Selector: the month, Team Week View, the day and leave sheets, On with you. On trial behind each device's own switch (owner, 7 Dec 2026).
  *
  * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on
- * Admin, Settings, the Links Selector and New CEA Link, guide-satin.js on the guides), and those load only on a phone whose
+ * Admin, Settings, the Links Selector, New CEA Link and Trains, guide-satin.js on the guides), and those load only on a phone whose
  * Settings switch is on (satin-flag.js). For everybody else these rules match nothing. They are parts of the page's
  * own stylesheet so the offline cache holds them and they apply with the page's first paint, not a moment after it.
  *
@@ -137,7 +137,7 @@
     body.spbar .sp-bar button.al-btn { --k: var(--al); }
     body.spbar .sp-bar button.admin-btn { --k: var(--border-mid); }
     body.spbar .sp-bar button.pay-btn { --k: var(--green); }
-    body.spbar .sp-bar .btn-ico, body.spbar .sp-bar button.today-btn > span[aria-hidden="true"] { width: 36px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 17px; line-height: 1; background: color-mix(in oklab, var(--k) 30%, var(--primary-blue)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 55%, var(--primary-blue)); }
+    body.spbar .sp-bar .btn-ico, body.spbar .sp-bar button.today-btn > span[aria-hidden="true"] { width: 36px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 17px; line-height: 1; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     body.spsub .sp-bar button.today-btn > span[aria-hidden="true"] { font-size: 17px; }
     body.spbar { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
     body.satinpage .calendar-day { border-radius: 10px; }
@@ -275,7 +275,7 @@
     body.satinday .day-detail-pay-btn, body.satinday .day-detail-leave-btn, body.satinday .day-detail-team-btn { --ddb: var(--primary-blue); --ddb-hover: var(--primary-blue-dark); --t: var(--blue-sky); justify-content: flex-start; gap: 10px; padding: 0 12px 0 6px; min-height: 48px; color: white; font-size: var(--type-body); font-weight: 600; border-radius: var(--radius-button); }
     body.satinday .day-detail-pay-btn { --t: var(--green); }
     body.satinday .day-detail-leave-btn { --t: var(--al); }
-    body.satinday .day-detail-actions .sp-tile, body.satinday .day-detail-team-btn > span[aria-hidden="true"]:first-child { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; font-size: var(--type-large); flex: none; background: color-mix(in oklab, var(--t) 30%, var(--primary-blue)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 55%, var(--primary-blue)); }
+    body.satinday .day-detail-actions .sp-tile, body.satinday .day-detail-team-btn > span[aria-hidden="true"]:first-child { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; font-size: var(--type-large); flex: none; background: color-mix(in oklab, var(--t) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 46%, white); }
     body.satinday .day-detail-actions > *:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     body.satinday .calendar-day.dd-open-day { outline: var(--focus-outline); outline-offset: 2px; }
     body.satinday .calendar-day.dd-open-day:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
@@ -356,7 +356,7 @@
     body.satinal .al-lb-actions { margin-top: 4px; gap: 8px; flex-wrap: wrap; }
     body.satinal .al-lb-actions > .al-lb-link { --t: var(--al); flex: 1 1 100%; max-width: none; min-height: 44px; justify-content: flex-start; gap: 10px; padding: 0 12px 0 6px; background: var(--primary-blue); color: white; font-size: var(--type-body); font-weight: 600; }
     body.satinal .al-lb-actions > .al-lb-link.sp-admin { --t: var(--border-mid); }
-    body.satinal .al-lb-actions .sp-tile { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-size: var(--type-medium); flex: none; background: color-mix(in oklab, var(--t) 30%, var(--primary-blue)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 55%, var(--primary-blue)); }
+    body.satinal .al-lb-actions .sp-tile { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-size: var(--type-medium); flex: none; background: color-mix(in oklab, var(--t) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 46%, white); }
     body.satinal .al-lb-link:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     body.satinal #alLightboxContent > .al-lb-icon { grid-column: 1; grid-row: 2 / span 2; }
     body.satinal #alLightboxContent > .al-lb-title { grid-column: 2; grid-row: 2; }

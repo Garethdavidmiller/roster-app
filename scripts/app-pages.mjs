@@ -155,6 +155,7 @@ export const STYLESHEET_PARTS = Object.freeze({
     'settings.css': Object.freeze(['settings.css', 'settings-satin.css']),
     'links-selector.css': Object.freeze(['links-selector.css', 'links-selector-satin.css']),
     'newlink.css': Object.freeze(['newlink.css', 'newlink-satin.css']),
+    'trains.css': Object.freeze(['trains.css', 'trains-satin.css']),
     'operations.css': Object.freeze(['operations.css', 'operations-roster.css', 'operations-review.css',
         'operations-accounts.css', 'operations-leave.css', 'operations-reports.css']),
     'paycalc.css': Object.freeze(['paycalc.css', 'paycalc-result.css', 'paycalc-hours.css', 'paycalc-layouts.css',

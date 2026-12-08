@@ -2,7 +2,7 @@
  * links-selector-satin.css — THE NEW DESIGN (Satin), on the Links Selector: what only the Selector has. On trial behind each device's own switch (owner, 7 Dec 2026).
  *
  * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on
- * Admin, Settings, the Links Selector and New CEA Link, guide-satin.js on the guides), and those load only on a phone whose
+ * Admin, Settings, the Links Selector, New CEA Link and Trains, guide-satin.js on the guides), and those load only on a phone whose
  * Settings switch is on (satin-flag.js). For everybody else these rules match nothing. They are parts of the page's
  * own stylesheet so the offline cache holds them and they apply with the page's first paint, not a moment after it.
  *
@@ -15,7 +15,7 @@
 @media screen {
     /* ── experiments/livery/livery-selector-satin.css ── */
     body.satinsel #selectorBadge { --k: var(--blue-sky); padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0; }
-    body.satinsel #selectorBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 30%, var(--primary-blue)); box-shadow: 0 0 0 2px var(--accent-gold); }
+    body.satinsel #selectorBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold); }
     body.satinsel .container > .app-header { margin: 0; }
     body.satinsel .container { padding: 0; }
     body.satinsel .sp-sheet { background: var(--surface); border-radius: var(--radius-panel); box-shadow: var(--shadow-3); margin: 0 0 8px; display: flex; flex-direction: column; }
@@ -136,6 +136,7 @@
     body.satinsel .sel-total { padding: 7px 9px 8px; }
     body.satinsel .sel-total .sp-n { font-size: var(--type-large); }
     body.satinsel .sel-total .sp-l { margin-top: 1px; line-height: 1.2; }
+    body.satinsel.satinmast .sp-w2 { margin-left: 0; }
     /* ── `hidden` still hides ── */
     body.satinsel .selector-link-note[hidden] { display: none; }
 }
