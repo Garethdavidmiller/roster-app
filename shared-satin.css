@@ -323,6 +323,8 @@
     body.satinnewlink #newlinkBadge { --k: var(--page-accent); padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0; }
     body.satinnewlink #newlinkBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 30%, var(--primary-blue)); box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold); }
     body.satinnewlink #newlinkBadge .badge-name-short, body.satinnewlink #newlinkBadge .badge-name-full { display: none; }
+    body.satintrains #trainsBadge { --k: var(--page-accent); padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0; }
+    body.satintrains #trainsBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 30%, var(--primary-blue)); box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold); }
     body.satinadmin main.container { background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 6px 0 4px; box-shadow: var(--shadow-3); gap: 0; }
     body.satinadmin .col-main, body.satinadmin .col-side { gap: 0; }
     body.satinadmin .card { background: none; box-shadow: none; border: 0; border-radius: 0; margin: 0; border-top: 1px solid var(--border-light); }

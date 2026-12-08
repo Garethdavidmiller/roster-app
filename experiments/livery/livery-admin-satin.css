@@ -76,6 +76,17 @@ body.satinnewlink #newlinkBadge .badge-glyph {
 }
 body.satinnewlink #newlinkBadge :is(.badge-name-short, .badge-name-full) { display: none; }
 
+/* ── THE MASTHEAD: Trains' tile, as the other pages' — the page's raspberry (its own :root), ringed in gold ────────── */
+body.satintrains #trainsBadge {
+  --k: var(--page-accent);
+  padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0;
+}
+body.satintrains #trainsBadge .badge-glyph {
+  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0;
+  background: color-mix(in oklab, var(--k) 30%, var(--primary-blue));
+  box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold);
+}
+
 /* ── THE SHEET ──────────────────────────────────────────────────────────────────────────────────────── */
 body.satinadmin main.container {
   background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 6px 0 4px;

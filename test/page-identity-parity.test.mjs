@@ -281,6 +281,12 @@ const MEANING = {
         ],
     },
     'trains.css': {
+        'Satin: the view, the day, which way and the grid\'s timetable you picked are RAISED PAPER in a sunken track, as New CEA Link\'s tabs — raspberry stays the page\'s tile (8 Dec 2026)': [
+            'body.satintrains .tr-tabs .tr-tab[aria-pressed="true"]',
+        ],
+        'Satin: a station you picked, and the grid\'s chosen column, take a breath of navy — what you have chosen (SATIN_DESIGN_LANGUAGE.md §3)': [
+            'body.satintrains .tr-pick[aria-pressed="true"]', 'body.satintrains .tr-grid .tr-col-on',
+        ],
         'a chosen COLUMN of times: a light tint down the table so the times stay readable; its heading\'s underline wears the page colour': [
             '.tr-grid .tr-col-on',
         ],

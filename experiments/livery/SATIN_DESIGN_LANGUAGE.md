@@ -366,6 +366,30 @@ centres agree within 1px, and the stuck strip spans the sheet with its track wid
 The engines: Chromium here; iPhone WebKit runs on every branch in CI. **Not yet checked: a real screen reader** — VoiceOver
 and TalkBack are a person's job, on a phone.
 
+### 6.6 Trains is a card page
+
+Admin's recipe whole (§6.2) — the masthead with its tile (🚆, the page's raspberry, ringed in gold), the one sheet, the
+sections under hairlines with their 18px titles and quiet circles — and `livery-trains-satin.css` adds only what Trains
+alone has (`trainssatin.spec.mjs`, 23 states, today's beside Satin's). **Owner, 8 Dec 2026: "highly and cohesively design
+and polish the trains page".**
+
+| Part | Satin |
+|---|---|
+| The countdown ("5 days to go", "Now running") | the **grey chip** — a plain fact, not good news — leading the overview's hint by the grid. **Never moved into the hint**, as Admin's datum is: `trains-cards.js` rewrites that hint on every redraw and took a moved chip with it |
+| The three views, the day | inside the sheet, **one sunken track each, the chosen one raised paper** with navy words (as New CEA Link's tabs); the views icon over word at the bar's 12px; raspberry stays the page's tile. Today: raspberry tiles on the navy |
+| Going there / coming back, the grid's Now / From | the same track, 44px, inside their section |
+| What's changing | **one card of rows** (§6.5's pack): a hairline between, the kind a 7px chip in its meaning's tint (green more, red fewer), the lead 15px navy, the › navy. Today: a bordered box each |
+| Show more, Change station | a **quiet button** on the sunken tint, 12px corner — never a dashed box (dashed is "cannot be chosen") |
+| Find a train's answer | the first train, and "the 17:15" compared, a **breath of navy** — what it found — at 14px corners, the time at 24px navy; the next two are rows under hairlines; "Scheduled" a 7px chip |
+| "Or did you mean", the stations to choose | quiet buttons (a choice to make, 12px), chosen a breath of navy |
+| A station's answer | a tile in its meaning's tint: **more green, fewer or moved orange** (a cost to weigh), not known grey; no coloured edge |
+| The figures, the trains, the last trains | Admin's **sunken head row**; Train by train a folded white card |
+| Where they stop | the grid's head a sunken row; the chosen column a breath of navy |
+| Signed out | the door's head with **🚆 and Trains** |
+
+Measured at 375 and 320px and ×1.3: nothing breaks; every control reaches 44px; every corner, circle and size on the
+lists. The page is 9–37px taller than today's on three views (its 18px section titles) and 51px shorter on the lookup.
+
 ## 7. Size, touch and height
 
 ### 7.1 Touch: a 44px reach
@@ -478,7 +502,7 @@ SATIN_CHECK=1 SATIN_STYLE=1 LIVERY_CHROMIUM=/opt/pw-browsers/chromium \
 Specs that compare today's and Satin's: `satinpage` (the month), `calstates` (the Calendar's other states),
 `teamsatin`, `daysatin`, `alsatin`, `onwith`, `navpanel`, `overlays` and `viewers` (the pop-ups and the document
 viewers), `admin` (rest, editing, sections), `adminstates` (sixteen pickers and states), `settingssatin`,
-`selectorsatin` (the Links Selector), `newlinksatin` (New CEA Link) and `guidessatin` (the guides and the glossary).
+`selectorsatin` (the Links Selector), `newlinksatin` (New CEA Link), `trainssatin` (Trains) and `guidessatin` (the guides and the glossary).
 The real app wearing Satin, behind the switch, is held by `e2e/satin-calendar.spec.js` and `e2e/satin-pages.spec.js`,
 which run in CI in Chromium and in iPhone WebKit. Screenshots go to
 `out/` — **gitignored, because they show colleagues' names**.
@@ -523,7 +547,7 @@ which run in CI in Chromium and in iPhone WebKit. Screenshots go to
 ## 13. Not yet designed
 
 So nobody assumes it is:
-- **Pages:** Pay, Operations, Trains and the Link Designer. With the switch on they keep today's design, so moving to
+- **Pages:** Pay, Operations and the Link Designer. With the switch on they keep today's design, so moving to
   one from a Satin page shows the seam.
 - **Desktop and print:** Satin is phones only, by decision (7 Dec 2026); a printout stays today's.
 - **Checked by machine only:** iPhone Safari's engine runs the real-app Satin tests on every branch in CI, but nobody

@@ -1,0 +1,140 @@
+/* ══ SATIN, TRAINS — what only Trains has. A card page, so Admin's recipe (§6.2) gives it the masthead, the one sheet,
+   the sections under hairlines, the circles and the pop-ups; this file is the lookup, the view and day tracks, the
+   changes, the stations, the last trains and the grid. Specificity: `body.satintrains …` (0,1,1)+; tokens only. */
+
+/* ── THE SHEET: Admin's — paper, the 24px corner, 3px from the screen's edges ──────────────────────────── */
+body.satintrains main.app {
+  background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 6px 0 6px;
+  box-shadow: var(--shadow-3);
+}
+
+/* A card body nested in the folding body: Admin pads every .card-body, which counted Trains' 16px twice. */
+body.satintrains .card-collapsible-body > .card-body { padding: 0; }
+body.satintrains .card-body:not(.card-collapsible-body > .card-body) { padding: 4px 16px 18px; }
+/* The countdown is the page's headline: it stands on the title's row, before the circles, open or folded. It is NOT
+   moved into the hint, as Admin's datum is — trains-cards.js rewrites the hint's words on every redraw, which would
+   take the chip with them. (Admin hides a section's datum once it is open; this one stays.) */
+/* It leads the hint's line, as Admin's datum does, by the grid rather than by moving it: a column of its own at the
+   start of row 2, the hint beside it. On the title's row, "Now running" pushed the title onto two lines. */
+body.satintrains #trOverviewToggleHeader { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+body.satintrains #trOverviewToggleHeader h2 { grid-column: 1 / 3; }
+body.satintrains #trOverviewToggleHeader .card-year-chip { grid-column: 1; grid-row: 2; align-self: start; justify-self: start; margin: 1px 0 0; }
+body.satintrains #trOverviewToggleHeader .hint { grid-column: 2 / -1; grid-row: 2; }
+body.satintrains #trOverviewToggleHeader .btn-card-tips { grid-column: 3; grid-row: 1; }
+body.satintrains #trOverviewToggleHeader .collapse-chevron { grid-column: 4; grid-row: 1; }
+body.satintrains .card:has(.card-collapsible-body.open) #trCountdown:not(:empty) { display: inline-block; }
+
+/* ── THE VIEWS AND THE DAY: inside the sheet, one sunken track each, the chosen one raised paper ─────────────
+   Today they were raspberry tiles on the navy. A choice of what to look at is New CEA Link's tabs and the persona
+   tiles (§6.5): a sunken track, the chosen one raised paper with navy words — raspberry stays the page's tile. */
+body.satintrains .tr-controls { display: grid; gap: 8px; margin: 0; padding: 14px 16px 12px; border-top: 1px solid var(--border-light); }
+body.satintrains .tr-tabs:not(.tr-tabs--in-card) {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; margin: 0; padding: 3px;
+  border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
+}
+body.satintrains .tr-tabs .tr-tab {
+  min-height: 44px; margin: 0; padding: 6px 4px; border: 0; border-radius: 10px; background: none; box-shadow: none;
+  color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.2;
+}
+body.satintrains .tr-tabs:not(.tr-tabs--seg):not(.tr-tabs--in-card) .tr-tab { min-height: 54px; }
+body.satintrains .tr-tab-icon { font-size: var(--type-medium); margin-bottom: 2px; }
+body.satintrains .tr-tabs .tr-tab[aria-pressed="true"] {
+  background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light);
+}
+body.satintrains .tr-tabs .tr-tab:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
+/* The day: the same track, a step quieter — its label inside it, as today. */
+body.satintrains .tr-day-row { display: block; }
+body.satintrains .tr-tabs--seg { grid-template-columns: auto; grid-auto-columns: minmax(0, 1fr); }
+body.satintrains .tr-seg-label { padding: 0 6px 0 9px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
+/* The view's section follows under its own hairline. */
+body.satintrains .tr-view > .card:first-child { border-top: 1px solid var(--border-light); }
+
+/* ── WHAT'S CHANGING: one card of rows (§6.5's pack), its kind a 7px chip in its meaning's tint ─────────────── */
+body.satintrains .tr-heads {
+  gap: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); overflow: hidden;
+}
+body.satintrains .tr-head {
+  margin: 0; padding: 12px 14px; border: 0; border-radius: 0; background: none; box-shadow: none; min-height: 44px;
+}
+body.satintrains .tr-heads > li + li .tr-head, body.satintrains .tr-heads > .tr-head + .tr-head { border-top: 1px solid var(--border-light); }
+body.satintrains .tr-head-lead { color: var(--primary-blue); font-size: var(--type-button); letter-spacing: -0.01em; }
+body.satintrains .tr-head-detail { color: var(--text-mid); font-size: var(--type-label); }
+body.satintrains .tr-head-go { color: var(--primary-blue); font-size: 20px; font-weight: 600; }
+body.satintrains .tr-chip, body.satintrains .tr-delta { border-radius: 7px; font-size: var(--type-badge); font-weight: 700; padding: 2px 7px; }
+/* Show more is a quiet button, not a dashed box (dashed is "cannot be chosen", §6). */
+body.satintrains .tr-more {
+  min-height: 44px; border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
+  color: var(--primary-blue); font-size: var(--type-body); font-weight: 600;
+}
+
+/* The countdown is a plain fact, not good news: the grey chip (§3), where Admin's leave datum is green. */
+body.satintrains #trCountdown { background: var(--surface-sunken); color: var(--text-mid); box-shadow: inset 0 0 0 1px var(--border-light); }
+/* The views keep one line where the track has room; a 320px phone wraps them, balanced (a container query in em). */
+body.satintrains .tr-controls { container: tr-ctl / inline-size; }
+@container tr-ctl (min-width: 21em) { body.satintrains .tr-tabs .tr-tab { white-space: nowrap; padding-inline: 2px; letter-spacing: -0.01em; } }
+body.satintrains .tr-tabs .tr-tab { text-wrap-style: balance; }   /* the style only: `text-wrap` is a shorthand that would turn wrapping back on */
+
+/* ── FIND A TRAIN: the answer is a breath of navy (§3 — what it found), the next two rows under hairlines ─────── */
+body.satintrains .card :is(.tr-jr-first, .tr-answer) {   /* (0,3,1): above Admin's .card-explainer, which an answer also is */
+  margin: 0 0 12px; padding: 12px 14px; border: 0; border-radius: 14px;
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 22%, white);
+}
+body.satintrains .tr-jr-first .tr-jr-time { font-size: var(--type-xl); letter-spacing: -0.02em; color: var(--primary-blue); }
+body.satintrains .tr-jr-time { color: var(--primary-blue); }
+body.satintrains .tr-jr-ask { color: var(--primary-blue); font-size: var(--type-button); letter-spacing: -0.01em; }
+body.satintrains .tr-jr-sched { border: 0; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--border-light); }
+body.satintrains .tr-jr-stops > summary { min-height: 32px; }
+/* A way onward (all trains to and from a station): a row of the card-of-rows recipe, standing alone. */
+body.satintrains .tr-head--plain, body.satintrains .tr-heads ~ .tr-head, body.satintrains .tr-find-result .tr-head {
+  border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light);
+}
+/* "Or did you mean", the stations to choose: quiet buttons on the sunken tint, a button's 12px corner — a choice
+   to make, not a fact (chips are 7px). Chosen, the breath of navy. */
+body.satintrains .tr-picks { gap: 6px; }
+body.satintrains .tr-pick {
+  min-height: 44px; padding: 6px 12px; border: 0; border-radius: var(--radius-button); background: var(--surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600;
+}
+body.satintrains .tr-pick[aria-pressed="true"] {
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 22%, white);
+}
+body.satintrains .tr-picks-label, body.satintrains .tr-label { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
+
+/* ── A STATION ───────────────────────────────────────────────────────────────────────────────────────────── */
+/* Change station: a quiet button. Going there / coming back: the views' track, inside the section. */
+body.satintrains .tr-change-station {
+  min-height: 36px; padding: 6px 12px; border: 0; border-radius: var(--radius-button); background: var(--surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600;
+}
+body.satintrains .tr-tabs--in-card {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; margin: 12px 0; padding: 3px;
+  border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
+}
+/* The answer: a tile in its meaning's tint (§3), no coloured edge — more trains green, fewer orange (a cost to
+   weigh), moved orange, not known grey. The words stay dark. */
+body.satintrains .tr-verdict {
+  margin: 0 0 12px; padding: 12px 14px; border: 0; border-radius: 14px;
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); font-size: var(--type-button);
+}
+body.satintrains .tr-verdict--more { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
+body.satintrains :is(.tr-verdict--less, .tr-verdict--moved) { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
+body.satintrains .tr-verdict-also { color: var(--text-mid); font-size: var(--type-label); }
+/* The figures: Admin's sunken head row; today's two columns, the new timetable's in navy. */
+body.satintrains .tr-st-table thead th, body.satintrains .tr-trains thead th, body.satintrains .tr-last thead th {
+  padding-block: 6px; background: var(--surface-sunken); color: var(--text-mid); font-size: var(--type-badge); font-weight: 600;
+}
+body.satintrains .tr-st-table thead th:first-child, body.satintrains .tr-trains thead th:first-child, body.satintrains .tr-last thead th:first-child { border-radius: 7px 0 0 7px; }
+body.satintrains .tr-st-table thead th:last-child, body.satintrains .tr-trains thead th:last-child, body.satintrains .tr-last thead th:last-child { border-radius: 0 7px 7px 0; }
+/* Train by train: a folded card, the card-of-rows recipe. */
+body.satintrains .tr-route { border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+body.satintrains .tr-route-sum { min-height: 44px; }
+body.satintrains .tr-route-sum::after { color: var(--primary-blue); }
+
+/* ── WHERE THEY STOP: the grid's head a sunken row, the chosen column a breath of navy, never raspberry ──────── */
+body.satintrains .tr-grid thead th { background: var(--surface-sunken); }
+body.satintrains .tr-grid .tr-col-on { background: color-mix(in oklab, var(--primary-blue) 6%, white); }
+/* The first section opens the sheet: no hairline above it (it ran out past the sheet's rounded top corners). */
+body.satintrains #trOverviewCard { border-top: 0; }
+/* The views are icon over word, as the bar's buttons: the word at the bar's 12px, so all three hold one line. */
+body.satintrains .tr-tabs:not(.tr-tabs--seg):not(.tr-tabs--in-card) .tr-tab { font-size: var(--type-small); }
