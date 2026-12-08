@@ -1,0 +1,213 @@
+/**
+ * satin-calendar.spec.js — the switch for trying Satin, the new design, on the Calendar: first the admin's (owner, 7 Dec
+ * 2026: "a toggle in settings that for now only I will see"), then everybody's ("put the satin switch button in
+ * settings for everyone"). Staff meet it as the "new design"; Satin is its working name.
+ *
+ * What it must never do, first:
+ *   · OFF, the Calendar is today's — for the admin as for everybody: no Satin class, every button where it was, and the
+ *     module never even downloaded.
+ *   · ON is each person's own choice, on their own phone: a colleague who turns it on gets it, as the admin does.
+ *   · ON, Satin MOVES the Calendar's own controls (satin-calendar.js) — so the arrows still change the month, by a
+ *     press and by the keyboard, after the month has been redrawn under them, and the bar's buttons still act.
+ *   · A PRINTOUT stays today's: the bar and the words Satin draws in each day are hidden on paper.
+ *   · PHONES ONLY, for now (owner, 7 Dec 2026): a computer with the switch on keeps today's Calendar. So the tests of
+ *     Satin itself run on the phone project and skip on the desktop one; the desktop project proves the refusal.
+ * And the switch itself: every signed-in member sees the Settings card, and ticking it is what the Calendar reads.
+ */
+import { test, expect } from './fixtures.js';
+import { CONFIG, teamMembers } from '../roster-data.js';
+import { seedCalendarMember, seedMemberSession, isTouchProject } from './helpers.js';
+
+const ADMIN = CONFIG.ADMIN_NAMES[0];
+const COLLEAGUE = /** @type {string} */ (teamMembers.find(m => !m.hidden && m.role === 'CEA' && !CONFIG.ADMIN_NAMES.includes(m.name))?.name);
+const KEY = 'myb_satin_calendar';
+/** Satin's own tests need a phone (satin-flag.js → isPhone). @param {import('@playwright/test').TestInfo} info */
+const onPhone = info => test.skip(!isTouchProject(info), 'Satin shows on phones only, for now (satin-flag.js)');
+
+/** @param {import('@playwright/test').Page} page */
+const switchOn = page => page.addInitScript(k => localStorage.setItem(k, '1'), KEY);
+/** @param {import('@playwright/test').Page} page */
+const openCalendar = async page => { await page.goto('/'); await expect(page.locator('.calendar-day:not(.other-month)').first()).toBeVisible(); };
+/** Did this page load the Satin module at all? Off, or for anybody else, it must not.
+ *  @param {import('@playwright/test').Page} page */
+const loadedSatin = page => page.evaluate(() => performance.getEntriesByType('resource').some(e => e.name.endsWith('/satin-calendar.js')));
+
+test('satin: off, the admin\'s Calendar is today\'s', async ({ page }) => {
+    await seedCalendarMember(page, ADMIN);
+    await openCalendar(page);
+    await expect(page.locator('body')).not.toHaveClass(/satinpage/);
+    await expect(page.locator('.sp-bar')).toHaveCount(0);
+    await expect(page.locator('#navRow #prevMonth')).toHaveCount(1);
+    await expect(page.locator('.controls #todayBtn')).toHaveCount(1);
+    expect(await loadedSatin(page), 'satin-calendar.js is not even downloaded with the switch off').toBe(false);
+});
+
+test('satin: a colleague who turns it on gets it on their phone, as the admin does', async ({ page }, info) => {
+    onPhone(info);
+    await seedMemberSession(page, COLLEAGUE);
+    await switchOn(page);
+    await openCalendar(page);
+    await expect(page.locator('body')).toHaveClass(/satinpage/);
+    await expect(page.locator('.sp-bar #todayBtn')).toHaveCount(1);
+    expect(await loadedSatin(page), 'satin-calendar.js is loaded for a colleague who chose it').toBe(true);
+});
+
+test('satin: a colleague who has not turned it on keeps today\'s Calendar', async ({ page }) => {
+    await seedMemberSession(page, COLLEAGUE);
+    await openCalendar(page);
+    await page.waitForTimeout(400);
+    await expect(page.locator('body')).not.toHaveClass(/satinpage/);
+    expect(await loadedSatin(page), 'satin-calendar.js is not downloaded for a colleague who has not chosen it').toBe(false);
+});
+
+test('satin: a computer with the switch on keeps today\'s Calendar — phones only, for now', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'the refusal is a computer\'s; a phone wears Satin');
+    await seedCalendarMember(page, ADMIN);
+    await switchOn(page);
+    await openCalendar(page);
+    await page.waitForTimeout(400);
+    await expect(page.locator('body')).not.toHaveClass(/satinpage/);
+    await expect(page.locator('.sp-bar')).toHaveCount(0);
+    expect(await loadedSatin(page), 'satin-calendar.js is not downloaded on a computer').toBe(false);
+});
+
+test('satin: on, the Calendar wears it, and every moved control still works', async ({ page }, info) => {
+    onPhone(info);
+    await seedCalendarMember(page, ADMIN);
+    await switchOn(page);
+    await openCalendar(page);
+    await expect(page.locator('body')).toHaveClass(/satinpage/);
+    expect(await loadedSatin(page), 'satin-calendar.js is loaded with the switch on').toBe(true);
+    // The bar holds the Calendar's own five buttons, with their ids.
+    for (const id of ['todayBtn', 'teamViewBtn', 'alBtn', 'adminBtn', 'payBtn']) await expect(page.locator(`.sp-bar #${id}`)).toHaveCount(1);
+    // The real arrows and name picker sit in the month's heading; the days have Satin's layout.
+    await expect(page.locator('.calendar-header #prevMonth')).toHaveCount(1);
+    await expect(page.locator('.calendar-header #nextMonth')).toHaveCount(1);
+    await expect(page.locator('.calendar-header .sp-sub .control-group--stacked .fieldpick')).toHaveCount(1);
+    await expect(page.locator('.calendar-day .sf-body').first()).toBeAttached();
+
+    // A press redraws the month: the arrows must come back into the NEW heading, and press again.
+    const month = page.locator('.month-year');
+    const first = (await month.textContent())?.trim();
+    await page.locator('#nextMonth').click();
+    await expect(month).not.toHaveText(first ?? '');
+    const second = (await month.textContent())?.trim();
+    await expect(page.locator('.calendar-header #nextMonth')).toHaveCount(1);
+    await page.locator('#nextMonth').click();
+    await expect(month).not.toHaveText(second ?? '');
+    await page.locator('#prevMonth').click();
+    await expect(month).toHaveText(second ?? '');
+    // Exactly one of each: the copies stand in only for months waiting beside the screen.
+    await expect(page.locator('#prevMonth')).toHaveCount(1);
+    await expect(page.locator('.calendar-header .sp-ghost')).toHaveCount(0);
+    // The keyboard presses the same button.
+    await page.locator('body').press('ArrowLeft');
+    await expect(month).toHaveText(first ?? '');
+    // Today, from the bar, still brings back today's month after a move away.
+    await page.locator('#nextMonth').click();
+    await expect(month).not.toHaveText(first ?? '');
+    await page.locator('#todayBtn').click();
+    await expect(month).toHaveText(first ?? '');
+    // Team Week View opens from the bar.
+    await page.locator('#teamViewBtn').click();
+    await expect(page.locator('.team-table')).toBeVisible();
+});
+
+// The Calendar sets the arrows' last-month state in the same step that redraws the month, while Satin's arrows are, for
+// that moment, out of the page; Satin sets it again once they are back (satin-calendar.js). At the last month the real
+// › must say so, or a press on it would be offered and refused.
+test('satin: at the last month the moved › says it goes no further', async ({ page }, info) => {
+    onPhone(info);
+    await seedCalendarMember(page, ADMIN);
+    await switchOn(page);
+    await openCalendar(page);
+    await expect(page.locator('body')).toHaveClass(/satinpage/);
+    const next = page.locator('#nextMonth');
+    for (let i = 0; i < 60 && (await next.getAttribute('aria-disabled')) !== 'true'; i++) {
+        const before = (await page.locator('.month-year').textContent())?.trim() ?? '';
+        await next.click();
+        await expect(page.locator('.month-year')).not.toHaveText(before);
+        await expect(page.locator('.calendar-header #nextMonth')).toHaveCount(1);
+    }
+    await expect(next, 'the last month: the real › is disabled').toHaveAttribute('aria-disabled', 'true');
+    await expect(page.locator('#prevMonth')).toHaveAttribute('aria-disabled', 'false');
+});
+
+test('satin: a printout stays today\'s', async ({ page }, info) => {
+    onPhone(info);
+    await seedCalendarMember(page, ADMIN);
+    await switchOn(page);
+    await openCalendar(page);
+    await expect(page.locator('body')).toHaveClass(/satinpage/);
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('.sp-bar')).toBeHidden();
+    await expect(page.locator('.calendar-day .sf-body').first()).toBeHidden();
+    await expect(page.locator('.calendar-day .shift-badge').first()).toBeVisible();
+});
+
+test('satin: every signed-in member sees the card, in words that do not say "Satin"', async ({ page }) => {
+    await seedMemberSession(page, COLLEAGUE);
+    await page.goto('/settings.html');
+    await expect(page.locator('#settingsSummary')).toBeVisible();
+    await expect(page.locator('#satinCard')).toBeVisible();
+    await expect(page.locator('#satinCard h2')).toHaveText(/New design \(test\)/);
+    await expect(page.locator('#satinCard'), 'staff never meet the working name').not.toContainText(/satin/i);
+});
+
+test('satin: the Settings card is the switch the Calendar reads, on and off', async ({ page }, info) => {
+    onPhone(info);
+    await seedCalendarMember(page, ADMIN);
+    await page.goto('/settings.html');
+    await expect(page.locator('#satinCard')).toBeVisible();
+    await page.locator('#satinChevron').click();
+    const box = page.locator('#satinToggle');
+    await expect(box).not.toBeChecked();
+    await box.check();
+    expect(await page.evaluate(k => localStorage.getItem(k), KEY)).toBe('1');
+    await expect(page.locator('#satinStatusChip')).toHaveText('On');
+    await openCalendar(page);
+    await expect(page.locator('body')).toHaveClass(/satinpage/);
+    await page.goto('/settings.html');
+    await page.locator('#satinChevron').click();
+    await expect(page.locator('#satinToggle')).toBeChecked();
+    await page.locator('#satinToggle').uncheck();
+    expect(await page.evaluate(k => localStorage.getItem(k), KEY)).toBeNull();
+    await expect(page.locator('#satinStatusChip')).toHaveText('Off');
+    await openCalendar(page);
+    await expect(page.locator('body')).not.toHaveClass(/satinpage/);
+});
+
+// TEAM WEEK VIEW: TODAY'S GOLD EDGES STAY UNDER THE NAMES (owner, 8 Dec 2026, with a photo: "the two gold lines scroll
+// through the names when you scroll the days"). They had been lifted above the sticky names so the left one showed on a
+// table that opened with today a couple of pixels under them; now they sit under the names as every cell does, and the
+// table opens with today clear of the names by the gap between cells (calendar-team-view.js).
+test('satin: Team Week View opens with today clear of the names, and its gold edges pass UNDER the names as the days scroll', async ({ page }, info) => {
+    onPhone(info);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.clock.setFixedTime(new Date('2026-12-10T09:00:00Z'));   // a Thursday: the week opens scrolled to today
+    await seedCalendarMember(page, ADMIN);
+    await switchOn(page);
+    await openCalendar(page);
+    await page.locator('#teamViewBtn').click();
+    const wrap = page.locator('.team-table-wrap');
+    await expect(page.locator('.team-table tbody td.tv-today-col').first()).toBeVisible();
+    await expect.poll(() => wrap.evaluate(w => w.scrollLeft), { message: 'premise: it opened scrolled to today' }).toBeGreaterThan(0);
+    const geometry = () => page.evaluate(() => {
+        const name = /** @type {Element} */ (document.querySelector('.team-table tbody th.tv-name-col'));
+        const today = /** @type {Element} */ (document.querySelector('.team-table tbody td.tv-today-col'));
+        return { nameRight: name.getBoundingClientRect().right, todayLeft: today.getBoundingClientRect().left };
+    });
+    const opened = await geometry();
+    expect(opened.todayLeft, 'today\'s left gold edge is clear of the names when the week opens').toBeGreaterThanOrEqual(opened.nameRight + 1);
+    // Scrolled on, today's column goes under the names — and its edges with it.
+    await wrap.evaluate(w => { w.scrollLeft += 120; });
+    const scrolled = await geometry();
+    expect(scrolled.todayLeft, 'premise: today is now partly under the names').toBeLessThan(scrolled.nameRight);
+    const layers = await page.evaluate(() => {
+        const name = /** @type {Element} */ (document.querySelector('.team-table tbody th.tv-name-col'));
+        const today = /** @type {Element} */ (document.querySelector('.team-table tbody td.tv-today-col'));
+        const z = (/** @type {string} */ v) => (v === 'auto' ? 0 : Number(v));
+        return { name: z(getComputedStyle(name).zIndex), edges: [z(getComputedStyle(today, '::before').zIndex), z(getComputedStyle(today, '::after').zIndex)] };
+    });
+    for (const edge of layers.edges) expect(edge, 'a gold edge is drawn under the sticky names').toBeLessThan(layers.name);
+});

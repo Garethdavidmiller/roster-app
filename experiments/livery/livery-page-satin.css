@@ -1,0 +1,504 @@
+/* ── SATIN, THE WHOLE CALENDAR PAGE: a design language, not a finish. ─────────────────────────────────
+   Three colleagues preferred Satin's month (6 Dec 2026). On its own it was the quietest thing on the
+   page, under a row of loud solid buttons, so the owner asked for the PAGE to be rethought in its
+   language. Four rules, and nothing on the page outside them:
+     TINT  = a meaning.  A kind of day, a page you can go to. A pale ground, a coloured edge, a coloured word.
+     NAVY  = an action.  Something you press that DOES something here: the month arrows. Nothing else solid.
+     GOLD  = now.        Today, and only today: the Today button and today's ring.
+     PAPER = nothing.    A rest day, an empty space. No fill; a rest day keeps a day's grey outline.
+   And one STRUCTURE rule: the page is ONE SHEET. The navy is the frame (the header); everything you read
+   sits on a single light sheet beneath it, divided by hairlines, not three cards floating on navy.
+   Prototype only (experiments/livery): it moves the month arrows beside the month in the DOM, which a
+   build would do in calendar-renderer.js. Tokens only. */
+
+body.satinpage { background: var(--primary-blue); }
+
+/* ── THE MASTHEAD: the navy frame, in the sheet's own grammar ─────────────────────────────────────────
+   Left-aligned, as the sheet's title (your name) is, so the eye runs down ONE edge from the app's name to
+   yours to the month. The same three shapes as the sheet: a CIRCLE is a control (the menu here, the month
+   arrows below), a PILL is a state (today's date here, Today below), a rounded SQUARE is a thing (the logo
+   here, the day tiles below). Gold only where it means now. */
+body.satinpage .header {
+  margin-bottom: 0; padding: 12px 16px 16px; gap: 12px;
+  display: flex; align-items: center;
+}
+/* The menu: a drawn mark in a glass circle — the month arrows' shape, on navy. The ☰ character drew at a
+   different weight on every platform's font. */
+body.satinpage .btn-burger {
+  width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 0; color: transparent;
+  background: var(--on-navy-raised); box-shadow: inset 0 0 0 1px var(--on-navy-hairline);
+}
+body.satinpage .btn-burger::after {
+  content: ''; width: 17px; height: 2px; border-radius: 2px; background: white;
+  box-shadow: 0 -5.5px 0 white, 0 5.5px 0 white;
+}
+/* The name: beside the menu, not floating over the middle; the logo framed as a tile, not ringed. */
+body.satinpage .header h1 {
+  position: static; transform: none; width: auto; max-width: none; flex: 1; min-width: 0;
+  display: flex; align-items: center; gap: 10px; text-align: left;
+  font-size: var(--type-large); letter-spacing: -0.02em; line-height: 1.1;
+}
+body.satinpage .title-icon {
+  width: 34px; height: 34px; border-radius: 9px;
+  box-shadow: 0 0 0 1px var(--on-navy-hairline), 0 2px 6px color-mix(in srgb, black 35%, transparent);
+}
+/* The app's name in two weights: the place in full white, the tool a step back. ONE line: a date line
+   under it was tried and dropped (owner, 6 Dec 2026) — today's ring on the month already says it, and the
+   gold Today button brings it back from any other month. */
+body.satinpage .sp-brand { display: flex; flex-direction: column; min-width: 0; }
+body.satinpage .sp-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.satinpage .sp-w1 { color: white; }
+body.satinpage .sp-w2 { color: var(--on-navy-muted); font-weight: 600; margin-left: 0.28em; }
+/* ── THE SHEET ─────────────────────────────────────────────────────────────────────────────────────── */
+body.satinpage .controls,
+body.satinpage #swipeHint,
+body.satinpage #calendarDisplay,
+body.satinpage .calendar-container,
+body.satinpage .legend {
+  background: var(--surface); box-shadow: none; border: 0; margin: 0; border-radius: 0;
+}
+body.satinpage .controls {
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  padding: 18px 16px 14px; gap: 12px; align-items: stretch;
+}
+body.satinpage #swipeHint {
+  color: var(--text-light); font-size: var(--type-badge); padding: 0 16px 2px; text-align: center;
+}
+body.satinpage .calendar-container { padding: 6px 12px 14px; border-top: 1px solid var(--border-light); }
+body.satinpage .legend {
+  border-top: 1px solid var(--border-light);
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+  padding: 12px 14px 20px;
+}
+
+/* ── WHO, AND NOW: your name is the page's title; Today is the only gold ─────────────────────────────── */
+body.satinpage #navRow { display: flex; align-items: center; gap: 10px; width: 100%; }
+body.satinpage .controls .control-group--stacked { flex: 1; min-width: 0; display: flex; justify-content: flex-start; }
+body.satinpage .controls .fieldpick,
+body.satinpage .controls select {
+  width: fit-content !important; min-width: 0; max-width: 100%; height: 40px; padding: 0 28px 0 2px;
+  background-color: transparent; border: 0; box-shadow: none;
+  font-size: var(--type-large); font-weight: 700; letter-spacing: -0.015em; color: var(--primary-blue);
+  text-align: left; justify-content: flex-start;
+  background-position: right 8px center;
+}
+/* The picker keeps one width whoever it shows (select-sheet.js sizes it to the widest name, owner's rule);
+   the name sits at its LEFT, as a title does, so the arrow follows the column, not the name. */
+body.satinpage .controls .fieldpick { justify-items: start; align-content: center; background-image: none; padding-right: 4px; }
+/* The arrow follows the NAME, not the widest name: it is part of the title's line. */
+body.satinpage .controls .fieldpick .fieldpick-face { text-align: left; line-height: 1.2; }
+body.satinpage .controls .fieldpick .fieldpick-face::after {
+  content: ''; display: inline-block; width: 0.8em; height: 0.8em; margin-left: 7px; vertical-align: 0.05em;
+  background: var(--caret-chevron) no-repeat center / contain;
+}
+body.satinpage .controls button.today-btn {
+  height: 38px; padding: 0 14px; border-radius: var(--radius-pill); flex: none;
+  background: var(--accent-gold); border: 0; color: var(--primary-blue);
+  font-size: var(--type-body); font-weight: 600; box-shadow: none;
+}
+body.satinpage .controls button.today-btn .today-word { display: inline; margin-left: 5px; }
+
+/* ── WHERE: four tinted tiles, each its page's own colour (tint = a meaning) ──────────────────────────── */
+body.satinpage .controls-row:not(#navRow) { width: 100%; }
+body.satinpage .controls .control-group--actions {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); --cg-gap: 8px; width: 100%;
+}
+body.satinpage .controls .control-group--pair { display: contents; }
+/* The colour is set per page below; the default sits in its own weaker rule so those can win. */
+body.satinpage .controls button { --k: var(--primary-blue); --ink: var(--primary-blue); }
+body.satinpage .controls .control-group--actions button:not(.today-btn) {
+  height: 44px; padding: 0 4px; min-width: 0;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  background: color-mix(in oklab, var(--k) 9%, white);
+  border: 1px solid color-mix(in oklab, var(--k) 26%, white);
+  border-radius: var(--radius-button); box-shadow: none;
+  color: var(--ink); font-size: var(--type-body); font-weight: 600; letter-spacing: -0.005em;
+}
+body.satinpage .controls .control-group--actions button.al-btn    { --k: var(--al);          --ink: var(--al-text); }
+body.satinpage .controls .control-group--actions button.admin-btn { --k: var(--accent-gold); --ink: var(--gold-text); }
+body.satinpage .controls .control-group--actions button.pay-btn   { --k: var(--green);       --ink: var(--success-text); }
+body.satinpage .controls .btn-ico { font-size: var(--type-button); }
+
+/* ── THE MONTH BAR: the arrows live beside the month they move (navy = an action) ─────────────────────── */
+body.satinpage .calendar-header {
+  display: grid; grid-template-columns: 40px 1fr 40px; align-items: center;
+  gap: 6px; border-bottom: 0; margin: 4px 0 10px; padding: 0;
+}
+body.satinpage .calendar-header > .sp-title { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+body.satinpage .month-year { font-size: 22px; letter-spacing: -0.025em; line-height: 1.15; }
+body.satinpage .week-info { font-size: var(--type-small); font-weight: 600; color: var(--text-mid); margin: 1px 0 0; }
+body.satinpage .calendar-header button#prevMonth,
+body.satinpage .calendar-header button#nextMonth {
+  width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 0;
+  display: grid; place-items: center;
+  background: var(--primary-blue); color: white; box-shadow: var(--shadow-1);
+  font-size: 22px; font-weight: 600; line-height: 1;
+}
+
+/* ── THE MONTH: Satin, with the pattern given back ────────────────────────────────────────────────────── */
+body.satinpage .day-header {
+  background: none; color: var(--text-light); box-shadow: none;
+  font-size: var(--type-badge); font-weight: 600; letter-spacing: 0; padding: 0 0 4px;
+}
+body.satinpage .calendar-grid { gap: 4px; }
+body.satinpage .calendar-day {
+  --k: var(--border-mid); --ink: var(--text-dark);
+  position: relative; display: block; min-height: 70px; padding: 0; overflow: hidden; text-align: center;
+  /* A working day: a tint strong enough to read as a SHAPE against the paper, and an edge in its colour. */
+  background: color-mix(in oklab, var(--k) 16%, white);
+  border: 1px solid color-mix(in oklab, var(--k) 46%, white);
+  border-radius: 10px; box-shadow: none; transform: none;
+}
+body.satinpage .calendar-day.early-shift { --k: var(--orange);   --ink: var(--orange-text); }
+/* Late's word on its tint was 4.63:1 at the bare token; a share of navy takes it clear of AA. */
+body.satinpage .calendar-day.late-shift  { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+body.satinpage .calendar-day.night-shift { --k: var(--night);    --ink: var(--night); }
+body.satinpage .calendar-day.spare-day   { --k: var(--purple);   --ink: var(--purple); }
+body.satinpage .calendar-day.rdw-day     { --k: var(--rdw);      --ink: var(--rdw-text); }
+body.satinpage .calendar-day.al-day      { --k: var(--al);       --ink: var(--al-text); }
+body.satinpage .calendar-day.sick-day    { --k: var(--absence);  --ink: var(--absence-text); }
+body.satinpage .calendar-day.other-day   { --k: var(--other);    --ink: var(--other-text); }
+/* PAPER = nothing: a rest day has no fill, so the working days are the coloured shapes on the page — but it
+   keeps a day's OUTLINE, a quiet grey edge, so every day in the month is the same shape (owner, 6 Dec 2026:
+   "rest days should have an outline like the other days"). */
+body.satinpage .calendar-day.rest-day    { background: transparent; border-color: var(--border-mid); --ink: var(--text-light); }
+body.satinpage .calendar-day.other-month { opacity: 1; background: none; border-color: transparent; }
+body.satinpage .calendar-day.other-month .day-number { color: var(--border-mid); }
+
+body.satinpage .day-number {
+  position: absolute; top: 6px; left: 6px; width: auto; margin: 0; padding: 0 !important;
+  font-size: var(--type-badge); font-weight: 700; line-height: 1; color: var(--text-dark); text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+body.satinpage .calendar-day.rest-day .day-number { color: var(--text-light); }
+body.satinpage .calendar-day .shift-badge,
+body.satinpage .calendar-day .shift-time,
+body.satinpage .calendar-day::before { display: none; }
+body.satinpage .sf-glyph,
+body.satinpage .sf-corner { position: absolute; top: 5px; right: 5px; font-size: 9px; line-height: 1; }
+/* The corner's day mark (satin-common.js → dressCells: one thing in the corner, the date alone beside it). Unlike the
+   shift's emoji it is the only place the cell says it, so it stays on the narrowest phones, where the emoji goes. */
+/* One line for every kind of day's word, the times even beneath it (owner, 6 Dec 2026). */
+body.satinpage .sf-body {
+  position: absolute; top: 22px; left: 0; right: 0;
+  display: flex; flex-direction: column; align-items: center; line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+/* The words are DRAWN from each span's data-t (satin-common.js → dressCells says why: the cell's name already says them). */
+body.satinpage .sf-body [data-t]::before { content: attr(data-t); }
+body.satinpage .sf-kind,
+body.satinpage .sf-word { font-size: var(--type-badge); font-weight: 600; color: var(--ink); margin-bottom: 3px; }
+body.satinpage .sf-start,
+body.satinpage .sf-end  { font-size: var(--type-label); font-weight: 600; color: var(--primary-blue); letter-spacing: -0.015em; }
+
+/* GOLD = now: today keeps its own tint inside a gold ring no wider than the gap, the date a navy pill. */
+body.satinpage .calendar-day.today {
+  z-index: 2; overflow: visible;
+  box-shadow: 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold), 0 4px 12px var(--gold-glow);
+}
+body.satinpage .calendar-day.today .day-number {
+  top: 4px; left: 4px; padding: 2px 5px !important; border-radius: var(--radius-pill);
+  background: var(--primary-blue); color: var(--accent-gold);
+}
+
+/* ── THE KEY: the same tints, small, as the last line of the sheet ─────────────────────────────────────── */
+body.satinpage .legend-text { font-size: var(--type-small); font-weight: 600; color: var(--text-mid); }
+body.satinpage .legend-color {
+  --k: var(--border-mid);
+  width: 13px; height: 13px; border-radius: 4px; border-width: 1px;
+  background: color-mix(in oklab, var(--k) 16%, white);
+  border-color: color-mix(in oklab, var(--k) 46%, white);
+}
+body.satinpage .legend-color.early { --k: var(--orange); }
+body.satinpage .legend-color.late  { --k: var(--blue-sky); }
+body.satinpage .legend-color.night { --k: var(--night); }
+body.satinpage .legend-color.spare { --k: var(--purple); }
+body.satinpage .legend-color.rdw   { --k: var(--rdw); }
+body.satinpage .legend-color.al    { --k: var(--al); }
+body.satinpage .legend-color.sick  { --k: var(--absence); }
+body.satinpage .legend-color.other { --k: var(--other); }
+body.satinpage .legend-color.rest  { background: var(--surface); border: 1px solid var(--border-mid); }
+body.satinpage .legend-color.today { background: var(--surface); border: 0; box-shadow: inset 0 0 0 2.5px var(--accent-gold); }
+
+/* THE NARROWEST PHONES (320–359px): a day is 40px wide. The word already names the day, so the emoji —
+   now a second cue, not the only one — gives way, and the times step down, before anything touches an edge. */
+@media (max-width: 359px) {
+  body.satinpage .sf-glyph { display: none; }
+  body.satinpage .sf-start, body.satinpage .sf-end { font-size: var(--type-small); letter-spacing: -0.02em; }
+  body.satinpage .calendar-container { padding-left: 8px; padding-right: 8px; }
+  body.satinpage .calendar-grid { gap: 3px; }
+  body.satinpage .day-number { left: 5px; }
+}
+@media (max-width: 370px) {
+  body.satinpage .sf-kind, body.satinpage .sf-word { font-size: var(--type-micro); }
+  body.satinpage .controls .control-group--actions button:not(.today-btn) { font-size: var(--type-small); }
+}
+
+/* ── THE BOTTOM BAR (body.spbar): the frequent controls where the thumb already is ─────────────────────
+   The owner asked the right question: the controls you use most sat at the top of the screen, the part a
+   thumb reaches worst. So Team, AL, Today, Admin and Pay move to a bar along the foot. It is NAVY — the
+   frame — so the light sheet is held between the masthead and the bar. TODAY is the gold circle in the
+   middle, the one spot both a right and a left thumb reach equally (gold = now; a circle = a control).
+   The name stays at the top as the page's title: read every time, changed rarely. */
+body.spbar { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+body.spbar .controls-row:not(#navRow) { display: none; }
+/* With the buttons gone, the top of the sheet is your name alone: a title's padding, no more. */
+body.spbar .controls { padding: 14px 16px 6px; gap: 0; }
+body.spbar .sp-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end;
+  padding: 6px 6px calc(8px + env(safe-area-inset-bottom));
+  background: var(--primary-blue);
+  border-top: 1px solid var(--on-navy-hairline);
+  box-shadow: var(--shadow-up);
+}
+body.spbar .sp-bar button {
+  height: 52px; padding: 0; border: 0; border-radius: var(--radius-button); background: none; box-shadow: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  color: var(--on-navy-muted); font-size: var(--type-badge); font-weight: 600; letter-spacing: 0;
+}
+body.spbar .sp-bar .btn-ico { font-size: 21px; line-height: 1; }
+/* Today: the raised gold circle, its word beneath it like its neighbours'. */
+body.spbar .sp-bar button.today-btn {
+  position: relative; justify-self: center; align-self: start;
+  width: 56px; height: 56px; margin-top: -24px; border-radius: 50%;
+  background: var(--accent-gold); color: var(--primary-blue); font-size: var(--type-xl);
+  box-shadow: 0 0 0 5px var(--primary-blue), 0 6px 16px color-mix(in srgb, black 35%, transparent);
+}
+body.spbar .sp-bar button.today-btn .today-word {
+  display: block; position: absolute; top: calc(100% + 1px); left: 50%; transform: translateX(-50%);
+  margin: 0; color: var(--accent-gold); font-size: var(--type-badge); font-weight: 600;
+}
+
+/* ── THE NAME IN THE MONTH'S HEADING (body.spsub) ─────────────────────────────────────────────────────
+   The sheet's first row held only your name, with a hand's width of nothing beside it. Two answers were
+   tried and dropped: the name in the masthead (owner: "the name in the masthead is bad") and the sheet's
+   paper stretched to the bar. This one puts the name where the question "whose month is this?" is asked:
+   under the month, in its subtitle — "G. Miller ▾ · CEA Weeks 14–18". The masthead stays the app's name.
+   The sheet opens on the month. */
+body.spsub .controls { display: none; }
+body.spsub #calendarDisplay { background: none; }
+body.spsub .calendar-container {
+  border-top: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; padding-top: 14px;
+}
+body.spsub .calendar-header { margin-top: 0; }
+body.spsub .sp-sub {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 6px;
+}
+body.spsub .sp-sub .week-info { margin: 0; }
+body.spsub .sp-sub .sp-dot { color: var(--border-mid); font-weight: 700; }
+/* The name as a chip: a tinted pill, because it is a thing you can change (tint = a meaning, a pill = a
+   state); navy words; its arrow beside the name, not at the widest name's edge. */
+body.spsub .sp-sub > .control-group { display: flex; }
+body.spsub .sp-sub .fieldpick {
+  width: fit-content !important; max-width: 100%; height: 32px; min-height: 0; margin: 0; padding: 0 11px 0 13px;
+  justify-items: start; align-content: center;
+  background: color-mix(in oklab, var(--primary-blue) 6%, white); background-image: none;
+  border: 1px solid color-mix(in oklab, var(--primary-blue) 16%, white); border-radius: var(--radius-pill);
+  box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; line-height: 1.2;
+}
+body.spsub .sp-sub .fieldpick .fieldpick-face { text-align: left; }
+/* Sized to THIS name, not the roster's widest: the widest-name rule (select-sheet.js) keeps a ROW of controls
+   still under the thumb; here the chip shares a centred line with the week, and a widest-name chip pushed the
+   week onto a line of its own. */
+body.spsub .sp-sub .fieldpick .fieldpick-sizer { display: none; }
+body.spsub .sp-sub .fieldpick .fieldpick-face::after {
+  content: ''; display: inline-block; width: 0.75em; height: 0.75em; margin-left: 6px; vertical-align: -0.02em;
+  background: var(--caret-chevron) no-repeat center / contain;
+}
+/* The month arrows: swiping is how most people change month, so the arrows are a backup — still navy (an
+   action), a size down and flat, no longer the heaviest things on the sheet. */
+body.spsub .calendar-header { grid-template-columns: 36px 1fr 36px; }
+body.spsub .calendar-header button#prevMonth,
+body.spsub .calendar-header button#nextMonth { width: 36px; height: 36px; font-size: 20px; box-shadow: none; }
+/* The first-visit swipe hint follows the month it explains, above the key. The sheet ENDS with the key:
+   stretching its paper down to the bar was tried and dropped (owner) — the navy below is the frame. */
+body.spsub #swipeHint { order: 1; padding: 0 16px 8px; }
+body.spsub .legend { order: 2; }
+
+/* ── TODAY AS A PIN (body.spsub) ─────────────────────────────────────────────────────────────────────────
+   Three placements were tried: a raised gold circle in the middle of the bar (the most prominent button,
+   and the least used: owner); a gold pill under the month heading, only when away (it pushed the month
+   down); a gold pill floating above the bar (still unsure: owner). Today is a PIN again, as now: the first of
+   five equal buttons, always there, its word in gold — gold = now — and nothing larger than its neighbours. */
+body.spsub .sp-bar { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+body.spsub .sp-bar button.today-btn {
+  width: auto; height: 52px; margin: 0; border-radius: var(--radius-button); align-self: end; justify-self: stretch;
+  background: none; box-shadow: none; color: var(--accent-gold); font-size: var(--type-badge);
+}
+body.spsub .sp-bar button.today-btn > span[aria-hidden="true"] { font-size: 21px; line-height: 1; }
+body.spsub .sp-bar button.today-btn .today-word {
+  display: block; position: static; transform: none; margin: 0; color: var(--accent-gold); font-size: var(--type-badge);
+}
+
+/* ══ ONE LANGUAGE: the seams closed (owner: "needs to be a really polished cohesive design") ═══════════════
+   Read side by side, the Calendar, Team Week View and the menu disagreed in four places. Each now has ONE rule:
+     SELECTED   a GOLD RING is "where you are" (today; the page you are on). RAISED PAPER in a sunken track is
+                "the option you picked" (the grade tabs). Nothing else marks a choice.
+     HEADINGS   both views: the title (the month; the week) at 20px between the two navy arrow circles, and one
+                quiet line beneath it.
+     PICKERS    navy text and a chevron, nothing more — the month, the week and your name alike.
+     PAGES      a page is a TILE wearing its colour wherever it is named: in the menu on paper, in the bar on navy.
+   And both sheets end the same way: rounded, above the frame. */
+body.satinpage .month-year { font-size: 20px; letter-spacing: -0.02em; }
+/* Your name: a picker like the month's — navy text and its chevron, no chip. */
+body.spsub .sp-sub .fieldpick {
+  height: 30px; padding: 0 2px; background: none; border: 0; border-radius: var(--radius-xs);
+  color: var(--primary-blue); font-size: var(--type-label); font-weight: 700;
+}
+body.spsub .sp-sub .week-info { font-size: var(--type-label); }
+/* The bar: each page's tile, on navy — the menu's tiles, in the frame's colour. */
+body.spbar .sp-bar { padding-top: 8px; }
+body.spbar .sp-bar button { --k: var(--blue-sky); height: 56px; gap: 5px; }
+body.spbar .sp-bar button.today-btn { --k: var(--accent-gold); }
+body.spbar .sp-bar button.al-btn    { --k: var(--al); }
+body.spbar .sp-bar button.admin-btn { --k: var(--border-mid); }
+body.spbar .sp-bar button.pay-btn   { --k: var(--green); }
+body.spbar .sp-bar .btn-ico,
+body.spbar .sp-bar button.today-btn > span[aria-hidden="true"] {
+  width: 36px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 17px; line-height: 1;
+  background: color-mix(in oklab, var(--k) 30%, var(--primary-blue));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 55%, var(--primary-blue));
+}
+body.spsub .sp-bar button.today-btn > span[aria-hidden="true"] { font-size: 17px; }
+body.spbar { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+
+/* ══ THE LAST SEAMS (audit of all seven screens side by side, 6 Dec 2026) ═════════════════════════════════
+   THREE CORNERS ONLY: 7px a chip in a list (Team's cells, the On-with shifts, a change's tile), 10px a tile
+   (a day in the month, a page's tile in the menu and the bar), 14px a card (the day sheet's tile, the year
+   card). Nine had crept in. */
+body.satinpage .calendar-day { border-radius: 10px; }
+body.spbar .sp-bar .btn-ico,
+body.spbar .sp-bar button.today-btn > span[aria-hidden="true"] { border-radius: 10px; }
+/* THE BAR, MEASURED (owner, 8 Dec 2026: "are the emoji buttons at the bottom the same size? They don't seem it").
+   Every tile was drawn 36×30, but two did not stay so: Today stood 2px lower than its neighbours (its button 52px
+   tall where theirs are 56, and each is centred), and the Links Selector's "With my roster", whose word takes two
+   lines, was squeezed to 36×23 to make room for it. Now every button is the same height and is laid out from the
+   TOP, 4px down — exactly where a one-line word's tile always sat — and a tile never gives way: a longer word wraps
+   beneath it, and the bar grows to hold it (only where a word does wrap: the Calendar's bar is unchanged). */
+body.spbar .sp-bar { align-items: start; }
+body.spbar .sp-bar button,
+body.spsub .sp-bar button.today-btn { height: auto; min-height: 56px; justify-content: flex-start; padding: 4px 0 2px; align-self: start; }
+body.spbar .sp-bar .btn-ico,
+body.spbar .sp-bar button.today-btn > span[aria-hidden="true"] { flex: none; }
+body.spbar .sp-bar button > span:not([aria-hidden="true"]):not(.btn-ico) { line-height: 1.15; }
+
+/* ══ THE TOUCH PASS (owner: "do the first step", 6 Dec 2026) ═════════════════════════════════════════════
+   Measured, not assumed: satin-checks.mjs walks out from each control's centre with elementFromPoint and
+   reports any hit area under the app's 44px. Satin had made five controls on this page smaller than a thumb:
+   the logo (34), the month arrows (36), the month's picker (28 tall) and your name's (30). Each keeps its
+   LOOK and gains an invisible 44px reach — a ::before, as Team's arrows and grade tabs already have.
+   The logo is an <img>, which has no ::before: it gains 5px of padding outside its picture, the hairline is
+   drawn at the picture's edge (outline, offset inward), and the shadow follows the picture (drop-shadow). */
+body.satinpage .title-icon {
+  box-sizing: content-box; padding: 5px; margin: -5px; border-radius: 15px; box-shadow: none;
+  outline: 1px solid var(--on-navy-hairline); outline-offset: -5px;
+  filter: drop-shadow(0 2px 4px color-mix(in srgb, black 35%, transparent));
+}
+/* The logo opens About: focused, its hairline gives way to the light focus ring, outside the picture. */
+body.satinpage .title-icon:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
+body.satinpage .calendar-header button#prevMonth,
+body.satinpage .calendar-header button#nextMonth,
+body.satinpage .month-year,
+body.spsub .sp-sub .fieldpick { position: relative; }
+body.satinpage .calendar-header button#prevMonth::before,
+body.satinpage .calendar-header button#nextMonth::before { content: ''; position: absolute; inset: -4px; }
+body.satinpage .month-year::before { content: ''; position: absolute; inset: -8px -4px; }
+body.spsub .sp-sub .fieldpick::before { content: ''; position: absolute; inset: -7px -4px; }
+
+/* ══ LARGER TEXT: the app's name was cut ("Marylebone Ro…") on a 320px phone at 1.3×. It never ellipses
+   now: each word holds together and "Roster" takes a second line when the first is full — at the normal
+   size it never is. */
+body.satinpage .sp-name { white-space: normal; overflow: visible; text-overflow: clip; }
+body.satinpage .sp-w1, body.satinpage .sp-w2 { display: inline-block; white-space: nowrap; }
+
+/* ══ LARGER TEXT, THE MONTH (measured at 1.3×, against today's month at the same size): today's cells grow
+   taller and every time stays whole; Satin's kept their 70px and cut the finish times ("16:3("), at 320px
+   AND 375px. The words and times sat ABSOLUTELY under the date, so they never counted towards the cell's
+   height. They are in the cell's flow now, 22px down as before: at the normal size the cell is still the
+   70px it was (measured: 22 + 43.7 + 2 + its 2px of border), and larger text makes the row taller, as
+   today. */
+body.satinpage .sf-body { position: static; margin-top: 22px; padding-bottom: 2px; }
+/* Your name's line ("G. Miller ▾ · CEA Weeks 14–18") is 203px at the normal size; when the text grows past
+   the heading's width it wrapped and left its "·" hanging at the end of the first line. When the heading is
+   narrow FOR ITS TEXT (measured: 203px ÷ its 16px = 12.7em; a 320px phone is 13.4em at the normal size, so
+   it never changes there) the two parts stack, centred, and the dot goes. */
+body.spsub .sp-title { container-type: inline-size; }
+@container (max-width: 13em) {
+  body.spsub .sp-sub { flex-direction: column; gap: 0; }
+  body.spsub .sp-sub .sp-dot { display: none; }
+}
+
+/* ══ THE HEIGHT PASS (owner: "are some boxes overly tall? Like the issue we had in day detail?" — measured with
+   satin-checks.mjs SATIN_HEIGHTS, every box against today's at 375px):
+   · THE MASTHEAD stood 68px on every Satin screen, against today's 50 (Calendar) and 56 (every other page):
+     18px of navy above every screen. It is 56 now, on every page alike — the same 40px menu circle, 8px
+     above and below it.
+   · THE KEY stood 75px against today's 63: its padding, not its words. */
+body.satinpage .header { padding-top: 8px; padding-bottom: 8px; }
+body.satinpage .legend { padding: 10px 14px 12px; }
+
+/* ══ THE STATES THE FIRST PASSES MISSED (owner, 6 Dec 2026: "any calendar/nav panel states we have missed?") ══
+   Photographed in calstates.spec.mjs; each was today's look, two of them broken by Satin's own layout.
+   · THE SYNC CHIP ("↻ Updating shifts…", "⚠ Couldn't update — try again") was appended to the month heading, which
+     Satin made a three-column grid, so it fell into the 40px column under ‹ and wrapped a letter at a time. It now
+     takes the heading's full width, centred under the name line: a PILL (a pill = a state) — a breath of navy while
+     it works, the error's tint when it failed, and that one is a button, so it reaches 44.
+   · THE STRIPS on the navy (turn on notifications, add to home screen) carried today's GOLD button — gold is only
+     "now" in Satin. The strip is the on-navy raised rung at 14px; its act is the WHITE button the unsaved bar has
+     on the navy (navy text), "Not now" the quiet word, ✕ the quiet circle.
+   · THE BANNER above the masthead (a saved name no longer on the roster; the Calendar failing to start) was a solid
+     red block. It is the error's tint + edge with its words in the error's ink, as Admin's failed save is. */
+body.satinpage .calendar-header > .sync-chip {
+  grid-column: 1 / -1; justify-self: center; margin: 2px 0 0; position: relative;
+  display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border: 0; border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white);
+  color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; white-space: nowrap; text-decoration: none;
+}
+body.satinpage .calendar-header > .sync-chip.sync-chip-error {
+  background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text);
+}
+body.satinpage .calendar-header > .sync-chip.sync-chip-error::before { content: ''; position: absolute; inset: 0 -4px -20px; }   /* reaches DOWN, into the weekday row: up, it met the name picker */
+/* THE CALENDAR'S OFFERS ARE THE SHEET'S FIRST ROW (owner, 8 Dec 2026: "Do A"). The notification offer and the install
+   offer (`.top-prompt`) were a raised card ON THE NAVY FRAME, above the sheet — the one thing on the Calendar that broke
+   "one light sheet under one navy frame" (the audit of 8 Dec 2026). Now the sheet begins at the offer: paper, the
+   sheet's 24px corners above it, a hairline below it, then the month. Its two answers are the app's two buttons side
+   by side — "Not now" the quiet navy tint, "Turn on" navy (§6.1 Acts); the install offer's ✕ the quiet circle. Words
+   unchanged. The other way photographed beside it — a flat line of the navy masthead — was not chosen. */
+body.satinpage .top-prompt {
+  margin: 0; padding: 16px 16px 14px; border: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  background: var(--surface); box-shadow: none;
+  color: var(--text-dark); font-size: var(--type-label); line-height: 1.45;
+  flex-wrap: wrap; gap: 12px 8px; align-items: stretch;
+}
+body.satinpage .top-prompt-text { flex: 1 1 100%; color: var(--text-dark); text-wrap: pretty; }
+body.satinpage .top-prompt-steps { margin-top: 4px; color: var(--text-mid); font-size: var(--type-small); }
+body.satinpage .top-prompt-later,
+body.satinpage .top-prompt-action {
+  flex: 1 1 0; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-button);
+  font-size: var(--type-button); font-weight: 600;
+}
+body.satinpage .top-prompt-later { order: 1; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
+body.satinpage .top-prompt-action { order: 2; background: var(--primary-blue); color: white; }
+body.satinpage .top-prompt-action:focus-visible,
+body.satinpage .top-prompt-later:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+body.satinpage .top-prompt-dismiss {
+  width: 36px; height: 36px; padding: 0; border-radius: 50%; align-self: flex-start;
+  background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue); font-size: var(--type-body);
+}
+/* The month below loses its top corners and gains the hairline: the sheet begins at the offer. */
+/* The install offer answers with a ✕, not "Not now": the ✕ stands at the top right beside the words, as a sheet's does,
+   and "Install" takes the row beneath. */
+body.satinpage .top-prompt:has(> .top-prompt-dismiss) .top-prompt-text { flex: 1 1 calc(100% - 52px); }
+body.satinpage .top-prompt-dismiss { order: 1; position: relative; }
+body.satinpage .top-prompt-dismiss::before { content: ''; position: absolute; inset: -4px; }
+body.satinpage .top-prompt-dismiss:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+body.satinpage .top-prompt[style*="flex"] ~ #calendarDisplay .calendar-container {
+  border-radius: 0; border-top: 1px solid var(--border-light); padding-top: 12px;
+}
+
+body.satinpage .error-banner.visible {
+  margin: 0 0 8px; padding: 10px 14px; border-radius: 14px;
+  background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white);
+  color: var(--error-text); font-size: var(--type-label); font-weight: 600; line-height: 1.45;
+}

@@ -1,0 +1,114 @@
+/* ── GLOSS REFINED: Livery's month, kept bold and made calm. ─────────────────────────────────────────
+   Gloss was the leap: colour IS the shift, the times ARE the cell, rest is paper. Its first reader found
+   it "too in my face" and missed "the writing". This keeps the leap and answers both.
+     1. ONE PAINT CARD. Every working colour is the app's own token with a share of the brand navy mixed
+        in, so the set reads as one livery rather than a box of highlighters; Early, the one light fill,
+        is a honey amber (a little of the brand gold in the orange) rather than a fluorescent one. Same hues, same meanings, lower volume. Mixed in
+        OKLAB, never OKLCH: oklch walks the hue wheel between two far-apart colours, and amber mixed
+        with a cool white came out salmon, raspberry with navy came out magenta.
+     2. A LACQUER, NOT A SHINE. One soft light along the top edge and a shadow in the tile's own colour.
+        Gloss's full-height gradient and dark foot are gone: a polished surface, not a plastic one.
+     3. THE WORDS BACK. "Early", "Late", "Spare", "AL", "Rest" — every kind of day — on ONE line under the
+        date, at one size, above the times: readable without the key, and straight across a week.
+     4. EVEN TIMES. Start and finish at one size and weight: a day reads as one span, not a headline
+        with a footnote (asked for on 6 Dec 2026). Semibold, not bold: four bold lines a cell was the
+        weight that made Gloss shout; 600 at 13px still reads at arm's length.
+     5. TODAY as Gloss: its own colour inside a gold ring no wider than the gap, the date a navy pill.
+   Loaded with livery-craft.css. Tokens only. */
+body.glossr .calendar-grid { gap: 5px; }
+body.glossr .day-header {
+  background: none; color: var(--text-mid); box-shadow: none;
+  font-size: var(--type-badge); font-weight: 600; letter-spacing: 0; padding: 0 0 3px;
+}
+
+/* ── 1. The paint card ─────────────────────────────────────────────────────────────────────────────── */
+body.glossr .calendar-day {
+  --c: transparent;
+  --fill: color-mix(in oklab, var(--c) 84%, var(--primary-blue));
+  --ink: white;
+  position: relative; display: block; min-height: 70px; padding: 0;
+  border: 0; border-radius: 11px; overflow: hidden; text-align: left;
+  color: var(--ink);
+  background-color: var(--fill);
+  /* 2. The lacquer: a light along the top edge, fading out by a third of the way down. */
+  background-image: linear-gradient(180deg, color-mix(in oklch, white 13%, transparent), transparent 38%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, white 30%, transparent),
+    0 1px 1.5px color-mix(in oklch, var(--fill) 45%, transparent),
+    0 4px 10px -4px color-mix(in oklch, var(--fill) 60%, transparent);
+}
+/* Early: the honey amber, light, with navy words — the day's start is the one light fill. */
+body.glossr .calendar-day.early-shift {
+  --fill: color-mix(in oklab, color-mix(in oklab, var(--orange) 85%, var(--accent-gold)) 84%, var(--surface));
+  --ink: var(--primary-blue);
+}
+body.glossr .calendar-day.late-shift  { --c: var(--blue-sky); }
+body.glossr .calendar-day.night-shift { --fill: color-mix(in oklab, var(--night) 55%, var(--primary-blue)); }
+body.glossr .calendar-day.spare-day   { --c: var(--purple); }
+body.glossr .calendar-day.rdw-day     { --c: var(--rdw); }
+body.glossr .calendar-day.al-day      { --c: var(--al); }
+body.glossr .calendar-day.sick-day    { --c: var(--absence); }
+body.glossr .calendar-day.other-day   { --c: var(--other); }
+
+/* REST: paper. No lacquer, no shadow — it is the space between the working days. */
+body.glossr .calendar-day.rest-day {
+  background: var(--surface-sunken); box-shadow: none; --ink: var(--text-light);
+}
+body.glossr .calendar-day.other-month { opacity: 1; background: none; box-shadow: none; --ink: var(--border-mid); }
+body.glossr .calendar-day.other-month .day-number { color: var(--border-mid); }
+
+/* ── The cell's three rows: date and emoji, the word, the times ───────────────────────────────────── */
+body.glossr .day-number {
+  position: absolute; top: 6px; left: 6px; width: auto; margin: 0; padding: 0 !important;
+  font-size: var(--type-badge); font-weight: 700; line-height: 1; color: inherit; text-align: left;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+}
+body.glossr .calendar-day .shift-badge,
+body.glossr .calendar-day .shift-time,
+body.glossr .calendar-day::before { display: none; }
+body.glossr .sf-glyph { position: absolute; top: 5px; right: 5px; font-size: 9px; line-height: 1; }
+body.glossr .sf-mark  { margin-left: 2px; font-size: 8px; vertical-align: 1px; }
+/* The body starts at the same height in every cell, so a week's words, and its times, share a line. */
+body.glossr .sf-body {
+  position: absolute; top: 22px; left: 0; right: 0;
+  display: flex; flex-direction: column; align-items: center;
+  font-variant-numeric: tabular-nums; line-height: 1.1;
+}
+/* 3. The word: the kind of day, in the cell's own ink — and ONE LINE FOR EVERY KIND. Early, Late, Rest,
+   Spare, AL, Absent and Train all sit on the same line, at the same size, so a week's words read straight
+   across, as today's badges do. (A first draft set a day with no times lower and larger, where its times
+   would be, and the eye had to hunt for the word cell by cell: owner, 6 Dec 2026.) */
+body.glossr .sf-kind,
+body.glossr .sf-word { font-size: var(--type-badge); font-weight: 600; letter-spacing: 0; line-height: 1.1; margin-bottom: 3px; }
+/* 4. Even times, on the line under the word. */
+body.glossr .sf-start,
+body.glossr .sf-end   { font-size: var(--type-label); font-weight: 600; letter-spacing: -0.015em; }
+
+/* ── 5. Today ───────────────────────────────────────────────────────────────────────────────────────── */
+body.glossr .calendar-day.today {
+  transform: none; z-index: 2; overflow: visible;
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, white 30%, transparent),
+    0 0 0 1.5px var(--surface), 0 0 0 4px var(--accent-gold), 0 5px 14px var(--gold-glow);
+}
+body.glossr .calendar-day.today .day-number {
+  top: 4px; left: 4px; padding: 2px 5px !important; border-radius: var(--radius-pill);
+  background: var(--primary-blue); color: var(--accent-gold);
+}
+
+/* ── The heading and the key ───────────────────────────────────────────────────────────────────────── */
+body.glossr .calendar-header { border-bottom: 0; margin-bottom: 8px; }
+body.glossr .legend-color { border: 0; border-radius: 4px; --c: transparent;
+  background-color: color-mix(in oklab, var(--c) 84%, var(--primary-blue)); }
+body.glossr .legend-color.early { background-color: color-mix(in oklab, color-mix(in oklab, var(--orange) 85%, var(--accent-gold)) 84%, var(--surface)); }
+body.glossr .legend-color.late  { --c: var(--blue-sky); }
+body.glossr .legend-color.night { background-color: color-mix(in oklab, var(--night) 55%, var(--primary-blue)); }
+body.glossr .legend-color.spare { --c: var(--purple); }
+body.glossr .legend-color.rdw   { --c: var(--rdw); }
+body.glossr .legend-color.al    { --c: var(--al); }
+body.glossr .legend-color.sick  { --c: var(--absence); }
+body.glossr .legend-color.other { --c: var(--other); }
+body.glossr .legend-color.rest  { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-mid); }
+body.glossr .legend-color.today { background: none; box-shadow: inset 0 0 0 2.5px var(--accent-gold); }
+/* A 360px phone: "Absent", the widest word, takes a step down — every word with it, so the line holds. */
+@media (max-width: 370px) { body.glossr .sf-kind, body.glossr .sf-word { font-size: var(--type-micro); } }

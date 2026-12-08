@@ -19,6 +19,7 @@ export const CALENDAR_NOTICE_FLAGS = Object.freeze([
     'myb_notice_ytd_figures_2026_done',
     'myb_notice_install_app_2026_done',
     'myb_notice_timetable_soon_2026_done',    // 16 Nov – 12 Dec 2026
+    'myb_notice_timetable_countdown_2026_done', // the countdown to the new timetable, 8–12 Dec 2026, first; it answers the one above too
     'myb_notice_newlink_vote_2026_done',      // the New link "starts soon" notice, 26 Nov – 4 Dec 2026 (retired)
     'myb_notice_newlink_vote_open_2026_done', // the New link "vote now" notice, 4 Dec – 18:00 on 7 Dec 2026 (retired 7 Dec 2026)
     'myb_notice_newlink_result_2026_done',    // the New link result notice, 7 Dec 2026 for two weeks

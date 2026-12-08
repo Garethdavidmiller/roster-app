@@ -1,0 +1,221 @@
+#!/usr/bin/env python3
+"""join-satin.py — join the Satin prototype into the served stylesheets the new design's test uses.
+
+    python3 experiments/livery/join-satin.py        (from the repository root)
+
+Writes, at the root, one Satin part per stylesheet that a Satin page loads (scripts/app-pages.mjs → STYLESHEET_PARTS),
+so each page carries only the rules it can show:
+  · shared-satin.css    (a part of shared.css: every app page) — the pop-ups, the menu, the sign-in screens and the
+                        card pages' recipe (Admin, Settings and New CEA Link);
+  · index-satin.css     (a part of index.css: the Calendar and the Links Selector) — the month, Team Week View, the day
+                        and leave sheets, On with you;
+  · settings-satin.css  (a part of settings.css) — what only Settings has;
+  · links-selector-satin.css (a part of links-selector.css) — what only the Links Selector has;
+  · newlink-satin.css   (a part of newlink.css) — what only New CEA Link has;
+  · guide-satin.css     (beside guide-shell.css on the five guides, which load no app stylesheet).
+The prototype files under experiments/livery/ stay the source — their comments hold the reasoning — so a change to Satin
+is made there and joined again; the served files are never edited by hand.
+
+What the join does, beyond concatenating:
+  · leaves the comments behind (the prototype keeps them) and wraps the design in `@media screen`, so a printout is
+    today's, then appends the print block that hides what the Satin modules ADD to the page;
+  · keeps only what the sheet's pages can show: a selector naming another page's class is dropped;
+  · writes each `:is(a, b) x` list out as `a x, b x`, and each selector on one line, so the repository's CSS checks
+    (which read a selector list by its commas) read what the browser reads;
+  · drops the About panel's "You are here" badge colours: a page sheet may not colour a page badge (the badge reads the
+    page's own tokens — page-identity-parity.test.mjs), so About keeps today's badge.
+"""
+import re
+from pathlib import Path
+
+LIVERY = Path('experiments/livery')
+DROP = []   # the classes of pages the sheet being joined never reaches (build's `drop`)
+SHEET = re.compile(r'\.lb-sheet\b')
+SHEET_RULES = []
+COLOUR = re.compile(r'(?:^|[;\s])(?:background(?:-color)?|color|border(?:-color)?)\s*:')
+
+
+def strip_comments(t):
+    return re.sub(r'/\*.*?\*/', '', t, flags=re.S)
+
+
+def split_top(s, sep=','):
+    """Split on `sep` outside parentheses."""
+    out, depth, cur = [], 0, ''
+    for ch in s:
+        if ch == '(':
+            depth += 1
+        elif ch == ')':
+            depth -= 1
+        if ch == sep and depth == 0:
+            out.append(cur)
+            cur = ''
+        else:
+            cur += ch
+    out.append(cur)
+    return [p.strip() for p in out if p.strip()]
+
+
+def expand_is(sel):
+    """`a :is(b, c) d` → [`a b d`, `a c d`] for every :is( ) at the selector's top level — never one inside :not( ),
+    :has( ) or another :is( ), where the alternatives do not distribute."""
+    m, depth = None, 0
+    for i, ch in enumerate(sel):
+        if ch == '(':
+            depth += 1
+        elif ch == ')':
+            depth -= 1
+        elif depth == 0 and sel.startswith(':is(', i):
+            m = re.compile(r':is\(').match(sel, i)
+            break
+    if not m:
+        return [sel]
+    start = m.end()
+    depth, i = 1, start
+    while depth:
+        depth += {'(': 1, ')': -1}.get(sel[i], 0)
+        i += 1
+    inner = sel[start:i - 1]
+    pre, post = sel[:m.start()], sel[i:]
+    # `body:is(...)`, `x:is(...)`: an :is() glued to a compound expands in place.
+    out = []
+    for alt in split_top(inner):
+        out.extend(expand_is(pre + alt + post))
+    return out
+
+
+def tokens(t):
+    """Top-level CSS items: ('rule', selector, body) or ('at', prelude, [children])."""
+    items, i, n = [], 0, len(t)
+    while i < n:
+        j = t.find('{', i)
+        if j < 0:
+            break
+        prelude = t[i:j].strip()
+        depth, k = 1, j + 1
+        while depth:
+            depth += {'{': 1, '}': -1}.get(t[k], 0)
+            k += 1
+        inner = t[j + 1:k - 1]
+        if prelude.startswith('@'):
+            items.append(('at', ' '.join(prelude.split()), tokens(inner)))
+        else:
+            items.append(('rule', ' '.join(prelude.split()), ' '.join(inner.split())))
+        i = k
+    return items
+
+
+def keep_selector(sel, body):
+    if any(tok in sel for tok in DROP):
+        return None
+    if '.lightbox-badge' in sel and COLOUR.search(body):
+        return None
+    return sel
+
+
+def render(items, ind='    '):
+    out = []
+    for it in items:
+        if it[0] == 'at':
+            inner = render(it[2], ind + '    ')
+            if inner:
+                out.append(f'{ind}{it[1]} {{\n{inner}\n{ind}}}')
+            continue
+        _, sel, body = it
+        body = body.replace('background-image: var(--sp-search, none);', '').strip()
+        if not body:
+            continue
+        sels = []
+        for s in split_top(sel):
+            for e in expand_is(s):
+                k = keep_selector(e, body)
+                if k and k not in sels:
+                    sels.append(k)
+        # A bottom sheet is a phone's (shared-overlays.css: `@media screen and (max-width: 600px)`), and every query
+        # that styles one asks the same question (sheet-drag.test.mjs), so a selector naming `.lb-sheet` goes there.
+        phone = [x for x in sels if SHEET.search(x)]
+        rest = [x for x in sels if not SHEET.search(x)]
+        if rest:
+            out.append(f'{ind}{", ".join(rest)} {{ {body} }}')
+        if phone:
+            SHEET_RULES.append(f'{", ".join(phone)} {{ {body} }}')
+    return '\n'.join(out)
+
+
+HEAD = '''/*
+ * {name} — THE NEW DESIGN (Satin), {what}. On trial behind each device's own switch (owner, 7 Dec 2026).
+ *
+ * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on
+ * Admin, Settings, the Links Selector and New CEA Link, guide-satin.js on the guides), and those load only on a phone whose
+ * Settings switch is on (satin-flag.js). For everybody else these rules match nothing. They are parts of the page's
+ * own stylesheet so the offline cache holds them and they apply with the page's first paint, not a moment after it.
+ *
+ * GENERATED — never edit by hand. experiments/livery/join-satin.py joins the prototype that was photographed and
+ * measured there (each section names its file, whose comments keep the reasoning; SATIN_DESIGN_LANGUAGE.md is the
+ * design), keeping only what this sheet's pages can show. A change to Satin is made there and joined again.
+ *
+ * SCREEN ONLY: a printout stays today's.{extra}
+ */
+'''
+PRINT = '''
+@media print {
+    body.satinpage .sp-bar,
+    body.satinpage .sp-ghost,
+    body.satinpage .sp-dot,
+    body.satinpage .sf-body,
+    body.satinpage .sf-glyph,
+    body.satinpage .sf-corner,
+    body.satinpage .calendar-header #prevMonth,
+    body.satinpage .calendar-header #nextMonth,
+    body.satinpage .sp-sub > .control-group { display: none !important; }
+}
+'''
+
+
+def build(parts, out, what, drop=(), extra='', tail='', hidden=()):
+    DROP[:] = list(drop)
+    blocks = []
+    for p in parts:
+        items = tokens(strip_comments((LIVERY / f'livery-{p}-satin.css').read_text()))
+        body = render(items, '    ')
+        if body:
+            blocks.append(f'    /* ── experiments/livery/livery-{p}-satin.css ── */\n{body}')
+    if hidden:
+        # `hidden` still hides: a Satin rule that gives one of these a display would show it while the code believes it
+        # hidden, so each takes its [hidden] companion, one step more specific than the rule it answers.
+        blocks.append('    /* ── `hidden` still hides ── */\n    ' + ', '.join(f'{h}[hidden]' for h in hidden) + ' { display: none; }')
+    if SHEET_RULES:
+        blocks.append('}\n@media screen and (max-width: 600px) {\n    /* ── the bottom sheets, a phone\'s ── */\n'
+                      + '\n'.join('    ' + r for r in SHEET_RULES))
+        SHEET_RULES.clear()
+    text = HEAD.format(name=out, what=what, extra=extra) + '@media screen {\n' + '\n'.join(blocks) + '\n}\n' + tail
+    Path(out).write_text(text)
+    print(f'{out}: {len(text.splitlines())} lines')
+
+
+CARD_PAGES = ['.satinadmin', '.satinsettings', '.satinnewlink']
+build(['overlays', 'nav', 'admin'], 'shared-satin.css',
+      'on every app page: the pop-ups (notices, About, pickers, the document viewers), the menu, the sign-in screens, and '
+      'the card pages\' recipe (Admin, Settings and New CEA Link)',
+      drop=['.satinguide', '#sp-x', '.sp-docdate'],
+      hidden=['body.satinnav .nav-panel-bell', 'body.satinadmin .al-banner', 'body.satinadmin .al-banner .stat-breakdown',
+              'body.satinadmin .al-banner-warning-msg', 'body.satinpage .dialog-btn', 'body.satinadmin .dialog-btn', 'body.satinpage .notice-cta', 'body.satinadmin .notice-cta',
+              'body.satinpage .notice-actions', 'body.satinadmin .notice-actions',
+              'body.satinpage #iconLightboxContent > .lightbox-bug-link', 'body.satinadmin #iconLightboxContent > .lightbox-bug-link',
+              'body.satinpage .pwf-escape', 'body.satinadmin .pwf-escape'])
+build(['page', 'team', 'day', 'al', 'onwith'], 'index-satin.css',
+      'on the Calendar and the Links Selector: the month, Team Week View, the day and leave sheets, On with you',
+      drop=CARD_PAGES + ['.satinguide', '.satinsel'],
+      extra=' The print block at the end hides what satin-calendar.js and satin-page.js ADDED to the page —\n'
+            ' * the bar, the words drawn in each day, the inert copies of the arrows — and the moved arrows and name, as the\n'
+            " * Calendar's own print rules hide them where they normally sit.",
+      tail=PRINT)
+build(['settings'], 'settings-satin.css', 'on Settings: what only Settings has',
+      drop=['.satinguide', '.satinsel', '.contact-suffix', '.contact-hint'],
+      hidden=['body.satinsettings .btn-contact-remove', 'body.satinsettings .install-steps'])
+build(['newlink'], 'newlink-satin.css', 'on New CEA Link: what only New CEA Link has',
+      drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings'])
+build(['selector'], 'links-selector-satin.css', 'on the Links Selector: what only the Selector has',
+      drop=CARD_PAGES + ['.satinguide'], hidden=['body.satinsel .selector-link-note'])
+build(['guides'], 'guide-satin.css', 'on the five guides: their palette re-pointed and the shell as the app\'s',
+      drop=CARD_PAGES + ['.satinsel', '.satinpage'])
