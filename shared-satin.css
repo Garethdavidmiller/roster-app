@@ -335,7 +335,7 @@
     body.satinadmin #change-shift { border-top: 0; }
     body.satinadmin .card-header, body.satinadmin .card-header-toggle { background: none; border-bottom: 0; padding: 16px 16px 6px; }
     body.satinadmin .card-header-toggle { padding-bottom: 16px; }
-    body.satinadmin .card-header h2 { font-size: var(--type-large); letter-spacing: -0.02em; line-height: 1.2; color: var(--primary-blue); }
+    body.satinadmin .card-header h2 { font-size: var(--type-medium); letter-spacing: -0.02em; line-height: 1.2; color: var(--primary-blue); }
     body.satinadmin .card-header .hint { color: var(--text-mid); font-size: var(--type-label); margin-top: 2px; }
     body.satinadmin .card-body { padding: 4px 16px 18px; }
     body.satinadmin .btn-card-tips { width: 32px; height: 32px; border: 0; border-radius: 50%; background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue); font-weight: 700; }

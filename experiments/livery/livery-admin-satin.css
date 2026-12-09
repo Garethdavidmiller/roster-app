@@ -114,8 +114,11 @@ body.satinadmin .card-header-toggle {
   background: none; border-bottom: 0; padding: 16px 16px 6px;
 }
 body.satinadmin .card-header-toggle { padding-bottom: 16px; }
+/* A section's title is 16px, a clear 4px step under the page's 20px heading (owner, 9 Dec 2026: "C", of today's
+   20 / 18, 22 / 16 and 20 / 16, mocked side by side on Settings, Pay and Admin). At 18 the page's name and its
+   sections were 2px apart and read as equals; 15 is a row's name, so 16 is as small as a section title goes. */
 body.satinadmin .card-header h2 {
-  font-size: var(--type-large); letter-spacing: -0.02em; line-height: 1.2; color: var(--primary-blue);
+  font-size: var(--type-medium); letter-spacing: -0.02em; line-height: 1.2; color: var(--primary-blue);
 }
 body.satinadmin .card-header .hint { color: var(--text-mid); font-size: var(--type-label); margin-top: 2px; }
 body.satinadmin .card-body { padding: 4px 16px 18px; }
