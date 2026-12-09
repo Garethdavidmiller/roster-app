@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * satin-page.js — THE NEW DESIGN (Satin) on Admin, Settings, the Links Selector, New CEA Link, Trains and Pay, for whoever has turned it on in
+ * satin-page.js — THE NEW DESIGN (Satin) on Admin, Settings, the Links Selector, New CEA Link, Trains, Pay and Operations, for whoever has turned it on in
  * Settings, on a phone (satin-flag.js). Each page's coordinator imports it only then; nobody else's page loads it.
  * The Calendar is satin-calendar.js; the menu, pop-ups and sign-in cards every page shares are satin-common.js.
  *
@@ -22,6 +22,7 @@ const BODY = /** @type {Record<string, string[]>} */ ({
     newlink: ['satinadmin', 'satinnewlink', 'satinmast', 'satinnav'],
     trains: ['satinadmin', 'satintrains', 'satinmast', 'satinnav'],
     pay: ['satinadmin', 'satinpay', 'satinmast', 'satinnav'],
+    ops: ['satinadmin', 'satinops', 'satinmast', 'satinnav'],
 });
 
 /**
@@ -39,6 +40,8 @@ const PAGE_HEADS = /** @type {Record<string, [string, string, string, string]>} 
     trains: ['🚆', 'trains', 'Trains', 'By station, by time, and where each train stops.'],
     newlink: ['🔁', 'newlink', 'New CEA Link', 'The three shortlisted proposals for the new CEA link, to read and compare.'],
     admin: ['📝', 'admin', 'Admin', 'Record annual leave, absences and shift changes.'],
+    // Operations (owner, 9 Dec 2026: "start satin design work in operations"): its line is its sign-in screen's first, whole.
+    ops: ['🔧', 'ops', 'Operations', 'The admin’s tools: the Daily Huddle and circulars, the weekly roster upload, and staff sign-in accounts.'],
     // The Links Selector (owner, 9 Dec 2026: "Selector doesn't even have a heading"): today's names it in the masthead's
     // badge, Satin's masthead carries only its tile. Its line is its own sign-in words' first clause, either way round.
     selector: ['🗓️', 'selector', 'Links Selector', 'The new CEA link, month by month, as the Calendar shows your roster.'],
@@ -79,7 +82,7 @@ export const SATIN_ADMIN_TIPS = /** @type {[string, string][]} */ ([
 
 /**
  * Switch a page to Satin. Safe to call more than once; only the first does anything.
- * @param {'admin'|'settings'|'selector'|'newlink'|'trains'|'pay'} page
+ * @param {'admin'|'settings'|'selector'|'newlink'|'trains'|'pay'|'ops'} page
  */
 export function startSatinPage(page) {
     if (document.body.dataset.satinPage) return;
@@ -93,6 +96,7 @@ export function startSatinPage(page) {
     if (page === 'newlink') startNewlink();
     if (page === 'trains') startTrains();
     if (page === 'pay') startPay();
+    if (page === 'ops') startOps();
 }
 
 /**
@@ -165,6 +169,15 @@ function startNewlink() {
  * NOT moved into its hint, as Admin's datum is: trains-cards.js rewrites that hint's words on every redraw, which would
  * take a moved chip with them, so the stylesheet places it beside the hint instead.
  */
+/**
+ * OPERATIONS (owner, 9 Dec 2026: "start satin design work in operations… highly designed. Cohesive. Consistent and
+ * polished"): a card page, Admin's recipe (SATIN_DESIGN_LANGUAGE.md §6.2; operations-satin.css for what only it has).
+ * Here: the page's head, and each folded section's datum on its hint, as Pay and Settings.
+ */
+function startOps() {
+    watch(() => { dressPageHead('ops'); chipsIntoHints(); dressShared(); });
+}
+
 function startTrains() {
     watch(() => { dressPageHead('trains'); dressShared(); });
 }

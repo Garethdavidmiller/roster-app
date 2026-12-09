@@ -18,7 +18,7 @@
 import { test } from '../../e2e/fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
 import { CONFIG } from '../../roster-data.js';
-import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, scaleText } from '../../e2e/helpers.js';
+import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, scaleText, openRosterReview } from '../../e2e/helpers.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const OUT = new URL('./out/audit/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
@@ -158,6 +158,13 @@ const SURFACES = [
     ['trains-lookup', async page => { await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0)); await seedMemberSession(page, 'G. Miller'); await switchOn(page);
         await page.goto('/trains.html'); await page.locator('#trLookupInput').fill('Aylesbury 17:15'); await page.locator('.tr-jr-first').waitFor(); }],
     ['guide', async page => { await switchOn(page); await page.goto('/railcard-guide.html?from=admin.html'); }],
+    // Operations (9 Dec 2026): the page as it opens, every section open, and the roster's review.
+    ['ops', async page => { await seedSession(page, ADMIN); await switchOn(page); await page.goto('/operations.html'); await page.locator('.sp-page-head').waitFor(); }],
+    ['ops-open', async page => { await seedSession(page, ADMIN); await switchOn(page); await page.goto('/operations.html'); await page.locator('.sp-page-head').waitFor();
+        await page.evaluate(() => { for (const c of document.querySelectorAll('.card')) { const b = c.querySelector('.card-collapsible-body'); if (b && !b.classList.contains('open')) /** @type {HTMLElement|null} */ (c.querySelector('.card-header-toggle'))?.click(); } });
+        await page.waitForTimeout(1200); await page.locator('#accountStatusCard').scrollIntoViewIfNeeded(); }],
+    ['ops-review', async page => { await seedSession(page, ADMIN); await switchOn(page); await openRosterReview(page); await page.locator('.roster-change-conflict').first().scrollIntoViewIfNeeded(); }],
+    ['ops-signin', async page => { await switchOn(page); await page.goto('/operations.html'); await page.locator('#loginCard').waitFor(); }],
 ];
 
 for (const width of [375, 320]) for (const [surface, open] of SURFACES) test(`audit ${surface} ${width}`, async ({ page }) => {

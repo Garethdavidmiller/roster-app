@@ -109,6 +109,7 @@ const APP_FILES = [
     'operations-reports.css',
     'operations-review.css',
     'operations-roster.css',
+    'operations-satin.css',
     'operations.css',
     'paycalc-fields.css',
     'paycalc-hours.css',

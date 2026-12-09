@@ -98,6 +98,18 @@ body.satinpay #paycalcBadge .badge-glyph {
   box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold);
 }
 
+/* ── THE MASTHEAD: Operations' tile, as the other pages' — its orange (the drawer's Ops pill), ringed in gold ─────────── */
+body.satinops #opsBadge {
+  --k: var(--orange);
+  padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0;
+}
+body.satinops #opsBadge .badge-glyph {
+  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0;
+  background: color-mix(in oklab, var(--k) 16%, white);
+  box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold);
+}
+body.satinops #opsBadge :is(.badge-name-short, .badge-name-full) { display: none; }
+
 /* ── THE SHEET ──────────────────────────────────────────────────────────────────────────────────────── */
 body.satinadmin main.container {
   background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 6px 0 4px;

@@ -1,7 +1,7 @@
 # Satin — the design language
 
 *Written 6 December 2026, revised 9 December 2026 (one head, one section title and one helper on every card page — §4.2,
-§5, §6.2, §7.3; the launch — §6.8; no paper with nothing on it — §7.3, §10), from the Satin prototypes in `experiments/livery/` and every decision the owner made on
+§5, §6.2, §7.3; the launch — §6.8; no paper with nothing on it — §7.3, §10; Operations — §6.9), from the Satin prototypes in `experiments/livery/` and every decision the owner made on
 them. Satin is a **prototype**: nothing here ships until the owner decides it does, and the app's live rules
 (`CLAUDE.md`, `.claude/rules/css-tokens.md`) still bind the live app. Where Satin departs from a live rule, this file
 says so.*
@@ -526,6 +526,34 @@ highly designed cohesive version of satin. Remember some colour."**
 Measured at 375 and 320px and ×1.3: nothing breaks (today cuts three things at 320 × 1.3); every control reaches 44px but
 two links inside a sentence; axe finds nothing (today: one target-size); the page 54px shorter, less its head.
 
+### 6.9 Operations is a card page
+
+(Owner, 9 Dec 2026: "start satin design work in operations please. It must be highly designed. Cohesive. Consistent
+and polished… Check all of the page, states and buttons".) Admin's recipe, loaded (§6.2), and nothing invented: every
+part of Operations takes a part another Satin page already has. `operations-satin.css` is only what Operations draws.
+
+| Operations' part | Is Satin's |
+|---|---|
+| its head and masthead tile | every card page's (§6.2): 🔧, its orange, the masthead tile ringed in gold |
+| the groups — Publish, Roster & accounts, Monitoring | Settings' quiet labels under a hairline (today's were white words on the navy, invisible on the paper) |
+| Needs attention | Settings' summary: the orange tile, its things to do 44px rows with the count's pill and a ›; all clear the green tile |
+| Upload, Read roster, Check against the app, Save | the navy act; waiting for a file, the resting act (a breath of navy, mid words), as Admin's Save |
+| Choose file, Try again, Upload a different file | the quiet act |
+| Reset, Set email, Clear, Skip all, Copy details, Resolve | the row's small quiet act — a rounded square's corner (a word, not a circle), reaching 44 |
+| Account status | one list, a member a row under a hairline (today's was a box a member); Default the warning's pill, their own password the green one |
+| a reset request, an unresolved error, a roster day to decide, a day nobody could read, the leave sheet's days to ask about | **one decision colour**, the warning's orange tile and ink — today's said it in cream, brown, gold and green; the page's `--conflict-strong` and `--al-confirm-bg` are re-pointed once |
+| the review's answers (Keep saved / Use new roster, a reading, Skip) | the track: the answers on a sunken track, the chosen one raised paper in bold — Skip too, so nothing on paper says "saved" before it is |
+| the review's tick | the app's navy tick, not the success green |
+| the review's shifts, the hand entry's types | Admin's kind tiles and Admin's type pills, type by type (`page-identity-parity.test.mjs` still holds the colours) |
+| This month / Last month | Pay's year track |
+| the figures, the empty speed readings | quiet tiles on the sheet; a speed's verdict in its meaning's tint |
+
+Measured: every state clear of dead space (§7.3), every control reaching 44 (a stack of answers stands 40 with 4
+between, so one reach ends where the next begins), nothing off the lists but the masthead glyph every page shares,
+axe clean, every section within the height rule of today's. Held by `e2e/satin-pages.spec.js` → "Operations wears it"
+and "Operations' sign-in names the page…", and Operations joins "opens the same way", "as tall as today's", "one look"
+and "no paper with nothing on it".
+
 ### 6.8 The launch — the splash and the loading skeleton
 
 (Owner, 9 Dec 2026: "the splash and loading screens need giving the highly designed cohesive satin design".)
@@ -717,7 +745,7 @@ it fails nothing, so read its output after any change to a surface's colour.
 Specs that compare today's and Satin's: `satinpage` (the month), `calstates` (the Calendar's other states),
 `teamsatin`, `daysatin`, `alsatin`, `onwith`, `navpanel`, `overlays` and `viewers` (the pop-ups and the document
 viewers), `admin` (rest, editing, sections), `adminstates` (sixteen pickers and states), `settingssatin`,
-`selectorsatin` (the Links Selector), `newlinksatin` (New CEA Link), `trainssatin` (Trains), `paysatin` (Pay) and `guidessatin` (the guides and the glossary).
+`selectorsatin` (the Links Selector), `newlinksatin` (New CEA Link), `trainssatin` (Trains), `paysatin` (Pay), `opssatin` (Operations: 21 states, each with its dead space) and `guidessatin` (the guides and the glossary).
 The real app wearing Satin, behind the switch, is held by `e2e/satin-calendar.spec.js` and `e2e/satin-pages.spec.js`,
 which run in CI in Chromium and in iPhone WebKit. Screenshots go to
 `out/` — **gitignored, because they show colleagues' names**.
@@ -772,8 +800,8 @@ which run in CI in Chromium and in iPhone WebKit. Screenshots go to
 ## 13. Not yet designed
 
 So nobody assumes it is:
-- **Pages:** Operations and the Link Designer. With the switch on they keep today's design, so moving to one from a
-  Satin page shows the seam.
+- **Pages:** the Link Designer (paused). With the switch on it keeps today's design, so moving to it from a Satin page
+  shows the seam. (Operations was designed 9 Dec 2026, §6.9.)
 - **Desktop and print:** Satin is phones only, by decision (7 Dec 2026); a printout stays today's.
 - **Checked by machine only:** iPhone Safari's engine runs the real-app Satin tests on every branch in CI, but nobody
   has looked at Satin on a real iPhone; VoiceOver and TalkBack are unchecked.

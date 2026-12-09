@@ -16,7 +16,7 @@ import { test, expect } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
 import { deadSpace } from './satin-space.js';
 import { CONFIG } from '../roster-data.js';
-import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText } from './helpers.js';
+import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview } from './helpers.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 const KEY = 'myb_satin_calendar';
@@ -930,7 +930,8 @@ test('satin pages: every card page opens the same way — its name in one place,
     /** @type {Map<string, number>} where each page's name stands under the masthead */
     const offsets = new Map();
     const INSIDE = { '/admin.html': '.bulk-bar-label', '/settings.html': '.settings-summary .status-strip-line',
-        '/paycalc.html': '.roster-card-title, .h-title, .pm-range, .yearso-head', '/trains.html': '', '/newlink.html': '.nl-side-h, .nl-sub, .nl-weeks caption' };
+        '/paycalc.html': '.roster-card-title, .h-title, .pm-range, .yearso-head', '/trains.html': '', '/newlink.html': '.nl-side-h, .nl-sub, .nl-weeks caption',
+        '/operations.html': '.group-label, .roster-person-name' };
     for (const url of Object.keys(INSIDE)) {
         await page.goto(url);
         await expect(page.locator('body')).toHaveClass(/satinadmin/);
@@ -1028,7 +1029,7 @@ test('satin pages: every card page\'s sections are as tall as today\'s, give or 
         }
         return last;
     };
-    for (const url of ['/admin.html', '/settings.html', '/trains.html', '/paycalc.html', '/newlink.html']) {
+    for (const url of ['/admin.html', '/settings.html', '/trains.html', '/paycalc.html', '/newlink.html', '/operations.html']) {
         await page.goto(url);
         const today = await measure();
         await page.evaluate(() => localStorage.setItem('myb_satin_calendar', '1'));
@@ -1054,7 +1055,7 @@ test('satin pages: one look — no box sits on a line, every pill is the one pil
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); localStorage.setItem('myb_links_selector_welcome_seen', '1'); });
     await switchOn(page);
     /** @type {Set<string>} */ const glyphs = new Set();
-    for (const url of ['/admin.html', '/settings.html', '/trains.html', '/paycalc.html', '/newlink.html', '/links-selector.html?proposal=LC-26-T10&line=7']) {
+    for (const url of ['/admin.html', '/settings.html', '/trains.html', '/paycalc.html', '/newlink.html', '/operations.html', '/links-selector.html?proposal=LC-26-T10&line=7']) {
         await page.goto(url);
         await expect(page.locator('.sp-page-head').first()).toBeVisible();
         await page.waitForTimeout(800);   // Satin's class lands after load; colours and sizes settle
@@ -1227,6 +1228,10 @@ test('satin pages: no paper with nothing on it — every box round its content, 
     await page.locator('#trLookupInput').fill('Aylesbury 17:15');
     await expect(page.locator('.tr-jr-first')).toBeVisible();
     await survey('Trains, an answer');
+    await page.goto('/operations.html');
+    await expect(page.locator('.sp-page-head').first()).toBeVisible();
+    await page.evaluate(() => { for (const c of document.querySelectorAll('.card')) { const b = c.querySelector('.card-collapsible-body'); if (b && !b.classList.contains('open')) /** @type {HTMLElement|null} */ (c.querySelector('.card-header-toggle'))?.click(); } });
+    await survey('Operations, every section open');
     await page.goto('/admin.html');
     await expect(page.locator('.day-row').first()).toBeVisible();
     await survey('Admin');
@@ -1236,4 +1241,78 @@ test('satin pages: no paper with nothing on it — every box round its content, 
     await expect(page.locator('#gridPreview')).toBeVisible();
     await survey('Admin, a change being made');
     expect(found, 'paper with nothing on it (e2e/satin-space.js says what each kind means)').toEqual([]);
+});
+
+// OPERATIONS IN SATIN (owner, 9 Dec 2026: "Can you start satin design work in operations please. It must be highly
+// designed. Cohesive. Consistent and polished."). A card page, Admin's recipe: the faults the screenshots found, each
+// held — the groups' labels were white on the paper, the masthead kept today's Ops pill, the sign-in named the Calendar,
+// the strip's things to do were today's raised pills, and the roster's review said "decide this" in cream, brown, green
+// and grey. Off, the page is today's and no Satin module loads.
+test('satin pages: Operations wears it — its head, tile, labels and strip; its review in one decision colour; its controls still act', async ({ page }, info) => {
+    onPhone(info);
+    const errors = collectFatalErrors(page);
+    await seedSession(page, ADMIN);
+    await page.addInitScript(() => {
+        const w = /** @type {any} */ (window);
+        w.__E2E = Object.assign(w.__E2E || {}, { docsByPath: { resetRequests: [
+            { id: 'S. Silva', memberName: 'S. Silva', requestedAt: Date.now() - 3600e3, count: 2, provisioned: true }] } });
+    });
+    await page.goto('/operations.html');
+    await expect(page.locator('#huddleUploadCard')).toBeVisible();
+    await page.waitForTimeout(400);
+    await expect(page.locator('body'), 'off: today\'s page').not.toHaveClass(/satinops/);
+    expect(await loaded(page, 'satin-page.js'), 'off: no Satin module is downloaded').toBe(false);
+
+    await switchOn(page);
+    await page.reload();
+    await expect(page.locator('body')).toHaveClass(/satinops/);
+    const head = page.locator('main > .sp-page-head');
+    await expect(head.locator('.sp-door-title')).toHaveText('Operations');
+    await expect(head.locator('.sp-ptile')).toHaveAttribute('data-page', 'ops');
+    // The masthead: the page's tile, not today's pill with its words.
+    await expect(page.locator('#opsBadge .badge-glyph')).toHaveCSS('width', '34px');
+    await expect(page.locator('#opsBadge .badge-name-full')).toBeHidden();
+    await expect(page.locator('#opsBadge'), 'no pill behind the tile').toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    // The groups' labels read on the paper: Settings' quiet label, never today's white.
+    const label = page.locator('.group-label').first();
+    await expect(label).toHaveCSS('font-size', '13px');
+    expect(await label.evaluate(l => getComputedStyle(l).color), 'a group\'s label is not white on the paper').not.toBe('rgb(255, 255, 255)');
+    // The strip's things to do are rows to tap — navy words, a ›, no raised pill.
+    const item = page.locator('#attentionStrip .attn-item').first();
+    await expect(item).toBeVisible();
+    await expect(item).toHaveCSS('box-shadow', 'none');
+    expect(await item.evaluate(a => getComputedStyle(a, '::after').content)).toBe('"›"');
+    expect((await item.boundingBox())?.height ?? 0, 'a row reaches 44').toBeGreaterThanOrEqual(44);
+    // A control still does what it did: a folded section opens.
+    await page.locator('#circularUploadToggleHeader').click();
+    await expect(page.locator('#circularUploadBody')).toHaveClass(/open/);
+    expect(errors).toEqual([]);
+});
+
+test('satin pages: Operations\' sign-in names the page, and its review says "decide this" in one colour, chosen in a track', async ({ page }, info) => {
+    onPhone(info);
+    await switchOn(page);
+    await page.goto('/operations.html');
+    await expect(page.locator('#loginCard .sp-door-line')).toHaveText('Operations');
+    await expect(page.locator('#loginCard .sp-ptile')).toHaveAttribute('data-page', 'ops');
+
+    await seedSession(page, ADMIN);
+    await openRosterReview(page);
+    await expect(page.locator('body')).toHaveClass(/satinops/);
+    const warn = await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--orange-text').trim());
+    // A day needing a decision is the warning's tile — no brown left rule — and its tag the warning's ink.
+    const conflict = page.locator('.roster-change-conflict').first();
+    await expect(conflict).toHaveCSS('border-left-width', '0px');
+    const tint = await conflict.evaluate(r => getComputedStyle(r).backgroundColor);
+    const unreadable = await page.locator('.roster-change-unreadable').first().evaluate(r => getComputedStyle(r).backgroundColor);
+    expect(unreadable, 'a conflict and an unreadable day: one decision colour').toBe(tint);
+    expect(warn).not.toBe('');
+    // The answer chosen is raised paper on a sunken track, never a green fill — and Skip, chosen, is raised the same.
+    const chosen = conflict.locator('.roster-choice-btn.is-chosen').first();
+    await expect(chosen).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    const skip = page.locator('.roster-choice-btn--skip.is-chosen').first();
+    if (await skip.count()) await expect(skip).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    // The tick that says a day will be written is the app's navy, not the success green before anything is saved.
+    const navy = await page.evaluate(() => { const d = document.createElement('div'); d.style.color = 'var(--primary-blue)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; });
+    await expect(page.locator('.roster-tick:not(.off)').first()).toHaveCSS('background-color', navy);
 });
