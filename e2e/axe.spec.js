@@ -1190,14 +1190,27 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         // The Trains badge again, on the notice that replaced the one above for its last five days; and a dialog named by
         // its own title (aria-labelledby), which no other notice is. The seeders mark every notice done, so clearing
         // this one's flag alone is the setup.
-        await page.clock.setFixedTime(new Date('2026-12-08T09:00:00Z'));
+        await page.clock.setFixedTime(new Date('2026-12-09T09:00:00Z'));
         await seedSession(page, 'G. Miller');
         await seedMemberSession(page, 'G. Miller');
         await seedMember(page);
-        await clearNoticeFlags(page, ['myb_notice_timetable_countdown_2026_done']);
+        await clearNoticeFlags(page, ['myb_notice_timetable_countdown_daily_2026_done']);
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
         await expect(page.locator('#timetableCountdownNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
+        const v = await scan(page, { exclude: ['.other-month'] });
+        expect(v.length, report(v)).toBe(0);
+    });
+
+    test('the timetable launch notice open (calendar) — the Trains badge, its dialog named by its own title (9 Dec 2026)', async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-12-13T09:00:00Z'));
+        await seedSession(page, 'G. Miller');
+        await seedMemberSession(page, 'G. Miller');
+        await seedMember(page);
+        await clearNoticeFlags(page, ['myb_notice_timetable_launch_2026_done']);
+        await page.goto('/');
+        await expect(page.locator('.calendar-day').first()).toBeVisible();
+        await expect(page.locator('#timetableLaunchNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
         const v = await scan(page, { exclude: ['.other-month'] });
         expect(v.length, report(v)).toBe(0);
     });

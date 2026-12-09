@@ -1218,6 +1218,9 @@ Two reminders run themselves before the change:
 - **8 to 12 December** — the Calendar notice `timetable-countdown-2026` REPLACES it (owner, 8 Dec 2026): first in
   the queue, its title the day's count ("5 days until the new timetable" … "The new timetable starts tomorrow"),
   and answering it answers `timetable-soon-2026` too, so nobody gets both and the notices behind that one carry on.
+  **Once a day from 9 December** (owner): an answer holds for that day only, so each day's count comes the next day.
+- **13 to 15 December** — `timetable-launch-2026`, first in the queue: "The new timetable starts today" on the
+  Sunday, "…is now running" after it (owner, 9 Dec 2026).
 
 ## The new link page
 
