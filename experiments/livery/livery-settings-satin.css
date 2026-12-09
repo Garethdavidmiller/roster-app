@@ -127,7 +127,11 @@ body.satinsettings .btn-contact-remove:not([hidden]) {
 /* What notifications bring: the lead in navy, the kinds a quiet line. */
 body.satinsettings #notifKinds { color: var(--text-mid); font-size: var(--type-label); }
 body.satinsettings #notifKindsLead { color: var(--primary-blue); font-weight: 600; }
-body.satinsettings #notifStatusMsg:not(:empty), body.satinsettings #notifDeniedMsg:not([hidden]) { color: var(--text-mid); font-size: var(--type-label); line-height: 1.45; margin-top: 4px; }
+/* The state line at 13px and the way to unblock at 12, each today's size (CI, 9 Dec 2026: at 385px, 8px under a Pixel's
+   width — a common Android phone, and CI's own page once its scrollbar takes its 8px — the blocked note at 13px / 1.45
+   ran a line longer and the section stood 342px against today's 299). */
+body.satinsettings #notifStatusMsg:not(:empty), body.satinsettings #notifDeniedMsg:not([hidden]) { color: var(--text-mid); font-size: var(--type-label); line-height: 1.3; margin-top: 4px; }
+body.satinsettings #notifDeniedMsg:not([hidden]) { font-size: var(--type-small); }
 /* The install steps: a real sequence, so numbered — each number a 22px chip, the step beside it. */
 /* The steps as tall as today's (CI's iPhone run, 9 Dec 2026: the Install card stood 407px against today's 361 — each
    step a 13px line at 1.5 with 6px between): the line 1.4, 3px between. */

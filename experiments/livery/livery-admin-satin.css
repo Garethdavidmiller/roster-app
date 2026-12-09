@@ -1116,4 +1116,7 @@ body:is(.satinadmin, .satinsel) .sp-page-head {
 }
 body:is(.satinadmin, .satinsel) .sp-page-head > .sp-ptile { grid-row: 1 / span 2; width: 40px; height: 40px; font-size: var(--type-large); align-self: start; }
 body:is(.satinadmin, .satinsel) .sp-page-head > .sp-door-title { grid-column: 2; align-self: start; margin: 0; font-size: var(--type-large); line-height: 22px; }
-body:is(.satinadmin, .satinsel) .sp-page-head > .sp-door-line { grid-column: 2; align-self: start; font-weight: 600; text-wrap: pretty; }
+/* Plain wrapping, each line as full as it will go — the same in every engine. `pretty` was the first choice, but
+   Safari's moves more than one word down (CI's iPhone run: Pay's line filled 73% of its width); the last two words are
+   joined by a no-break space instead (satin-page.js → dressPageHead), so no word stands alone on the last line. */
+body:is(.satinadmin, .satinsel) .sp-page-head > .sp-door-line { grid-column: 2; align-self: start; font-weight: 600; text-wrap: wrap; }

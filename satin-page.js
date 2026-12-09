@@ -57,7 +57,9 @@ export function dressPageHead(page, into = document.querySelector('main')) {
     const tile = hide(el('span', 'sp-ptile', emoji));
     tile.dataset.page = kind;
     const head = el('div', 'sp-door-head sp-page-head');
-    head.append(tile, el('h2', 'sp-door-title', name), el('div', 'sp-door-line', line));
+    // The last two words held together: the line wraps plainly (as full as each line will go, in every engine), and
+    // this keeps its last word from standing alone.
+    head.append(tile, el('h2', 'sp-door-title', name), el('div', 'sp-door-line', line.replace(/ (\S+)$/, '\u00a0$1')));
     main.prepend(head);
 }
 

@@ -944,20 +944,25 @@ test('satin pages: every card page opens the same way — its name in one place,
                 // How much of the line the first line fills. `balance` broke it early, a whole line still to come (Trains'
                 // filled 58%); `pretty` fills it, moving a word down only to keep a last one from standing alone — and
                 // Safari's `pretty` may move one more word than Chrome's, so a line is held to 80%, not to the last word.
-                fill: rest.length ? (first[first.length - 1].right - box.left) / box.width : 1, wordsAfter: rest.length };
+                fill: rest.length ? (first[first.length - 1].right - box.left) / box.width : 1, wordsAfter: rest.length,
+                lastLine: rest.length ? words.filter(w => w.top === words[words.length - 1].top).length : 2 };
         });
         expect(m.name, `${url}: the page's name`).toBe('18px');
         offsets.set(url, await head.evaluate(h => Math.round(/** @type {Element} */ (h.querySelector('.sp-door-title')).getBoundingClientRect().top
             - /** @type {Element} */ (document.querySelector('.app-header')).getBoundingClientRect().bottom)));
-        // A page's pills sit one way: all beside their titles, or all on their hints' lines (chipsBesideTitles).
-        const placed = await page.locator('.card-header-toggle').evaluateAll(hs => [...new Set(hs.filter(h => [...h.querySelectorAll('.card-year-chip')]
+        // A page's pills sit one way: all beside their titles, or all on their hints' lines (chipsBesideTitles). Polled:
+        // a page writes its statuses after load, and the placement follows on the next frame (CI's iPhone run read
+        // Settings between the two).
+        const placement = () => page.locator('.card-header-toggle').evaluateAll(hs => [...new Set(hs.filter(h => [...h.querySelectorAll('.card-year-chip')]
             .some(c => c.checkVisibility() && (c.textContent ?? '').trim())).map(h => h.classList.contains('sp-chip-up')))]);
-        expect(placed.length, `${url}: its pills all sit the same way`).toBeLessThanOrEqual(1);
+        await expect.poll(async () => (await placement()).length, { message: `${url}: its pills all sit the same way` }).toBeLessThanOrEqual(1);
+        const placed = await placement();
         // …and beside their titles where every title has room, as today's: Settings' short titles always do. On the hint's
         // line instead, "Not saved" pushed Work Email's one-line hint onto two.
         if (url === '/settings.html') expect(placed, 'Settings\' pills beside their titles').toEqual([true]);
         expect(m.tile, `${url}: the page's tile`).toBe(40);
         if (m.wordsAfter > 2) expect(m.fill, `${url}: the page's line runs to the right before it wraps, not breaking early`).toBeGreaterThan(0.8);
+        expect(m.lastLine, `${url}: no word alone on the line's last line`).toBeGreaterThanOrEqual(2);
         const sections = await page.locator('.card-header h2').filter({ visible: true }).evaluateAll(hs => hs.map(h => getComputedStyle(h).fontSize + '/' + getComputedStyle(h).fontWeight));
         expect(sections.length, `${url}: has sections`).toBeGreaterThan(0);
         expect([...new Set(sections)], `${url}: every section's title`).toEqual(['14px/700']);

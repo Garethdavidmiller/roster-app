@@ -245,9 +245,11 @@ keep their capitals** (owner).
 **Nothing inside a section is bigger than the section's title.** Five headings broke this when sections came down to
 14px (9 Dec 2026); `e2e/satin-pages.spec.js` → "every card page opens the same way" now holds each page's.
 
-**A page's quiet line wraps `pretty`, never `balance`.** `balance` evens two lines by breaking the first early, so
-Trains' line filled 58% of the width and left a white band on the right (owner, 9 Dec 2026). `pretty` fills each line
-and moves a word down only to keep the last from standing alone. Titles may still balance: they are one or two words.
+**A page's quiet line wraps plainly, never `balance`, its last two words held together.** `balance` evens two lines by
+breaking the first early, so Trains' line filled 58% of the width and left a white band on the right (owner, 9 Dec 2026).
+`pretty` was next, but Safari's moves more than one word down (CI's iPhone run: Pay's line filled 73%); plain wrapping
+fills each line in every engine, and a no-break space between the last two words keeps a last word from standing
+alone (`dressPageHead`). Titles may still balance: they are one or two words.
 
 ---
 
@@ -375,7 +377,7 @@ masthead, approved 6 Dec, and was the one card page that did not open on it; its
 waits while the sign-in door is open or the page turns somebody away, whose own head names the page.
 
 **Every card page opens the same way** (owner, 9 Dec 2026: "We need Satin to be coherent and consistent across pages").
-The head's tile **40px**, its name **18px**, its line wrapping `pretty` (§5); every section's title **14px / 700**; every
+The head's tile **40px**, its name **18px**, its line wrapping full, its last two words together (§5); every section's title **14px / 700**; every
 heading inside a section **13px**; the ? and open/close **28px rings**. One rule in Admin's file serves all five pages,
 and one test measures all five together, so no page can drift from the others.
 
@@ -682,7 +684,7 @@ which run in CI in Chromium and in iPhone WebKit. Screenshots go to
 
 1. **Photograph today's** screen first, in a spec, the same way you will photograph Satin's.
 2. **Frame and sheet**: navy masthead (56px), one paper sheet (24px corners), nothing floating on navy.
-3. **Heading**: a card page opens on its head (§6.2: 40px tile, 18px name, a `pretty` line); sections 14px / 700, a
+3. **Heading**: a card page opens on its head (§6.2: 40px tile, 18px name, a full line); sections 14px / 700, a
    heading inside one 13px. A heading that pages through time sits between 36px navy arrow circles — 20px on the
    Calendar and the Selector, 18px on a card page. A sheet: 18px title, left; quiet line; ✕ circle.
 4. **Colour by meaning only** (§3). Ask of each colour: *what does it mean?* If the answer is "nothing", it is paper.
