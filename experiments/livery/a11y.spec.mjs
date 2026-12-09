@@ -25,9 +25,11 @@ import { CONFIG } from '../../roster-data.js';
 import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, scaleText } from '../../e2e/helpers.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-const OUT = new URL('./out/a11y/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
+const OUT = new URL(process.env.DESK ? './out/a11y-desk/' : './out/a11y/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
 const ADMIN = CONFIG.ADMIN_NAMES[0];
-test.use({ isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+// DESK=1 walks them on a computer (1366×768, a mouse) — the large-screen layout's own audit (owner, 9 Dec 2026).
+const DESK = !!process.env.DESK;
+test.use(DESK ? { isMobile: false, hasTouch: false, deviceScaleFactor: 1 } : { isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
 
 /** @param {import('@playwright/test').Page} page */
 const switchOn = page => page.addInitScript(() => {
@@ -69,10 +71,10 @@ const STATES = [
     ['calendar-day-sheet', async p => { await cal(p); await p.locator('.calendar-day.today').click(); }],
     ['calendar-team', async p => { await cal(p); await p.locator('#teamViewBtn').click(); await p.waitForSelector('.team-table'); }],
     ['calendar-leave', async p => { await cal(p); await p.locator('#alBtn').click(); }],
-    ['calendar-about', async p => { await cal(p); await p.locator('.title-icon').first().click(); }],
+    ['calendar-about', async p => { await cal(p); await p.locator(DESK ? '#navPanelBrand' : '.title-icon').first().click(); }],
     ['calendar-month-picker', async p => { await cal(p); await p.locator('.month-year').first().click(); }],
-    ['menu', async p => { await cal(p); await p.locator('#navMenuBtn').click(); }],
-    ['menu-app-notices', async p => { await cal(p); await p.locator('#navMenuBtn').click(); await p.locator('.nav-panel-link--notices').click(); }],
+    ['menu', async p => { await cal(p); if (!DESK) await p.locator('#navMenuBtn').click(); }],   // a computer's menu is the rail, always shown
+    ['menu-app-notices', async p => { await cal(p); if (!DESK) await p.locator('#navMenuBtn').click(); await p.locator('.nav-panel-link--notices').click(); }],
     // Admin
     ['admin', adm],
     ['admin-signin', async p => { await switchOn(p); await p.goto('/admin.html'); await p.locator('#loginCard').waitFor(); }],
@@ -99,7 +101,8 @@ const STATES = [
     ['selector-mine', async p => { await sel(p); await p.locator('#selectorViewMine').click(); }],
     // New CEA Link
     ['newlink', nl],
-    ['newlink-weeks-tab', async p => { await nl(p); await p.locator('#nlWeeksTabs button').nth(2).click(); }],
+    // A wide screen shows the three proposals side by side and no tabs (newlink.css): nothing to choose there.
+    ['newlink-weeks-tab', async p => { await nl(p); if (!DESK) await p.locator('#nlWeeksTabs button').nth(2).click(); }],
     ['newlink-means', async p => { await nl(p); await p.locator('#nlPersonaChips button').nth(1).click(); }],
     ['newlink-tips', async p => { await nl(p); await p.locator('#nlStatusCard .btn-card-tips').click(); }],
     // Trains
@@ -228,6 +231,8 @@ async function keyboardWalk(page) {
             const pcs = el.parentElement ? getComputedStyle(el.parentElement) : null;
             return { i, el: `${name(el)} "${label(el)}"`, focused, parentOutline: pcs ? pcs.outlineStyle + pcs.outlineWidth : '', behind: bgOf(el.parentElement || el).c, issues };
         }, i);
+        // A first Tab can land on the document itself when the start point is a control just clicked — walk on.
+        if (s.end && !stops.length && i < 3) continue;
         if (s.end || s.loop) break;
         stops.push(s);
     }
@@ -348,7 +353,7 @@ function names(snap) {
 
 for (const [state, open] of STATES) test(`a11y ${state}`, async ({ page }) => {
     test.setTimeout(90_000);
-    await page.setViewportSize({ width: 375, height: 812 });
+    await page.setViewportSize(DESK ? { width: 1366, height: 768 } : { width: 375, height: 812 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     try { await open(page); } catch (e) { console.log(`A11Y ${state}: COULD NOT REACH — ${String(e).split('\n')[0]}`); return; }
     await wait(page, 900);

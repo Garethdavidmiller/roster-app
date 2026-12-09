@@ -16,10 +16,12 @@ import { deadSpace } from '../../e2e/satin-space.js';
 import { legacyResidue } from '../../e2e/satin-residue.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-const OUT = new URL('./out/states/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
+const OUT = new URL(process.env.DESK ? './out/states-desk/' : './out/states/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 const ME = 'G. Miller';
-test.use({ isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+// DESK=1 walks them on a computer (1366×768, a mouse) — the large-screen layout's own audit (owner, 9 Dec 2026).
+const DESK = !!process.env.DESK;
+test.use(DESK ? { isMobile: false, hasTouch: false, deviceScaleFactor: 1 } : { isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
 
 /** The switch on, and every first-visit notice answered. @param {import('@playwright/test').Page} p */
 const on = p => p.addInitScript(() => {
@@ -36,7 +38,8 @@ const openCard = (p, id) => p.evaluate(i => {
     if (t && t.getAttribute('aria-expanded') !== 'true' && !c?.querySelector('.card-collapsible-body.open')) /** @type {HTMLElement} */ (t).click();
 }, id);
 
-const calendar = async (/** @type {Page} */ p) => { await seedCalendarMember(p, ADMIN); await suppressCalendarNotices(p); await on(p); await p.goto('/'); await p.locator('.calendar-day .sf-body').first().waitFor({ state: 'attached' }); };
+// Ready when the month is drawn — `.sf-body` is Satin's, so today's design (a stuck bar's 'today' photo) waits on the day itself.
+const calendar = async (/** @type {Page} */ p) => { await seedCalendarMember(p, ADMIN); await suppressCalendarNotices(p); await on(p); await p.goto('/'); await p.locator('.calendar-day:not(.other-month)').first().waitFor({ state: 'attached' }); };
 const admin = async (/** @type {Page} */ p, docs = true) => {
     await p.clock.setFixedTime(new Date(2026, 11, 9, 9, 0));
     if (docs) await p.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { docs: [
@@ -67,11 +70,13 @@ const STATES = {
     'calendar-name-sheet': async p => { await calendar(p); await tap(p, '.sp-sub .fieldpick'); },
     'calendar-team': async p => { await calendar(p); await tap(p, '#teamViewBtn'); await p.waitForSelector('.team-table'); },
     'calendar-leave': async p => { await calendar(p); await tap(p, '#alBtn'); },
-    'calendar-about': async p => { await calendar(p); await tap(p, '.title-icon'); },
+    // On a computer the masthead is the rail's head (livery-desk-satin.css): About opens from the rail's brand.
+    'calendar-about': async p => { await calendar(p); await tap(p, DESK ? '#navPanelBrand' : '.title-icon'); },
     'calendar-signin': async p => { await on(p); await p.goto('/'); await p.locator('.cal-lock-card, #loginCard').first().waitFor(); await p.waitForTimeout(400); },
     'calendar-sync-failed': async p => { await calendar(p); await p.evaluate(() => { const h = document.querySelector('.calendar-header'); const c = document.createElement('button'); c.className = 'sync-chip sync-chip-error'; c.textContent = '⚠ Couldn’t update — try again'; h?.appendChild(c); }); },
-    'menu': async p => { await calendar(p); await tap(p, '#navMenuBtn'); },
-    'menu-notices': async p => { await calendar(p); await tap(p, '#navMenuBtn'); await tap(p, '.nav-panel-link--notices'); },
+    // On a computer the menu is the rail, always shown: there is no ☰ to tap.
+    'menu': async p => { await calendar(p); if (!DESK) await tap(p, '#navMenuBtn'); },
+    'menu-notices': async p => { await calendar(p); if (!DESK) await tap(p, '#navMenuBtn'); await tap(p, '.nav-panel-link--notices'); },
     // ── Admin ──
     'admin-week': p => admin(p),
     'admin-sections': async p => { await admin(p); await openCard(p, 'overridesCard'); await openCard(p, 'book-annual-leave'); await p.locator('#overridesChevron, #alChevron').evaluateAll(b => b.forEach(x => x.getAttribute('aria-expanded') === 'false' && /** @type {HTMLElement} */ (x).click())); await p.waitForTimeout(500); },
@@ -116,7 +121,7 @@ for (const [state, open] of Object.entries(STATES)) {
     if (only && !only.some(o => state.startsWith(o))) continue;
     test(`state ${state}`, async ({ page }) => {
         test.setTimeout(60_000);
-        await page.setViewportSize({ width: 375, height: 812 });
+        await page.setViewportSize(DESK ? { width: 1366, height: 768 } : { width: 375, height: 812 });
         await open(page);
         await page.waitForTimeout(600);
         // From the top: a sticky bar scrolled away from its place leaves that place empty in a whole-page photo.
@@ -157,7 +162,7 @@ for (const [name, open] of Object.entries(STUCK)) for (const mode of ['satin', '
     if (only && !only.some(o => `stuck-${name}`.startsWith(o))) continue;
     test(`stuck ${name} ${mode}`, async ({ page }) => {
         test.setTimeout(60_000);
-        await page.setViewportSize({ width: 375, height: 812 });
+        await page.setViewportSize(DESK ? { width: 1366, height: 768 } : { width: 375, height: 812 });
         if (mode === 'today') await page.addInitScript(() => { const s = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k !== 'myb_satin_calendar') s.call(this, k, v); }; });
         await open(page);
         await page.waitForTimeout(700);

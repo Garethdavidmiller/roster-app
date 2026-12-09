@@ -95,6 +95,15 @@ body.satinal #alLightboxContent > .al-lb-icon  { grid-column: 1; grid-row: 2 / s
 body.satinal #alLightboxContent > .al-lb-title { grid-column: 2; grid-row: 2; }
 body.satinal #alLightboxContent > .al-lb-who   { grid-column: 2; grid-row: 3; margin-top: -4px; }
 body.satinal #alLightboxContent > .lb-sheet-grab { grid-row: 1; }
+/* …and where it is a DIALOG, not a sheet (wider than 600px: shared-overlays.css hides the grab there), row 1 is
+   empty, and the year card — placed by the grid, not pinned — fell into it, ABOVE the title, with the ✕ over its
+   next-year arrow (the full audit on a computer, 9 Dec 2026). The heading moves up a row. `not screen and
+   (max-width: 600px)` is the sheet's own query turned over, so no width is ever both or neither. */
+@media not screen and (max-width: 600px) {
+  body.satinal #alLightboxContent > .al-lb-icon  { grid-row: 1 / span 2; }
+  body.satinal #alLightboxContent > .al-lb-title { grid-row: 1; }
+  body.satinal #alLightboxContent > .al-lb-who   { grid-row: 2; }
+}
 body.satinal .al-lb-carry { max-width: none; text-wrap: pretty; }
 /* THE LAST SEAMS: the title 18px as every sheet's; the page tile 10px; the year arrows the 36px circles every
    other arrow is. */
