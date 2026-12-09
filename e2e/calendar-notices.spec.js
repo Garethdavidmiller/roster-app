@@ -558,6 +558,24 @@ test('Team View notice: its button opens Team Week View, and it fits the smalles
 // count and names the dialog, the card fits the two smallest phones, and one answer answers both — for the DAY (once a
 // day from 9 December, owner).
 const COUNTDOWN_DAY = new Date('2026-12-10T09:00:00Z');
+// FIRST EVERY DAY (owner, 9 Dec 2026: "It should sit first in the sequence each day"): with EVERY Calendar notice owed
+// — nothing answered on this device — the day's timetable notice is the one on the screen, on a desk and on a phone.
+for (const [iso, lb, title] of [['2026-12-10T09:00:00Z', '#timetableCountdownNoticeLb', '3 days until the new timetable'],
+                                ['2026-12-12T09:00:00Z', '#timetableCountdownNoticeLb', 'The new timetable starts tomorrow'],
+                                ['2026-12-13T09:00:00Z', '#timetableLaunchNoticeLb', 'The new timetable starts today']]) {
+    test(`Timetable notices: first of every notice owed on ${iso.slice(0, 10)} — "${title}"`, async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        await page.clock.setFixedTime(new Date(iso));
+        await seedMemberSession(page);
+        await clearNoticeFlags(page);                         // every Calendar notice owed
+        await page.goto('/');
+        await expect(page.locator(lb)).toHaveClass(/\bopen\b/, { timeout: 15_000 });
+        await expect(page.getByRole('dialog', { name: title })).toBeVisible();
+        await expect(page.locator('.lb-overlay.open'), 'the only notice on the screen').toHaveCount(1);
+        expect(errors).toHaveLength(0);
+    });
+}
+
 for (const [width, height] of [[360, 740], [375, 667]]) {
     test(`Timetable countdown: opens first on 10 December with the day's count and date, fits a ${width}x${height} phone without scrolling, and answers the timetable notice too`, async ({ page }) => {
         const errors = collectFatalErrors(page);

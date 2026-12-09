@@ -3411,6 +3411,25 @@ describe('34 · the countdown to the new timetable, once a day 8–12 Dec, and t
         }
     });
 
+    test('FIRST EVERY DAY (owner, 9 Dec 2026: "It should sit first in the sequence each day"): from the 9th to the 15th, on a device that has answered NOTHING, the day\'s timetable notice takes the screen ahead of every other notice due', async () => {
+        for (const [day, want] of /** @type {const} */ ([[9, OVERLAY], [10, OVERLAY], [11, OVERLAY], [12, OVERLAY], [13, LAUNCH], [14, LAUNCH], [15, LAUNCH]])) {
+            for (const store of [{}, OWED.store]) {
+                at(day);
+                await wire({ ...OWED, store });
+                _oneScreen = true;                            // the first to ask has the screen, as on a phone
+                await settleAccess();
+                assert.equal(opened()[0], want, `${day} Dec, ${Object.keys(store).length ? 'install answered' : 'nothing answered'}: ${opened()}`);
+                assert.equal(opened().length, 1, `${day} Dec: the only notice this load`);
+            }
+            // …and again the next load of that day, once it is answered: the queue behind it carries on, the count does not return.
+            at(day, 20);
+            const answered = want === OVERLAY ? { [KEY]: `2026-12-${String(day).padStart(2, '0')}` } : { [LAUNCH_KEY]: '1' };
+            await wire({ ...OWED, store: { ...OWED.store, ...answered, myb_notice_timetable_soon_2026_done: '1' } });
+            await settleAccess();
+            assert.ok(!opened().includes(want), `${day} Dec: answered, it waits for tomorrow`);
+        }
+    });
+
     test('9 December: a member who closed the first day\'s "5 days" is told "4 days" — FIRST, over the timetable notice, nothing flagged by opening', async () => {
         at(9);
         await wire({ ...OWED, store: { ...OWED.store, [FIRST_DAYS_KEY]: '1', myb_notice_timetable_soon_2026_done: '1' } });
