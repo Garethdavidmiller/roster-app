@@ -308,6 +308,8 @@
     body.satinnav .nav-gs-result .nav-link-title { color: var(--primary-blue); font-weight: 600; }
     body.satinnav .nav-gs-result .nav-link-sub { color: var(--text-mid); }
     body.satinnav .nav-panel-pill:focus-visible, body.satinnav .nav-panel-link:focus-visible, body.satinnav .nav-panel-brand:focus-visible, body.satinnav .nav-panel-close:focus-visible, body.satinnav .nav-panel-bell:focus-visible, body.satinnav .nav-panel-signout:focus-visible, body.satinnav .nav-panel-guides-toggle:focus-visible { outline: var(--focus-outline); }
+    body.satinnav .nav-panel-body { gap: 14px; }
+    body.satinnav .nav-panel-section { margin-top: 0; }
     /* ── experiments/livery/livery-admin-satin.css ── */
     body.satinadmin { background: var(--primary-blue); }
     body.satinmast .app-header { padding: 12px 16px 14px; gap: 12px; }
@@ -741,6 +743,8 @@
     body.satinadmin .sp-page-head > .sp-ptile, body.satinsel .sp-page-head > .sp-ptile { grid-row: 1 / span 2; width: 40px; height: 40px; font-size: var(--type-large); align-self: start; }
     body.satinadmin .sp-page-head > .sp-door-title, body.satinsel .sp-page-head > .sp-door-title { grid-column: 2; align-self: start; margin: 0; font-size: var(--type-large); line-height: 22px; }
     body.satinadmin .sp-page-head > .sp-door-line, body.satinsel .sp-page-head > .sp-door-line { grid-column: 2; align-self: start; font-weight: 600; text-wrap: wrap; }
+    body.satinadmin .save-hint:empty, body.satinadmin .settings-save-feedback:empty { display: none; }
+    body.satinadmin .rp-grid:not(.rp-adj-panel) { margin-bottom: 0; }
     /* ── `hidden` still hides ── */
     body.satinnav .nav-panel-bell[hidden], body.satinadmin .al-banner[hidden], body.satinadmin .al-banner .stat-breakdown[hidden], body.satinadmin .al-banner-warning-msg[hidden], body.satinpage .dialog-btn[hidden], body.satinadmin .dialog-btn[hidden], body.satinpage .notice-cta[hidden], body.satinadmin .notice-cta[hidden], body.satinpage .notice-actions[hidden], body.satinadmin .notice-actions[hidden], body.satinpage #iconLightboxContent > .lightbox-bug-link[hidden], body.satinadmin #iconLightboxContent > .lightbox-bug-link[hidden], body.satinpage .pwf-escape[hidden], body.satinadmin .pwf-escape[hidden] { display: none; }
 }

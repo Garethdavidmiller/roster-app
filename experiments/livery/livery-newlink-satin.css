@@ -348,3 +348,7 @@ body.satinnewlink .pdf-viewer-retry { background: var(--primary-blue); color: wh
 /* On paper, the dark-ground gold focus ring would fail (1.5:1): the navy one. */
 body.satinnewlink :is(.pdf-viewer-close, .pdf-viewer-zoom-btn, .pdf-viewer-retry, .pdf-viewer-foot a):focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 body.satinnewlink .pdf-viewer-pages:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+
+/* A section ends at its words: the last of a list's rows kept the 9px under it that spaces it from the next row, so 29px
+   of paper stood before the next section's hairline instead of the 20 every card page ends with. */
+body.satinadmin .nl-gists li:last-child { padding-bottom: 0; }

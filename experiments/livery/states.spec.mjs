@@ -1,0 +1,132 @@
+// EVERY STATE OF EVERY SATIN PAGE, on the REAL app with the switch on (owner, 9 Dec 2026: "Can you do the aesthetic
+// consistency pass in all states of each page please"). The cross-page audit (audit.spec.mjs) walks each page as it
+// opens; this walks what a page becomes — signed out, a section open, a picker, a sheet, an answer, an error, empty and
+// full — because the faults the owner kept finding were in the states nobody had photographed side by side.
+//
+// For each state it writes out/states/<page>-<state>.png (the whole page, 375px; gitignored: the photos show
+// colleagues' names) and prints its dead space (e2e/satin-space.js): every box padded past the guide, or unbalanced,
+// and every empty band over 30px. Run one page with -g "<page>".
+//
+//   LIVERY_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --config=experiments/livery/playwright.config.mjs \
+//     --trace off experiments/livery/states.spec.mjs --reporter=line
+import { test } from '../../e2e/fixtures.js';
+import { CONFIG } from '../../roster-data.js';
+import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices } from '../../e2e/helpers.js';
+import { deadSpace } from '../../e2e/satin-space.js';
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+const OUT = new URL('./out/states/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
+const ADMIN = CONFIG.ADMIN_NAMES[0];
+const ME = 'G. Miller';
+test.use({ isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+
+/** The switch on, and every first-visit notice answered. @param {import('@playwright/test').Page} p */
+const on = p => p.addInitScript(() => {
+    for (const k of ['myb_satin_calendar', 'myb_notif_prompt_done', 'myb_swipe_hint_seen', 'myb_install_prompt_done', 'myb_links_selector_welcome_seen',
+        'myb_links_welcome_seen', 'myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1');
+});
+/** @typedef {import('@playwright/test').Page} Page */
+/** @type {(p: Page, sel: string) => Promise<void>} */
+const tap = async (p, sel) => { await p.locator(sel).first().click(); await p.waitForTimeout(450); };
+/** Open a card page's section by its id. @type {(p: Page, id: string) => Promise<void>} */
+const openCard = (p, id) => p.evaluate(i => {
+    const c = document.getElementById(i);
+    const t = c?.querySelector('.card-header-toggle, .collapse-chevron');
+    if (t && t.getAttribute('aria-expanded') !== 'true' && !c?.querySelector('.card-collapsible-body.open')) /** @type {HTMLElement} */ (t).click();
+}, id);
+
+const calendar = async (/** @type {Page} */ p) => { await seedCalendarMember(p, ADMIN); await suppressCalendarNotices(p); await on(p); await p.goto('/'); await p.locator('.calendar-day .sf-body').first().waitFor({ state: 'attached' }); };
+const admin = async (/** @type {Page} */ p, docs = true) => {
+    await p.clock.setFixedTime(new Date(2026, 11, 9, 9, 0));
+    if (docs) await p.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { docs: [
+        { id: 'a', memberName: 'G. Miller', date: '2026-12-08', type: 'shift', value: '14:00-22:30', note: '' },
+        { id: 'b', memberName: 'G. Miller', date: '2026-12-12', type: 'rdw', value: '07:00-15:00', note: '' },
+        { id: 'c', memberName: 'G. Miller', date: '2026-12-22', type: 'annual_leave', value: 'AL', note: '' },
+        { id: 'd', memberName: 'G. Miller', date: '2026-12-29', type: 'sick', value: 'SICK', note: '' }] }); });
+    await seedMemberSession(p, ME); await on(p); await p.goto('/admin.html'); await p.locator('.day-row').first().waitFor(); await p.waitForTimeout(500);
+};
+const settings = async (/** @type {Page} */ p) => { await seedMemberSession(p, ME); await on(p); await p.goto('/settings.html'); await p.locator('.sp-page-head').first().waitFor(); };
+const pay = async (/** @type {Page} */ p) => {
+    await p.clock.setFixedTime(new Date('2026-11-07T09:00:00Z')); await seedMemberSession(p, ME); await on(p); await p.goto('/paycalc.html'); await p.waitForTimeout(1800);
+    const b = p.locator('#fillFromRosterBtn'); if (await b.isVisible().catch(() => false)) { await b.click(); await p.waitForTimeout(600); }
+};
+const trains = async (/** @type {Page} */ p) => { await p.clock.setFixedTime(new Date(2026, 11, 8, 9, 0)); await seedMemberSession(p, ME); await on(p); await p.goto('/trains.html'); await p.locator('#trChanges *').first().waitFor({ state: 'attached' }); };
+const selector = async (/** @type {Page} */ p) => { await p.clock.setFixedTime(new Date('2026-11-27T09:00:00Z')); await seedSession(p, ADMIN); await on(p); await p.goto('/links-selector.html?proposal=LC-26-T10&line=7'); await p.locator('.month-year').waitFor(); };
+const newlink = async (/** @type {Page} */ p) => { await seedMemberSession(p, ME); await on(p); await p.goto('/newlink.html'); await p.locator('.nl-name-title').first().waitFor(); };
+
+/** @type {Record<string, (p: Page) => Promise<void>>} */
+const STATES = {
+    // ── The Calendar ──
+    'calendar-month': calendar,
+    'calendar-next-month': async p => { await calendar(p); await tap(p, '.sp-sub ~ * .nav-btn:last-child, #nextMonth, .calendar-header button:last-of-type'); },
+    'calendar-day-worked': async p => { await calendar(p); await tap(p, '.calendar-day.today'); },
+    'calendar-day-rest': async p => { await calendar(p); await p.locator('.calendar-day:not(.other-month)', { hasText: 'Rest' }).first().click(); await p.waitForTimeout(450); },
+    'calendar-day-leave': async p => { await calendar(p); await p.locator('.calendar-day:not(.other-month)', { hasText: 'AL' }).first().click(); await p.waitForTimeout(450); },
+    'calendar-month-sheet': async p => { await calendar(p); await tap(p, '.month-year'); },
+    'calendar-name-sheet': async p => { await calendar(p); await tap(p, '.sp-sub .fieldpick'); },
+    'calendar-team': async p => { await calendar(p); await tap(p, '#teamViewBtn'); await p.waitForSelector('.team-table'); },
+    'calendar-leave': async p => { await calendar(p); await tap(p, '#alBtn'); },
+    'calendar-about': async p => { await calendar(p); await tap(p, '.title-icon'); },
+    'calendar-signin': async p => { await on(p); await p.goto('/'); await p.locator('.cal-lock-card, #loginCard').first().waitFor(); await p.waitForTimeout(400); },
+    'calendar-sync-failed': async p => { await calendar(p); await p.evaluate(() => { const h = document.querySelector('.calendar-header'); const c = document.createElement('button'); c.className = 'sync-chip sync-chip-error'; c.textContent = '⚠ Couldn’t update — try again'; h?.appendChild(c); }); },
+    'menu': async p => { await calendar(p); await tap(p, '#navMenuBtn'); },
+    'menu-notices': async p => { await calendar(p); await tap(p, '#navMenuBtn'); await tap(p, '.nav-panel-link--notices'); },
+    // ── Admin ──
+    'admin-week': p => admin(p),
+    'admin-sections': async p => { await admin(p); await openCard(p, 'overridesCard'); await openCard(p, 'book-annual-leave'); await p.locator('#overridesChevron, #alChevron').evaluateAll(b => b.forEach(x => x.getAttribute('aria-expanded') === 'false' && /** @type {HTMLElement} */ (x).click())); await p.waitForTimeout(500); },
+    'admin-name-sheet': async p => { await admin(p); await tap(p, '#fieldMemberTrigger'); },
+    'admin-week-picker': async p => { await admin(p); await tap(p, '#weekNavLabel'); },
+    'admin-tips': async p => { await admin(p); await tap(p, '#change-shift .btn-card-tips'); },
+    'admin-editing': async p => { await admin(p); const r = p.locator('.day-row[data-date="2026-12-10"]'); await p.locator(`#day-cb-${await r.getAttribute('data-date')}`).check({ force: true }); await p.waitForTimeout(200); await r.locator('.pill-annual_leave').click(); await p.waitForTimeout(450); },
+    'admin-other': async p => { await admin(p); const r = p.locator('.day-row[data-date="2026-12-11"]'); await p.locator(`#day-cb-${await r.getAttribute('data-date')}`).check({ force: true }); await p.waitForTimeout(200); await r.locator('.pill-other').click(); await p.waitForTimeout(450); },
+    'admin-row-error': async p => { await admin(p); const r = p.locator('.day-row[data-date="2026-12-10"]'); await p.locator(`#day-cb-${await r.getAttribute('data-date')}`).check({ force: true }); await p.waitForTimeout(200); await r.locator('.pill-shift').click(); await p.waitForTimeout(200);
+        await r.locator('.day-start').fill('25:00'); await r.locator('.day-end').fill(''); await r.locator('.day-end').blur(); await p.waitForTimeout(400); },
+    'admin-signin': async p => { await on(p); await p.goto('/admin.html'); await p.locator('#loginCard').waitFor(); },
+    // ── Settings ──
+    'settings': settings,
+    'settings-all-open': async p => { await settings(p); for (const id of await p.locator('.card[id]').evaluateAll(cs => cs.map(c => c.id))) await openCard(p, id); await p.waitForTimeout(500); },
+    'settings-signin': async p => { await on(p); await p.goto('/settings.html'); await p.locator('#loginCard').waitFor(); },
+    // ── Pay ──
+    'pay': pay,
+    'pay-first': async p => { await p.clock.setFixedTime(new Date('2026-11-07T09:00:00Z')); await seedMemberSession(p, ME); await p.addInitScript(() => { for (const k of ['myb_satin_calendar', 'myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown']) localStorage.setItem(k, '1'); }); await p.goto('/paycalc.html'); await p.waitForTimeout(1800); },
+    'pay-period-sheet': async p => { await pay(p); await tap(p, '#periodSelectTrigger'); },
+    'pay-tips': async p => { await pay(p); await tap(p, '.btn-card-tips[data-card="hours"]'); },
+    'pay-breakdown': async p => { await pay(p); await tap(p, '#prevBtn'); await tap(p, '#bdBtn'); },
+    'pay-all-open': async p => { await pay(p); for (const id of ['settingsCard', 'payslipCard', 'hppCard', 'backPayCard', 'decimalConverterCard', 'payTransferCard']) await openCard(p, id); await p.waitForTimeout(500); },
+    'pay-signin': async p => { await on(p); await p.goto('/paycalc.html'); await p.locator('#loginCard').waitFor(); },
+    // ── Trains ──
+    'trains': trains,
+    'trains-lookup': async p => { await trains(p); await p.locator('#trLookupInput').fill('Aylesbury 17:15'); await p.locator('.tr-jr-first').waitFor(); },
+    'trains-stations': async p => { await trains(p); await tap(p, '.tr-tab[data-view="stations"]'); await p.locator('#trStationInput').fill('Aylesbury'); await p.waitForTimeout(300); await tap(p, '#trStationPicks button'); },
+    'trains-grid': async p => { await trains(p); await tap(p, '.tr-tab[data-view="grid"]'); },
+    // ── The Links Selector ──
+    'selector-month': selector,
+    'selector-compare': async p => { await selector(p); await tap(p, '#selectorViewCompare'); },
+    'selector-help': async p => { await selector(p); await tap(p, '.sp-sheet .btn-card-tips, #selectorHelpBtn, .selector-help-btn'); },
+    // ── New CEA Link ──
+    'newlink': newlink,
+    // ── The guides ──
+    'guide-railcard': async p => { await on(p); await p.goto('/railcard-guide.html?from=admin.html'); await p.waitForTimeout(600); },
+    'guide-staff': async p => { await on(p); await p.goto('/staff-guide.html'); await p.waitForTimeout(600); },
+};
+
+const only = process.env.STATES?.split(',');
+for (const [state, open] of Object.entries(STATES)) {
+    if (only && !only.some(o => state.startsWith(o))) continue;
+    test(`state ${state}`, async ({ page }) => {
+        test.setTimeout(60_000);
+        await page.setViewportSize({ width: 375, height: 812 });
+        await open(page);
+        await page.waitForTimeout(600);
+        // From the top: a sticky bar scrolled away from its place leaves that place empty in a whole-page photo.
+        await page.evaluate(() => scrollTo(0, 0));
+        await page.waitForTimeout(200);
+        await page.screenshot({ path: `${OUT}${state}.png`, fullPage: true });
+        const found = await deadSpace(page);
+        writeFileSync(`${OUT}${state}.json`, JSON.stringify(found, null, 1));
+        const seen = new Set();
+        const lines = found.filter(f => { const k = `${f.kind} ${f.box} ${f.detail.replace(/\(y=\d+\)/, '')}`; if (seen.has(k)) return false; seen.add(k); return true; })
+            .map(f => `  ${f.kind.padEnd(11)} ${f.box}: ${f.detail}`);
+        console.log(`STATE ${state} — ${lines.length ? lines.length + ' to look at' : 'clear'}${lines.length ? '\n' + lines.join('\n') : ''}`);
+    });
+}

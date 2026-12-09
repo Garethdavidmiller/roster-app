@@ -154,4 +154,5 @@
     body.satinnewlink .pdf-viewer-retry { background: var(--primary-blue); color: white; }
     body.satinnewlink .pdf-viewer-close:focus-visible, body.satinnewlink .pdf-viewer-zoom-btn:focus-visible, body.satinnewlink .pdf-viewer-retry:focus-visible, body.satinnewlink .pdf-viewer-foot a:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     body.satinnewlink .pdf-viewer-pages:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+    body.satinadmin .nl-gists li:last-child { padding-bottom: 0; }
 }

@@ -1128,3 +1128,13 @@ body:is(.satinadmin, .satinsel) .sp-page-head > .sp-door-title { grid-column: 2;
    Safari's moves more than one word down (CI's iPhone run: Pay's line filled 73% of its width); the last two words are
    joined by a no-break space instead (satin-page.js → dressPageHead), so no word stands alone on the last line. */
 body:is(.satinadmin, .satinsel) .sp-page-head > .sp-door-line { grid-column: 2; align-self: start; font-weight: 600; text-wrap: wrap; }
+
+/* ══ NO PAPER WITH NOTHING ON IT (owner, 9 Dec 2026: "We need to be more careful with unnecessary white padding in the
+   app"; found by e2e/satin-space.js, every state of every page). A message slot that keeps its height while it says
+   nothing stood 24px of blank paper under its button: Admin's hint under Save (blank whenever the preview carries the
+   summary — every time a change is being made), and Pay's "Saved" under Save settings (blank until the first save). Empty,
+   they take no room; their words still arrive in the same place, and only after the button that brings them is pressed. */
+body.satinadmin .save-hint:empty, body.satinadmin .settings-save-feedback:empty { display: none; }
+/* The leave picker's dates and the line under them ("Select a date range to see a preview.") stood 31px apart: the grid's
+   own 8px margin, the form's 12 and the preview's 10. The grid's margin goes; 22 is a heading-to-body space. */
+body.satinadmin .rp-grid:not(.rp-adj-panel) { margin-bottom: 0; }   /* the leave and absence pickers' dates (admin-rangepicker.js) */

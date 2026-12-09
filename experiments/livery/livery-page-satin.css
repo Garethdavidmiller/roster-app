@@ -533,3 +533,55 @@ body.spsub .sp-sub { margin-top: 0; }
 body.spsub .sp-sub .fieldpick { height: 28px; }
 body.satinpage .month-year::before { inset: -15px -4px -1px; }
 body.spsub .sp-sub .fieldpick::before { inset: -1px -4px -15px; }
+
+/* ══ THE LAUNCH SPLASH IN SATIN (owner, 9 Dec 2026: "the splash and loading screens need giving the highly designed
+   cohesive satin design"). It was today's: a 100px bare icon, a 28px name in one weight and a gold bar — the first
+   thing a Satin phone showed was the old design, and gold, which in Satin means NOW (§3.4), stood for "loading".
+   It is now the frame's own pieces at a launch's size, so the page that replaces it continues it: the masthead's
+   framed tile (the same 1px edge and drop, at 64px with a 14px corner — a home-screen icon's own proportion) and the
+   app's name in its two weights, the place in white and the tool a step back, as the masthead writes it. The bar is a
+   white hairline on the frame's own hairline track: progress has no meaning to colour. The group sits a little above
+   the middle, where the eye finds the centre. `satin-early` is on <html> before this paints (satin-early.js); the
+   body classes arrive too late for a splash that is up from the first frame. */
+html.satin-early #splash { gap: 0; padding-bottom: 6vh; }
+html.satin-early #splash-icon {
+  width: 64px; height: 64px; border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--on-navy-hairline), 0 6px 18px color-mix(in srgb, black 35%, transparent);
+}
+html.satin-early #splash-title {
+  margin-top: 16px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1;
+}
+html.satin-early #splash-title .splash-w2 { color: var(--on-navy-muted); font-weight: 600; }
+html.satin-early #splash-bar { margin-top: 22px; width: 72px; height: 2px; border-radius: 2px; background: var(--on-navy-hairline); }
+html.satin-early #splash-bar > span { border-radius: 2px; background: var(--on-navy-muted); }
+
+/* ══ THE LOADING SKELETON IN SATIN. Today's skeleton is today's page — a controls card and a grid of ghosts floating
+   on the navy — so under Satin's masthead it drew a page that never arrives, and the month jumped up by the 119px of a
+   controls card Satin does not have. It is now Satin's own sheet, in its measured places (375 and 320px, 9 Dec 2026):
+   the paper sheet from the masthead down, its 24px corners, the month's two navy arrows and its heading, the name and
+   weeks row under it, the seven day letters, and the cells at 70px with 4px between — so the month fills in where the
+   skeleton drew it. Ghosts are a breath of navy in the paper (7%: the sunken grey alone, 2%, vanished under the pulse), never a
+   navy fill: nothing is pressable yet.
+   Pinned by e2e/satin-calendar.spec.js → "the Satin skeleton is the sheet about to arrive". */
+body.satinpage .cal-boot { padding: 0; --boot-ghost: color-mix(in oklab, var(--primary-blue) 7%, var(--surface)); }
+body.satinpage .cal-boot-controls { display: none; }
+body.satinpage .cal-boot-card {
+  padding: 14px 12px 24px; border-radius: var(--radius-panel); background: var(--surface);
+}
+body.satinpage .cal-boot-head {
+  position: relative; height: 64px; margin: 0 0 10px; border-radius: 0;
+  background:
+    radial-gradient(circle at 18px 18px, var(--boot-ghost) 17.5px, transparent 18px),
+    radial-gradient(circle at calc(100% - 18px) 18px, var(--boot-ghost) 17.5px, transparent 18px);
+}
+body.satinpage .cal-boot-head::before, body.satinpage .cal-boot-head::after {
+  content: ''; position: absolute; left: 50%; transform: translateX(-50%); border-radius: var(--radius-sm); background: var(--boot-ghost);
+}
+body.satinpage .cal-boot-head::before { top: 6px; width: 160px; height: 24px; }
+body.satinpage .cal-boot-head::after { top: 42px; width: 150px; height: 16px; }
+body.satinpage .cal-boot-days { gap: 4px; margin-bottom: 4px; }
+body.satinpage .cal-boot-days span { height: 10px; width: 24px; margin: 2px auto 6px; background: var(--boot-ghost); border-radius: var(--radius-xs); }
+body.satinpage .cal-boot-grid { gap: 4px; grid-auto-rows: 70px; }
+body.satinpage .cal-boot-cell { border-radius: 10px; }
+/* The narrowest phones keep the month's own 8px sides and 3px gaps (the 320–359px block above). */
+@media (max-width: 359px) { body.satinpage .cal-boot-card { padding-left: 8px; padding-right: 8px; } body.satinpage :is(.cal-boot-grid, .cal-boot-days) { gap: 3px; } body.satinpage .cal-boot-days { margin-bottom: 3px; } }

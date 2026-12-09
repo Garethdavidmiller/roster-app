@@ -14,6 +14,7 @@
  */
 import { test, expect } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
+import { deadSpace } from './satin-space.js';
 import { CONFIG } from '../roster-data.js';
 import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText } from './helpers.js';
 
@@ -904,7 +905,14 @@ test('satin pages: Trains\' "Where it stops" is a 44px target, as today\'s is', 
     await page.locator('#trLookupInput').fill('Aylesbury 17:15');
     const summary = page.locator('.tr-jr-stops > summary').first();
     await expect(summary).toBeVisible();
-    expect((await summary.boundingBox())?.height ?? 0, 'the disclosure a thumb opens').toBeGreaterThanOrEqual(44);
+    // What a thumb REACHES, not how tall it stands (9 Dec 2026: standing 44px tall, its words sat in the middle of a box
+    // nobody sees, and the answer's paper gained 19px under them). Points 21px above and below its middle still land on it.
+    const reach = await summary.evaluate(el => {
+        el.scrollIntoView({ block: 'center' });
+        const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        return [-21, 21].map(d => document.elementFromPoint(x, y + d)?.closest('summary') === el);
+    });
+    expect(reach, 'the disclosure a thumb opens reaches 44px').toEqual([true, true]);
 });
 
 // ONE HEAD, ONE SECTION TITLE, ONE HELPER, ON EVERY CARD PAGE (owner, 9 Dec 2026: "We need Satin to be coherent and
@@ -1126,4 +1134,106 @@ test('satin pages: Pay\'s payslip title and its hours worked each keep to one li
     expect(await lines(page.locator('#pmRange')), 'the hours worked: one line').toBe(1);
     // The list still says each payslip in full.
     expect(await page.locator('#periodSelect').evaluate(s => /** @type {HTMLSelectElement} */ (s).selectedOptions[0].textContent)).toMatch(/December/);
+});
+
+// THE PAYSLIP'S ROW IS THE MONTH'S (owner's screenshot, 9 Dec 2026: "The date, arrows and chiltern pays every 4 weeks
+// look a mess here"). The title was a 44px box with its words at its top, while its chevron and both arrows took the
+// box's centre — three heights in one row — and the arrows' ‹ › sat 6px low in their circles. Now: one centre for the
+// words, the chevron and the arrows; the 44px reach is invisible; the line under the payslip starts close beneath it;
+// and the arrows' ink is centred as the Calendar's is.
+test('satin pages: Pay\'s payslip, its chevron and its arrows share one centre, with its line close beneath', async ({ page }, info) => {
+    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.clock.setFixedTime(new Date('2026-12-09T12:52:00Z'));
+    await seedMemberSession(page, 'G. Miller');
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await switchOn(page);
+    await page.goto('/paycalc.html');
+    await expect(page.locator('body')).toHaveClass(/satinpay/);
+    await expect(page.locator('#periodSelectTrigger .fieldpick-face')).toHaveText(/Paid/);
+    const row = await page.evaluate(() => {
+        const mid = (/** @type {Element} */ e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
+        const words = document.querySelector('#periodSelectTrigger .fieldpick-face');
+        // The words' own text, not the raised ● beside them.
+        const text = [...(/** @type {Element} */ (words)).childNodes].find(t => t.nodeType === 3 && (t.textContent ?? '').trim());
+        const range = document.createRange(); range.selectNodeContents(/** @type {Node} */ (text));
+        const line = range.getBoundingClientRect();
+        const trigger = /** @type {Element} */ (document.getElementById('periodSelectTrigger'));
+        const t = trigger.getBoundingClientRect();
+        const hint = /** @type {Element} */ (document.querySelector('.period-hint')).getBoundingClientRect();
+        const reach = getComputedStyle(trigger, '::before');
+        return {
+            words: line.top + line.height / 2, box: mid(trigger), prev: mid(/** @type {Element} */ (document.getElementById('prevBtn'))),
+            next: mid(/** @type {Element} */ (document.getElementById('nextBtn'))), gap: hint.top - t.bottom,
+            reach: t.height - 2 * parseFloat(reach.top),
+        };
+    });
+    expect(Math.abs(row.words - row.box), 'the words sit in their box\'s middle, where its chevron is').toBeLessThanOrEqual(1.5);
+    expect(Math.abs(row.box - row.prev), 'the title on the arrows\' centre').toBeLessThanOrEqual(1.5);
+    expect(Math.abs(row.box - row.next)).toBeLessThanOrEqual(1.5);
+    expect(row.gap, 'the line about how often Chiltern pays starts close under the payslip').toBeLessThanOrEqual(8);
+    expect(row.reach, 'the title still reaches 44px').toBeGreaterThanOrEqual(44);
+    // The ‹'s ink: white on navy, found in the button's own picture, centred within 2px.
+    const shot = await page.locator('#prevBtn').screenshot();
+    const ink = await page.evaluate(async b64 => {
+        const img = new Image(); img.src = `data:image/png;base64,${b64}`; await img.decode();
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+        const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d')); g.drawImage(img, 0, 0);
+        const { data } = g.getImageData(0, 0, c.width, c.height);
+        let top = Infinity, bottom = -1;
+        // Inside the circle only (the paper outside it is light too).
+        for (let y = Math.round(c.height * 0.2); y < c.height * 0.8; y++) for (let x = Math.round(c.width * 0.2); x < c.width * 0.8; x++) {
+            const i = (y * c.width + x) * 4; if (data[i] > 200 && data[i + 1] > 200 && data[i + 2] > 200) { top = Math.min(top, y); bottom = Math.max(bottom, y); }
+        }
+        return { centre: (top + bottom) / 2, middle: c.height / 2, scale: c.height / 36 };
+    }, shot.toString('base64'));
+    expect(Math.abs(ink.centre - ink.middle) / ink.scale, 'the ‹ sits in its circle\'s middle').toBeLessThanOrEqual(2);
+});
+
+// NO PAPER WITH NOTHING ON IT (owner, 9 Dec 2026: "We need to be more careful with unnecessary white padding in the app").
+// The two screenshots that day — Settings' "3 things to finish" box and the Calendar's gap under its month — had each
+// passed every value check: every margin was on the guide's list, and the fault was what they added up to. So this reads
+// the screen as a reader does (e2e/satin-space.js): every painted box's space round its content, and every band inside
+// it with nothing drawn across it. The states are the ones where today's faults were found: a change being made on
+// Admin, Pay before its first save, the menu, an answer on Trains.
+test('satin pages: no paper with nothing on it — every box round its content, no empty band over 30px', async ({ page }, info) => {
+    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.clock.setFixedTime(new Date(2026, 11, 9, 9, 0));
+    await page.addInitScript(() => {
+        for (const k of ['myb_notif_prompt_done', 'myb_swipe_hint_seen', 'myb_install_prompt_done', 'myb_links_selector_welcome_seen',
+            'myb_links_welcome_seen', 'myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown']) localStorage.setItem(k, '1');
+    });
+    await seedCalendarMember(page, ADMIN);
+    await suppressCalendarNotices(page);
+    await switchOn(page);
+    /** @type {string[]} */ const found = [];
+    const survey = async (/** @type {string} */ where) => {
+        await page.waitForTimeout(500);
+        await page.evaluate(() => scrollTo(0, 0));
+        for (const f of await deadSpace(page)) found.push(`${where}: ${f.kind} ${f.box} — ${f.detail}`);
+    };
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await survey('Calendar');
+    await page.locator('#navMenuBtn').click();
+    await survey('the menu');
+    for (const url of ['/settings.html', '/paycalc.html', '/newlink.html', '/trains.html']) {
+        await page.goto(url);
+        await expect(page.locator('.sp-page-head').first()).toBeVisible();
+        await survey(url);
+    }
+    await page.locator('#trLookupInput').fill('Aylesbury 17:15');
+    await expect(page.locator('.tr-jr-first')).toBeVisible();
+    await survey('Trains, an answer');
+    await page.goto('/admin.html');
+    await expect(page.locator('.day-row').first()).toBeVisible();
+    await survey('Admin');
+    const day = page.locator('.day-row:not(.is-sunday)').nth(2);
+    await page.locator(`#day-cb-${await day.getAttribute('data-date')}`).check({ force: true });
+    await day.locator('.pill-annual_leave').click();
+    await expect(page.locator('#gridPreview')).toBeVisible();
+    await survey('Admin, a change being made');
+    expect(found, 'paper with nothing on it (e2e/satin-space.js says what each kind means)').toEqual([]);
 });

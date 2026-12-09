@@ -1,7 +1,7 @@
 # Satin — the design language
 
 *Written 6 December 2026, revised 9 December 2026 (one head, one section title and one helper on every card page — §4.2,
-§5, §6.2, §7.3), from the Satin prototypes in `experiments/livery/` and every decision the owner made on
+§5, §6.2, §7.3; the launch — §6.8; no paper with nothing on it — §7.3, §10), from the Satin prototypes in `experiments/livery/` and every decision the owner made on
 them. Satin is a **prototype**: nothing here ships until the owner decides it does, and the app's live rules
 (`CLAUDE.md`, `.claude/rules/css-tokens.md`) still bind the live app. Where Satin departs from a live rule, this file
 says so.*
@@ -526,6 +526,22 @@ highly designed cohesive version of satin. Remember some colour."**
 Measured at 375 and 320px and ×1.3: nothing breaks (today cuts three things at 320 × 1.3); every control reaches 44px but
 two links inside a sentence; axe finds nothing (today: one target-size); the page 54px shorter, less its head.
 
+### 6.8 The launch — the splash and the loading skeleton
+
+(Owner, 9 Dec 2026: "the splash and loading screens need giving the highly designed cohesive satin design".)
+**The splash is the frame's own pieces at a launch's size**: on the navy, the masthead's framed tile at 64px (14px
+corner, a home-screen icon's proportion; the masthead's 1px edge and drop), the app's name in its two weights at 20px
+(the place white, the tool `--on-navy-muted`), and a 72px hairline of progress — white on the frame's hairline track,
+never gold, because gold is now (§3.4). The group sits a little above the middle. It is up from the first frame, before
+any module runs, so `satin-early.js` — a classic, synchronous script that gives `satinWanted()`'s answer — marks
+`<html>` with `satin-early` for it. Off, or on a computer, the splash is today's.
+
+**The skeleton is the sheet about to arrive**, measured off the real month at 375 and 320px: one paper sheet under the
+masthead, its 24px corners; the month's two arrow circles and its heading, the name row under it, the seven day
+letters, and 70px cells 4px apart (3px under 360px). Its ghosts are a breath of navy (7%) in the paper, pulsing as
+today's do. The month lands where the skeleton drew it (`e2e/satin-calendar.spec.js` → "the Satin skeleton is the
+sheet about to arrive").
+
 ## 7. Size, touch and height
 
 ### 7.1 Touch: a 44px reach
@@ -575,6 +591,13 @@ reason written beside it:
 | one section and the next | a hairline, the title 14px under it |
 | lines that belong together (a heading and its facts, a fact and its act) | 2–12px |
 | a note box and the words around it | its own 10px padding inside the 26 — so a box reads 36px from the hint above it, which is the box, not a gap |
+
+**A message slot that is empty takes no room** (9 Dec 2026). A hint under a button, a "Saved" waiting for a save:
+today's pages hold their line open so nothing moves when the words arrive, and with nothing in it that is 24px of
+blank paper under the act every time. In Satin an empty slot is `display: none`; its words arrive in the same place,
+after the press that brings them. **A control's 44px is its reach, never its height** where words sit beside it — a
+picker or a "Where it stops" that stands 44px tall centres its words in a box nobody sees, and the space shows as
+padding (§7.1: the reach is the `::before`).
 
 **A gap over 30px inside a section is a defect until it is explained.** The survey that found Pay's 45px bands also
 cleared Settings' (39px, the password note's own padding) and Trains' (34px, the end of a section): both are the rhythm
@@ -653,6 +676,17 @@ acts, links, circles, fields, pills, notes) by its exact look, and lays each kin
 second row in the table, not a judgement. `e2e/satin-pages.spec.js` → "one look" holds what it found on every page —
 no tinted box sitting on a line, every pill the one pill, every ? the same glyph — and "as tall as today's" holds every
 section's height against today's. **Anything that relates two things is measured both ways before it is called done.**
+
+**Paper with nothing on it — every state, measured** (owner, 9 Dec 2026: "We need to be more careful with unnecessary
+white padding in the app"). The census compares a page's parts with each other; it did not see space that ADDS UP —
+a margin, a padding and an empty message slot, each on the lists, together a 42px band under a button. So
+`e2e/satin-space.js` reads what the reader sees: for every painted box, the space between its edges and the nearest
+thing drawn inside it, and every band inside it with nothing across it. The limits are §7.3's: a box's space above and
+below its content within 6px of each other, no small box padded past 18px, no empty band over 30px.
+`experiments/livery/states.spec.mjs` runs it on **43 states of every Satin page** (signed out, sections open, pickers,
+sheets, an edit, an error, an answer) and photographs each; `e2e/satin-pages.spec.js` → "no paper with nothing on it"
+holds the pages and the states where faults were found. **An empty message slot takes no room** — the commonest cause
+it found (§7.3).
 
 `experiments/livery/satin-checks.mjs` runs inside any livery spec that calls `satinChecks(page, name)`. Every check
 is **off unless asked**:

@@ -135,3 +135,9 @@ body.satinnav .nav-gs-result .nav-link-sub { color: var(--text-mid); }
    needs (css-tokens.md: gold is for dark surfaces only). The search field already had its navy ring. */
 body.satinnav :is(.nav-panel-pill, .nav-panel-link, .nav-panel-brand, .nav-panel-close, .nav-panel-bell,
   .nav-panel-signout, .nav-panel-guides-toggle):focus-visible { outline: var(--focus-outline); }
+
+/* The space either side of a group's hairline is ONE rhythm (owner, 9 Dec 2026: "more careful with unnecessary white
+   padding"): today's drawer spaces its groups 22px apart and Satin added its 12px margin on top, so 38px of paper stood
+   above each hairline and 10 below it. Now 14 above, 10 below — the gap a section's head keeps on every card page. */
+body.satinnav .nav-panel-body { gap: 14px; }
+body.satinnav .nav-panel-section { margin-top: 0; }
