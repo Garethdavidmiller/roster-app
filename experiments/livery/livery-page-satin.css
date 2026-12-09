@@ -163,7 +163,9 @@ body.satinpage .calendar-day.other-day   { --k: var(--other);    --ink: var(--ot
    "rest days should have an outline like the other days"). */
 body.satinpage .calendar-day.rest-day    { background: transparent; border-color: var(--border-mid); --ink: var(--text-light); }
 body.satinpage .calendar-day.other-month { opacity: 1; background: none; border-color: transparent; }
-body.satinpage .calendar-day.other-month .day-number { color: var(--border-mid); }
+/* The neighbouring months' dates: the quietest INK, not a border's grey — at --border-mid they measured 1.5:1, under
+   WCAG's 4.5 (today's are 1.4); the Satin-vs-today review, 9 Dec 2026). Light and regular beside this month's navy. */
+body.satinpage .calendar-day.other-month .day-number { color: var(--text-light); font-weight: 400; }
 
 body.satinpage .day-number {
   position: absolute; top: 6px; left: 6px; width: auto; margin: 0; padding: 0 !important;

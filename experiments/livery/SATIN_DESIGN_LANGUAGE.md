@@ -623,8 +623,17 @@ which run in CI in Chromium and in iPhone WebKit. Screenshots go to
    recipe in §6.1 by loading `livery-overlays-satin.css` — it has no rules of its own.**
 7. **No box inside a tinted thing.**
 8. **Run the five checks** (§10) at 375px and 320px, ×1 and ×1.3, and 667px tall. Fix, re-run.
-9. **Compare** today's and Satin's side by side, the whole screen and the box heights.
-10. **Write** the decision into `README.md`'s table and any new rule into this file, in the same commit.
+9. **Compare** today's and Satin's side by side, the whole screen and the box heights — and **Satin must be the
+   obvious improvement** (the owner, 9 Dec 2026). Measured both ways, per state: no colour that MEANT something gone
+   grey (a Saturday's rate, a matched row), no information gone (a status chip), as many days or rows in view, no
+   target smaller, no new "…", and axe no worse — a failure today's has is one Satin fixes, not inherits. A page
+   longer than today's says what the length buys (Settings: the page's name, 18px titles, 44px circles where today's
+   24px ones fail WCAG's target size).
+10. **Dress, never rewrite what the page writes.** Satin moves a page's elements; a page that later rewrites one with
+   `textContent` deletes whatever Satin put inside it. So nothing goes INSIDE an element the page writes words into:
+   a section's datum chips are the hint's neighbours in one line element (`chipsIntoHints`), never its children —
+   inside it, Settings' "✓ Saved" was deleted the moment the saved address was written.
+11. **Write** the decision into `README.md`'s table and any new rule into this file, in the same commit.
 
 ---
 

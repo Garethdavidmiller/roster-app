@@ -454,7 +454,7 @@ body.satinpay :is(.check-more-btn, .hpp-toggle-btn) {
 body.satinpay #bpBreakdownBtn { width: 100%; margin: 12px 0 0; }
 
 /* An open section's datum goes, as on Admin: the section says it. Year to Date's status stays — it is a status. */
-body.satinpay .content-card:has(.collapsible-body.open) .hint > .card-year-chip:not(.ytd-status-chip) { display: none; }
+body.satinpay .content-card:has(.collapsible-body.open) .sp-hintline > .card-year-chip:not(.ytd-status-chip) { display: none; }
 
 /* Adds to pay / deducts: a control, so a quiet circle beside the amount (today a bordered square). */
 body.satinpay .adj-sign-btn {

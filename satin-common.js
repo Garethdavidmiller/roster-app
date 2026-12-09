@@ -77,7 +77,15 @@ if (typeof window !== 'undefined') {
 export function chipsIntoHints() {
     for (const h of document.querySelectorAll('.card-header-toggle')) {
         const chips = [...h.querySelectorAll(':scope .card-header-actions > .card-year-chip')], hint = h.querySelector('.hint');
-        if (chips.length && hint) hint.prepend(...chips.reverse());
+        if (!chips.length || !hint) continue;
+        // THE CHIPS ARE THE HINT'S NEIGHBOURS, NEVER ITS CHILDREN. A page rewrites its hint with `textContent`
+        // (Settings names the saved work email there; Pay puts back its default) — which deleted a chip inside it,
+        // and with it every later status the page wrote to the chip by id: Settings' "✓ Saved" was simply gone.
+        // So the hint and its chips share one line element, which takes the hint's place in the header's grid;
+        // the hint stays the same element, and its words can be rewritten without touching the chips.
+        let line = hint.parentElement?.classList.contains('sp-hintline') ? hint.parentElement : null;
+        if (!line) { line = el('div', 'sp-hintline'); hint.before(line); line.append(hint); }
+        line.prepend(...chips.reverse());
     }
 }
 

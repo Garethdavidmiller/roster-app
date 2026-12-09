@@ -66,7 +66,7 @@
     body.satinpage .calendar-day.other-day { --k: var(--other); --ink: var(--other-text); }
     body.satinpage .calendar-day.rest-day { background: transparent; border-color: var(--border-mid); --ink: var(--text-light); }
     body.satinpage .calendar-day.other-month { opacity: 1; background: none; border-color: transparent; }
-    body.satinpage .calendar-day.other-month .day-number { color: var(--border-mid); }
+    body.satinpage .calendar-day.other-month .day-number { color: var(--text-light); font-weight: 400; }
     body.satinpage .day-number { position: absolute; top: 6px; left: 6px; width: auto; margin: 0; padding: 0 !important; font-size: var(--type-badge); font-weight: 700; line-height: 1; color: var(--text-dark); text-align: left; font-variant-numeric: tabular-nums; }
     body.satinpage .calendar-day.rest-day .day-number { color: var(--text-light); }
     body.satinpage .calendar-day .shift-badge, body.satinpage .calendar-day .shift-time, body.satinpage .calendar-day::before { display: none; }

@@ -856,3 +856,48 @@ test('satin pages: Pay\'s quiet act, field and group label are the ones Trains a
     await settle();
     expect(pay.label, 'a group of Pay\'s rows is labelled as Settings\' groups are').toEqual(await look(page.locator('h2.group-label').first(), LABEL));
 });
+
+// SATIN AGAINST TODAY'S (owner, 9 Dec 2026: "Compare every satin page to the legacy page. The new must be an obvious
+// improvement"). The review measured every page both ways; these hold the three places Satin had been worse.
+test('satin pages: a section\'s chip survives the page rewriting its hint — Settings\' work email says Saved', async ({ page }, info) => {
+    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+    await seedMemberSession(page, 'G. Miller');
+    await page.addInitScript(() => { const e = /** @type {any} */ (globalThis).__E2E || (/** @type {any} */ (globalThis).__E2E = {});
+        e.getDocData = { workEmail: 'name@example.co.uk', passwordSetAt: { toMillis: () => Date.parse('2026-08-01') } }; });
+    await switchOn(page);
+    await page.goto('/settings.html');
+    await expect(page.locator('body')).toHaveClass(/satinsettings/);
+    // Settings writes the saved address into the hint with textContent; the chip beside it must outlive that.
+    await expect(page.locator('#contactHint')).toHaveText('name@example.co.uk');
+    await expect(page.locator('#contactStatusChip'), 'the work email\'s "Saved" chip, as today\'s shows').toHaveText(/Saved/);
+    await expect(page.locator('#contactStatusChip')).toBeVisible();
+});
+
+test('satin pages: no contrast failure on the Calendar\'s month or the Links Selector, where today\'s has them', async ({ page }, info) => {
+    if (!isTouchProject(info)) return;
+    await page.clock.setFixedTime(new Date('2026-12-09T10:00:00Z'));
+    await seedCalendarMember(page, CONFIG.ADMIN_NAMES[0]);
+    await suppressCalendarNotices(page);
+    await switchOn(page);
+    await page.goto('/');
+    await expect(page.locator('body')).toHaveClass(/satinpage/);
+    await expect(page.locator('.calendar-day.other-month .day-number').first()).toBeVisible();
+    const scan = async () => (await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()).violations.flatMap(v => v.nodes.map(n => n.target.join(' ')));
+    expect(await scan(), 'the Calendar: the neighbouring months\' dates included').toEqual([]);
+    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await expect(page.locator('.month-year').first()).toBeVisible();
+    expect(await scan(), 'the Links Selector').toEqual([]);
+});
+
+test('satin pages: Trains\' "Where it stops" is a 44px target, as today\'s is', async ({ page }, info) => {
+    if (!isTouchProject(info)) return;
+    await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.goto('/trains.html');
+    await expect(page.locator('body')).toHaveClass(/satintrains/);
+    await page.locator('#trLookupInput').fill('Aylesbury 17:15');
+    const summary = page.locator('.tr-jr-stops > summary').first();
+    await expect(summary).toBeVisible();
+    expect((await summary.boundingBox())?.height ?? 0, 'the disclosure a thumb opens').toBeGreaterThanOrEqual(44);
+});

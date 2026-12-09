@@ -93,7 +93,9 @@ body.satintrains .tr-jr-first .tr-jr-time { font-size: var(--type-xl); letter-sp
 body.satintrains .tr-jr-time { color: var(--primary-blue); }
 body.satintrains .tr-jr-ask { color: var(--primary-blue); font-size: var(--type-button); letter-spacing: -0.01em; }
 body.satintrains .tr-jr-sched { border: 0; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--border-light); }
-body.satintrains .tr-jr-stops > summary { min-height: 32px; }
+/* "Where it stops": 44px tall, as today's on a touch screen (it was 32 — the Satin-vs-today review, 9 Dec 2026, found
+   the one target Satin had made smaller than today's). */
+body.satintrains .tr-jr-stops > summary { min-height: 44px; }
 /* A way onward (all trains to and from a station): a row of the card-of-rows recipe, standing alone. */
 body.satintrains .tr-head--plain, body.satintrains .tr-heads ~ .tr-head, body.satintrains .tr-find-result .tr-head {
   border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light);
