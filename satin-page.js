@@ -41,7 +41,10 @@ const PAGE_HEADS = /** @type {Record<string, [string, string, string, string]>} 
     newlink: ['🔁', 'newlink', 'New CEA Link', 'The three shortlisted proposals for the new CEA link, to read and compare.'],
     admin: ['📝', 'admin', 'Admin', 'Record annual leave, absences and shift changes.'],
     // Operations (owner, 9 Dec 2026: "start satin design work in operations"): its line is its sign-in screen's first, whole.
-    ops: ['🔧', 'ops', 'Operations', 'The admin’s tools: the Daily Huddle and circulars, the weekly roster upload, and staff sign-in accounts.'],
+    // "sign‑in" with a NON-BREAKING hyphen (U+2011): iPhone Safari broke the line at its hyphen and left the last word
+    // alone ("opens the same way", e2e/satin-pages.spec.js, WebKit only); the no-break space dressPageHead puts before
+    // the last word cannot hold a line that breaks one word earlier.
+    ops: ['🔧', 'ops', 'Operations', 'The admin’s tools: the Daily Huddle and circulars, the weekly roster upload, and staff sign\u2011in accounts.'],
     // The Links Selector (owner, 9 Dec 2026: "Selector doesn't even have a heading"): today's names it in the masthead's
     // badge, Satin's masthead carries only its tile. Its line is its own sign-in words' first clause, either way round.
     selector: ['🗓️', 'selector', 'Links Selector', 'The new CEA link, month by month, as the Calendar shows your roster.'],
