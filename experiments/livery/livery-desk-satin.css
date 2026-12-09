@@ -101,28 +101,27 @@
   body.sp-rail:has(> #navPanel) :is(.app-header, .container > .header) { display: none; }
   body.sp-rail:has(> #navPanel).satinadmin { padding-top: 16px; }
   body.sp-rail:has(> #navPanel).satinpage { padding-top: 16px; }
-
-  /* The dock, centred under the page rather than the window. */
-  body.sp-rail:has(> #navPanel).spbar .sp-bar { left: calc(50% + (var(--rail-w) + 16px) / 2); }
 }
 
-/* ═══ THE MONTH ON A MONITOR — the rail's widths ════════════════════════════════════════════════════════════════════
-   A day is 145px wide at 1366 and 190px at 1920, against a phone's 50: the phone's 11px word and 13px times sat at the
-   top of a tile three times their height, and the lower two-thirds of every day was empty colour. On a computer the day
-   is a STAGE: what it is, centred in it, at a size read from across a desk — the shift's times the largest thing in the
-   month, as they are the reason anybody opens it. The number and the corner mark stay pinned where a phone has them. */
-@media (min-width: 1200px) {
-  body.sp-rail.satinpage .calendar-day:not(.other-month) { display: flex; flex-direction: column; justify-content: center; }
-  body.sp-rail.satinpage .sf-body { margin-top: 12px; padding-bottom: 0; }
-  body.sp-rail.satinpage .sf-kind,
-  body.sp-rail.satinpage .sf-word { font-size: var(--type-small); margin-bottom: 4px; }
-  body.sp-rail.satinpage :is(.sf-start, .sf-end) { font-size: var(--type-medium); line-height: 1.2; }
-  body.sp-rail.satinpage .day-number { top: 8px; left: 8px; font-size: var(--type-small); }
-  body.sp-rail.satinpage .calendar-day.today .day-number { top: 6px; left: 6px; }
-  body.sp-rail.satinpage :is(.sf-glyph, .sf-corner) { top: 7px; right: 8px; font-size: var(--type-small); }
-}
-@media (min-width: 1600px) {
-  body.sp-rail.satinpage :is(.sf-start, .sf-end) { font-size: var(--type-large); }
+/* ═══ THE MONTH ON A COMPUTER — 1024px and up ════════════════════════════════════════════════════════════════════
+   Today's computer layout stretches the month to the window's height (index-layouts.css), so at 1920 × 1080 each day was a
+   190 × 155px box with a few words in it (owner, 9 Dec 2026: "the boxes are huge for the day"). Here the month is as tall
+   as its days need: each day a landscape tile (16 : 10), the month at most 1040px wide, and the sheet ends where the month
+   does. The dock follows the month, under it, instead of waiting at the foot of an empty window; on a page longer than
+   the window (Team) it stays in view at the bottom. What a day is sits centred in its tile, the times the largest words. */
+@media (min-width: 1024px) {
+  body.satinnav.satinpage > .container { max-width: 1040px; flex: none; }
+  body.satinnav.satinpage :is(#calendarDisplay, .calendar-container) { flex: none; }
+  body.satinnav.satinpage #calendarDisplay .calendar-grid { flex: none; grid-auto-rows: auto; }
+  body.satinnav.satinpage #calendarDisplay .calendar-day { aspect-ratio: 16 / 10; min-height: 84px; }
+  body.satinnav.satinpage #calendarDisplay .calendar-day:not(.other-month) { display: flex; flex-direction: column; justify-content: center; }
+  body.satinnav.satinpage #calendarDisplay .sf-body { margin-top: 10px; padding-bottom: 0; }
+  body.satinnav.satinpage #calendarDisplay :is(.sf-start, .sf-end) { font-size: var(--type-medium); line-height: 1.2; }
+  body.satinnav.satinpage #calendarDisplay .day-number { top: 7px; left: 8px; font-size: var(--type-small); }
+  body.satinnav.satinpage #calendarDisplay .calendar-day.today .day-number { top: 5px; left: 6px; }
+  body.satinnav.satinpage #calendarDisplay :is(.sf-glyph, .sf-corner) { top: 7px; right: 8px; font-size: var(--type-small); }
+  body.satinnav.satinpage.spbar { padding-bottom: 24px; }
+  body.satinnav.spbar .sp-bar { position: sticky; bottom: 16px; left: auto; transform: none; align-self: center; margin-top: 16px; }
 }
 
 /* ═══ A BIG MONITOR — 1600px and up ═════════════════════════════════════════════════════════════════════════════════

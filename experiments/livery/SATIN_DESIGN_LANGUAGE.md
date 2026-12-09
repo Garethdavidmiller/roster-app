@@ -739,8 +739,13 @@ query. Three widths, each answering one fault the desktop report (9 Dec 2026) ph
   under the month, never covering the month or its key.
 - **1200px and up — THE RAIL.** The menu stands down the left, always there: the drawer's own sheet, with the same
   corners as the page's, announced as the page's navigation and never `aria-hidden` (`nav-rail.js`). The masthead is
-  the rail's head, so the navy strip above the sheet goes. The reading sizes step up one (`shared.css`, the one home of
-  the scale), and the month's days become stages — what a day is, centred, its times the largest thing in the month.
+  the rail's head, so the navy strip above the sheet goes. The reading sizes rise, the FLOOR most (`shared.css`, the one
+  home of the scale): a hint 12 → 14px, a label 13 → 15, the body 14 → 16 — the owner, 9 Dec 2026: "the font size on
+  operations looks better than the rest of the app", which was so because almost none of its words were under 13px.
+- **1024px and up — THE MONTH IS AS TALL AS ITS DAYS.** Today's computer layout stretched the month to the window's
+  height, and a day became a 190 × 155px box with a few words in it ("the boxes are huge for the day"). Satin's days are
+  landscape tiles (16 : 10), the month at most 1040px wide, what a day is centred in its tile, and the dock follows the
+  month instead of waiting at the foot of an empty window.
   A window narrowed under the line gets the drawer back, as a dialog.
 - **1600px and up — THE BAND WIDENS** to 1320px, so the sheet stands beside its menu rather than adrift in navy.
 - **A page's head spans the sheet, first.** Two columns (Admin, Settings, Operations, Pay) placed it in column one, or

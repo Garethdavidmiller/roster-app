@@ -535,11 +535,13 @@
 @media (min-width: 1024px) { :root { --sub-page-max-width: var(--content-max-width); } }
 /* THE NEW DESIGN ON A COMPUTER (Satin, beside its menu's rail — livery-desk-satin.css): the reading sizes one step up.
    A monitor is read from twice a phone's distance, and the desktop report (9 Dec 2026) measured 14px as the commonest
-   size on every page at 1920px. Each of the six reading steps takes the next one's size, so the scale keeps its order and
-   every value is still one of the scale's own; the three heading steps stay, already sized for reading at a distance. */
+   size on every page at 1920px. The owner's eye said the rest (9 Dec 2026: "the font size on operations looks better
+   than the rest of the app"): Operations reads well because almost none of its words are under 13px, so the FLOOR rises
+   most — a hint 12 → 14px, a label 13 → 15, the body 14 → 16, every value still one of the scale's own and in its order;
+   the heading steps stay. */
 @media (min-width: 1200px) {
     body.sp-rail:has(> #navPanel) {
-        --type-micro: 11px; --type-badge: 12px; --type-small: 13px; --type-label: 14px; --type-body: 15px; --type-button: 16px;
+        --type-micro: 12px; --type-badge: 13px; --type-small: 14px; --type-label: 15px; --type-body: 16px; --type-button: 16px;
     }
 }
 
