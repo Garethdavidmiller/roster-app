@@ -295,4 +295,4 @@ these are floors.
 - The non-colour cue for Team tiles: a tiny corner emoji like the month's, or a shape difference
   (night tiles darker-edged, for instance)?
 - Does the month keep its words?
-- Desktop: the same design scaled up, or the current desktop month kept for now? *For now, answered: Satin is phones only (7 Dec 2026); a computer with the switch on keeps today's design.*
+- Desktop: the same design scaled up, or the current desktop month kept for now? *Answered: phones only at first (7 Dec 2026); since v28.62 (owner, 9 Dec 2026) a computer has its own layout — `livery-desk-satin.css`, SATIN_DESIGN_LANGUAGE.md §8.*

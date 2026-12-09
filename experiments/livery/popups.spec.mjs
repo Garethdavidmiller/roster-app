@@ -14,9 +14,11 @@ import { deadSpace } from '../../e2e/satin-space.js';
 import { legacyResidue } from '../../e2e/satin-residue.js';
 import { mkdirSync } from 'node:fs';
 
-const OUT = new URL('./out/popups/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
+const OUT = new URL(process.env.DESK ? './out/popups-desk/' : './out/popups/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
 const ADMIN = CONFIG.ADMIN_NAMES[0];
-test.use({ isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+// DESK=1 opens them on a computer (1366×768, a mouse) — the large-screen pass's check (owner, 9 Dec 2026).
+const DESK = !!process.env.DESK;
+test.use(DESK ? { isMobile: false, hasTouch: false, deviceScaleFactor: 1 } : { isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
 
 const PAGES = ['/', '/admin.html', '/settings.html', '/paycalc.html', '/trains.html', '/newlink.html', '/operations.html',
     '/links-selector.html?proposal=LC-26-T10&line=7', '/link-designer.html'];
@@ -26,7 +28,7 @@ for (const url of PAGES) {
     if (only && !only.some(o => url.includes(o))) continue;
     test(`popups ${url}`, async ({ page }) => {
         test.setTimeout(300_000);
-        await page.setViewportSize({ width: 375, height: 812 });
+        await page.setViewportSize(DESK ? { width: 1366, height: 768 } : { width: 375, height: 812 });
         await page.addInitScript(() => {
             for (const k of ['myb_satin_calendar', 'myb_notif_prompt_done', 'myb_swipe_hint_seen', 'myb_install_prompt_done', 'myb_links_selector_welcome_seen',
                 'myb_links_welcome_seen', 'myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1');

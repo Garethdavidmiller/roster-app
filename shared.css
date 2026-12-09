@@ -533,6 +533,15 @@
 @supports (height: 1dvh) { :root { --modal-max-h: 86dvh; } }
 /* From 1024px a sub-page's column is the desktop band (--sub-page-max-width, above). */
 @media (min-width: 1024px) { :root { --sub-page-max-width: var(--content-max-width); } }
+/* THE NEW DESIGN ON A COMPUTER (Satin, beside its menu's rail — livery-desk-satin.css): the reading sizes one step up.
+   A monitor is read from twice a phone's distance, and the desktop report (9 Dec 2026) measured 14px as the commonest
+   size on every page at 1920px. Each of the six reading steps takes the next one's size, so the scale keeps its order and
+   every value is still one of the scale's own; the three heading steps stay, already sized for reading at a distance. */
+@media (min-width: 1200px) {
+    body.sp-rail:has(> #navPanel) {
+        --type-micro: 11px; --type-badge: 12px; --type-small: 13px; --type-label: 14px; --type-body: 15px; --type-button: 16px;
+    }
+}
 
 /* Reduced motion: neutralise the button press so scale(var(--press-scale))
    collapses to scale(1). Scoped to the one token rather than a global

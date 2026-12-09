@@ -10,8 +10,8 @@
  *   · ON, Satin MOVES the Calendar's own controls (satin-calendar.js) — so the arrows still change the month, by a
  *     press and by the keyboard, after the month has been redrawn under them, and the bar's buttons still act.
  *   · A PRINTOUT stays today's: the bar and the words Satin draws in each day are hidden on paper.
- *   · PHONES ONLY, for now (owner, 7 Dec 2026): a computer with the switch on keeps today's Calendar. So the tests of
- *     Satin itself run on the phone project and skip on the desktop one; the desktop project proves the refusal.
+ *   · EVERY DEVICE (owner, 9 Dec 2026; phones only before): a computer with the switch on wears it, with the menu as a
+ *     rail and the bar as a dock. The tests that measure the phone's layout run on the phone project only.
  * And the switch itself: every signed-in member sees the Settings card, and ticking it is what the Calendar reads.
  */
 import { test, expect } from './fixtures.js';
@@ -60,15 +60,26 @@ test('satin: a colleague who has not turned it on keeps today\'s Calendar', asyn
     expect(await loadedSatin(page), 'satin-calendar.js is not downloaded for a colleague who has not chosen it').toBe(false);
 });
 
-test('satin: a computer with the switch on keeps today\'s Calendar — phones only, for now', async ({ page }, info) => {
-    test.skip(isTouchProject(info), 'the refusal is a computer\'s; a phone wears Satin');
+test('satin: a computer with the switch on wears it — the menu a rail, the bar a dock under the month', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'the computer\'s layout (livery-desk-satin.css)');
+    await page.setViewportSize({ width: 1366, height: 768 });
     await seedCalendarMember(page, ADMIN);
     await switchOn(page);
     await openCalendar(page);
-    await page.waitForTimeout(400);
-    await expect(page.locator('body')).not.toHaveClass(/satinpage/);
-    await expect(page.locator('.sp-bar')).toHaveCount(0);
-    expect(await loadedSatin(page), 'satin-calendar.js is not downloaded on a computer').toBe(false);
+    await expect(page.locator('body')).toHaveClass(/satinpage/);
+    await expect(page.locator('body')).toHaveClass(/sp-rail/);
+    await expect(page.locator('#navPanel')).toBeVisible();
+    await expect(page.locator('#navPanel')).toHaveAttribute('role', 'navigation');
+    const bar = await page.locator('.sp-bar').boundingBox(), sheet = await page.locator('#calendarDisplay').boundingBox();
+    // The dock: narrower than the window, centred under the month, and clear of the sheet above it.
+    expect(bar && bar.width < 600, 'the five gathered into a dock, not spread across 1366px').toBe(true);
+    expect(bar && sheet && Math.abs((bar.x + bar.width / 2) - (sheet.x + sheet.width / 2)) <= 2, 'centred under the month').toBe(true);
+    const legend = await page.locator('#calendarLegend').boundingBox();
+    expect(bar && legend && bar.y >= legend.y + legend.height, 'the dock never covers the month or its key').toBe(true);
+    // Today still answers from the dock.
+    await page.locator('#nextMonth').click();
+    await page.locator('.sp-bar #todayBtn').click();
+    await expect(page.locator('.calendar-day.today')).toHaveCount(1);
 });
 
 test('satin: on, the Calendar wears it, and every moved control still works', async ({ page }, info) => {
@@ -342,10 +353,10 @@ test('satin: Team Week View fits as many days beside the names as today\'s does'
 
 // THE LAUNCH IN SATIN (owner, 9 Dec 2026: "the splash and loading screens need giving the highly designed cohesive satin
 // design"). The splash is up from the first frame, before any module runs, so satin-early.js (a classic script) marks
-// <html> for it; off, or on a computer, it stays today's. The splash is HELD by never answering calendar-app.js.
-test('satin: the launch splash wears it from its first frame on a phone with the switch on, and only there', async ({ page }, info) => {
+// <html> for it; off, it stays today's. The splash is HELD by never answering calendar-app.js.
+test('satin: the launch splash wears it from its first frame with the switch on, on a phone or a computer', async ({ page }, info) => {
     await seedCalendarMember(page, ADMIN);
-    if (isTouchProject(info)) await switchOn(page);
+    await switchOn(page);
     await page.route('**/calendar-app.js', () => {});
     await page.goto('/', { waitUntil: 'commit' });
     await expect(page.locator('#splash-icon')).toBeVisible();
@@ -355,13 +366,8 @@ test('satin: the launch splash wears it from its first frame on a phone with the
         w2: getComputedStyle(/** @type {Element} */ (document.querySelector('#splash-title .splash-w2'))).fontWeight,
         bar: getComputedStyle(/** @type {Element} */ (document.querySelector('#splash-bar > span'))).backgroundColor,
     }));
-    if (isTouchProject(info)) {
-        // The masthead's pieces: the framed tile, the name in two weights, and no gold — gold is NOW in Satin.
-        expect(await look()).toEqual({ early: true, tile: '64px', w2: '600', bar: 'rgba(255, 255, 255, 0.7)' });
-    } else {
-        expect((await look()).early, 'a computer keeps today\'s splash, switch or no switch').toBe(false);
-        expect((await look()).tile).toBe('100px');
-    }
+    // The masthead's pieces: the framed tile, the name in two weights, and no gold — gold is NOW in Satin.
+    expect(await look(), info.project.name).toEqual({ early: true, tile: '64px', w2: '600', bar: 'rgba(255, 255, 255, 0.7)' });
 });
 
 test('satin: off, the launch splash is today\'s', async ({ page }) => {

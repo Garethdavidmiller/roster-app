@@ -14,7 +14,7 @@
  * replaces one, so guide-back.js's rewritten href, guide-print.js's handler and each control's label all survive. What
  * it adds is `aria-hidden`. Print is untouched: guide-satin.css is screen-only and the moved title still prints.
  */
-import { satinWanted } from './satin-flag.js';
+import { satinWanted, emojiOnWindows } from './satin-flag.js';
 import { NAV_GUIDES } from './nav-destinations.js';
 
 /**
@@ -30,6 +30,7 @@ export function startSatinGuide(doc = document, wanted = satinWanted()) {
     const h1 = hdr?.querySelector('h1');
     const pdf = hdr?.querySelector('.btn-pdf');
     doc.body.classList.add('satinguide');
+    emojiOnWindows(doc);
     if (!hdr || !back || !h1 || !pdf) return true;   // the colours alone; a guide without this shape keeps its header
 
     const file = (doc.location?.pathname ?? '').split('/').pop() ?? '';

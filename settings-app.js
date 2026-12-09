@@ -32,7 +32,7 @@ import { selectBackupKeys } from './paycalc-transfer.js';
 import { pcPrefix, setPaycalcNamespace } from './paycalc-migrations.js';
 import { payslipsShownTo } from './paycalc-periods.js';
 import { lsKeys } from './ls.js';
-import { satinAllowed, satinCalendarOn, setSatinCalendar, isPhone, satinWanted } from './satin-flag.js';
+import { satinAllowed, satinCalendarOn, setSatinCalendar, satinWanted } from './satin-flag.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { initTipsLightbox } from './tips-lightbox.js';
 import { registerServiceWorker, reloadWhenNotBusy } from './sw-register.js';
@@ -45,7 +45,7 @@ import { markPageReady } from './perf-reporter.js';
  * own-password.js, paycalc-inventory.js).
  */
 export function init() {
-    // THE NEW DESIGN ON TRIAL (Satin; satin-flag.js): on a phone whose Settings switch is on, from the first paint, so
+    // THE NEW DESIGN ON TRIAL (Satin; satin-flag.js): on a device whose Settings switch is on, from the first paint, so
     // the sign-in screen wears it too. satin-page.js moves and annotates this page's own controls, never replaces one;
     // a Satin that fails to start leaves today's page as it is.
     if (satinWanted()) import('./satin-page.js').then(m => m.startSatinPage('settings')).catch(err => console.error('[satin] could not start:', err));
@@ -544,13 +544,11 @@ function initSatinCard(name) {
     card.hidden = !allowed;
     if (!allowed) return;
     initCardCollapse('satinToggleHeader', 'satinBody', 'satinChevron');
-    const phone = isPhone();
     const show = (/** @type {boolean} */ on) => {
         box.checked = on;
         if (chip) { chip.textContent = on ? 'On' : 'Off'; chip.dataset.tone = on ? 'ok' : 'plain'; }
-        if (note) note.textContent = !on ? 'Off on this device: the app looks as it always has.'
-            : phone ? 'On for this phone. Each page changes the next time it opens, this one included.'
-            : 'On, but this device is not a phone, so the app here looks as it always has. The new design is on phones only, for now.';
+        if (note) note.textContent = on ? 'On for this device. Each page changes the next time it opens, this one included.'
+            : 'Off on this device: the app looks as it always has.';
     };
     show(satinCalendarOn());
     box.addEventListener('change', () => { setSatinCalendar(box.checked); show(box.checked); });

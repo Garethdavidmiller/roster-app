@@ -8,6 +8,28 @@
  * Like the page modules, it MOVES and ANNOTATES the page's own elements and never replaces one: an id, a handler or a
  * label is never lost, and everything it adds is `aria-hidden`.
  */
+import { setNavRail } from './nav-rail.js';
+import { emojiOnWindows } from './satin-flag.js';
+
+/** The width at which the menu stands beside the page as a rail (livery-desk-satin.css asks the same). */
+export const RAIL_MIN_WIDTH = 1200;
+
+/**
+ * On a wide screen the menu is a RAIL: always there, down the left, instead of a drawer behind the ☰ (owner, 9 Dec 2026:
+ * "create the app for larger screen sizes"). A computer has the width a phone lacks, and spending it on the menu puts
+ * every page one click away — the drawer made the most common move on a computer, going to another page, two clicks and
+ * a slide. The body class lets livery-desk-satin.css draw it; `setNavRail` (nav-rail.js) gives it the rail's role.
+ * Asked of the WINDOW, not the screen, so a window narrowed beside another app gets the drawer back, and again on every
+ * change of width. A page whose drawer is built later (Settings, after its sign-in) is covered: the drawer asks itself.
+ * @param {Window} [win]
+ */
+export function railWhenWide(win = window) {
+    emojiOnWindows(win.document);   // the app's own emoji on a Windows computer (satin-flag.js)
+    const mq = win.matchMedia(`(min-width: ${RAIL_MIN_WIDTH}px)`);
+    const apply = () => { win.document.body.classList.toggle('sp-rail', mq.matches); setNavRail(mq.matches); };
+    mq.addEventListener('change', apply);
+    apply();
+}
 
 /** @param {string} tag @param {string} cls @param {string} [text] */
 export function el(tag, cls, text) {

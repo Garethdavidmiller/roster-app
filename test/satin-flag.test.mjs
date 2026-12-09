@@ -20,7 +20,7 @@ globalThis.localStorage = /** @type {any} */ ({
     setItem: (/** @type {string} */ k, /** @type {string} */ v) => { store.set(k, String(v)); },
     removeItem: (/** @type {string} */ k) => { store.delete(k); },
 });
-const { SATIN_CALENDAR_KEY, satinAllowed, satinCalendarOn, setSatinCalendar, satinWanted, isPhone, PHONE_MAX_SHORT_SIDE } = await import('../satin-flag.js');
+const { SATIN_CALENDAR_KEY, satinAllowed, satinCalendarOn, setSatinCalendar, satinWanted, isWindows, emojiOnWindows } = await import('../satin-flag.js');
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 // Somebody on the roster who is not an admin, chosen by property so no name is written here.
@@ -45,26 +45,32 @@ test('on writes the key; off REMOVES it, never a "0"', () => {
     assert.equal(satinCalendarOn(), false);
 });
 
-test('a page wears Satin only with the switch on, on a phone — signed in or at the sign-in screen', () => {
+test('a page wears Satin with the switch on, on any device — signed in or at the sign-in screen', () => {
     store.clear();
-    assert.equal(satinWanted(true), false, 'a phone, switch off');
+    assert.equal(satinWanted(), false, 'switch off');
     setSatinCalendar(true);
-    assert.equal(satinWanted(true), true, 'a phone, switch on');
-    assert.equal(satinWanted(false), false, 'a computer or tablet, switch on (owner: phones only, for now)');
+    assert.equal(satinWanted(), true, 'switch on: a phone, a tablet and a computer alike (owner, 9 Dec 2026)');
     store.clear();
 });
 
-test('a phone is a touch screen whose SHORTER side is at most the line — whichever way up it is held', () => {
-    const dev = (/** @type {boolean} */ coarse, /** @type {number} */ w, /** @type {number} */ h) =>
-        ({ matchMedia: (/** @type {string} */ q) => ({ matches: q === '(pointer: coarse)' && coarse }), screen: { width: w, height: h } });
-    assert.equal(isPhone(dev(true, 390, 844)), true, 'a phone, upright');
-    assert.equal(isPhone(dev(true, 844, 390)), true, 'the same phone on its side');
-    assert.equal(isPhone(dev(true, 320, 568)), true, 'the smallest phone');
-    assert.equal(isPhone(dev(true, PHONE_MAX_SHORT_SIDE, 960)), true, 'on the line');
-    assert.equal(isPhone(dev(true, 744, 1133)), false, 'the smallest tablet');
-    assert.equal(isPhone(dev(false, 390, 844)), false, 'a narrow window on a computer: no touch');
-    assert.equal(isPhone(dev(false, 1920, 1080)), false, 'a computer');
-    assert.equal(isPhone({}), false, 'nothing to ask: not a phone');
+test('Windows, and only Windows, brings its own emoji — asked of the platform where the browser names one', () => {
+    const win10 = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+    const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';
+    const android = 'Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+    const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
+    assert.equal(isWindows({ userAgent: win10 }), true, 'a Windows PC');
+    assert.equal(isWindows({ userAgent: mac }), false, 'a Mac');
+    assert.equal(isWindows({ userAgent: android }), false, 'a Samsung');
+    assert.equal(isWindows({ userAgent: iphone }), false, 'an iPhone');
+    assert.equal(isWindows({ userAgent: win10, userAgentData: { platform: 'Windows' } }), true, 'the platform says Windows');
+    assert.equal(isWindows({ userAgent: win10, userAgentData: { platform: 'Android' } }), false, 'the platform outranks the string');
+    assert.equal(isWindows({}), false, 'nothing to ask: not Windows');
+    const html = { classList: new Set() };
+    const doc = /** @type {any} */ ({ documentElement: { classList: { add: (/** @type {string} */ c) => html.classList.add(c) } } });
+    emojiOnWindows(doc, { userAgent: android });
+    assert.equal(html.classList.has('sp-win'), false, 'a phone keeps its own maker\'s emoji');
+    emojiOnWindows(doc, { userAgent: win10 });
+    assert.equal(html.classList.has('sp-win'), true, 'Windows takes the app\'s set');
 });
 
 test('a value that is not exactly "1" is off', () => {

@@ -129,13 +129,14 @@ admin's beta, then open to the same audience since v27.28 (`CONFIG.LINKS_SELECTO
   first departure and the post-midnight last trains, which would settle whether those ends are gaps.
 
 ### The new design (Satin) — on trial behind a per-device switch
-**Status:** Committed — live for anyone who turns it on, phones only (v28.36–v28.61) · **Owner:** the owner, page by page
+**Status:** Committed — live for anyone who turns it on, on any device (v28.36–v28.62; phones only until v28.62) · **Owner:** the owner, page by page
 
 Every app page wears it — the Calendar, Admin, Settings, the Links Selector, New CEA Link, Trains, Pay, Operations and
 the Link Designer — with the menu and every pop-up, the sign-in screens and the guides; the welcome email is in its frame.
-Larger screens are next (owner, 9 Dec 2026). Its rules are
+Larger screens have their own layout since v28.62 — the menu a rail, the Calendar's buttons a dock, the sheet centred,
+the type a step up, and Windows' emoji drawn in Noto Color Emoji. Its rules are
 `experiments/livery/SATIN_DESIGN_LANGUAGE.md`; the prototype stylesheets there are joined into the served ones by
-`join-satin.py` (never edited by hand). Before it could become everyone's: desktop, a screen-reader pass, and real
+`join-satin.py` (never edited by hand). Before it could become everyone's: a screen-reader pass, and real
 people doing real tasks with it. `KNOWN_LIMITATIONS.md` says what a
 member meets meanwhile.
 
