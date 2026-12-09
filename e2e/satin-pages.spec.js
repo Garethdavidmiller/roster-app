@@ -770,8 +770,26 @@ test('satin pages: Pay — off, today\'s; on, the card page: the payslip between
     const tile = await fill(page.locator('.result-net'));
     const [r, g, b] = (tile.match(/\d+/g) ?? []).map(Number);
     expect(g > r && g > b, `the take-home's tile is green (${tile})`).toBe(true);
-    // A rate wears its kind: Rest Day Working RDW's tint; a rostered Saturday, which is no kind of day, grey.
+    // A rate wears its kind: Rest Day Working RDW's tint. A rostered Saturday keeps today's orange — grey is a rest
+    // day's colour in Satin, and the owner read a grey Saturday as one (9 Dec 2026).
     expect(await fill(page.locator('#badge-rdw')), 'RDW and a Saturday do not look alike').not.toBe(await fill(page.locator('#badge-sat')));
+    const [sr, sg, sb] = ((await fill(page.locator('#badge-sat'))).match(/\d+/g) ?? []).map(Number);
+    expect(sr > sg && sg > sb, `a rostered Saturday's rate is orange, not a rest day's grey (${sr},${sg},${sb})`).toBe(true);
+    // From your calendar: a kind whose hours match the calendar is a green tile, one that differs an orange one, as
+    // today's are (owner, 9 Dec 2026: "Recorded changes change colour in the old version").
+    const fillBtn = page.locator('#fillFromRosterBtn');
+    if (await fillBtn.isVisible()) await fillBtn.click();
+    const row = page.locator('.roster-row--matched').first();
+    await expect(row).toBeVisible();
+    const [mr, mg, mb] = ((await fill(row)).match(/\d+/g) ?? []).map(Number);
+    expect(mg > mr && mg > mb, `hours that match the calendar: a green tile (${mr},${mg},${mb})`).toBe(true);
+    const cat = await row.getAttribute('data-cat');
+    await page.locator(`#${cat}H`).fill('1');
+    await page.locator(`#${cat}H`).blur();
+    const differs = page.locator(`.roster-row--differs[data-cat="${cat}"]`);
+    await expect(differs).toBeVisible();
+    await expect.poll(async () => { const [r, g, b] = ((await fill(differs)).match(/\d+/g) ?? []).map(Number); return r > g && g > b; },
+        { message: 'hours that differ from the calendar: an orange tile' }).toBe(true);
     expect(errors).toEqual([]);
 });
 

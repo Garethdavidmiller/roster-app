@@ -160,6 +160,21 @@ body.satinteam .grade-tab::before { inset: -7px 0; }
    where the initial and the start of the surname already say who it is. */
 body.satinteam .team-table th.tv-name-col { max-width: 8em; }
 
+/* ══ THREE DAYS, AS TODAY'S FITS (owner, 9 Dec 2026: "the legacy team view is better than the satin team view. Look
+   at how it fits three days in"). On a 352px phone today's table needs 355px for the names and three days and has
+   346: the third day all but whole. Satin's needed 389px in 326. Three things gave it back, measured:
+     · the table runs to the sheet's edge, as today's does (+20px) — the names keep their indent inside the column;
+     · the times are set in Inter's proportional figures, 0.02em tighter, still Satin's 600: tabular figures spread
+       the colon and the dash ("14:30 - 23:25"), and a day's tile was 95px where today's is 89 (now 87);
+     · the name column is today's 88px, its names a step smaller (12px, where today's are 11) so "M. Campbell" and
+       "M. Laurencin" stay whole; the three longest end in "…" as they do today.
+   Satin now needs 357px where today needs 355. */
+body.satinteam .team-table-wrap { margin-inline: -10px; }
+body.satinteam .team-table th.tv-name-col { max-width: 88px; }
+body.satinteam .team-table :is(thead, tbody) th.tv-name-col { padding-left: 8px; }
+body.satinteam .team-table tbody th.tv-name-col { font-size: var(--type-small); }
+body.satinteam .tv-cell { padding-inline: 3px; font-variant-numeric: normal; letter-spacing: -0.02em; }
+
 /* Every control circle is 36px (the cohesion audit of 6 Dec): the ? was 32. */
 body.satinteam .btn-card-tips { width: 36px; height: 36px; }
 

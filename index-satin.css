@@ -243,6 +243,11 @@
     body.satinteam .grade-tab { position: relative; z-index: 1; }
     body.satinteam .grade-tab::before { inset: -7px 0; }
     body.satinteam .team-table th.tv-name-col { max-width: 8em; }
+    body.satinteam .team-table-wrap { margin-inline: -10px; }
+    body.satinteam .team-table th.tv-name-col { max-width: 88px; }
+    body.satinteam .team-table thead th.tv-name-col, body.satinteam .team-table tbody th.tv-name-col { padding-left: 8px; }
+    body.satinteam .team-table tbody th.tv-name-col { font-size: var(--type-small); }
+    body.satinteam .tv-cell { padding-inline: 3px; font-variant-numeric: normal; letter-spacing: -0.02em; }
     body.satinteam .btn-card-tips { width: 36px; height: 36px; }
     body.satinteam .team-table thead th { z-index: 3; box-shadow: 0 0 0 1px var(--surface), 0 -2px 0 0 var(--surface), 0 1px 0 1px var(--border-light); }
     body.satinteam .team-table thead th.tv-name-col { z-index: 4; }

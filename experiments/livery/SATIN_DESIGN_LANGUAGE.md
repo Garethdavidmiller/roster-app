@@ -467,7 +467,7 @@ highly designed cohesive version of satin. Remember some colour."**
 | The take-home | **the green Tile** (16%, edge 46%) inset in a paper card, the figure at 30px navy, its label in success ink — the money that is yours is green wherever it appears: this tile, the take-home's row (success ink), its share of the bar, the Holiday Pay Premium and the back pay (whose own words say "look for the green note") |
 | The payslip | the month's heading: "● Paid 20 November 2026" between the navy arrow circles, its ● a gold dot in a navy hairline (the payslip being paid now; gold text ink read as brown at that size); "· P36" dropped from the shown face only — the grey chip below says it, and with it the title took two lines |
 | The tax years | one sunken track, the chosen year raised paper — never green |
-| The hours | each group one card of rows; a rate a 7px chip in its **kind's** tint — RDW raspberry for Rest Day Working, a worked Sunday and Boxing Day; Overtime the shift change's indigo; Peer Training Other's green; a Saturday and a bank holiday grey; a figure entered navy on white, an empty box sunken — never gold |
+| The hours | each group one card of rows; a rate a 7px chip in its **kind's** tint — RDW raspberry for Rest Day Working, a worked Sunday and Boxing Day; Overtime the shift change's indigo; Peer Training Other's green; a Saturday today's orange and a bank holiday today's teal (grey read as a rest day — the owner, 9 Dec 2026); a figure entered navy on white, an empty box sunken — never gold. **From your calendar**: a kind whose hours match the calendar a green tile, one that differs an orange tile, one not yet filled a plain row (today's do the same; the owner, 9 Dec 2026) |
 | What your calendar says | the note's breath of navy, its kinds rows under hairlines, the ✓ green |
 | The breakdown | rows under hairlines; a deduction a minus in plain ink (red is failed or destroys); the share of pay one bar, tax, NI and pension in navy steps, the take-home green |
 | Notes, choices, acts | every note a tile in its meaning, no side rule (gold-ruled ones a breath of navy); the chosen source a breath of navy; Copy and Restore quiet acts, Download the navy one; Clear all entries in the error's ink |
@@ -523,13 +523,12 @@ growing with their text.
   arrows, and a long name took the weeks onto a line of their own with the "·" left hanging — the owner, 9 Dec 2026);
   `stackNameLines` (`satin-common.js`) compares the parts' widths with the line's on every draw and resize, and only
   where they cannot fit (a 320px phone, the longest name) the weeks stand under the name, centred, without the "·".
-- **Columns of names grow in `em`**, not px, and hold a name on ONE line. Team's name column is capped at `8em`
-  (104px at 13px) and a longer name ends in "…", as today's Team view does — the one exception to "nothing ends in
-  …", by the owner's decision (9 Dec 2026: "handled like legacy team view"). Taking the longest name whole cut
-  Monday off beside Sunday on a phone; wrapping it onto two lines was rejected ("squished onto two lines").
-- **Clip, don't scroll**: a card that must contain overflow uses `overflow: clip`, not `hidden` — `hidden` makes it
-  a scroll box, and a sticky heading inside it never sticks.
-- **A chosen value wraps, never ellipses** — the Links Selector's proposal name once read "Level Cross…" at 2x text.
+- **Columns of names grow in `em`**, not px, and hold a name on ONE line — except Team's, which is today's 88px with
+  12px names, a longer name ending in "…" (the one exception to "nothing ends in …", the owner's decision, 9 Dec
+  2026). **Team's table fits as many days as today's**: it runs to the sheet's edge, its times in proportional
+  figures, 0.02em tighter — Satin needs 357px for the names and three days where today needs 355 (the owner: "Look at how it
+  fits three days in"). Taking the longest name whole cut Monday off beside Sunday; wrapping it onto two lines was
+  rejected ("squished onto two lines").
 - **A bar of words and buttons wraps when it runs out of room** (Admin's Unsaved bar: the words keep an `8em`
   floor, so at the normal size it is one line, and at large text the buttons drop beneath the words).
 - **Check 320px, 375px, ×1.3 text and a 667px-tall screen** before calling anything done — and **2x text**, Android's

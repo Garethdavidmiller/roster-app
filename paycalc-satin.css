@@ -71,6 +71,11 @@
     body.satinpay .roster-rows { gap: 0; margin: 8px 0 4px; }
     body.satinpay .roster-row { margin: 0; padding: 10px 2px; border: 0; border-radius: 0; background: none; box-shadow: none; min-height: 44px; border-top: 1px solid color-mix(in oklab, var(--primary-blue) 13%, white); }
     body.satinpay .roster-row:hover { background: none; }
+    body.satinpay .roster-row.roster-row--matched, body.satinpay .roster-row.roster-row--differs { --k: var(--success-green); margin: 6px 0 0; padding: 10px 12px; border: 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    body.satinpay .roster-row.roster-row--differs { --k: var(--orange); }
+    body.satinpay .roster-row.roster-row--matched + .roster-row:not(.roster-row--matched, .roster-row--differs), body.satinpay .roster-row.roster-row--differs + .roster-row:not(.roster-row--matched, .roster-row--differs) { margin-top: 6px; }
+    body.satinpay .roster-row.roster-row--matched:hover, body.satinpay .roster-row.roster-row--differs:hover { background: color-mix(in oklab, var(--k) 22%, white); }
+    body.satinpay .roster-row > .roster-cat-arrow, body.satinpay .roster-row > .roster-cat-match { right: 12px; }
     body.satinpay .roster-card-note { color: var(--text-mid); font-size: var(--type-small); }
     body.satinpay .fill-roster-btn { min-height: 44px; border-radius: var(--radius-button); background: var(--primary-blue); color: white; border: 0; font-size: var(--type-button); font-weight: 700; box-shadow: none; }
     body.satinpay .roster-days-toggle { color: var(--primary-blue); font-weight: 600; min-height: 44px; }
@@ -83,7 +88,8 @@
     body.satinpay .h-sub { color: var(--text-mid); font-size: var(--type-small); line-height: 1.45; }
     body.satinpay .h-payslip { color: var(--text-light); }
     body.satinpay .rate-badge { --k: var(--border-mid); border: 0; border-radius: 7px; padding: 2px 7px; background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); color: var(--text-mid); font-size: var(--type-badge); font-weight: 700; font-variant-numeric: tabular-nums; }
-    body.satinpay .rate-badge.badge-sat, body.satinpay .rate-badge.badge-bh { --k: var(--border-mid); color: var(--text-mid); }
+    body.satinpay .rate-badge.badge-sat { --k: var(--orange); color: var(--orange-text); }
+    body.satinpay .rate-badge.badge-bh { --k: var(--al); color: var(--al-text); }
     body.satinpay .rate-badge.badge-sun, body.satinpay .rate-badge.badge-rdw, body.satinpay .rate-badge.badge-box { --k: var(--rdw); color: var(--rdw-text); }
     body.satinpay .rate-badge.badge-ot { --k: var(--ot); color: var(--ot-text); }
     body.satinpay .rate-badge.badge-peer { --k: var(--other); color: var(--other-text); }
