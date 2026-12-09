@@ -43,11 +43,15 @@ export function dressSubMasthead() {
     h1.replaceChildren(el('span', 'sp-w1', 'Marylebone'), el('span', 'sp-w2', 'Roster'));
 }
 
-/** A folded section's datum ("2027: 32 left", a count, a state) leads its hint's line. */
+/**
+ * A folded section's datum ("2027: 32 left", a count, a state) leads its hint's line. EVERY chip in one pass, in their
+ * order: Pay's Year to Date carries two (its status and its year), and moving one a pass left the second behind on a
+ * first visit, where the stylesheet's grid laid it over the hint's first words.
+ */
 export function chipsIntoHints() {
     for (const h of document.querySelectorAll('.card-header-toggle')) {
-        const chip = h.querySelector(':scope .card-header-actions > .card-year-chip'), hint = h.querySelector('.hint');
-        if (chip && hint) hint.prepend(chip);
+        const chips = [...h.querySelectorAll(':scope .card-header-actions > .card-year-chip')], hint = h.querySelector('.hint');
+        if (chips.length && hint) hint.prepend(...chips.reverse());
     }
 }
 

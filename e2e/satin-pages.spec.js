@@ -791,5 +791,9 @@ test('satin pages: every card page opens on its name — Pay, Settings, Trains a
         await expect(head.locator('.sp-ptile')).toHaveAttribute('aria-hidden', 'true');
         await expect(head.locator('.sp-door-line')).not.toBeEmpty();
         await expect(head).toBeInViewport();
+        // Every folded section's chips lead its hint — none left in the header's corner, where the grid lays a stray chip
+        // over the hint's first words (Pay's Year to Date has two, and on this first visit the second was left behind).
+        // Not Trains: its countdown stays put by design (startTrains), placed beside the hint by its stylesheet.
+        if (url !== '/trains.html') await expect(page.locator('.card-header-toggle .card-header-actions > .card-year-chip:not(:empty)'), `${url}: no chip left behind`).toHaveCount(0);
     }
 });
