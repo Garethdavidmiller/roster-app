@@ -20,6 +20,7 @@ body.satinguide {
   --sg-surface: oklch(98% 0.004 250deg);
   --sg-sunken:  oklch(96.3% 0.006 250deg);
   --sg-hair:    oklch(93.1% 0 0);
+  --sg-rest-edge: oklch(84.5% 0 0);   /* --border-mid: Rest's outline */
   --sg-orange:  oklch(77.0% 0.1741 64.1deg);
   --sg-orange-text: oklch(44.0% 0.1741 64.1deg);
   --sg-green:   oklch(48.5% 0.145 144.2deg);
@@ -182,3 +183,39 @@ body.satinguide .pill { border-radius: 999px; font-size: var(--type-small); font
    today's navy header; Satin moved it into the light door, where white on white could not be seen at all. The
    guides load no app stylesheet, so the ring is written as guide-shell.css writes its navy ones. */
 body.satinguide .sp-gdoor .btn-pdf:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+
+@media screen {   /* print stays today's, as the rest of this file */
+/* ══ THE LAST OF TODAY'S MARKS (owner, 9 Dec 2026: "Some elements seem still to be stuck with legacy design") ══════
+   Found by e2e/satin-residue.js, not by eye: every box below was still edged by a CSS border, as today's cards are,
+   because no Satin rule named its class. Each takes the guides' own recipe — paper, the inset hairline, 14px for a
+   card, 10px for a small box; a pill the one pill, its tint its meaning with no edge. */
+body.satinguide :is(.feature-card, .install-card, .nav-tip, .photo-note, .photo-table, .split-half, .rc-layers) {
+  border: 0; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--sg-hair);
+}
+body.satinguide :is(.badge-item, .marker) { border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
+body.satinguide .myb-panel { border: 0; border-radius: 14px; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 13%, white); }
+body.satinguide :is(.pill-local, .pill-checked) { border: 0; }
+body.satinguide code { border: 0; border-radius: 6px; background: var(--sg-sunken); }
+/* "Admins only": a fact about who sees a thing, not "now" — so not gold (gold is now, §3.4): the quiet navy pill. */
+body.satinguide .admins-only { border: 0; background: color-mix(in oklab, var(--navy) 8%, white); color: var(--navy); }
+
+/* THE SHIFT BADGES, AS SATIN'S CALENDAR DRAWS THEM. The Staff Guide's key showed today's solid badges — white words on
+   a full colour, Night outlined — while the calendar beside it, in Satin, draws each kind as a TILE: its tint, its
+   edge, its ink; Rest outlined and empty (§3.2). A key that does not match the calendar teaches the wrong thing. The
+   values are the app's tokens' (shared.css), restated because a guide loads no app stylesheet. */
+body.satinguide .sb {
+  --k: var(--sg-rest-edge); --ink: oklch(24.8% 0 0);
+  border: 0; border-radius: 7px; padding: 2px 8px; letter-spacing: 0;
+  background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+  color: var(--ink);
+}
+body.satinguide .sb-early  { --k: oklch(77.0% 0.1741 64.1deg);  --ink: oklch(44.0% 0.1741 64.1deg); }
+body.satinguide .sb-late   { --k: oklch(51.3% 0.1603 255.7deg); --ink: color-mix(in oklab, oklch(51.3% 0.1603 255.7deg) 78%, var(--navy)); }
+body.satinguide .sb-night  { --k: oklch(22.8% 0.0384 282.9deg); --ink: oklch(22.8% 0.0384 282.9deg); }
+body.satinguide .sb-spare  { --k: oklch(45.3% 0.1988 313.0deg); --ink: oklch(45.3% 0.1988 313.0deg); }
+body.satinguide .sb-rdw    { --k: oklch(53.1% 0.2015 5.6deg);   --ink: oklch(41.5% 0.1605 355.7deg); }
+body.satinguide .sb-al     { --k: oklch(52.0% 0.098 182.5deg);  --ink: oklch(43.0% 0.1010 182.5deg); }
+body.satinguide .sb-absent { --k: oklch(49.3% 0 0);             --ink: oklch(24.8% 0 0); }
+body.satinguide .sb-other  { --k: oklch(46.0% 0.1150 136.0deg); --ink: oklch(41.0% 0.1250 136.0deg); }
+body.satinguide .sb-rest   { background: white; box-shadow: inset 0 0 0 1px var(--sg-rest-edge); color: var(--sg-mid); }
+}

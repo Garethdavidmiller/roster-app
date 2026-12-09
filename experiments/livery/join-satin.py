@@ -195,7 +195,7 @@ def build(parts, out, what, drop=(), extra='', tail='', hidden=()):
     print(f'{out}: {len(text.splitlines())} lines')
 
 
-CARD_PAGES = ['.satinadmin', '.satinsettings', '.satinnewlink', '.satintrains', '.satinpay']
+CARD_PAGES = ['.satinadmin', '.satinsettings', '.satinnewlink', '.satintrains', '.satinpay', '.satinops']
 build(['overlays', 'nav', 'admin'], 'shared-satin.css',
       'on every app page: the pop-ups (notices, About, pickers, the document viewers), the menu, the sign-in screens, and '
       'the card pages\' recipe (Admin, Settings, New CEA Link, Trains and Pay)',
@@ -213,14 +213,16 @@ build(['page', 'team', 'day', 'al', 'onwith'], 'index-satin.css',
             " * Calendar's own print rules hide them where they normally sit.",
       tail=PRINT)
 build(['settings'], 'settings-satin.css', 'on Settings: what only Settings has',
-      drop=['.satinguide', '.satinsel', '.contact-suffix', '.contact-hint'],
+      drop=['.satinguide', '.satinsel', '.satinops', '.contact-suffix', '.contact-hint'],
       hidden=['body.satinsettings .btn-contact-remove', 'body.satinsettings .install-steps'])
 build(['newlink'], 'newlink-satin.css', 'on New CEA Link: what only New CEA Link has',
-      drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings'])
+      drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinops'])
 build(['trains'], 'trains-satin.css', 'on Trains: what only Trains has',
-      drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinnewlink'])
+      drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinnewlink', '.satinops'])
 build(['pay'], 'paycalc-satin.css', 'on the Pay Calculator: what only Pay has',
-      drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinnewlink', '.satintrains'])
+      drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinnewlink', '.satintrains', '.satinops'])
+build(['ops'], 'operations-satin.css', 'on Operations: what only Operations has',
+      drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinnewlink', '.satintrains', '.satinpay'])
 build(['selector'], 'links-selector-satin.css', 'on the Links Selector: what only the Selector has',
       drop=CARD_PAGES + ['.satinguide'], hidden=['body.satinsel .selector-link-note'])
 build(['guides'], 'guide-satin.css', 'on the five guides: their palette re-pointed and the shell as the app\'s',

@@ -1,7 +1,7 @@
 # Satin — the design language
 
 *Written 6 December 2026, revised 9 December 2026 (one head, one section title and one helper on every card page — §4.2,
-§5, §6.2, §7.3), from the Satin prototypes in `experiments/livery/` and every decision the owner made on
+§5, §6.2, §7.3; the launch — §6.8; no paper with nothing on it — §7.3, §10; Operations — §6.9), from the Satin prototypes in `experiments/livery/` and every decision the owner made on
 them. Satin is a **prototype**: nothing here ships until the owner decides it does, and the app's live rules
 (`CLAUDE.md`, `.claude/rules/css-tokens.md`) still bind the live app. Where Satin departs from a live rule, this file
 says so.*
@@ -53,6 +53,15 @@ These came from the owner, one review at a time. Each one has caught a real faul
 7. **Change for change's sake is rejected.** The Matt month was merged and reverted the same day for exactly this
    (owner, 6 Dec 2026). Every Satin change has to be better, not only different, and the comparison sheets exist to
    show it.
+8. **Never less colour than today, where the colour meant something** (owner, 9 Dec 2026: "What happened to the use
+   of colour on the operations page. We don't seem to be learning from previous mistakes"). §3's rules say how colour
+   may be used; they are **never a reason to leave it out**. A screen whose things have meanings — a kind of day, a
+   status, a page — shows them, and the share of the screen in colour is measured against today's, state by state
+   (`experiments/livery/colour-share.mjs`, §10). Satin less colourful than today is a fault to fix, not a style.
+9. **Every state, every bar, every helper is Satin's.** A thing no Satin rule names keeps today's look, and nothing
+   fails: the ? and the open/close went back to today's outline and caret, and the owner saw it before any check did.
+   So the screen is read for the marks only today draws (`e2e/satin-residue.js`, §10), and every bar that stays on
+   screen is photographed stuck (§6.10).
 
 ---
 
@@ -123,10 +132,10 @@ is the cure: **a colour is a meaning, and a meaning has one colour.**
 
 | Family | Colours | Means — and only this | Where it is drawn |
 |---|---|---|---|
-| **Kinds of day** | §3.2's `--k` per kind; Rest outlined | a shift, a day, or a choice *about* that kind of day (Prefer lates is Late's blue; Work Sundays is RDW's) | the month, Team, the day and leave sheets, Admin's week rows, the leave picker, Saved Changes, the type pills, New CEA Link's weeks and its "What it means if you…" choices, the Selector's month |
-| **Status** | green · orange · error red | done, more, new, **money that is yours** — needs doing, fewer, moved — failed, gone, destroys | Settings' section tiles (from each card's own status chip), Trains' changes and answers, a guide's verdicts, receipts and errors, Pay's take-home, Holiday Pay Premium and back pay |
+| **Kinds of day** | §3.2's `--k` per kind; Rest outlined | a shift, a day, or a choice *about* that kind of day (Prefer lates is Late's blue; Work Sundays is RDW's) | the month, Team, the day and leave sheets, Admin's week rows, the leave picker, Saved Changes, the type pills, New CEA Link's weeks and its "What it means if you…" choices, the Selector's month, **the roster review's days (each wears what the roster writes)** |
+| **Status** | green · orange · error red | done, more, new, **money that is yours** — needs doing, fewer, moved — failed, gone, destroys | Settings' and **Operations'** section tiles (from each section's own status), Trains' changes and answers, a guide's verdicts, receipts and errors, Pay's take-home, Holiday Pay Premium and back pay |
 | **Now** | gold | today, this week, the page you are on | today's ring and disc, "This week", You are here, the masthead's ring |
-| **A page** | the page's own colour | that page, as a destination or as itself | the menu's tiles, the masthead's page tile, a notice's badge — **never a meaning inside a page** |
+| **A page** | the page's own colour | that page, as a destination or as itself | the menu's tiles, the masthead's page tile, a notice's badge, **a page's bar in Operations' Usage** (it counts that page) — **never a meaning inside a page** |
 | **Structure** | navy, a breath of navy, paper | an action; a chosen item; nothing | buttons, chosen rows, the ground |
 
 **The rules**
@@ -145,10 +154,23 @@ is the cure: **a colour is a meaning, and a meaning has one colour.**
 5. **A page's colour stays at the door.** Inside a page, its colour is the masthead tile and nothing else, so a page's
    own content can wear its meanings without competing with the page.
 6. **Colour is never the only sign.** Every coloured thing also says what it is, in its words or its emoji.
-7. **A section is a tile only where it shows a status** (owner, 9 Dec 2026: "Do your suggestions"). Settings is the one
-   card page whose sections each say done or to do, so its sections lead with a 28px tile in that status; every other
-   card page's section leads with a bare emoji, which a tile would colour with nothing to say. A section that gains a
-   status gains the tile; none gains one for looks.
+7. **A section is a tile only where it shows a status** (owner, 9 Dec 2026: "Do your suggestions"). Settings and
+   Operations are the card pages whose sections say done or to do, so their sections lead with a 28px tile in that
+   status — a section on such a page with no status of its own takes the breath of navy, so the column reads as one;
+   every other card page's section leads with a bare emoji, which a tile would colour with nothing to say. A section
+   that gains a status gains the tile; none gains one for looks.
+8. **Where a thing has a meaning, it shows it** (owner, 9 Dec 2026). Rules 1–7 say what colour may not do. Read alone
+   they made the safe answer "no colour", and Operations' first Satin was greyer than today's (0.7% of the screen to
+   today's 1.0%; its roster review 2.5% to 4.6%). So, before a screen is done: every repeated thing with a meaning in
+   this register wears it, and the screen's colour share is at least today's (§2 standard 8).
+
+**Where this guide misled, and what changed** (owner, 9 Dec 2026: "Is the design guide misdirecting you?"). Yes, in
+three places. Its colour rules were all restrictions — "a colour always means something", "never decoration", "a
+page's colour stays at the door" — with no rule that a meaning must be SHOWN, so each design pass removed colour and
+none put it back; the Admin rows' lesson (1.5% → 15.9%, the charm prototype) was recorded as a build, not as a rule.
+Its 28px ring was written down as "the outline today's ? is", so the guide itself specified a legacy mark. And its
+checks measured values and space, never colour or a stuck bar. Rule 8, standards 8 and 9, the helper key (§4.2), the
+stuck bar (§6.10) and the two new checks (§10) are the corrections.
 
 **Built (v28.49):** Admin's week rows wear their day at rest; its leave and absence pickers carry each day's kind
 (`dayKindOn`, christmas-leave.js — what the Calendar draws, a record on the day included); Saved Changes wear their
@@ -194,7 +216,7 @@ foot, its bank holiday included, and is never repeated in the corner. The day sh
 | Size | For |
 |---|---|
 | **36px** | every control circle that ACTS — the arrows, a sheet's ✕, the bell, edit and delete, the pin to today — filled |
-| **28px** | a section's ? and open/close — **a ring** (1.5px, 24% navy), no fill: they help with a section and act on nothing, and filled 36px circles outweighed a 14px title (owner, 9 Dec 2026). The Links Selector's ? and Team's are the same ring. Reach 44 (§7.1) |
+| **28px** | a section's ? and open/close — **the helper key**: a breath of navy (7%, the quiet act's), no edge, its ? navy 700, its open/close a **drawn chevron** (two 2px strokes, turned with the section). Smaller than the 36px circles that act, which outweighed a 14px title (owner, 9 Dec 2026); filled, because the 1.5px ring it replaced was today's outlined ? and read as legacy (owner, 9 Dec 2026). The Links Selector's ? and Team's are the same key. Reach 44 (§7.1) |
 | **40px** | the masthead's menu, the one control on the navy frame |
 | 26px | the member's initials in the menu (an avatar, not a control) |
 
@@ -379,7 +401,7 @@ waits while the sign-in door is open or the page turns somebody away, whose own 
 
 **Every card page opens the same way** (owner, 9 Dec 2026: "We need Satin to be coherent and consistent across pages").
 The head's tile **40px**, its name **18px**, its line wrapping full, its last two words together (§5); every section's title **14px / 700**; every
-heading inside a section **13px**; the ? and open/close **28px rings**. One rule in Admin's file serves all five pages,
+heading inside a section **13px**; the ? and open/close **28px helper keys**. One rule in Admin's file serves all five pages,
 and one test measures all five together, so no page can drift from the others.
 
 **The name in one place** (owner, 9 Dec 2026: "The other headings sit in different positions compared to the
@@ -390,7 +412,7 @@ and the name share a top, so every page's name — the Links Selector's too — 
 **A section as tall as today's** (owner, the same day: "excluding the page header the height of the cards should be
 similar to the legacy design"). Measured section by section, Satin's stood 86–105px folded against today's 70–91, and
 Settings' open sections 26–47px taller. Three causes, three fixes: the header's rhythm (padding 12 / 9, 5px under the
-title row, the hint's line 1.3 — the rings and Settings' tiles overhang the title row rather than set its height); the
+title row, the hint's line 1.3 — the helper keys and the status tiles overhang the title row rather than set its height); the
 **datum beside its title**, as today's has it, wherever every title on the page still fits on one line
 (`chipsBesideTitles`) — at the head of the hint's line it pushed a one-line hint onto two; and Settings' opening lines
 and field notes at today's sizes (§5). Every section is now within 5% and 10px of today's, held by a test that lays
@@ -433,7 +455,7 @@ one line. "Your roster today" keeps its gold ring: gold is now, and your roster 
 ### 6.5 New CEA Link is a card page
 
 It takes Admin's recipe whole (§6.2) — the masthead with its tile (🔁, the page's teal, ringed in gold), the one sheet,
-the sections under hairlines with their 14px titles and quiet rings — and `livery-newlink-satin.css` adds only what it
+the sections under hairlines with their 14px titles and helper keys — and `livery-newlink-satin.css` adds only what it
 alone has (`newlinksatin.spec.mjs`, 14 states, today's beside Satin's). **Approved by the owner, 8 Dec 2026 ("Do your
 suggestions"):**
 
@@ -477,7 +499,7 @@ and TalkBack are a person's job, on a phone.
 ### 6.6 Trains is a card page
 
 Admin's recipe whole (§6.2) — the masthead with its tile (🚆, the page's raspberry, ringed in gold), the one sheet, the
-sections under hairlines with their 14px titles and quiet rings — and `livery-trains-satin.css` adds only what Trains
+sections under hairlines with their 14px titles and helper keys — and `livery-trains-satin.css` adds only what Trains
 alone has (`trainssatin.spec.mjs`, 23 states, today's beside Satin's). **Owner, 8 Dec 2026: "highly and cohesively design
 and polish the trains page".**
 
@@ -525,6 +547,73 @@ highly designed cohesive version of satin. Remember some colour."**
 
 Measured at 375 and 320px and ×1.3: nothing breaks (today cuts three things at 320 × 1.3); every control reaches 44px but
 two links inside a sentence; axe finds nothing (today: one target-size); the page 54px shorter, less its head.
+
+### 6.9 Operations is a card page
+
+(Owner, 9 Dec 2026: "start satin design work in operations please. It must be highly designed. Cohesive. Consistent
+and polished… Check all of the page, states and buttons".) Admin's recipe, loaded (§6.2), and nothing invented: every
+part of Operations takes a part another Satin page already has. `operations-satin.css` is only what Operations draws.
+
+| Operations' part | Is Satin's |
+|---|---|
+| its head and masthead tile | every card page's (§6.2): 🔧, its orange, the masthead tile ringed in gold |
+| the groups — Publish, Roster & accounts, Monitoring | Settings' quiet labels under a hairline (today's were white words on the navy, invisible on the paper) |
+| Needs attention | Settings' summary: the orange tile, its things to do 44px rows with the count's pill and a ›; all clear the green tile |
+| Upload, Read roster, Check against the app, Save | the navy act; waiting for a file, the resting act (a breath of navy, mid words), as Admin's Save |
+| Choose file, Try again, Upload a different file | the quiet act |
+| Reset, Set email, Clear, Skip all, Copy details, Resolve | the row's small quiet act — a rounded square's corner (a word, not a circle), reaching 44 |
+| Account status | one list, a member a row under a hairline (today's was a box a member); Default the warning's pill, their own password the green one |
+| a reset request, an unresolved error, a roster day to decide, a day nobody could read, the leave sheet's days to ask about | **one decision colour**, the warning's orange tile and ink — today's said it in cream, brown, gold and green; the page's `--conflict-strong` and `--al-confirm-bg` are re-pointed once |
+| the review's answers (Keep saved / Use new roster, a reading, Skip) | the track: the answers on a sunken track, the chosen one raised paper in bold — Skip too, so nothing on paper says "saved" before it is |
+| the review's tick | the app's navy tick, not the success green |
+| the review's shifts, the hand entry's types | Admin's kind tiles and Admin's type pills, type by type (`page-identity-parity.test.mjs` still holds the colours) |
+| This month / Last month | Pay's year track |
+| the figures, the empty speed readings | quiet tiles on the sheet; a speed's verdict in its meaning's tint |
+| each section's emoji | **Settings' status tile** (§3.4 rule 7): Password Reset Requests, Staff Login Accounts and the Error Log green when they have looked and found nothing, orange when something waits, red when they could not look; the rest a breath of navy |
+| the roster review's days | **Admin's week rows**: each day wears the kind the roster writes (an early peach, leave teal, Rest outlined), its chips paper edged in their kind; a decision stays the orange tile, a day set aside sunken |
+| the review's answers | side by side, two to a row as today's — the track's column floor is 10em at the badge's size (at Satin's larger type every pair stacked, and four answers took four rows) |
+| Page popularity's bars | each page's **menu colour** (§3.4, "A page"): it counts that page; a document or guide keeps the navy |
+
+Measured: every state clear of dead space (§7.3), every control reaching 44 (a stack of answers stands 40 with 4
+between, so one reach ends where the next begins), nothing off the lists but the masthead glyph every page shares,
+axe clean, every section within the height rule of today's. Held by `e2e/satin-pages.spec.js` → "Operations wears it"
+and "Operations' sign-in names the page…", and Operations joins "opens the same way", "as tall as today's", "one look"
+and "no paper with nothing on it".
+
+### 6.10 A bar that stays put — one recipe, photographed stuck
+
+(Owner, 9 Dec 2026: "Have the sticky bars been designed for Satin?") A bar that holds its place while the page moves
+under it is **paper, a hairline under it, and the soft navy shadow** — `0 1px 0 var(--border-light), 0 6px 12px -8px`
+navy at 25% — never today's grey card shadow; a bar at the foot is the **navy frame's** (Pay's take-home, Admin's
+unsaved changes), white words on navy, its act white. A bar's look while it is stuck is a state like any other (§6), so
+each is photographed doing its job, Satin and today's side by side: `experiments/livery/states.spec.mjs` → "stuck"
+(Admin's week and its unsaved bar, Pay's take-home, Trains' grid heads, Team's names, New CEA Link's tabs, a guide's
+chips, a long Tips sheet).
+
+| Bar | Where it holds | Satin's |
+|---|---|---|
+| Admin's week, the name in it | the top, while Change a Shift scrolls | paper, hairline and the navy shadow while stuck (`.is-stuck`) |
+| Admin's unsaved changes | the foot | the navy frame: the count, Discard the quiet act on navy, Save the white act |
+| Pay's take-home | the foot, while the figure is off screen | the navy frame: the figure white, its date muted |
+| Trains' grid heads | the top, while the table scrolls | paper, hairline and the navy shadow |
+| New CEA Link's tabs | the top | paper, hairline and the navy shadow while stuck |
+| Team's names and day heads | the table's left and top | the sheet's paper, the gold ring on today's column |
+
+### 6.8 The launch — the splash and the loading skeleton
+
+(Owner, 9 Dec 2026: "the splash and loading screens need giving the highly designed cohesive satin design".)
+**The splash is the frame's own pieces at a launch's size**: on the navy, the masthead's framed tile at 64px (14px
+corner, a home-screen icon's proportion; the masthead's 1px edge and drop), the app's name in its two weights at 20px
+(the place white, the tool `--on-navy-muted`), and a 72px hairline of progress — white on the frame's hairline track,
+never gold, because gold is now (§3.4). The group sits a little above the middle. It is up from the first frame, before
+any module runs, so `satin-early.js` — a classic, synchronous script that gives `satinWanted()`'s answer — marks
+`<html>` with `satin-early` for it. Off, or on a computer, the splash is today's.
+
+**The skeleton is the sheet about to arrive**, measured off the real month at 375 and 320px: one paper sheet under the
+masthead, its 24px corners; the month's two arrow circles and its heading, the name row under it, the seven day
+letters, and 70px cells 4px apart (3px under 360px). Its ghosts are a breath of navy (7%) in the paper, pulsing as
+today's do. The month lands where the skeleton drew it (`e2e/satin-calendar.spec.js` → "the Satin skeleton is the
+sheet about to arrive").
 
 ## 7. Size, touch and height
 
@@ -575,6 +664,13 @@ reason written beside it:
 | one section and the next | a hairline, the title 14px under it |
 | lines that belong together (a heading and its facts, a fact and its act) | 2–12px |
 | a note box and the words around it | its own 10px padding inside the 26 — so a box reads 36px from the hint above it, which is the box, not a gap |
+
+**A message slot that is empty takes no room** (9 Dec 2026). A hint under a button, a "Saved" waiting for a save:
+today's pages hold their line open so nothing moves when the words arrive, and with nothing in it that is 24px of
+blank paper under the act every time. In Satin an empty slot is `display: none`; its words arrive in the same place,
+after the press that brings them. **A control's 44px is its reach, never its height** where words sit beside it — a
+picker or a "Where it stops" that stands 44px tall centres its words in a box nobody sees, and the space shows as
+padding (§7.1: the reach is the `::before`).
 
 **A gap over 30px inside a section is a defect until it is explained.** The survey that found Pay's 45px bands also
 cleared Settings' (39px, the password note's own padding) and Trains' (34px, the end of a section): both are the rhythm
@@ -654,6 +750,27 @@ second row in the table, not a judgement. `e2e/satin-pages.spec.js` → "one loo
 no tinted box sitting on a line, every pill the one pill, every ? the same glyph — and "as tall as today's" holds every
 section's height against today's. **Anything that relates two things is measured both ways before it is called done.**
 
+**Paper with nothing on it — every state, measured** (owner, 9 Dec 2026: "We need to be more careful with unnecessary
+white padding in the app"). The census compares a page's parts with each other; it did not see space that ADDS UP —
+a margin, a padding and an empty message slot, each on the lists, together a 42px band under a button. So
+`e2e/satin-space.js` reads what the reader sees: for every painted box, the space between its edges and the nearest
+thing drawn inside it, and every band inside it with nothing across it. The limits are §7.3's: a box's space above and
+below its content within 6px of each other, no small box padded past 18px, no empty band over 30px.
+`experiments/livery/states.spec.mjs` runs it on **43 states of every Satin page** (signed out, sections open, pickers,
+sheets, an edit, an error, an answer) and photographs each; `e2e/satin-pages.spec.js` → "no paper with nothing on it"
+holds the pages and the states where faults were found. **An empty message slot takes no room** — the commonest cause
+it found (§7.3).
+
+**Today's marks, still on a Satin screen** (owner, 9 Dec 2026: "Some elements seem still to be stuck with legacy
+design"). `e2e/satin-residue.js` reads the screen for what only today draws, whatever class carries it: a box edged by a
+CSS border on three or four sides (Satin edges with an inset hairline; fields are exempt), a 3px stripe down one side,
+today's cream, gold-wash and flat-grey fills, and today's amber ink. `states.spec.mjs` prints it for every state beside
+the dead space; a finding is fixed, or written here as a decision.
+
+**Colour, measured against today's** (§2 standard 8). `experiments/livery/colour-share.mjs` photographs a screen and
+counts the share of its pixels in colour (chroma at least 40, the navy frame excluded), by hue. Run it on today's and
+Satin's of the same state; Satin's is at least today's wherever today's colour meant something.
+
 `experiments/livery/satin-checks.mjs` runs inside any livery spec that calls `satinChecks(page, name)`. Every check
 is **off unless asked**:
 
@@ -683,7 +800,7 @@ it fails nothing, so read its output after any change to a surface's colour.
 Specs that compare today's and Satin's: `satinpage` (the month), `calstates` (the Calendar's other states),
 `teamsatin`, `daysatin`, `alsatin`, `onwith`, `navpanel`, `overlays` and `viewers` (the pop-ups and the document
 viewers), `admin` (rest, editing, sections), `adminstates` (sixteen pickers and states), `settingssatin`,
-`selectorsatin` (the Links Selector), `newlinksatin` (New CEA Link), `trainssatin` (Trains), `paysatin` (Pay) and `guidessatin` (the guides and the glossary).
+`selectorsatin` (the Links Selector), `newlinksatin` (New CEA Link), `trainssatin` (Trains), `paysatin` (Pay), `opssatin` (Operations: 21 states, each with its dead space) and `guidessatin` (the guides and the glossary).
 The real app wearing Satin, behind the switch, is held by `e2e/satin-calendar.spec.js` and `e2e/satin-pages.spec.js`,
 which run in CI in Chromium and in iPhone WebKit. Screenshots go to
 `out/` — **gitignored, because they show colleagues' names**.
@@ -703,8 +820,9 @@ which run in CI in Chromium and in iPhone WebKit. Screenshots go to
    recipe in §6.1 by loading `livery-overlays-satin.css` — it has no rules of its own.**
 7. **No box inside a tinted thing.**
 8. **Run the five checks** (§10) at 375px and 320px, ×1 and ×1.3, and 667px tall. Fix, re-run.
-9. **Compare** today's and Satin's side by side, the whole screen and the box heights — and **Satin must be the
-   obvious improvement** (the owner, 9 Dec 2026). Measured both ways, per state: no colour that MEANT something gone
+9. **Compare** today's and Satin's side by side, the whole screen and the box heights, **the colour share**
+   (`colour-share.mjs`), **every bar stuck** (§6.10) and **the residue survey** (`satin-residue.js`) — and **Satin must
+   be the obvious improvement** (the owner, 9 Dec 2026). Measured both ways, per state: no colour that MEANT something gone
    grey (a Saturday's rate, a matched row), no information gone (a status chip), as many days or rows in view, no
    target smaller, no new "…", and axe no worse — a failure today's has is one Satin fixes, not inherits. A page
    longer than today's says what the length buys (Settings: the page's name and the answer at the top, and every
@@ -728,7 +846,8 @@ which run in CI in Chromium and in iPhone WebKit. Screenshots go to
 | A date line under the app's name | today's ring on the month already says it |
 | Stretching the sheet down to the bar on a short month | "not a good idea" |
 | A hero figure for Remaining leave | four equal figures, as today |
-| A tile behind a card's emoji | owner decision (live and Satin): only a *page* is a tile — **except** a section that shows a status, whose tile is that status (Settings; §3.4 rule 7, owner 9 Dec 2026) |
+| A tile behind a card's emoji | owner decision (live and Satin): only a *page* is a tile — **except** a section that shows a status, whose tile is that status (Settings and Operations; §3.4 rule 7, owner 9 Dec 2026) |
+| An outlined ring for the ? and the open/close | today's mark — it read as legacy on a Satin page (owner, 9 Dec 2026); the helper key is filled (§4.2) |
 | Gold for "ready to save" | gold is now; a changing day takes its new kind's tint |
 | OKLCH colour mixing | it swung hues; OKLAB keeps them |
 | A page tile in the Calendar's masthead | owner, 8 Dec 2026: "the calendar's header should not get a page tile" — the Calendar is home; its logo opens About |
@@ -738,8 +857,8 @@ which run in CI in Chromium and in iPhone WebKit. Screenshots go to
 ## 13. Not yet designed
 
 So nobody assumes it is:
-- **Pages:** Operations and the Link Designer. With the switch on they keep today's design, so moving to one from a
-  Satin page shows the seam.
+- **Pages:** the Link Designer (paused). With the switch on it keeps today's design, so moving to it from a Satin page
+  shows the seam. (Operations was designed 9 Dec 2026, §6.9.)
 - **Desktop and print:** Satin is phones only, by decision (7 Dec 2026); a printout stays today's.
 - **Checked by machine only:** iPhone Safari's engine runs the real-app Satin tests on every branch in CI, but nobody
   has looked at Satin on a real iPhone; VoiceOver and TalkBack are unchecked.

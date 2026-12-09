@@ -69,6 +69,15 @@ function stripComments(src) {
     return src.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:])\/\/[^\n]*/g, '$1 ');
 }
 
+/**
+ * A CLASSIC script restating a module's key, because it cannot import one: `<script src>` without `type="module"` has
+ * no `import`, and it must run before the first paint, which no module can. Each entry names the test that holds its
+ * spelling to the module's constant — a restatement nobody checks would be exactly the drift this file catches.
+ * @type {Record<string, { key: string, heldBy: string }>}
+ */
+const CLASSIC_RESTATES = {
+    'satin-early.js': { key: 'myb_satin_calendar', heldBy: 'test/satin-early.test.mjs (SATIN_CALENDAR_KEY, on every device)' },
+};
 function sourceModules() {
     return readdirSync('.')
         .filter(f => f.endsWith('.js') && !f.endsWith('.test.js') && f !== KEYS_FILE)
@@ -82,6 +91,7 @@ function literalsByKey(files = sourceModules()) {
         const code = stripComments(readFileSync(file, 'utf8'));
         for (const [key] of code.matchAll(KEY_PATTERN)) {
             if (key.startsWith(NAMESPACED)) continue;
+            if (CLASSIC_RESTATES[file]?.key === key) continue;
             if (!found.has(key)) found.set(key, new Set());
             found.get(key).add(file);
         }

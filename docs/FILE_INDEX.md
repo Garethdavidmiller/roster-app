@@ -336,7 +336,8 @@ roster-app/
 ├── satin-flag.js           ← the switch for trying Satin ("the new design"): this device's key, who may turn it on (anybody signed in), whether this device is a phone, and whether a page should wear it (`satinWanted`). Tested by satin-flag.test.mjs
 ├── satin-calendar.js       ← the Satin Calendar, loaded by calendar-app.js only when satin-flag.js says so: the body classes that switch on index-satin.css and shared-satin.css, and the moves the design makes to the page's OWN controls (never replacements). Driven by e2e/satin-calendar.spec.js
 ├── satin-common.js         ← what every Satin page shares: the menu, the pop-ups, the sign-in cards, the sub-pages' masthead, and the watcher that keeps them dressed. Driven by e2e/satin-calendar.spec.js and e2e/satin-pages.spec.js
-├── satin-page.js           ← Satin on Admin, Settings, the Links Selector, New CEA Link and Trains, loaded by each page's coordinator only when satin-flag.js says so: body classes, and the moves made to the page's own controls. Driven by e2e/satin-pages.spec.js
+├── satin-page.js           ← Satin on Admin, Settings, the Links Selector, New CEA Link, Trains, Pay and Operations, loaded by each page's coordinator only when satin-flag.js says so: body classes, and the moves made to the page's own controls. Driven by e2e/satin-pages.spec.js
+├── satin-early.js          ← CLASSIC (non-module) script for index.html: puts `satin-early` on <html> BEFORE the first paint, on a device that will wear Satin, so the launch splash is drawn in Satin from its first frame. It must give satin-flag.js's answer: tested by satin-early.test.mjs
 ├── huddle.js               ← the Daily Huddle manual upload card on Operations. See also dependency-pin-parity.test.mjs.
 ├── notif-card.js           ← the Settings Notifications card's wiring. Tested by notif-card.test.mjs. See also settings.spec.js.
 ├── notif-card-core.js      ← what that card SAYS for each device and state. Pure; tested by notif-card-core.test.mjs
@@ -710,6 +711,7 @@ roster-app/
 │   ├── sw-fetch-doc.test.mjs   ← the worker's document and JS/CSS fetch branches
 │   ├── sw-lifecycle.test.mjs ← the worker's install and activate steps
 │   ├── splash-watchdog.test.mjs ← the splash watchdog's recovery condition, from its real source
+│   ├── satin-early.test.mjs ← satin-early.js run against a fake page, held to satin-flag.js's answer on every device
 │   ├── session.test.mjs        ← session.js: the local session, the sign-in lifecycle and claim refresh (--experimental-test-module-mocks)
 │   ├── login-overlay.test.mjs  ← the sign-in core commits the local session only after auth resolves (--experimental-test-module-mocks)
 │   ├── auth-state-core.test.mjs ← the pure identity state machine
@@ -966,6 +968,8 @@ roster-app/
 │   ├── flaky-reporter.mjs ← names each test that passed only on its CI retry, on the run's summary
 │   ├── touch-projects.js ← `TOUCH_PROJECTS`, in a file that imports nothing (its header says why)
 │   ├── helpers.js          ← shared spec helpers, the session seeders among them
+│   ├── satin-space.js      ← where a Satin screen has paper with nothing on it: every box padded past the guide or unbalanced, and every empty band over 30px. Used by satin-pages.spec.js and experiments/livery/states.spec.mjs
+│   ├── satin-residue.js    ← what on a Satin screen is still drawn today's way: a grey-bordered box, a stripe down one side, today's cream, gold-wash and flat greys, today's amber ink. Used by satin-pages.spec.js and experiments/livery/states.spec.mjs
 │   ├── notice-flags.js     ← every one-time notice the seeders mark done, in ONE list (calendar-notices.test.mjs checks it against the notices)
 │   └── fixtures.js         ← hermetic Firebase: serves test-fixtures/e2e-firebase-stub.js for the SDK, plus the suite's routes and CONFIG overrides
 ├── playwright.config.mjs   ← Playwright config: the chromium and mobile-chrome smoke projects; its `testIgnore` is written by `npm run generate:copies` from the opt-in configs
@@ -1357,6 +1361,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `roster-roles.js` — `roleOn` · `rolesInRange`
 - `satin-calendar.js` — `startSatinCalendar`
 - `satin-common.js` — `el` · `hide` · `watch` · `dressSubMasthead` · `stackNameLines` · `chipsIntoHints` · `chipsBesideTitles` · `chipsBesideTitlesOnResize` · `dressShared` · `dressMonthPanels` · `dressCells`
+- `satin-early.js` — none
 - `satin-flag.js` — `SATIN_CALENDAR_KEY` · `satinAllowed` · `satinCalendarOn` · `setSatinCalendar` · `PHONE_MAX_SHORT_SIDE` · `isPhone` · `satinWanted`
 - `satin-page.js` — `dressPageHead` · `SATIN_ADMIN_TIPS` · `startSatinPage` · `SATIN_SELECTOR_TIPS` · `satinTipWords` · `satinSelectorTipWords`
 - `select-sheet.js` — `readGroups` · `triggerLabel` · `widestOptionLabel` · `shouldOfferSearch` · `searchLabelFor` · `optionMatches` · `filterGroups` · `enhanceSelect` · `openOptionSheet` · `initSelectSheets`

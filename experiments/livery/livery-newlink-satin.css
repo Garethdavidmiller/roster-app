@@ -98,7 +98,7 @@ body.satinnewlink .nl-file::after {
 body.satinnewlink .nl-file-icon {
   grid-column: 1; grid-row: 1 / span 2; align-self: center;
   width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); margin: 0;
-  background: var(--bg-faint); box-shadow: inset 0 0 0 1px var(--border-light);
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
 }
 body.satinnewlink .nl-file-name {
   grid-column: 2; grid-row: 1; align-self: end; min-width: 0;
@@ -190,7 +190,7 @@ body.satinnewlink .nl-tab { grid-row: 1; position: relative; }
 body.satinnewlink .nl-tab:nth-of-type(1) { grid-column: 1; }
 body.satinnewlink .nl-tab:nth-of-type(2) { grid-column: 2; }
 body.satinnewlink .nl-tab:nth-of-type(3) { grid-column: 3; }
-body.satinnewlink .nl-tabs.is-stuck { margin-inline: -16px; padding-inline: 20px; box-shadow: 0 1px 0 var(--border-light); }
+body.satinnewlink .nl-tabs.is-stuck { margin-inline: -16px; padding-inline: 20px; box-shadow: 0 1px 0 var(--border-light), 0 6px 12px -8px color-mix(in srgb, var(--primary-blue) 25%, transparent); }
 body.satinnewlink .nl-tabs-days { margin-top: 6px; color: var(--text-mid); font-size: var(--type-badge); }
 body.satinnewlink :is(.nl-tile, .nl-tab) {
   margin: 0; border: 0; border-radius: 10px; background: none; box-shadow: none;
@@ -348,3 +348,7 @@ body.satinnewlink .pdf-viewer-retry { background: var(--primary-blue); color: wh
 /* On paper, the dark-ground gold focus ring would fail (1.5:1): the navy one. */
 body.satinnewlink :is(.pdf-viewer-close, .pdf-viewer-zoom-btn, .pdf-viewer-retry, .pdf-viewer-foot a):focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 body.satinnewlink .pdf-viewer-pages:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+
+/* A section ends at its words: the last of a list's rows kept the 9px under it that spaces it from the next row, so 29px
+   of paper stood before the next section's hairline instead of the 20 every card page ends with. */
+body.satinadmin .nl-gists li:last-child { padding-bottom: 0; }

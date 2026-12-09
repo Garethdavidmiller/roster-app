@@ -187,6 +187,9 @@
          forever (the splash is otherwise removed only by calendar-app.js). Gives a stuck launch a
          recovery path. defer = runs after parse, doesn't block the modulepreloads. -->
     <script defer src="./splash-watchdog.js"></script>
+    <!-- Satin's early class: a CLASSIC, synchronous script, so <html> carries `satin-early` before the splash below is
+         first painted on a phone wearing the new design (satin-early.js says why a module would be too late). -->
+    <script src="./satin-early.js"></script>
 
     <!-- Preload the self-hosted Inter typeface so it's ready before first paint (crossorigin is required even same-origin for fonts) -->
     <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -214,7 +217,7 @@
     <!-- iOS splash screen — shown immediately, removed a frame after the first render -->
     <div id="splash" role="presentation" aria-hidden="true">
         <img id="splash-icon" src="icon-192.png" alt="" loading="eager">
-        <div id="splash-title">Marylebone Roster</div>
+        <div id="splash-title"><span class="splash-w1">Marylebone</span> <span class="splash-w2">Roster</span></div>
         <!-- Indeterminate loading bar: signals "working" vs a genuine hang while the module graph
              loads. If the app is truly stuck, splash-watchdog.js still shows the recovery panel at 20s. -->
         <div id="splash-bar" aria-hidden="true"><span></span></div>

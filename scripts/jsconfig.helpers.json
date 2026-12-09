@@ -17,6 +17,8 @@
         "test-helper-globals.d.ts",
         "../e2e/fixtures.js",
         "../e2e/helpers.js",
+        "../e2e/satin-space.js",
+        "../e2e/satin-residue.js",
         "../e2e/notice-flags.js",
         "../e2e/paycalc-helpers.js",
         "../e2e/admin-helpers.js",

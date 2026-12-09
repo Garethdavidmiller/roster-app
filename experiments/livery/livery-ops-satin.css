@@ -1,0 +1,377 @@
+/* ══ OPERATIONS IN SATIN — what only Operations has (owner, 9 Dec 2026: "Can you start satin design work in operations
+   please. It must be highly designed. Cohesive. Consistent and polished."). A card page: Admin's recipe, loaded, not
+   copied (SATIN_DESIGN_LANGUAGE.md §6.2) — the head, the folded sections, the ? and ▾ rings, the fields and the acts
+   come from shared-satin.css. This file is only what Operations draws and no other page does. */
+
+/* ── THE GROUPS: Settings' quiet labels on the sheet, each opening its sections under a hairline ─────────────────── */
+/* Today's are white words on the navy between floating cards; on Satin's paper they were white on white. */
+body.satinops .group-label {
+  margin: 0; padding: 14px 16px 0; border-top: 1px solid var(--border-light);
+  color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-transform: none;
+}
+body.satinops .group-label + .card { border-top: 0; }
+body.satinops .group-label + .card .card-header-toggle { padding-top: 12px; }
+
+/* ── THE ANSWER AT THE TOP: Settings' summary, the same tile in its meaning's tint ─────────────────────────────── */
+body.satinops #attentionStrip:not([hidden]) {
+  margin: 12px 16px 4px; padding: 12px 14px; border: 0; border-radius: 14px; gap: 4px;
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
+  color: var(--text-dark); font-size: var(--type-body); font-weight: 700;
+}
+body.satinops #attentionStrip[data-tone="todo"] {
+  background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
+  color: var(--orange-text);
+}
+body.satinops #attentionStrip[data-tone="all-set"] {
+  background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white);
+  color: var(--success-text);
+}
+
+/* ── THE ACTS: Admin's navy act, its quiet act and its resting state ──────────────────────────────────────────── */
+/* Upload, Read roster, Check against the app: the navy act. Waiting for a file it is the resting act — a breath of
+   navy with mid words, as Admin's Save before a change (today's is the navy at half strength, which reads as pressed). */
+body.satinops :is(.huddle-upload-btn, .btn-action.btn-primary) {
+  min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; opacity: 1;
+  background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600;
+}
+body.satinops :is(.huddle-upload-btn, .btn-action.btn-primary):disabled {
+  background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid);
+}
+/* Choose file, Try again and every second act: the quiet act — a breath of navy, navy words, no edge. */
+body.satinops :is(.huddle-file-label, .btn-action.btn-secondary) {
+  min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none;
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue);
+  font-size: var(--type-button); font-weight: 600;
+}
+body.satinops .huddle-file-label:has(+ .visually-hidden-file:focus-visible) { outline: var(--focus-outline); outline-offset: 2px; }
+
+/* ── ACCOUNT STATUS: one list, a row a member under a hairline — never a box a member inside the section ─────────── */
+body.satinops .acct-status-list { gap: 0; }
+body.satinops .acct-row {
+  gap: 4px; padding: 10px 0; background: none; border: 0; border-top: 1px solid var(--border-light); border-radius: 0;
+}
+body.satinops .acct-row:first-child { border-top: 0; }
+body.satinops .acct-row-email { border-top: 0; padding-top: 0; }
+/* How each password stands: the one pill — the surname default the warning's orange, their own the good-news green. */
+body.satinops .acct-pw {
+  padding: 0 7px; line-height: 18px; border: 0; border-radius: var(--radius-pill); font-size: var(--type-small); font-weight: 700;
+  background: color-mix(in oklab, var(--green) 12%, white); color: var(--success-text);
+}
+body.satinops .acct-pw--warn { background: color-mix(in oklab, var(--orange) 14%, white); color: var(--orange-text); }
+/* The counts over the list: the neutral pill, its figure bold. */
+body.satinops .acct-stat {
+  padding: 0 9px; line-height: 26px; border: 0; border-radius: var(--radius-pill);
+  background: var(--surface-sunken); color: var(--text-mid); font-size: var(--type-small);
+}
+body.satinops .acct-email--none { font-style: normal; }
+/* Reset and Set email: small quiet acts, a rounded square's corner (a word, not a circle), reaching 44. */
+body.satinops :is(.btn-acct-reset, .email-set-btn) {
+  position: relative; min-height: 30px; padding: 0 12px; border: 0; border-radius: 10px;
+  background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue);
+  font-size: var(--type-label); font-weight: 600; line-height: 30px;
+}
+body.satinops :is(.btn-acct-reset, .email-set-btn)::before { content: ''; position: absolute; inset: -7px -3px; }
+body.satinops .email-set-btn--remove { color: var(--error-text); background: color-mix(in oklab, var(--error-red) 7%, white); }
+
+/* ── USAGE AND APP SPEED ──────────────────────────────────────────────────────────────────────────────────────── */
+/* This month / Last month: a choice of what to look at — Pay's sunken track, the chosen one raised paper (never orange). */
+body.satinops .speed-toggle {
+  display: inline-grid; grid-auto-flow: column; gap: 2px; padding: 3px; border: 0; border-radius: var(--radius-button);
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
+}
+body.satinops .speed-toggle-btn {
+  position: relative; min-height: 32px; padding: 0 14px; border: 0; border-radius: 10px; background: none; box-shadow: none;
+  color: var(--text-mid); font-size: var(--type-label); font-weight: 600;
+}
+body.satinops .speed-toggle-btn::before { content: ''; position: absolute; inset: -6px -1px; }
+body.satinops .speed-toggle-btn--on {
+  background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light);
+}
+/* The figures: quiet tiles on the sheet — no edge drawn as a card's. */
+body.satinops .usage-stat, body.satinops .speed-verdict {
+  border: 0; border-radius: 12px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
+}
+body.satinops .usage-stat-num { color: var(--primary-blue); font-size: var(--type-xl); letter-spacing: -0.02em; }
+body.satinops .speed-verdict--good { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
+body.satinops .speed-verdict--ok { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
+body.satinops .speed-verdict--bad { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); }
+
+/* ══ PASS 2 — the states. One colour for "this needs your decision", everywhere on the page ════════════════════════════ */
+/* Today's page says "decide this" in three colours — the leave sheet's cream and brown, the review's cream and brown edge,
+   the error log's cream and brown edge — and in Satin gold means now (§3.4). The page's decision colour is re-pointed
+   once, here, to the warning's orange (its tint and its ink), so the review's conflicts, the leave sheet's days to ask
+   about and the error log's unresolved rows all say it the same way, in the same colour as the strip at the top. */
+body.satinops { --conflict-strong: var(--orange-text); --al-confirm-bg: color-mix(in oklab, var(--orange) 10%, white); }
+
+/* The strip's things to do: Settings' rows — navy words, the count's pill, a › at the end, a hairline between. */
+body.satinops #attentionStrip .attn-items { display: block; list-style: none; margin: 2px 0 -12px; padding: 0; }
+body.satinops #attentionStrip .attn-items li { margin: 0; }
+body.satinops #attentionStrip .attn-items li + li { border-top: 1px solid color-mix(in oklab, var(--orange) 26%, white); }
+body.satinops #attentionStrip .attn-item {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; border-radius: 0;
+  background: none; box-shadow: none; transform: none;
+  color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none;
+}
+body.satinops #attentionStrip .attn-item::after { content: '›'; color: var(--orange-text); font-size: 20px; font-weight: 600; line-height: 1; }
+body.satinops #attentionStrip .attn-count {
+  margin: 0 0 0 auto; padding: 0 7px; line-height: 18px; border: 0; border-radius: var(--radius-pill); box-shadow: none;
+  background: color-mix(in oklab, var(--orange) 16%, white); color: var(--orange-text); font-size: var(--type-small); font-weight: 700;
+}
+body.satinops #attentionStrip .attn-count--unchecked { background: var(--surface-sunken); color: var(--text-mid); }
+body.satinops #attentionStrip .status-strip-line { margin: 0; font-size: var(--type-body); font-weight: 700; }
+
+/* Each request: the warning's tile — it is waiting on you — with Clear the row's small quiet act. */
+body.satinops .rr-list { gap: 8px; }
+body.satinops .rr-row {
+  padding: 10px 12px; border: 0; border-radius: 14px;
+  background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
+}
+body.satinops .rr-main strong { color: var(--text-dark); }
+body.satinops .rr-when { color: var(--text-mid); }
+body.satinops .btn-rr-clear, body.satinops .roster-skip-all-btn {
+  position: relative; min-height: 30px; padding: 0 12px; border: 0; border-radius: 10px;
+  background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue);
+  font-size: var(--type-label); font-weight: 600; line-height: 30px;
+}
+body.satinops :is(.btn-rr-clear, .roster-skip-all-btn)::before { content: ''; position: absolute; inset: -7px -3px; }
+body.satinops .rr-row .btn-rr-clear { background: white; }
+
+/* The error log: an unresolved error is waiting on you, so the warning's tile; a resolved one rests on the sunken paper.
+   Its acts are the row's small quiet acts, not a page's — Resolve all shown stays the section's quiet act. */
+body.satinops .error-row { padding: 10px 12px; border: 0; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--border-light); }
+body.satinops .error-row:not(.error-row--resolved) { border-left: 0; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
+body.satinops .error-row--resolved { padding-left: 12px; }
+body.satinops .error-actions .btn-action.btn-secondary {
+  width: auto; min-height: 30px; margin: 0; padding: 0 12px; border-radius: 10px; position: relative;
+  background: white; font-size: var(--type-label); line-height: 30px;
+}
+body.satinops .error-actions .btn-action.btn-secondary::before { content: ''; position: absolute; inset: -7px -3px; }
+
+/* ── THE WEEKLY ROSTER'S REVIEW ────────────────────────────────────────────────────────────────────────────────── */
+/* The amber caveats: the warning's tile. */
+body.satinops .note-box.note-box--amber {
+  border: 0; border-radius: 14px; background: color-mix(in oklab, var(--orange) 10%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--text-dark);
+}
+/* A person's head: their name, the count of changes the neutral pill, Skip all the small quiet act. */
+body.satinops .roster-person-header { padding: 4px 0; background: none; border-radius: 0; }
+body.satinops .roster-person-name { color: var(--text-dark); font-size: var(--type-body); }
+body.satinops .roster-change-badge {
+  padding: 0 7px; line-height: 18px; border-radius: var(--radius-pill);
+  background: var(--surface-sunken); color: var(--text-dark); font-size: var(--type-small);
+}
+body.satinops .section-skipped .roster-skip-all-btn { background: color-mix(in oklab, var(--primary-blue) 12%, white); color: var(--primary-blue); font-weight: 700; }
+/* A day: a thing on the sheet, paper edged by a hairline; one needing a decision the warning's tile; set aside sunken. */
+body.satinops .roster-change-row {
+  border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light);
+}
+body.satinops .roster-change-row:is(.roster-change-conflict, .roster-change-unreadable) {
+  border-left: 0; background: color-mix(in oklab, var(--orange) 10%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
+}
+body.satinops .roster-change-row.roster-change-guarded { border-left: 0; background: var(--surface-sunken); }
+body.satinops :is(.roster-change-row.is-skipped, .section-skipped .roster-change-row, .roster-blocked .roster-change-row) {
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
+}
+body.satinops .roster-day-abbr { font-size: var(--type-label); }
+body.satinops .roster-day-date { color: var(--text-mid); }
+/* The tick that says a day will be written: the app's navy tick (Admin's), not the success green before it happens. */
+body.satinops .roster-tick { position: relative; border-radius: 6px; border-color: var(--primary-blue); background: var(--primary-blue); }
+body.satinops .roster-tick.off { border-color: var(--border-mid); background: white; }
+body.satinops .roster-tick::before { content: ''; position: absolute; inset: -10px; }
+/* What each day becomes: the one pill — an update the navy breath, a clearing the neutral one, a decision the warning's. */
+body.satinops .roster-act {
+  padding: 0 7px; line-height: 18px; border: 0; border-radius: var(--radius-pill); font-size: var(--type-small); font-weight: 700;
+}
+body.satinops .roster-act.act-update { background: color-mix(in oklab, var(--primary-blue) 9%, white); color: var(--primary-blue); }
+body.satinops .roster-act.act-clear { background: var(--surface-sunken); color: var(--text-mid); }
+body.satinops :is(.roster-change-conflict .act-choice, .roster-change-unreadable .act-read) {
+  border: 0; background: white; color: var(--orange-text); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
+}
+body.satinops .roster-cb-lab { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
+/* The shifts: Admin's kind tiles — tint, edge, ink — at the review's size. */
+body.satinops .roster-change-row .shift-badge {
+  border: 0; border-radius: 7px; padding: 2px 7px;
+  background: color-mix(in oklab, var(--k, var(--border-mid)) 16%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k, var(--border-mid)) 46%, white);
+  color: var(--ink, var(--text-mid)); font-weight: 700;
+}
+body.satinops .roster-change-row .shift-badge.badge-rest { background: white; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid); }
+/* A choice: Satin's track — the answers on a sunken track, the chosen one raised paper in bold. Skip, chosen, is raised
+   like any other answer: being chosen is the state, and nothing on paper says "saved". */
+body.satinops .roster-pick {
+  gap: 2px; padding: 3px; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
+}
+body.satinops .roster-choice-btn, body.satinops .roster-choice-btn--skip {
+  min-height: 40px; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--text-mid); font-size: var(--type-label); font-weight: 600;
+}
+body.satinops :is(.roster-choice-btn, .roster-choice-btn--skip, .roster-choice-btn[data-swap]).is-chosen {
+  background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light);
+}
+body.satinops .roster-choice-btn[data-swap].is-chosen { color: var(--al-text); }
+/* Save and Upload a different file: the navy act and the quiet act. */
+body.satinops .roster-cancel-btn {
+  min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none;
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600;
+}
+body.satinops .roster-cancel-btn--primary { background: var(--primary-blue); color: white; }
+body.satinops .roster-download-pdf { border: 0; border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+
+/* ── THE ANNUAL LEAVE SHEET ──────────────────────────────────────────────────────────────────────────────────── */
+/* The kinds' chips: the one pill. Their colours are the page's (the decision colour above re-points the cream). */
+body.satinops .al-sheet-chip { padding: 0 7px; line-height: 18px; font-size: var(--type-small); }
+body.satinops .al-sheet-summary { border-radius: 14px; box-shadow: inset 0 0 0 1px var(--border-light); }
+body.satinops .al-sheet-person { border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+
+/* ── THE REPLY UNDER AN ACT: good news the green tile, a refusal the error's (§6) — a note's corner and its edge ─────── */
+body.satinops .huddle-feedback--ok:not(:empty) {
+  border-radius: 14px; background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white);
+}
+body.satinops .huddle-feedback--err:not(:empty) {
+  border-radius: 14px; background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white);
+}
+body.satinops .huddle-feedback--err:not(:empty)::before { content: '⚠ '; }
+
+/* ── A WORK EMAIL, BEING SET: the app's field and the navy act, at their own heights ────────────────────────────── */
+body.satinops .email-set-form { padding: 10px 12px; border: 0; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--border-light); }
+body.satinops .email-set-input { min-height: 44px; border: var(--field-border); border-radius: var(--radius-field); }
+body.satinops .email-set-save {
+  min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--radius-button); background: var(--primary-blue); color: white;
+  font-size: var(--type-button); font-weight: 600;
+}
+
+/* ══ PASS 3 — space (e2e/satin-space.js): every section ends at its words, every empty slot takes no room ══════════════ */
+/* The list's last member keeps no row-gap under it: 40px of paper stood before the next section's hairline. */
+body.satinops .acct-row:last-child { padding-bottom: 0; }
+/* The email form's error line, empty, held 12px open under the field: the form stood 10px over its field and 28 under. */
+body.satinops .email-set-error:empty { display: none; }
+/* The leave sheet's groups: a closed group's head and the next heading stood 31px apart (its own 4px, the result's gap
+   and the heading's 6). The heading takes none of its own. Its count is the neutral pill. */
+body.satinops #alSheetResult > h3.al-sheet-heading { margin-top: 0; }
+body.satinops .al-sheet-count, body.satinops .al-sheet-grade {
+  padding: 0 7px; line-height: 18px; border: 0; border-radius: var(--radius-pill);
+  background: var(--surface-sunken); color: var(--text-mid); font-size: var(--type-small); font-weight: 700;
+}
+/* A day nobody could read offers one act on its own, "Enter the shift": the quiet act, not bare words. */
+body.satinops .roster-choicebox > .roster-choice-btn--enter, body.satinops .roster-change-unreadable > .roster-choice-btn--enter {
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); min-height: 40px;
+}
+
+/* ══ PASS 4 — the checks (§10): every control reaches 44, every size from the lists ══════════════════════════════════ */
+/* A member's two lines stand far enough apart that Reset and Set email each keep their own 44px: at 4px the two reaches
+   overlapped and each got 34. Still shorter than today's row (89px a member; 84 + 10 here). */
+body.satinops .acct-row { gap: 14px; }
+/* The review's choices reach 44: stacked on their track they stand 40 with 4 between, so one answer's reach ends where the
+   next one's begins (at 36 with 2 between, each was 38). The tick reaches 44 from its 24. */
+body.satinops .roster-pick { gap: 4px; }
+body.satinops .roster-choice-btn { position: relative; min-height: 40px; }
+body.satinops .roster-choice-btn::before { content: ''; position: absolute; inset: -2px -1px; }
+body.satinops .roster-tick::before { inset: -12px; }
+/* The shift a day WAS, under the one it becomes: 11px, the smallest size there is (§5) — 10 was off the list. */
+body.satinops .roster-from-val .shift-badge { font-size: var(--type-badge); }
+
+/* ══ PASS 5 — the hand entry on a day nobody could read: Admin's Satin type pills ═════════════════════════════════════ */
+/* Each type a meaning — its tint at rest, its colour when chosen — the tokens Admin's .pill-* rules use, so the two pages
+   still say a type in one colour (page-identity-parity.test.mjs). The box round them is a note on the warning's tile:
+   paper, edged by a hairline, not a third grey layer. */
+body.satinops .roster-entry { border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+body.satinops .roster-entry-q { font-size: var(--type-label); }
+body.satinops .roster-entry-pill {
+  --k: var(--border-mid); --ink: var(--text-dark);
+  min-width: 52px; min-height: 40px; border: 0; border-radius: var(--radius-pill); color: var(--ink);
+  background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+}
+body.satinops .roster-entry-pill[data-entry-type="annual_leave"] { --k: var(--al);      --ink: var(--al-text); }
+body.satinops .roster-entry-pill[data-entry-type="shift"]        { --k: var(--ot);      --ink: var(--ot-text); }
+body.satinops .roster-entry-pill[data-entry-type="rdw"]          { --k: var(--rdw);     --ink: var(--rdw-text); }
+body.satinops .roster-entry-pill[data-entry-type="sick"]         { --k: var(--absence); --ink: var(--absence-text); }
+body.satinops .roster-entry-pill[data-entry-type="correction"]   { --k: var(--orange);  --ink: var(--orange-text); }
+body.satinops .roster-entry-pill[data-entry-type="other"]        { --k: var(--other);   --ink: var(--other-text); }
+body.satinops .roster-entry-pill.is-on[data-entry-type] { background: var(--k); color: white; box-shadow: none; }
+body.satinops .roster-entry-swap-btn {
+  min-height: 40px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue);
+}
+
+/* ══ PASS 6 — the owner's second look (9 Dec 2026: "The roster upload results screen has a lot of unnecessary padding"
+   / "What happened to the use of colour on the operations page"). Measured against today's: the review was 2.5% colour
+   to today's 4.6%, and 1,655px to today's 1,377. Both are now held by e2e (satin-pages.spec.js). ═════════════════════ */
+/* The answers stand side by side, as today's do. The track's column floor is 10em, and Satin's larger type made 10em
+   wider than half the row, so every pair stacked: four answers took four rows. At the badge's size it is today's 110px. */
+body.satinops .roster-pick { font-size: var(--type-badge); }
+/* A DAY WEARS WHAT IT BECOMES (the colour register, §3.4 — Admin's rows): the tint of the shift the roster writes, its
+   chips paper edged in their kind. Rest becoming is outlined and empty. A decision stays the warning's tile, a day set
+   aside stays sunken: a state is a sign, never more tint. */
+body.satinops .roster-change-row.roster-change-diff:has(.roster-to-val .badge-early) { --k: var(--orange); }
+body.satinops .roster-change-row.roster-change-diff:has(.roster-to-val .badge-late)  { --k: var(--blue-sky); }
+body.satinops .roster-change-row.roster-change-diff:has(.roster-to-val .badge-night) { --k: var(--night); }
+body.satinops .roster-change-row.roster-change-diff:has(.roster-to-val .badge-spare) { --k: var(--purple); }
+body.satinops .roster-change-row.roster-change-diff:has(.roster-to-val .badge-rdw)   { --k: var(--rdw); }
+body.satinops .roster-change-row.roster-change-diff:has(.roster-to-val .badge-al)    { --k: var(--al); }
+body.satinops .roster-change-row.roster-change-diff:has(.roster-to-val .badge-sick)  { --k: var(--absence); }
+body.satinops .roster-change-row.roster-change-diff:has(.roster-to-val .badge-other) { --k: var(--other); }
+body.satinops .roster-change-row.roster-change-diff:not(.is-skipped):has(.roster-to-val .shift-badge:not(.badge-rest)) {
+  background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+}
+body.satinops .roster-change-row.roster-change-diff:not(.is-skipped):has(.roster-to-val .badge-rest) {
+  background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid);
+}
+body.satinops .section-skipped .roster-change-row.roster-change-diff { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+body.satinops .roster-change-row .shift-badge:not(.badge-rest) { background: white; }
+/* Its words on its tint: the day the navy of Admin's day names, the "Update" pill paper on the tint. */
+body.satinops .roster-change-diff .roster-day-abbr { color: var(--primary-blue); }
+body.satinops .roster-change-diff:not(.is-skipped) .roster-act.act-update { background: white; }
+/* A day is one line where it fits: its shift and its hours together, as the day sheet's chip reads them. */
+body.satinops .roster-change-row { padding: 9px 12px; }
+body.satinops .roster-change-diff .roster-from-val { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 0; }
+body.satinops .roster-change-row.roster-change-diff { column-gap: 8px; padding-inline: 10px; }
+
+/* EACH SECTION'S TILE IS ITS STATUS (Settings' rule, §3.4 — the colour register). Operations is the second card page
+   whose sections report a status, so its sections are tiles too: a section that has looked and found nothing to do is
+   the good-news green, one waiting on the admin the warning's orange, one that could not look the error's red. Read from
+   what the section itself shows — its count chip, its all-clear line, its "Set up accounts" prompt — and from the strip's
+   own "couldn't check", so the tile and the words never disagree. A section with no status keeps a breath of navy. */
+body.satinops .card-header h2 > span[aria-hidden="true"] {
+  --k: var(--primary-blue); display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 8px;
+  border-radius: 10px; font-size: var(--type-body); vertical-align: middle;
+  background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
+}
+body.satinops :is(#resetRequestsCard:has(.email-count-done), #errorLogCard:has(.email-count-done), #authSetupCard:has(.auth-gap-ok)) .card-header h2 > span[aria-hidden="true"] {
+  --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+}
+body.satinops :is(#resetRequestsCard:has(#resetRequestsCountChip:not(:empty)), #errorLogCard:has(#errorLogCountChip:not(:empty)), #authSetupCard:has(.auth-gap-fix)) .card-header h2 > span[aria-hidden="true"] {
+  --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+}
+body.satinops:has(.attn-item[href="#reset-requests"] .attn-count--unchecked) #resetRequestsCard .card-header h2 > span[aria-hidden="true"],
+body.satinops:has(.attn-item[href="#error-log"] .attn-count--unchecked) #errorLogCard .card-header h2 > span[aria-hidden="true"],
+body.satinops #authSetupCard:has(.auth-gap-unknown) .card-header h2 > span[aria-hidden="true"] {
+  --k: var(--error-red); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+}
+
+/* PAGE POPULARITY IN EACH PAGE'S COLOUR: a bar is the page it counts, drawn in the colour the drawer gives that page
+   (shared-satin.css, the nav's pills), so the admin finds Pay's bar the way they find Pay's door. A document or guide,
+   which has no drawer colour, keeps the navy. The track is the sheet's sunken paper, edgeless. */
+body.satinops .usage-bar-track { border: 0; background: var(--surface-sunken); }
+body.satinops .usage-bar-row { --k: var(--primary-blue); }
+body.satinops .usage-bar-row[data-page="calendar"] { --k: var(--accent-gold); }
+body.satinops .usage-bar-row[data-page="paycalc"]  { --k: var(--green); }
+body.satinops .usage-bar-row[data-page="trains"]   { --k: var(--raspberry); }
+body.satinops .usage-bar-row[data-page="newlink"]  { --k: var(--al); }
+body.satinops .usage-bar-row[data-page="selector"] { --k: var(--blue-sky); }
+body.satinops .usage-bar-row[data-page="links"]    { --k: var(--purple); }
+body.satinops .usage-bar-row[data-page="settings"] { --k: var(--indigo); }
+body.satinops .usage-bar-row .usage-bar-fill { background: var(--k); }
+
+/* ══ PASS 7 — the last of today's marks (owner, 9 Dec 2026: "Some elements seem still to be stuck with legacy design").
+   Found by e2e/satin-residue.js, which reads the screen for what only today draws. ═══════════════════════════════════ */
+/* "Needs attention" kept today's amber (the shared strip's), the one line of the tile not in its orange ink. */
+body.satinops #attentionStrip[data-tone="todo"] .status-strip-line { color: var(--orange-text); }
+/* A day nobody could read says so in the decision colour's ink, as its tile does — not today's amber. */
+body.satinops .review-shift-unreadable, body.satinops .ro-read .ro-k { color: var(--orange-text); }
+/* "When you tap Save changes": today's grey box with a grey edge. Satin's quiet tile — the sunken paper and the inset
+   hairline every figure sits on — at a note's 14px corner. */
+body.satinops .roster-outcome {
+  border: 0; border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
+}
+/* The tile overhangs the title row by 6px each way, as Settings' does, rather than set its height: at 28px it made each
+   section's head 10px taller than today's ("as tall as today's", e2e/satin-pages.spec.js). */
+body.satinops .card-header h2 > span[aria-hidden="true"] { margin-block: -6px; }

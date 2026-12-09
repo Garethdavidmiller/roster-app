@@ -339,3 +339,65 @@ test('satin: Team Week View fits as many days beside the names as today\'s does'
     expect(satin.oneLine, 'every name on one line').toBe(true);
     expect(satin.ellipsis, 'a long name ends in "…", as today').toBe('ellipsis');
 });
+
+// THE LAUNCH IN SATIN (owner, 9 Dec 2026: "the splash and loading screens need giving the highly designed cohesive satin
+// design"). The splash is up from the first frame, before any module runs, so satin-early.js (a classic script) marks
+// <html> for it; off, or on a computer, it stays today's. The splash is HELD by never answering calendar-app.js.
+test('satin: the launch splash wears it from its first frame on a phone with the switch on, and only there', async ({ page }, info) => {
+    await seedCalendarMember(page, ADMIN);
+    if (isTouchProject(info)) await switchOn(page);
+    await page.route('**/calendar-app.js', () => {});
+    await page.goto('/', { waitUntil: 'commit' });
+    await expect(page.locator('#splash-icon')).toBeVisible();
+    const look = () => page.evaluate(() => ({
+        early: document.documentElement.classList.contains('satin-early'),
+        tile: getComputedStyle(/** @type {Element} */ (document.getElementById('splash-icon'))).width,
+        w2: getComputedStyle(/** @type {Element} */ (document.querySelector('#splash-title .splash-w2'))).fontWeight,
+        bar: getComputedStyle(/** @type {Element} */ (document.querySelector('#splash-bar > span'))).backgroundColor,
+    }));
+    if (isTouchProject(info)) {
+        // The masthead's pieces: the framed tile, the name in two weights, and no gold — gold is NOW in Satin.
+        expect(await look()).toEqual({ early: true, tile: '64px', w2: '600', bar: 'rgba(255, 255, 255, 0.7)' });
+    } else {
+        expect((await look()).early, 'a computer keeps today\'s splash, switch or no switch').toBe(false);
+        expect((await look()).tile).toBe('100px');
+    }
+});
+
+test('satin: off, the launch splash is today\'s', async ({ page }) => {
+    await seedCalendarMember(page, ADMIN);
+    await page.route('**/calendar-app.js', () => {});
+    await page.goto('/', { waitUntil: 'commit' });
+    await expect(page.locator('#splash-icon')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.classList.contains('satin-early'))).toBe(false);
+    await expect(page.locator('#splash-icon')).toHaveCSS('width', '100px');
+});
+
+// The skeleton is the page about to arrive (calendar-access.spec.js holds today's to that). Under Satin it drew today's
+// controls card and floating grid, and the month landed 119px above where it was drawn.
+for (const width of [375, 320]) test(`satin: the Satin skeleton is the sheet about to arrive, at ${width}px`, async ({ page }, info) => {
+    onPhone(info);
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width, height: 812 });
+    await seedCalendarMember(page);
+    await switchOn(page);
+    await page.addInitScript(() => {
+        for (const k of ['myb_notif_prompt_done', 'myb_swipe_hint_seen', 'myb_install_prompt_done']) localStorage.setItem(k, '1');
+        window.__E2E = Object.assign(window.__E2E || {}, { authRestoreDelayMs: 6000 });
+    });
+    const box = (/** @type {string} */ sel) => page.locator(sel).first().evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return { top: Math.round(r.top + scrollY), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height) };
+    }, undefined, { timeout: 2000 });
+    await page.goto('/index.html');
+    await expect(page.locator('#calendarBooting')).toBeVisible({ timeout: 6000 });
+    await expect(page.locator('body')).toHaveClass(/satinpage/);
+    const boot = { sheet: await box('.cal-boot-card'), cell: await box('.cal-boot-cell'), last: await box('.cal-boot-cell:nth-child(7)') };
+    await expect(page.locator('.calendar-grid .calendar-day').first()).toBeVisible({ timeout: 15_000 });
+    const real = { sheet: await box('.calendar-container'), cell: await box('.calendar-grid .calendar-day'), last: await box('.calendar-grid .calendar-day:nth-child(14)') };   // the grid's first 7 are the day letters
+    const at = (/** @type {{top:number,left:number,width:number}} */ b) => ({ top: b.top, left: b.left, width: b.width });
+    expect(at(boot.sheet), 'the sheet').toEqual(at(real.sheet));
+    expect(at(boot.cell), 'the first day').toEqual(at(real.cell));
+    expect(at(boot.last), 'the week\'s last day').toEqual(at(real.last));
+    expect(boot.cell.height, 'a row').toBe(real.cell.height);
+});

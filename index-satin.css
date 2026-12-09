@@ -188,6 +188,28 @@
     body.spsub .sp-sub .fieldpick { height: 28px; }
     body.satinpage .month-year::before { inset: -15px -4px -1px; }
     body.spsub .sp-sub .fieldpick::before { inset: -1px -4px -15px; }
+    html.satin-early #splash { gap: 0; padding-bottom: 6vh; }
+    html.satin-early #splash-icon { width: 64px; height: 64px; border-radius: 14px; box-shadow: 0 0 0 1px var(--on-navy-hairline), 0 6px 18px color-mix(in srgb, black 35%, transparent); }
+    html.satin-early #splash-title { margin-top: 16px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+    html.satin-early #splash-title .splash-w2 { color: var(--on-navy-muted); font-weight: 600; }
+    html.satin-early #splash-bar { margin-top: 22px; width: 72px; height: 2px; border-radius: 2px; background: var(--on-navy-hairline); }
+    html.satin-early #splash-bar > span { border-radius: 2px; background: var(--on-navy-muted); }
+    body.satinpage .cal-boot { padding: 0; --boot-ghost: color-mix(in oklab, var(--primary-blue) 7%, var(--surface)); }
+    body.satinpage .cal-boot-controls { display: none; }
+    body.satinpage .cal-boot-card { padding: 14px 12px 24px; border-radius: var(--radius-panel); background: var(--surface); }
+    body.satinpage .cal-boot-head { position: relative; height: 64px; margin: 0 0 10px; border-radius: 0; background: radial-gradient(circle at 18px 18px, var(--boot-ghost) 17.5px, transparent 18px), radial-gradient(circle at calc(100% - 18px) 18px, var(--boot-ghost) 17.5px, transparent 18px); }
+    body.satinpage .cal-boot-head::before, body.satinpage .cal-boot-head::after { content: ''; position: absolute; left: 50%; transform: translateX(-50%); border-radius: var(--radius-sm); background: var(--boot-ghost); }
+    body.satinpage .cal-boot-head::before { top: 6px; width: 160px; height: 24px; }
+    body.satinpage .cal-boot-head::after { top: 42px; width: 150px; height: 16px; }
+    body.satinpage .cal-boot-days { gap: 4px; margin-bottom: 4px; }
+    body.satinpage .cal-boot-days span { height: 10px; width: 24px; margin: 2px auto 6px; background: var(--boot-ghost); border-radius: var(--radius-xs); }
+    body.satinpage .cal-boot-grid { gap: 4px; grid-auto-rows: 70px; }
+    body.satinpage .cal-boot-cell { border-radius: 10px; }
+    @media (max-width: 359px) {
+        body.satinpage .cal-boot-card { padding-left: 8px; padding-right: 8px; }
+        body.satinpage .cal-boot-grid, body.satinpage .cal-boot-days { gap: 3px; }
+        body.satinpage .cal-boot-days { margin-bottom: 3px; }
+    }
     /* ── experiments/livery/livery-team-satin.css ── */
     body.satinteam .team-view-container { background: var(--surface); border: 0; box-shadow: none; margin: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; padding: 12px 10px 8px; }
     body.satinteam .grade-tabs-row { margin-bottom: 6px; }
@@ -254,7 +276,7 @@
     body.satinteam .team-table thead th.tv-name-col, body.satinteam .team-table tbody th.tv-name-col { padding-left: 8px; }
     body.satinteam .team-table tbody th.tv-name-col { font-size: var(--type-small); }
     body.satinteam .tv-cell { padding-inline: 3px; font-variant-numeric: normal; letter-spacing: -0.02em; }
-    body.satinteam .btn-card-tips { font-size: var(--type-body); width: 28px; height: 28px; background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 24%, white); position: relative; }
+    body.satinteam .btn-card-tips { font-size: var(--type-body); width: 28px; height: 28px; background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; position: relative; }
     body.satinteam .btn-card-tips::before { content: ''; position: absolute; inset: -8px; }
     body.satinteam .team-table thead th { z-index: 3; box-shadow: 0 0 0 1px var(--surface), 0 -2px 0 0 var(--surface), 0 1px 0 1px var(--border-light); }
     body.satinteam .team-table thead th.tv-name-col { z-index: 4; }
@@ -411,7 +433,7 @@
     body.satinonwith .tv-onwith-roles { counter-reset: none; }
     body.satinonwith .tv-onwith-group { padding-top: 14px; }
     body.satinonwith .tv-onwith-role { display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
-    body.satinonwith .tv-onwith-role[data-count]::after { content: attr(data-count); padding: 0 6px; border-radius: var(--radius-pill); background: var(--bg-faint); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-badge); line-height: 1.6; }
+    body.satinonwith .tv-onwith-role[data-count]::after { content: attr(data-count); padding: 0 6px; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-badge); line-height: 1.6; }
     body.satinonwith .tv-onwith-row { border-top: 0; padding: 3px 0; column-gap: 8px; grid-template-columns: minmax(0, 1fr) minmax(7.6em, max-content) 5.6em; font-size: var(--type-label); }
     body.satinonwith .tv-onwith-name { color: var(--text-dark); font-weight: 600; }
     body.satinonwith .tv-onwith-when { color: var(--text-mid); font-size: var(--type-small); }

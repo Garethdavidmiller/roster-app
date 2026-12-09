@@ -39,6 +39,7 @@ import { initTipsLightbox } from './tips-lightbox.js';
 import { CARD_TIPS } from './operations-tips.js';
 import { registerServiceWorker, reloadWhenNotBusy } from './sw-register.js';
 import { writesInFlight } from './slow-save.js';
+import { satinWanted } from './satin-flag.js';
 
 
 
@@ -47,6 +48,11 @@ import { writesInFlight } from './slow-save.js';
  * call), so a test can import this module WITHOUT running it. The login and forbidden paths return early.
  */
 export function init() {
+    // THE NEW DESIGN ON TRIAL (Satin; satin-flag.js): on a phone whose Settings switch is on, from the first paint, so the
+    // sign-in screen wears it too. satin-page.js dresses this page's own markup and never replaces a control; a Satin that
+    // fails to start leaves today's page as it is. `init` runs again after an in-place sign-in: the start is once only.
+    if (satinWanted()) import('./satin-page.js').then(m => m.startSatinPage('ops')).catch(err => console.error('[satin] could not start:', err));
+
     // Register the service worker UNCONDITIONALLY, before the access gate: a signed-out or non-admin
     // visit returns early below and would otherwise never register or update it.
     // An update reload waits — asked again at the moment of reloading — for the work a reload loses: a

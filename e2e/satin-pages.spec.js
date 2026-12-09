@@ -14,8 +14,10 @@
  */
 import { test, expect } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
+import { deadSpace } from './satin-space.js';
+import { legacyResidue } from './satin-residue.js';
 import { CONFIG } from '../roster-data.js';
-import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText } from './helpers.js';
+import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview, stubUsageReads } from './helpers.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 const KEY = 'myb_satin_calendar';
@@ -904,7 +906,14 @@ test('satin pages: Trains\' "Where it stops" is a 44px target, as today\'s is', 
     await page.locator('#trLookupInput').fill('Aylesbury 17:15');
     const summary = page.locator('.tr-jr-stops > summary').first();
     await expect(summary).toBeVisible();
-    expect((await summary.boundingBox())?.height ?? 0, 'the disclosure a thumb opens').toBeGreaterThanOrEqual(44);
+    // What a thumb REACHES, not how tall it stands (9 Dec 2026: standing 44px tall, its words sat in the middle of a box
+    // nobody sees, and the answer's paper gained 19px under them). Points 21px above and below its middle still land on it.
+    const reach = await summary.evaluate(el => {
+        el.scrollIntoView({ block: 'center' });
+        const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        return [-21, 21].map(d => document.elementFromPoint(x, y + d)?.closest('summary') === el);
+    });
+    expect(reach, 'the disclosure a thumb opens reaches 44px').toEqual([true, true]);
 });
 
 // ONE HEAD, ONE SECTION TITLE, ONE HELPER, ON EVERY CARD PAGE (owner, 9 Dec 2026: "We need Satin to be coherent and
@@ -913,7 +922,7 @@ test('satin pages: Trains\' "Where it stops" is a 44px target, as today\'s is', 
 // width rather than breaking early), every section's title (14px bold), every heading INSIDE a section under it, and
 // the ? and open/close as 28px rings that still reach 44. Before this, every page wore 20px / 16px and filled 36px
 // circles, Trains' line filled 58% of its width, and five headings inside sections out-sized the sections.
-test('satin pages: every card page opens the same way — its name in one place, 18px; 14px sections, nothing inside bigger, ? and ▾ as rings', async ({ page }, info) => {
+test('satin pages: every card page opens the same way — its name in one place, 18px; 14px sections, nothing inside bigger, ? and ▾ as helper keys', async ({ page }, info) => {
     if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
     await seedSession(page, CONFIG.ADMIN_NAMES[0]);
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
@@ -922,7 +931,8 @@ test('satin pages: every card page opens the same way — its name in one place,
     /** @type {Map<string, number>} where each page's name stands under the masthead */
     const offsets = new Map();
     const INSIDE = { '/admin.html': '.bulk-bar-label', '/settings.html': '.settings-summary .status-strip-line',
-        '/paycalc.html': '.roster-card-title, .h-title, .pm-range, .yearso-head', '/trains.html': '', '/newlink.html': '.nl-side-h, .nl-sub, .nl-weeks caption' };
+        '/paycalc.html': '.roster-card-title, .h-title, .pm-range, .yearso-head', '/trains.html': '', '/newlink.html': '.nl-side-h, .nl-sub, .nl-weeks caption',
+        '/operations.html': '.group-label, .roster-person-name' };
     for (const url of Object.keys(INSIDE)) {
         await page.goto(url);
         await expect(page.locator('body')).toHaveClass(/satinadmin/);
@@ -974,10 +984,15 @@ test('satin pages: every card page opens the same way — its name in one place,
         const helpers = () => page.locator('.card-header .btn-card-tips, .card-header .collapse-chevron').filter({ visible: true }).evaluateAll(bs => [...new Set(bs.map(b => {
             const cs = getComputedStyle(b); const reach = getComputedStyle(b, b.classList.contains('collapse-chevron') ? '::after' : '::before');
             const box = b.getBoundingClientRect();
-            return `${Math.round(box.width)}x${Math.round(box.height)} ${cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? 'ring' : 'filled'} reach ${box.width - 2 * parseFloat(reach.top)}`;
-        }))]);
+            // The helper key (owner, 9 Dec 2026: "We seem to have jumped back to legacy design with the ? and expand
+            // buttons"): filled with a breath of navy, no outline ring — today's ? was the outline — and the open/close a
+            // drawn chevron, its ▾ glyph hidden (font-size 0), never today's bare caret.
+            const ringed = /inset/.test(cs.boxShadow) || parseFloat(cs.borderTopWidth) > 0;
+            const glyph = b.classList.contains('collapse-chevron') ? (cs.fontSize === '0px' && getComputedStyle(b, '::before').borderRightStyle === 'solid' ? ' drawn' : ' glyph') : '';
+            return `${Math.round(box.width)}x${Math.round(box.height)} ${cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? 'empty' : 'filled'}${ringed ? ' ringed' : ''}${glyph} reach ${box.width - 2 * parseFloat(reach.top)}`;
+        }))].sort());
         // Polled: Satin's class lands after load, and today's fill fades out of the circles over a transition.
-        await expect.poll(helpers, { message: `${url}: every ? and open/close` }).toEqual(['28x28 ring reach 44']);
+        await expect.poll(helpers, { message: `${url}: every ? and open/close` }).toEqual(['28x28 filled drawn reach 44', '28x28 filled reach 44']);
     }
     // The Links Selector opens on its name too (owner, 9 Dec 2026: "Selector doesn't even have a heading"), in the same
     // place; its ? is the same helper, in its note's corner.
@@ -991,7 +1006,7 @@ test('satin pages: every card page opens the same way — its name in one place,
     expect([...new Set(offsets.values())], `every page's name, px under the masthead: ${JSON.stringify(Object.fromEntries(offsets))}`).toHaveLength(1);
     const q = page.locator('#selectorNoteBox .btn-card-tips');
     await expect(q).toBeVisible();
-    await expect.poll(() => q.evaluate(b => `${Math.round(b.getBoundingClientRect().width)} ${getComputedStyle(b).backgroundColor}`), { message: 'the Links Selector\'s ?' }).toBe('28 rgba(0, 0, 0, 0)');
+    await expect.poll(() => q.evaluate(b => `${Math.round(b.getBoundingClientRect().width)} ${getComputedStyle(b).backgroundColor === 'rgba(0, 0, 0, 0)' ? 'empty' : 'filled'} ${getComputedStyle(b).boxShadow}`), { message: 'the Links Selector\'s ?' }).toBe('28 filled none');
 });
 
 // A SECTION AS TALL AS TODAY'S (owner, 9 Dec 2026: "excluding the page header the height of the cards should be similar to
@@ -1020,7 +1035,7 @@ test('satin pages: every card page\'s sections are as tall as today\'s, give or 
         }
         return last;
     };
-    for (const url of ['/admin.html', '/settings.html', '/trains.html', '/paycalc.html', '/newlink.html']) {
+    for (const url of ['/admin.html', '/settings.html', '/trains.html', '/paycalc.html', '/newlink.html', '/operations.html']) {
         await page.goto(url);
         const today = await measure();
         await page.evaluate(() => localStorage.setItem('myb_satin_calendar', '1'));
@@ -1046,7 +1061,7 @@ test('satin pages: one look — no box sits on a line, every pill is the one pil
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); localStorage.setItem('myb_links_selector_welcome_seen', '1'); });
     await switchOn(page);
     /** @type {Set<string>} */ const glyphs = new Set();
-    for (const url of ['/admin.html', '/settings.html', '/trains.html', '/paycalc.html', '/newlink.html', '/links-selector.html?proposal=LC-26-T10&line=7']) {
+    for (const url of ['/admin.html', '/settings.html', '/trains.html', '/paycalc.html', '/newlink.html', '/operations.html', '/links-selector.html?proposal=LC-26-T10&line=7']) {
         await page.goto(url);
         await expect(page.locator('.sp-page-head').first()).toBeVisible();
         await page.waitForTimeout(800);   // Satin's class lands after load; colours and sizes settle
@@ -1126,4 +1141,241 @@ test('satin pages: Pay\'s payslip title and its hours worked each keep to one li
     expect(await lines(page.locator('#pmRange')), 'the hours worked: one line').toBe(1);
     // The list still says each payslip in full.
     expect(await page.locator('#periodSelect').evaluate(s => /** @type {HTMLSelectElement} */ (s).selectedOptions[0].textContent)).toMatch(/December/);
+});
+
+// THE PAYSLIP'S ROW IS THE MONTH'S (owner's screenshot, 9 Dec 2026: "The date, arrows and chiltern pays every 4 weeks
+// look a mess here"). The title was a 44px box with its words at its top, while its chevron and both arrows took the
+// box's centre — three heights in one row — and the arrows' ‹ › sat 6px low in their circles. Now: one centre for the
+// words, the chevron and the arrows; the 44px reach is invisible; the line under the payslip starts close beneath it;
+// and the arrows' ink is centred as the Calendar's is.
+test('satin pages: Pay\'s payslip, its chevron and its arrows share one centre, with its line close beneath', async ({ page }, info) => {
+    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.clock.setFixedTime(new Date('2026-12-09T12:52:00Z'));
+    await seedMemberSession(page, 'G. Miller');
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await switchOn(page);
+    await page.goto('/paycalc.html');
+    await expect(page.locator('body')).toHaveClass(/satinpay/);
+    await expect(page.locator('#periodSelectTrigger .fieldpick-face')).toHaveText(/Paid/);
+    const row = await page.evaluate(() => {
+        const mid = (/** @type {Element} */ e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
+        const words = document.querySelector('#periodSelectTrigger .fieldpick-face');
+        // The words' own text, not the raised ● beside them.
+        const text = [...(/** @type {Element} */ (words)).childNodes].find(t => t.nodeType === 3 && (t.textContent ?? '').trim());
+        const range = document.createRange(); range.selectNodeContents(/** @type {Node} */ (text));
+        const line = range.getBoundingClientRect();
+        const trigger = /** @type {Element} */ (document.getElementById('periodSelectTrigger'));
+        const t = trigger.getBoundingClientRect();
+        const hint = /** @type {Element} */ (document.querySelector('.period-hint')).getBoundingClientRect();
+        const reach = getComputedStyle(trigger, '::before');
+        return {
+            words: line.top + line.height / 2, box: mid(trigger), prev: mid(/** @type {Element} */ (document.getElementById('prevBtn'))),
+            next: mid(/** @type {Element} */ (document.getElementById('nextBtn'))), gap: hint.top - t.bottom,
+            reach: t.height - 2 * parseFloat(reach.top),
+        };
+    });
+    expect(Math.abs(row.words - row.box), 'the words sit in their box\'s middle, where its chevron is').toBeLessThanOrEqual(1.5);
+    expect(Math.abs(row.box - row.prev), 'the title on the arrows\' centre').toBeLessThanOrEqual(1.5);
+    expect(Math.abs(row.box - row.next)).toBeLessThanOrEqual(1.5);
+    expect(row.gap, 'the line about how often Chiltern pays starts close under the payslip').toBeLessThanOrEqual(8);
+    expect(row.reach, 'the title still reaches 44px').toBeGreaterThanOrEqual(44);
+    // The ‹'s ink: white on navy, found in the button's own picture, centred within 2px.
+    const shot = await page.locator('#prevBtn').screenshot();
+    const ink = await page.evaluate(async b64 => {
+        const img = new Image(); img.src = `data:image/png;base64,${b64}`; await img.decode();
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+        const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d')); g.drawImage(img, 0, 0);
+        const { data } = g.getImageData(0, 0, c.width, c.height);
+        let top = Infinity, bottom = -1;
+        // Inside the circle only (the paper outside it is light too).
+        for (let y = Math.round(c.height * 0.2); y < c.height * 0.8; y++) for (let x = Math.round(c.width * 0.2); x < c.width * 0.8; x++) {
+            const i = (y * c.width + x) * 4; if (data[i] > 200 && data[i + 1] > 200 && data[i + 2] > 200) { top = Math.min(top, y); bottom = Math.max(bottom, y); }
+        }
+        return { centre: (top + bottom) / 2, middle: c.height / 2, scale: c.height / 36 };
+    }, shot.toString('base64'));
+    expect(Math.abs(ink.centre - ink.middle) / ink.scale, 'the ‹ sits in its circle\'s middle').toBeLessThanOrEqual(2);
+});
+
+// NO PAPER WITH NOTHING ON IT (owner, 9 Dec 2026: "We need to be more careful with unnecessary white padding in the app").
+// The two screenshots that day — Settings' "3 things to finish" box and the Calendar's gap under its month — had each
+// passed every value check: every margin was on the guide's list, and the fault was what they added up to. So this reads
+// the screen as a reader does (e2e/satin-space.js): every painted box's space round its content, and every band inside
+// it with nothing drawn across it. The states are the ones where today's faults were found: a change being made on
+// Admin, Pay before its first save, the menu, an answer on Trains.
+test('satin pages: no paper with nothing on it — every box round its content, no empty band over 30px', async ({ page }, info) => {
+    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.clock.setFixedTime(new Date(2026, 11, 9, 9, 0));
+    await page.addInitScript(() => {
+        for (const k of ['myb_notif_prompt_done', 'myb_swipe_hint_seen', 'myb_install_prompt_done', 'myb_links_selector_welcome_seen',
+            'myb_links_welcome_seen', 'myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown']) localStorage.setItem(k, '1');
+    });
+    await seedCalendarMember(page, ADMIN);
+    await suppressCalendarNotices(page);
+    await switchOn(page);
+    /** @type {string[]} */ const found = [];
+    const survey = async (/** @type {string} */ where) => {
+        await page.waitForTimeout(500);
+        await page.evaluate(() => scrollTo(0, 0));
+        for (const f of await deadSpace(page)) found.push(`${where}: ${f.kind} ${f.box} — ${f.detail}`);
+    };
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await survey('Calendar');
+    await page.locator('#navMenuBtn').click();
+    await survey('the menu');
+    for (const url of ['/settings.html', '/paycalc.html', '/newlink.html', '/trains.html']) {
+        await page.goto(url);
+        await expect(page.locator('.sp-page-head').first()).toBeVisible();
+        await survey(url);
+    }
+    await page.locator('#trLookupInput').fill('Aylesbury 17:15');
+    await expect(page.locator('.tr-jr-first')).toBeVisible();
+    await survey('Trains, an answer');
+    await page.goto('/operations.html');
+    await expect(page.locator('.sp-page-head').first()).toBeVisible();
+    await page.evaluate(() => { for (const c of document.querySelectorAll('.card')) { const b = c.querySelector('.card-collapsible-body'); if (b && !b.classList.contains('open')) /** @type {HTMLElement|null} */ (c.querySelector('.card-header-toggle'))?.click(); } });
+    await survey('Operations, every section open');
+    await page.goto('/admin.html');
+    await expect(page.locator('.day-row').first()).toBeVisible();
+    await survey('Admin');
+    const day = page.locator('.day-row:not(.is-sunday)').nth(2);
+    await page.locator(`#day-cb-${await day.getAttribute('data-date')}`).check({ force: true });
+    await day.locator('.pill-annual_leave').click();
+    await expect(page.locator('#gridPreview')).toBeVisible();
+    await survey('Admin, a change being made');
+    expect(found, 'paper with nothing on it (e2e/satin-space.js says what each kind means)').toEqual([]);
+});
+
+// OPERATIONS IN SATIN (owner, 9 Dec 2026: "Can you start satin design work in operations please. It must be highly
+// designed. Cohesive. Consistent and polished."). A card page, Admin's recipe: the faults the screenshots found, each
+// held — the groups' labels were white on the paper, the masthead kept today's Ops pill, the sign-in named the Calendar,
+// the strip's things to do were today's raised pills, and the roster's review said "decide this" in cream, brown, green
+// and grey. Off, the page is today's and no Satin module loads.
+test('satin pages: Operations wears it — its head, tile, labels and strip; its review in one decision colour; its controls still act', async ({ page }, info) => {
+    onPhone(info);
+    const errors = collectFatalErrors(page);
+    await seedSession(page, ADMIN);
+    await page.addInitScript(() => {
+        const w = /** @type {any} */ (window);
+        w.__E2E = Object.assign(w.__E2E || {}, { docsByPath: { resetRequests: [
+            { id: 'S. Silva', memberName: 'S. Silva', requestedAt: Date.now() - 3600e3, count: 2, provisioned: true }] } });
+    });
+    await page.goto('/operations.html');
+    await expect(page.locator('#huddleUploadCard')).toBeVisible();
+    await page.waitForTimeout(400);
+    await expect(page.locator('body'), 'off: today\'s page').not.toHaveClass(/satinops/);
+    expect(await loaded(page, 'satin-page.js'), 'off: no Satin module is downloaded').toBe(false);
+
+    await switchOn(page);
+    await page.reload();
+    await expect(page.locator('body')).toHaveClass(/satinops/);
+    const head = page.locator('main > .sp-page-head');
+    await expect(head.locator('.sp-door-title')).toHaveText('Operations');
+    await expect(head.locator('.sp-ptile')).toHaveAttribute('data-page', 'ops');
+    // The masthead: the page's tile, not today's pill with its words.
+    await expect(page.locator('#opsBadge .badge-glyph')).toHaveCSS('width', '34px');
+    await expect(page.locator('#opsBadge .badge-name-full')).toBeHidden();
+    await expect(page.locator('#opsBadge'), 'no pill behind the tile').toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    // The groups' labels read on the paper: Settings' quiet label, never today's white.
+    const label = page.locator('.group-label').first();
+    await expect(label).toHaveCSS('font-size', '13px');
+    expect(await label.evaluate(l => getComputedStyle(l).color), 'a group\'s label is not white on the paper').not.toBe('rgb(255, 255, 255)');
+    // The strip's things to do are rows to tap — navy words, a ›, no raised pill.
+    const item = page.locator('#attentionStrip .attn-item').first();
+    await expect(item).toBeVisible();
+    await expect(item).toHaveCSS('box-shadow', 'none');
+    expect(await item.evaluate(a => getComputedStyle(a, '::after').content)).toBe('"›"');
+    expect((await item.boundingBox())?.height ?? 0, 'a row reaches 44').toBeGreaterThanOrEqual(44);
+    // A control still does what it did: a folded section opens.
+    await page.locator('#circularUploadToggleHeader').click();
+    await expect(page.locator('#circularUploadBody')).toHaveClass(/open/);
+    expect(errors).toEqual([]);
+});
+
+test('satin pages: Operations\' sign-in names the page, and its review says "decide this" in one colour, chosen in a track', async ({ page }, info) => {
+    onPhone(info);
+    await switchOn(page);
+    await page.goto('/operations.html');
+    await expect(page.locator('#loginCard .sp-door-line')).toHaveText('Operations');
+    await expect(page.locator('#loginCard .sp-ptile')).toHaveAttribute('data-page', 'ops');
+
+    await seedSession(page, ADMIN);
+    await openRosterReview(page);
+    await expect(page.locator('body')).toHaveClass(/satinops/);
+    const warn = await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--orange-text').trim());
+    // A day needing a decision is the warning's tile — no brown left rule — and its tag the warning's ink.
+    const conflict = page.locator('.roster-change-conflict').first();
+    await expect(conflict).toHaveCSS('border-left-width', '0px');
+    const tint = await conflict.evaluate(r => getComputedStyle(r).backgroundColor);
+    const unreadable = await page.locator('.roster-change-unreadable').first().evaluate(r => getComputedStyle(r).backgroundColor);
+    expect(unreadable, 'a conflict and an unreadable day: one decision colour').toBe(tint);
+    expect(warn).not.toBe('');
+    // The answer chosen is raised paper on a sunken track, never a green fill — and Skip, chosen, is raised the same.
+    const chosen = conflict.locator('.roster-choice-btn.is-chosen').first();
+    await expect(chosen).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    const skip = page.locator('.roster-choice-btn--skip.is-chosen').first();
+    if (await skip.count()) await expect(skip).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    // The tick that says a day will be written is the app's navy, not the success green before anything is saved.
+    const navy = await page.evaluate(() => { const d = document.createElement('div'); d.style.color = 'var(--primary-blue)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; });
+    await expect(page.locator('.roster-tick:not(.off)').first()).toHaveCSS('background-color', navy);
+});
+
+// OPERATIONS, THE OWNER'S SECOND LOOK (9 Dec 2026: "What happened to the use of colour on the operations page" / "The roster
+// upload results screen has a lot of unnecessary padding"). Measured against today's: the review was 2.5% colour to today's
+// 4.6% and 278px taller, every pair of answers stacked. So: the answers stand two to a row; a day wears the kind the roster
+// writes (Admin's rows); a section's emoji is its status (Settings' tiles); a page's bar in Usage is that page's colour.
+test('satin pages: Operations shows its meanings — review days wear their kind, answers side by side, sections their status, bars their page', async ({ page }, info) => {
+    onPhone(info);
+    // 375px, the design width: at the test phone's 393 two answers fit side by side even at Satin's larger type.
+    await page.setViewportSize({ width: 375, height: 812 });
+    await switchOn(page);
+    await seedSession(page, ADMIN);
+    await openRosterReview(page);
+    await expect(page.locator('body')).toHaveClass(/satinops/);
+    // Four answers are two rows of two, not four rows: every track of answers lays out two columns at 375px.
+    const columns = await page.locator('.roster-pick').filter({ visible: true }).evaluateAll(ps => ps.map(p => getComputedStyle(p).gridTemplateColumns.split(' ').length));
+    expect(columns.length, 'the review has answers to choose between').toBeGreaterThan(0);
+    expect([...new Set(columns)], 'every track of answers stands two to a row').toEqual([2]);
+    // A day the roster writes as an early wears the early's tile; one it writes as Rest is outlined and empty.
+    const kind = (/** @type {string} */ badge) => page.locator('.roster-change-diff:not(.is-skipped)', { has: page.locator(`.roster-to-val ${badge}`) }).first()
+        .evaluate(r => getComputedStyle(r).backgroundColor);
+    const early = await kind('.badge-early');
+    expect(early, 'an early day is not paper').not.toBe('rgb(255, 255, 255)');
+    expect(early, 'an early day is not see-through').not.toBe('rgba(0, 0, 0, 0)');
+    expect(await kind('.badge-rest'), 'a day becoming Rest is outlined and empty').toBe('rgba(0, 0, 0, 0)');
+    expect(await kind('.badge-al'), 'leave and an early are not one colour').not.toBe(early);
+
+    // The page: a section with nothing waiting is the good-news tile; Usage's bars are each page's menu colour.
+    await stubUsageReads(page);
+    await page.goto('/operations.html');
+    await page.locator('#usageToggleHeader').click();
+    const tile = (/** @type {string} */ id) => page.locator(`#${id} .card-header h2 > span[aria-hidden="true"]`).evaluate(t => getComputedStyle(t).backgroundColor);
+    await expect.poll(() => tile('resetRequestsCard'), { message: 'no requests waiting: the green tile' }).not.toBe(await tile('huddleUploadCard'));
+    const bar = (/** @type {string} */ id) => page.locator(`.usage-bar-row[data-page="${id}"] .usage-bar-fill`).first().evaluate(f => getComputedStyle(f).backgroundColor);
+    await expect(page.locator('.usage-bar-row[data-page="calendar"]').first()).toBeVisible();
+    expect(await bar('calendar'), 'the Calendar\'s bar and Pay\'s are their own colours').not.toBe(await bar('paycalc'));
+});
+
+// TODAY'S MARKS, GONE (owner, 9 Dec 2026: "Some elements seem still to be stuck with legacy design"). e2e/satin-residue.js
+// reads the screen for what only today draws — a grey-bordered box, a stripe down one side, today's cream, gold-wash and flat
+// greys, today's amber ink. Every card page, its sections open, and a guide, carry none.
+test('satin pages: nothing on a Satin page is still drawn today\'s way', async ({ page }, info) => {
+    onPhone(info);
+    await seedSession(page, ADMIN);
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await switchOn(page);
+    await stubUsageReads(page);
+    for (const url of ['/admin.html', '/settings.html', '/paycalc.html', '/trains.html', '/newlink.html', '/operations.html', '/staff-guide.html', '/railcard-guide.html']) {
+        await page.goto(url);
+        await page.waitForTimeout(900);
+        // Every section open: each folded section's open/close, which is the one control every card page shares (Pay's
+        // sections are not all `.card`s).
+        await page.evaluate(() => { for (const c of document.querySelectorAll('.collapse-chevron:not(.open)')) if (c.checkVisibility()) /** @type {HTMLElement} */ (c).click(); });
+        await page.waitForTimeout(600);
+        const found = await legacyResidue(page);
+        expect(found.map(f => `${f.kind} ${f.box}`), `${url}: drawn today's way`).toEqual([]);
+    }
 });

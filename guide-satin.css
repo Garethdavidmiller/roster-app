@@ -15,7 +15,7 @@
 @media screen {
     /* ── experiments/livery/livery-guides-satin.css ── */
     @media screen {
-        body.satinguide { --sg-surface: oklch(98% 0.004 250deg); --sg-sunken: oklch(96.3% 0.006 250deg); --sg-hair: oklch(93.1% 0 0); --sg-orange: oklch(77.0% 0.1741 64.1deg); --sg-orange-text: oklch(44.0% 0.1741 64.1deg); --sg-green: oklch(48.5% 0.145 144.2deg); --sg-green-text: oklch(42.5% 0.1159 144.3deg); --sg-red: oklch(56.8% 0.2002 26.4deg); --sg-mid: oklch(45.0% 0 0); --sg-shadow-1: 0 1px 2px rgba(0,22,48,0.08), 0 2px 8px rgba(0,22,48,0.10); --bg: var(--sg-surface); --rule: var(--sg-hair); --border: var(--sg-hair); --mid: var(--sg-mid); --amber: var(--sg-orange-text); --amber-bg: color-mix(in oklab, var(--sg-orange) 10%, white); --amber-bdr: color-mix(in oklab, var(--sg-orange) 40%, white); --green: var(--sg-green-text); --green-bg: color-mix(in oklab, var(--sg-green) 9%, white); --green-bdr: color-mix(in oklab, var(--sg-green) 34%, white); --red: color-mix(in oklch, var(--sg-red) 82%, black); --red-bg: color-mix(in oklch, var(--sg-red) 10%, white); --red-bdr: color-mix(in oklab, var(--sg-red) 40%, white); --info-bg: color-mix(in oklab, var(--navy) 5%, white); --navy-bg: color-mix(in oklab, var(--navy) 5%, white); --tip-bg: color-mix(in oklab, var(--navy) 5%, white); --tip-border: color-mix(in oklab, var(--navy) 18%, white); --tip-strong: var(--navy); --yellow-bdr: color-mix(in oklab, var(--sg-orange) 40%, white); --blue-bdr: color-mix(in oklab, var(--navy) 18%, white); --warn-text: var(--sg-orange-text); --shadow-card: none; background: var(--sg-surface); }
+        body.satinguide { --sg-surface: oklch(98% 0.004 250deg); --sg-sunken: oklch(96.3% 0.006 250deg); --sg-hair: oklch(93.1% 0 0); --sg-rest-edge: oklch(84.5% 0 0); --sg-orange: oklch(77.0% 0.1741 64.1deg); --sg-orange-text: oklch(44.0% 0.1741 64.1deg); --sg-green: oklch(48.5% 0.145 144.2deg); --sg-green-text: oklch(42.5% 0.1159 144.3deg); --sg-red: oklch(56.8% 0.2002 26.4deg); --sg-mid: oklch(45.0% 0 0); --sg-shadow-1: 0 1px 2px rgba(0,22,48,0.08), 0 2px 8px rgba(0,22,48,0.10); --bg: var(--sg-surface); --rule: var(--sg-hair); --border: var(--sg-hair); --mid: var(--sg-mid); --amber: var(--sg-orange-text); --amber-bg: color-mix(in oklab, var(--sg-orange) 10%, white); --amber-bdr: color-mix(in oklab, var(--sg-orange) 40%, white); --green: var(--sg-green-text); --green-bg: color-mix(in oklab, var(--sg-green) 9%, white); --green-bdr: color-mix(in oklab, var(--sg-green) 34%, white); --red: color-mix(in oklch, var(--sg-red) 82%, black); --red-bg: color-mix(in oklch, var(--sg-red) 10%, white); --red-bdr: color-mix(in oklab, var(--sg-red) 40%, white); --info-bg: color-mix(in oklab, var(--navy) 5%, white); --navy-bg: color-mix(in oklab, var(--navy) 5%, white); --tip-bg: color-mix(in oklab, var(--navy) 5%, white); --tip-border: color-mix(in oklab, var(--navy) 18%, white); --tip-strong: var(--navy); --yellow-bdr: color-mix(in oklab, var(--sg-orange) 40%, white); --blue-bdr: color-mix(in oklab, var(--navy) 18%, white); --warn-text: var(--sg-orange-text); --shadow-card: none; background: var(--sg-surface); }
         body.satinguide .page-header { border-bottom: 0; padding-bottom: 12px; gap: 12px; }
         body.satinguide .page-header::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 24px; pointer-events: none; background: radial-gradient(circle at 100% 100%, transparent 23.5px, var(--navy) 24px) left top / 24px 24px no-repeat, radial-gradient(circle at 0 100%, transparent 23.5px, var(--navy) 24px) right top / 24px 24px no-repeat; }
         body.satinguide .page-header { min-height: 56px; padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: 10px; }
@@ -70,4 +70,22 @@
         body.satinguide .pill { border-radius: 999px; font-size: var(--type-small); font-weight: 700; line-height: 16px; padding: 0 7px; }
     }
     body.satinguide .sp-gdoor .btn-pdf:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+    @media screen {
+        body.satinguide .feature-card, body.satinguide .install-card, body.satinguide .nav-tip, body.satinguide .photo-note, body.satinguide .photo-table, body.satinguide .split-half, body.satinguide .rc-layers { border: 0; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
+        body.satinguide .badge-item, body.satinguide .marker { border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
+        body.satinguide .myb-panel { border: 0; border-radius: 14px; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 13%, white); }
+        body.satinguide .pill-local, body.satinguide .pill-checked { border: 0; }
+        body.satinguide code { border: 0; border-radius: 6px; background: var(--sg-sunken); }
+        body.satinguide .admins-only { border: 0; background: color-mix(in oklab, var(--navy) 8%, white); color: var(--navy); }
+        body.satinguide .sb { --k: var(--sg-rest-edge); --ink: oklch(24.8% 0 0); border: 0; border-radius: 7px; padding: 2px 8px; letter-spacing: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); }
+        body.satinguide .sb-early { --k: oklch(77.0% 0.1741 64.1deg); --ink: oklch(44.0% 0.1741 64.1deg); }
+        body.satinguide .sb-late { --k: oklch(51.3% 0.1603 255.7deg); --ink: color-mix(in oklab, oklch(51.3% 0.1603 255.7deg) 78%, var(--navy)); }
+        body.satinguide .sb-night { --k: oklch(22.8% 0.0384 282.9deg); --ink: oklch(22.8% 0.0384 282.9deg); }
+        body.satinguide .sb-spare { --k: oklch(45.3% 0.1988 313.0deg); --ink: oklch(45.3% 0.1988 313.0deg); }
+        body.satinguide .sb-rdw { --k: oklch(53.1% 0.2015 5.6deg); --ink: oklch(41.5% 0.1605 355.7deg); }
+        body.satinguide .sb-al { --k: oklch(52.0% 0.098 182.5deg); --ink: oklch(43.0% 0.1010 182.5deg); }
+        body.satinguide .sb-absent { --k: oklch(49.3% 0 0); --ink: oklch(24.8% 0 0); }
+        body.satinguide .sb-other { --k: oklch(46.0% 0.1150 136.0deg); --ink: oklch(41.0% 0.1250 136.0deg); }
+        body.satinguide .sb-rest { background: white; box-shadow: inset 0 0 0 1px var(--sg-rest-edge); color: var(--sg-mid); }
+    }
 }
