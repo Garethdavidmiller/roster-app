@@ -13,7 +13,7 @@
 // installed — otherwise the SDK-dependent pages never render and the scan can't reach them.
 import { test, expect } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
-import { seedSession, seedMember, seedMemberSession, seedCalendarMember, clearNoticeFlags, sheetAction, openRosterReview, ROSTER_REVIEW_DATES, isTouchProject } from './helpers.js';
+import { seedSession, seedMember, seedMemberSession, seedCalendarMember, clearNoticeFlags, sheetAction, openRosterReview, ROSTER_REVIEW_DATES, isTouchProject, asMirror } from './helpers.js';
 import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
 import { alSheetFixture } from './al-sheet-fixture.js';
 import { SAVE_WORDS } from '../al-leave-words.js';
@@ -1211,6 +1211,20 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
         await expect(page.locator('#timetableLaunchNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
+        const v = await scan(page, { exclude: ['.other-month'] });
+        expect(v.length, report(v)).toBe(0);
+    });
+
+    test('the Pages copy closing notice open on the mirror (calendar) — the General badge, its dialog named by its own title (9 Dec 2026)', async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-12-16T09:00:00Z'));
+        await asMirror(page);
+        await seedSession(page, 'G. Miller');
+        await seedMemberSession(page, 'G. Miller');
+        await seedMember(page);
+        await clearNoticeFlags(page, ['myb_notice_mirror_closing_2026_done']);
+        await page.goto('/');
+        await expect(page.locator('.calendar-day').first()).toBeVisible();
+        await expect(page.locator('#moveNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
         const v = await scan(page, { exclude: ['.other-month'] });
         expect(v.length, report(v)).toBe(0);
     });

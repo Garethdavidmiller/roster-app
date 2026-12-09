@@ -9,7 +9,8 @@
  */
 import { test, expect, chooseNewLink } from './fixtures.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
-import { collectFatalErrors, seedSession, seedMember, seedCalendarMember, seedMemberSession, isTouchProject, clearNoticeFlags, waitForOverlayAtRest } from './helpers.js';
+import { collectFatalErrors, seedSession, seedMember, seedCalendarMember, seedMemberSession, isTouchProject, clearNoticeFlags, waitForOverlayAtRest, asMirror } from './helpers.js';
+import { CALENDAR_NOTICE_FLAGS } from './notice-flags.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
 // The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
@@ -618,6 +619,35 @@ for (const [width, height] of [[360, 740], [375, 667]]) {
         await page.locator('#timetableLaunchNoticeLater').click();
         await expect(notice).not.toHaveClass(/\bopen\b/);
         expect(await page.evaluate(() => localStorage.getItem('myb_notice_timetable_launch_2026_done'))).toBe('1');
+        expect(errors).toHaveLength(0);
+    });
+
+    // The GitHub Pages copy closes in January (owner, 9 Dec 2026): SECOND, behind the day's timetable notice, on the
+    // mirror only. Its order and its audience are block 15 of calendar-notices.test.mjs; here, the real page on the
+    // mirror: once the timetable notice is answered, this one comes before every other notice owed, with the pay line
+    // for a CEA, fitting the phone.
+    test(`Pages copy closing: on the mirror it follows the timetable notice, says January, and fits a ${width}x${height} phone`, async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        await page.setViewportSize({ width, height });
+        await page.clock.setFixedTime(new Date('2026-12-14T09:00:00Z'));
+        await asMirror(page);
+        await seedMemberSession(page);
+        // Every Calendar notice owed but the day's timetable notice, answered on an earlier load (the first load, where
+        // the timetable notice opens, is 'Timetable notices: first of every notice owed' above).
+        await clearNoticeFlags(page, CALENDAR_NOTICE_FLAGS.filter(k => k !== 'myb_notice_timetable_launch_2026_done'));
+        await page.goto('/');
+        const notice = page.locator('#moveNoticeLb');
+        await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
+        await expect(page.getByRole('dialog', { name: 'This copy of the app closes in January' })).toBeVisible();
+        await expect(notice).toContainText('It closes in January 2027, so move before then.');
+        await expect(page.locator('#moveNoticePay')).toBeVisible();
+        await expect(page.locator('#moveNoticePay')).toContainText('Before this copy closes, save a copy here');
+        await waitForOverlayAtRest(page.locator('#moveNoticeContent'));
+        const fit = await page.locator('#moveNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight);
+        expect(fit, 'it fits without scrolling').toBeLessThanOrEqual(0);
+        await page.locator('#moveNoticeLater').click();
+        await expect(notice).not.toHaveClass(/\bopen\b/);
+        expect(await page.evaluate(() => localStorage.getItem('myb_notice_mirror_closing_2026_done'))).toBe('1');
         expect(errors).toHaveLength(0);
     });
 }

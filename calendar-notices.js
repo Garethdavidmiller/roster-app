@@ -146,6 +146,15 @@ const moveRecord = (pay) => ({
 });
 
 /**
+ * The re-post's record (owner, 9 Dec 2026): the first's words, after the closing month — a date, so still true when read.
+ * @param {boolean} pay  does the Pay Calculator price this member (`payCalcIsTheirs`)
+ */
+const mirrorClosingRecord = (pay) => ({
+    ...moveRecord(pay), id: 'mirror-closing-2026', date: '9 Dec 2026', title: 'The app’s old address closes in January 2027',
+    body: 'The copy of Marylebone Roster at garethdavidmiller.github.io closes in January 2027. ' + moveRecord(pay).body,
+});
+
+/**
  * What App Notices keeps of the Team View notice. Nothing in it dates: Team View, where it is, and what
  * it is for stay true for the 180 days the record is listed.
  */
@@ -486,7 +495,7 @@ function _reviseMoveRecordForReader() {
         // `'named'` asked directly, not through `noticeAudienceAllows`: this opens nothing, so it is no audience
         // policy (that rule has one call, the gate's) — only "is there a member whose words these are".
         if (getAccessType() !== 'named' || !getSession()?.name) return;
-        reviseArchivedNotice(moveRecord(payCalcIsTheirs()));
+        for (const record of [moveRecord, mirrorClosingRecord]) reviseArchivedNotice(record(payCalcIsTheirs()));
     }).catch(err => console.warn('[Notices] Move record revision failed:', err));
 }
 
@@ -639,6 +648,44 @@ export function initCalendarNotices({ after } = {}) {
         _openWhenAudienceAllows(lb, 'members');
     }());
 
+    // ── The GitHub Pages copy closes in January (owner, 9 Dec 2026: "restarted second in the queue behind the timetable
+    // notice … warning them that it will close in January") ── The 26 November "move to the main address" notice RE-POSTED
+    // on a NEW key, so those who closed it see it again; its words add the closing month. ONLY ON THE MIRROR
+    // (`onPagesMirror`, asked at open time; a main-address device left unflagged), every kind of device there, members.
+    // SECOND: wired straight after the timetable notices, waiting for nobody. A ONE-OFF to the end of 31 January 2027.
+    // Pay words only for a member the Pay page prices, chosen as it opens. Archived on OPEN (its link leaves the address).
+    (function () {
+        const DONE_KEY = 'myb_notice_mirror_closing_2026_done';
+        const STARTS   = new Date(2026, 11, 9);    // local midnight, Wednesday 9 December — its posting day
+        const LAST_DAY = '31 Jan 2027';            // offered through the whole of the Sunday
+
+        const overlay = document.getElementById('moveNoticeLb');
+        if (!overlay) return;
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+
+        const markDone = () => lsSet(DONE_KEY, '1');
+
+        const lb = createLightbox({
+            overlay,
+            content:  /** @type {HTMLElement} */ (document.getElementById('moveNoticeContent')),
+            closeBtn: /** @type {HTMLElement} */ (document.getElementById('moveNoticeClose')),
+            onOpen() {
+                const pay = payCalcIsTheirs();
+                const line = document.getElementById('moveNoticePay');
+                if (line) line.hidden = !pay;
+                archiveNotice(mirrorClosingRecord(pay));
+            },
+            onClose() { markDone(); },
+        });
+
+        _wireNoticeLink('moveNoticeGo', lb, markDone);
+        document.getElementById('moveNoticeLater')?.addEventListener('click', () => lb.close());
+
+        _openWhenAudienceAllows(lb, 'members', () => onPagesMirror());
+    }());
+
     // WIRED BEFORE THE INSTALL NOTICE: in its final week (6–12 December) this waits for nobody, and the first
     // to ask for the screen takes it (openNoticeIfClear leaves the other unflagged for next load). The
     // time-critical reminder goes first.
@@ -767,53 +814,6 @@ export function initCalendarNotices({ after } = {}) {
             () => !!installRoute() && (payNoticeDone || !payCalcIsTheirs()),   // payNoticeDone: always, since 1 Nov
             () => { decided = installRoute() ?? decided; yieldToInstallNotice(); },
             releaseInstallNoticeYield);   // refused at the open: the strip and the ask come back for this visit
-    }());
-
-    // ── Move to the app's main address (owner, 26 Nov 2026) ── For those still on the GitHub Pages copy:
-    // reinstall from the main address and move their pay data, so the mirror can close. ONLY ON THE MIRROR
-    // (`onPagesMirror`), every kind of device there — so not `installRoute()`. Asked at open time; a
-    // main-address device is left unflagged (and never changes address).
-    // IN SEQUENCE: after the timetable notice (`FOLLOWS`) and after the install notice where that is this
-    // device's. Flags read at WIRING time; both ends in `FOLLOWED_ENDS`.
-    // A ONE-OFF to the end of Thursday 31 December (owner, 26 Nov 2026). A re-post for stragglers needs a NEW
-    // key (the new-notice skill's first lesson). Archived on OPEN (its link leaves for the other address).
-    (function () {
-        const DONE_KEY        = 'myb_notice_move_to_main_2026_done';
-        const STARTS          = new Date(2026, 10, 26);    // local midnight, Thursday 26 November — its posting day
-        const LAST_DAY        = '31 Dec 2026';             // offered through the whole of the Thursday
-        const FOLLOWS         = 'myb_notice_timetable_soon_2026_done';
-        const FOLLOWS_INSTALL = 'myb_notice_install_app_2026_done';   // …where that notice is this device's
-
-        const overlay = document.getElementById('moveNoticeLb');
-        if (!overlay) return;
-        if (lsGet(DONE_KEY)) return;
-        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
-        if (Date.now() < STARTS.getTime()) return;
-        if (!followedDone(FOLLOWS)) return;
-        const installNoticeDone = followedDone(FOLLOWS_INSTALL);
-
-        const markDone = () => lsSet(DONE_KEY, '1');
-
-        const lb = createLightbox({
-            overlay,
-            content:  /** @type {HTMLElement} */ (document.getElementById('moveNoticeContent')),
-            closeBtn: /** @type {HTMLElement} */ (document.getElementById('moveNoticeClose')),
-            onOpen() {
-                // PAY WORDS ONLY FOR A MEMBER THE PAY PAGE PRICES, as the install notice does (external review of
-                // v26.92): a Dispatcher or an Other Staff login has no figures to move. Asked as it opens, because a
-                // front-door sign-in has no session at wiring time.
-                const pay = payCalcIsTheirs();
-                const line = document.getElementById('moveNoticePay');
-                if (line) line.hidden = !pay;
-                archiveNotice(moveRecord(pay));
-            },
-            onClose() { markDone(); },
-        });
-
-        _wireNoticeLink('moveNoticeGo', lb, markDone);
-        document.getElementById('moveNoticeLater')?.addEventListener('click', () => lb.close());
-
-        _openWhenAudienceAllows(lb, 'members', () => onPagesMirror() && (installNoticeDone || !installRoute()));
     }());
 
     // ── The new CEA link: Balanced V6 (owner, 6 Dec 2026: "Calendar notice") ── The vote's result. REPLACES "Vote now"
