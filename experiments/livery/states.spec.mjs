@@ -13,6 +13,7 @@ import { test } from '../../e2e/fixtures.js';
 import { CONFIG } from '../../roster-data.js';
 import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices } from '../../e2e/helpers.js';
 import { deadSpace } from '../../e2e/satin-space.js';
+import { legacyResidue } from '../../e2e/satin-residue.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const OUT = new URL('./out/states/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
@@ -128,5 +129,38 @@ for (const [state, open] of Object.entries(STATES)) {
         const lines = found.filter(f => { const k = `${f.kind} ${f.box} ${f.detail.replace(/\(y=\d+\)/, '')}`; if (seen.has(k)) return false; seen.add(k); return true; })
             .map(f => `  ${f.kind.padEnd(11)} ${f.box}: ${f.detail}`);
         console.log(`STATE ${state} — ${lines.length ? lines.length + ' to look at' : 'clear'}${lines.length ? '\n' + lines.join('\n') : ''}`);
+        // And what is still drawn today's way (e2e/satin-residue.js).
+        const residue = await legacyResidue(page);
+        const rseen = new Set();
+        const rlines = residue.filter(f => { const k = `${f.kind} ${f.box}`; if (rseen.has(k)) return false; rseen.add(k); return true; }).map(f => `  ${f.kind.padEnd(13)} ${f.box}: ${f.detail}`);
+        console.log(`RESIDUE ${state} — ${rlines.length ? rlines.length + ' today-drawn' : 'clear'}${rlines.length ? '\n' + rlines.join('\n') : ''}`);
+    });
+}
+
+// EVERY BAR THAT STAYS PUT, STUCK (owner, 9 Dec 2026: "Have the sticky bars been designed for Satin?"). A whole-page
+// photo starts from the top, where no sticky bar is stuck, so none of them had ever been photographed doing its job:
+// each of these scrolls until its bar holds, and photographs the screen, Satin and today's side by side
+// (out/states/stuck-<name>-satin.png / -today.png).
+/** @type {Record<string, (p: Page) => Promise<void>>} */
+const STUCK = {
+    'admin-staged': async p => { await admin(p); const r = p.locator('.day-row[data-date="2026-12-10"]'); await p.locator(`#day-cb-${await r.getAttribute('data-date')}`).check({ force: true });
+        await p.waitForTimeout(200); await r.locator('.pill-annual_leave').click(); await p.waitForTimeout(450); await p.evaluate(() => scrollBy(0, 500)); },
+    'admin-scrolled': async p => { await admin(p); await p.evaluate(() => scrollBy(0, 700)); },
+    'pay-total': async p => { await pay(p); await p.evaluate(() => scrollBy(0, 420)); },
+    'trains-grid': async p => { await trains(p); await tap(p, '.tr-tab[data-view="grid"]'); await p.waitForTimeout(600); await p.evaluate(() => scrollBy(0, 1300)); },
+    'calendar-team': async p => { await calendar(p); await tap(p, '#teamViewBtn'); await p.waitForSelector('.team-table'); await p.evaluate(() => scrollBy(0, 600)); },
+    'newlink': async p => { await newlink(p); await p.evaluate(() => scrollBy(0, 700)); },
+    'guide': async p => { await on(p); await p.goto('/staff-guide.html'); await p.waitForTimeout(600); await p.evaluate(() => scrollBy(0, 900)); },
+    'tips': async p => { await admin(p); await tap(p, '#change-shift .btn-card-tips'); await p.evaluate(() => document.querySelector('.tips-lb-content, .lb-content')?.scrollBy(0, 400)); },
+};
+for (const [name, open] of Object.entries(STUCK)) for (const mode of ['satin', 'today']) {
+    if (only && !only.some(o => `stuck-${name}`.startsWith(o))) continue;
+    test(`stuck ${name} ${mode}`, async ({ page }) => {
+        test.setTimeout(60_000);
+        await page.setViewportSize({ width: 375, height: 812 });
+        if (mode === 'today') await page.addInitScript(() => { const s = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k !== 'myb_satin_calendar') s.call(this, k, v); }; });
+        await open(page);
+        await page.waitForTimeout(700);
+        await page.screenshot({ path: `${OUT}stuck-${name}-${mode}.png` });
     });
 }

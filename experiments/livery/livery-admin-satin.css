@@ -137,19 +137,20 @@ body.satinadmin .card-header h2 {
 }
 body.satinadmin .card-header .hint { color: var(--text-mid); font-size: var(--type-label); margin-top: 2px; }
 body.satinadmin .card-body { padding: 4px 16px 18px; }
-/* The ? and the open/close: A SECTION'S HELPERS, drawn as rings (owner, 9 Dec 2026: "Do your suggestions"). Filled
-   36px circles outweighed a 14px title — the eye went to the button before the words — so they are the outline today's
-   ? is, at 28px: they help with a section and act on nothing, where every circle that acts (the arrows, a sheet's ✕,
-   the bell, edit and delete) stays 36px and filled (SATIN_DESIGN_LANGUAGE.md §4.2). The reach is still 44: 8px each
-   way, the two 16px apart so neither reaches over the other (§7.1). Admin's recipe is every card page's; the Links
-   Selector's note and Team's head draw the same ring in their own files. */
+/* The ? and the open/close: A SECTION'S HELPERS, Satin's HELPER KEYS. 28px, so they stay lighter than a 14px title
+   (owner, 9 Dec 2026: "Do your suggestions" — filled 36px circles outweighed it), and FILLED with the quiet act's breath
+   of navy, no edge (owner, 9 Dec 2026: "We seem to have jumped back to legacy design with the ? and expand buttons" —
+   the 1.5px outline WAS today's ?, and the bare ▾ today's caret). The open/close is a drawn chevron, not the ▾ glyph,
+   which every font draws differently. Every circle that acts (the arrows, a sheet's ✕, the bell) stays 36px
+   (SATIN_DESIGN_LANGUAGE.md §4.2). The reach is still 44: 8px each way, the two 16px apart (§7.1). Admin's recipe is
+   every card page's; the Links Selector's note and Team's head draw the same key in their own files. */
 body.satinadmin .btn-card-tips {
   width: 28px; height: 28px; border: 0; border-radius: 50%; font-size: var(--type-body);
-  background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 24%, white); color: var(--primary-blue); font-weight: 700;
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-weight: 700;
 }
 body.satinadmin .collapse-chevron {
   width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center;
-  background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 24%, white); color: var(--primary-blue);
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue);
 }
 /* A collapsed section's one datum: leave's own tint, as the year card's. */
 body.satinadmin .card-year-chip {
@@ -1150,3 +1151,14 @@ body.satinadmin .save-hint:empty, body.satinadmin .settings-save-feedback:empty 
 /* The leave picker's dates and the line under them ("Select a date range to see a preview.") stood 31px apart: the grid's
    own 8px margin, the form's 12 and the preview's 10. The grid's margin goes; 22 is a heading-to-body space. */
 body.satinadmin .rp-grid:not(.rp-adj-panel) { margin-bottom: 0; }   /* the leave and absence pickers' dates (admin-rangepicker.js) */
+
+/* THE OPEN/CLOSE CHEVRON, DRAWN: two 2px strokes in the key, turned with the section (today's rotate stays). The glyph
+   is kept for the accessible tree and hidden from sight; ::before was free (the reach is ::after). */
+/* A flex row, not the key's grid: the hidden glyph would be a second grid row and push the V off centre. */
+body.satinadmin .collapse-chevron { display: inline-flex; align-items: center; justify-content: center; font-size: 0; color: transparent; }
+body.satinadmin .collapse-chevron::before {
+  content: ''; position: static; inset: auto; width: 7px; height: 7px;
+  border-right: 2px solid var(--primary-blue); border-bottom: 2px solid var(--primary-blue); border-radius: 1px;
+  /* Up 2px: a V's ink sits below its box's centre. Inside the key's own turn, so it centres open and closed alike. */
+  transform: translateY(-2px) rotate(45deg);
+}

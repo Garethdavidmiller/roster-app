@@ -98,4 +98,5 @@
     body.satintrains .tr-jr-stops > summary { min-height: 0; position: relative; }
     body.satintrains .tr-jr-stops > summary::before { content: ''; position: absolute; inset: -14px -4px; }
     body.satintrains .card .tr-jr-first { padding: 10px 14px 16px; }
+    body.satintrains .tr-grid-stick { border-bottom: 0; box-shadow: 0 1px 0 var(--border-light), 0 6px 12px -8px color-mix(in srgb, var(--primary-blue) 25%, transparent); }
 }

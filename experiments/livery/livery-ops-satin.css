@@ -291,3 +291,87 @@ body.satinops .roster-entry-pill.is-on[data-entry-type] { background: var(--k); 
 body.satinops .roster-entry-swap-btn {
   min-height: 40px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue);
 }
+
+/* ══ PASS 6 — the owner's second look (9 Dec 2026: "The roster upload results screen has a lot of unnecessary padding"
+   / "What happened to the use of colour on the operations page"). Measured against today's: the review was 2.5% colour
+   to today's 4.6%, and 1,655px to today's 1,377. Both are now held by e2e (satin-pages.spec.js). ═════════════════════ */
+/* The answers stand side by side, as today's do. The track's column floor is 10em, and Satin's larger type made 10em
+   wider than half the row, so every pair stacked: four answers took four rows. At the badge's size it is today's 110px. */
+body.satinops .roster-pick { font-size: var(--type-badge); }
+/* A DAY WEARS WHAT IT BECOMES (the colour register, §3.4 — Admin's rows): the tint of the shift the roster writes, its
+   chips paper edged in their kind. Rest becoming is outlined and empty. A decision stays the warning's tile, a day set
+   aside stays sunken: a state is a sign, never more tint. */
+body.satinops .roster-change-row.roster-change-diff:has(.roster-to-val .badge-early) { --k: var(--orange); }
+body.satinops .roster-change-row.roster-change-diff:has(.roster-to-val .badge-late)  { --k: var(--blue-sky); }
+body.satinops .roster-change-row.roster-change-diff:has(.roster-to-val .badge-night) { --k: var(--night); }
+body.satinops .roster-change-row.roster-change-diff:has(.roster-to-val .badge-spare) { --k: var(--purple); }
+body.satinops .roster-change-row.roster-change-diff:has(.roster-to-val .badge-rdw)   { --k: var(--rdw); }
+body.satinops .roster-change-row.roster-change-diff:has(.roster-to-val .badge-al)    { --k: var(--al); }
+body.satinops .roster-change-row.roster-change-diff:has(.roster-to-val .badge-sick)  { --k: var(--absence); }
+body.satinops .roster-change-row.roster-change-diff:has(.roster-to-val .badge-other) { --k: var(--other); }
+body.satinops .roster-change-row.roster-change-diff:not(.is-skipped):has(.roster-to-val .shift-badge:not(.badge-rest)) {
+  background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+}
+body.satinops .roster-change-row.roster-change-diff:not(.is-skipped):has(.roster-to-val .badge-rest) {
+  background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid);
+}
+body.satinops .section-skipped .roster-change-row.roster-change-diff { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+body.satinops .roster-change-row .shift-badge:not(.badge-rest) { background: white; }
+/* Its words on its tint: the day the navy of Admin's day names, the "Update" pill paper on the tint. */
+body.satinops .roster-change-diff .roster-day-abbr { color: var(--primary-blue); }
+body.satinops .roster-change-diff:not(.is-skipped) .roster-act.act-update { background: white; }
+/* A day is one line where it fits: its shift and its hours together, as the day sheet's chip reads them. */
+body.satinops .roster-change-row { padding: 9px 12px; }
+body.satinops .roster-change-diff .roster-from-val { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 0; }
+body.satinops .roster-change-row.roster-change-diff { column-gap: 8px; padding-inline: 10px; }
+
+/* EACH SECTION'S TILE IS ITS STATUS (Settings' rule, §3.4 — the colour register). Operations is the second card page
+   whose sections report a status, so its sections are tiles too: a section that has looked and found nothing to do is
+   the good-news green, one waiting on the admin the warning's orange, one that could not look the error's red. Read from
+   what the section itself shows — its count chip, its all-clear line, its "Set up accounts" prompt — and from the strip's
+   own "couldn't check", so the tile and the words never disagree. A section with no status keeps a breath of navy. */
+body.satinops .card-header h2 > span[aria-hidden="true"] {
+  --k: var(--primary-blue); display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 8px;
+  border-radius: 10px; font-size: var(--type-body); vertical-align: middle;
+  background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
+}
+body.satinops :is(#resetRequestsCard:has(.email-count-done), #errorLogCard:has(.email-count-done), #authSetupCard:has(.auth-gap-ok)) .card-header h2 > span[aria-hidden="true"] {
+  --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+}
+body.satinops :is(#resetRequestsCard:has(#resetRequestsCountChip:not(:empty)), #errorLogCard:has(#errorLogCountChip:not(:empty)), #authSetupCard:has(.auth-gap-fix)) .card-header h2 > span[aria-hidden="true"] {
+  --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+}
+body.satinops:has(.attn-item[href="#reset-requests"] .attn-count--unchecked) #resetRequestsCard .card-header h2 > span[aria-hidden="true"],
+body.satinops:has(.attn-item[href="#error-log"] .attn-count--unchecked) #errorLogCard .card-header h2 > span[aria-hidden="true"],
+body.satinops #authSetupCard:has(.auth-gap-unknown) .card-header h2 > span[aria-hidden="true"] {
+  --k: var(--error-red); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+}
+
+/* PAGE POPULARITY IN EACH PAGE'S COLOUR: a bar is the page it counts, drawn in the colour the drawer gives that page
+   (shared-satin.css, the nav's pills), so the admin finds Pay's bar the way they find Pay's door. A document or guide,
+   which has no drawer colour, keeps the navy. The track is the sheet's sunken paper, edgeless. */
+body.satinops .usage-bar-track { border: 0; background: var(--surface-sunken); }
+body.satinops .usage-bar-row { --k: var(--primary-blue); }
+body.satinops .usage-bar-row[data-page="calendar"] { --k: var(--accent-gold); }
+body.satinops .usage-bar-row[data-page="paycalc"]  { --k: var(--green); }
+body.satinops .usage-bar-row[data-page="trains"]   { --k: var(--raspberry); }
+body.satinops .usage-bar-row[data-page="newlink"]  { --k: var(--al); }
+body.satinops .usage-bar-row[data-page="selector"] { --k: var(--blue-sky); }
+body.satinops .usage-bar-row[data-page="links"]    { --k: var(--purple); }
+body.satinops .usage-bar-row[data-page="settings"] { --k: var(--indigo); }
+body.satinops .usage-bar-row .usage-bar-fill { background: var(--k); }
+
+/* ══ PASS 7 — the last of today's marks (owner, 9 Dec 2026: "Some elements seem still to be stuck with legacy design").
+   Found by e2e/satin-residue.js, which reads the screen for what only today draws. ═══════════════════════════════════ */
+/* "Needs attention" kept today's amber (the shared strip's), the one line of the tile not in its orange ink. */
+body.satinops #attentionStrip[data-tone="todo"] .status-strip-line { color: var(--orange-text); }
+/* A day nobody could read says so in the decision colour's ink, as its tile does — not today's amber. */
+body.satinops .review-shift-unreadable, body.satinops .ro-read .ro-k { color: var(--orange-text); }
+/* "When you tap Save changes": today's grey box with a grey edge. Satin's quiet tile — the sunken paper and the inset
+   hairline every figure sits on — at a note's 14px corner. */
+body.satinops .roster-outcome {
+  border: 0; border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
+}
+/* The tile overhangs the title row by 6px each way, as Settings' does, rather than set its height: at 28px it made each
+   section's head 10px taller than today's ("as tall as today's", e2e/satin-pages.spec.js). */
+body.satinops .card-header h2 > span[aria-hidden="true"] { margin-block: -6px; }

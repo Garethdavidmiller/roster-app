@@ -11,6 +11,7 @@ import { CONFIG } from '../../roster-data.js';
 import { seedSession, stubPerfReads, stubUsageReads, openRosterReview } from '../../e2e/helpers.js';
 import { alSheetFixture } from '../../e2e/al-sheet-fixture.js';
 import { deadSpace } from '../../e2e/satin-space.js';
+import { legacyResidue } from '../../e2e/satin-residue.js';
 import { mkdirSync } from 'node:fs';
 
 const OUT = new URL('./out/ops/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
@@ -85,6 +86,9 @@ for (const [k, s] of Object.entries(S)) for (const mode of (process.env.MODES ||
             await page.screenshot({ path: `${OUT}${k}-${mode}.png`, fullPage: s.shot === 'full' });
         }
         if (mode === 'satin') {
+            const res = await legacyResidue(page);
+            const rs = new Set();
+            console.log(`RESIDUE ops ${k}: ${res.length ? '' : 'clear'}\n` + res.filter(x => { const key = x.kind + x.box; if (rs.has(key)) return false; rs.add(key); return true; }).map(x => `  ${x.kind} ${x.box}: ${x.detail}`).join('\n'));
             const f = await deadSpace(page);
             const seen = new Set();
             console.log(`OPS ${k}: ${f.length ? '' : 'clear'}\n` + f.filter(x => { const key = x.kind + x.box + x.detail.replace(/\(y=\d+\)/, ''); if (seen.has(key)) return false; seen.add(key); return true; }).map(x => `  ${x.kind} ${x.box}: ${x.detail}`).join('\n'));

@@ -205,3 +205,11 @@ body.satintrains .tr-jr-stops > summary::before { content: ''; position: absolut
 /* With "Where it stops" its own height, the answer's paper is even round its words: its 24px time carries tall line
    space above it, so the top gives 2px of the padding to the foot. */
 body.satintrains .card .tr-jr-first { padding: 10px 14px 16px; }
+
+/* ── THE GRID'S HEADS, HELD AT THE TOP: the stuck bar every Satin page draws (Admin's week, New CEA Link's tabs) —
+   paper, a hairline under it and the soft navy shadow, never today's grey card shadow. Photographed stuck in
+   states.spec.mjs → "stuck trains-grid" (owner, 9 Dec 2026: "Have the sticky bars been designed for Satin?"). */
+body.satintrains .tr-grid-stick {
+  border-bottom: 0;
+  box-shadow: 0 1px 0 var(--border-light), 0 6px 12px -8px color-mix(in srgb, var(--primary-blue) 25%, transparent);
+}

@@ -968,6 +968,7 @@ roster-app/
 │   ├── touch-projects.js ← `TOUCH_PROJECTS`, in a file that imports nothing (its header says why)
 │   ├── helpers.js          ← shared spec helpers, the session seeders among them
 │   ├── satin-space.js      ← where a Satin screen has paper with nothing on it: every box padded past the guide or unbalanced, and every empty band over 30px. Used by satin-pages.spec.js and experiments/livery/states.spec.mjs
+│   ├── satin-residue.js    ← what on a Satin screen is still drawn today's way: a grey-bordered box, a stripe down one side, today's cream, gold-wash and flat greys, today's amber ink. Used by satin-pages.spec.js and experiments/livery/states.spec.mjs
 │   ├── notice-flags.js     ← every one-time notice the seeders mark done, in ONE list (calendar-notices.test.mjs checks it against the notices)
 │   └── fixtures.js         ← hermetic Firebase: serves test-fixtures/e2e-firebase-stub.js for the SDK, plus the suite's routes and CONFIG overrides
 ├── playwright.config.mjs   ← Playwright config: the chromium and mobile-chrome smoke projects; its `testIgnore` is written by `npm run generate:copies` from the opt-in configs

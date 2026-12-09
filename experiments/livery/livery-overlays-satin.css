@@ -100,7 +100,7 @@ body:is(.satinpage, .satinadmin) .picker-group-label {
 }
 body:is(.satinpage, .satinadmin) .picker-group-label[data-count]::after {
   content: attr(data-count); padding: 0 6px; border-radius: var(--radius-pill);
-  background: var(--bg-faint); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-badge); line-height: 1.6;
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-badge); line-height: 1.6;
 }
 body:is(.satinpage, .satinadmin) .picker-opt { min-height: 48px; padding: 8px 12px; border-radius: 10px; }
 body:is(.satinpage, .satinadmin) .picker-opt-name { color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
@@ -164,7 +164,7 @@ body:is(.satinpage, .satinadmin) .tips-lb-section:not(:first-child) { border-top
 body:is(.satinpage, .satinadmin) .tips-lb-item { display: flex; gap: 12px; align-items: flex-start; color: var(--text-dark); font-size: var(--type-body); line-height: 1.5; margin-bottom: 10px; }
 body:is(.satinpage, .satinadmin) .tips-lb-icon {
   flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); margin: -4px 0 0;
-  background: color-mix(in oklab, var(--primary-blue) 6%, white);
+  border: 0; background: color-mix(in oklab, var(--primary-blue) 6%, white);
 }
 body:is(.satinpage, .satinadmin) .tips-lb-glossary {
   display: flex; align-items: center; gap: 12px; min-height: 44px; width: 100%; padding: 4px 12px 4px 4px; margin-top: 6px;
@@ -239,7 +239,7 @@ body:is(.satinpage, .satinadmin) .lightbox-tips-title { color: var(--text-mid); 
 body:is(.satinpage, .satinadmin) .lightbox-tip { color: var(--text-dark); font-size: var(--type-label); line-height: 1.5; justify-content: space-between; text-align: left; padding: 2px 0; }
 body:is(.satinpage, .satinadmin) .lightbox-tip strong { color: var(--primary-blue); }
 body:is(.satinpage, .satinadmin) .lightbox-tip-key {
-  border: 0; border-radius: 7px; padding: 1px 7px; background: var(--bg-faint); box-shadow: inset 0 0 0 1px var(--border-light);
+  border: 0; border-radius: 7px; padding: 1px 7px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
   color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700;
 }
 /* Print, and the links: the menu's rows — the emoji in a 32px tile, the words in navy; a hairline above them. */
@@ -435,7 +435,7 @@ body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-field label { margin-bottom: 4px; }
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-pw-toggle {
   min-height: 0; height: 26px; padding: 0 9px; border-radius: 7px; top: calc(50% - 13px); right: 9px;
-  background: var(--bg-faint); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue);
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue);
   font-size: var(--type-badge); font-weight: 700;
 }
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-pw-toggle::before { content: ''; position: absolute; inset: -9px -9px; }

@@ -89,6 +89,9 @@ async function initUsageCard() {
                 const pct   = count > 0 ? Math.max(4, Math.round((count / max) * 100)) : 0;
                 const row = document.createElement('div');
                 row.className = 'usage-bar-row';
+                // Which page the bar counts, as an attribute (never markup), so Satin can draw it in that page's
+                // drawer colour (livery-ops-satin.css). An unknown key is only ever a value, never parsed.
+                row.dataset.page = page;
                 row.innerHTML =
                     // The label WRAPS rather than ellipsising (`.usage-bar-label` in operations.css says
                     // why): "Weekly Retail Circular" must NOT be shortened — a canonical staff-facing term

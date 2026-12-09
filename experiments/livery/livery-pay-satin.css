@@ -511,3 +511,17 @@ body.satinpay .pbl-item strong { font-weight: 700; }
    than its section's label, and these are 44px rows with the room. */
 body.satinpay .roster-row-label { font-size: var(--type-label); }
 body.satinpay .roster-row-total { font-size: var(--type-label); }
+
+/* ══ TODAY'S GREYS, GONE (owner, 9 Dec 2026: "Some elements seem still to be stuck with legacy design") ══════════════
+   Found by e2e/satin-residue.js. A field you cannot edit — the grade's rate, Holiday Pay Premium's confirmed amount
+   before January — kept today's flat grey (--bg-faint), and the decimal converter's answer kept today's 2px-edged grey
+   box. "You cannot edit this" stays ONE look, in Satin's neutral: the sunken paper, the field's own edge. The answer is
+   a figure, so it is the quiet tile every Satin figure sits on (Operations' usage, the year card's stats). */
+body.satinpay .pfx--readonly input:not([type="checkbox"]):not([type="radio"]),
+body.satinpay input[readonly]#hourlyRate,
+body.satinpay input:not([type="checkbox"]):not([type="radio"]):disabled {
+  background: var(--surface-sunken);
+}
+body.satinpay .decimal-conv-result {
+  border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
+}
