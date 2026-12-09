@@ -28,8 +28,8 @@
  * (AL_WORKBOOK.md §4 and §9).
  */
 
-import { getPatternShift, isChristmasRD, isWorkedShift, formatISO, parseISODate } from './roster-data.js';
-import { resolveEffectiveShift, isOverrideDisplaySuppressed, winnersByDate } from './override-utils.js';
+import { getPatternShift, isChristmasRD, isWorkedShift, formatISO, parseISODate, getBaseShift, shiftBadgeParts } from './roster-data.js';
+import { resolveEffectiveShift, isOverrideDisplaySuppressed, winnersByDate, isChristmasOrBoxingDay } from './override-utils.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** The first Christmas these rules apply to. Earlier years keep showing Rest, as they always did. */
@@ -177,6 +177,24 @@ export function resolveDayShift(override, baseShift, sunday, christmasLeave, chr
         return { shift: 'AL', rdwTime: '', derivedRdw: false, christmasLeave: true };
     }
     return { ...resolveEffectiveShift(override, baseShift, sunday, christmasDay), christmasLeave: false };
+}
+
+/**
+ * The KIND of a member's day, exactly as every surface that draws the day shows it: `resolveDayShift`'s shift (the
+ * override that applies, Christmas leave on top), named as its badge names it — 'early', 'late', 'night', 'rest',
+ * 'spare', 'rdw', 'al', 'sick', 'other', or 'unknown'. For a surface that colours a day by its kind without drawing
+ * the day: Admin's leave and absence pickers (admin-range-booking.js), so a rest day — which never uses a leave
+ * day — reads as one before it is chosen.
+ * @param {import('./roster-data.js').TeamMember} member  a teamMembers entry
+ * @param {string} dateStr  YYYY-MM-DD
+ * @param {Parameters<typeof resolveDayShift>[0]} override  the day's winning override, or null
+ * @returns {string}
+ */
+export function dayKindOn(member, dateStr, override) {
+    const date = parseISODate(dateStr);
+    const { shift } = resolveDayShift(override ?? null, getBaseShift(member, date), date.getDay() === 0,
+        isChristmasLeaveDay(member, date), isChristmasOrBoxingDay(dateStr));
+    return shiftBadgeParts(shift, member).cls.replace(/^badge-/, '');
 }
 
 /**

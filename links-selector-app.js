@@ -337,7 +337,7 @@ function runSelector(member) {
         ], line, y, m, { caption: `Your roster today beside ${proposalDisplayName(proposal)}` });
         if (view === YEAR_VIEW) return buildSelectorYear(proposal, line, y,
             { firstMonth: y === FIRST_MONTH.year ? FIRST_MONTH.month : 0, lastMonth: y === LAST_MONTH.year ? LAST_MONTH.month : 11 });
-        return buildSelectorMonth(proposal, proposalDisplayName(proposal), line, y, m, { onDayDetail: openDayDetail });
+        return buildSelectorMonth(proposal, proposalDisplayName(proposal), line, y, m, { onDayDetail: openDayDetail, mine: myRow });
     };
     // A step is a month, or in the Year view a year — so Prev and Next, ← →, PgUp/PgDn and the swipe all move by what is
     // shown, and the range check needs nothing new (a year on from December 2027 is December 2028, the last month).

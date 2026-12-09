@@ -211,3 +211,68 @@ test('satin: Team Week View opens with today clear of the names, and its gold ed
     });
     for (const edge of layers.edges) expect(edge, 'a gold edge is drawn under the sticky names').toBeLessThan(layers.name);
 });
+
+// THE DAY SHEET WEARS THE DAY (owner's screenshot, 9 Dec 2026: "Shouldn't these be their shift colour"). On a phone
+// the sheet is a bottom sheet, and join-satin.py copies its `.lb-sheet` rule into the phone's block, AFTER the
+// kinds: a neutral default in that rule turned every day's card grey on exactly the screen Satin is for. This reads
+// the PAINT: the card is the same tint as the day it opened from, through a canvas, as Satin's colours are
+// color-mix()es an engine may report in OKLAB.
+test('satin: on a phone, the day sheet\'s card wears the tint of the day it opened from', async ({ page }, info) => {
+    onPhone(info);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.clock.setFixedTime(new Date('2026-12-10T09:00:00Z'));
+    await seedCalendarMember(page, ADMIN);
+    await switchOn(page);
+    await openCalendar(page);
+    const fill = (/** @type {import('@playwright/test').Locator} */ l) => l.evaluate(e => {
+        const cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+        cx.fillStyle = getComputedStyle(e).backgroundColor; cx.fillRect(0, 0, 1, 1);
+        return [...cx.getImageData(0, 0, 1, 1).data].join(',');
+    });
+    for (const kind of ['early', 'late']) {
+        const day = page.locator(`#calendarDisplay .calendar-day.${kind}-shift:not(.other-month):not(.today)`).filter({ visible: true }).first();
+        await expect(day, `premise: this month has a ${kind} day`).toHaveCount(1);
+        const tint = await fill(day);
+        await day.click();
+        const sheet = page.locator('#dayDetailContent');
+        await expect(sheet).toBeVisible();
+        await expect(page.locator('#dayDetailLightbox.lb-sheet, .lb-sheet #dayDetailContent').first(), 'premise: on a phone it is the bottom sheet').toHaveCount(1);
+        await expect(sheet).toHaveAttribute('data-kind', kind);
+        await expect.poll(() => fill(page.locator('.day-detail-shift')), { message: `the ${kind} day's card is the ${kind} day's tint` }).toBe(tint);
+        await page.locator('#dayDetailClose').click();
+        await expect(sheet).toBeHidden();
+    }
+});
+
+// THE TEAM HEAD'S EDGE (owner's screenshot, 9 Dec 2026: "This looks wrong"). The tiles stand 2px apart and the sticky
+// head is a row of separate cells, so names scrolling under it showed through the gaps as stray slivers of tile.
+// Each head cell spreads its paper over the gaps and draws a hairline at its foot — and is LAYERED above the body's
+// sticky names, or the hairline is painted under them.
+test('satin: Team Week View\'s head is a ruled edge the rows pass under, with no gap for them to show through', async ({ page }, info) => {
+    onPhone(info);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.clock.setFixedTime(new Date('2026-12-10T09:00:00Z'));
+    await seedCalendarMember(page, ADMIN);
+    await switchOn(page);
+    await openCalendar(page);
+    await page.locator('#teamViewBtn').click();
+    await expect(page.locator('.team-table tbody tr').nth(5)).toBeVisible();
+    const head = await page.evaluate(() => {
+        const z = (/** @type {Element} */ e) => { const v = getComputedStyle(e).zIndex; return v === 'auto' ? 0 : Number(v); };
+        const spacing = parseFloat(getComputedStyle(/** @type {Element} */ (document.querySelector('.team-table'))).borderSpacing) || 0;
+        const name = /** @type {Element} */ (document.querySelector('.team-table tbody th.tv-name-col'));
+        return {
+            spacing,
+            bodyName: z(name),
+            cells: [...document.querySelectorAll('.team-table thead th:not(.tv-name-col)')].map(th => ({ z: z(th), shadow: getComputedStyle(th).boxShadow })),
+        };
+    });
+    expect(head.spacing, 'premise: Satin\'s tiles stand apart').toBeGreaterThan(0);
+    for (const c of head.cells) {
+        expect(c.z, 'a head cell is above the sticky names, so its edge is not painted under them').toBeGreaterThan(head.bodyName);
+        // Three shadows: paper over the gaps beside and below, paper over the gap above, the hairline at the foot.
+        const parts = c.shadow.split(/,(?![^(]*\))/).map(s => s.trim());
+        expect(parts.length, `the head cell spreads its paper and draws its edge (${c.shadow})`).toBeGreaterThanOrEqual(3);
+        expect(parts.some(p => /\s-\d+(\.\d+)?px\s0px\s0px$/.test(p) || /0px -[1-9]/.test(p)), 'paper covers the gap ABOVE the head').toBe(true);
+    }
+});

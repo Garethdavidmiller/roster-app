@@ -224,19 +224,38 @@ body.satinadmin .col-day .day-date { font-size: var(--type-label); color: var(--
 body.satinadmin .day-row.today .col-day .day-date { color: var(--text-mid); }
 /* TODAY: the gold ring every today wears, and its word in gold, not a navy chip. */
 body.satinadmin .day-row.today { box-shadow: inset 0 0 0 2px var(--accent-gold); }
-body.satinadmin .day-row.today:not(.active):not(.has-override):not(.selected) { background: white; }
 body.satinadmin .day-today-tag {
   background: none; padding: 0; margin-left: 2px; color: var(--gold-text);
   font-size: var(--type-small); font-weight: 700; letter-spacing: 0;
 }
-/* Chosen, no type yet: a breath of navy. Becoming something: that thing's tint and edge. */
+/* A DAY WEARS WHAT IT IS (the colour register, §3.4 — owner, 8 Dec 2026): at rest, its day's kind as the month's cell
+   draws it — the Tile; Rest outlined and empty. The kind is read from the row's own base-shift chip. */
+body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-early) { --k: var(--orange); }
+body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-late)  { --k: var(--blue-sky); }
+body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-night) { --k: var(--night); }
+body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-spare) { --k: var(--purple); }
+body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-rdw)   { --k: var(--rdw); }
+body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-al)    { --k: var(--al); }
+body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-sick)  { --k: var(--absence); }
+body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-other) { --k: var(--other); }
+body.satinadmin .day-row:not(.selected):not(.active):not(.has-override):has(.col-base .shift-badge:not(.badge-rest)) {
+  background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+}
+body.satinadmin .day-row:not(.selected):not(.active):not(.has-override):has(.col-base .badge-rest) { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
+/* …and today keeps the one gold ring over whatever the day is. */
+body.satinadmin .day-row.today:not(.selected):not(.active):not(.has-override):has(.col-base .shift-badge) { box-shadow: inset 0 0 0 2px var(--accent-gold); }
+/* Chosen, no type yet: a breath of navy. A state is a SIGN, never more tint (§3.4 rule 3): a saved change is its kind's
+   Tile with the navy "Saved" tag; a day being changed, its NEW kind's Tile with a 2px edge, its box ticked. */
 body.satinadmin .day-row.selected { background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 26%, white); border: 0; }
-body.satinadmin .day-row.active,
 body.satinadmin .day-row.has-override,
-body.satinadmin .day-row.has-override.active,
 body.satinadmin .day-row.has-override.prefilled-existing {
-  background: color-mix(in oklab, var(--k) 8%, white);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); border: 0;
+  background: color-mix(in oklab, var(--k) 16%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); border: 0;
+}
+body.satinadmin .day-row.active,
+body.satinadmin .day-row.has-override.active {
+  background: color-mix(in oklab, var(--k) 16%, white);
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--k) 70%, white); border: 0;
 }
 body.satinadmin .day-row.today.selected,
 body.satinadmin .day-row.today.active,
@@ -275,6 +294,8 @@ body.satinadmin .shift-badge.badge-other { --k: var(--other);    --ink: var(--ot
 body.satinadmin .day-row .col-base .shift-badge.badge-rest {
   background: none; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid);
 }
+/* On its day's tint the chip is paper, edged in its kind — the month's cell holds its words the same way. */
+body.satinadmin .day-row .col-base .shift-badge:not(.badge-rest) { background: white; }
 
 /* ── SAVE: the navy act ────────────────────────────────────────────────────────────────────────────── */
 body.satinadmin .btn-save {
@@ -543,6 +564,23 @@ body.satinadmin .rp-nav-btn[aria-disabled="true"] { background: color-mix(in okl
 body.satinadmin .rp-label { color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; }
 body.satinadmin .rp-dow { color: var(--text-light); }
 body.satinadmin .rp-day { color: var(--primary-blue); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* THE PICKERS SHOW YOUR DAYS (the colour register, §3.4): each day its kind — what the Calendar draws, a record on the day
+   included (admin-range-booking.js → dayKindOn) — so a rest day, which never uses a leave day, reads as one before it is
+   picked. The Tile; Rest outlined and empty; a chosen range, today and the preview keep their own look on top. */
+body.satinadmin .rp-day[data-kind="early"] { --k: var(--orange); }
+body.satinadmin .rp-day[data-kind="late"] { --k: var(--blue-sky); }
+body.satinadmin .rp-day[data-kind="night"] { --k: var(--night); }
+body.satinadmin .rp-day[data-kind="spare"] { --k: var(--purple); }
+body.satinadmin .rp-day[data-kind="rdw"] { --k: var(--rdw); }
+body.satinadmin .rp-day[data-kind="al"] { --k: var(--al); }
+body.satinadmin .rp-day[data-kind="sick"] { --k: var(--absence); }
+body.satinadmin .rp-day[data-kind="other"] { --k: var(--other); }
+body.satinadmin .rp-day[data-kind]:not([data-kind="rest"]):not([data-kind="unknown"]):not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-today) {
+  border-radius: 7px; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+}
+body.satinadmin .rp-day[data-kind="rest"]:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-today) {
+  border-radius: 7px; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid);
+}
 body.satinadmin .rp-today::after { content: none; }
 body.satinadmin .rp-today:not(.rp-from):not(.rp-to) {
   color: var(--accent-gold); font-weight: 700;
@@ -587,6 +625,17 @@ body.satinadmin .override-cards { gap: 6px; }
 body.satinadmin .override-card {
   border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light);
   padding: 8px 6px 8px 12px; margin: 0; min-height: 60px; align-items: center;
+}
+/* Each saved change wears its kind, as its day does in the week (§3.4) — the Tile. */
+body.satinadmin .override-card[data-type="annual_leave"] { --k: var(--al); }
+body.satinadmin .override-card[data-type="shift"] { --k: var(--ot); }
+body.satinadmin .override-card[data-type="rdw"] { --k: var(--rdw); }
+body.satinadmin .override-card[data-type="sick"] { --k: var(--absence); }
+body.satinadmin .override-card[data-type="correction"] { --k: var(--orange); }
+body.satinadmin .override-card[data-type="other"] { --k: var(--other); }
+body.satinadmin .override-card[data-type="spare_shift"] { --k: var(--purple); }
+body.satinadmin .override-card:is([data-type="annual_leave"], [data-type="shift"], [data-type="rdw"], [data-type="sick"], [data-type="correction"], [data-type="other"], [data-type="spare_shift"]) {
+  background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
 }
 body.satinadmin .oc-date { color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; }
 body.satinadmin .oc-detail { gap: 8px; margin-top: 3px; align-items: center; }

@@ -145,6 +145,12 @@ is the cure: **a colour is a meaning, and a meaning has one colour.**
    own content can wear its meanings without competing with the page.
 6. **Colour is never the only sign.** Every coloured thing also says what it is, in its words or its emoji.
 
+**Built (v28.49):** Admin's week rows wear their day at rest; its leave and absence pickers carry each day's kind
+(`dayKindOn`, christmas-leave.js — what the Calendar draws, a record on the day included); Saved Changes wear their
+kind (`data-type`); Settings' tiles read their card's status chip; New CEA Link's choices wear the kind they are about;
+Trains' changes lead with a status tile (`chipWordsHtml`); the Links Selector's days before the link carry your roster,
+dashed (`mine`). Held by `e2e/satin-pages.spec.js` → "the colour register", each piece mutation-checked.
+
 ---
 
 ## 4. Shape
@@ -234,8 +240,8 @@ Titles carry `letter-spacing: -0.02em`. Sentence case everywhere; **shift badge 
 | **Where you are** (current page) | the page tile's **gold ring**; "You are here" in the menu | a solid pill |
 | **Chosen** (one of several) | **raised paper in a sunken track** (tabs, the year chips, quick ticks) — or **a breath of navy + a navy ✓** in a list | gold; the page's colour |
 | **Ticked, nothing chosen yet** | a breath of navy on the row | gold |
-| **Becoming something** (a day being changed, a range being chosen) | **the tint of what it will become** — leave's teal, absence's grey | gold "ready to save" |
-| **Changed** (saved, differs from roster) | the navy **"Changed"** / "Saved" tag; the old value struck through | a coloured box |
+| **Becoming something** (a day being changed, a range being chosen) | **the Tile of what it will become, with a 2px edge** — leave's teal, absence's grey — and its box ticked (§3.4 rule 3: a sign, not more tint) | gold "ready to save" |
+| **Changed** (saved, differs from roster) | its kind's Tile and the navy **"Changed"** / "Saved" tag; the old value struck through | a box of its own colour |
 | **Cannot be chosen** | **dashed outline, struck word, no fill** | faded (a fade fails contrast) |
 | **Error** | the error's **tint + edge** on the thing at fault, its words in error ink with ⚠ | a red box inside a box |
 | **Warning** | ⚠ and the orange ink in a quiet line; in a question sheet, an **orange warning tile** | a yellow banner |

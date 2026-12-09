@@ -62,6 +62,15 @@
     body.satinsel .calendar-day.selector-blank { background: transparent; border: 1px dashed var(--border-mid); }
     body.satinsel .calendar-day.selector-blank .day-number { color: var(--text-light); }
     body.satinsel .legend-color.selector-blank-key { background: transparent; border: 1px dashed var(--border-mid); }
+    body.satinsel .calendar-day.selector-was[data-kind="early"] { border-color: color-mix(in oklab, var(--orange) 62%, white); }
+    body.satinsel .calendar-day.selector-was[data-kind="late"] { border-color: color-mix(in oklab, var(--blue-sky) 62%, white); }
+    body.satinsel .calendar-day.selector-was[data-kind="night"] { border-color: color-mix(in oklab, var(--night) 62%, white); }
+    body.satinsel .calendar-day.selector-was[data-kind="spare"] { border-color: color-mix(in oklab, var(--purple) 62%, white); }
+    body.satinsel .calendar-day.selector-was[data-kind="rdw"] { border-color: color-mix(in oklab, var(--rdw) 62%, white); }
+    body.satinsel .calendar-day.selector-was[data-kind="al"] { border-color: color-mix(in oklab, var(--al) 62%, white); }
+    body.satinsel .calendar-day.selector-was[data-kind="sick"] { border-color: color-mix(in oklab, var(--absence) 62%, white); }
+    body.satinsel .calendar-day.selector-was[data-kind="other"] { border-color: color-mix(in oklab, var(--other) 62%, white); }
+    body.satinsel .calendar-day.selector-was .selector-was-time { display: block; margin-top: 18px; color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
     body.satinsel .sel-totals { margin: 14px -12px 0; padding: 12px 16px 0; border-top: 1px solid var(--border-light); text-align: left; }
     body.satinsel .sel-totals-head { margin: 0 0 10px; color: var(--text-mid); font-size: var(--type-small); text-wrap: pretty; }
     body.satinsel .sel-totals-head strong { display: block; color: var(--text-dark); font-size: var(--type-medium); font-weight: 700; letter-spacing: -0.01em; }

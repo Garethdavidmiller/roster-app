@@ -981,7 +981,8 @@ describe('the UX pass (v24.92): leads and chips, the two lines, one train at a t
     test('renderHeadlines: a bold lead and quieter detail; a bare text is the lead alone', () => {
         const html = renderHeadlines([{ crs: 'AYS', tone: 'more', text: 'T', lead: 'Lead', detail: 'Detail', chip: '+6 a day' },
             { crs: 'OXF', tone: 'less', text: 'Bare' }], { showAll: true, partial: false });
-        assert.match(html, /<span class="tr-chip tr-chip--new">\+6 a day<\/span><span class="tr-head-text"><span class="tr-head-lead">Lead<\/span><span class="tr-head-detail">Detail<\/span><\/span>/);
+        // The figure apart from its unit (chipWordsHtml), reading "+6 a day" as before.
+        assert.match(html, /<span class="tr-chip tr-chip--new"><span class="tr-chip-fig">\+6<\/span> <span class="tr-chip-unit">a day<\/span><\/span><span class="tr-head-text"><span class="tr-head-lead">Lead<\/span><span class="tr-head-detail">Detail<\/span><\/span>/);
         assert.match(html, /<span class="tr-chip tr-chip--gone">Fewer trains<\/span><span class="tr-head-text"><span class="tr-head-lead">Bare<\/span><\/span>/);
         // A row is "a change", as the ? panel calls it: on a railway page "choose a line" read as a railway line.
         assert.match(html, /is on its station’s card — choose a change above, or use Stations\./);
@@ -1953,5 +1954,27 @@ describe('a station\'s name is one unit on screen', () => {
         assert.ok(html.includes(`the 09:31 is a new train to ${N('Stratford-upon-Avon')}.`), html);
         assert.ok(html.includes(`<span class="tr-near-on">on to ${N('Snow Hill')}</span>`), html);
         assert.match(html, /<\/span> Birmingham Moor Street <span class="tr-near-on">/, 'the destination in a narrow column still wraps');
+    });
+});
+
+// A change's chip, figure apart from unit (8 Dec 2026, the colour register): Satin stacks them in a tile; the words a
+// reader and a screen reader get stay exactly the chip's words, and anything else passes through escaped.
+describe('chipWordsHtml', async () => {
+    const { chipWordsHtml, renderHeadlines } = await import('../trains-render.js');
+    const words = (/** @type {string} */ html) => html.replace(/<[^>]+>/g, '');
+    test('a figure and its unit become two spans, reading as before', () => {
+        for (const t of ['+6 a day', '−2 a day', '-3 a day']) {
+            const html = chipWordsHtml(t);
+            assert.match(html, /class="tr-chip-fig"/);
+            assert.equal(words(html), t);
+        }
+    });
+    test('words without a figure, and markup, pass through escaped', () => {
+        assert.equal(chipWordsHtml('New route'), 'New route');
+        assert.equal(chipWordsHtml('<b>+1 x</b>'), '&lt;b&gt;+1 x&lt;/b&gt;');
+    });
+    test('the headline list renders through it', () => {
+        const html = renderHeadlines([{ crs: 'AYS', tone: 'more', text: '6 more trains', chip: '+6 a day' }], { showAll: true, partial: false });
+        assert.match(html, /<span class="tr-chip tr-chip--new"><span class="tr-chip-fig">\+6<\/span> <span class="tr-chip-unit">a day<\/span><\/span>/);
     });
 });

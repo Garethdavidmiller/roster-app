@@ -196,7 +196,14 @@ body.satinnewlink :is(.nl-tile, .nl-tab) {
   color: var(--text-dark); font-weight: 600;
 }
 body.satinnewlink .nl-tile { min-height: 64px; padding: 8px 6px; gap: 2px; }
-body.satinnewlink .nl-tile-icon { font-size: 20px; line-height: 1.2; }
+/* Each "What it means if you…" choice wears the kind of day it is about (the colour register, §3.4): earlies Early's,
+   lates Late's, Sundays and swapping for overtime RDW's, saving leave AL's; the rest a breath of navy. The menu's tile. */
+body.satinnewlink .nl-tile-icon { --k: var(--primary-blue); display: grid; place-items: center; width: 36px; height: 36px; margin: 0 auto 4px;
+  border-radius: 10px; font-size: 20px; line-height: 1; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
+body.satinnewlink .nl-tile[data-persona="earlies"] .nl-tile-icon { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+body.satinnewlink .nl-tile[data-persona="lates"] .nl-tile-icon { --k: var(--blue-sky); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+body.satinnewlink .nl-tile:is([data-persona="sundays"], [data-persona="swap"]) .nl-tile-icon { --k: var(--rdw); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+body.satinnewlink .nl-tile[data-persona="leave"] .nl-tile-icon { --k: var(--al); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
 body.satinnewlink .nl-tile-label { font-size: var(--type-label); line-height: 1.25; }
 body.satinnewlink .nl-tab { min-height: 44px; padding: 6px 8px; font-size: var(--type-label); line-height: 1.2; }
 body.satinnewlink :is(.nl-tile, .nl-tab)[aria-pressed="true"] {

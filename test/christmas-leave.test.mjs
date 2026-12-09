@@ -22,13 +22,13 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 
-import { teamMembers, getBaseShift, getPatternShift, isWorkedShift, formatISO, CONFIG } from '../roster-data.js';
+import { teamMembers, getBaseShift, getPatternShift, isWorkedShift, formatISO, CONFIG, shiftBadgeParts } from '../roster-data.js';
 import { getALEntitlement } from '../al-contract.js';
 import { resolveEffectiveShift, isChristmasOrBoxingDay } from '../override-utils.js';
 import {
     CHRISTMAS_LEAVE_FROM_YEAR, isChristmasLeaveDay, isChristmasClosureDate, boxingDayLieuDays,
     allowanceForBoxingDay, boxingDayForAllowance, allowanceYearsOf,
-    resolveDayShift, christmasLeaveDates, christmasLeaveByYear, christmasLeaveLine, isUncountedChristmasLeave,
+    resolveDayShift, dayKindOn, christmasLeaveDates, christmasLeaveByYear, christmasLeaveLine, isUncountedChristmasLeave,
 } from '../christmas-leave.js';
 import {
     entitlementFor, alPosition, dispatcherBreakdown, entitlementNote, consumesEntitlement, countedAlDates,
@@ -600,5 +600,33 @@ describe('the Boxing Day in lieu — taken from 27 December where the year has r
         assert.equal(entitlementFor(due, 2029, over), c29 + 2);
         assert.equal(entitlementNote({ member: due, year: 2029, overrides: over }),
             'Includes 1 day in lieu for working Boxing Day 2028; includes 1 day in lieu for working Boxing Day 2029, taken on leave after it that December');
+    });
+});
+
+// dayKindOn (8 Dec 2026, the colour register): the kind a surface COLOURS a day by is the kind every surface DRAWS —
+// resolveDayShift's shift named as its badge names it — for every member, across a Christmas fortnight, with and
+// without a record on the day. A picker coloured by a second rule would disagree with the Calendar beside it.
+describe('dayKindOn', () => {
+    const ISO = d => formatISO(d);
+    test('agrees with the drawn day for every member, 18 Dec – 2 Jan', () => {
+        let checked = 0;
+        for (const m of teamMembers) for (let d = new Date(2026, 11, 18); d <= new Date(2027, 0, 2); d.setDate(d.getDate() + 1)) {
+            const iso = ISO(d), date = new Date(d);
+            const drawn = resolveDayShift(null, getBaseShift(m, date), date.getDay() === 0, isChristmasLeaveDay(m, date), isChristmasOrBoxingDay(iso)).shift;
+            const want = shiftBadgeParts(drawn, m).cls.replace(/^badge-/, '');
+            assert.equal(dayKindOn(m, iso, null), want, `${iso}`);
+            checked++;
+        }
+        assert.ok(checked > 100, 'premise: the walk covered the roster');
+    });
+    test('a record on the day wins, as on the Calendar', () => {
+        const m = teamMembers.find(x => !x.hidden);
+        const iso = '2027-01-13';   // a Wednesday, nowhere near Christmas
+        const on = (type, value) => ({ memberName: m.name, date: iso, type, value });
+        assert.equal(dayKindOn(m, iso, on('annual_leave', 'AL')), 'al');
+        assert.equal(dayKindOn(m, iso, on('sick', 'SICK')), 'sick');
+        assert.equal(dayKindOn(m, iso, on('rdw', '07:00-15:00')), 'rdw');
+        assert.equal(dayKindOn(m, iso, on('shift', '05:30-13:30')), 'early');
+        assert.equal(dayKindOn(m, iso, on('shift', '14:00-22:00')), 'late');
     });
 });

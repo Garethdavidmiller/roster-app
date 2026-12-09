@@ -60,6 +60,18 @@ body.satintrains .tr-heads > li + li .tr-head, body.satintrains .tr-heads > .tr-
 body.satintrains .tr-head-lead { color: var(--primary-blue); font-size: var(--type-button); letter-spacing: -0.01em; }
 body.satintrains .tr-head-detail { color: var(--text-mid); font-size: var(--type-label); }
 body.satintrains .tr-head-go { color: var(--primary-blue); font-size: 20px; font-weight: 600; }
+/* EACH CHANGE LEADS WITH ITS STATUS (the colour register, §3.4): the chip becomes a tile at the row's start — more and
+   new green, fewer and gone red, moved orange — its figure over its unit (trains-render.js → chipWordsHtml). */
+body.satintrains .tr-heads .tr-head { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; text-align: left; }
+body.satintrains .tr-heads .tr-head > .tr-chip {
+  grid-column: 1; grid-row: 1 / span 2; align-self: start; width: 48px; min-height: 48px; box-sizing: border-box; margin: 0;
+  display: grid; place-content: center; padding: 4px 2px; border-radius: 10px; text-align: center; white-space: normal; line-height: 1.15;
+  font-size: var(--type-badge); font-weight: 700; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+}
+body.satintrains .tr-heads .tr-head > .tr-chip .tr-chip-fig { display: block; font-size: var(--type-body); font-weight: 700; line-height: 1.1; }
+body.satintrains .tr-heads .tr-head > .tr-chip .tr-chip-unit { display: block; font-size: var(--type-badge); font-weight: 600; }
+body.satintrains .tr-heads .tr-head > .tr-head-text { grid-column: 2; }
+body.satintrains .tr-heads .tr-head > .tr-head-go { grid-column: 3; grid-row: 1 / span 2; }
 body.satintrains .tr-chip, body.satintrains .tr-delta { border-radius: 7px; font-size: var(--type-badge); font-weight: 700; padding: 2px 7px; }
 /* Show more is a quiet button, not a dashed box (dashed is "cannot be chosen", §6). */
 body.satintrains .tr-more {

@@ -25,6 +25,7 @@
 // pictures of the member. The week grid refuses in the same state, in the same words.
 
 import { teamMembers } from './roster-data.js';
+import { dayKindOn } from './christmas-leave.js';
 import { recordRangeOverrides, formatDisplay, buildMemberDateMap, isWorkingDate, isSaveInFlight, setSaveInFlight,
          hasOverrideAuthorityFor } from './admin-overrides.js';
 import { loadFailedFor, DELETE_REFUSED } from './admin-override-store.js';
@@ -297,7 +298,19 @@ export function createRangeBookingSection(cfg) {
     }
     fromInput.addEventListener('change', onDateChange);
     toInput.addEventListener('change', onDateChange);
-    const picker = buildRangePicker(cfg.prefix, { onViewYearChange: cfg.onViewYearChange });
+    // Each day in the month carries its KIND for the member chosen (`dayKindOn`: what the Calendar draws, a record on
+    // the day included), so a design can colour it — Satin's register (SATIN_DESIGN_LANGUAGE.md §3.4): a rest day,
+    // which never uses a leave day, reads as one before it is picked. None while nobody is chosen.
+    const dayKinds = (/** @type {string[]} */ isos) => {
+        const member = cfg.memberSelect.value;
+        const memberObj = member ? teamMembers.find(m => m.name === member) : null;
+        /** @type {Map<string, string>} */ const out = new Map();
+        if (!memberObj) return out;
+        const onDay = buildMemberDateMap(member);
+        for (const iso of isos) out.set(iso, dayKindOn(memberObj, iso, onDay.get(iso) ?? null));
+        return out;
+    };
+    const picker = buildRangePicker(cfg.prefix, { onViewYearChange: cfg.onViewYearChange, dayKinds });
     updatePreview();
 
     saveBtn.addEventListener('click', async () => {
@@ -447,5 +460,7 @@ export function createRangeBookingSection(cfg) {
         }
     });
 
-    return { updatePreview, saveBtn };
+    // A caller's redraw (another member, a record saved or read: admin-app.js `refreshLeaveViews`) repaints the days'
+    // kinds with the preview, so the two never describe different records.
+    return { updatePreview: () => { updatePreview(); picker.refresh(); }, saveBtn };
 }

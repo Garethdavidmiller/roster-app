@@ -36,10 +36,14 @@ export function getDateRange(fromVal, toVal) {
  * every other date control does: outside them the Calendar cannot show a day and there are no bank holidays
  * to count leave against.
  * @param {string} prefix  'al' | 'sick'
- * @param {{ onViewYearChange?: (year:number) => void }} [opts]
+ * @param {{ onViewYearChange?: (year:number) => void, dayKinds?: (isos: string[]) => Map<string, string> }} [opts]
  *   `onViewYearChange` fires when the DISPLAYED month crosses into a different year — see
  *   `notifyView` for why it is the year and not the month, and why it never fires on build.
- * @returns {{ reset: (o?: { keepView?: boolean }) => void }} for post-save clearing
+ *   `dayKinds` names each shown day's KIND ('early', 'rest', 'al'… — `dayKindOn`), asked once per month drawn; each
+ *   day carries it as `data-kind`, for a design to colour (Satin). A day it does not name, or a throw, leaves none.
+ * @returns {{ reset: (o?: { keepView?: boolean }) => void, refresh: () => void }} `reset` for post-save clearing;
+ *   `refresh` redraws the month in view, as it stands, when what `dayKinds` answers has changed (another member, a
+ *   record saved or read)
  */
 export function buildRangePicker(prefix, opts = {}) {
 
@@ -206,10 +210,17 @@ export function buildRangePicker(prefix, opts = {}) {
             el.className = 'rp-day rp-filler';
             target.appendChild(el);
         }
+        /** @type {Map<string, string>} */ let kinds = new Map();
+        if (opts.dayKinds) {
+            const isos = Array.from({ length: daysInMonth }, (_, i) => `${yr}-${String(mo + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`);
+            try { kinds = opts.dayKinds(isos) ?? kinds; } catch (e) { console.warn('[rangepicker] dayKinds failed:', e); }
+        }
         for (let d = 1; d <= daysInMonth; d++) {
             const iso = `${yr}-${String(mo+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
             const el  = document.createElement('div');
             el.className  = 'rp-day';
+            const kind = kinds.get(iso);
+            if (kind) el.dataset.kind = kind;
             el.textContent = String(d);
             el.dataset.iso = iso;
             el.tabIndex    = iso === stop ? 0 : -1;
@@ -486,6 +497,8 @@ export function buildRangePicker(prefix, opts = {}) {
             toInput.dispatchEvent(new Event('change'));
             render();
             updateChips();
-        }
+        },
+        /** Redraw the month in view as it stands — its range and its view kept. */
+        refresh() { renderGrid(grid); },
     };
 }
