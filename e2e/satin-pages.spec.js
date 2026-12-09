@@ -913,12 +913,14 @@ test('satin pages: Trains\' "Where it stops" is a 44px target, as today\'s is', 
 // width rather than breaking early), every section's title (14px bold), every heading INSIDE a section under it, and
 // the ? and open/close as 28px rings that still reach 44. Before this, every page wore 20px / 16px and filled 36px
 // circles, Trains' line filled 58% of its width, and five headings inside sections out-sized the sections.
-test('satin pages: every card page opens the same way — an 18px name, 14px sections, nothing inside bigger, ? and ▾ as rings', async ({ page }, info) => {
+test('satin pages: every card page opens the same way — its name in one place, 18px; 14px sections, nothing inside bigger, ? and ▾ as rings', async ({ page }, info) => {
     if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
     await seedSession(page, CONFIG.ADMIN_NAMES[0]);
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     await switchOn(page);
     // What sits inside a section, page by page: never above the section's 14px.
+    /** @type {Map<string, number>} where each page's name stands under the masthead */
+    const offsets = new Map();
     const INSIDE = { '/admin.html': '.bulk-bar-label', '/settings.html': '.settings-summary .status-strip-line',
         '/paycalc.html': '.roster-card-title, .h-title, .pm-range, .yearso-head', '/trains.html': '', '/newlink.html': '.nl-side-h, .nl-sub, .nl-weeks caption' };
     for (const url of Object.keys(INSIDE)) {
@@ -944,6 +946,15 @@ test('satin pages: every card page opens the same way — an 18px name, 14px sec
                 roomLeft: rest.length ? box.right - first[first.length - 1].right : 0, nextWord: rest[0]?.width ?? 0, wordsAfter: rest.length };
         });
         expect(m.name, `${url}: the page's name`).toBe('18px');
+        offsets.set(url, await head.evaluate(h => Math.round(/** @type {Element} */ (h.querySelector('.sp-door-title')).getBoundingClientRect().top
+            - /** @type {Element} */ (document.querySelector('.app-header')).getBoundingClientRect().bottom)));
+        // A page's pills sit one way: all beside their titles, or all on their hints' lines (chipsBesideTitles).
+        const placed = await page.locator('.card-header-toggle').evaluateAll(hs => [...new Set(hs.filter(h => [...h.querySelectorAll('.card-year-chip')]
+            .some(c => c.checkVisibility() && (c.textContent ?? '').trim())).map(h => h.classList.contains('sp-chip-up')))]);
+        expect(placed.length, `${url}: its pills all sit the same way`).toBeLessThanOrEqual(1);
+        // …and beside their titles where every title has room, as today's: Settings' short titles always do. On the hint's
+        // line instead, "Not saved" pushed Work Email's one-line hint onto two.
+        if (url === '/settings.html') expect(placed, 'Settings\' pills beside their titles').toEqual([true]);
         expect(m.tile, `${url}: the page's tile`).toBe(40);
         if (m.wordsAfter > 2) expect(m.roomLeft, `${url}: the page's line runs to the right before it wraps, not breaking early`).toBeLessThan(m.nextWord + 6);
         const sections = await page.locator('.card-header h2').filter({ visible: true }).evaluateAll(hs => hs.map(h => getComputedStyle(h).fontSize + '/' + getComputedStyle(h).fontWeight));
@@ -962,11 +973,46 @@ test('satin pages: every card page opens the same way — an 18px name, 14px sec
         // Polled: Satin's class lands after load, and today's fill fades out of the circles over a transition.
         await expect.poll(helpers, { message: `${url}: every ? and open/close` }).toEqual(['28x28 ring reach 44']);
     }
-    // The Links Selector's ? is the same helper, in its note's corner.
+    // The Links Selector opens on its name too (owner, 9 Dec 2026: "Selector doesn't even have a heading"), in the same
+    // place; its ? is the same helper, in its note's corner.
     await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    const selHead = page.locator('.sp-sheet > .sp-page-head');
+    await expect(selHead).toBeVisible();
+    await expect(selHead.locator('.sp-door-title')).toHaveText('Links Selector');
+    offsets.set('selector', await selHead.evaluate(h => Math.round(/** @type {Element} */ (h.querySelector('.sp-door-title')).getBoundingClientRect().top
+        - /** @type {Element} */ (document.querySelector('.app-header')).getBoundingClientRect().bottom)));
+    // Every page's name at one height under the masthead (they stood 14–26px, each sheet with its own padding above).
+    expect([...new Set(offsets.values())], `every page's name, px under the masthead: ${JSON.stringify(Object.fromEntries(offsets))}`).toHaveLength(1);
     const q = page.locator('#selectorNoteBox .btn-card-tips');
     await expect(q).toBeVisible();
     await expect.poll(() => q.evaluate(b => `${Math.round(b.getBoundingClientRect().width)} ${getComputedStyle(b).backgroundColor}`), { message: 'the Links Selector\'s ?' }).toBe('28 rgba(0, 0, 0, 0)');
+});
+
+// A SECTION AS TALL AS TODAY'S (owner, 9 Dec 2026: "excluding the page header the height of the cards should be similar to
+// the legacy design"). Each card page is laid out both ways and every section measured against today's own: Satin's
+// stood 86-105px folded against today's 70-91, and Settings' open sections 26-47px taller. The page's head is the one
+// thing today's has no counterpart for; a section may be a little taller (a 14px line where today's is 13) and no more.
+test('satin pages: every card page\'s sections are as tall as today\'s, give or take a few pixels', async ({ page }, info) => {
+    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+    await seedSession(page, CONFIG.ADMIN_NAMES[0]);
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    const measure = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('main .card[id], main .content-card[id]')]
+        .filter(c => c.checkVisibility() && !c.parentElement?.closest('.card, .content-card'))
+        .map(c => [c.id, Math.round(c.getBoundingClientRect().height)])));
+    for (const url of ['/admin.html', '/settings.html', '/trains.html', '/paycalc.html', '/newlink.html']) {
+        await page.goto(url);
+        await page.waitForTimeout(1500);   // the page's own sections settle (Settings reads its statuses)
+        const today = await measure();
+        await page.evaluate(() => localStorage.setItem('myb_satin_calendar', '1'));
+        await page.reload();
+        await expect(page.locator('body')).toHaveClass(/satinadmin/);
+        await page.waitForTimeout(1500);
+        const satin = await measure();
+        await page.evaluate(() => localStorage.removeItem('myb_satin_calendar'));
+        const both = Object.keys(today).filter(id => id in satin && id !== 'change-shift');
+        expect(both.length, `${url}: sections measured both ways`).toBeGreaterThan(0);
+        for (const id of both) expect(satin[id], `${url} #${id}: Satin ${satin[id]}px against today's ${today[id]}px`).toBeLessThanOrEqual(Math.round(today[id] * 1.05) + 10);
+    }
 });
 
 // THE PAYSLIP'S DATES ON ONE LINE (owner's screenshot, 9 Dec 2026: "The date was all on one line in legacy"). On a

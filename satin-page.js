@@ -12,7 +12,7 @@
  * so every id, handler and label is kept; what it adds is `aria-hidden`; it writes no data. Where the design changes
  * WORDS, only words the owner has approved are used (Admin's three Tips lines, 6 Dec 2026).
  */
-import { el, hide, watch, dressShared, dressSubMasthead, chipsIntoHints, dressMonthPanels, dressCells } from './satin-common.js';
+import { el, hide, watch, dressShared, dressSubMasthead, chipsIntoHints, chipsBesideTitlesOnResize, dressMonthPanels, dressCells } from './satin-common.js';
 
 /** Each page's body classes: the shared recipe's, then its own. */
 const BODY = /** @type {Record<string, string[]>} */ ({
@@ -39,14 +39,18 @@ const PAGE_HEADS = /** @type {Record<string, [string, string, string, string]>} 
     trains: ['🚆', 'trains', 'Trains', 'By station, by time, and where each train stops.'],
     newlink: ['🔁', 'newlink', 'New CEA Link', 'The three shortlisted proposals for the new CEA link, to read and compare.'],
     admin: ['📝', 'admin', 'Admin', 'Record annual leave, absences and shift changes.'],
+    // The Links Selector (owner, 9 Dec 2026: "Selector doesn't even have a heading"): today's names it in the masthead's
+    // badge, Satin's masthead carries only its tile. Its line is its own sign-in words' first clause, either way round.
+    selector: ['🗓️', 'selector', 'Links Selector', 'The new CEA link, month by month, as the Calendar shows your roster.'],
 });
 
 /**
  * Open the page's sheet on its head, once. The tile says nothing a screen reader needs (the title does), so it is hidden.
  * @param {string} page a key of PAGE_HEADS
+ * @param {Element|null} [into] where it leads — a card page's <main>; the Links Selector's sheet
  */
-export function dressPageHead(page) {
-    const main = document.querySelector('main');
+export function dressPageHead(page, into = document.querySelector('main')) {
+    const main = into;
     const words = PAGE_HEADS[page];
     if (!main || !words || main.querySelector(':scope > .sp-page-head')) return;
     const [emoji, kind, name, line] = words;
@@ -80,6 +84,7 @@ export function startSatinPage(page) {
     document.body.classList.add(...(BODY[page] ?? []));
     document.body.dataset.satinPage = page;
     dressSubMasthead();
+    chipsBesideTitlesOnResize();
     if (page === 'admin') startAdmin();
     if (page === 'settings') startSettings();
     if (page === 'selector') startSelector();
@@ -322,6 +327,7 @@ function startSelector() {
         const sheet = el('div', 'sp-sheet');
         container.insertBefore(sheet, note ?? controls);
         for (const part of [note, linkNote, controls, $('calendarDisplay'), $('calendarLegend')]) if (part) sheet.append(part);
+        dressPageHead('selector', sheet);
         document.addEventListener('focusin', e => { lastFocus.el = /** @type {Element} */ (e.target); });
     };
     watch(() => {

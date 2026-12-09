@@ -721,12 +721,25 @@
     body.satinadmin #stagedBar { flex-wrap: wrap; row-gap: 8px; }
     body.satinadmin .staged-bar-label { flex: 1 1 8em; min-width: 0; }
     body.satinadmin .staged-bar-btns { flex: 0 1 auto; margin-left: auto; justify-content: flex-end; flex-wrap: wrap; }
-    body.satinadmin .sp-page-head { padding: 16px 16px 14px; border-bottom: 1px solid var(--border-light); grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; }
-    body.satinadmin .sp-page-head > .sp-ptile { width: 40px; height: 40px; font-size: var(--type-large); }
-    body.satinadmin .sp-page-head > .sp-door-title { font-size: var(--type-large); }
-    body.satinadmin .sp-page-head > .sp-door-line { font-weight: 600; text-wrap: pretty; }
     body.satinadmin .sp-page-head + * { border-top: 0 !important; }
     body.satinadmin:has(:is(#loginOverlay, #pwForceOverlay).visible, .role-card:not(.hidden)) .sp-page-head { display: none; }
+    body.satinadmin .card-header-toggle, body.satinadmin #change-shift .card-header--row { row-gap: 5px; padding-top: 12px; padding-bottom: 9px; }
+    body.satinadmin #change-shift .card-header--row { padding-bottom: 2px; }
+    body.satinadmin .card-header-toggle .btn-card-tips, body.satinadmin .card-header-toggle .collapse-chevron, body.satinadmin #change-shift .card-header--row .btn-card-tips { margin-block: -5px; }
+    body.satinadmin .card-header .hint, body.satinadmin .card-header-toggle .sp-hintline { line-height: 1.3; }
+    body.satinadmin .card-header-toggle { grid-template-columns: minmax(0, 1fr) auto auto auto; column-gap: 0; }
+    body.satinadmin .card-header-toggle .btn-card-tips { grid-column: 3; grid-row: 1; margin-left: 12px; }
+    body.satinadmin .card-header-toggle .collapse-chevron { grid-column: 4; grid-row: 1; margin-left: 16px; }
+    body.satinadmin .card-header-toggle .card-year-chip { padding-block: 0; line-height: 15px; }
+    body.satinadmin .card-header-toggle.sp-chip-up .sp-hintline { display: contents; }
+    body.satinadmin .card-header-toggle.sp-chip-up .sp-hintline > .hint { grid-column: 1 / -1; grid-row: 2; display: block; }
+    body.satinadmin .card-header-toggle.sp-chip-up .card-year-chip { grid-column: 2; grid-row: 1; align-self: center; margin: 0 0 0 8px; white-space: nowrap; line-height: 18px; }
+    body.satinsettings .card-header h2 > span[aria-hidden="true"] { margin-block: -6px; }
+    body.satinadmin main:has(> .sp-page-head), body.satinadmin main.app:has(> .sp-page-head), body.satinadmin .sp-sheet:has(> .sp-page-head) { padding-top: 0; }
+    body.satinadmin .sp-page-head, body.satinsel .sp-page-head { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: start; margin: 0; padding: 14px 16px 12px; border-bottom: 1px solid var(--border-light); }
+    body.satinadmin .sp-page-head > .sp-ptile, body.satinsel .sp-page-head > .sp-ptile { grid-row: 1 / span 2; width: 40px; height: 40px; font-size: var(--type-large); align-self: start; }
+    body.satinadmin .sp-page-head > .sp-door-title, body.satinsel .sp-page-head > .sp-door-title { grid-column: 2; align-self: start; margin: 0; font-size: var(--type-large); line-height: 22px; }
+    body.satinadmin .sp-page-head > .sp-door-line, body.satinsel .sp-page-head > .sp-door-line { grid-column: 2; align-self: start; font-weight: 600; text-wrap: pretty; }
     /* ── `hidden` still hides ── */
     body.satinnav .nav-panel-bell[hidden], body.satinadmin .al-banner[hidden], body.satinadmin .al-banner .stat-breakdown[hidden], body.satinadmin .al-banner-warning-msg[hidden], body.satinpage .dialog-btn[hidden], body.satinadmin .dialog-btn[hidden], body.satinpage .notice-cta[hidden], body.satinadmin .notice-cta[hidden], body.satinpage .notice-actions[hidden], body.satinadmin .notice-actions[hidden], body.satinpage #iconLightboxContent > .lightbox-bug-link[hidden], body.satinadmin #iconLightboxContent > .lightbox-bug-link[hidden], body.satinpage .pwf-escape[hidden], body.satinadmin .pwf-escape[hidden] { display: none; }
 }

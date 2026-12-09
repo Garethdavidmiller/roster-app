@@ -230,6 +230,7 @@ Inter, the app's only typeface. **Three weights: 400, 600, 700.** Figures that l
 | **14px** / 700 | **a section's title on a card page**, navy — today's card-title size (owner, 9 Dec 2026: "the page header and section headers still look huge compared to what they replaced"; 20/16 then 18/14, mocked beside today's). Bold and navy is what makes it a title over prose's 14/400 |
 | **14px** / 600 | a field group's name (Pay's rates, "Rostered Saturday"); the facts under a heading (Pay's hours worked) |
 | **14px** / 400 | prose — a sheet's or a pop-up's body text, a banner's message (the app's `--type-body`) |
+| **13px** / 400 | a section's opening line on a card page (`.card-explainer`) — today's size for it (settings.css), line 1.55; field notes under a field 12px, line 1.3 |
 | **13px** / 700 | **a heading inside a section** — a box's title (Pay's "From your calendar", Admin's "Apply to multiple days"), a subhead (New CEA Link's proposals, its weeks' captions, "What everyone gains"). Never as big as the section's title above it |
 | 16px / 700 | the menu's own name, beside its tile and the ✕ — measured: at 18 "Marylebone Roster" takes two lines in the 288px menu (8 Dec 2026) |
 | 16px / 700 | the masthead name on a phone under 360px wide where a page's tile shares the masthead (Admin, Settings, the Selector, New CEA Link; a guide from 340px) — at 18 it does not fit; the menu stays the 40px circle and the masthead 56px |
@@ -378,6 +379,20 @@ The head's tile **40px**, its name **18px**, its line wrapping `pretty` (§5); e
 heading inside a section **13px**; the ? and open/close **28px rings**. One rule in Admin's file serves all five pages,
 and one test measures all five together, so no page can drift from the others.
 
+**The name in one place** (owner, 9 Dec 2026: "The other headings sit in different positions compared to the
+masthead?"). They stood 14–26px under the masthead, because each page's sheet kept its own top padding (0, 4, 6, 12)
+and the head centred its words against the tile. The head is the sheet's first thing with nothing above it, the tile
+and the name share a top, so every page's name — the Links Selector's too — stands **14px** under the masthead.
+
+**A section as tall as today's** (owner, the same day: "excluding the page header the height of the cards should be
+similar to the legacy design"). Measured section by section, Satin's stood 86–105px folded against today's 70–91, and
+Settings' open sections 26–47px taller. Three causes, three fixes: the header's rhythm (padding 12 / 9, 5px under the
+title row, the hint's line 1.3 — the rings and Settings' tiles overhang the title row rather than set its height); the
+**datum beside its title**, as today's has it, wherever every title on the page still fits on one line
+(`chipsBesideTitles`) — at the head of the hint's line it pushed a one-line hint onto two; and Settings' opening lines
+and field notes at today's sizes (§5). Every section is now within 5% and 10px of today's, held by a test that lays
+each page out both ways.
+
 ### 6.3 The guides: the same values, through their own names
 
 The guides load no app stylesheet, so Satin reaches them in `livery-guides-satin.css` (body.satinguide, screen only —
@@ -395,7 +410,10 @@ once. The glossary is the shared Tips panel and was already Satin (§6.1).
 It draws a proposal in the Calendar's own cells, so it takes the Satin Calendar whole — the sheet, the month heading
 with its arrow circles, the cells, the key, the bar along the foot — with the sub-pages' masthead (🗓️ in the sky
 blue, ringed in gold), Team Week View's tiles for its tables and the shared pop-ups (`livery-selector-satin.css`,
-`selectorsatin.spec.mjs`, 14 states). What only it has: the note is a **breath of navy** (what the page is, never a
+`selectorsatin.spec.mjs`, 14 states). **It opens on its name** like a card page (§6.2 — owner, 9 Dec 2026: "Selector
+doesn't even have a heading"): today's names it in the masthead's badge, Satin's masthead carries only the tile, so the
+sheet leads with the head — 🗓️, "Links Selector", "The new CEA link, month by month, as the Calendar shows your
+roster." What only it has: the note is a **breath of navy** (what the page is, never a
 warning), its first words its title, the ? a circle in its corner, the way to New CEA Link a row with that page's
 tile and ›; **the choice is two rows, a label and its answer** (the proposal; the week you start on) — side by side,
 "Week 1 · cover week" was cut at 375px; the bar is **Start, a hairline, then the four views**, the one you are on the
@@ -534,7 +552,7 @@ two links inside a sentence; axe finds nothing (today: one target-size); the pag
 | Day sheet | 295 | 282 |
 | Leave sheet | 497 | 385 |
 | Who's on with me | 598 | 530 |
-| A folded Admin section | 70–76 | 90–92 on 6 Dec — *reason: 18px titles, 36px controls; the page 181px shorter*. Smaller since 9 Dec: 14px titles, 28px rings |
+| A folded section, every card page | 55–91 | 61–93 since 9 Dec 2026 (86–105 before) — within 5% and 10px of today's, every section, `e2e/satin-pages.spec.js` → "as tall as today's" |
 | "Recorded … dates" row | 36 | 44 — *reason: a thumb's height* |
 | The month (page) | 826 | 812 |
 

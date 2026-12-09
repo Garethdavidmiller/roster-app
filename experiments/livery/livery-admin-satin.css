@@ -1063,11 +1063,57 @@ body.satinadmin .staged-bar-btns { flex: 0 1 auto; margin-left: auto; justify-co
    a pop-up head's (§4.2) — the door keeps its 48 and 20, being the whole screen. The line wraps `pretty`, not `balance`:
    balance evened two lines by breaking the first early, so Trains' filled 58% of the width and left a white band on the
    right; pretty fills each line and only keeps a last word from standing alone. */
-body.satinadmin .sp-page-head { padding: 16px 16px 14px; border-bottom: 1px solid var(--border-light); grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; }
-body.satinadmin .sp-page-head > .sp-ptile { width: 40px; height: 40px; font-size: var(--type-large); }
-body.satinadmin .sp-page-head > .sp-door-title { font-size: var(--type-large); }
-body.satinadmin .sp-page-head > .sp-door-line { font-weight: 600; text-wrap: pretty; }
+/* Its rules — the sizes, the wrap, and its place under the masthead — are "THE PAGE'S HEAD IN THE SAME PLACE ON EVERY
+   PAGE", at the end of this file. */
 body.satinadmin .sp-page-head + * { border-top: 0 !important; }
 /* Only on the page itself: while the sign-in door is open, or a page turns somebody away, the door's own head names the
    page — two heads would say it twice. */
 body.satinadmin:has(:is(#loginOverlay, #pwForceOverlay).visible, .role-card:not(.hidden)) .sp-page-head { display: none; }
+
+/* ══ A SECTION'S HEADER AS TALL AS TODAY'S (owner, 9 Dec 2026: "excluding the page header the height of the cards
+   should be similar to the legacy design"). Measured section by section against today's at 375px, a folded Satin
+   section stood 86–105px against today's 70–91: the header's padding (14 / 12), an 8px gap under the title row and
+   the hint's 1.4 line each added a few pixels. Now the title row is the title's own height, the ? and open/close
+   rings centred on it (overhanging by 5px, clear of the hint 6px below), the padding 12 / 10 and the hint's line
+   1.3 — today's rhythm, so a folded section is within 3px of today's. The body starts 24px under the hint, as
+   today's. Every card page; the page's head above them is the one thing today's does not have. */
+body.satinadmin .card-header-toggle,
+body.satinadmin #change-shift .card-header--row { row-gap: 5px; padding-top: 12px; padding-bottom: 9px; }
+body.satinadmin #change-shift .card-header--row { padding-bottom: 2px; }
+body.satinadmin .card-header-toggle .btn-card-tips, body.satinadmin .card-header-toggle .collapse-chevron,
+body.satinadmin #change-shift .card-header--row .btn-card-tips { margin-block: -5px; }
+body.satinadmin .card-header .hint, body.satinadmin .card-header-toggle .sp-hintline { line-height: 1.3; }
+/* THE DATUM BESIDE ITS TITLE WHERE IT FITS, as today's has it ("Not saved", "4 days to go", "26/27"). At the start
+   of the hint's line it pushed a one-line hint onto two — Settings' Work Email stood 26px taller than today's for it.
+   But beside a long title ("Record Annual Leave" and "2026: 32 left") it would wrap the title instead, so it goes up
+   only where the title stays one line: satin-common.js → chipsBesideTitles measures each header and marks it
+   `.sp-chip-up`. Otherwise it leads the hint's line, as before. The hint's line keeps the pill as its element either
+   way (chipsIntoHints — so a page rewriting the hint's words cannot delete it); going up, the line simply lays its
+   children out on the header's grid. Columns: the title, the pill, the ?, the open/close — an empty one takes no
+   room, and the margins keep the rings 16px apart (§7.1). */
+body.satinadmin .card-header-toggle { grid-template-columns: minmax(0, 1fr) auto auto auto; column-gap: 0; }
+body.satinadmin .card-header-toggle .btn-card-tips { grid-column: 3; grid-row: 1; margin-left: 12px; }
+body.satinadmin .card-header-toggle .collapse-chevron { grid-column: 4; grid-row: 1; margin-left: 16px; }
+body.satinadmin .card-header-toggle .card-year-chip { padding-block: 0; line-height: 15px; }
+body.satinadmin .card-header-toggle.sp-chip-up .sp-hintline { display: contents; }
+body.satinadmin .card-header-toggle.sp-chip-up .sp-hintline > .hint { grid-column: 1 / -1; grid-row: 2; display: block; }
+body.satinadmin .card-header-toggle.sp-chip-up .card-year-chip {
+  grid-column: 2; grid-row: 1; align-self: center; margin: 0 0 0 8px; white-space: nowrap; line-height: 18px;
+}
+/* Settings' section tile (28px) centred on the 14px title, not setting the row's height: it overhangs as the rings do. */
+body.satinsettings .card-header h2 > span[aria-hidden="true"] { margin-block: -6px; }
+
+/* ══ THE PAGE'S HEAD IN THE SAME PLACE ON EVERY PAGE (owner, 9 Dec 2026: "The other headings sit in different
+   positions compared to the masthead?"). They did: the name stood 16–28px under the masthead, page by page, because
+   the head centred its words against the 40px tile, and a page's sheet began with its own padding. Now the head is
+   the sheet's first thing on every page with no padding above it, the tile and the name share one top, and the line
+   follows the name — so the name stands at the same height under the masthead wherever you are. The Links Selector
+   wears it too (satin-page.js → startSelector). */
+body.satinadmin :is(main, main.app, .sp-sheet):has(> .sp-page-head) { padding-top: 0; }
+body:is(.satinadmin, .satinsel) .sp-page-head {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: start;
+  margin: 0; padding: 14px 16px 12px; border-bottom: 1px solid var(--border-light);
+}
+body:is(.satinadmin, .satinsel) .sp-page-head > .sp-ptile { grid-row: 1 / span 2; width: 40px; height: 40px; font-size: var(--type-large); align-self: start; }
+body:is(.satinadmin, .satinsel) .sp-page-head > .sp-door-title { grid-column: 2; align-self: start; margin: 0; font-size: var(--type-large); line-height: 22px; }
+body:is(.satinadmin, .satinsel) .sp-page-head > .sp-door-line { grid-column: 2; align-self: start; font-weight: 600; text-wrap: pretty; }
