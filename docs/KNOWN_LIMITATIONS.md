@@ -213,7 +213,7 @@ nothing in it is served. **Do not trust a count written here; run `npm audit`.**
 **Two `overrides` entries are deliberate.** `@grpc/grpc-js` under `@firebase/firestore` is raised to
 `^1.14.5` (Firestore's own range is `~1.9.0`); only the rules-emulator suite uses it, and it passes.
 **If `npm run test:rules` ever fails to CONNECT after a dependency change, remove that override
-first;** drop it once Firestore's range moves past 1.9. And `@napi-rs/canvas` is pinned to `1.1.0`, as
+first;** drop it once Firestore's range moves past 1.9. And `@napi-rs/canvas` is pinned to `1.2.1`, as
 `functions/package.json` does, so an install cannot take a release under two weeks old.
 `.github/dependabot.yml` says which dependencies the update bot leaves alone, and why.
 
