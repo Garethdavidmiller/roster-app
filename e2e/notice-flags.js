@@ -24,7 +24,7 @@ export const CALENDAR_NOTICE_FLAGS = Object.freeze([
     'myb_notice_newlink_vote_2026_done',      // the New link "starts soon" notice, 26 Nov – 4 Dec 2026 (retired)
     'myb_notice_newlink_vote_open_2026_done', // the New link "vote now" notice, 4 Dec – 18:00 on 7 Dec 2026 (retired 7 Dec 2026)
     'myb_notice_newlink_result_2026_done',    // the New link result notice, 7 Dec 2026 for two weeks
-    'myb_notice_move_to_main_2026_done',      // the move-to-the-main-address notice, GitHub Pages only, to 31 Dec 2026
+    'myb_notice_mirror_closing_2026_done',    // the GitHub Pages copy closes in January, mirror only, 9 Dec 2026 – 31 Jan 2027, second
     'myb_notice_team_view_2026_done',         // the Team View notice, from 27 Nov 2026 for 90 days
     'myb_notice_links_selector_2026_done',    // the Links Selector notice, 28 Nov – 11 Dec 2026
     'myb_notice_balcombe_street_2026_done',   // the Balcombe Street history notice, 2 Dec 2026 – 31 Jan 2027

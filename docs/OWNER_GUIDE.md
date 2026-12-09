@@ -99,8 +99,8 @@ These need your Google, Firebase or GitHub account, so Claude cannot do them for
   Missing it breaks every sign-in with no clear error. `CLAUDE.md` → "Project identity".
 - **Secrets** (the Huddle password, the Anthropic key, the notification key) live in Firebase Secret
   Manager. Never paste one into a chat or a file.
-- **Closing the GitHub Pages address** once enough staff have moved — the move notice runs to
-  31 December 2026. `OPERATIONS_REFERENCE.md` → "The Pages mirror — behind the Hosting gate".
+- **Closing the GitHub Pages address** once enough staff have moved — the notice saying it closes in
+  January runs to 31 January 2027. `OPERATIONS_REFERENCE.md` → "The Pages mirror — behind the Hosting gate".
 - **Backups and the restore drill:** `RECOVERY_RUNBOOK.md` → "Before you need it — set these up now".
 - **The retired staff PIN:** its secret was destroyed on 26 November 2026; what is left is optional (`archive/OPERATIONS_REFERENCE.md` → "The staff PIN (retired)").
 
