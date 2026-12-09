@@ -183,11 +183,16 @@
     body.satinpage .top-prompt[style*="flex"] ~ #calendarDisplay .calendar-container { border-radius: 0; border-top: 1px solid var(--border-light); padding-top: 12px; }
     body.satinpage .error-banner.visible { margin: 0 0 8px; padding: 10px 14px; border-radius: 14px; background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); font-size: var(--type-label); font-weight: 600; line-height: 1.45; }
     body.spbar .sp-bar button:focus-visible { outline: var(--focus-outline-light); outline-offset: -2px; }
+    body.spsub .calendar-header { row-gap: 0; }
+    body.spsub .sp-sub { margin-top: 0; }
+    body.spsub .sp-sub .fieldpick { height: 28px; }
+    body.satinpage .month-year::before { inset: -15px -4px -1px; }
+    body.spsub .sp-sub .fieldpick::before { inset: -1px -4px -15px; }
     /* ── experiments/livery/livery-team-satin.css ── */
     body.satinteam .team-view-container { background: var(--surface); border: 0; box-shadow: none; margin: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; padding: 12px 10px 8px; }
     body.satinteam .grade-tabs-row { margin-bottom: 6px; }
-    body.satinteam .grade-tabs { background: var(--surface-sunken); border-radius: var(--radius-pill); padding: 3px; gap: 2px; box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satinteam .grade-tab { height: 32px; padding: 0 14px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; box-shadow: none; }
+    body.satinteam .grade-tabs { background: var(--surface-sunken); border-radius: var(--radius-button); padding: 3px; gap: 2px; box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinteam .grade-tab { height: 32px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; box-shadow: none; }
     body.satinteam .grade-tab.active, body.satinteam .grade-tab[aria-pressed="true"], body.satinteam .grade-tab[aria-selected="true"] { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1); }
     body.satinteam .btn-card-tips { width: 32px; height: 32px; border: 0; border-radius: 50%; background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue); }
     body.satinteam .team-week-row { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 6px; margin-bottom: 4px; }
@@ -249,7 +254,7 @@
     body.satinteam .team-table thead th.tv-name-col, body.satinteam .team-table tbody th.tv-name-col { padding-left: 8px; }
     body.satinteam .team-table tbody th.tv-name-col { font-size: var(--type-small); }
     body.satinteam .tv-cell { padding-inline: 3px; font-variant-numeric: normal; letter-spacing: -0.02em; }
-    body.satinteam .btn-card-tips { width: 28px; height: 28px; background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 24%, white); position: relative; }
+    body.satinteam .btn-card-tips { font-size: var(--type-body); width: 28px; height: 28px; background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 24%, white); position: relative; }
     body.satinteam .btn-card-tips::before { content: ''; position: absolute; inset: -8px; }
     body.satinteam .team-table thead th { z-index: 3; box-shadow: 0 0 0 1px var(--surface), 0 -2px 0 0 var(--surface), 0 1px 0 1px var(--border-light); }
     body.satinteam .team-table thead th.tv-name-col { z-index: 4; }
@@ -280,10 +285,10 @@
     body.satinday .day-detail-leaveyear { color: var(--text-mid); }
     body.satinday .day-detail-asrostered { color: var(--text-mid); font-weight: 600; }
     body.satinday .ddr-tick { color: var(--success-text); }
-    body.satinday .ddm-chip { background: var(--bg-faint); outline: 0; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-weight: 600; }
+    body.satinday .ddm-chip { background: var(--surface-sunken); outline: 0; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-weight: 700; line-height: 18px; padding-block: 0; }
     body.satinday .ddm-chip.sp-now { background: color-mix(in oklab, var(--accent-gold) 10%, white); box-shadow: inset 0 0 0 1.5px var(--accent-gold); color: var(--gold-text); }
     body.satinday .day-detail-actions { margin-top: 6px; gap: 8px; }
-    body.satinday .day-detail-pay-btn, body.satinday .day-detail-leave-btn, body.satinday .day-detail-team-btn { --ddb: var(--primary-blue); --ddb-hover: var(--primary-blue-dark); --t: var(--blue-sky); justify-content: flex-start; gap: 10px; padding: 0 12px 0 6px; min-height: 48px; color: white; font-size: var(--type-body); font-weight: 600; border-radius: var(--radius-button); }
+    body.satinday .day-detail-pay-btn, body.satinday .day-detail-leave-btn, body.satinday .day-detail-team-btn { --ddb: var(--primary-blue); --ddb-hover: var(--primary-blue-dark); --t: var(--blue-sky); justify-content: flex-start; gap: 10px; padding: 0 12px 0 6px; min-height: 48px; color: white; font-size: var(--type-button); font-weight: 600; border-radius: var(--radius-button); }
     body.satinday .day-detail-pay-btn { --t: var(--green); }
     body.satinday .day-detail-leave-btn { --t: var(--al); }
     body.satinday .day-detail-actions .sp-tile, body.satinday .day-detail-team-btn > span[aria-hidden="true"]:first-child { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; font-size: var(--type-large); flex: none; background: color-mix(in oklab, var(--t) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 46%, white); }
@@ -366,9 +371,9 @@
     body.satinal .al-lb-carry { color: var(--text-mid); text-align: left; margin: 2px 0 0; font-size: var(--type-small); line-height: 1.4; }
     body.satinal .al-lb-error { color: var(--error-text); text-align: left; }
     body.satinal .al-lb-actions { margin-top: 4px; gap: 8px; flex-wrap: wrap; }
-    body.satinal .al-lb-actions > .al-lb-link { --t: var(--al); flex: 1 1 100%; max-width: none; min-height: 44px; justify-content: flex-start; gap: 10px; padding: 0 12px 0 6px; background: var(--primary-blue); color: white; font-size: var(--type-body); font-weight: 600; }
+    body.satinal .al-lb-actions > .al-lb-link { --t: var(--al); flex: 1 1 100%; max-width: none; min-height: 44px; justify-content: flex-start; gap: 10px; padding: 0 12px 0 6px; background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; }
     body.satinal .al-lb-actions > .al-lb-link.sp-admin { --t: var(--border-mid); }
-    body.satinal .al-lb-actions .sp-tile { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-size: var(--type-medium); flex: none; background: color-mix(in oklab, var(--t) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 46%, white); }
+    body.satinal .al-lb-actions .sp-tile { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); flex: none; background: color-mix(in oklab, var(--t) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 46%, white); }
     body.satinal .al-lb-link:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     body.satinal #alLightboxContent > .al-lb-icon { grid-column: 1; grid-row: 2 / span 2; }
     body.satinal #alLightboxContent > .al-lb-title { grid-column: 2; grid-row: 2; }

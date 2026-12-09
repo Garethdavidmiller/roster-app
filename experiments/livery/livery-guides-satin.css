@@ -88,17 +88,18 @@ body.satinguide .btn-back::before { content: ''; position: absolute; inset: -2px
 body.satinguide .btn-back { min-height: 0; }
 body.satinguide .page-header { padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: 8px; }
 @media (max-width: 340px) { body.satinguide .sp-gname { font-size: 16px; } }
-/* THE DOOR: the sheet opens on the guide's head — its tile, the title at 20px (the page heading), the question it
-   answers as the quiet line, and PDF a quiet circle (circle = control). It scrolls away; the chips stay. */
+/* THE DOOR: the sheet opens on the guide's head — its tile, the title, the question it answers as the quiet line, and
+   PDF a quiet circle (circle = control). It scrolls away; the chips stay. The card pages' head exactly (the aesthetic
+   audit, 9 Dec 2026): a 40px tile and an 18px title, 14px under the masthead — the guides' had stayed 48 and 20. */
 body.satinguide .sp-gdoor {
-  display: grid; grid-template-columns: 48px minmax(0, 1fr) 36px; column-gap: 14px; align-items: center;
-  padding: 18px 16px 6px; background: var(--sg-surface);
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) 36px; column-gap: 12px; align-items: center;
+  padding: 14px 16px 6px; background: var(--sg-surface);
 }
 body.satinguide .sp-gtile {
-  width: 48px; height: 48px; border-radius: 10px; display: grid; place-items: center; font-size: 24px;
+  width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: 18px;
   background: color-mix(in oklab, var(--navy) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 22%, white);
 }
-body.satinguide .sp-gdoor h1 { color: var(--navy); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; margin: 0; text-wrap: balance; }
+body.satinguide .sp-gdoor h1 { color: var(--navy); font-size: 18px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; margin: 0; text-wrap: balance; }
 body.satinguide .sp-gq { color: var(--sg-mid); font-size: 13px; font-weight: 600; line-height: 1.35; margin: 2px 0 0; }
 body.satinguide .sp-gdoor .btn-pdf {
   width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; position: relative;
@@ -143,6 +144,10 @@ body.satinguide :is(.rc, .qc-group, .rr-card, .rr-no-item) {
   border: 0; border-radius: 14px; background: color-mix(in oklab, var(--t) 6%, white);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 30%, white);
 }
+/* Its words as far from its foot as from its head (the spacing audit, 9 Dec 2026): a card's last line kept its margin
+   inside the card, 19px under the words against 12 above them. */
+body.satinguide :is(.rc, .qc-group, .rr-card, .rr-no-item, .photo-note) > :last-child { margin-bottom: 0; }
+body.satinguide .rc { padding: 12px 13px; }
 body.satinguide .rc, body.satinguide .qc-none, body.satinguide .rr-green { --t: var(--sg-green); }
 body.satinguide :is(.rc.amber, .qc-min, .rr-amber) { --t: var(--sg-orange); }
 body.satinguide :is(.rc.red, .qc-fixed, .rr-no-item) { --t: var(--sg-red); }
@@ -169,7 +174,8 @@ body.satinguide :is(.box-yellow, .amber) :is(strong:first-child, .gotcha-title) 
 /* ── TAGS AND PILLS: 7px chips and pills in their meaning's tint ──────────────────────────────────── */
 body.satinguide :is(.tag, .tl-tag) { border-radius: 7px; font-weight: 700; }
 body.satinguide .tl-tag { font-size: 11px; }   /* a chip's size (§5); it was 10, off the list (audit, 8 Dec 2026) */
-body.satinguide .pill { border-radius: 999px; }
+body.satinguide .rc-cost { font-size: var(--type-small); font-weight: 700; line-height: 18px; padding: 0 7px; }   /* the one pill (9 Dec 2026) */
+body.satinguide .pill { border-radius: 999px; font-size: var(--type-small); font-weight: 700; line-height: 16px; padding: 0 7px; }   /* the one pill: 18px with its 1px edge (the aesthetic audit, 9 Dec 2026) */
 }
 
 /* THE PDF BUTTON'S FOCUS RING IS NAVY (8 Dec 2026, the accessibility audit). guide-shell.css rings it white, for

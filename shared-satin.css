@@ -287,7 +287,7 @@
     }
     body.satinnav .nav-panel-link { color: var(--primary-blue); font-weight: 600; padding: 5px 8px 5px 6px; gap: 12px; }
     body.satinnav .nav-panel-link > span:first-child { flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-size: var(--type-medium); background: var(--nav-raised); }
-    body.satinnav .nav-gs-input { background-color: var(--field-bg); border: 1px solid var(--border-light); color: var(--text-dark); border-radius: var(--radius-field); }
+    body.satinnav .nav-gs-input { background-color: var(--field-bg); border: var(--field-border); color: var(--text-dark); border-radius: var(--radius-field); }
     body.satinnav .nav-gs-input::placeholder { color: var(--text-light); }
     body.satinnav .nav-panel-footer { background: var(--surface); border-top: 1px solid var(--border-light); border-bottom-right-radius: var(--radius-panel); }
     body.satinnav .nav-panel-member { color: var(--primary-blue); font-weight: 600; }
@@ -338,7 +338,7 @@
     body.satinadmin .card-header h2 { font-size: var(--type-body); letter-spacing: -0.01em; line-height: 1.25; color: var(--primary-blue); }
     body.satinadmin .card-header .hint { color: var(--text-mid); font-size: var(--type-label); margin-top: 2px; }
     body.satinadmin .card-body { padding: 4px 16px 18px; }
-    body.satinadmin .btn-card-tips { width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 24%, white); color: var(--primary-blue); font-weight: 700; }
+    body.satinadmin .btn-card-tips { width: 28px; height: 28px; border: 0; border-radius: 50%; font-size: var(--type-body); background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 24%, white); color: var(--primary-blue); font-weight: 700; }
     body.satinadmin .collapse-chevron { width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 24%, white); color: var(--primary-blue); }
     body.satinadmin .card-year-chip { background: color-mix(in oklab, var(--al) 12%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 40%, white); border: 0; color: var(--al-text); }
     body.satinadmin .selectors { margin: 4px 0 12px; }
@@ -730,10 +730,11 @@
     body.satinadmin .card-header-toggle { grid-template-columns: minmax(0, 1fr) auto auto auto; column-gap: 0; }
     body.satinadmin .card-header-toggle .btn-card-tips { grid-column: 3; grid-row: 1; margin-left: 12px; }
     body.satinadmin .card-header-toggle .collapse-chevron { grid-column: 4; grid-row: 1; margin-left: 16px; }
-    body.satinadmin .card-header-toggle .card-year-chip { padding-block: 0; line-height: 15px; }
+    body.satinadmin .card-header-toggle .card-year-chip { padding: 0 7px; line-height: 18px; font-size: var(--type-small); font-weight: 700; }
+    body.satinadmin .card-header-toggle:not(.sp-chip-up) .card-year-chip { vertical-align: middle; margin-block: -2px; }
     body.satinadmin .card-header-toggle.sp-chip-up .sp-hintline { display: contents; }
     body.satinadmin .card-header-toggle.sp-chip-up .sp-hintline > .hint { grid-column: 1 / -1; grid-row: 2; display: block; }
-    body.satinadmin .card-header-toggle.sp-chip-up .card-year-chip { grid-column: 2; grid-row: 1; align-self: center; margin: 0 0 0 8px; white-space: nowrap; line-height: 18px; }
+    body.satinadmin .card-header-toggle.sp-chip-up .card-year-chip { grid-column: 2; grid-row: 1; align-self: center; margin: 0 0 0 8px; white-space: nowrap; }
     body.satinsettings .card-header h2 > span[aria-hidden="true"] { margin-block: -6px; }
     body.satinadmin main:has(> .sp-page-head), body.satinadmin main.app:has(> .sp-page-head), body.satinadmin .sp-sheet:has(> .sp-page-head) { padding-top: 0; }
     body.satinadmin .sp-page-head, body.satinsel .sp-page-head { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: start; margin: 0; padding: 14px 16px 12px; border-bottom: 1px solid var(--border-light); }

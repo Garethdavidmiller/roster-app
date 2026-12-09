@@ -183,7 +183,7 @@ foot, its bank holiday included, and is never repeated in the corner. The day sh
 | Corner | For |
 |---|---|
 | **7px** | a chip in a list (Team's cells, a base shift, Saved Changes' kind, "Who's on with me" shifts) |
-| **10px** | a tile (a month cell, a day row, a page tile, a saved change, a list row, a segmented track) |
+| **10px** | a tile (a month cell, a day row, a page tile, a saved change, a list row, a segment); a segmented track's corner is a button's 12 — Pay's tax years, New CEA Link's proposals, Team's grades (Team's were pills until 9 Dec 2026: a pill says a state, and these are a choice) |
 | **12px** | a button or a field (`--radius-button` / `--radius-field`) |
 | **14px** | a card (the year card, the bulk card, the day sheet's shift tile) |
 | **24px** | a sheet (`--radius-panel`) — every sheet, the page's sheet, the bars |
@@ -203,8 +203,8 @@ foot, its bank holiday included, and is never repeated in the corner. The day sh
 
 | Size | For |
 |---|---|
-| **48px** | the door's head (sign in), a guide's head — the whole screen is about that page |
-| **40px** | a card page's head on its sheet (§6.2); a pop-up's head (§6.1) — a notice, the leave sheet, a page tile in a pop-up |
+| **48px** | the door's head (sign in) — the whole screen is about that page |
+| **40px** | a card page's head on its sheet (§6.2), a guide's head (since 9 Dec 2026, the card pages' exactly); a pop-up's head (§6.1) — a notice, the leave sheet, a page tile in a pop-up |
 | **36px** | a menu row's tile; a navy action's tile (the leave sheet's Record leave, Leave dates) |
 | **34px** | a page's tile on the navy masthead, ringed in gold where you are |
 | **32px** | a row's icon in a list — the menu's Latest rows, Tips' lessons, About's links, a pack file, the onward rows that join the Links Selector and New CEA Link |
@@ -236,7 +236,8 @@ Inter, the app's only typeface. **Three weights: 400, 600, 700.** Figures that l
 | 16px / 700 | the masthead name on a phone under 360px wide where a page's tile shares the masthead (Admin, Settings, the Selector, New CEA Link; a guide from 340px) — at 18 it does not fit; the menu stays the 40px circle and the masthead 56px |
 | **13px** / 600 | the quiet line under a heading ("G. Miller · CEA Week 15"), labels |
 | **12px** | hints and notes (the app's card-hint size) |
-| **11px** / 600–700 | chips, badges, column heads |
+| **12px** / 700 | **a pill** — 18px tall, 7px either side, whatever it says (a section's datum, a state, "P40", "✓ Checked · Nov 2026"); its neutral is `--surface-sunken`. One pill on every page (the aesthetic audit, 9 Dec 2026: they were 15, 18, 21 and 24px tall, 11 and 12px, 600 and 700, in two greys) |
+| **11px** / 700 | a chip on a row (the 7px corner: a rate, "Scheduled", a guide's tag), column heads |
 | 24–30px / 700 | a figure that is the point (the day sheet's times, the year's leave) |
 
 Titles carry `letter-spacing: -0.02em` (a section's 14px title, -0.01em). Sentence case everywhere; **shift badge codes
@@ -400,7 +401,7 @@ each page out both ways.
 The guides load no app stylesheet, so Satin reaches them in `livery-guides-satin.css` (body.satinguide, screen only —
 print is untouched): their palette names (`--amber-bg`, `--green-bg`, `--info-bg` …) re-pointed to Satin's meanings and
 mixes, so all five change together; the pinned bar the app's masthead (back a quiet circle, the app's tile and name, the guide's
-tile ringed in gold), the sheet opening on the guide's head (tile, 20px title, the question it answers, PDF a quiet
+tile ringed in gold), the sheet opening on the guide's head (a card page's: 40px tile, 18px title 14px under the masthead; the question it answers, PDF a quiet
 circle) with the page under it one sheet whose 24px corners are drawn under the pinned header; the section chips
 grey, the one you are at a breath of navy (gold is only "now"); section titles 18px under a hairline; cards paper at
 14px; boxes and callouts quiet-tint tiles at 10px. **A card that carried its kind as a coloured left bar takes a tint
@@ -643,6 +644,15 @@ The ? panel and About's Tips name the two views as the bar shows them ("Compare"
 ---
 
 ## 10. The checks — run them, don't eyeball
+
+**The census — how one thing sits against the next** (owner, 9 Dec 2026: "Why isn't this type of thing getting picked
+up", of Settings' "3 things to finish" sitting hard on the line above it). Every check below measures a value; none
+measured a RELATION — a box against the line above it, its words against its own edges, one page's pill against
+another's. So the aesthetic audit photographs every page and state, catalogues every repeated element (solid and quiet
+acts, links, circles, fields, pills, notes) by its exact look, and lays each kind side by side: a near-duplicate is a
+second row in the table, not a judgement. `e2e/satin-pages.spec.js` → "one look" holds what it found on every page —
+no tinted box sitting on a line, every pill the one pill, every ? the same glyph — and "as tall as today's" holds every
+section's height against today's. **Anything that relates two things is measured both ways before it is called done.**
 
 `experiments/livery/satin-checks.mjs` runs inside any livery spec that calls `satinChecks(page, name)`. Every check
 is **off unless asked**:

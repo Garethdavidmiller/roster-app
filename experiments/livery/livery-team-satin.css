@@ -16,12 +16,14 @@ body.satinteam .team-view-container {
 
 /* The grades: one segmented control. */
 body.satinteam .grade-tabs-row { margin-bottom: 6px; }
+/* A sunken track of rounded squares, as Pay's tax years and New CEA Link's proposals (the aesthetic audit, 9 Dec 2026:
+   Team's alone was a row of pills in a pill — a pill says a state, and these are a choice). */
 body.satinteam .grade-tabs {
-  background: var(--surface-sunken); border-radius: var(--radius-pill); padding: 3px; gap: 2px;
+  background: var(--surface-sunken); border-radius: var(--radius-button); padding: 3px; gap: 2px;
   box-shadow: inset 0 0 0 1px var(--border-light);
 }
 body.satinteam .grade-tab {
-  height: 32px; padding: 0 14px; border: 0; border-radius: var(--radius-pill);
+  height: 32px; padding: 0 14px; border: 0; border-radius: 10px;
   background: transparent; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; box-shadow: none;   /* 13: a segment, as Admin's quick ticks (the audit of 8 Dec 2026) */
 }
 body.satinteam .grade-tab.active,
@@ -177,7 +179,7 @@ body.satinteam .tv-cell { padding-inline: 3px; font-variant-numeric: normal; let
 
 /* The ? is a section's helper: the 28px ring every card page's ? is (owner, 9 Dec 2026, "Do your suggestions";
    SATIN_DESIGN_LANGUAGE.md §4.2), reaching 44. */
-body.satinteam .btn-card-tips { width: 28px; height: 28px; background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 24%, white); position: relative; }
+body.satinteam .btn-card-tips { font-size: var(--type-body); width: 28px; height: 28px; background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 24%, white); position: relative; }
 body.satinteam .btn-card-tips::before { content: ''; position: absolute; inset: -8px; }
 
 /* ── THE HEAD'S EDGE (owner's screenshot, 9 Dec 2026: "This looks wrong") ─────────────────────────────────

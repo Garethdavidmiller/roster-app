@@ -80,7 +80,7 @@ body.satinnav .nav-panel-link > span:first-child {
   background: var(--nav-raised);
 }
 body.satinnav .nav-gs-input {
-  background-color: var(--field-bg); border: 1px solid var(--border-light); color: var(--text-dark);
+  background-color: var(--field-bg); border: var(--field-border); color: var(--text-dark);   /* the app's field edge, as every other field (the aesthetic audit, 9 Dec 2026) */
   border-radius: var(--radius-field);
 }
 body.satinnav .nav-gs-input::placeholder { color: var(--text-light); }

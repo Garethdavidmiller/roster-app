@@ -1034,6 +1034,65 @@ test('satin pages: every card page\'s sections are as tall as today\'s, give or 
     }
 });
 
+// ONE LOOK, MEASURED (owner, 9 Dec 2026: "We need an aesthetic polish and aesthetic consistency check across all the
+// satin pages" — then of Settings' "3 things to finish" sitting hard on the line above it: "Why isn't this type of thing
+// getting picked up"). Every check before this one compared a size or a colour; none measured how one thing sits
+// against the next. So, on every Satin page: no tinted box touches a hairline above it; every pill is the one pill
+// (18px tall, 12px / 700 — they were 15, 18, 21 and 24px, 11 and 12px, 600 and 700, two neutral greys); every ? the
+// same glyph. The census that found them is the method in SATIN_DESIGN_LANGUAGE.md §10.
+test('satin pages: one look — no box sits on a line, every pill is the one pill, every ? the same', async ({ page }, info) => {
+    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+    await seedSession(page, CONFIG.ADMIN_NAMES[0]);
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); localStorage.setItem('myb_links_selector_welcome_seen', '1'); });
+    await switchOn(page);
+    /** @type {Set<string>} */ const glyphs = new Set();
+    for (const url of ['/admin.html', '/settings.html', '/trains.html', '/paycalc.html', '/newlink.html', '/links-selector.html?proposal=LC-26-T10&line=7']) {
+        await page.goto(url);
+        await expect(page.locator('.sp-page-head').first()).toBeVisible();
+        await page.waitForTimeout(800);   // Satin's class lands after load; colours and sizes settle
+        const found = await page.evaluate(() => {
+            const vis = (/** @type {Element} */ e) => e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+            const lines = [];
+            for (const e of document.querySelectorAll('main *, .sp-sheet *')) {
+                if (!vis(e)) continue;
+                const cs = getComputedStyle(e), b = e.getBoundingClientRect();
+                if (parseFloat(cs.borderTopLeftRadius) < 2 && parseFloat(cs.borderBottomWidth) > 0) lines.push({ y: b.bottom, l: b.left, r: b.right, e });
+            }
+            const touching = [], pills = [];
+            for (const e of document.querySelectorAll('main *, .sp-sheet *')) {
+                if (!vis(e) || /^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(e.tagName)) continue;
+                const cs = getComputedStyle(e), b = e.getBoundingClientRect(), r = parseFloat(cs.borderTopLeftRadius);
+                const tinted = cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'rgb(255, 255, 255)';
+                if (tinted && r >= 10 && b.height >= 40 && b.width >= 120
+                    && lines.some(L => L.e !== e && !e.contains(L.e) && !L.e.contains(e) && Math.abs(L.y - b.top) <= 1.5 && L.l < b.right && L.r > b.left))
+                    touching.push(`${e.className || e.tagName}: "${(e.textContent ?? '').trim().slice(0, 30)}"`);
+                // A pill: a rounded-ended tinted label, wider than it is tall (a date's disc is not one).
+                if (tinted && b.height > 0 && b.height <= 30 && b.width > b.height + 4 && r >= b.height / 2 - 1 && (e.textContent ?? '').trim())
+                    pills.push(`${Math.round(b.height)}px ${cs.fontSize}/${cs.fontWeight}`);
+            }
+            const q = [...document.querySelectorAll('.btn-card-tips')].filter(vis).map(e => getComputedStyle(e).fontSize);
+            return { touching, pills: [...new Set(pills)], q };
+        });
+        expect(found.touching, `${url}: a box sitting on the line above it`).toEqual([]);
+        if (found.pills.length) expect(found.pills, `${url}: every pill the one pill`).toEqual(['18px 12px/700']);
+        for (const g of found.q) glyphs.add(g);
+    }
+    expect([...glyphs], 'every page\'s ? the same glyph').toEqual(['14px']);
+    // A guide opens as a card page does: its name 18px, at the same height under its masthead as Settings' (they were
+    // 20px under a 48px tile — the one page head left at the old size).
+    const nameAt = () => page.evaluate(() => {
+        const t = /** @type {Element} */ (document.querySelector('.sp-gdoor h1, .sp-page-head .sp-door-title'));
+        const m = /** @type {Element} */ (document.querySelector('.page-header, .app-header'));
+        return `${getComputedStyle(t).fontSize} ${Math.round(t.getBoundingClientRect().top - m.getBoundingClientRect().bottom)}px`;
+    });
+    await page.goto('/settings.html');
+    await expect(page.locator('.sp-page-head')).toBeVisible();
+    const settings = await nameAt();
+    await page.goto('/railcard-guide.html?from=admin.html');
+    await expect(page.locator('.sp-gdoor h1')).toBeVisible();
+    expect(await nameAt(), 'a guide\'s name, as Settings\'').toBe(settings);
+});
+
 // THE PAYSLIP'S DATES ON ONE LINE (owner's screenshot, 9 Dec 2026: "The date was all on one line in legacy"). On a
 // 352px phone "● Paid 18 December 2026" took two lines between the arrows, and "Hours worked 15 November – 12 December
 // 2026" left "2026" alone on a line. Their months are short, as every Satin heading between arrows has them.
