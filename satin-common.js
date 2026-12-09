@@ -89,6 +89,49 @@ export function chipsIntoHints() {
     }
 }
 
+/**
+ * THE DATUM BESIDE ITS TITLE WHERE IT FITS (owner, 9 Dec 2026: "excluding the page header the height of the cards should
+ * be similar to the legacy design"). Today's puts a section's pill on the title's row; at the start of the hint's line
+ * it pushed a one-line hint onto two. So the page's headers are tried with the pill up (`.sp-chip-up`,
+ * livery-admin-satin.css) and keep it there only if every title is still one line — a long title, a narrow phone or
+ * larger text keep the page's pills on their hints' lines, and no title ever wraps for one. Asked on every pass (a
+ * pill's words arrive after load) and on a resize; a class is not a change the pages' observer sees, so this cannot
+ * wake itself.
+ */
+export function chipsBesideTitles() {
+    // ONE PLACE FOR A PAGE'S PILLS: up for every section only if every one fits. Pay's three year sections are one stack,
+    // and "26/27" up on one and down on the next, the next title being longer, read as a fault.
+    const withChip = [];
+    for (const h of document.querySelectorAll('.card-header-toggle')) {
+        const title = h.querySelector('h2');
+        const chip = [...h.querySelectorAll('.card-year-chip')].filter(c => c instanceof HTMLElement).find(c => !c.hidden && (c.textContent ?? '').trim() && c.checkVisibility());
+        if (title && chip) { withChip.push(title); h.classList.add('sp-chip-up'); } else h.classList.remove('sp-chip-up');
+    }
+    const fits = withChip.every(title => title.getBoundingClientRect().height <= (parseFloat(getComputedStyle(title).lineHeight) || 18) * 1.5);
+    if (!fits) for (const title of withChip) title.closest('.card-header-toggle')?.classList.remove('sp-chip-up');
+}
+
+let chipsOnResize = false;
+/**
+ * Re-decide where each pill goes when the width changes (a phone turned, larger text set) — and when a section or a
+ * pill is SHOWN or HIDDEN, which a page does with the `hidden` attribute: the pages' observer watches words and
+ * elements, not attributes, so Settings' Install card, shown on an iPhone after the page has loaded, kept its pill on
+ * the hint's line while its neighbours' had gone up (CI's iPhone run, 9 Dec 2026). Watching `hidden` alone cannot wake
+ * itself: this only ever changes a class. Once per page.
+ */
+export function chipsBesideTitlesOnResize() {
+    if (chipsOnResize) return;
+    chipsOnResize = true;
+    let pending = false;
+    const again = () => {
+        if (pending) return;
+        pending = true;
+        requestAnimationFrame(() => { pending = false; chipsBesideTitles(); });
+    };
+    window.addEventListener('resize', again);
+    new MutationObserver(again).observe(document.body, { attributes: true, attributeFilter: ['hidden'], subtree: true });
+}
+
 /** The shared parts every Satin page dresses on each pass. */
 export function dressShared() {
     dressMenu();
@@ -96,6 +139,7 @@ export function dressShared() {
     dressPickers();
     dressViewers();
     dressDoorHeads();
+    chipsBesideTitles();   // last: after a page's chipsIntoHints, which runs before this on every pass
 }
 
 /** The menu: each page's emoji on its own tile. */

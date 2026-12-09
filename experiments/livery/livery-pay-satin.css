@@ -96,6 +96,8 @@ body.satinpay #prevBtn:disabled::after, body.satinpay #nextBtn:disabled::after {
 /* The quiet line under the payslip: how often Chiltern pays, and — paged away from today's — the pin back to it, a quiet
    circle (the Calendar's Today is a pin). satin-page.js gathers the two into one line. */
 body.satinpay .period-controls > .sp-sub { grid-row: 3; grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; }
+/* …36px only while it holds the pin back to today's payslip: with the words alone it stood a band of white under them. */
+body.satinpay .period-controls > .sp-sub:not(:has(#todayPeriodBtn:not(.hidden))) { min-height: 0; margin-top: 4px; }
 body.satinpay #todayPeriodBtn:not(.hidden) {
   position: relative; width: 36px; height: 36px; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 50%;
   display: grid; place-items: center; font-size: var(--type-body);
@@ -124,22 +126,27 @@ body.satinpay .period-controls > .fieldpick .fieldpick-sizer { display: none; }
 body.satinpay #periodSelectTrigger:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
 body.satinpay .period-hint { margin: 0; text-align: center; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
 body.satinpay .period-link-note { grid-row: 4; margin: 8px 0 0; }
-body.satinpay .period-meta { grid-row: 5; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--border-light); }
-body.satinpay .pm-range { color: var(--text-dark); font-size: var(--type-button); font-weight: 600; }
+body.satinpay .period-meta { grid-row: 5; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--border-light); }
+/* 14px, as a section's title is: at 15 the dates under the payslip out-sized the section above them (owner, 9 Dec 2026). */
+body.satinpay .pm-range { color: var(--text-dark); font-size: var(--type-body); font-weight: 600; }
 body.satinpay .pm-sub { color: var(--text-mid); font-size: var(--type-label); }
 /* The payslip's number is a plain fact: the grey chip, never gold (gold is now). */
 body.satinpay .period-badge {
   background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border: 0; border-radius: var(--radius-pill);
   color: var(--text-mid); font-size: var(--type-badge); font-weight: 700; padding: 2px 7px;
 }
-body.satinpay .save-row { grid-row: 6; margin: 4px 0 0; }
+body.satinpay .save-row { grid-row: 6; margin: 2px 0 0; }
 /* The save line keeps today's tones by class: saved green, nothing saved quiet, couldn't save the warning's ink. */
 body.satinpay .save-status { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
 body.satinpay .save-status.saved { color: var(--success-text); }
 body.satinpay .save-status:is(.corrupt, .failed) { color: var(--orange-text); }
 /* Clear all entries destroys: the error's ink, as Saved Changes' Delete. */
-body.satinpay .clear-btn { color: var(--error-text); font-size: var(--type-label); font-weight: 600; min-height: 44px; }
-body.satinpay .roster-view-link { grid-row: 7; justify-self: start; margin: 0; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
+/* THE LINE'S TWO WORDS THAT ACT reach 44 without standing 44 (owner, 9 Dec 2026: "Do your suggestions"). Each was a
+   44px box around 13px words, so the payslip's facts sat in two bands of white, 45px from the section below. Today's
+   own invisible reach is still on both on a phone (paycalc.css, `pointer: coarse`: 10px up and down), so a 30px box
+   is a 50px target and the reach keeps clear of its neighbour, as it was designed to (§7.1). */
+body.satinpay .clear-btn { color: var(--error-text); font-size: var(--type-label); font-weight: 600; min-height: 30px; }
+body.satinpay .roster-view-link { grid-row: 7; justify-self: start; margin: 0; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; min-height: 30px; display: inline-flex; align-items: center; }
 
 /* ── YOUR HOURS ──────────────────────────────────────────────────────────────────────────────────────────── */
 /* What your calendar says: the note's breath of navy (what is there), its kinds as rows under hairlines, ✓ green. */
@@ -148,7 +155,8 @@ body.satinpay .roster-card {
   background: color-mix(in oklab, var(--primary-blue) 5%, white);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
 }
-body.satinpay .roster-card-title { color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; }
+/* 13px: a box inside a section is the section's, so its title steps under the section's 14px (owner, 9 Dec 2026). */
+body.satinpay .roster-card-title { color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; }
 body.satinpay .roster-state-badge {
   background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white);
   border: 0; color: var(--success-text);
@@ -192,7 +200,9 @@ body.satinpay .hours-row:has(+ .sec-hd), body.satinpay .hours-row:has(+ :not(.ho
   border-radius: 0 0 14px 14px; box-shadow: inset 0 0 0 1px var(--border-light);
 }
 body.satinpay .sec-hd + .hours-row:has(+ :not(.hours-row)) { border-radius: 14px; }
-body.satinpay .h-title { color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; letter-spacing: -0.01em; }
+/* A rate's name at 14px/600, a step of weight under the section's 14px/700 (owner, 9 Dec 2026): at 15 "Rostered
+   Saturday" took two lines beside its hours and out-sized the section it is in. */
+body.satinpay .h-title { color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; letter-spacing: -0.01em; }
 body.satinpay .h-sub { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
 body.satinpay .h-payslip { color: var(--text-light); }
 
@@ -327,7 +337,8 @@ body.satinpay .ytd-yearso {
   margin: 0; padding: 14px 16px; border: 0; border-radius: 0; background: none; box-shadow: none;
   border-top: 1px solid var(--border-light);
 }
-body.satinpay .yearso-head { color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; }
+/* The tax year's own section, so its title is a section's 14px (owner, 9 Dec 2026; §5). */
+body.satinpay .yearso-head { color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
 body.satinpay .yearso-count {
   padding: 2px 7px; border-radius: var(--radius-pill); font-size: var(--type-badge); font-weight: 700;
   background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text);

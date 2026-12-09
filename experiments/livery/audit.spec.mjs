@@ -27,7 +27,7 @@ test.use({ isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
 
 // §4.2 and §5 — the only values there are.
 const CORNERS = [4, 6, 7, 10, 12, 14, 24];
-const CIRCLES = [26, 36, 40];
+const CIRCLES = [26, 28, 36, 40];   // 28: a section's ? and open/close, rings (9 Dec 2026)
 const TYPE = [11, 12, 13, 14, 15, 16, 18, 20];
 const FIGURE = [24, 30];            // a figure that is the point: 24–30px
 const WEIGHTS = ['400', '600', '700'];

@@ -31,7 +31,8 @@ body.satinsettings .settings-summary {
   margin: 0 16px 4px; padding: 12px 14px; border: 0; border-radius: 14px; gap: 4px;
   background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
 }
-body.satinsettings .settings-summary .status-strip-line { color: var(--text-dark); font-size: var(--type-button); font-weight: 700; letter-spacing: -0.01em; }
+/* The answer's title at a section's 14px: at 15 it out-sized every section under it (owner, 9 Dec 2026; §5). */
+body.satinsettings .settings-summary .status-strip-line { color: var(--text-dark); font-size: var(--type-body); font-weight: 700; letter-spacing: -0.01em; }
 body.satinsettings .settings-summary[data-tone="todo"] {
   background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
 }
@@ -82,14 +83,18 @@ body.satinsettings .card:has(.card-collapsible-body.open) .sp-hintline > .card-y
 /* ── THE BODIES: Admin's forms ──────────────────────────────────────────────────────────────────────────── */
 /* Admin's open section pads its body 16px; Settings' body sits in a .card-body of its own, so that one adds none. */
 body.satinsettings .card-collapsible-body > .card-body { padding: 2px 0 6px; }
+/* A section's opening line at today's 13px, the size every card's opening line has in the app (settings.css): at 14 each
+   section stood taller than today's for the same words (owner, 9 Dec 2026: "the height of the cards should be similar
+   to the legacy design"). */
 body.satinsettings .card-explainer, body.satinsettings .install-note {
-  color: var(--text-dark); font-size: var(--type-body); line-height: 1.5; margin: 0 0 12px; max-width: none;
+  color: var(--text-dark); font-size: var(--type-label); line-height: 1.55; margin: 0 0 12px; max-width: none;
 }
+body.satinsettings .install-note { margin-bottom: 8px; }   /* today's 8 above the Install button */
 body.satinsettings .card-explainer strong { color: var(--primary-blue); }
 body.satinsettings :is(.field-eyebrow, .contact-label) {
   display: block; margin: 12px 0 4px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none;
 }
-body.satinsettings :is(.pw-help, .pw-forgot, .contact-suffix, .contact-hint) { color: var(--text-mid); font-size: var(--type-small); line-height: 1.45; }
+body.satinsettings :is(.pw-help, .pw-forgot, .contact-suffix, .contact-hint) { color: var(--text-mid); font-size: var(--type-small); line-height: 1.3; }
 body.satinsettings .btn-action {
   display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 12px 0 0; padding: 0 16px;
   border: 0; border-radius: var(--radius-button); box-shadow: none; box-sizing: border-box;
@@ -102,7 +107,7 @@ body.satinsettings .btn-action[hidden] { display: none; }
 body.satinsettings .pw-nudge:not([hidden]) {
   margin: 0 0 6px; padding: 10px 12px; border: 0; border-radius: 10px;
   background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
-  color: var(--text-dark); font-size: var(--type-label); line-height: 1.45;
+  color: var(--text-dark); font-size: var(--type-small); line-height: 1.5;
 }
 body.satinsettings .pw-nudge:not([hidden])::before { content: '⚠ '; color: var(--orange-text); font-weight: 700; }
 /* What a save says: the green tile; a refusal the error's. */
@@ -122,12 +127,18 @@ body.satinsettings .btn-contact-remove:not([hidden]) {
 /* What notifications bring: the lead in navy, the kinds a quiet line. */
 body.satinsettings #notifKinds { color: var(--text-mid); font-size: var(--type-label); }
 body.satinsettings #notifKindsLead { color: var(--primary-blue); font-weight: 600; }
-body.satinsettings #notifStatusMsg:not(:empty), body.satinsettings #notifDeniedMsg:not([hidden]) { color: var(--text-mid); font-size: var(--type-label); line-height: 1.45; margin-top: 4px; }
+/* The state line at 13px and the way to unblock at 12, each today's size (CI, 9 Dec 2026: at 385px, 8px under a Pixel's
+   width — a common Android phone, and CI's own page once its scrollbar takes its 8px — the blocked note at 13px / 1.45
+   ran a line longer and the section stood 342px against today's 299). */
+body.satinsettings #notifStatusMsg:not(:empty), body.satinsettings #notifDeniedMsg:not([hidden]) { color: var(--text-mid); font-size: var(--type-label); line-height: 1.3; margin-top: 4px; }
+body.satinsettings #notifDeniedMsg:not([hidden]) { font-size: var(--type-small); }
 /* The install steps: a real sequence, so numbered — each number a 22px chip, the step beside it. */
-body.satinsettings .install-steps:not([hidden]) { list-style: none; counter-reset: step; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
+/* The steps as tall as today's (CI's iPhone run, 9 Dec 2026: the Install card stood 407px against today's 361 — each
+   step a 13px line at 1.5 with 6px between): the line 1.4, 3px between. */
+body.satinsettings .install-steps:not([hidden]) { list-style: none; counter-reset: step; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; }
 body.satinsettings .install-steps li {
   counter-increment: step; position: relative; display: block; padding-left: 32px; min-height: 22px;
-  color: var(--text-dark); font-size: var(--type-label); line-height: 1.5;
+  color: var(--text-dark); font-size: var(--type-label); line-height: 1.4;
 }
 body.satinsettings .install-steps li[hidden] { display: none; }
 body.satinsettings .install-steps li::before {
@@ -140,10 +151,14 @@ body.satinsettings .pay-data-inventory:not(:empty) { color: var(--text-dark); fo
 
 /* ══ EACH SECTION'S TILE IS ITS STATUS (the colour register, §3.4 — owner, 8 Dec 2026) ══════════════════════════
    Read from the card's own status chip, so the two never disagree: done green, to do or blocked orange, could not
-   check red; a section with no status keeps a breath of navy. The menu's tile, beside the section's name. */
+   check red; a section with no status keeps a breath of navy. The menu's tile, beside the section's name.
+   ONLY WHERE A SECTION HAS A STATUS (owner, 9 Dec 2026: "Do your suggestions"). Settings is the one card page whose
+   sections each say done or to do, so it is the one whose sections are tiles; every other card page's section keeps a
+   bare emoji, which a tile would only colour with nothing to say (SATIN_DESIGN_LANGUAGE.md §3.4). 28px beside the
+   14px title — at 36 the tile stood taller than the words it leads. */
 body.satinsettings .card-header h2 > span[aria-hidden="true"] {
-  --k: var(--primary-blue); display: inline-grid; place-items: center; width: 36px; height: 36px; margin-right: 8px;
-  border-radius: 10px; font-size: var(--type-large); vertical-align: middle; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
+  --k: var(--primary-blue); display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 8px;
+  border-radius: 10px; font-size: var(--type-body); vertical-align: middle; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
 }
 body.satinsettings .card:has(.card-year-chip[data-tone="ok"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
 body.satinsettings .card:has(.card-year-chip:is([data-tone="action"], [data-tone="blocked"])) .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }

@@ -794,18 +794,18 @@ test('satin pages: Pay — off, today\'s; on, the card page: the payslip between
 });
 
 // THE PAGE'S HEAD (owner, 9 Dec 2026: "There is no actual title saying pay calculator"). Satin's masthead carries only a
-// card page's tile, so each card page's sheet opens on its name: the tile, the name at 20px, one quiet line.
+// card page's tile, so each card page's sheet opens on its name: the tile, the name, one quiet line. Admin too, since
+// the owner's "Do your suggestions" (9 Dec 2026). Its sizes are held with every other card page's, below.
 test('satin pages: every card page opens on its name — Pay, Settings, Trains and New CEA Link', async ({ page }, info) => {
     onPhone(info);
     await page.clock.setFixedTime(new Date('2026-11-07T09:00:00Z'));
     await seedMemberSession(page, 'G. Miller');
     await switchOn(page);
-    for (const [url, name] of [['/paycalc.html', 'Pay Calculator'], ['/settings.html', 'Settings'], ['/trains.html', 'Trains'], ['/newlink.html', 'New CEA Link']]) {
+    for (const [url, name] of [['/paycalc.html', 'Pay Calculator'], ['/settings.html', 'Settings'], ['/trains.html', 'Trains'], ['/newlink.html', 'New CEA Link'], ['/admin.html', 'Admin']]) {
         await page.goto(url);
         const head = page.locator('main > .sp-page-head');
         await expect(head, `${url} opens on its head`).toHaveCount(1);
         await expect(head.locator('.sp-door-title')).toHaveText(name);
-        await expect(head.locator('.sp-door-title')).toHaveCSS('font-size', '20px');
         await expect(head.locator('.sp-ptile')).toHaveAttribute('aria-hidden', 'true');
         await expect(head.locator('.sp-door-line')).not.toBeEmpty();
         await expect(head).toBeInViewport();
@@ -907,25 +907,130 @@ test('satin pages: Trains\' "Where it stops" is a 44px target, as today\'s is', 
     expect((await summary.boundingBox())?.height ?? 0, 'the disclosure a thumb opens').toBeGreaterThanOrEqual(44);
 });
 
-// THE HEADINGS' TWO SIZES (owner, 9 Dec 2026: "C" — 20 / 16, of today's 20 / 18, 22 / 16 and 20 / 16 mocked side by
-// side). A card page's name is 20px, as the Calendar's month and Admin's week; a section's title 16px, a clear step
-// under it and one above a row's 15.
-test('satin pages: every card page\'s name is 20px and its sections\' titles 16px', async ({ page }, info) => {
+// ONE HEAD, ONE SECTION TITLE, ONE HELPER, ON EVERY CARD PAGE (owner, 9 Dec 2026: "We need Satin to be coherent and
+// consistent across pages" — then "Do your suggestions", of today's, E and F mocked side by side). The five card pages
+// are measured together, so no page can drift from the others: the head (40px tile, 18px name, a line that fills its
+// width rather than breaking early), every section's title (14px bold), every heading INSIDE a section under it, and
+// the ? and open/close as 28px rings that still reach 44. Before this, every page wore 20px / 16px and filled 36px
+// circles, Trains' line filled 58% of its width, and five headings inside sections out-sized the sections.
+test('satin pages: every card page opens the same way — its name in one place, 18px; 14px sections, nothing inside bigger, ? and ▾ as rings', async ({ page }, info) => {
     if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
-    await seedMemberSession(page, 'G. Miller');
+    await seedSession(page, CONFIG.ADMIN_NAMES[0]);
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     await switchOn(page);
-    for (const [url, named] of /** @type {Array<[string, boolean]>} */ ([['/settings.html', true], ['/paycalc.html', true], ['/trains.html', true], ['/newlink.html', true], ['/admin.html', false]])) {
+    // What sits inside a section, page by page: never above the section's 14px.
+    /** @type {Map<string, number>} where each page's name stands under the masthead */
+    const offsets = new Map();
+    const INSIDE = { '/admin.html': '.bulk-bar-label', '/settings.html': '.settings-summary .status-strip-line',
+        '/paycalc.html': '.roster-card-title, .h-title, .pm-range, .yearso-head', '/trains.html': '', '/newlink.html': '.nl-side-h, .nl-sub, .nl-weeks caption' };
+    for (const url of Object.keys(INSIDE)) {
         await page.goto(url);
         await expect(page.locator('body')).toHaveClass(/satinadmin/);
-        const section = page.locator('.card-header h2').filter({ visible: true }).first();
-        await expect(section).toBeVisible();
-        expect(await section.evaluate(e => getComputedStyle(e).fontSize), `${url}: a section's title`).toBe('16px');
-        if (named) {
-            const name = page.locator('.sp-page-head .sp-door-title');
-            await expect(name).toBeVisible();
-            expect(await name.evaluate(e => getComputedStyle(e).fontSize), `${url}: the page's name`).toBe('20px');
+        const head = page.locator('main > .sp-page-head');
+        await expect(head, `${url} opens on its name`).toBeVisible();
+        const m = await head.evaluate(h => {
+            const line = /** @type {HTMLElement} */ (h.querySelector('.sp-door-line'));
+            const text = /** @type {Text} */ (line.firstChild);
+            // Each word's box, by its own range: which line it is on, and how wide it is.
+            const words = [...(text.textContent ?? '').matchAll(/\S+/g)].map(w => {
+                const r = document.createRange(); r.setStart(text, w.index ?? 0); r.setEnd(text, (w.index ?? 0) + w[0].length);
+                const b = r.getBoundingClientRect(); return { top: Math.round(b.top), left: b.left, right: b.right, width: b.width };
+            });
+            const first = words.filter(w => w.top === words[0].top);
+            const rest = words.slice(first.length);
+            const box = line.getBoundingClientRect();
+            return { name: getComputedStyle(/** @type {Element} */ (h.querySelector('.sp-door-title'))).fontSize,
+                tile: Math.round(/** @type {Element} */ (h.querySelector('.sp-ptile')).getBoundingClientRect().width),
+                // How much of the line the first line fills. `balance` broke it early, a whole line still to come (Trains'
+                // filled 58%); `pretty` fills it, moving a word down only to keep a last one from standing alone — and
+                // Safari's `pretty` may move one more word than Chrome's, so a line is held to 80%, not to the last word.
+                fill: rest.length ? (first[first.length - 1].right - box.left) / box.width : 1, wordsAfter: rest.length,
+                lastLine: rest.length ? words.filter(w => w.top === words[words.length - 1].top).length : 2 };
+        });
+        expect(m.name, `${url}: the page's name`).toBe('18px');
+        offsets.set(url, await head.evaluate(h => Math.round(/** @type {Element} */ (h.querySelector('.sp-door-title')).getBoundingClientRect().top
+            - /** @type {Element} */ (document.querySelector('.app-header')).getBoundingClientRect().bottom)));
+        // A page's pills sit one way: all beside their titles, or all on their hints' lines (chipsBesideTitles). Polled:
+        // a page writes its statuses after load, and the placement follows on the next frame (CI's iPhone run read
+        // Settings between the two).
+        const placement = () => page.locator('.card-header-toggle').evaluateAll(hs => [...new Set(hs.filter(h => [...h.querySelectorAll('.card-year-chip')]
+            .some(c => c.checkVisibility() && (c.textContent ?? '').trim())).map(h => h.classList.contains('sp-chip-up')))]);
+        await expect.poll(async () => (await placement()).length, { message: `${url}: its pills all sit the same way` }).toBeLessThanOrEqual(1);
+        const placed = await placement();
+        // …and beside their titles where every title has room, as today's: Settings' short titles always do. On the hint's
+        // line instead, "Not saved" pushed Work Email's one-line hint onto two.
+        if (url === '/settings.html') expect(placed, 'Settings\' pills beside their titles').toEqual([true]);
+        expect(m.tile, `${url}: the page's tile`).toBe(40);
+        if (m.wordsAfter > 2) expect(m.fill, `${url}: the page's line runs to the right before it wraps, not breaking early`).toBeGreaterThan(0.8);
+        expect(m.lastLine, `${url}: no word alone on the line's last line`).toBeGreaterThanOrEqual(2);
+        const sections = await page.locator('.card-header h2').filter({ visible: true }).evaluateAll(hs => hs.map(h => getComputedStyle(h).fontSize + '/' + getComputedStyle(h).fontWeight));
+        expect(sections.length, `${url}: has sections`).toBeGreaterThan(0);
+        expect([...new Set(sections)], `${url}: every section's title`).toEqual(['14px/700']);
+        if (INSIDE[url]) {
+            const inside = await page.locator(INSIDE[url]).filter({ visible: true }).evaluateAll(es => es.map(e => parseFloat(getComputedStyle(e).fontSize)));
+            expect(inside.length, `${url}: the headings inside its sections are on the page`).toBeGreaterThan(0);
+            expect(Math.max(...inside), `${url}: no heading inside a section is bigger than the section's title`).toBeLessThanOrEqual(14);
         }
+        const helpers = () => page.locator('.card-header .btn-card-tips, .card-header .collapse-chevron').filter({ visible: true }).evaluateAll(bs => [...new Set(bs.map(b => {
+            const cs = getComputedStyle(b); const reach = getComputedStyle(b, b.classList.contains('collapse-chevron') ? '::after' : '::before');
+            const box = b.getBoundingClientRect();
+            return `${Math.round(box.width)}x${Math.round(box.height)} ${cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? 'ring' : 'filled'} reach ${box.width - 2 * parseFloat(reach.top)}`;
+        }))]);
+        // Polled: Satin's class lands after load, and today's fill fades out of the circles over a transition.
+        await expect.poll(helpers, { message: `${url}: every ? and open/close` }).toEqual(['28x28 ring reach 44']);
+    }
+    // The Links Selector opens on its name too (owner, 9 Dec 2026: "Selector doesn't even have a heading"), in the same
+    // place; its ? is the same helper, in its note's corner.
+    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    const selHead = page.locator('.sp-sheet > .sp-page-head');
+    await expect(selHead).toBeVisible();
+    await expect(selHead.locator('.sp-door-title')).toHaveText('Links Selector');
+    offsets.set('selector', await selHead.evaluate(h => Math.round(/** @type {Element} */ (h.querySelector('.sp-door-title')).getBoundingClientRect().top
+        - /** @type {Element} */ (document.querySelector('.app-header')).getBoundingClientRect().bottom)));
+    // Every page's name at one height under the masthead (they stood 14–26px, each sheet with its own padding above).
+    expect([...new Set(offsets.values())], `every page's name, px under the masthead: ${JSON.stringify(Object.fromEntries(offsets))}`).toHaveLength(1);
+    const q = page.locator('#selectorNoteBox .btn-card-tips');
+    await expect(q).toBeVisible();
+    await expect.poll(() => q.evaluate(b => `${Math.round(b.getBoundingClientRect().width)} ${getComputedStyle(b).backgroundColor}`), { message: 'the Links Selector\'s ?' }).toBe('28 rgba(0, 0, 0, 0)');
+});
+
+// A SECTION AS TALL AS TODAY'S (owner, 9 Dec 2026: "excluding the page header the height of the cards should be similar to
+// the legacy design"). Each card page is laid out both ways and every section measured against today's own: Satin's
+// stood 86-105px folded against today's 70-91, and Settings' open sections 26-47px taller. The page's head is the one
+// thing today's has no counterpart for; a section may be a little taller (a 14px line where today's is 13) and no more.
+test('satin pages: every card page\'s sections are as tall as today\'s, give or take a few pixels', async ({ page }, info) => {
+    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+    await seedSession(page, CONFIG.ADMIN_NAMES[0]);
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    const read = () => page.evaluate(async () => {
+        await document.fonts.ready;
+        return Object.fromEntries([...document.querySelectorAll('main .card[id], main .content-card[id]')]
+            .filter(c => c.checkVisibility() && !c.parentElement?.closest('.card, .content-card'))
+            .map(c => [c.id, Math.round(c.getBoundingClientRect().height)]));
+    });
+    // Settled: the fonts in, and two readings 400ms apart the same. On CI's busy runner a page still drawing its
+    // statuses read 43px taller than the same page at rest (9 Dec 2026).
+    const measure = async () => {
+        let last = await read();
+        for (let i = 0; i < 12; i++) {
+            await page.waitForTimeout(400);
+            const now = await read();
+            if (JSON.stringify(now) === JSON.stringify(last)) return now;
+            last = now;
+        }
+        return last;
+    };
+    for (const url of ['/admin.html', '/settings.html', '/trains.html', '/paycalc.html', '/newlink.html']) {
+        await page.goto(url);
+        const today = await measure();
+        await page.evaluate(() => localStorage.setItem('myb_satin_calendar', '1'));
+        await page.reload();
+        await expect(page.locator('body')).toHaveClass(/satinadmin/);
+        const satin = await measure();
+        await page.evaluate(() => localStorage.removeItem('myb_satin_calendar'));
+        const both = Object.keys(today).filter(id => id in satin && id !== 'change-shift');
+        expect(both.length, `${url}: sections measured both ways`).toBeGreaterThan(0);
+        for (const id of both) expect(satin[id], `${url} #${id}: Satin ${satin[id]}px against today's ${today[id]}px`).toBeLessThanOrEqual(Math.round(today[id] * 1.05) + 10);
     }
 });
 
