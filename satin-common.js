@@ -112,16 +112,24 @@ export function chipsBesideTitles() {
 }
 
 let chipsOnResize = false;
-/** Re-decide where each pill goes when the width changes (a phone turned, larger text set). Once per page. */
+/**
+ * Re-decide where each pill goes when the width changes (a phone turned, larger text set) — and when a section or a
+ * pill is SHOWN or HIDDEN, which a page does with the `hidden` attribute: the pages' observer watches words and
+ * elements, not attributes, so Settings' Install card, shown on an iPhone after the page has loaded, kept its pill on
+ * the hint's line while its neighbours' had gone up (CI's iPhone run, 9 Dec 2026). Watching `hidden` alone cannot wake
+ * itself: this only ever changes a class. Once per page.
+ */
 export function chipsBesideTitlesOnResize() {
     if (chipsOnResize) return;
     chipsOnResize = true;
     let pending = false;
-    window.addEventListener('resize', () => {
+    const again = () => {
         if (pending) return;
         pending = true;
         requestAnimationFrame(() => { pending = false; chipsBesideTitles(); });
-    });
+    };
+    window.addEventListener('resize', again);
+    new MutationObserver(again).observe(document.body, { attributes: true, attributeFilter: ['hidden'], subtree: true });
 }
 
 /** The shared parts every Satin page dresses on each pass. */

@@ -89,6 +89,7 @@ body.satinsettings .card-collapsible-body > .card-body { padding: 2px 0 6px; }
 body.satinsettings .card-explainer, body.satinsettings .install-note {
   color: var(--text-dark); font-size: var(--type-label); line-height: 1.55; margin: 0 0 12px; max-width: none;
 }
+body.satinsettings .install-note { margin-bottom: 8px; }   /* today's 8 above the Install button */
 body.satinsettings .card-explainer strong { color: var(--primary-blue); }
 body.satinsettings :is(.field-eyebrow, .contact-label) {
   display: block; margin: 12px 0 4px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none;
@@ -128,10 +129,12 @@ body.satinsettings #notifKinds { color: var(--text-mid); font-size: var(--type-l
 body.satinsettings #notifKindsLead { color: var(--primary-blue); font-weight: 600; }
 body.satinsettings #notifStatusMsg:not(:empty), body.satinsettings #notifDeniedMsg:not([hidden]) { color: var(--text-mid); font-size: var(--type-label); line-height: 1.45; margin-top: 4px; }
 /* The install steps: a real sequence, so numbered — each number a 22px chip, the step beside it. */
-body.satinsettings .install-steps:not([hidden]) { list-style: none; counter-reset: step; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
+/* The steps as tall as today's (CI's iPhone run, 9 Dec 2026: the Install card stood 407px against today's 361 — each
+   step a 13px line at 1.5 with 6px between): the line 1.4, 3px between. */
+body.satinsettings .install-steps:not([hidden]) { list-style: none; counter-reset: step; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; }
 body.satinsettings .install-steps li {
   counter-increment: step; position: relative; display: block; padding-left: 32px; min-height: 22px;
-  color: var(--text-dark); font-size: var(--type-label); line-height: 1.5;
+  color: var(--text-dark); font-size: var(--type-label); line-height: 1.4;
 }
 body.satinsettings .install-steps li[hidden] { display: none; }
 body.satinsettings .install-steps li::before {

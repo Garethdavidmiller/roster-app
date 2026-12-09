@@ -40,6 +40,7 @@
     body.satinsettings .card:has(.card-collapsible-body.open) .sp-hintline > .card-year-chip:not(:empty) { display: inline-block; }
     body.satinsettings .card-collapsible-body > .card-body { padding: 2px 0 6px; }
     body.satinsettings .card-explainer, body.satinsettings .install-note { color: var(--text-dark); font-size: var(--type-label); line-height: 1.55; margin: 0 0 12px; max-width: none; }
+    body.satinsettings .install-note { margin-bottom: 8px; }
     body.satinsettings .card-explainer strong { color: var(--primary-blue); }
     body.satinsettings .field-eyebrow, body.satinsettings .contact-label { display: block; margin: 12px 0 4px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none; }
     body.satinsettings .pw-help, body.satinsettings .pw-forgot { color: var(--text-mid); font-size: var(--type-small); line-height: 1.3; }
@@ -57,8 +58,8 @@
     body.satinsettings #notifKinds { color: var(--text-mid); font-size: var(--type-label); }
     body.satinsettings #notifKindsLead { color: var(--primary-blue); font-weight: 600; }
     body.satinsettings #notifStatusMsg:not(:empty), body.satinsettings #notifDeniedMsg:not([hidden]) { color: var(--text-mid); font-size: var(--type-label); line-height: 1.45; margin-top: 4px; }
-    body.satinsettings .install-steps:not([hidden]) { list-style: none; counter-reset: step; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
-    body.satinsettings .install-steps li { counter-increment: step; position: relative; display: block; padding-left: 32px; min-height: 22px; color: var(--text-dark); font-size: var(--type-label); line-height: 1.5; }
+    body.satinsettings .install-steps:not([hidden]) { list-style: none; counter-reset: step; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; }
+    body.satinsettings .install-steps li { counter-increment: step; position: relative; display: block; padding-left: 32px; min-height: 22px; color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
     body.satinsettings .install-steps li[hidden] { display: none; }
     body.satinsettings .install-steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700; }
     body.satinsettings .install-steps strong { color: var(--primary-blue); }

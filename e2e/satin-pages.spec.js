@@ -941,9 +941,10 @@ test('satin pages: every card page opens the same way — its name in one place,
             const box = line.getBoundingClientRect();
             return { name: getComputedStyle(/** @type {Element} */ (h.querySelector('.sp-door-title'))).fontSize,
                 tile: Math.round(/** @type {Element} */ (h.querySelector('.sp-ptile')).getBoundingClientRect().width),
-                // Would the next word have fitted on the first line? Only allowed when what follows is two words at most —
-                // `pretty` keeping a last word from standing alone. `balance` broke a line early with a whole line left.
-                roomLeft: rest.length ? box.right - first[first.length - 1].right : 0, nextWord: rest[0]?.width ?? 0, wordsAfter: rest.length };
+                // How much of the line the first line fills. `balance` broke it early, a whole line still to come (Trains'
+                // filled 58%); `pretty` fills it, moving a word down only to keep a last one from standing alone — and
+                // Safari's `pretty` may move one more word than Chrome's, so a line is held to 80%, not to the last word.
+                fill: rest.length ? (first[first.length - 1].right - box.left) / box.width : 1, wordsAfter: rest.length };
         });
         expect(m.name, `${url}: the page's name`).toBe('18px');
         offsets.set(url, await head.evaluate(h => Math.round(/** @type {Element} */ (h.querySelector('.sp-door-title')).getBoundingClientRect().top
@@ -956,7 +957,7 @@ test('satin pages: every card page opens the same way — its name in one place,
         // line instead, "Not saved" pushed Work Email's one-line hint onto two.
         if (url === '/settings.html') expect(placed, 'Settings\' pills beside their titles').toEqual([true]);
         expect(m.tile, `${url}: the page's tile`).toBe(40);
-        if (m.wordsAfter > 2) expect(m.roomLeft, `${url}: the page's line runs to the right before it wraps, not breaking early`).toBeLessThan(m.nextWord + 6);
+        if (m.wordsAfter > 2) expect(m.fill, `${url}: the page's line runs to the right before it wraps, not breaking early`).toBeGreaterThan(0.8);
         const sections = await page.locator('.card-header h2').filter({ visible: true }).evaluateAll(hs => hs.map(h => getComputedStyle(h).fontSize + '/' + getComputedStyle(h).fontWeight));
         expect(sections.length, `${url}: has sections`).toBeGreaterThan(0);
         expect([...new Set(sections)], `${url}: every section's title`).toEqual(['14px/700']);
@@ -996,17 +997,30 @@ test('satin pages: every card page\'s sections are as tall as today\'s, give or 
     if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
     await seedSession(page, CONFIG.ADMIN_NAMES[0]);
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
-    const measure = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('main .card[id], main .content-card[id]')]
-        .filter(c => c.checkVisibility() && !c.parentElement?.closest('.card, .content-card'))
-        .map(c => [c.id, Math.round(c.getBoundingClientRect().height)])));
+    const read = () => page.evaluate(async () => {
+        await document.fonts.ready;
+        return Object.fromEntries([...document.querySelectorAll('main .card[id], main .content-card[id]')]
+            .filter(c => c.checkVisibility() && !c.parentElement?.closest('.card, .content-card'))
+            .map(c => [c.id, Math.round(c.getBoundingClientRect().height)]));
+    });
+    // Settled: the fonts in, and two readings 400ms apart the same. On CI's busy runner a page still drawing its
+    // statuses read 43px taller than the same page at rest (9 Dec 2026).
+    const measure = async () => {
+        let last = await read();
+        for (let i = 0; i < 12; i++) {
+            await page.waitForTimeout(400);
+            const now = await read();
+            if (JSON.stringify(now) === JSON.stringify(last)) return now;
+            last = now;
+        }
+        return last;
+    };
     for (const url of ['/admin.html', '/settings.html', '/trains.html', '/paycalc.html', '/newlink.html']) {
         await page.goto(url);
-        await page.waitForTimeout(1500);   // the page's own sections settle (Settings reads its statuses)
         const today = await measure();
         await page.evaluate(() => localStorage.setItem('myb_satin_calendar', '1'));
         await page.reload();
         await expect(page.locator('body')).toHaveClass(/satinadmin/);
-        await page.waitForTimeout(1500);
         const satin = await measure();
         await page.evaluate(() => localStorage.removeItem('myb_satin_calendar'));
         const both = Object.keys(today).filter(id => id in satin && id !== 'change-shift');
