@@ -36,9 +36,9 @@ function _loadMammoth() {
     return new Promise((resolve, reject) => {
         if (/** @type {any} */ (window).mammoth) { resolve(); return; }
         const sc = document.createElement('script');
-        sc.src         = 'https://cdn.jsdelivr.net/npm/mammoth@1.13.0/mammoth.browser.min.js';
+        sc.src         = 'https://cdn.jsdelivr.net/npm/mammoth@1.13.1/mammoth.browser.min.js';
         sc.crossOrigin = 'anonymous';
-        sc.integrity   = 'sha384-8NWE3bZDrmRI4IePMoQaEoLhAQ1MmRMJkdNgnGiHRFanTqsFKr0TmK6aSZvFJ/PO';
+        sc.integrity   = 'sha384-bQoq4ieEm8Csj50AInBmWbAeEP4t5EXnDZS9LUXf3XyBh09kWLkOpaMb7BxarpIL';
         sc.onload      = () => resolve();
         sc.onerror     = () => reject(new Error('load'));
         document.head.appendChild(sc);

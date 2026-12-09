@@ -220,8 +220,8 @@ describe('DOMPurify — the vendored sanitiser is the release it says it is', ()
     // pass over the bundle or a stray edit left every suite green (whole-app check, 10 November 2026).
     // Upgrading is the recipe in generate-sri.mjs's header; it ends by recording both values here.
     const PURIFY = {
-        version: '3.5.0',
-        sha256: '4a42214bbb4ec8cffd1c206ef647028853979525868a71cfb0789d758e947adc',
+        version: '3.5.1',
+        sha256: '93611772c280c1e35625cf677af96766095bc4e99a34f1fbd3019d57546866c3',
     };
     const src = read('./purify.es.mjs');
     const v = PURIFY.version.replace(/\./g, '\\.');
