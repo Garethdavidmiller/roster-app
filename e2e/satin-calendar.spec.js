@@ -82,6 +82,26 @@ test('satin: a computer with the switch on wears it — the menu a rail, the bar
     await expect(page.locator('.calendar-day.today')).toHaveCount(1);
 });
 
+// Wider than 600px the leave pop-up is a DIALOG, with no grab handle in its first row — and the year card fell into
+// that empty row, above the title, the ✕ over its next-year arrow (found on a computer, the full audit, 9 Dec 2026).
+for (const width of [700, 1366]) test(`satin: the leave pop-up reads title, then year, with the ✕ clear of the arrows, at ${width}px`, async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'the dialog, not the phone\'s sheet');
+    await page.setViewportSize({ width, height: 768 });
+    await seedCalendarMember(page, ADMIN);
+    await switchOn(page);
+    await openCalendar(page);
+    await page.locator('#alBtn').click();
+    await expect(page.locator('#alLightboxClose')).toBeVisible();
+    await page.waitForTimeout(400);   // the open transition
+    /** @param {string} sel */
+    const box = sel => page.locator(sel).boundingBox();
+    const [title, year, next, close] = await Promise.all(['#alLightboxContent .al-lb-title', '#alLightboxContent .al-lb-yearnav', '#alLbNextYear', '#alLightboxClose'].map(box));
+    expect(title && year && title.y + title.height <= year.y, 'the title sits above the year card').toBe(true);
+    /** @param {{x:number,y:number,width:number,height:number}|null} a @param {{x:number,y:number,width:number,height:number}|null} b */
+    const apart = (a, b) => !!a && !!b && (a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y);
+    expect(apart(close, next), 'the ✕ does not sit on the next-year arrow').toBe(true);
+});
+
 test('satin: on, the Calendar wears it, and every moved control still works', async ({ page }, info) => {
     onPhone(info);
     await seedCalendarMember(page, ADMIN);

@@ -243,6 +243,10 @@ body.satinpage .legend-color.today { background: var(--surface); border: 0; box-
    middle, the one spot both a right and a left thumb reach equally (gold = now; a circle = a control).
    The name stays at the top as the page's title: read every time, changed rarely. */
 body.spbar { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+/* Focus never goes UNDER the bar (WCAG 2.4.11): a Tab onto a day low on the screen scrolls it clear of the bar, and of
+   the computer's dock (16px off the foot), not behind it — the full audit found a Links Selector day wholly hidden there,
+   9 Dec 2026. */
+html:has(> body.spbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 body.spbar .controls-row:not(#navRow) { display: none; }
 /* With the buttons gone, the top of the sheet is your name alone: a title's padding, no more. */
 body.spbar .controls { padding: 14px 16px 6px; gap: 0; }

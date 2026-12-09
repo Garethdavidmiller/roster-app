@@ -101,6 +101,7 @@
         body.satinpage .controls .control-group--actions button:not(.today-btn) { font-size: var(--type-small); }
     }
     body.spbar { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+    html:has(> body.spbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
     body.spbar .controls-row:not(#navRow) { display: none; }
     body.spbar .controls { padding: 14px 16px 6px; gap: 0; }
     body.spbar .sp-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; padding: 6px 6px calc(8px + env(safe-area-inset-bottom)); background: var(--primary-blue); border-top: 1px solid var(--on-navy-hairline); box-shadow: var(--shadow-up); }
@@ -400,6 +401,11 @@
     body.satinal #alLightboxContent > .al-lb-icon { grid-column: 1; grid-row: 2 / span 2; }
     body.satinal #alLightboxContent > .al-lb-title { grid-column: 2; grid-row: 2; }
     body.satinal #alLightboxContent > .al-lb-who { grid-column: 2; grid-row: 3; margin-top: -4px; }
+    @media not screen and (max-width: 600px) {
+        body.satinal #alLightboxContent > .al-lb-icon { grid-row: 1 / span 2; }
+        body.satinal #alLightboxContent > .al-lb-title { grid-row: 1; }
+        body.satinal #alLightboxContent > .al-lb-who { grid-row: 2; }
+    }
     body.satinal .al-lb-carry { max-width: none; text-wrap: pretty; }
     body.satinal .al-lb-title { font-size: var(--type-large); }
     body.satinal .al-lb-icon { border-radius: 10px; }
