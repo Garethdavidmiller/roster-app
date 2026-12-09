@@ -28,6 +28,8 @@ import { teamMembers, isOtherStaff } from './roster-data.js';
 import { payCalculatorPrices } from './pay-audience.js';   // the Pay page's own audience question
 import { installRoute, onPagesMirror, promptInstall, yieldToInstallNotice, releaseInstallNoticeYield, retireInstallStrip } from './install-prompt.js';
 import { canOpenNewlink, canOpenSelector } from './auth-policy.js';   // the New link and Links Selector notices' audiences — each drawer pill's own question
+import { TIMETABLE_SOON_RECORD, TIMETABLE_COUNTDOWN_RECORD, TIMETABLE_LAUNCH_RECORD, timetableCountdownWords, timetableLaunchWords,
+    postedWords, localDayKey } from './timetable-notice-words.js';   // the timetable notices' words, pure
 
 /**
  * Open a notice once access is decided AND this device is in its audience — checked here, the first moment
@@ -78,40 +80,6 @@ function _openWhenAudienceAllows(lb, audience, alsoWhen = () => true, whenDecide
  * midnight, and 31 Oct to 1 Nov holds no clock change, so it ends at midnight exactly.
  */
 const OCTOBER_LAST_DAY = '31 Oct 2026';
-
-/**
- * What App Notices keeps of the timetable notice. WORDS THAT STAY TRUE for the 180 days the record is
- * listed (App Notices review, 24 Nov 2026): it said the timetable "starts on Sunday 13 December", which
- * is false from that Sunday while the record has months to run. The route never breaks (`\u00a0`).
- */
-const TIMETABLE_SOON_RECORD = {
-    id: 'timetable-soon-2026', section: 'Trains', date: '16 Nov 2026',
-    title: 'The new timetable from Sunday 13 December',
-    body: 'Chiltern’s new timetable runs from Sunday 13 December 2026. The Trains page shows what changes at every '
-        + 'station, and the last trains — open it from the menu: ☰\u00a0then 🚆\u00a0Trains.',
-};
-
-/**
- * The countdown notice's title on the day it opens: "5 days until the new timetable" … then "…starts tomorrow". Whole
- * days between local midnights, so the hour never changes the count. @param {number} now  the moment it opens (ms)
- * @param {Date} changeDay  local midnight on the day the new timetable runs
- * @returns {string}
- */
-export function timetableCountdownWords(now, changeDay) {
-    const today = new Date(now);
-    today.setHours(0, 0, 0, 0);
-    const days = Math.round((changeDay.getTime() - today.getTime()) / 86_400_000);
-    if (days <= 1) return 'The new timetable starts tomorrow';
-    return `${days} days until the new timetable`;
-}
-
-/** What App Notices keeps of the countdown (8 Dec 2026): listed for 180 days, so it never says how many days are left. */
-const TIMETABLE_COUNTDOWN_RECORD = {
-    id: 'timetable-countdown-2026', section: 'Trains', date: '8 Dec 2026',
-    title: 'Five days to the new timetable',
-    body: 'Posted five days before Chiltern’s new timetable, which runs from Sunday 13 December 2026. The Trains page shows '
-        + 'what changes at every station, and the last trains — open it from the menu: ☰\u00a0then 🚆\u00a0Trains.',
-};
 
 /**
  * What App Notices keeps of the FIRST New link notice, retired on 26 Nov for the one below. Still revised
@@ -533,7 +501,7 @@ export function initCalendarNotices({ after } = {}) {
     // offered — the record outlives the notice by months (`reviseArchivedNotice`).
     // The two New link records name the pill as it has been labelled since v27.15 ("🔁 New CEA Link"); the
     // Great Central record says Marylebone OPENED in 1899, as its notice does (its first day said "built").
-    for (const record of [TIMETABLE_SOON_RECORD, NEWLINK_RECORD, NEWLINK_VOTE_RECORD, NEWLINK_VOTE_OPEN_RECORD, GREAT_CENTRAL_RECORD]) reviseArchivedNotice(record);
+    for (const record of [TIMETABLE_SOON_RECORD, TIMETABLE_COUNTDOWN_RECORD, NEWLINK_RECORD, NEWLINK_VOTE_RECORD, NEWLINK_VOTE_OPEN_RECORD, GREAT_CENTRAL_RECORD]) reviseArchivedNotice(record);
     if (!lsAvailable()) return;
     if (after) _after = Promise.resolve(after).catch(() => {});
     // Asked for by address ("Read in full" on another page) — after the IIFEs below have built each lightbox, which
@@ -594,24 +562,62 @@ export function initCalendarNotices({ after } = {}) {
         _openWhenAudienceAllows(lb, 'members');
     }());
 
-    // ── The countdown to the new timetable (owner, 8 Dec 2026: "replace the new timetable starts soon one. It must go
-    // first…") ── Members, 8–12 December, a ONE-OFF. FIRST: only the Christmas and New Year notices are wired ahead,
-    // and they are not due until the 22nd. It REPLACES the one below: any answer answers both (`REPLACES`), so nobody
-    // is told twice and the notices queued behind that one carry on. Its title counts the days (a fixed "5" is wrong on four).
+    // ── The new timetable starts today (owner, 9 Dec 2026: "a new timetable launch notice on Sunday 13th") ── Members,
+    // 13–15 December (three days, so a Sunday rest day still hears), a ONE-OFF, FIRST: the countdown is over by the 13th.
+    // Its title is the day's: "starts today" on the Sunday, "is now running" after (`timetableLaunchWords`).
     (function () {
-        const DONE_KEY    = 'myb_notice_timetable_countdown_2026_done';
+        const DONE_KEY    = 'myb_notice_timetable_launch_2026_done';
+        const STARTS      = new Date(2026, 11, 13);    // local midnight, Sunday 13 December — the new timetable's first day
+        const CHANGE_DAY  = new Date(2026, 11, 13);    // the day it runs from, for its title
+        const LAST_DAY    = '15 Dec 2026';             // offered through the whole of the Tuesday
+
+        const overlay = document.getElementById('timetableLaunchNoticeLb');
+        if (!overlay) return;
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+
+        const markDone = () => lsSet(DONE_KEY, '1');
+
+        const lb = createLightbox({
+            overlay,
+            content:  /** @type {HTMLElement} */ (document.getElementById('timetableLaunchNoticeContent')),
+            closeBtn: /** @type {HTMLElement} */ (document.getElementById('timetableLaunchNoticeClose')),
+            onOpen() {
+                const title = document.getElementById('timetableLaunchTitle');
+                if (title) title.textContent = timetableLaunchWords(Date.now(), CHANGE_DAY);
+                archiveNotice(TIMETABLE_LAUNCH_RECORD);
+            },
+            onClose() { markDone(); },
+        });
+
+        _wireNoticeLink('timetableLaunchNoticeGo', lb, markDone);
+        document.getElementById('timetableLaunchNoticeLater')?.addEventListener('click', () => lb.close());
+
+        _openWhenAudienceAllows(lb, 'members');
+    }());
+
+    // ── The countdown to the new timetable (owner, 8 Dec 2026: "replace the new timetable starts soon one. It must go
+    // first…"; 9 Dec 2026: ONCE A DAY — "a 4 days one for today, 3 days one for tomorrow and so on") ── Members, 8–12
+    // December, FIRST of those due. An answer stores the DAY (`localDayKey`), so the next count comes the next day; '1'
+    // ends it (its days over, or the browser suites' seeders). A NEW key on 9 December: the first day's holds '1' for all
+    // who closed "5 days". It REPLACES the one below (`REPLACES`): nobody is told twice, and its queue carries on.
+    (function () {
+        const DONE_KEY    = 'myb_notice_timetable_countdown_daily_2026_done';   // holds the day last answered, or '1' once over
         const REPLACES    = 'myb_notice_timetable_soon_2026_done';   // the timetable notice below, answered with this one
-        const STARTS      = new Date(2026, 11, 8);     // local midnight, Tuesday 8 December — its posting day
+        const STARTS      = new Date(2026, 11, 8);     // local midnight, Tuesday 8 December — its first day
         const CHANGE_DAY  = new Date(2026, 11, 13);    // local midnight, Sunday 13 December — the new timetable
         const CHANGE_EVE  = '12 Dec 2026';             // offered through the whole of the Saturday; gone on the day itself
+        const TODAY       = localDayKey(Date.now());   // the day this load counts from
 
         const overlay = document.getElementById('timetableCountdownNoticeLb');
         if (!overlay) return;
-        if (lsGet(DONE_KEY)) return;
+        const answered = lsGet(DONE_KEY);
+        if (answered === '1' || answered === TODAY) return;
         if (isNoticeExpired(CHANGE_EVE, 1)) { lsSet(DONE_KEY, '1'); return; }
         if (Date.now() < STARTS.getTime()) return;
 
-        const markDone = () => { lsSet(DONE_KEY, '1'); lsSet(REPLACES, '1'); };
+        const markDone = () => { lsSet(DONE_KEY, TODAY); lsSet(REPLACES, '1'); };
 
         const lb = createLightbox({
             overlay,
@@ -620,6 +626,8 @@ export function initCalendarNotices({ after } = {}) {
             onOpen() {
                 const title = document.getElementById('timetableCountdownTitle');
                 if (title) title.textContent = timetableCountdownWords(Date.now(), CHANGE_DAY);
+                const posted = document.getElementById('timetableCountdownDate');
+                if (posted) posted.textContent = postedWords(Date.now());
                 archiveNotice(TIMETABLE_COUNTDOWN_RECORD);
             },
             onClose() { markDone(); },

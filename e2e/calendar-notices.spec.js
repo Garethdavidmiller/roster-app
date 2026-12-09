@@ -555,30 +555,69 @@ test('Team View notice: its button opens Team Week View, and it fits the smalles
 //
 // Who gets it, its days, its place in the queue and every count are pinned in calendar-notices.test.mjs (block 34). What
 // only a browser shows: with BOTH timetable notices owed, the countdown is the one that opens, its title is the day's
-// count and names the dialog, the card fits the two smallest phones, and one answer answers both.
-const COUNTDOWN_FIRST_DAY = new Date('2026-12-08T09:00:00Z');
+// count and names the dialog, the card fits the two smallest phones, and one answer answers both — for the DAY (once a
+// day from 9 December, owner).
+const COUNTDOWN_DAY = new Date('2026-12-10T09:00:00Z');
+// FIRST EVERY DAY (owner, 9 Dec 2026: "It should sit first in the sequence each day"): with EVERY Calendar notice owed
+// — nothing answered on this device — the day's timetable notice is the one on the screen, on a desk and on a phone.
+for (const [iso, lb, title] of [['2026-12-10T09:00:00Z', '#timetableCountdownNoticeLb', '3 days until the new timetable'],
+                                ['2026-12-12T09:00:00Z', '#timetableCountdownNoticeLb', 'The new timetable starts tomorrow'],
+                                ['2026-12-13T09:00:00Z', '#timetableLaunchNoticeLb', 'The new timetable starts today']]) {
+    test(`Timetable notices: first of every notice owed on ${iso.slice(0, 10)} — "${title}"`, async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        await page.clock.setFixedTime(new Date(iso));
+        await seedMemberSession(page);
+        await clearNoticeFlags(page);                         // every Calendar notice owed
+        await page.goto('/');
+        await expect(page.locator(lb)).toHaveClass(/\bopen\b/, { timeout: 15_000 });
+        await expect(page.getByRole('dialog', { name: title })).toBeVisible();
+        await expect(page.locator('.lb-overlay.open'), 'the only notice on the screen').toHaveCount(1);
+        expect(errors).toHaveLength(0);
+    });
+}
+
 for (const [width, height] of [[360, 740], [375, 667]]) {
-    test(`Timetable countdown: opens first on 8 December, fits a ${width}x${height} phone without scrolling, and answers the timetable notice too`, async ({ page }) => {
+    test(`Timetable countdown: opens first on 10 December with the day's count and date, fits a ${width}x${height} phone without scrolling, and answers the timetable notice too`, async ({ page }) => {
         const errors = collectFatalErrors(page);
         await page.setViewportSize({ width, height });
-        await page.clock.setFixedTime(COUNTDOWN_FIRST_DAY);
+        await page.clock.setFixedTime(COUNTDOWN_DAY);
         await seedMemberSession(page);
-        await clearNoticeFlags(page, ['myb_notice_timetable_countdown_2026_done', 'myb_notice_timetable_soon_2026_done']);
+        await clearNoticeFlags(page, ['myb_notice_timetable_countdown_daily_2026_done', 'myb_notice_timetable_soon_2026_done']);
         await page.goto('/');
         const notice = page.locator('#timetableCountdownNoticeLb');
         await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
         await expect(page.locator('#timetableSoonNoticeLb'), 'the notice it replaces stays shut').not.toHaveClass(/\bopen\b/);
-        await expect(page.locator('#timetableCountdownTitle')).toHaveText('5 days until the new timetable');
-        await expect(page.getByRole('dialog', { name: '5 days until the new timetable' })).toBeVisible();
+        await expect(page.locator('#timetableCountdownTitle')).toHaveText('3 days until the new timetable');
+        await expect(page.locator('#timetableCountdownDate')).toHaveText('Posted 10 December 2026');
+        await expect(page.getByRole('dialog', { name: '3 days until the new timetable' })).toBeVisible();
         await waitForOverlayAtRest(page.locator('#timetableCountdownNoticeContent'));   // so the card is measured at rest
         const fit = await page.locator('#timetableCountdownNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight);
         expect(fit, 'it fits without scrolling').toBeLessThanOrEqual(0);
         await page.locator('#timetableCountdownNoticeLater').click();
         await expect(notice).not.toHaveClass(/\bopen\b/);
-        expect(await page.evaluate(() => [localStorage.getItem('myb_notice_timetable_countdown_2026_done'),
-            localStorage.getItem('myb_notice_timetable_soon_2026_done')]), 'one answer answers both').toEqual(['1', '1']);
+        expect(await page.evaluate(() => [localStorage.getItem('myb_notice_timetable_countdown_daily_2026_done'),
+            localStorage.getItem('myb_notice_timetable_soon_2026_done')]), 'one answer answers both — this one for the day').toEqual(['2026-12-10', '1']);
         await page.waitForTimeout(2500);                      // past the defer: nothing follows on this load
         await expect(page.locator('.notice-lb-content:visible'), 'nothing after it on its own load').toHaveCount(0);
+        expect(errors).toHaveLength(0);
+    });
+
+    test(`Timetable launch: opens first on Sunday 13 December, "starts today", fits a ${width}x${height} phone without scrolling`, async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        await page.setViewportSize({ width, height });
+        await page.clock.setFixedTime(new Date('2026-12-13T09:00:00Z'));
+        await seedMemberSession(page);
+        await clearNoticeFlags(page, ['myb_notice_timetable_launch_2026_done']);
+        await page.goto('/');
+        const notice = page.locator('#timetableLaunchNoticeLb');
+        await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
+        await expect(page.getByRole('dialog', { name: 'The new timetable starts today' })).toBeVisible();
+        await waitForOverlayAtRest(page.locator('#timetableLaunchNoticeContent'));
+        const fit = await page.locator('#timetableLaunchNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight);
+        expect(fit, 'it fits without scrolling').toBeLessThanOrEqual(0);
+        await page.locator('#timetableLaunchNoticeLater').click();
+        await expect(notice).not.toHaveClass(/\bopen\b/);
+        expect(await page.evaluate(() => localStorage.getItem('myb_notice_timetable_launch_2026_done'))).toBe('1');
         expect(errors).toHaveLength(0);
     });
 }
