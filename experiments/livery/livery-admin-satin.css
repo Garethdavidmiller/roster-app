@@ -731,14 +731,19 @@ body.satinadmin #change-shift .card-header--row { padding-bottom: 4px; }
 body.satinadmin #change-shift .card-header--row > .card-header-actions { display: contents; }
 body.satinadmin .card-header-toggle h2, body.satinadmin #change-shift .card-header--row h2 { grid-column: 1; grid-row: 1; margin: 0; }
 body.satinadmin .card-header-toggle .hint, body.satinadmin #change-shift .card-header--row .hint { grid-column: 1 / -1; grid-row: 2; margin: 0; }
+/* The hint's line (satin-common.js → chipsIntoHints): the datum chips and the hint, one line in the hint's place. The
+   chips are the hint's NEIGHBOURS — a page rewriting its hint's words (Settings names the saved email there) deleted
+   a chip inside it. */
+body.satinadmin .card-header-toggle .sp-hintline { grid-column: 1 / -1; grid-row: 2; margin: 0; font-size: var(--type-small); line-height: 1.4; color: var(--text-mid); }
+body.satinadmin .sp-hintline > .hint { display: inline; }
 body.satinadmin #change-shift .card-header--row .btn-card-tips { grid-column: 3; grid-row: 1; }
 body.satinadmin .card-header-toggle .btn-card-tips { grid-column: 2; grid-row: 1; }
 body.satinadmin .card-header-toggle .collapse-chevron { grid-column: 3; grid-row: 1; }
-body.satinadmin .hint > .card-year-chip {
+body.satinadmin .sp-hintline > .card-year-chip {
   display: inline-flex; vertical-align: 1px; margin: 0 6px 0 0; padding: 0 7px; line-height: 1.55;
   font-size: var(--type-small);
 }
-body.satinadmin .hint > .card-year-chip[hidden], body.satinadmin .hint > .card-year-chip:empty { display: none; }
+body.satinadmin .sp-hintline > .card-year-chip[hidden], body.satinadmin .sp-hintline > .card-year-chip:empty { display: none; }
 body.satinadmin .btn-save { min-height: 44px; }
 body.satinadmin .al-banner { padding: 8px 2px 6px; }
 body.satinadmin .al-banner .stat-lbl { white-space: nowrap; letter-spacing: -0.01em; }
@@ -760,7 +765,7 @@ body.satinadmin #change-shift .card-header--row .btn-card-tips { margin-block: -
 body.satinadmin .card-header .hint { font-size: var(--type-small); line-height: 1.4; }
 /* The datum's words ran together ("2027:32left"): a flex box drops the spaces between its parts. An inline
    block keeps them, and the pill still sits on the hint's line. */
-body.satinadmin .hint > .card-year-chip { display: inline-block; }
+body.satinadmin .sp-hintline > .card-year-chip { display: inline-block; }
 
 /* ══════════════════════════════════════════════════════════════════════════════════════════════════════════
    THE PICKERS AND THE LESS COMMON STATES (owner: "do the pickers and less common states in admin … highly

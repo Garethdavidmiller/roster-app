@@ -77,7 +77,7 @@ body.satinsettings .card-year-chip:is([data-tone="action"], [data-tone="blocked"
 }
 /* A section that needs looking at opens itself; its chip then stays on its quiet line (the body explains, but the
    state is what the section is ABOUT) — unlike Admin's figures, which the open body repeats. */
-body.satinsettings .card:has(.card-collapsible-body.open) .hint > .card-year-chip:not(:empty) { display: inline-block; }
+body.satinsettings .card:has(.card-collapsible-body.open) .sp-hintline > .card-year-chip:not(:empty) { display: inline-block; }
 
 /* ── THE BODIES: Admin's forms ──────────────────────────────────────────────────────────────────────────── */
 /* Admin's open section pads its body 16px; Settings' body sits in a .card-body of its own, so that one adds none. */

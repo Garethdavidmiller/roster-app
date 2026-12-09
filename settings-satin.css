@@ -37,7 +37,7 @@
     body.satinsettings .card-year-chip { background: var(--bg-faint); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); }
     body.satinsettings .card-year-chip[data-tone="ok"] { background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); color: var(--success-text); }
     body.satinsettings .card-year-chip[data-tone="action"], body.satinsettings .card-year-chip[data-tone="blocked"] { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
-    body.satinsettings .card:has(.card-collapsible-body.open) .hint > .card-year-chip:not(:empty) { display: inline-block; }
+    body.satinsettings .card:has(.card-collapsible-body.open) .sp-hintline > .card-year-chip:not(:empty) { display: inline-block; }
     body.satinsettings .card-collapsible-body > .card-body { padding: 2px 0 6px; }
     body.satinsettings .card-explainer, body.satinsettings .install-note { color: var(--text-dark); font-size: var(--type-body); line-height: 1.5; margin: 0 0 12px; max-width: none; }
     body.satinsettings .card-explainer strong { color: var(--primary-blue); }

@@ -184,7 +184,9 @@ test('satin: the Settings card is the switch the Calendar reads, on and off', as
 test('satin: Team Week View opens with today clear of the names, and its gold edges pass UNDER the names as the days scroll', async ({ page }, info) => {
     onPhone(info);
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.clock.setFixedTime(new Date('2026-12-10T09:00:00Z'));   // a Thursday: the week opens scrolled to today
+    // A Monday: the week opens scrolled to today, with room to scroll on (since v28.51 three days fit beside the
+    // names, and a Thursday opens already scrolled as far as the week goes).
+    await page.clock.setFixedTime(new Date('2026-12-07T09:00:00Z'));
     await seedCalendarMember(page, ADMIN);
     await switchOn(page);
     await openCalendar(page);
@@ -305,28 +307,35 @@ test('satin: a long name keeps its weeks beside it, and where it cannot, they st
     await expect.poll(async () => (await line()).dotShown, { message: 'stacked, the dot goes — never left hanging at the end of a line' }).toBe(false);
 });
 
-// The owner, 9 Dec 2026: "The names in satin team view could be handled like legacy team view". Satin's name column
-// took the longest name whole (156px), so on a phone Monday was cut off beside Sunday. It is capped as today's is, a
-// long name ending in "…", and two whole days stand beside the names on a 352px phone.
-test('satin: Team Week View caps its names as today\'s does, two whole days beside them on a phone', async ({ page }, info) => {
+// The owner, 9 Dec 2026: "the legacy team view is better than the satin team view. Look at how it fits three days in".
+// Measured against today's table in the same browser: the names and three days must take no more width in Satin than
+// in today's design, and leave the third day no more cut than today's leaves it. A long name ends in "…", as today.
+test('satin: Team Week View fits as many days beside the names as today\'s does', async ({ page }, info) => {
     onPhone(info);
     await page.setViewportSize({ width: 352, height: 760 });
-    await page.clock.setFixedTime(new Date('2026-12-09T09:00:00Z'));
+    await page.clock.setFixedTime(new Date('2026-12-09T10:27:00Z'));
     await seedCalendarMember(page, ADMIN);
-    await switchOn(page);
-    await openCalendar(page);
-    await page.locator('#teamViewBtn').click();
-    await expect(page.locator('.team-table tbody th.tv-name-col').first()).toBeVisible();
-    const g = await page.evaluate(() => {
-        const wrap = /** @type {HTMLElement} */ (document.querySelector('.team-table-wrap'));
-        wrap.scrollLeft = 0;
-        const row = /** @type {HTMLTableRowElement} */ (document.querySelector('.team-table tbody tr'));
-        const names = [...document.querySelectorAll('.team-table tbody th.tv-name-col')];
-        return { wrapRight: wrap.getBoundingClientRect().right, secondDayRight: row.children[2].getBoundingClientRect().right,
-            oneLine: names.every(th => th.getBoundingClientRect().height < 40),
-            ellipsis: getComputedStyle(names[0]).textOverflow };
-    });
-    expect(g.secondDayRight, 'two whole days beside the names').toBeLessThanOrEqual(g.wrapRight);
-    expect(g.oneLine, 'every name on one line').toBe(true);
-    expect(g.ellipsis, 'a long name ends in "…", as today').toBe('ellipsis');
+    const measure = async () => {
+        // The Calendar reopens in the view it was left in, so the second load may already show the week.
+        await page.goto('/');
+        await expect(page.locator('.calendar-day:not(.other-month), .team-table').first()).toBeVisible();
+        if (!(await page.locator('.team-table').isVisible())) await page.locator('#teamViewBtn').click();
+        await expect(page.locator('.team-table tbody th.tv-name-col').first()).toBeVisible();
+        return page.evaluate(() => {
+            const wrap = /** @type {HTMLElement} */ (document.querySelector('.team-table-wrap'));
+            const cells = [...document.querySelectorAll('.team-table tbody tr:first-child > *')].map(c => c.getBoundingClientRect().width);
+            const spacing = parseFloat(getComputedStyle(/** @type {Element} */ (document.querySelector('.team-table'))).borderSpacing) || 0;
+            const names = [...document.querySelectorAll('.team-table tbody th.tv-name-col')];
+            return { satin: document.body.classList.contains('satinteam'), room: wrap.clientWidth, need: cells[0] + Math.max(...cells.slice(1)) * 3 + spacing * 4,
+                oneLine: names.every(th => th.getBoundingClientRect().height < 40), ellipsis: getComputedStyle(names[0]).textOverflow };
+        });
+    };
+    const today = await measure();
+    expect(today.satin, 'premise: the first measure is today\'s design').toBe(false);
+    await page.evaluate(k => localStorage.setItem(k, '1'), KEY);
+    const satin = await measure();
+    expect(satin.satin, 'premise: the second is Satin').toBe(true);
+    expect(satin.need - satin.room, `three days cut no more than today's (today ${today.need - today.room}px short)`).toBeLessThanOrEqual(today.need - today.room + 4);
+    expect(satin.oneLine, 'every name on one line').toBe(true);
+    expect(satin.ellipsis, 'a long name ends in "…", as today').toBe('ellipsis');
 });

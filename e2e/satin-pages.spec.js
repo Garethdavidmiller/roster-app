@@ -770,8 +770,26 @@ test('satin pages: Pay — off, today\'s; on, the card page: the payslip between
     const tile = await fill(page.locator('.result-net'));
     const [r, g, b] = (tile.match(/\d+/g) ?? []).map(Number);
     expect(g > r && g > b, `the take-home's tile is green (${tile})`).toBe(true);
-    // A rate wears its kind: Rest Day Working RDW's tint; a rostered Saturday, which is no kind of day, grey.
+    // A rate wears its kind: Rest Day Working RDW's tint. A rostered Saturday keeps today's orange — grey is a rest
+    // day's colour in Satin, and the owner read a grey Saturday as one (9 Dec 2026).
     expect(await fill(page.locator('#badge-rdw')), 'RDW and a Saturday do not look alike').not.toBe(await fill(page.locator('#badge-sat')));
+    const [sr, sg, sb] = ((await fill(page.locator('#badge-sat'))).match(/\d+/g) ?? []).map(Number);
+    expect(sr > sg && sg > sb, `a rostered Saturday's rate is orange, not a rest day's grey (${sr},${sg},${sb})`).toBe(true);
+    // From your calendar: a kind whose hours match the calendar is a green tile, one that differs an orange one, as
+    // today's are (owner, 9 Dec 2026: "Recorded changes change colour in the old version").
+    const fillBtn = page.locator('#fillFromRosterBtn');
+    if (await fillBtn.isVisible()) await fillBtn.click();
+    const row = page.locator('.roster-row--matched').first();
+    await expect(row).toBeVisible();
+    const [mr, mg, mb] = ((await fill(row)).match(/\d+/g) ?? []).map(Number);
+    expect(mg > mr && mg > mb, `hours that match the calendar: a green tile (${mr},${mg},${mb})`).toBe(true);
+    const cat = await row.getAttribute('data-cat');
+    await page.locator(`#${cat}H`).fill('1');
+    await page.locator(`#${cat}H`).blur();
+    const differs = page.locator(`.roster-row--differs[data-cat="${cat}"]`);
+    await expect(differs).toBeVisible();
+    await expect.poll(async () => { const [r, g, b] = ((await fill(differs)).match(/\d+/g) ?? []).map(Number); return r > g && g > b; },
+        { message: 'hours that differ from the calendar: an orange tile' }).toBe(true);
     expect(errors).toEqual([]);
 });
 
@@ -796,4 +814,95 @@ test('satin pages: every card page opens on its name — Pay, Settings, Trains a
         // Not Trains: its countdown stays put by design (startTrains), placed beside the hint by its stylesheet.
         if (url !== '/trains.html') await expect(page.locator('.card-header-toggle .card-header-actions > .card-year-chip:not(:empty)'), `${url}: no chip left behind`).toHaveCount(0);
     }
+});
+
+// PAY WEARS THE OTHER PAGES' RECIPES (owner, 9 Dec 2026: "satin pay needs a deep comparison to the rest of the satin
+// pages to ensure it looks well designed and has cohesion"). Each shared role is read off the page that already wears
+// it and compared with Pay's: the quiet act (Trains' Show more), the field (Trains' lookup — the app's field, as
+// Admin's times), a group's label (Settings'). A role Pay restyles on its own fails here, by name.
+test('satin pages: Pay\'s quiet act, field and group label are the ones Trains and Settings wear', async ({ page }, info) => {
+    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+    await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
+    await seedMemberSession(page, 'G. Miller');
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await switchOn(page);
+    const look = (/** @type {import('@playwright/test').Locator} */ l, /** @type {string[]} */ props) => l.evaluate((e, ps) => {
+        const cs = getComputedStyle(e);
+        const cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+        const paint = (/** @type {string} */ c) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); return [...cx.getImageData(0, 0, 1, 1).data].join(','); };
+        return Object.fromEntries(ps.map(p => [p, /color/i.test(p) ? paint(cs.getPropertyValue(p)) : cs.getPropertyValue(p)]));
+    }, props);
+    const ACT = ['background-color', 'color', 'font-size', 'font-weight', 'border-top-left-radius', 'box-shadow'];
+    const FIELD = ['background-color', 'border-top-width', 'border-top-color', 'color', 'font-size', 'font-weight', 'border-top-left-radius'];
+    const LABEL = ['font-size', 'font-weight', 'letter-spacing', 'color'];
+
+    await page.goto('/paycalc.html');
+    await expect(page.locator('body')).toHaveClass(/satinpay/);
+    const settle = () => page.waitForTimeout(600);   // Satin's class lands after load; colours transition into it
+    await settle();
+    const pay = { act: await look(page.locator('#hoursShowMore'), ACT), field: await look(page.locator('#satH'), FIELD),
+        label: await look(page.locator('.sec-hd').first(), LABEL) };
+
+    await page.goto('/trains.html');
+    await expect(page.locator('#trHeadsMore')).toBeVisible();
+    await expect(page.locator('body')).toHaveClass(/satintrains/);
+    await settle();
+    expect(pay.act, 'Pay\'s quiet act is the one Trains\' Show more wears').toEqual(await look(page.locator('#trHeadsMore'), ACT));
+    expect(pay.field, 'Pay\'s hours are the app\'s field, as Trains\' lookup').toEqual(await look(page.locator('#trLookupInput'), FIELD));
+
+    await page.goto('/settings.html');
+    await expect(page.locator('h2.group-label').first()).toBeVisible();
+    await expect(page.locator('body')).toHaveClass(/satinsettings/);
+    await settle();
+    expect(pay.label, 'a group of Pay\'s rows is labelled as Settings\' groups are').toEqual(await look(page.locator('h2.group-label').first(), LABEL));
+});
+
+// SATIN AGAINST TODAY'S (owner, 9 Dec 2026: "Compare every satin page to the legacy page. The new must be an obvious
+// improvement"). The review measured every page both ways; these hold the three places Satin had been worse.
+test('satin pages: a section\'s chip survives the page rewriting its hint — Settings\' work email says Saved', async ({ page }, info) => {
+    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+    await seedMemberSession(page, 'G. Miller');
+    await page.addInitScript(() => { const e = /** @type {any} */ (globalThis).__E2E || (/** @type {any} */ (globalThis).__E2E = {});
+        e.getDocData = { workEmail: 'name@example.co.uk', passwordSetAt: { toMillis: () => Date.parse('2026-08-01') } }; });
+    await switchOn(page);
+    await page.goto('/settings.html');
+    await expect(page.locator('body')).toHaveClass(/satinsettings/);
+    // Settings writes the saved address into the hint with textContent; the chip beside it must outlive that.
+    await expect(page.locator('#contactHint')).toHaveText('name@example.co.uk');
+    await expect(page.locator('#contactStatusChip'), 'the work email\'s "Saved" chip, as today\'s shows').toHaveText(/Saved/);
+    await expect(page.locator('#contactStatusChip')).toBeVisible();
+});
+
+test('satin pages: no contrast failure on the Calendar\'s month or the Links Selector, where today\'s has them', async ({ page }, info) => {
+    if (!isTouchProject(info)) return;
+    await page.clock.setFixedTime(new Date('2026-12-09T10:00:00Z'));
+    await seedCalendarMember(page, CONFIG.ADMIN_NAMES[0]);
+    await suppressCalendarNotices(page);
+    await switchOn(page);
+    await page.goto('/');
+    await expect(page.locator('body')).toHaveClass(/satinpage/);
+    await expect(page.locator('.calendar-day.other-month .day-number').first()).toBeVisible();
+    // The install strip with its iPhone steps, shown here in every engine: on an iPhone its bold words ("Share",
+    // "Add to Home Screen") kept today's near-white on Satin's paper and could not be read (CI's WebKit run).
+    await page.evaluate(() => { const s = /** @type {HTMLElement} */ (document.getElementById('installPrompt')); s.style.display = '';
+        /** @type {HTMLElement} */ (document.getElementById('installPromptSteps')).hidden = false; });
+    await expect(page.locator('#installPromptSteps strong').first()).toBeVisible();
+    const scan = async () => (await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()).violations.flatMap(v => v.nodes.map(n => n.target.join(' ')));
+    expect(await scan(), 'the Calendar: the neighbouring months\' dates and the install strip included').toEqual([]);
+    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await expect(page.locator('.month-year').first()).toBeVisible();
+    expect(await scan(), 'the Links Selector').toEqual([]);
+});
+
+test('satin pages: Trains\' "Where it stops" is a 44px target, as today\'s is', async ({ page }, info) => {
+    if (!isTouchProject(info)) return;
+    await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.goto('/trains.html');
+    await expect(page.locator('body')).toHaveClass(/satintrains/);
+    await page.locator('#trLookupInput').fill('Aylesbury 17:15');
+    const summary = page.locator('.tr-jr-stops > summary').first();
+    await expect(summary).toBeVisible();
+    expect((await summary.boundingBox())?.height ?? 0, 'the disclosure a thumb opens').toBeGreaterThanOrEqual(44);
 });

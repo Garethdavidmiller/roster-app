@@ -163,7 +163,9 @@ body.satinpage .calendar-day.other-day   { --k: var(--other);    --ink: var(--ot
    "rest days should have an outline like the other days"). */
 body.satinpage .calendar-day.rest-day    { background: transparent; border-color: var(--border-mid); --ink: var(--text-light); }
 body.satinpage .calendar-day.other-month { opacity: 1; background: none; border-color: transparent; }
-body.satinpage .calendar-day.other-month .day-number { color: var(--border-mid); }
+/* The neighbouring months' dates: the quietest INK, not a border's grey — at --border-mid they measured 1.5:1, under
+   WCAG's 4.5 (today's are 1.4); the Satin-vs-today review, 9 Dec 2026). Light and regular beside this month's navy. */
+body.satinpage .calendar-day.other-month .day-number { color: var(--text-light); font-weight: 400; }
 
 body.satinpage .day-number {
   position: absolute; top: 6px; left: 6px; width: auto; margin: 0; padding: 0 !important;
@@ -481,6 +483,10 @@ body.satinpage .top-prompt {
 }
 body.satinpage .top-prompt-text { flex: 1 1 100%; color: var(--text-dark); text-wrap: pretty; }
 body.satinpage .top-prompt-steps { margin-top: 4px; color: var(--text-mid); font-size: var(--type-small); }
+/* Its bold words — "Tap Share, then Add to Home Screen" — in navy, as a pop-up's bold is. Today's strip is navy and its
+   bold near-white; on Satin's paper that white stayed, and on an iPhone the two words that say what to tap were
+   invisible (found by the iPhone WebKit run of the contrast check, 9 Dec 2026). */
+body.satinpage .top-prompt-steps strong { color: var(--primary-blue); font-weight: 700; }
 body.satinpage .top-prompt-later,
 body.satinpage .top-prompt-action {
   flex: 1 1 0; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-button);

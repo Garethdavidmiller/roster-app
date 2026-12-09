@@ -66,7 +66,7 @@
     body.satinpage .calendar-day.other-day { --k: var(--other); --ink: var(--other-text); }
     body.satinpage .calendar-day.rest-day { background: transparent; border-color: var(--border-mid); --ink: var(--text-light); }
     body.satinpage .calendar-day.other-month { opacity: 1; background: none; border-color: transparent; }
-    body.satinpage .calendar-day.other-month .day-number { color: var(--border-mid); }
+    body.satinpage .calendar-day.other-month .day-number { color: var(--text-light); font-weight: 400; }
     body.satinpage .day-number { position: absolute; top: 6px; left: 6px; width: auto; margin: 0; padding: 0 !important; font-size: var(--type-badge); font-weight: 700; line-height: 1; color: var(--text-dark); text-align: left; font-variant-numeric: tabular-nums; }
     body.satinpage .calendar-day.rest-day .day-number { color: var(--text-light); }
     body.satinpage .calendar-day .shift-badge, body.satinpage .calendar-day .shift-time, body.satinpage .calendar-day::before { display: none; }
@@ -170,6 +170,7 @@
     body.satinpage .top-prompt { margin: 0; padding: 16px 16px 14px; border: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; background: var(--surface); box-shadow: none; color: var(--text-dark); font-size: var(--type-label); line-height: 1.45; flex-wrap: wrap; gap: 12px 8px; align-items: stretch; }
     body.satinpage .top-prompt-text { flex: 1 1 100%; color: var(--text-dark); text-wrap: pretty; }
     body.satinpage .top-prompt-steps { margin-top: 4px; color: var(--text-mid); font-size: var(--type-small); }
+    body.satinpage .top-prompt-steps strong { color: var(--primary-blue); font-weight: 700; }
     body.satinpage .top-prompt-later, body.satinpage .top-prompt-action { flex: 1 1 0; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-button); font-size: var(--type-button); font-weight: 600; }
     body.satinpage .top-prompt-later { order: 1; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
     body.satinpage .top-prompt-action { order: 2; background: var(--primary-blue); color: white; }
@@ -243,6 +244,11 @@
     body.satinteam .grade-tab { position: relative; z-index: 1; }
     body.satinteam .grade-tab::before { inset: -7px 0; }
     body.satinteam .team-table th.tv-name-col { max-width: 8em; }
+    body.satinteam .team-table-wrap { margin-inline: -10px; }
+    body.satinteam .team-table th.tv-name-col { max-width: 88px; }
+    body.satinteam .team-table thead th.tv-name-col, body.satinteam .team-table tbody th.tv-name-col { padding-left: 8px; }
+    body.satinteam .team-table tbody th.tv-name-col { font-size: var(--type-small); }
+    body.satinteam .tv-cell { padding-inline: 3px; font-variant-numeric: normal; letter-spacing: -0.02em; }
     body.satinteam .btn-card-tips { width: 36px; height: 36px; }
     body.satinteam .team-table thead th { z-index: 3; box-shadow: 0 0 0 1px var(--surface), 0 -2px 0 0 var(--surface), 0 1px 0 1px var(--border-light); }
     body.satinteam .team-table thead th.tv-name-col { z-index: 4; }
