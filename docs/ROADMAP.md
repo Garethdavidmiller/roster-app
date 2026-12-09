@@ -129,7 +129,7 @@ admin's beta, then open to the same audience since v27.28 (`CONFIG.LINKS_SELECTO
   first departure and the post-midnight last trains, which would settle whether those ends are gaps.
 
 ### The new design (Satin) — on trial behind a per-device switch
-**Status:** Committed — live for anyone who turns it on, phones only (v28.36–v28.60) · **Owner:** the owner, page by page
+**Status:** Committed — live for anyone who turns it on, phones only (v28.36–v28.61) · **Owner:** the owner, page by page
 
 Every app page wears it — the Calendar, Admin, Settings, the Links Selector, New CEA Link, Trains, Pay, Operations and
 the Link Designer — with the menu and every pop-up, the sign-in screens and the guides; the welcome email is in its frame.
