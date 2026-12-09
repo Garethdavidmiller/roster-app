@@ -10,7 +10,9 @@
  *   · ON, a page's own controls are MOVED, never replaced — so each one still does what it did: Admin's Today, the
  *     Selector's views and arrows, the Settings switch, a guide's back link and PDF button with their own labels.
  *   · The SIGN-IN screen wears it too, before anybody is signed in: the switch is the device's.
- *   · PHONES ONLY, for now: a computer with the switch on keeps today's pages.
+ *   · A COMPUTER wears it too (owner, 9 Dec 2026), with a layout of its own: the menu stands down the left as a RAIL —
+ *     shown, announced as the page's navigation and never hidden from a screen reader — and the burger gives way to it.
+ *     The tests that measure the PHONE's layout still run on the phone project only.
  */
 import { test, expect } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
@@ -25,7 +27,7 @@ const KEY = 'myb_satin_calendar';
 const SELECTOR_WELCOME_KEY = 'myb_links_selector_welcome_seen';
 
 /** @param {import('@playwright/test').TestInfo} info */
-const onPhone = info => test.skip(!isTouchProject(info), 'Satin shows on phones only, for now (satin-flag.js)');
+const onPhone = info => test.skip(!isTouchProject(info), 'these measure the phone\'s layout; a computer\'s is tested below');
 /** @param {import('@playwright/test').Page} page */
 const switchOn = page => page.addInitScript(k => localStorage.setItem(k, '1'), KEY);
 /** Was this module downloaded on this page? @param {import('@playwright/test').Page} page @param {string} file */
@@ -46,15 +48,73 @@ test('satin pages: off, Admin and a guide are today\'s, and no Satin module is d
     await expect(page.locator('.sp-gdoor')).toHaveCount(0);
 });
 
-test('satin pages: a computer with the switch on keeps today\'s Admin', async ({ page }, info) => {
-    test.skip(isTouchProject(info), 'the refusal is a computer\'s; a phone wears Satin');
+test('satin pages: a computer wears it, with the menu as a rail beside the page — shown, and never hidden from a screen reader', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'the rail is a computer\'s (livery-desk-satin.css, from RAIL_MIN_WIDTH)');
+    const errors = collectFatalErrors(page);
+    await page.setViewportSize({ width: 1366, height: 768 });
     await seedSession(page, ADMIN);
     await switchOn(page);
     await page.goto('/admin.html');
-    await expect(page.locator('#thisWeekBtn')).toBeVisible();
-    await page.waitForTimeout(400);
-    await expect(page.locator('body')).not.toHaveClass(/satinadmin/);
-    expect(await loaded(page, 'satin-page.js')).toBe(false);
+    await expect(page.locator('body')).toHaveClass(/satinadmin/);
+    await expect(page.locator('body')).toHaveClass(/sp-rail/);
+    const rail = page.locator('#navPanel');
+    // Shown without a tap, as the page's navigation — not a dialog, not aria-hidden (a drawer that LOOKS open while
+    // aria-hidden says closed hides every link on screen from a screen reader: setNavRail, nav-panel.js).
+    await expect(rail).toBeVisible();
+    await expect(rail).toHaveAttribute('role', 'navigation');
+    await expect(rail).not.toHaveAttribute('aria-hidden', /.*/);
+    await expect(rail).not.toHaveAttribute('aria-modal', /.*/);
+    await expect(page.locator('#navMenuBtn')).toBeHidden();
+    await expect(page.locator('#navPanelOverlay')).toBeHidden();
+    // Beside the page, not over it: the sheet starts to the right of the rail.
+    const r = await rail.boundingBox(), sheet = await page.locator('main.container').boundingBox();
+    expect(sheet && r && sheet.x >= r.x + r.width, 'the sheet stands clear of the rail').toBe(true);
+    // The page's head spans the sheet, first — on a computer's two columns it fell to the bottom (Admin) or column one.
+    const head = await page.locator('main.container > .sp-page-head').boundingBox();
+    expect(head && sheet && Math.abs(head.width - sheet.width) <= 1 && head.y - sheet.y < 20, 'the head spans the sheet, at its top').toBe(true);
+    // Escape closes nothing: a rail is not a drawer (it stays shown and announced).
+    await page.keyboard.press('Escape');
+    await expect(rail).toBeVisible();
+    await expect(rail).not.toHaveAttribute('aria-hidden', /.*/);
+    // Its head opens About, through the drawer's own close path — which must not hide a rail on its way (nav-panel.js
+    // asks nav-rail.js before it sets aria-hidden).
+    await page.locator('#navPanelBrand').click();
+    await expect(page.locator('#iconLightbox')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#iconLightbox')).toBeHidden();
+    await expect(rail).not.toHaveAttribute('aria-hidden', /.*/);
+    // Its links go where they say, in one click.
+    await rail.locator('a.nav-panel-pill', { hasText: 'Settings' }).click();
+    await expect(page).toHaveURL(/settings\.html/);
+    await expect(page.locator('#navPanel')).toHaveAttribute('role', 'navigation');
+    expect(await new AxeBuilder({ page }).include('#navPanel').analyze().then(a => a.violations.map(v => v.id))).toEqual([]);
+    expect(errors).toEqual([]);
+});
+
+test('satin pages: a computer narrowed under the rail\'s width gets the drawer back, as a dialog, and wide again the rail', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'the rail is a computer\'s');
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await seedSession(page, ADMIN);
+    await switchOn(page);
+    await page.goto('/admin.html');
+    await expect(page.locator('body')).toHaveClass(/satinadmin/);
+    await expect(page.locator('body')).not.toHaveClass(/sp-rail/);
+    const panel = page.locator('#navPanel');
+    await expect(panel).toBeHidden();
+    await expect(panel).toHaveAttribute('aria-hidden', 'true');
+    await page.locator('#navMenuBtn').click();
+    await expect(panel).toBeVisible();
+    await expect(panel).toHaveAttribute('role', 'dialog');
+    // Widened with the drawer open: it closes by its own ✕ (its history entry given back), and stands as the rail.
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await expect(page.locator('body')).toHaveClass(/sp-rail/);
+    await expect(panel).toHaveAttribute('role', 'navigation');
+    await expect(panel).not.toHaveAttribute('aria-hidden', /.*/);
+    await expect(panel).toBeVisible();
+    // And narrowed again, a closed drawer.
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await expect(panel).toHaveAttribute('aria-hidden', 'true');
+    await expect(panel).toBeHidden();
 });
 
 test('satin pages: Admin wears it, and its moved controls still act', async ({ page }, info) => {
@@ -312,7 +372,7 @@ test('satin pages: New CEA Link — off, today\'s; on, the card page with its ow
     await page.waitForTimeout(400);
     await expect(page.locator('body')).not.toHaveClass(/satinnewlink/);
     expect(await loaded(page, 'satin-page.js'), 'satin-page.js is not downloaded with the switch off').toBe(false);
-    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+    if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
 
     await switchOn(page);
     await page.reload();
@@ -482,7 +542,7 @@ test('satin pages: Trains — off, today\'s; on, the card page, its views and da
     await page.waitForTimeout(400);
     await expect(page.locator('body')).not.toHaveClass(/satintrains/);
     expect(await loaded(page, 'satin-page.js'), 'satin-page.js is not downloaded with the switch off').toBe(false);
-    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+    if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
 
     const errors = collectFatalErrors(page);
     await switchOn(page);
@@ -740,7 +800,7 @@ test('satin pages: Pay — off, today\'s; on, the card page: the payslip between
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     await expect(page.locator('body')).not.toHaveClass(/satinpay/);
     expect(await loaded(page, 'satin-page.js'), 'satin-page.js is not downloaded with the switch off').toBe(false);
-    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+    if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
 
     const errors = collectFatalErrors(page);
     await switchOn(page);
@@ -823,7 +883,7 @@ test('satin pages: every card page opens on its name — Pay, Settings, Trains a
 // it and compared with Pay's: the quiet act (Trains' Show more), the field (Trains' lookup — the app's field, as
 // Admin's times), a group's label (Settings'). A role Pay restyles on its own fails here, by name.
 test('satin pages: Pay\'s quiet act, field and group label are the ones Trains and Settings wear', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+    if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
     await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
@@ -862,7 +922,7 @@ test('satin pages: Pay\'s quiet act, field and group label are the ones Trains a
 // SATIN AGAINST TODAY'S (owner, 9 Dec 2026: "Compare every satin page to the legacy page. The new must be an obvious
 // improvement"). The review measured every page both ways; these hold the three places Satin had been worse.
 test('satin pages: a section\'s chip survives the page rewriting its hint — Settings\' work email says Saved', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+    if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => { const e = /** @type {any} */ (globalThis).__E2E || (/** @type {any} */ (globalThis).__E2E = {});
         e.getDocData = { workEmail: 'name@example.co.uk', passwordSetAt: { toMillis: () => Date.parse('2026-08-01') } }; });
@@ -923,7 +983,7 @@ test('satin pages: Trains\' "Where it stops" is a 44px target, as today\'s is', 
 // the ? and open/close as 28px rings that still reach 44. Before this, every page wore 20px / 16px and filled 36px
 // circles, Trains' line filled 58% of its width, and five headings inside sections out-sized the sections.
 test('satin pages: every card page opens the same way — its name in one place, 18px; 14px sections, nothing inside bigger, ? and ▾ as helper keys', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+    if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
     await seedSession(page, CONFIG.ADMIN_NAMES[0]);
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     await switchOn(page);
@@ -1014,7 +1074,7 @@ test('satin pages: every card page opens the same way — its name in one place,
 // stood 86-105px folded against today's 70-91, and Settings' open sections 26-47px taller. The page's head is the one
 // thing today's has no counterpart for; a section may be a little taller (a 14px line where today's is 13) and no more.
 test('satin pages: every card page\'s sections are as tall as today\'s, give or take a few pixels', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+    if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
     await seedSession(page, CONFIG.ADMIN_NAMES[0]);
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     const read = () => page.evaluate(async () => {
@@ -1056,7 +1116,7 @@ test('satin pages: every card page\'s sections are as tall as today\'s, give or 
 // (18px tall, 12px / 700 — they were 15, 18, 21 and 24px, 11 and 12px, 600 and 700, two neutral greys); every ? the
 // same glyph. The census that found them is the method in SATIN_DESIGN_LANGUAGE.md §10.
 test('satin pages: one look — no box sits on a line, every pill is the one pill, every ? the same', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+    if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
     await seedSession(page, CONFIG.ADMIN_NAMES[0]);
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); localStorage.setItem('myb_links_selector_welcome_seen', '1'); });
     await switchOn(page);
@@ -1115,7 +1175,7 @@ test('satin pages: one look — no box sits on a line, every pill is the one pil
 // 352px phone "● Paid 18 December 2026" took two lines between the arrows, and "Hours worked 15 November – 12 December
 // 2026" left "2026" alone on a line. Their months are short, as every Satin heading between arrows has them.
 test('satin pages: Pay\'s payslip title and its hours worked each keep to one line on a phone', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+    if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
     await page.setViewportSize({ width: 352, height: 760 });
     await page.clock.setFixedTime(new Date('2026-12-09T12:52:00Z'));
     await seedMemberSession(page, 'G. Miller');
@@ -1149,7 +1209,7 @@ test('satin pages: Pay\'s payslip title and its hours worked each keep to one li
 // words, the chevron and the arrows; the 44px reach is invisible; the line under the payslip starts close beneath it;
 // and the arrows' ink is centred as the Calendar's is.
 test('satin pages: Pay\'s payslip, its chevron and its arrows share one centre, with its line close beneath', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+    if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
     await page.setViewportSize({ width: 375, height: 812 });
     await page.clock.setFixedTime(new Date('2026-12-09T12:52:00Z'));
     await seedMemberSession(page, 'G. Miller');
@@ -1204,7 +1264,7 @@ test('satin pages: Pay\'s payslip, its chevron and its arrows share one centre, 
 // it with nothing drawn across it. The states are the ones where today's faults were found: a change being made on
 // Admin, Pay before its first save, the menu, an answer on Trains.
 test('satin pages: no paper with nothing on it — every box round its content, no empty band over 30px', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+    if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 375, height: 812 });
     await page.clock.setFixedTime(new Date(2026, 11, 9, 9, 0));

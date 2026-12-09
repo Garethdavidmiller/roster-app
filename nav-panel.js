@@ -52,6 +52,7 @@ import { readAgainHref } from './notice-archive.js';
 import { createLatestDocOpener } from './nav-latest-doc.js';
 import { wireNavBell } from './nav-bell.js';
 import { wireGuideFold } from './nav-guide-fold.js';
+import { isNavRail, setNavRail } from './nav-rail.js';
 
 // The drawer's destinations — NAV_PAGES, NAV_INFORMATION, NAV_GUIDES, SECTION_MODS — and the pill
 // filter are DATA, in nav-destinations.js: imported by the tests rather than read out of this file as
@@ -195,6 +196,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
     const overlay  = /** @type {HTMLElement} */ (document.getElementById('navPanelOverlay'));
     const closeBtn = document.getElementById('navPanelClose');
     if (!panel || !overlay) return;
+    if (isNavRail()) setNavRail(true);   // a rebuilt drawer is written closed; on a wide screen it stands as the rail
 
     function openPanel() {
         _panelOpen = true;
@@ -230,7 +232,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         if (panel.contains?.(document.activeElement)) burger.focus();
         _panelOpen = false;
         _stopBodyFade(); _stopBodyFade = () => {};
-        panel.setAttribute('aria-hidden', 'true');
+        if (!isNavRail()) panel.setAttribute('aria-hidden', 'true');   // a rail is never hidden (nav-rail.js)
         overlay.setAttribute('aria-hidden', 'true');
         overlay.classList.remove('open');
         panel.classList.remove('open');

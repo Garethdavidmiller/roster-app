@@ -729,6 +729,33 @@ above, as today's.
 - **Check 320px, 375px, ×1.3 text and a 667px-tall screen** before calling anything done — and **2x text**, Android's
   largest, through `a11y.spec.mjs`.
 
+### Larger screens (v28.63; owner, 9 Dec 2026: "create the app for larger screen sizes … a huge improvement")
+
+`livery-desk-satin.css`, joined into shared-satin.css. **A phone is untouched**: every rule is inside a `min-width`
+query. Three widths, each answering one fault the desktop report (9 Dec 2026) photographed in today's design:
+- **600px wide (and 500px tall) and up — THE ROOM.** A tablet either way up and every laptop; a phone on its side
+  is under 500px tall, so it keeps its bar. The navy is a room and the sheet stands centred in it (today's pages stopped at 1100px
+  stuck to the LEFT edge). The Calendar's five buttons gather into a **dock**: the bar's own navy and buttons, a capsule
+  under the month, never covering the month or its key.
+- **1200px and up — THE RAIL.** The menu stands down the left, always there: the drawer's own sheet, with the same
+  corners as the page's, announced as the page's navigation and never `aria-hidden` (`nav-rail.js`). The masthead is
+  the rail's head, so the navy strip above the sheet goes. The reading sizes rise, the FLOOR most (`shared.css`, the one
+  home of the scale): a hint 12 → 14px, a label 13 → 15, the body 14 → 16 — the owner, 9 Dec 2026: "the font size on
+  operations looks better than the rest of the app", which was so because almost none of its words were under 13px.
+- **1024px and up — THE MONTH IS AS TALL AS ITS DAYS.** Today's computer layout stretched the month to the window's
+  height, and a day became a 190 × 155px box with a few words in it ("the boxes are huge for the day"). Satin's days are
+  landscape tiles (16 : 10), the month at most 1040px wide, what a day is centred in its tile, and the dock follows the
+  month instead of waiting at the foot of an empty window.
+  A window narrowed under the line gets the drawer back, as a dialog.
+- **1600px and up — THE BAND WIDENS** to 1320px, so the sheet stands beside its menu rather than adrift in navy.
+- **A page's head spans the sheet, first.** Two columns (Admin, Settings, Operations, Pay) placed it in column one, or
+  at the very bottom of the sheet; the head names the whole page.
+- **A mouse gets hover** — the thing's own colour a shade deeper, never a new one.
+- **Windows draws the app's emoji in Noto Color Emoji** (`livery-emoji-satin.css`, `html.sp-win`, `emojiOnWindows` in
+  satin-flag.js): Segoe UI Emoji's flat outlines looked nothing like a phone's. Cut to the ~200 emoji the app uses, ten
+  files a page loads only as it draws one; OFL, its licence beside the files. A phone keeps its own maker's set.
+- **Check 1024, 1366 and 1920** (`desk.spec.mjs`, `MODE=satin`) and every pop-up at 1366 (`popups.spec.mjs`, `DESK=1`).
+
 ---
 
 ## 9. Words
@@ -894,8 +921,11 @@ which run in CI in Chromium and in iPhone WebKit. Screenshots go to
 
 So nobody assumes it is:
 - **Pages:** none left: Operations (§6.9) and the Link Designer (§6.11) were designed on 9 Dec 2026.
-- **Desktop and print:** Satin is phones only, by decision (7 Dec 2026); a printout stays today's — except the Link
-  Designer's, whose printout is the design's output sheet (§6.11).
+- **Print:** a printout stays today's — except the Link Designer's, whose printout is the design's output sheet (§6.11).
+  (Desktop was here until v28.63: §8, Larger screens.)
+- **A computer, checked by machine only:** the large-screen layout (§8) is photographed at 1024, 1366 and 1920 and its
+  pop-ups read for residue and dead space (`popups.spec.mjs` with `DESK=1`); nobody has used it on a real Windows PC,
+  where the emoji set (§8) is the part a Linux browser cannot show.
 - **Checked by machine only:** iPhone Safari's engine runs the real-app Satin tests on every branch in CI, but nobody
   has looked at Satin on a real iPhone; VoiceOver and TalkBack are unchecked.
 - **Real people doing real tasks** — the recommended next step before any of this ships.

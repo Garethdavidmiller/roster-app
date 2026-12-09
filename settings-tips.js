@@ -87,8 +87,8 @@ export const CARD_TIPS = {
         title: 'New design (test)',
         sections: [
             { heading: 'What it is', items: [
-                { icon: '🎨', html: 'A <strong>new design</strong> for the app: each page on one light sheet, the Calendar’s most-used buttons in a bar along the bottom of the screen, and each kind of day in its own colour. It covers the Calendar, Admin, Settings, the Links Selector, the menu and the guides; the other pages keep today’s look for now.' },
-                { icon: '📱', html: 'It changes <strong>this phone only</strong>, and only on a phone for now: a tablet or a computer keeps today’s look with it on.' },
+                { icon: '🎨', html: 'A <strong>new design</strong> for the app: each page on one light sheet, the Calendar’s most-used buttons in a bar along the bottom of the screen, and each kind of day in its own colour. It covers every page, the menu, the pop-ups and the guides.' },
+                { icon: '🖥️', html: 'It changes <strong>this device only</strong>. On a computer the menu stays open down the left, so every page is one click away.' },
             ]},
             { heading: 'What it does not change', items: [
                 { icon: '📅', html: 'It changes how the app <strong>looks</strong>, never what it shows: the same shifts, the same buttons, the same information. Turn it off and every page is as it was.' },

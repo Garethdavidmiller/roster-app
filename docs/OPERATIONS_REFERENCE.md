@@ -1156,9 +1156,10 @@ still runs: the scheduled retention purge (`functions/overtime-purge.js`), which
 
 ## "The app looks different" — the new design on trial
 
-Settings → **New design (test)** turns the new design (Satin) on or off **for that device only**, on a phone. A
+Settings → **New design (test)** turns the new design (Satin) on or off **for that device only** — a phone, a tablet
+or a computer (computers since v28.63, with the menu as a rail down the left). A
 colleague who says the Calendar or Admin suddenly looks different has turned it on there — every app page has it
-since v28.61, so the whole app changes, on that phone (a computer keeps today's look). The same switch turns it off;
+since v28.61, so the whole app changes on that device. The same switch turns it off;
 nothing they have recorded changes either way. `KNOWN_LIMITATIONS.md` → The new
 design.
 

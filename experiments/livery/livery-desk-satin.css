@@ -1,0 +1,149 @@
+/* livery-desk-satin.css — THE NEW DESIGN ON A LARGER SCREEN (owner, 9 Dec 2026: "Use this report to then create the
+   app for larger screen sizes … It must be a huge improvement"). Joined into shared-satin.css, so every app page has it.
+
+   The report (desktop-report, 9 Dec 2026) found three faults on a computer, and each section here answers one:
+     1. THE PAGE WAS A PHONE, STRETCHED. Today's pages run the full width, or stop at 1100px stuck to the LEFT edge with
+        the rest of a monitor empty navy. → THE ROOM: every sheet is centred in the navy, at a width its content reads at.
+     2. THE MENU WAS A PHONE'S. Going to another page — the commonest move on a computer — was ☰, a slide, a click.
+        → THE RAIL: from RAIL_MIN_WIDTH (satin-common.js) the menu stands down the left, always there, the page beside it.
+     3. THE CALENDAR'S BAR WAS A PHONE'S. Five buttons spread across 1366px, 270px apart, a thumb's bar with no thumb.
+        → THE DOCK: the same five, gathered into one floating capsule under the month.
+
+   A PHONE IS UNTOUCHED: everything is inside a min-width query, so the design that was drawn and measured at 393px is
+   the one a phone still gets — on its side too: a phone held sideways is under 500px tall, so it keeps its own bar. From
+   600px wide (a tablet either way up, every laptop) the room and the dock; from 1200px the rail. */
+
+/* ═══ THE ROOM — 600px wide and 500px tall and up ═══════════════════════════════════════════════════════════════════════════════════════ */
+@media (min-width: 600px) and (min-height: 500px) {
+  /* The card pages: the navy is a room, and the sheet stands in the middle of it. Phones keep their 3px frame. */
+  body.satinadmin { padding: 16px 24px 32px; }
+  /* One step more particular than each page's own sheet rule (livery-settings-satin.css and its siblings), which load
+     after this one and set the phone's `margin: 0 0 16px`. */
+  body.satinnav.satinmast .app-header,
+  body.satinnav.satinadmin :is(main.container, main.app),
+  body.satinnav.satinpay .app { margin-inline: auto; }
+  body.satinnav.satinadmin :is(main.container, main.app) { margin-bottom: 24px; }
+  body.satinnav.satinpay .app > main { margin-bottom: 0; }
+
+  /* The Calendar: the same room, and ONE sheet — today's computer layout spaces its blocks 10px apart, which on Satin's
+     single sheet drew a navy seam between the month and its key. */
+  body.satinpage { padding-inline: 24px; }
+  body.satinnav.satinpage > .container { gap: 0; }
+
+  /* THE DOCK: the Calendar's five, gathered under the month in one capsule — the bar's own navy and buttons, floating. */
+  body.satinnav.satinpage.spbar { padding-bottom: 104px; }   /* past index-satin.css's own two, Team's included */
+  body.satinnav.spbar .sp-bar {   /* one step past index-satin.css's phone bar, which loads after this sheet */
+    left: 50%; right: auto; bottom: 16px; transform: translateX(-50%);
+    width: min(560px, calc(100vw - 48px));
+    padding: 6px 8px 8px; border: 0; border-radius: var(--radius-panel);
+    box-shadow: inset 0 0 0 1px var(--on-navy-hairline), var(--shadow-3);   /* the burger's glass edge, not a drawn box */
+  }
+  /* Two gaps the dead-space reader (e2e/satin-space.js) found at these widths and not at a phone's: a header's own
+     padding and the first line's margin stacking into a band of nothing over 30px. */
+  body.satinnav.satinlinks #linksEmptyState { padding-top: 0; }
+  body.satinnav.satinnewlink #nlWeeksKey .nl-key { margin-top: 0; }
+}
+
+
+/* ═══ A TALL SCREEN — a tablet held upright, 900px tall and up ═══════════════════════════════════════════════════
+   A phone's 70px days ended the month half-way down an upright tablet, the rest of the screen empty navy over the dock.
+   The six weeks share the height instead (what the masthead, the month's head, its key and the dock leave), and each day
+   becomes the stage it is on a computer: what it is, centred. A month of five weeks leaves the sixth's share as room. */
+@media (min-width: 600px) and (min-height: 900px) {
+  body.satinpage:not(.sp-rail) #calendarDisplay .calendar-day { min-height: max(70px, calc((100dvh - 440px) / 6)); }
+  body.satinpage:not(.sp-rail) #calendarDisplay .calendar-day:not(.other-month) { display: flex; flex-direction: column; justify-content: center; }
+  body.satinpage:not(.sp-rail) #calendarDisplay .sf-body { margin-top: 10px; padding-bottom: 0; }
+  body.satinpage:not(.sp-rail) #calendarDisplay :is(.sf-start, .sf-end) { font-size: var(--type-medium); line-height: 1.2; }
+}
+
+/* ═══ TWO COLUMNS — 1024px and up, where Admin, Settings and Operations already split ══════════════════════════════
+   The page's head names the WHOLE page, so it spans both columns, first: placed by the grid it fell into column one, and
+   on Admin, whose columns are placed in row 1 by hand, to the very bottom of the sheet. */
+@media (min-width: 1024px) {
+  body.satinnav.satinadmin :is(main.container, main.app) > .sp-page-head { grid-column: 1 / -1; grid-row: 1; }
+  body.satinnav.satinadmin.auth-ready main.container > :is(.col-main, .col-side, .member-context-bar) { grid-row: 2; }
+  body.satinnav.satinpay main > .sp-page-head { grid-column: 1 / -1; grid-row: 1; }
+  body.satinnav.satinpay main > :is(.pc-work, .pc-side) { grid-row: 2; }
+  body.satinnav.satinpay main > .guide-footer-link { grid-row: 3; }
+  body.satinnav.satinpay main > .disclaimer { grid-row: 4; }
+  /* Settings' things to finish stand in ONE row here (settings.css), so the phone's stacked rows — a hairline over each
+     — drew short orphan lines above the second and third. In a row they are divided the row's way: a hairline between,
+     standing, and the box's words centred in its height. */
+  body.satinnav.satinsettings .settings-summary { align-items: center; padding-block: 4px; }
+  body.satinnav.satinsettings .settings-summary-items { margin: 0; }
+  body.satinnav.satinsettings .settings-summary-items li + li {
+    border-top: 0; padding-left: 20px; border-left: 1px solid color-mix(in oklab, var(--orange) 26%, white);
+  }
+  /* The side column starts level with the main one: its 16px drop was for a member bar Satin does not draw. */
+  body.satinnav.satinadmin.auth-ready main.container > .col-side { margin-top: 0; }
+}
+
+/* ═══ THE RAIL — RAIL_MIN_WIDTH (1200px) and up ══════════════════════════════════════════════════════════════════════
+   satin-common.js `railWhenWide` sets body.sp-rail and gives the drawer the rail's role (nav-panel.js `setNavRail`); a
+   page with no drawer (a sign-in screen) keeps the room alone, so every rule asks for the drawer as well. */
+@media (min-width: 1200px) {
+  body.sp-rail:has(> #navPanel) { --rail-w: 288px; padding-left: calc(var(--rail-w) + 40px); }
+
+  /* THE TYPE, ONE STEP UP: shared.css, where the scale is defined (css-scale-parity.test.mjs), says how. */
+
+  /* The menu itself: the drawer's own sheet, standing — a second sheet on the navy, the same corners as the page's. */
+  body.sp-rail .nav-panel {
+    top: 16px; bottom: 16px; left: 16px; width: var(--rail-w, 288px);
+    transform: none; visibility: visible; transition: none;
+    border-radius: var(--radius-panel); box-shadow: var(--shadow-3);
+    z-index: calc(var(--z-drawer) - 1000);
+  }
+  body.sp-rail .nav-panel-footer { border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
+  body.sp-rail :is(.nav-panel-overlay, .nav-panel-close) { display: none; }
+
+  /* The masthead is the rail's head now: the app's name and logo are there, About opens from it, and the page says
+     where you are in its own head. A second navy strip above the sheet only pushed the work down 56px. */
+  body.sp-rail:has(> #navPanel) :is(.app-header, .container > .header) { display: none; }
+  body.sp-rail:has(> #navPanel).satinadmin { padding-top: 16px; }
+  body.sp-rail:has(> #navPanel).satinpage { padding-top: 16px; }
+}
+
+/* ═══ THE MONTH ON A COMPUTER — 1024px and up ════════════════════════════════════════════════════════════════════
+   Today's computer layout stretches the month to the window's height (index-layouts.css), so at 1920 × 1080 each day was a
+   190 × 155px box with a few words in it (owner, 9 Dec 2026: "the boxes are huge for the day"). Here the month is as tall
+   as its days need: each day a landscape tile (16 : 10), the month at most 1040px wide, and the sheet ends where the month
+   does. The dock follows the month, under it, instead of waiting at the foot of an empty window; on a page longer than
+   the window (Team) it stays in view at the bottom. What a day is sits centred in its tile, the times the largest words. */
+@media (min-width: 1024px) {
+  body.satinnav.satinpage > .container { max-width: 1040px; flex: none; }
+  body.satinnav.satinpage :is(#calendarDisplay, .calendar-container) { flex: none; }
+  body.satinnav.satinpage #calendarDisplay .calendar-grid { flex: none; grid-auto-rows: auto; }
+  body.satinnav.satinpage #calendarDisplay .calendar-day { aspect-ratio: 16 / 10; min-height: 84px; }
+  body.satinnav.satinpage #calendarDisplay .calendar-day:not(.other-month) { display: flex; flex-direction: column; justify-content: center; }
+  body.satinnav.satinpage #calendarDisplay .sf-body { margin-top: 10px; padding-bottom: 0; }
+  body.satinnav.satinpage #calendarDisplay :is(.sf-start, .sf-end) { font-size: var(--type-medium); line-height: 1.2; }
+  body.satinnav.satinpage #calendarDisplay .day-number { top: 7px; left: 8px; font-size: var(--type-small); }
+  body.satinnav.satinpage #calendarDisplay .calendar-day.today .day-number { top: 5px; left: 6px; }
+  body.satinnav.satinpage #calendarDisplay :is(.sf-glyph, .sf-corner) { top: 7px; right: 8px; font-size: var(--type-small); }
+  body.satinnav.satinpage.spbar { padding-bottom: 24px; }
+  body.satinnav.spbar .sp-bar { position: sticky; bottom: 16px; left: auto; transform: none; align-self: center; margin-top: 16px; }
+}
+
+/* ═══ A BIG MONITOR — 1600px and up ═════════════════════════════════════════════════════════════════════════════════
+   The sub-pages' band (1100px) left a gulf of navy wider than the menu between the two at 1920px, so the sheet read as
+   adrift rather than beside its menu. Here the band takes more of the room; the extra goes to the columns' contents (the
+   forms and tables), and the reading measure stays on each paragraph. */
+@media (min-width: 1600px) {
+  body.sp-rail:has(> #navPanel) { --sub-page-max-width: 1320px; }
+}
+
+/* ═══ A MOUSE — hover says what will answer a click ══════════════════════════════════════════════════════════════════
+   A phone has no hover, so Satin drew none; on a computer a control that does not answer the pointer reads as dead.
+   Each answer is the thing's own colour a shade deeper, never a new one — the press state's grammar, a step earlier. */
+@media (hover: hover) and (pointer: fine) {
+  body.satinnav .nav-panel :is(.nav-panel-pill, .nav-panel-link):not([aria-current="page"]):hover {
+    background: var(--nav-raised);
+  }
+  body.satinnav .nav-panel-brand:hover .nav-panel-title { text-decoration: underline; text-underline-offset: 3px; }
+  body.satinnav.spbar .sp-bar button:hover { background: var(--on-navy-raised); color: white; }
+  body.satinpage .calendar-day:not(.other-month):hover {
+    border-color: color-mix(in oklab, var(--k) 80%, white);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--primary-blue) 14%, transparent);
+  }
+  body.satinnav :is(.card-header-toggle, .content-card .card-header-toggle):hover { background: color-mix(in oklab, var(--primary-blue) 3%, transparent); }
+}

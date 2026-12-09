@@ -219,3 +219,11 @@ body.satinguide .sb-absent { --k: oklch(49.3% 0 0);             --ink: oklch(24.
 body.satinguide .sb-other  { --k: oklch(46.0% 0.1150 136.0deg); --ink: oklch(41.0% 0.1250 136.0deg); }
 body.satinguide .sb-rest   { background: white; box-shadow: inset 0 0 0 1px var(--sg-rest-edge); color: var(--sg-mid); }
 }
+
+/* ── A LARGER SCREEN (owner, 9 Dec 2026): the head stands over the column it heads ─────────────────────────────────
+   The guide reads in a 728px column (guide-shell.css), and the masthead's name and back arrow sit over it, but the
+   head ran from the sheet's edge — at 1366px its tile was 300px left of the words it introduced. */
+@media screen and (min-width: 900px) {
+  body.satinguide .sp-gdoor { padding-inline: max(16px, calc((100% - 728px) / 2)); }
+}
+

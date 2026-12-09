@@ -211,6 +211,7 @@ roster-app/
 ├── nav-latest-doc.js       ← the drawer's Circular and Newsletter rows: open the latest issue in one tap. See also nav-panel.test.mjs.
 ├── nav-bell.js             ← the drawer footer's notification bell; the push logic is notif.js's. See also nav-bell.test.mjs.
 ├── nav-guide-fold.js       ← the drawer's Reference fold and the guide search's lazy load. See also nav-guide-fold.test.mjs, guide-index-parity.test.mjs.
+├── nav-rail.js             ← the drawer standing as a RAIL beside the page (the new design on a wide screen): its role, never hidden. See also nav-rail.test.mjs, satin-pages.spec.js.
 ├── nav-destinations.js     ← the drawer's destinations and pill gates as DATA; imports nothing
 ├── admin-day-change.js     ← Change a Shift's before → after for each staged day, beside Save and in the receipt, by the save's own leave plan. See also admin-saves.spec.js.
 ├── doc-dates.js            ← the ☰ menu's date beside the Daily Huddle, Circular and Newsletter (what the Calendar last heard). See also doc-dates.test.mjs.
@@ -1257,6 +1258,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `nav-latest-doc.js` — `createLatestDocOpener`
 - `nav-panel-markup.js` — `injectNavPanel`
 - `nav-panel.js` — `resetNavPanel` · `initNavPanel`
+- `nav-rail.js` — `isNavRail` · `setNavRail`
 - `newlink-app.js` — `init`
 - `newlink-boot.js` — none
 - `newlink-config.js` — `STARTS` · `TIMETABLE_STARTS` · `CONTACT` · `CONTACT_ROLE` · `CHOSEN` · `PHASE` · `chosenProposal` · `CLOSES` · `AUDIENCE` · `audienceNames` · `PACK_BASE` · `HAVE_YOUR_SAY`
@@ -1361,9 +1363,9 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `roster-review-states.js` — `CHRISTMAS_NOTE` · `RDW_PREFIX` · `isRdwEncoded` · `stripRdw` · `UNKNOWN_PREFIX` · `isUnknownEncoded` · `stripUnknown` · `computeCellStates` · `guardCopy` · `swapQuestionApplies` · `guardedWriteValue` · `replacedFromState` · `guardedWrites` · `restOverRest` · `collectRosterWrites` · `reviewOutcome` · `outcomeHtml` · `personSummary` · `guardedRowHtml` · `unreadableTagClass` · `carryReviewAnswers`
 - `roster-roles.js` — `roleOn` · `rolesInRange`
 - `satin-calendar.js` — `startSatinCalendar`
-- `satin-common.js` — `el` · `hide` · `watch` · `dressSubMasthead` · `stackNameLines` · `chipsIntoHints` · `chipsBesideTitles` · `chipsBesideTitlesOnResize` · `dressShared` · `dressMonthPanels` · `dressCells`
+- `satin-common.js` — `RAIL_MIN_WIDTH` · `railWhenWide` · `el` · `hide` · `watch` · `dressSubMasthead` · `stackNameLines` · `chipsIntoHints` · `chipsBesideTitles` · `chipsBesideTitlesOnResize` · `dressShared` · `dressMonthPanels` · `dressCells`
 - `satin-early.js` — none
-- `satin-flag.js` — `SATIN_CALENDAR_KEY` · `satinAllowed` · `satinCalendarOn` · `setSatinCalendar` · `PHONE_MAX_SHORT_SIDE` · `isPhone` · `satinWanted`
+- `satin-flag.js` — `SATIN_CALENDAR_KEY` · `satinAllowed` · `satinCalendarOn` · `setSatinCalendar` · `satinWanted` · `isWindows` · `emojiOnWindows`
 - `satin-page.js` — `dressPageHead` · `SATIN_ADMIN_TIPS` · `startSatinPage` · `SATIN_SELECTOR_TIPS` · `satinTipWords` · `satinSelectorTipWords`
 - `select-sheet.js` — `readGroups` · `triggerLabel` · `widestOptionLabel` · `shouldOfferSearch` · `searchLabelFor` · `optionMatches` · `filterGroups` · `enhanceSelect` · `openOptionSheet` · `initSelectSheets`
 - `service-worker.js` — none

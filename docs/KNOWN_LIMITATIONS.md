@@ -33,16 +33,17 @@ durable lesson in the module header or contract that owns it, and any decision i
   and the day it draws the new link from, Sunday 17 January 2027, is PROVISIONAL (`STARTS` in `links-selector-core.js`): when the day
   is set, change it and `newlink-config.js` → `STARTS` together (`links-selector-core.test.mjs` holds the month).
 
-## The new design (Satin) is a trial, on phones
+## The new design (Satin) is a trial
 
 - **What happens.** Settings → New design (test) turns Satin on for that device (`satin-flag.js`, the key
   `myb_satin_calendar`). Since v28.61 it dresses every app page — the Calendar, Admin, Settings, the Links Selector, New
   CEA Link, Trains, Pay, Operations and the Link Designer (its printout too) — the menu and every pop-up, the sign-in
-  screens and the guides. A tablet or computer keeps today's look with the switch on.
+  screens and the guides — on a phone, and since v28.63 on a tablet or computer too, where the menu stands down the
+  left as a rail and the Calendar's buttons gather into a dock.
 - **Who notices.** Whoever turned it on. It changes how pages look, never what they show or who may see it.
 - **Workaround.** The same switch turns it off; each page changes the next time it opens.
 - **Planned.** The owner is reviewing it page by page (`experiments/livery/SATIN_DESIGN_LANGUAGE.md` is the design;
-  §13 lists what is not designed yet: desktop). iPhone Safari's engine runs its tests in CI, but nobody has read it
+  §13 lists what is not designed yet). iPhone Safari's engine runs its tests in CI, but nobody has read it
   through with a screen reader.
   `ROADMAP.md` → The new design.
 

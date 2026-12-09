@@ -12,7 +12,7 @@
  * so every id, handler and label is kept; what it adds is `aria-hidden`; it writes no data. Where the design changes
  * WORDS, only words the owner has approved are used (Admin's three Tips lines, 6 Dec 2026).
  */
-import { el, hide, watch, dressShared, dressSubMasthead, chipsIntoHints, chipsBesideTitlesOnResize, dressMonthPanels, dressCells } from './satin-common.js';
+import { el, hide, watch, dressShared, dressSubMasthead, chipsIntoHints, chipsBesideTitlesOnResize, railWhenWide, dressMonthPanels, dressCells } from './satin-common.js';
 
 /** Each page's body classes: the shared recipe's, then its own. */
 const BODY = /** @type {Record<string, string[]>} */ ({
@@ -97,6 +97,7 @@ export function startSatinPage(page) {
     document.body.dataset.satinPage = page;
     dressSubMasthead();
     chipsBesideTitlesOnResize();
+    railWhenWide();
     if (page === 'admin') startAdmin();
     if (page === 'settings') startSettings();
     if (page === 'selector') startSelector();

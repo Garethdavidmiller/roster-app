@@ -99,7 +99,10 @@ def tokens(t):
             depth += {'{': 1, '}': -1}.get(t[k], 0)
             k += 1
         inner = t[j + 1:k - 1]
-        if prelude.startswith('@'):
+        if prelude.startswith('@font-face'):
+            # A descriptor block, not a rule list: kept whole (livery-emoji-satin.css).
+            items.append(('face', '@font-face', ' '.join(inner.split())))
+        elif prelude.startswith('@'):
             items.append(('at', ' '.join(prelude.split()), tokens(inner)))
         else:
             items.append(('rule', ' '.join(prelude.split()), ' '.join(inner.split())))
@@ -118,6 +121,9 @@ def keep_selector(sel, body):
 def render(items, ind='    '):
     out = []
     for it in items:
+        if it[0] == 'face':
+            out.append(f'{ind}@font-face {{ {it[2]} }}')
+            continue
         if it[0] == 'at':
             inner = render(it[2], ind + '    ')
             if inner:
@@ -196,7 +202,7 @@ def build(parts, out, what, drop=(), extra='', tail='', hidden=()):
 
 
 CARD_PAGES = ['.satinadmin', '.satinsettings', '.satinnewlink', '.satintrains', '.satinpay', '.satinops', '.satinlinks']
-build(['overlays', 'nav', 'admin'], 'shared-satin.css',
+build(['overlays', 'nav', 'admin', 'desk', 'emoji'], 'shared-satin.css',
       'on every app page: the pop-ups (notices, About, pickers, the document viewers), the menu, the sign-in screens, and '
       'the card pages\' recipe (Admin, Settings, New CEA Link, Trains and Pay)',
       drop=['.satinguide', '#sp-x', '.sp-docdate'],
@@ -230,5 +236,5 @@ build(['links'], 'link-designer-satin.css', 'on the Link Designer: what only the
       tail=(LIVERY / 'livery-links-print.css').read_text())
 build(['selector'], 'links-selector-satin.css', 'on the Links Selector: what only the Selector has',
       drop=CARD_PAGES + ['.satinguide'], hidden=['body.satinsel .selector-link-note'])
-build(['guides'], 'guide-satin.css', 'on the five guides: their palette re-pointed and the shell as the app\'s',
+build(['guides', 'emoji'], 'guide-satin.css', 'on the five guides: their palette re-pointed and the shell as the app\'s',
       drop=CARD_PAGES + ['.satinsel', '.satinpage'])

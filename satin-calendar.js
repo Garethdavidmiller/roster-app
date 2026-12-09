@@ -24,7 +24,7 @@
  *   · a control that had the keyboard's focus when the month was redrawn has it given back.
  */
 import { updateNavButtonState } from './calendar-month-nav.js';
-import { el, hide, watch, dressShared, dressMonthPanels, dressCells } from './satin-common.js';
+import { el, hide, watch, dressShared, dressMonthPanels, dressCells, railWhenWide } from './satin-common.js';
 
 const BODY_CLASSES = ['satinpage', 'spbar', 'spsub', 'satinteam', 'satinday', 'satinal', 'satinnav', 'satinonwith'];
 /** The five buttons the bar holds, Today first (owner: "could just be a pin like now"). */
@@ -49,6 +49,7 @@ export function startSatinCalendar() {
     document.body.dataset.satinPage = 'calendar';
     dressMasthead();
     buildBar();
+    railWhenWide();
     document.addEventListener('focusin', e => { lastFocus.el = /** @type {Element} */ (e.target); });
     watch(dressAll);
 }

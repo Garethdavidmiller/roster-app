@@ -15,10 +15,9 @@
  * Calendar asks the same question before it loads anything. It is not a security boundary: Satin changes how the
  * Calendar LOOKS, never what it shows or who may see it (CALENDAR_DATA.md is untouched).
  *
- * PHONES ONLY, FOR NOW (owner, 7 Dec 2026: "only apply satin to phones for now"): the design was drawn and measured at a
- * phone's width. A phone is a touch screen whose SHORTER side is 600px or less — the bottom sheets' own line — asked of
- * the SCREEN, not the window, so turning a phone on its side never takes Satin away halfway through a visit, and a
- * tablet (744px and up), a computer or a station PC keeps today's Calendar with the switch on.
+ * EVERY DEVICE (owner, 9 Dec 2026: "create the app for larger screen sizes"): first phones only — the design was drawn
+ * and measured at a phone's width (owner, 7 Dec 2026: "only apply satin to phones for now") — and now a tablet and a
+ * computer too, with a layout of their own from 600px (livery-desk-satin.css: the room, the menu as a rail, the dock).
  */
 import { lsGet, lsSet, lsDel } from './ls.js';
 
@@ -45,26 +44,33 @@ export function setSatinCalendar(on) {
     else lsDel(SATIN_CALENDAR_KEY);
 }
 
-/** The phone's line: a touch screen whose shorter side is at most this. */
-export const PHONE_MAX_SHORT_SIDE = 600;
-
 /**
- * Is this device a phone? A touch screen whose shorter side is at most `PHONE_MAX_SHORT_SIDE`.
- * @param {{ matchMedia?: (q: string) => { matches: boolean }, screen?: { width: number, height: number } }} [win]
+ * Should a page wear Satin on this device? The switch on. The person is not asked: the switch can only be turned on by
+ * somebody signed in (Settings), and a page's SIGN-IN screen wears the design too, before anybody is.
  * @returns {boolean}
  */
-export function isPhone(win = globalThis) {
-    const coarse = !!win.matchMedia?.('(pointer: coarse)').matches;
-    const s = win.screen;
-    return coarse && !!s && Math.min(s.width, s.height) <= PHONE_MAX_SHORT_SIDE;
+export function satinWanted() {
+    return satinCalendarOn();
 }
 
 /**
- * Should a page wear Satin on this device? The switch on, and a phone. The person is not asked: the switch can only be
- * turned on by somebody signed in (Settings), and a page's SIGN-IN screen wears the design too, before anybody is.
- * @param {boolean} [phone] whether this device is a phone (`isPhone()` unless a test says)
+ * Is this a Windows computer? Its own emoji (Segoe UI Emoji) are flat outlines beside the rounded, shaded ones every
+ * phone draws, so the new design brings its own set there (livery-emoji-satin.css). Asked of the browser's own platform
+ * where it says one, else of its user-agent string — both name Windows plainly; nothing else does.
+ * @param {{ userAgent?: string, userAgentData?: { platform?: string } }} [nav]
  * @returns {boolean}
  */
-export function satinWanted(phone = isPhone()) {
-    return satinCalendarOn() && phone;
+export function isWindows(nav = globalThis.navigator) {
+    const platform = nav?.userAgentData?.platform;
+    return platform ? platform === 'Windows' : /Windows/.test(nav?.userAgent ?? '');
+}
+
+/**
+ * Draw the app's emoji in Noto Color Emoji on Windows (owner, 9 Dec 2026: "on Windows the default looks very poor").
+ * The class puts the family in front of the system's; the font files download only for an emoji a page draws.
+ * @param {Document} [doc]
+ * @param {Parameters<typeof isWindows>[0]} [nav]
+ */
+export function emojiOnWindows(doc = document, nav = globalThis.navigator) {
+    if (isWindows(nav)) doc.documentElement.classList.add('sp-win');
 }

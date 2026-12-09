@@ -4,7 +4,7 @@
  * satin-early.test.mjs — the classic script that puts `satin-early` on <html> before the launch splash paints
  * (satin-early.js), held to satin-flag.js's own answer.
  *
- * satin-early.js asks satinWanted()'s questions in its own words, because a classic script cannot import. If the two
+ * satin-early.js asks satinWanted()'s question in its own words, because a classic script cannot import. If the two
  * ever disagree, a phone shows a Satin splash and then today's Calendar, or today's splash and then Satin — the seam
  * the script exists to remove. So the WHOLE file is run, as the browser runs it, against a fake page for every
  * combination of the inputs, and what it did to <html> is compared with satin-flag.js's answer for the same device.
@@ -21,7 +21,7 @@ globalThis.localStorage = /** @type {any} */ ({
     setItem: (/** @type {string} */ k, /** @type {string} */ v) => { store.set(k, String(v)); },
     removeItem: (/** @type {string} */ k) => { store.delete(k); },
 });
-const { SATIN_CALENDAR_KEY, satinWanted, isPhone } = await import('../satin-flag.js');
+const { SATIN_CALENDAR_KEY, satinWanted } = await import('../satin-flag.js');
 const SOURCE = readFileSync(new URL('../satin-early.js', import.meta.url), 'utf8');
 
 /**
@@ -50,7 +50,7 @@ test('satin-early.js gives satin-flag.js\'s answer on every device, switch on an
         store.clear();
         if (value !== null) store.set(SATIN_CALENDAR_KEY, value);
         for (const d of devices) {
-            const flag = satinWanted(isPhone({ matchMedia: q => ({ matches: q === '(pointer: coarse)' && d.coarse }), screen: { width: d.w, height: d.h } }));
+            const flag = satinWanted();
             assert.equal(runEarly(d), flag, `switch ${value}, ${d.coarse ? 'touch' : 'mouse'} ${d.w}×${d.h}: satin-flag.js says ${flag}`);
         }
     }
@@ -62,8 +62,6 @@ test('storage that throws (a private Safari tab) leaves today\'s splash, and no 
     assert.equal(runEarly({ coarse: true, w: 390, h: 844, storage: refusing }), false);
 });
 
-test('it reads the key satin-flag.js writes, and the line satin-flag.js draws', async () => {
-    const { PHONE_MAX_SHORT_SIDE } = await import('../satin-flag.js');
+test('it reads the key satin-flag.js writes', () => {
     assert.match(SOURCE, new RegExp(`getItem\\('${SATIN_CALENDAR_KEY}'\\) === '1'`), 'the switch\'s key, exactly "1"');
-    assert.match(SOURCE, new RegExp(`<= ${PHONE_MAX_SHORT_SIDE}\\b`), 'the phone\'s line');
 });

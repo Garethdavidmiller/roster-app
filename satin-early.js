@@ -13,13 +13,12 @@
 //
 // ── IT MUST GIVE satin-flag.js's ANSWER ─────────────────────────────────────────────────────────────────────
 //
-// It asks `satinWanted()`'s two questions in its own words, because a classic script cannot import: the switch's key
-// is '1' (SATIN_CALENDAR_KEY), and this is a phone — a coarse pointer and a screen whose shorter side is at most
-// PHONE_MAX_SHORT_SIDE. A disagreement would show a Satin splash over today's Calendar, or the reverse, so
-// test/satin-early.test.mjs runs this file against satin-flag.js for every combination of the inputs.
+// It asks `satinWanted()`'s question in its own words, because a classic script cannot import: is the switch's key
+// '1' (SATIN_CALENDAR_KEY)? On every device since v28.63 — phones only before. A disagreement would show a Satin splash
+// over today's Calendar, or the reverse, so test/satin-early.test.mjs runs this file against satin-flag.js.
 //
 // It only decides how the splash LOOKS: nothing reads the class for what is shown or who may see it. Any failure —
-// `localStorage` throwing in a private Safari tab, no `matchMedia` — leaves the class off, which is today's splash.
+// `localStorage` throwing in a private Safari tab — leaves the class off, which is today's splash.
 // CSP: `script-src 'self'` forbids inline scripts, so this is a same-origin file; it is guarded on `document` so
 // loading it in a test without one is a no-op.
 (function () {
@@ -27,10 +26,7 @@
     if (typeof document === 'undefined') return;
     try {
         var on = window.localStorage.getItem('myb_satin_calendar') === '1';
-        var coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-        var s = window.screen;
-        var phone = coarse && !!s && Math.min(s.width, s.height) <= 600;
-        if (on && phone) document.documentElement.classList.add('satin-early');
+        if (on) document.documentElement.classList.add('satin-early');
     } catch (_e) {
         // Storage refused: today's splash. Never worth an error on a launch screen.
     }
