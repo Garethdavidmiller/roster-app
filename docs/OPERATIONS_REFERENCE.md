@@ -723,6 +723,10 @@ it, and most staff ran a refused release for about three hours. Since 10 Novembe
 published by `deploy-mirror.yml`, only after a passing Hosting run. Still open: `main` requires no checks
 before a merge (`ARCHITECTURE.md` → EXC-008; step 1 below).
 
+**Closing.** Staff still on the mirror are told it closes in January 2027 (`calendar-notices.js` → the mirror notice,
+v28.58, shown only there), with a link to the main address and the steps to move their pay data. Until it closes,
+everything on this page still holds.
+
 **How it works.** `deploy-mirror.yml` publishes only the commit a SUCCESSFUL "Deploy Firebase Hosting"
 run released — a push to this repository's `main` or a run started here by hand (a fork's look-alike run
 is refused), with the commit on `main`. It checks every precached file is in the site, deploys, proves
@@ -1153,8 +1157,9 @@ still runs: the scheduled retention purge (`functions/overtime-purge.js`), which
 ## "The app looks different" — the new design on trial
 
 Settings → **New design (test)** turns the new design (Satin) on or off **for that device only**, on a phone. A
-colleague who says the Calendar or Admin suddenly looks different has turned it on there, or is looking at a page
-that has it beside one that has not yet (only the Link Designer keeps today's look, since v28.56). The same switch turns it off; nothing they have recorded changes either way. `KNOWN_LIMITATIONS.md` → The new
+colleague who says the Calendar or Admin suddenly looks different has turned it on there — every app page has it
+since v28.61, so the whole app changes, on that phone (a computer keeps today's look). The same switch turns it off;
+nothing they have recorded changes either way. `KNOWN_LIMITATIONS.md` → The new
 design.
 
 ## The Trains page's timetables

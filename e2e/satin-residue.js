@@ -18,6 +18,9 @@
  *   · LEGACY FILL — a box filled with one of the colours only today's design uses: the cream decision fill
  *     (`--al-confirm-bg` as today defines it), the gold wash, and today's flat greys (`--bg-light`, `--bg-faint`).
  *   · LEGACY INK — words in today's amber (`--warning-amber`), which Satin replaced with the warning's orange ink.
+ *   · LEGACY ACT — a button filled solid in the brand gold, today's primary act. Satin's act is navy; gold is a ring and
+ *     a mark (today's date, the masthead's tile), never a button's fill. Found by the pop-up audit (9 Dec 2026): Pay's
+ *     "Is this your pay data?" and its payslip actuals kept today's gold Yes and Import, which no other reading saw.
  *
  * What it does not read: a document's own content (the Huddle, a PDF — their markup is not the app's), a table cell
  * (a grid's rules are its lines), anything off the screen or invisible, and the today-only page furniture Satin hides.
@@ -28,7 +31,7 @@
 /**
  * Survey the screen as it stands.
  * @param {import('@playwright/test').Page} page
- * @returns {Promise<Array<{ box: string, kind: 'drawn box'|'accent stripe'|'legacy fill'|'legacy ink', detail: string }>>}
+ * @returns {Promise<Array<{ box: string, kind: 'drawn box'|'accent stripe'|'legacy fill'|'legacy ink'|'legacy act', detail: string }>>}
  */
 export function legacyResidue(page) {
     return page.evaluate(() => {
@@ -46,6 +49,9 @@ export function legacyResidue(page) {
             // Resolve against the ROOT, not the body: append to <html>, whose computed vars are today's.
             legacyFills.set(resolve(v), v);
         }
+        // Only where the page defines it: an undefined token resolves to transparent, which every plain link is (the
+        // guides use their own `--gold`, and read as five false "gold acts" before this guard).
+        const gold = rootStyle.getPropertyValue('--accent-gold').trim() ? resolve('--accent-gold') : null;
         probe.style.backgroundColor = '';
         probe.style.color = 'var(--warning-amber)';
         const amber = getComputedStyle(probe).color;
@@ -66,7 +72,7 @@ export function legacyResidue(page) {
         /** Is this colour a grey (no hue to speak of)? @param {string} col */
         const isGrey = col => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = col; cx.fillRect(0, 0, 1, 1);
             const [r, g, b] = cx.getImageData(0, 0, 1, 1).data; return Math.max(r, g, b) - Math.min(r, g, b) < 24; };
-        /** @type {Array<{ box: string, kind: 'drawn box'|'accent stripe'|'legacy fill'|'legacy ink', detail: string }>} */
+        /** @type {Array<{ box: string, kind: 'drawn box'|'accent stripe'|'legacy fill'|'legacy ink'|'legacy act', detail: string }>} */
         const out = [];
         for (const e of document.body.querySelectorAll('*')) {
             if (!(e instanceof HTMLElement)) continue;
@@ -94,6 +100,8 @@ export function legacyResidue(page) {
             const fill = legacyFills.get(c.backgroundColor);
             if (fill) out.push({ box: name(e), kind: 'legacy fill', detail: `${fill} (y=${Math.round(r.top + scrollY)})` });
             const hasOwnText = [...e.childNodes].some(n => n.nodeType === 3 && /\S/.test(n.textContent || ''));
+            if (gold && c.backgroundColor === gold && e.matches('button, a, [role="button"], input[type="submit"]'))
+                out.push({ box: name(e), kind: 'legacy act', detail: `--accent-gold fill (y=${Math.round(r.top + scrollY)})` });
             if (hasOwnText && c.color === amber) out.push({ box: name(e), kind: 'legacy ink', detail: `--warning-amber (y=${Math.round(r.top + scrollY)})` });
         }
         return out;

@@ -19,12 +19,12 @@
 /* ════ THE SHELL ═══════════════════════════════════════════════════════════════════════════════════════════════ */
 body:is(.satinpage, .satinadmin) .lb-overlay:is(#iconLightbox, #tipsLightbox, #monthJumpOverlay, #navNoticesLightbox,
   #navComingSoonLightbox, .picker-sheet-overlay, .dp-overlay, .dialog-overlay),
-body:is(.satinpage, .satinadmin) .lb-overlay:has(> .notice-lb-content, > .dialog-lb-content) {
+body:is(.satinpage, .satinadmin) .lb-overlay:has(> .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), > .dialog-lb-content) {
   background: color-mix(in srgb, var(--primary-blue) 45%, transparent);
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 body:is(.satinpage, .satinadmin) :is(.picker-sheet, .dp-content, #tipsLightboxContent, #monthJumpCard, #iconLightboxContent,
-  .notice-lb-content, #navNoticesContent, #navComingSoonContent, .dialog-lb-content) {
+  .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), #navNoticesContent, #navComingSoonContent, .dialog-lb-content) {
   --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); --fade-ground: var(--surface);
   --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue);
   background: var(--surface); color: var(--text-dark); border: 0; border-radius: var(--radius-panel);
@@ -35,22 +35,22 @@ body:is(.satinpage, .satinadmin) :is(.picker-top, .picker-search, .tips-lb-top) 
 
 /* The ✕: the quiet circle, its reach 44 (down into the sheet where the sheet's edge stops it reaching up). */
 body:is(.satinpage, .satinadmin) :is(.picker-sheet, .dp-content, #tipsLightboxContent, #iconLightboxContent,
-  .notice-lb-content, #navNoticesContent, #navComingSoonContent) .lb-close {
+  .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), #navNoticesContent, #navComingSoonContent) .lb-close {
   width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%;
   display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 6%, white);
   color: var(--primary-blue); font-size: var(--type-body);
 }
 body:is(.satinpage, .satinadmin) :is(.picker-sheet, .dp-content, #tipsLightboxContent, #iconLightboxContent,
-  .notice-lb-content, #navNoticesContent, #navComingSoonContent) .lb-close::before { content: ''; position: absolute; inset: -4px; }
+  .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), #navNoticesContent, #navComingSoonContent) .lb-close::before { content: ''; position: absolute; inset: -4px; }
 body:is(.satinpage, .satinadmin) .picker-sheet .lb-close::before { inset: -4px -4px -13px; }
 
 /* ════ THE HEAD: the title, its one quiet line ═════════════════════════════════════════════════════════════════ */
 body:is(.satinpage, .satinadmin) :is(.picker-head b, .dp-title, .tips-lb-title, #monthJumpCard > h2, .dialog-title,
-  .notice-lb-content .lightbox-app-name, #navNoticesContent > .nav-cs-title, #navComingSoonContent .nav-cs-title) {
+  .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear) .lightbox-app-name, #navNoticesContent > .nav-cs-title, #navComingSoonContent .nav-cs-title) {
   color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25;
   text-align: left; text-wrap: balance;
 }
-body:is(.satinpage, .satinadmin) :is(.picker-head span, .notice-date, .lightbox-version, .nav-notices-intro) {
+body:is(.satinpage, .satinadmin) :is(.picker-head span, .notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *), .lightbox-version, .nav-notices-intro) {
   color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-align: left;
 }
 body:is(.satinpage, .satinadmin) .picker-head { border-bottom: 0; }
@@ -73,15 +73,21 @@ body:is(.satinpage, .satinadmin) .sp-ptile[data-page="history"]  { --k: var(--hi
 body:is(.satinpage, .satinadmin) .sp-ptile[data-page="season"]   { --k: var(--accent-gold); }
 body:is(.satinpage, .satinadmin) .sp-ptile[data-page="admin"]    { --k: var(--primary-blue); }
 
+/* THE SEASON'S TWO CARDS ARE TODAY'S (owner, 9 Dec 2026: "The seasonal two cards should retain their original look").
+   Christmas and the New Year keep their evergreen and midnight, their inset frame, centred masthead and ornament, exactly
+   as today draws them: every notice rule below names `.notice-lb-content:not(<the two>)`, or a notice part
+   `:not(:is(<the two>) *)`, so none of Satin reaches them — and satin-common.js → dressNotices gives them no tile.
+   e2e/satin-pages.spec.js → "the season's two cards are today's" compares them, property by property, with Satin off. */
+
 /* ════ THE ACTS ══════════════════════════════════════════════════════════════════════════════════════════════ */
-body:is(.satinpage, .satinadmin) :is(.notice-cta, .dialog-btn, #monthJumpConfirm, #monthJumpCancel, .notice-later) {
+body:is(.satinpage, .satinadmin) :is(.notice-cta, .dialog-btn, #monthJumpConfirm, #monthJumpCancel) {
   min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--radius-button); box-shadow: none;
   display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
   font-size: var(--type-body); font-weight: 600; letter-spacing: 0;
 }
 body:is(.satinpage, .satinadmin) :is(.notice-cta, .dialog-btn-confirm, #monthJumpConfirm) { background: var(--primary-blue); color: white; }
 body:is(.satinpage, .satinadmin) .dialog-btn-confirm.danger { background: var(--error-red); }
-body:is(.satinpage, .satinadmin) :is(.notice-later, .dialog-btn-cancel, #monthJumpCancel) {
+body:is(.satinpage, .satinadmin) :is(.dialog-btn-cancel, #monthJumpCancel) {
   background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue);
 }
 
@@ -177,20 +183,20 @@ body:is(.satinpage, .satinadmin) .tips-lb-glossary > span[aria-hidden="true"] {
 body:is(.satinpage, .satinadmin) #tipsLbBody strong { color: var(--primary-blue); }
 
 /* ════ A ONE-TIME NOTICE: the head is the page's tile, the title, and "Section · Posted …" ═════════════════════ */
-body:is(.satinpage, .satinadmin) .notice-lb-content { padding: 0; }
-body:is(.satinpage, .satinadmin) .notice-head {
+body:is(.satinpage, .satinadmin) .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear) { padding: 0; }
+body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) {
   display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: center;
   padding: 20px 60px 12px 18px; background: none; border: 0; text-align: left;
 }
-body:is(.satinpage, .satinadmin) .notice-head > .sp-ptile { grid-row: 1 / span 2; }
-body:is(.satinpage, .satinadmin) .notice-head > .notice-badge { display: none; }
-body:is(.satinpage, .satinadmin) .notice-head > .lightbox-app-name { grid-column: 2; align-self: end; margin: 0; }
-body:is(.satinpage, .satinadmin) .notice-head > .notice-date { grid-column: 2; align-self: start; margin: 0; }
-body:is(.satinpage, .satinadmin) .notice-head:not(:has(.notice-date)) > .lightbox-app-name { grid-row: 1 / span 2; align-self: center; }
-body:is(.satinpage, .satinadmin) .notice-main { padding: 4px 18px 6px; background: none; }
-body:is(.satinpage, .satinadmin) .notice-body { color: var(--text-dark); font-size: var(--type-body); line-height: 1.55; text-align: left; }
-body:is(.satinpage, .satinadmin) .notice-body strong { color: var(--primary-blue); }
-body:is(.satinpage, .satinadmin) .notice-body a { color: var(--primary-blue); font-weight: 600; }
+body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .sp-ptile { grid-row: 1 / span 2; }
+body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .notice-badge:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { display: none; }
+body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .lightbox-app-name { grid-column: 2; align-self: end; margin: 0; }
+body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { grid-column: 2; align-self: start; margin: 0; }
+body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *):not(:has(.notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *))) > .lightbox-app-name { grid-row: 1 / span 2; align-self: center; }
+body:is(.satinpage, .satinadmin) .notice-main:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { padding: 4px 18px 6px; background: none; }
+body:is(.satinpage, .satinadmin) .notice-body:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { color: var(--text-dark); font-size: var(--type-body); line-height: 1.55; text-align: left; }
+body:is(.satinpage, .satinadmin) .notice-body:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) strong { color: var(--primary-blue); }
+body:is(.satinpage, .satinadmin) .notice-body:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) a { color: var(--primary-blue); font-weight: 600; }
 body:is(.satinpage, .satinadmin) .notice-actions {
   display: grid; gap: 8px; padding: 12px 18px max(18px, env(safe-area-inset-bottom)); background: none; border: 0;
 }
@@ -313,17 +319,17 @@ body:is(.satinpage, .satinadmin) .dialog-input {
    · A photo's credit and the "3 of 12" counter kept today's on-navy greys and vanished on paper.
    · A destroying confirm ("Delete") came out navy: the acts' shared rule names an id, so it out-ranked today's
      `.danger`. The danger rule names one too. */
-body:is(.satinpage, .satinadmin) .notice-head {
+body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) {
   grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: auto auto; row-gap: 10px; padding: 18px 18px 10px;
 }
-body:is(.satinpage, .satinadmin) .notice-head > .sp-ptile { grid-row: 1; grid-column: 1; }
-body:is(.satinpage, .satinadmin) .notice-head > .notice-date { grid-row: 1; grid-column: 2; align-self: center; margin-right: 44px; }
-body:is(.satinpage, .satinadmin) .notice-head > .lightbox-app-name { grid-row: 2; grid-column: 1 / -1; align-self: start; }
-body:is(.satinpage, .satinadmin) .notice-head:not(:has(.notice-date)) > .lightbox-app-name { grid-row: 1; grid-column: 2; align-self: center; margin-right: 44px; }
-body:is(.satinpage, .satinadmin) .notice-photo-credit { color: var(--text-mid); }
-body:is(.satinpage, .satinadmin) .notice-photo-credit a { color: var(--primary-blue); }
-body:is(.satinpage, .satinadmin) .notice-series { color: var(--text-mid); }
-body:is(.satinpage, .satinadmin) .notice-photo-open { border-radius: 10px; overflow: hidden; }
+body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .sp-ptile { grid-row: 1; grid-column: 1; }
+body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { grid-row: 1; grid-column: 2; align-self: center; margin-right: 44px; }
+body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .lightbox-app-name { grid-row: 2; grid-column: 1 / -1; align-self: start; }
+body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *):not(:has(.notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *))) > .lightbox-app-name { grid-row: 1; grid-column: 2; align-self: center; margin-right: 44px; }
+body:is(.satinpage, .satinadmin) .notice-photo-credit:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { color: var(--text-mid); }
+body:is(.satinpage, .satinadmin) .notice-photo-credit:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) a { color: var(--primary-blue); }
+body:is(.satinpage, .satinadmin) .notice-series:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { color: var(--text-mid); }
+body:is(.satinpage, .satinadmin) .notice-photo-open:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { border-radius: 10px; overflow: hidden; }
 body:is(.satinpage, .satinadmin) .dialog-lb-content .dialog-btn-confirm.danger:not(#sp-x) { background: var(--error-red); color: white; }
 /* Measured (SATIN_CHECK, SATIN_HEIGHTS against today's): a list's ✕ reached 35px — the title block, later in the
    page, lay over its reach (today's measured 39 for the same reason), so the ✕ stands above it; Print's hint was
@@ -335,7 +341,7 @@ body:is(.satinpage, .satinadmin) .notices-item-body { line-height: 1.45; }
 body:is(.satinpage, .satinadmin) .nav-notices-intro { margin-bottom: 10px; line-height: 1.45; }
 /* The ⤢ on a notice's photo was a 28px CIRCLE — the shape of a control, on a mark that is not one (the whole
    photo is the button). It is the rows' 32px icon tile, in the frame's navy so it reads on any photograph. */
-body:is(.satinpage, .satinadmin) .notice-photo-expand {
+body:is(.satinpage, .satinadmin) .notice-photo-expand:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) {
   width: 32px; height: 32px; border-radius: 10px; background: color-mix(in srgb, var(--primary-blue) 78%, transparent); color: white;
 }
 /* "More below": the fade sticks to the panel's PADDING edge, so with Satin's 18px foot a line of words showed
@@ -587,6 +593,22 @@ body:is(.satinpage, .satinadmin) .photo-viewer .lb-close::before { content: ''; 
 /* THE WHITE POP-UPS' FOCUS RING IS NAVY (8 Dec 2026, the accessibility audit). shared-overlays.css rings About's
    and the notices' controls in gold, because today those cards are navy; every Satin pop-up is white paper, where
    gold is 1.5:1. The same list, the navy ring. */
-body:is(.satinpage, .satinadmin) :is(.notice-lb-content .lb-close, #iconLightboxClose, #navNoticesClose,
-  #navComingSoonClose, .notice-lb-content .btn-action, .lightbox-bug-link, .lightbox-print-btn, .notice-cta,
-  .notice-later, #navNoticesList, .notice-main a, .notice-photo-open):focus-visible { outline: var(--focus-outline); }
+body:is(.satinpage, .satinadmin) :is(.notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear) .lb-close, #iconLightboxClose, #navNoticesClose,
+  #navComingSoonClose, .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear) .btn-action, .lightbox-bug-link, .lightbox-print-btn, .notice-cta,
+  #navNoticesList, .notice-main:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) a, .notice-photo-open:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *)):focus-visible { outline: var(--focus-outline); }
+
+/* A notice's own two acts (Pay's "Is this your pay data?", its payslip actuals): the navy act and the quiet act, as
+   every other notice's link — they kept today's gold, because the acts' rule named only `.notice-cta`. */
+body:is(.satinpage, .satinadmin) .notice-actions :is(.btn-action.btn-primary, .btn-action.btn-secondary) {
+  min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; font-size: var(--type-body); font-weight: 600;
+}
+body:is(.satinpage, .satinadmin) .notice-actions .btn-action.btn-primary { background: var(--primary-blue); color: white; }
+body:is(.satinpage, .satinadmin) .notice-actions .btn-action.btn-secondary { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
+
+/* A photo's "open it larger" chip: the frame's navy disc, no ring (today's white hairline was its on-navy edge). */
+body:is(.satinpage, .satinadmin) .notice-photo-expand:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { border: 0; background: color-mix(in srgb, var(--primary-blue) 72%, transparent); }
+
+/* A notice with no date sets its title beside its tile with 44px kept clear for the ✕ — but today's `width: 100%` on
+   the title (shared-overlays.css) made that 100% PLUS 44px, so a long title ran under the ✕ and was cut ("Payslip
+   actuals (this devic"). The grid cell sizes it. */
+body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .lightbox-app-name { width: auto; min-width: 0; }

@@ -23,6 +23,7 @@ const BODY = /** @type {Record<string, string[]>} */ ({
     trains: ['satinadmin', 'satintrains', 'satinmast', 'satinnav'],
     pay: ['satinadmin', 'satinpay', 'satinmast', 'satinnav'],
     ops: ['satinadmin', 'satinops', 'satinmast', 'satinnav'],
+    links: ['satinadmin', 'satinlinks', 'satinmast', 'satinnav'],
 });
 
 /**
@@ -48,6 +49,9 @@ const PAGE_HEADS = /** @type {Record<string, [string, string, string, string]>} 
     // The Links Selector (owner, 9 Dec 2026: "Selector doesn't even have a heading"): today's names it in the masthead's
     // badge, Satin's masthead carries only its tile. Its line is its own sign-in words' first clause, either way round.
     selector: ['🗓️', 'selector', 'Links Selector', 'The new CEA link, month by month, as the Calendar shows your roster.'],
+    // The Link Designer (owner, 9 Dec 2026: "apply the highly designed, highly polished satin design to the links
+    // designer"): its line is the first sentence of its own "How the Link Designer works", shortened to the clause.
+    links: ['📐', 'links', 'Link Designer', 'Design a link: the rota everyone works through in turn, one line a week.'],
 });
 
 /**
@@ -85,7 +89,7 @@ export const SATIN_ADMIN_TIPS = /** @type {[string, string][]} */ ([
 
 /**
  * Switch a page to Satin. Safe to call more than once; only the first does anything.
- * @param {'admin'|'settings'|'selector'|'newlink'|'trains'|'pay'|'ops'} page
+ * @param {'admin'|'settings'|'selector'|'newlink'|'trains'|'pay'|'ops'|'links'} page
  */
 export function startSatinPage(page) {
     if (document.body.dataset.satinPage) return;
@@ -100,6 +104,7 @@ export function startSatinPage(page) {
     if (page === 'trains') startTrains();
     if (page === 'pay') startPay();
     if (page === 'ops') startOps();
+    if (page === 'links') startLinks();
 }
 
 /**
@@ -179,6 +184,14 @@ function startNewlink() {
  */
 function startOps() {
     watch(() => { dressPageHead('ops'); chipsIntoHints(); dressShared(); });
+}
+
+/**
+ * THE LINK DESIGNER (owner, 9 Dec 2026: "It must be an obvious improvement on the legacy links designer"): a card page,
+ * Admin's recipe (SATIN_DESIGN_LANGUAGE.md §6.2; link-designer-satin.css for what only it has). Here: the page's head.
+ */
+function startLinks() {
+    watch(() => { dressPageHead('links'); dressShared(); });
 }
 
 function startTrains() {

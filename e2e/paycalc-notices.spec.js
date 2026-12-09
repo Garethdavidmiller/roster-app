@@ -256,8 +256,9 @@ test('paycalc: the Holiday Pay Premium notice comes the load after the Year to D
     for (const words of ['Holiday Pay Premium', '2025/26', '13 March 2026', 'Taxable Pay', 'Rough estimate from your Year to Date pay']) {
         await expect(notice).toContainText(words);
     }
-    // "Not now" answers it for good, and App Notices keeps it — archived as it opened.
-    await page.locator('#noticeHppLater').click();
+    // Its ✕ answers it for good — its only close button (the "Not now" beside it did the same thing, owner,
+    // 9 Dec 2026) — and App Notices keeps it, archived as it opened.
+    await page.locator('#noticeHppClose').click();
     await expect(page.locator('#noticeHppLightbox.visible')).toHaveCount(0);
     expect(await hppFlag(page)).toBe('1');
     const archived = await page.evaluate(() => JSON.parse(localStorage.getItem('myb_app_notices') || '[]').map((/** @type {any} */ n) => n.id));

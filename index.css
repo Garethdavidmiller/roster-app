@@ -422,7 +422,7 @@
             min-height: 44px; align-self: center;
         }
         /* The notification strip's "Not now" (owner, 26 Nov 2026): a WORD, not a ✕, because it retires the
-           offer for good and a ✕ reads as "hide this for now". `.notice-later`'s quiet text button, on the
+           offer for good and a ✕ reads as "hide this for now". a quiet text button, on the
            strip's muted ink, with the ✕'s 44px target and gold ring. */
         .top-prompt-later {
             background: none; border: none; padding: 8px 6px; font-family: inherit;

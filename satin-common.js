@@ -104,7 +104,10 @@ export function chipsBesideTitles() {
     const withChip = [];
     for (const h of document.querySelectorAll('.card-header-toggle')) {
         const title = h.querySelector('h2');
-        const chip = [...h.querySelectorAll('.card-year-chip')].filter(c => c instanceof HTMLElement).find(c => !c.hidden && (c.textContent ?? '').trim() && c.checkVisibility());
+        // Drawn at all: no boxes means `display: none`, its own or a parent's — what `checkVisibility()` answers, which
+        // Safari has only from 17.4 and which THREW on the iOS 16.4–17.3 the app supports, stopping the page's dress
+        // half-way (the iPhone audit, 9 Dec 2026; test/ios-floor-parity.test.mjs).
+        const chip = [...h.querySelectorAll('.card-year-chip')].filter(c => c instanceof HTMLElement).find(c => !c.hidden && (c.textContent ?? '').trim() && c.getClientRects().length > 0);
         if (title && chip) { withChip.push(title); h.classList.add('sp-chip-up'); } else h.classList.remove('sp-chip-up');
     }
     const fits = withChip.every(title => title.getBoundingClientRect().height <= (parseFloat(getComputedStyle(title).lineHeight) || 18) * 1.5);
@@ -156,6 +159,8 @@ function dressMenu() {
 /** A notice's section as a page tile beside its title, its word leading the date; About's name in two weights. */
 function dressNotices() {
     for (const head of document.querySelectorAll('.notice-head')) {
+        // Christmas and the New Year keep today's card, masthead and all (owner, 9 Dec 2026): no tile, no date rewrite.
+        if (head.closest('.notice-lb-content--christmas, .notice-lb-content--newyear')) continue;
         const badge = head.querySelector('.notice-badge');
         if (!badge || head.querySelector('.sp-ptile')) continue;
         const [emoji, ...words] = (badge.textContent ?? '').trim().split(/\s+/);
@@ -204,6 +209,7 @@ const PAGE_DOOR = /** @type {Record<string, [string, string, string]>} */ ({
     calendar: ['📅', 'calendar', 'Calendar'], admin: ['📝', 'admin', 'Admin'], settings: ['⚙️', 'settings', 'Settings'],
     selector: ['🗓️', 'selector', 'Links Selector'], newlink: ['🔁', 'newlink', 'New CEA Link'],
     trains: ['🚆', 'trains', 'Trains'], pay: ['💷', 'pay', 'Pay Calculator'], ops: ['🔧', 'ops', 'Operations'],
+    links: ['📐', 'links', 'Link Designer'],
 });
 
 /**

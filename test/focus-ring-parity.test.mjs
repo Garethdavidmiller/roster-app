@@ -201,7 +201,7 @@ test('the controls on a navy surface name a ring drawn for one', () => {
         'shared-header.css': ['.app-icon:focus-visible'],
         'shared-overlays.css': ['#iconLightboxClose:focus-visible', '.notice-lb-content .lb-close:focus-visible',
             '#navNoticesClose:focus-visible', '#navComingSoonClose:focus-visible', '.lightbox-bug-link:focus-visible',
-            '.lightbox-print-btn:focus-visible', '.notice-cta:focus-visible', '.notice-later:focus-visible',
+            '.lightbox-print-btn:focus-visible', '.notice-cta:focus-visible',
             '.notice-lb-content .btn-action:focus-visible', '#navNoticesList:focus-visible'],
         'paycalc-panels.css': ['.guide-footer-link a:focus-visible'],
     };

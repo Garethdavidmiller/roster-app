@@ -146,7 +146,8 @@ export function initPaycalcLightboxes() {
   //  · It runs from its posting day to Friday 8 January 2027: the January payslip can be in hand from
   //    its cut-off on the 9th (`payslipMayBeInHand`), and from then the box under "Last year" takes
   //    the real figure. The start is checked too, so a clock set before it cannot raise it.
-  //  · A one-off: every answer sets the flag — the ✕, the backdrop, Escape, "Not now" and the link.
+  //  · A one-off: every answer sets the flag — the ✕, the backdrop, Escape and the link (its "Not now" was removed, owner,
+  //    9 Dec 2026: it did what the ✕ does, so the card offered one answer twice).
   // paycalc-notice-order.test.mjs pins the dates, the order and the link to the payslip grid.
   const showHppNotice = (function () {
     const NOTICE_DATE = '16 Nov 2026';
@@ -209,7 +210,6 @@ export function initPaycalcLightboxes() {
         openCardNamedByHash('payslipCard', 'payslipCardBody', 'payslipCardToggle');
       });
     });
-    document.getElementById('noticeHppLater')?.addEventListener('click', () => notice.close());
     return () => openNoticeIfClear(notice);
   })();
 
