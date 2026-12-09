@@ -31,7 +31,8 @@ body.satinsettings .settings-summary {
   margin: 0 16px 4px; padding: 12px 14px; border: 0; border-radius: 14px; gap: 4px;
   background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
 }
-body.satinsettings .settings-summary .status-strip-line { color: var(--text-dark); font-size: var(--type-button); font-weight: 700; letter-spacing: -0.01em; }
+/* The answer's title at a section's 14px: at 15 it out-sized every section under it (owner, 9 Dec 2026; §5). */
+body.satinsettings .settings-summary .status-strip-line { color: var(--text-dark); font-size: var(--type-body); font-weight: 700; letter-spacing: -0.01em; }
 body.satinsettings .settings-summary[data-tone="todo"] {
   background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
 }
@@ -140,10 +141,14 @@ body.satinsettings .pay-data-inventory:not(:empty) { color: var(--text-dark); fo
 
 /* ══ EACH SECTION'S TILE IS ITS STATUS (the colour register, §3.4 — owner, 8 Dec 2026) ══════════════════════════
    Read from the card's own status chip, so the two never disagree: done green, to do or blocked orange, could not
-   check red; a section with no status keeps a breath of navy. The menu's tile, beside the section's name. */
+   check red; a section with no status keeps a breath of navy. The menu's tile, beside the section's name.
+   ONLY WHERE A SECTION HAS A STATUS (owner, 9 Dec 2026: "Do your suggestions"). Settings is the one card page whose
+   sections each say done or to do, so it is the one whose sections are tiles; every other card page's section keeps a
+   bare emoji, which a tile would only colour with nothing to say (SATIN_DESIGN_LANGUAGE.md §3.4). 28px beside the
+   14px title — at 36 the tile stood taller than the words it leads. */
 body.satinsettings .card-header h2 > span[aria-hidden="true"] {
-  --k: var(--primary-blue); display: inline-grid; place-items: center; width: 36px; height: 36px; margin-right: 8px;
-  border-radius: 10px; font-size: var(--type-large); vertical-align: middle; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
+  --k: var(--primary-blue); display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 8px;
+  border-radius: 10px; font-size: var(--type-body); vertical-align: middle; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
 }
 body.satinsettings .card:has(.card-year-chip[data-tone="ok"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
 body.satinsettings .card:has(.card-year-chip:is([data-tone="action"], [data-tone="blocked"])) .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }

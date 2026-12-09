@@ -249,7 +249,8 @@
     body.satinteam .team-table thead th.tv-name-col, body.satinteam .team-table tbody th.tv-name-col { padding-left: 8px; }
     body.satinteam .team-table tbody th.tv-name-col { font-size: var(--type-small); }
     body.satinteam .tv-cell { padding-inline: 3px; font-variant-numeric: normal; letter-spacing: -0.02em; }
-    body.satinteam .btn-card-tips { width: 36px; height: 36px; }
+    body.satinteam .btn-card-tips { width: 28px; height: 28px; background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 24%, white); position: relative; }
+    body.satinteam .btn-card-tips::before { content: ''; position: absolute; inset: -8px; }
     body.satinteam .team-table thead th { z-index: 3; box-shadow: 0 0 0 1px var(--surface), 0 -2px 0 0 var(--surface), 0 1px 0 1px var(--border-light); }
     body.satinteam .team-table thead th.tv-name-col { z-index: 4; }
     /* ── experiments/livery/livery-day-satin.css ── */

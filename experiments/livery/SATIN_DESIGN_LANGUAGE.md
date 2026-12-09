@@ -1,6 +1,7 @@
 # Satin — the design language
 
-*Written 6 December 2026, from the Satin prototypes in `experiments/livery/` and every decision the owner made on
+*Written 6 December 2026, revised 9 December 2026 (one head, one section title and one helper on every card page — §4.2,
+§5, §6.2, §7.3), from the Satin prototypes in `experiments/livery/` and every decision the owner made on
 them. Satin is a **prototype**: nothing here ships until the owner decides it does, and the app's live rules
 (`CLAUDE.md`, `.claude/rules/css-tokens.md`) still bind the live app. Where Satin departs from a live rule, this file
 says so.*
@@ -144,6 +145,10 @@ is the cure: **a colour is a meaning, and a meaning has one colour.**
 5. **A page's colour stays at the door.** Inside a page, its colour is the masthead tile and nothing else, so a page's
    own content can wear its meanings without competing with the page.
 6. **Colour is never the only sign.** Every coloured thing also says what it is, in its words or its emoji.
+7. **A section is a tile only where it shows a status** (owner, 9 Dec 2026: "Do your suggestions"). Settings is the one
+   card page whose sections each say done or to do, so its sections lead with a 28px tile in that status; every other
+   card page's section leads with a bare emoji, which a tile would colour with nothing to say. A section that gains a
+   status gains the tile; none gains one for looks.
 
 **Built (v28.49):** Admin's week rows wear their day at rest; its leave and absence pickers carry each day's kind
 (`dayKindOn`, christmas-leave.js — what the Calendar draws, a record on the day included); Saved Changes wear their
@@ -188,7 +193,8 @@ foot, its bank holiday included, and is never repeated in the corner. The day sh
 
 | Size | For |
 |---|---|
-| **36px** | every control circle |
+| **36px** | every control circle that ACTS — the arrows, a sheet's ✕, the bell, edit and delete, the pin to today — filled |
+| **28px** | a section's ? and open/close — **a ring** (1.5px, 24% navy), no fill: they help with a section and act on nothing, and filled 36px circles outweighed a 14px title (owner, 9 Dec 2026). The Links Selector's ? and Team's are the same ring. Reach 44 (§7.1) |
 | **40px** | the masthead's menu, the one control on the navy frame |
 | 26px | the member's initials in the menu (an avatar, not a control) |
 
@@ -197,11 +203,12 @@ foot, its bank holiday included, and is never repeated in the corner. The day sh
 
 | Size | For |
 |---|---|
-| **48px** | a page's head on its sheet — the door (sign in), a guide's head |
-| **40px** | a pop-up's head (§6.1) — a notice, the leave sheet, a page tile in a pop-up |
+| **48px** | the door's head (sign in), a guide's head — the whole screen is about that page |
+| **40px** | a card page's head on its sheet (§6.2); a pop-up's head (§6.1) — a notice, the leave sheet, a page tile in a pop-up |
 | **36px** | a menu row's tile; a navy action's tile (the leave sheet's Record leave, Leave dates) |
 | **34px** | a page's tile on the navy masthead, ringed in gold where you are |
 | **32px** | a row's icon in a list — the menu's Latest rows, Tips' lessons, About's links, a pack file, the onward rows that join the Links Selector and New CEA Link |
+| **28px** | a section's tile, only where the section shows a status — Settings (§3.4 rule 7) |
 
 **Today's date** is a navy disc behind the gold figure, sized to the figure it holds: 11px in a month's cell, 13px in
 Admin's day row. A marker, not a control — so not a circle size above.
@@ -217,11 +224,13 @@ Inter, the app's only typeface. **Three weights: 400, 600, 700.** Figures that l
 
 | Size | Role |
 |---|---|
-| **20px** / 700 | a page's heading — the month ("February 2027"), the week ("7–13 Feb"), a card page's name ("Settings", "Pay Calculator") |
-| **18px** / 700 | a sheet's title, the masthead name, a heading between arrows that is not the page's (the payslip) |
-| **16px** / 700 | a section's title on a card page — 4px under the page's 20px (owner, 9 Dec 2026, of 20/18, 22/16 and 20/16 mocked side by side); never 15, a row's name |
-| **15px** | names in rows (a day's name, a saved change's date), buttons |
-| **14px** | prose — a sheet's or a pop-up's body text, a banner's message (the app's `--type-body`); never a title, a button or a label |
+| **20px** / 700 | the Calendar's and the Links Selector's heading — the month ("February 2027"); the door's "Sign in" |
+| **18px** / 700 | **a card page's name** ("Settings", "Pay Calculator", "Admin"); a sheet's title, the masthead name; a heading between arrows on a card page (the payslip, Admin's week) |
+| **15px** | names in rows you go down or tap through (a day's name, a saved change's date, the breakdown's lines), buttons |
+| **14px** / 700 | **a section's title on a card page**, navy — today's card-title size (owner, 9 Dec 2026: "the page header and section headers still look huge compared to what they replaced"; 20/16 then 18/14, mocked beside today's). Bold and navy is what makes it a title over prose's 14/400 |
+| **14px** / 600 | a field group's name (Pay's rates, "Rostered Saturday"); the facts under a heading (Pay's hours worked) |
+| **14px** / 400 | prose — a sheet's or a pop-up's body text, a banner's message (the app's `--type-body`) |
+| **13px** / 700 | **a heading inside a section** — a box's title (Pay's "From your calendar", Admin's "Apply to multiple days"), a subhead (New CEA Link's proposals, its weeks' captions, "What everyone gains"). Never as big as the section's title above it |
 | 16px / 700 | the menu's own name, beside its tile and the ✕ — measured: at 18 "Marylebone Roster" takes two lines in the 288px menu (8 Dec 2026) |
 | 16px / 700 | the masthead name on a phone under 360px wide where a page's tile shares the masthead (Admin, Settings, the Selector, New CEA Link; a guide from 340px) — at 18 it does not fit; the menu stays the 40px circle and the masthead 56px |
 | **13px** / 600 | the quiet line under a heading ("G. Miller · CEA Week 15"), labels |
@@ -229,7 +238,15 @@ Inter, the app's only typeface. **Three weights: 400, 600, 700.** Figures that l
 | **11px** / 600–700 | chips, badges, column heads |
 | 24–30px / 700 | a figure that is the point (the day sheet's times, the year's leave) |
 
-Titles carry `letter-spacing: -0.02em`. Sentence case everywhere; **shift badge codes keep their capitals** (owner).
+Titles carry `letter-spacing: -0.02em` (a section's 14px title, -0.01em). Sentence case everywhere; **shift badge codes
+keep their capitals** (owner).
+
+**Nothing inside a section is bigger than the section's title.** Five headings broke this when sections came down to
+14px (9 Dec 2026); `e2e/satin-pages.spec.js` → "every card page opens the same way" now holds each page's.
+
+**A page's quiet line wraps `pretty`, never `balance`.** `balance` evens two lines by breaking the first early, so
+Trains' line filled 58% of the width and left a white band on the right (owner, 9 Dec 2026). `pretty` fills each line
+and moves a word down only to keep the last from standing alone. Titles may still balance: they are one or two words.
 
 ---
 
@@ -314,7 +331,7 @@ siblings because it has no rules of its own.
 
 | Pop-up | Today | Satin |
 |---|---|---|
-| **Sign in, and its family** — the form, the Calendar's "sign in again", "Set your own password", a page's "not for your login" | four centred cards floating on navy, each repeating the app's 72px icon and name; on a page the header hidden; a field not yet usable a grey box | **a page, not a box**: the masthead stays (on a page, its tile ringed in gold; the menu not offered until signed in, and leaving no gap), and ONE sheet from under it, 3px from the edges with the 24px corner. **The door's head** is what everything ABOUT a page wears: the page's tile in its colour (📅 gold, 📝 Admin), "Sign in" at the page-heading 20px, the page's name as the quiet line (🔒 for setting a password, a step, not a page). Then the page's own words as prose, the app's fields (one not yet usable is "cannot be chosen": dashed, no fill), the navy act full width; under a hairline across the sheet, "Can't get in?" as a second section with its quiet act; the way back a navy word, full width. Nothing repeats the masthead. "Show" a 7px chip; a refusal the error's tile with ⚠ |
+| **Sign in, and its family** — the form, the Calendar's "sign in again", "Set your own password", a page's "not for your login" | four centred cards floating on navy, each repeating the app's 72px icon and name; on a page the header hidden; a field not yet usable a grey box | **a page, not a box**: the masthead stays (on a page, its tile ringed in gold; the menu not offered until signed in, and leaving no gap), and ONE sheet from under it, 3px from the edges with the 24px corner. **The door's head** is what everything ABOUT a page wears: the page's tile in its colour (📅 gold, 📝 Admin), "Sign in" at 20px, the page's name as the quiet line (🔒 for setting a password, a step, not a page). Then the page's own words as prose, the app's fields (one not yet usable is "cannot be chosen": dashed, no fill), the navy act full width; under a hairline across the sheet, "Can't get in?" as a second section with its quiet act; the way back a navy word, full width. Nothing repeats the masthead. "Show" a 7px chip; a refusal the error's tile with ⚠ |
 | **The Daily Huddle** | a full-screen navy bar over a white page, navy table heading | a SHEET from the foot over the dimmed page, as every Satin pop-up on a phone — 24px corners on top, a little of the page left showing; a line and a button is a short sheet. Its head: the document's tile, "Daily Huddle", the day it is for as the quiet line, the ✕ circle, a hairline; section titles navy with a hairline above; the table a rounded thing with a sunken heading row; read at today's 15px, and today's table mechanics (it scrolls inside itself, never squeezes, the job column stays put) kept exactly |
 | **The Huddle's other states** | centred line + a button | left, as every pop-up: a line, then the navy act full width; couldn't be read, the error's tile and "Try again" |
 | **The Circular, the Newsletter** | centred white dialog, the title centred | a notice's head: tile, name, the issue's date; the one navy act full width; none yet, a quiet line |
@@ -343,7 +360,7 @@ so the release that ships Satin's viewers adds it (the Huddle as "Wednesday 10 F
 
 Settings (`livery-settings-satin.css`) is the second card page in Satin, and it is not given a recipe of its own: it
 loads Admin's file under the same body class, so the masthead, the one sheet, the sections divided by hairlines, the
-folded headers (18px title, the quiet line, the datum as a pill on it, the ? and the open/close as quiet circles), the
+folded headers (14px title, the quiet line, the datum as a pill on it, the ? and the open/close as quiet circles), the
 fields and the acts are the same rules, not copies. A build makes those rules every card page's (Pay and Operations
 next). What a page adds is only what it alone has — for Settings: its ⚙️ tile in the masthead; the answer at the top
 as a tile in its meaning's tint (orange to finish, green all set) with each thing to finish a 44px row and its ›; the
@@ -352,8 +369,14 @@ three groups as quiet labels on the sheet; its chips in Satin's colours; the ins
 **A card page opens on its name** (owner, 9 Dec 2026: "There is no actual title saying pay calculator"). Satin's
 masthead carries only the page's tile, so the sheet opens on the door's head (§6.1): the page's tile at 48px, the name at
 20px, one quiet line — the first clause of the page's own sign-in words (`satin-page.js` → `PAGE_HEADS`), a hairline under
-it. Settings, Trains, New CEA Link and Pay. It waits while the sign-in door is open or the page turns somebody away, whose
-own head names the page. Admin keeps its name in the masthead (approved, 6 Dec 2026).
+it. Settings, Trains, New CEA Link, Pay — and Admin (owner, 9 Dec 2026, "Do your suggestions": it had kept its name in the
+masthead, approved 6 Dec, and was the one card page that did not open on it; its line is its own "What it does"). It
+waits while the sign-in door is open or the page turns somebody away, whose own head names the page.
+
+**Every card page opens the same way** (owner, 9 Dec 2026: "We need Satin to be coherent and consistent across pages").
+The head's tile **40px**, its name **18px**, its line wrapping `pretty` (§5); every section's title **14px / 700**; every
+heading inside a section **13px**; the ? and open/close **28px rings**. One rule in Admin's file serves all five pages,
+and one test measures all five together, so no page can drift from the others.
 
 ### 6.3 The guides: the same values, through their own names
 
@@ -389,7 +412,7 @@ one line. "Your roster today" keeps its gold ring: gold is now, and your roster 
 ### 6.5 New CEA Link is a card page
 
 It takes Admin's recipe whole (§6.2) — the masthead with its tile (🔁, the page's teal, ringed in gold), the one sheet,
-the sections under hairlines with their 18px titles and quiet circles — and `livery-newlink-satin.css` adds only what it
+the sections under hairlines with their 14px titles and quiet rings — and `livery-newlink-satin.css` adds only what it
 alone has (`newlinksatin.spec.mjs`, 14 states, today's beside Satin's). **Approved by the owner, 8 Dec 2026 ("Do your
 suggestions"):**
 
@@ -414,7 +437,7 @@ start (served as a winner PR serves it).
 
 Measured at 375 and 320px and ×1.3: nothing breaks (today's masthead name is cut at ×1.3); every control reaches 44px but
 the inline "Have your say" (a link in a sentence, as the guides' credits); the page **50px shorter** than today's, each
-section a few pixels taller for its 18px title.
+section a few pixels taller for its 18px title (as measured on 8 Dec; titles are 14px since 9 Dec).
 
 **The finishing pass (owner, 8 Dec 2026, "Do all"):**
 
@@ -433,7 +456,7 @@ and TalkBack are a person's job, on a phone.
 ### 6.6 Trains is a card page
 
 Admin's recipe whole (§6.2) — the masthead with its tile (🚆, the page's raspberry, ringed in gold), the one sheet, the
-sections under hairlines with their 18px titles and quiet circles — and `livery-trains-satin.css` adds only what Trains
+sections under hairlines with their 14px titles and quiet rings — and `livery-trains-satin.css` adds only what Trains
 alone has (`trainssatin.spec.mjs`, 23 states, today's beside Satin's). **Owner, 8 Dec 2026: "highly and cohesively design
 and polish the trains page".**
 
@@ -455,7 +478,8 @@ and polish the trains page".**
 against the same part on New CEA Link and the sign-in screen, and given the same recipe — the table above is the result.
 
 Measured at 375 and 320px and ×1.3: nothing breaks; every control reaches 44px; every corner, circle and size on the
-lists. The page is 9–37px taller than today's on three views (its 18px section titles) and 51px shorter on the lookup.
+lists. The page is 9–37px taller than today's on three views (its 18px section titles, 8 Dec; 14px since 9 Dec) and 51px
+shorter on the lookup.
 
 ### 6.7 Pay is a card page
 
@@ -474,6 +498,7 @@ highly designed cohesive version of satin. Remember some colour."**
 | Notes, choices, acts | every note a tile in its meaning, no side rule (gold-ruled ones a breath of navy); the chosen source a breath of navy; Copy and Restore quiet acts, Download the navy one; Clear all entries in the error's ink |
 | The bar at the foot | navy, the figure white at 18px; its words wrap at larger text, never cut |
 | **Every state, reviewed** (9 Dec 2026, 23 states photographed, `zz-paystates`) | the calendar card's days are chips in their kind's tint, as the rates (they were solid orange and blue — Early's and Late's); the ● is a span of gold ink in the title and in the picker's list (a `::first-letter` turned the P of "Paid" gold on every other payslip); paged away, the 📍 back to today's payslip is a quiet circle on the quiet line, not alone under the arrow; Clear armed is the error-tint "Delete?" pill; the payslip check's verdict is a tile in its meaning (green matches, orange differs), not a paragraph of bold amber; every disclosure the same full-width quiet act; an open section drops its datum, as Admin's; the save line quiet when nothing is saved, green only when saved; Add or deduct a quiet circle; Peer Training's circles 8px apart. |
+| **The sizes** (owner, 9 Dec 2026: "Prototype E on pay again with the changes") | the card pages' head and sections (§6.2); a rate's name and the hours worked 14px / 600, under the sections' 14px / 700 ("Rostered Saturday" took two lines at 15); "From your calendar" and the other box titles 13px; "This tax year so far" a section's 14px. The payslip's two acts on the save line ("Clear all entries", the calendar link) are 30px boxes reaching 50 through today's own invisible reach — each a 44px box had left two 45px bands of white around the payslip's facts; the line under the payslip is 36px only while it holds the pin back to today's. The page is now shorter than today's |
 | The payslip's dates | short months — "● Paid 18 Dec 2026", "Hours worked 15 Nov – 12 Dec 2026" — as every heading between arrows ("7–13 Feb"); each on one line at 352px, where in full they took two (owner, 9 Dec 2026); the list keeps them whole |
 | **Cohesion with the other card pages** (9 Dec 2026, owner: "a deep comparison to the rest of the satin pages") | measured: every text, box and control style on Pay against Admin, Settings, Trains, New CEA Link and the Calendar, and each SHARED role brought to the one the others wear — the hours' boxes the app's field; every quiet act §6.1's (the 7% navy tint, 14px / 600, as the pop-ups' "Not now", the sign-in's and Trains'; New CEA Link's "back" was 15 and came to 14 too); the navy act 600, as Admin's Save and Settings'; the tax years' choices 44px, as Trains' and New CEA Link's; a group's label Settings' 13px / 600; column heads untracked, as Admin's; every datum pill 7px either side; nothing under 11px and no weight but 400, 600, 700 (the share's percentages rendered at 900). What stays Pay's own is what only Pay has: the take-home, the breakdown, the share bar, the stepper. |
 
@@ -487,7 +512,12 @@ two links inside a sentence; axe finds nothing (today: one target-size); the pag
 - A control's reach is **44px** in both directions. A smaller visible control gets an invisible `::before`
   (`position: absolute; inset: -4px` on a 36px circle).
 - Two neighbouring controls each reach **half the gap** towards the other — never over it. Circles in a row stand
-  **8px apart** with 4px of reach each. Two rows of pills stand **12px** apart.
+  **8px apart** with 4px of reach each; a section's two 28px rings stand **16px apart** with 8px each. Two rows of pills
+  stand **12px** apart.
+- **Words that act reach 44 without standing 44.** A link or a word-button in a line of text ("Clear all entries", "←
+  View these dates…") keeps a box no taller than its words need (30px) and gets its reach from an invisible area — the
+  app's own `::after` on a phone (`pointer: coarse`) already gives today's. A 44px box around 13px words stands a band of
+  white above and below them (Pay's payslip, 9 Dec 2026: two 45px bands).
 - A control against a sheet's edge reaches **away** from the edge (a sheet's ✕ reaches down).
 - An element already positioned (a pinned ✕) needs **no** `position: relative` — adding one unpins it.
 - Today's own expanders can be larger than Satin's circles (the open/close arrow's 12px `::after`): reset them, or
@@ -504,13 +534,30 @@ two links inside a sentence; axe finds nothing (today: one target-size); the pag
 | Day sheet | 295 | 282 |
 | Leave sheet | 497 | 385 |
 | Who's on with me | 598 | 530 |
-| A folded Admin section | 70–76 | 90–92 — *reason: 18px titles, 36px controls; the page is 181px shorter* |
+| A folded Admin section | 70–76 | 90–92 on 6 Dec — *reason: 18px titles, 36px controls; the page 181px shorter*. Smaller since 9 Dec: 14px titles, 28px rings |
 | "Recorded … dates" row | 36 | 44 — *reason: a thumb's height* |
 | The month (page) | 826 | 812 |
 
 Heights to build to: buttons **44**; list and picker rows **48**; day rows **52**; month cells **70** minimum,
 growing with their text.
 
+
+### 7.3 Spacing
+
+(Owner, 9 Dec 2026: "lots of white space"; measured on every card page, every gap of 26px or more between one line of
+words and the next.) The rhythm every card page keeps — today's own, which a Satin page must not exceed without a
+reason written beside it:
+
+| Between | Space |
+|---|---|
+| a section's title row and its body's first line | 26px (the header's 12 + the body's 12 + 2) — as today's |
+| one section and the next | a hairline, the title 14px under it |
+| lines that belong together (a heading and its facts, a fact and its act) | 2–12px |
+| a note box and the words around it | its own 10px padding inside the 26 — so a box reads 36px from the hint above it, which is the box, not a gap |
+
+**A gap over 30px inside a section is a defect until it is explained.** The survey that found Pay's 45px bands also
+cleared Settings' (39px, the password note's own padding) and Trains' (34px, the end of a section): both are the rhythm
+above, as today's.
 ---
 
 ## 8. Larger text and small screens
@@ -617,8 +664,9 @@ which run in CI in Chromium and in iPhone WebKit. Screenshots go to
 
 1. **Photograph today's** screen first, in a spec, the same way you will photograph Satin's.
 2. **Frame and sheet**: navy masthead (56px), one paper sheet (24px corners), nothing floating on navy.
-3. **Heading**: 20px title between 36px navy arrow circles if it pages through time; a quiet line beneath. A sheet:
-   18px title, left; quiet line; ✕ circle.
+3. **Heading**: a card page opens on its head (§6.2: 40px tile, 18px name, a `pretty` line); sections 14px / 700, a
+   heading inside one 13px. A heading that pages through time sits between 36px navy arrow circles — 20px on the
+   Calendar and the Selector, 18px on a card page. A sheet: 18px title, left; quiet line; ✕ circle.
 4. **Colour by meaning only** (§3). Ask of each colour: *what does it mean?* If the answer is "nothing", it is paper.
 5. **Shape by role only** (§4). Ask of each round thing: *is it a button?*
 6. **States from §6**, never new ones. A new state is a decision: write it into §6 first. **A pop-up takes the
@@ -629,8 +677,8 @@ which run in CI in Chromium and in iPhone WebKit. Screenshots go to
    obvious improvement** (the owner, 9 Dec 2026). Measured both ways, per state: no colour that MEANT something gone
    grey (a Saturday's rate, a matched row), no information gone (a status chip), as many days or rows in view, no
    target smaller, no new "…", and axe no worse — a failure today's has is one Satin fixes, not inherits. A page
-   longer than today's says what the length buys (Settings: the page's name, 18px titles, 44px circles where today's
-   24px ones fail WCAG's target size).
+   longer than today's says what the length buys (Settings: the page's name and the answer at the top, and every
+   control reaching 44px where today's 24px ? fails WCAG's target size).
 10. **Dress, never rewrite what the page writes.** Satin moves a page's elements; a page that later rewrites one with
    `textContent` deletes whatever Satin put inside it. So nothing goes INSIDE an element the page writes words into:
    a section's datum chips are the hint's neighbours in one line element (`chipsIntoHints`), never its children —
@@ -650,7 +698,7 @@ which run in CI in Chromium and in iPhone WebKit. Screenshots go to
 | A date line under the app's name | today's ring on the month already says it |
 | Stretching the sheet down to the bar on a short month | "not a good idea" |
 | A hero figure for Remaining leave | four equal figures, as today |
-| A tile behind a card's emoji | owner decision (live and Satin): only a *page* is a tile |
+| A tile behind a card's emoji | owner decision (live and Satin): only a *page* is a tile — **except** a section that shows a status, whose tile is that status (Settings; §3.4 rule 7, owner 9 Dec 2026) |
 | Gold for "ready to save" | gold is now; a changing day takes its new kind's tint |
 | OKLCH colour mixing | it swung hues; OKLAB keeps them |
 | A page tile in the Calendar's masthead | owner, 8 Dec 2026: "the calendar's header should not get a page tile" — the Calendar is home; its logo opens About |

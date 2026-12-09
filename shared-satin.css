@@ -335,11 +335,11 @@
     body.satinadmin #change-shift { border-top: 0; }
     body.satinadmin .card-header, body.satinadmin .card-header-toggle { background: none; border-bottom: 0; padding: 16px 16px 6px; }
     body.satinadmin .card-header-toggle { padding-bottom: 16px; }
-    body.satinadmin .card-header h2 { font-size: var(--type-medium); letter-spacing: -0.02em; line-height: 1.2; color: var(--primary-blue); }
+    body.satinadmin .card-header h2 { font-size: var(--type-body); letter-spacing: -0.01em; line-height: 1.25; color: var(--primary-blue); }
     body.satinadmin .card-header .hint { color: var(--text-mid); font-size: var(--type-label); margin-top: 2px; }
     body.satinadmin .card-body { padding: 4px 16px 18px; }
-    body.satinadmin .btn-card-tips { width: 32px; height: 32px; border: 0; border-radius: 50%; background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue); font-weight: 700; }
-    body.satinadmin .collapse-chevron { width: 32px; height: 32px; border-radius: 50%; display: inline-grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue); }
+    body.satinadmin .btn-card-tips { width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 24%, white); color: var(--primary-blue); font-weight: 700; }
+    body.satinadmin .collapse-chevron { width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 24%, white); color: var(--primary-blue); }
     body.satinadmin .card-year-chip { background: color-mix(in oklab, var(--al) 12%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 40%, white); border: 0; color: var(--al-text); }
     body.satinadmin .selectors { margin: 4px 0 12px; }
     body.satinadmin .week-nav { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; grid-template-rows: auto auto; align-items: center; column-gap: 8px; row-gap: 0; }
@@ -349,7 +349,7 @@
     body.satinadmin #thisWeekBtn { grid-column: 2; grid-row: 2; justify-self: center; }
     body.satinadmin #prevWeekBtn, body.satinadmin #nextWeekBtn { width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--primary-blue); color: white; font-size: 20px; line-height: 1; box-shadow: none; position: relative; }
     body.satinadmin #prevWeekBtn::before, body.satinadmin #nextWeekBtn::before { content: ''; position: absolute; inset: -4px; }
-    body.satinadmin .week-nav-label, body.satinadmin .week-nav-label.is-current-week { height: auto; min-height: 30px; padding: 0 20px 0 0; background-color: transparent; border: 0; box-shadow: none; color: var(--primary-blue); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    body.satinadmin .week-nav-label, body.satinadmin .week-nav-label.is-current-week { height: auto; min-height: 30px; padding: 0 20px 0 0; background-color: transparent; border: 0; box-shadow: none; color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; }
     body.satinadmin #thisWeekBtn { min-height: 24px; height: auto; width: auto; padding: 0 6px; border: 0; border-radius: var(--radius-xs); background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; position: relative; }
     body.satinadmin #thisWeekBtn::before { content: ''; position: absolute; inset: -10px -4px; }
     body.satinadmin #thisWeekBtn > span:first-child { font-size: var(--type-small); }
@@ -359,7 +359,7 @@
     body.satinadmin .week-nav:has(.is-current-week) #thisWeekBtn > span:first-child { display: none; }
     body.satinadmin .week-nav:has(.is-current-week) #thisWeekBtn .week-today-word::after { content: 'This week'; }
     body.satinadmin .bulk-bar { background: var(--surface-sunken); border: 0; border-radius: 14px; padding: 12px 12px 10px; margin-bottom: 14px; gap: 10px; }
-    body.satinadmin .bulk-bar-label { color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; border-bottom: 0; padding: 0; margin: 0; }
+    body.satinadmin .bulk-bar-label { color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; border-bottom: 0; padding: 0; margin: 0; }
     body.satinadmin .bulk-step { border-top: 0; padding: 0; margin: 0; gap: 6px; }
     body.satinadmin .bulk-step-label { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; gap: 4px; }
     body.satinadmin .bulk-step-num { width: auto; height: auto; min-width: 0; padding: 0; border-radius: 0; background: none; color: var(--primary-blue); font-size: var(--type-small); font-weight: 700; }
@@ -589,21 +589,21 @@
     body.satinadmin .list-toolbar { padding: 2px 16px 0; }
     body.satinadmin .overrides-month-filter.fieldpick { flex: none; }
     body.satinadmin .rp-day.rp-from, body.satinadmin .rp-day.rp-to { color: var(--page-accent-ink); font-weight: 700; }
-    body.satinadmin .btn-card-tips, body.satinadmin .collapse-chevron { width: 36px; height: 36px; position: relative; }
-    body.satinadmin .btn-card-tips::before, body.satinadmin .collapse-chevron::before { content: ''; position: absolute; inset: -4px; }
-    body.satinadmin .card-header-toggle { column-gap: 8px; }
+    body.satinadmin .btn-card-tips, body.satinadmin .collapse-chevron { position: relative; }
+    body.satinadmin .btn-card-tips::before, body.satinadmin .collapse-chevron::before { content: ''; position: absolute; inset: -8px; }
+    body.satinadmin .card-header-toggle { column-gap: 16px; }
     body.satinadmin .oc-actions { gap: 8px; }
     body.satinadmin .btn-edit::before, body.satinadmin .btn-delete::before { inset: -4px; }
     body.satinadmin .card-header-toggle .collapse-chevron { margin: 0; }
-    body.satinadmin #alToggleHeader, body.satinadmin #sickToggleHeader, body.satinadmin #overridesToggleHeader { column-gap: 8px; }
+    body.satinadmin #alToggleHeader, body.satinadmin #sickToggleHeader, body.satinadmin #overridesToggleHeader { column-gap: 16px; }
     body.satinadmin .overrides-month-filter.fieldpick { width: fit-content; min-width: 0; max-width: none; flex: 0 0 auto; }
-    body.satinadmin .collapse-chevron::after { inset: -4px; }
+    body.satinadmin .collapse-chevron::after { inset: -8px; }
     body.satinadmin .collapse-chevron::before { content: none; }
     body.satinadmin .type-pill-btn { min-width: 52px; }
     body.satinadmin #prevWeekBtn, body.satinadmin #nextWeekBtn, body.satinadmin .rp-nav-btn { font-weight: 600; }
     body.satinmast .app-header { padding-top: 6px; padding-bottom: 6px; }
     body.satinadmin .card-header-toggle > div:first-child, body.satinadmin #change-shift .card-header--row > div:first-child { display: contents !important; }
-    body.satinadmin .card-header-toggle, body.satinadmin #change-shift .card-header--row { display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 8px; row-gap: 3px; align-items: center; padding: 14px 16px 14px; }
+    body.satinadmin .card-header-toggle, body.satinadmin #change-shift .card-header--row { display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 16px; row-gap: 3px; align-items: center; padding: 14px 16px 14px; }
     body.satinadmin #change-shift .card-header--row { padding-bottom: 4px; }
     body.satinadmin #change-shift .card-header--row > .card-header-actions { display: contents; }
     body.satinadmin .card-header-toggle h2, body.satinadmin #change-shift .card-header--row h2 { grid-column: 1; grid-row: 1; margin: 0; }
@@ -624,7 +624,7 @@
     body.satinmast .app-header { min-height: 56px; box-sizing: border-box; align-items: center; }
     body.satinadmin .card-header-toggle, body.satinadmin #change-shift .card-header--row { row-gap: 8px; padding-top: 14px; padding-bottom: 12px; }
     body.satinadmin #change-shift .card-header--row { padding-bottom: 2px; }
-    body.satinadmin .card-header-toggle .btn-card-tips, body.satinadmin .card-header-toggle .collapse-chevron, body.satinadmin #change-shift .card-header--row .btn-card-tips { margin-block: -7px; }
+    body.satinadmin .card-header-toggle .btn-card-tips, body.satinadmin .card-header-toggle .collapse-chevron, body.satinadmin #change-shift .card-header--row .btn-card-tips { margin-block: -6px; }
     body.satinadmin .card-header .hint { font-size: var(--type-small); line-height: 1.4; }
     body.satinadmin .sp-hintline > .card-year-chip { display: inline-block; }
     body.satinadmin .col-rd-hint { background: none; border: 0; border-radius: 0; padding: 8px 0 0; margin-top: 2px; border-top: 1px solid color-mix(in oklab, var(--k) 18%, white); color: var(--text-mid); font-size: var(--type-small); line-height: 1.45; }
@@ -721,8 +721,10 @@
     body.satinadmin #stagedBar { flex-wrap: wrap; row-gap: 8px; }
     body.satinadmin .staged-bar-label { flex: 1 1 8em; min-width: 0; }
     body.satinadmin .staged-bar-btns { flex: 0 1 auto; margin-left: auto; justify-content: flex-end; flex-wrap: wrap; }
-    body.satinadmin .sp-page-head { padding: 16px 16px 14px; border-bottom: 1px solid var(--border-light); }
-    body.satinadmin .sp-page-head > .sp-door-line { font-weight: 600; text-wrap: balance; }
+    body.satinadmin .sp-page-head { padding: 16px 16px 14px; border-bottom: 1px solid var(--border-light); grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; }
+    body.satinadmin .sp-page-head > .sp-ptile { width: 40px; height: 40px; font-size: var(--type-large); }
+    body.satinadmin .sp-page-head > .sp-door-title { font-size: var(--type-large); }
+    body.satinadmin .sp-page-head > .sp-door-line { font-weight: 600; text-wrap: pretty; }
     body.satinadmin .sp-page-head + * { border-top: 0 !important; }
     body.satinadmin:has(:is(#loginOverlay, #pwForceOverlay).visible, .role-card:not(.hidden)) .sp-page-head { display: none; }
     /* ── `hidden` still hides ── */

@@ -27,16 +27,18 @@ const BODY = /** @type {Record<string, string[]>} */ ({
 /**
  * THE PAGE'S HEAD (owner, 9 Dec 2026: "There is no actual title saying pay calculator"). Satin's masthead carries only the
  * page's tile, so on a card page the page's NAME was nowhere. The sheet opens on the head every Satin thing about a page
- * wears — the sign-in door's and a guide's (SATIN_DESIGN_LANGUAGE.md §6.1): the page's tile at 48px, its name at the
- * page-heading 20px, one quiet line. Each line is the first clause of that page's own sign-in words, so no new words.
- * Admin keeps its name in the masthead, as approved (6 Dec 2026); the Links Selector is the Calendar's sister and has
- * its month for a heading.
+ * wears — the sign-in door's and a guide's (SATIN_DESIGN_LANGUAGE.md §6.1): the page's tile, its name, one quiet line
+ * (40px and 18px on a card page: livery-admin-satin.css). Each line is the first clause of that page's own sign-in
+ * words, so no new words. Admin too since the owner's "Do your suggestions" (9 Dec 2026): it had kept its name in the
+ * masthead (approved 6 Dec), the one card page that did not open on it; its line is its own "What it does". The Links
+ * Selector is the Calendar's sister and has its month for a heading.
  */
 const PAGE_HEADS = /** @type {Record<string, [string, string, string, string]>} */ ({
     pay: ['💷', 'pay', 'Pay Calculator', 'Works out your take-home pay from the hours you work.'],
     settings: ['⚙️', 'settings', 'Settings', 'Your password, work email and notifications on this device.'],
     trains: ['🚆', 'trains', 'Trains', 'By station, by time, and where each train stops.'],
     newlink: ['🔁', 'newlink', 'New CEA Link', 'The three shortlisted proposals for the new CEA link, to read and compare.'],
+    admin: ['📝', 'admin', 'Admin', 'Record annual leave, absences and shift changes.'],
 });
 
 /**
@@ -234,7 +236,7 @@ function startAdmin() {
         sel.before(mark);
         new IntersectionObserver(([e]) => sel.classList.toggle('is-stuck', !e.isIntersecting && e.boundingClientRect.top < 0)).observe(mark);
     }
-    watch(() => { dressWeekNav(); dressToday(); chipsIntoHints(); dressShared(); });
+    watch(() => { dressPageHead('admin'); dressWeekNav(); dressToday(); chipsIntoHints(); dressShared(); });
 }
 
 /**

@@ -17,7 +17,7 @@
     body.satinsettings main.app { background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 12px 0 6px; box-shadow: var(--shadow-3); }
     body.satinsettings .col-main, body.satinsettings .col-side { gap: 0; }
     body.satinsettings .settings-summary { margin: 0 16px 4px; padding: 12px 14px; border: 0; border-radius: 14px; gap: 4px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satinsettings .settings-summary .status-strip-line { color: var(--text-dark); font-size: var(--type-button); font-weight: 700; letter-spacing: -0.01em; }
+    body.satinsettings .settings-summary .status-strip-line { color: var(--text-dark); font-size: var(--type-body); font-weight: 700; letter-spacing: -0.01em; }
     body.satinsettings .settings-summary[data-tone="todo"] { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
     body.satinsettings .settings-summary[data-tone="todo"] .status-strip-line { color: var(--orange-text); }
     body.satinsettings .settings-summary[data-tone="todo"] .status-strip-line::before { content: '⚠ '; }
@@ -63,7 +63,7 @@
     body.satinsettings .install-steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700; }
     body.satinsettings .install-steps strong { color: var(--primary-blue); }
     body.satinsettings .pay-data-inventory:not(:empty) { color: var(--text-dark); font-size: var(--type-label); font-weight: 600; margin: 0 0 4px; }
-    body.satinsettings .card-header h2 > span[aria-hidden="true"] { --k: var(--primary-blue); display: inline-grid; place-items: center; width: 36px; height: 36px; margin-right: 8px; border-radius: 10px; font-size: var(--type-large); vertical-align: middle; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
+    body.satinsettings .card-header h2 > span[aria-hidden="true"] { --k: var(--primary-blue); display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 8px; border-radius: 10px; font-size: var(--type-body); vertical-align: middle; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
     body.satinsettings .card:has(.card-year-chip[data-tone="ok"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     body.satinsettings .card:has(.card-year-chip:is([data-tone="action"], [data-tone="blocked"])) .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     body.satinsettings .card:has(.card-year-chip[data-tone="error"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--error-red); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
