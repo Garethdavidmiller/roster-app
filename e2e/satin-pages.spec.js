@@ -882,8 +882,13 @@ test('satin pages: no contrast failure on the Calendar\'s month or the Links Sel
     await page.goto('/');
     await expect(page.locator('body')).toHaveClass(/satinpage/);
     await expect(page.locator('.calendar-day.other-month .day-number').first()).toBeVisible();
+    // The install strip with its iPhone steps, shown here in every engine: on an iPhone its bold words ("Share",
+    // "Add to Home Screen") kept today's near-white on Satin's paper and could not be read (CI's WebKit run).
+    await page.evaluate(() => { const s = /** @type {HTMLElement} */ (document.getElementById('installPrompt')); s.style.display = '';
+        /** @type {HTMLElement} */ (document.getElementById('installPromptSteps')).hidden = false; });
+    await expect(page.locator('#installPromptSteps strong').first()).toBeVisible();
     const scan = async () => (await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()).violations.flatMap(v => v.nodes.map(n => n.target.join(' ')));
-    expect(await scan(), 'the Calendar: the neighbouring months\' dates included').toEqual([]);
+    expect(await scan(), 'the Calendar: the neighbouring months\' dates and the install strip included').toEqual([]);
     await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
     await expect(page.locator('.month-year').first()).toBeVisible();
     expect(await scan(), 'the Links Selector').toEqual([]);

@@ -483,6 +483,10 @@ body.satinpage .top-prompt {
 }
 body.satinpage .top-prompt-text { flex: 1 1 100%; color: var(--text-dark); text-wrap: pretty; }
 body.satinpage .top-prompt-steps { margin-top: 4px; color: var(--text-mid); font-size: var(--type-small); }
+/* Its bold words — "Tap Share, then Add to Home Screen" — in navy, as a pop-up's bold is. Today's strip is navy and its
+   bold near-white; on Satin's paper that white stayed, and on an iPhone the two words that say what to tap were
+   invisible (found by the iPhone WebKit run of the contrast check, 9 Dec 2026). */
+body.satinpage .top-prompt-steps strong { color: var(--primary-blue); font-weight: 700; }
 body.satinpage .top-prompt-later,
 body.satinpage .top-prompt-action {
   flex: 1 1 0; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-button);
