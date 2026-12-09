@@ -208,6 +208,9 @@ body.satinlinks .dm-icon-btn { border: 0; }
 /* Today's section body carries its own 12px 16px inside the card's: under Satin's sheet the two added up, and every
    section's contents stood 16px in from its own title. The section's body is Admin's alone. */
 body.satinlinks .card-collapsible-body { padding: 0; }
+/* …so here the section's BODY keeps its padding: the card pages' rule that pads a folding section once, by its folding
+   body (livery-admin-satin.css), would otherwise leave this page's sections with none, their words on the sheet's edge. */
+body.satinlinks .card-collapsible-body > .card-body { padding: 4px 16px 18px; }
 /* The save row closes its section: no paper under the figures before the next section's hairline. */
 body.satinlinks #linksGridCard .card-body { padding-bottom: 0; }
 body.satinlinks .link-designer-save-row { padding-bottom: max(12px, env(safe-area-inset-bottom)); }

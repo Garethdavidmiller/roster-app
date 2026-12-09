@@ -1436,6 +1436,15 @@ test('satin pages: the Link Designer wears it — its head, masthead, cells and 
     const pills = await page.locator('.sum-chip, .dm-status').filter({ visible: true }).evaluateAll(ps => [...new Set(ps.map(p =>
         `${Math.round(p.getBoundingClientRect().height)}px ${getComputedStyle(p).fontSize}/${getComputedStyle(p).fontWeight}`))]);
     expect(pills, 'the bar\'s figures and the design\'s status').toEqual(['18px 12px/700']);
+    // Every section's contents start on its title's edge — never on the sheet's (a padding rule for the other card pages
+    // once left this page's sections with none, their words against the screen's edge).
+    const edges = await page.locator('#linksGridCard, #generatorCard').evaluateAll(cs => cs.map(c => {
+        const t = /** @type {Element} */ (c.querySelector('.card-header h2')).getBoundingClientRect().left;
+        const drawn = [...c.querySelectorAll('.card-collapsible-body > .card-body > *')].find(k => k.getClientRects().length);
+        return drawn ? Math.round(drawn.getBoundingClientRect().left - t) : null;   // a folded section draws nothing to measure
+    })).then(ds => ds.filter(d => d !== null));
+    expect(edges.length, 'the premise: an open section to measure').toBeGreaterThan(0);
+    for (const d of edges) expect(Math.abs(d), 'a section\'s contents on its title\'s edge').toBeLessThanOrEqual(2);
     // A control still acts: a cell opens its picker.
     await page.locator('.shift-cell-btn').nth(9).click();
     await expect(page.locator('.picker-opt[data-value="RD"]').first()).toBeVisible();
