@@ -3,7 +3,7 @@
 // larger screen sizes"). Every page at three widths — a small laptop (1024×768), the common laptop (1366×768) and a desktop
 // (1920×1080) — photographed as it opens (out/desk/<page>-<w>.png, the first screen) and whole (-full), and measured: how
 // much of the width the content uses, the type sizes on screen, and the space either side. MODE=satin photographs the
-// large-screen Satin (v28.62) and reads each page for today's marks and dead space, as the phone's checks do.
+// large-screen Satin (v28.63) and reads each page for today's marks and dead space, as the phone's checks do.
 import { test } from '../../e2e/fixtures.js';
 import { CONFIG, teamMembers } from '../../roster-data.js';
 import { seedSession, seedCalendarMember, suppressCalendarNotices, stubUsageReads } from '../../e2e/helpers.js';

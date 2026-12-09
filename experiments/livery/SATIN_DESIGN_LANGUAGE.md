@@ -729,7 +729,7 @@ above, as today's.
 - **Check 320px, 375px, ×1.3 text and a 667px-tall screen** before calling anything done — and **2x text**, Android's
   largest, through `a11y.spec.mjs`.
 
-### Larger screens (v28.62; owner, 9 Dec 2026: "create the app for larger screen sizes … a huge improvement")
+### Larger screens (v28.63; owner, 9 Dec 2026: "create the app for larger screen sizes … a huge improvement")
 
 `livery-desk-satin.css`, joined into shared-satin.css. **A phone is untouched**: every rule is inside a `min-width`
 query. Three widths, each answering one fault the desktop report (9 Dec 2026) photographed in today's design:
@@ -917,7 +917,7 @@ which run in CI in Chromium and in iPhone WebKit. Screenshots go to
 So nobody assumes it is:
 - **Pages:** none left: Operations (§6.9) and the Link Designer (§6.11) were designed on 9 Dec 2026.
 - **Print:** a printout stays today's — except the Link Designer's, whose printout is the design's output sheet (§6.11).
-  (Desktop was here until v28.62: §8, Larger screens.)
+  (Desktop was here until v28.63: §8, Larger screens.)
 - **A computer, checked by machine only:** the large-screen layout (§8) is photographed at 1024, 1366 and 1920 and its
   pop-ups read for residue and dead space (`popups.spec.mjs` with `DESK=1`); nobody has used it on a real Windows PC,
   where the emoji set (§8) is the part a Linux browser cannot show.

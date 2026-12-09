@@ -38,7 +38,7 @@ durable lesson in the module header or contract that owns it, and any decision i
 - **What happens.** Settings → New design (test) turns Satin on for that device (`satin-flag.js`, the key
   `myb_satin_calendar`). Since v28.61 it dresses every app page — the Calendar, Admin, Settings, the Links Selector, New
   CEA Link, Trains, Pay, Operations and the Link Designer (its printout too) — the menu and every pop-up, the sign-in
-  screens and the guides — on a phone, and since v28.62 on a tablet or computer too, where the menu stands down the
+  screens and the guides — on a phone, and since v28.63 on a tablet or computer too, where the menu stands down the
   left as a rail and the Calendar's buttons gather into a dock.
 - **Who notices.** Whoever turned it on. It changes how pages look, never what they show or who may see it.
 - **Workaround.** The same switch turns it off; each page changes the next time it opens.

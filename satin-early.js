@@ -14,7 +14,7 @@
 // ── IT MUST GIVE satin-flag.js's ANSWER ─────────────────────────────────────────────────────────────────────
 //
 // It asks `satinWanted()`'s question in its own words, because a classic script cannot import: is the switch's key
-// '1' (SATIN_CALENDAR_KEY)? On every device since v28.62 — phones only before. A disagreement would show a Satin splash
+// '1' (SATIN_CALENDAR_KEY)? On every device since v28.63 — phones only before. A disagreement would show a Satin splash
 // over today's Calendar, or the reverse, so test/satin-early.test.mjs runs this file against satin-flag.js.
 //
 // It only decides how the splash LOOKS: nothing reads the class for what is shown or who may see it. Any failure —
