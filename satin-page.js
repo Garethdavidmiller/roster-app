@@ -162,7 +162,8 @@ function startTrains() {
 
 /**
  * PAY (owner, 9 Dec 2026: "Do all your recommendations"): a card page, Admin's recipe (paycalc-satin.css for what only it
- * has). Here: the page's head; each folded section's datum on its hint; and the payslip's title without its number —
+ * has). Here: the page's head; each folded section's datum on its hint; and the payslip's title without its number,
+ * its month short (`shortMonth`) —
  * "● Paid 20 November 2026 · P36" took two lines between the arrows at 375px, and the grey chip under it already says
  * "P36". Only the shown face changes: the options, which the list and a screen reader read, keep their whole words.
  */
@@ -173,12 +174,31 @@ function startPay() {
         const face = document.querySelector('#periodSelectTrigger .fieldpick-face');
         const text = face?.textContent ?? '';
         if (face && / · P\d+$/.test(text)) face.textContent = text.replace(/ · P\d+$/, '');
+        if (face) shortMonth(face);
+        // The payslip's hours, under it, the same: "Hours worked 15 November – 12 December 2026" left "2026" alone on a line.
+        const range = document.getElementById('pmRange');
+        if (range) shortMonth(range);
         // The ● marks the payslip being paid now: gold's ink, in the title and in the picker's list alike. A span of its
         // own, never ::first-letter — that turned the P of "Paid" gold on every other payslip.
         for (const n of document.querySelectorAll('#periodSelectTrigger .fieldpick-face, .picker-opt-name')) nowDot(n);
         dressPayPeriodLine();
         dressShared();
     });
+}
+
+const MONTH_SHORT = /\b(January|February|March|April|June|July|August|September|October|November|December)\b/g;
+/**
+ * The payslip's title with its month short — "● Paid 18 Dec 2026" — as every Satin heading between arrows has it
+ * ("7–13 Feb", "6–12 Dec 2026"). In full, "● Paid 18 December 2026" took two lines between the arrows on a 352px phone,
+ * where today's one line held it (owner's screenshot, 9 Dec 2026). Only the face: the list keeps the whole date.
+ * Text nodes only, so the ●'s own span is never rewritten. @param {Element} face
+ */
+function shortMonth(face) {
+    for (const t of face.childNodes) {
+        if (t.nodeType !== 3) continue;
+        const short = (t.textContent ?? '').replace(MONTH_SHORT, m => m.slice(0, 3));
+        if (short !== t.textContent) t.textContent = short;   // only on a change: the watch would see its own write
+    }
 }
 
 /** Wrap a leading "● " in its own span, once. @param {Element} n */

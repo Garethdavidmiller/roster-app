@@ -928,3 +928,35 @@ test('satin pages: every card page\'s name is 20px and its sections\' titles 16p
         }
     }
 });
+
+// THE PAYSLIP'S DATES ON ONE LINE (owner's screenshot, 9 Dec 2026: "The date was all on one line in legacy"). On a
+// 352px phone "● Paid 18 December 2026" took two lines between the arrows, and "Hours worked 15 November – 12 December
+// 2026" left "2026" alone on a line. Their months are short, as every Satin heading between arrows has them.
+test('satin pages: Pay\'s payslip title and its hours worked each keep to one line on a phone', async ({ page }, info) => {
+    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+    await page.setViewportSize({ width: 352, height: 760 });
+    await page.clock.setFixedTime(new Date('2026-12-09T12:52:00Z'));
+    await seedMemberSession(page, 'G. Miller');
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await switchOn(page);
+    await page.goto('/paycalc.html');
+    await expect(page.locator('body')).toHaveClass(/satinpay/);
+    const face = page.locator('#periodSelectTrigger .fieldpick-face');
+    await expect(face).toHaveText('● Paid 18 Dec 2026');
+    await expect(page.locator('#pmRange')).toHaveText('Hours worked 15 Nov – 12 Dec 2026');
+    // The lines its WORDS take: the text nodes' own boxes, by their tops — not the element's height (the title stretches
+    // to its 44px button) and not the ●'s span (raised, it sits on a top of its own).
+    const lines = (/** @type {import('@playwright/test').Locator} */ l) => l.evaluate(e => {
+        const tops = new Set();
+        for (const t of e.childNodes) {
+            if (t.nodeType !== 3 || !(t.textContent ?? '').trim()) continue;
+            const r = document.createRange(); r.selectNodeContents(t);
+            for (const x of r.getClientRects()) if (x.width > 1) tops.add(Math.round(x.top));
+        }
+        return tops.size;
+    });
+    expect(await lines(face), 'the payslip\'s title: one line between the arrows').toBe(1);
+    expect(await lines(page.locator('#pmRange')), 'the hours worked: one line').toBe(1);
+    // The list still says each payslip in full.
+    expect(await page.locator('#periodSelect').evaluate(s => /** @type {HTMLSelectElement} */ (s).selectedOptions[0].textContent)).toMatch(/December/);
+});
