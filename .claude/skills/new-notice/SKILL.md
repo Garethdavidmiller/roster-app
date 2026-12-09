@@ -26,7 +26,6 @@ Add the notice lightbox in the page's HTML, grouped with the other `.lb-overlay`
         <!-- OPTIONAL — only when the notice drives a page visit: -->
         <div class="notice-actions">
             <a href="[url]" id="[Name]NoticeGo" class="notice-cta">[CTA label] →</a>
-            <button id="[Name]NoticeLater" class="notice-later" type="button">Not now</button>
         </div>
     </div>
 </div>
@@ -48,9 +47,9 @@ there is none to inherit. `.notice-actions` is omitted entirely on a notice with
 3. `.notice-main` — one or more `.notice-body` paragraphs (soft white, left-aligned: centred text works against the reader over the 3–5 lines a notice body runs to). The whole card, header included, is left-aligned.
 4. `.notice-actions` — OPTIONAL, and only when there is something to press:
    - `.notice-cta` — gold action `<a>` — only if the notice links to another page
-   - `.notice-later` — muted dismiss `<button>` — only when `.notice-cta` is present, and **never on a 📜 History
-     notice** (owner, 4 Dec 2026): every close retires a one-off notice, so "Not now" promises a return that never
-     comes, and a history notice has nothing to put off. The ✕, the backdrop and Back close it.
+   - **No "Not now"** (owner, 9 Dec 2026: "We still have not now and an x close on a lot of app notices. This feels
+     like duplication"). Every notice is a one-off, so a "Not now" beside the ✕ did exactly what the ✕ does; all eight
+     were removed, with `.notice-later`. The ✕, the backdrop, Escape and Back are the ways to close a notice.
    - two `.btn-action` buttons instead, where the notice asks a question rather than pointing somewhere (the pay-data ownership prompt)
 
 **No per-notice CSS.** All visual needs are met by the shared classes above (defined in `shared-overlays.css`).
@@ -117,7 +116,7 @@ The user reads the notice and closes it. `archiveNotice()` fires in `onClose` be
 }());
 ```
 
-## JS pattern — actionable notice (has CTA + "Not now")
+## JS pattern — actionable notice (has a CTA)
 
 > **What the live notices actually do: every `index.html` notice is a ONE-OFF** (owner, 10 Sep 2026):
 > every dismissal — the ×, the backdrop, Escape,
@@ -146,7 +145,6 @@ The user may navigate away before closing, so `archiveNotice()` fires in `onOpen
 
     const overlay  = document.getElementById('[Name]NoticeLb');
     const goLink   = document.getElementById('[Name]NoticeGo');
-    const laterBtn = document.getElementById('[Name]NoticeLater');
     if (!overlay) return;
 
     function _snooze(days) {
@@ -174,7 +172,6 @@ The user may navigate away before closing, so `archiveNotice()` fires in `onOpen
     // on a step nothing answers. On index.html use calendar-notices.js's
     // `_wireNoticeLink('[Name]NoticeGo', lb, markDone)` instead — calendar-notices.test.mjs block 13 requires it.
     goLink?.addEventListener('click', (e) => { _snooze(1); followLinkOutOf(lb, e); });
-    laterBtn?.addEventListener('click', () => lb.close());
 
     // Guard: skip if another overlay (e.g. Huddle viewer) opened in the 1500ms window.
     // openNoticeIfClear IS that guard, shared with the close-only pattern above.
@@ -250,7 +247,7 @@ Each of these exists in `calendar-notices.js`, and the next notice reuses it as 
 |------|-------|
 | Audience (index.html) | `'members'`, the only audience (see above) |
 | `archiveNotice()` timing | `onClose` for close-only notices · `onOpen` for notices with a navigation CTA |
-| Snooze on close (×, backdrop, Escape, "Not now") | 7 days — snooze pattern only; the live notices are one-offs |
+| Snooze on close (×, backdrop, Escape) | 7 days — snooze pattern only; the live notices are one-offs |
 | Snooze on CTA navigation | 1 day — snooze pattern only |
 | Permanent dismiss key | `myb_notice_[id]_done` — set when the user completes the action (e.g. in the target page) |
 | Snooze key | `myb_notice_[id]_snooze` — ISO date string |

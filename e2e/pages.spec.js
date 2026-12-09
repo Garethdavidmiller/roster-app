@@ -1124,7 +1124,7 @@ test('header and cards: with reduced motion on, the logo does not grow and the a
 // A ring is drawn only while a keyboard user is on the element, so no screenshot and no axe rule sees
 // one. These had no focus rule of their own, so each fell to the app-wide fallback — the NAVY ring —
 // on navy: the sub-page header logo, and on the solid navy sheet the About panel's ✕, Print, guide and
-// bug rows, a notice's ✕, call to action and "Not now", and App Notices' ✕. Each is reached with a
+// bug rows, a notice's ✕ and call to action, and App Notices' ✕. Each is reached with a
 // real Tab (so `:focus-visible` is the keyboard's) and its computed ring compared with the colour the
 // token resolves to on the same page.
 
@@ -1194,14 +1194,14 @@ test('keyboard focus is visible on the navy surfaces the shared code draws', asy
     await page.keyboard.press('Escape');
     await expect(page.locator('#navNoticesLightbox')).toBeHidden();
 
-    // A one-time notice on the Calendar: its ✕, its call to action and "Not now".
+    // A one-time notice on the Calendar: its ✕ and its call to action.
     await page.addInitScript(() => localStorage.removeItem('myb_notice_timetable_soon_2026_done'));
     await page.goto('/');
     await expect(page.locator('#timetableSoonNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-    for (const [sel, name] of [['#timetableSoonNoticeClose', 'the notice ✕'], ['#timetableSoonNoticeGo', 'the call to action'], ['#timetableSoonNoticeLater', '"Not now"']]) {
+    for (const [sel, name] of [['#timetableSoonNoticeClose', 'the notice ✕'], ['#timetableSoonNoticeGo', 'the call to action']]) {
         expect(await tabToRing(page, sel), name).toEqual({ style: 'solid', width: '2px', colour: gold });
     }
-    await page.locator('#timetableSoonNoticeLater').click();
+    await page.locator('#timetableSoonNoticeClose').click();
     await expect(page.locator('#timetableSoonNoticeLb')).toBeHidden();
 
     // The About panel — the Calendar's carries every row kind: ✕, Print, the guide and the bug report.

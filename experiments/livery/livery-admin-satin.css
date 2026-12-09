@@ -1162,3 +1162,22 @@ body.satinadmin .collapse-chevron::before {
   /* Up 2px: a V's ink sits below its box's centre. Inside the key's own turn, so it centres open and closed alike. */
   transform: translateY(-2px) rotate(45deg);
 }
+
+/* ONE EDGE FOR A SECTION'S WORDS (owner's phone, 9 Dec 2026: Settings at Android's larger text, "This looks bad"). Where a
+   section's title leads with its tile (Settings, Operations — 28px and an 8px gap), the hint's line started under the
+   TILE, not the title: a pill on it ("✓ Password set") pushed the hint along, and its second line wrapped back under the
+   tile — three left edges in one header. The hint's line now starts where the title's words do, pill or no pill, at any
+   text size; it still runs to the header's right edge, under the circles. */
+body:is(.satinsettings, .satinops) .card-header-toggle:has(h2 > span[aria-hidden="true"]) :is(.sp-hintline, :not(.sp-hintline) > .hint) { padding-left: 36px; }
+body:is(.satinsettings, .satinops) .card-header-toggle.sp-chip-up:has(h2 > span[aria-hidden="true"]) .sp-hintline > .hint { padding-left: 36px; }
+/* …and the title's words start exactly there: tile, an 8px gap, then the words — a flex row, which drops the space
+   character between the tile and the words (4px at 14px, more at larger text, so no fixed indent could match it), and
+   which wraps a long title under its own first word rather than under the tile. */
+body:is(.satinsettings, .satinops) .card-header.card-header-toggle h2:has(> span[aria-hidden="true"]) { display: flex; align-items: center; column-gap: 0; }
+body:is(.satinsettings, .satinops) .card-header.card-header-toggle h2 > span[aria-hidden="true"] { margin-right: 8px; flex: none; }
+
+/* A FOLDING SECTION'S BODY IS PADDED ONCE (the Operations height check, 9 Dec 2026). Today's zeroes `.card-body` inside
+   `.card-collapsible-body`, which pads it already; Satin's general `.card-body` padding (above) undid that, so every
+   folding section on a card page carried 22px of white above and below its content and a second 16px each side — the
+   Daily Huddle's fields stood 30px in from their own title. Padded once, by the folding body, as today's. */
+body.satinadmin .card-collapsible-body > .card-body { padding: 0; }

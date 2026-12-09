@@ -525,3 +525,9 @@ body.satinpay input:not([type="checkbox"]):not([type="radio"]):disabled {
 body.satinpay .decimal-conv-result {
   border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
 }
+
+/* Payslip actuals (the admin's import, this device only): its status line is a reading on PAPER, not today's on-navy
+   grey, and takes no room until it has something to say — it stays in the tree, the live region the import speaks in. */
+body.satinpay .actuals-status { color: var(--text-mid); }
+body.satinpay .actuals-status:empty { min-height: 0; margin: 0; }
+body.satinpay .actuals-textarea { border: 0; border-radius: var(--radius-field); box-shadow: inset 0 0 0 1px var(--border-light); background: white; }

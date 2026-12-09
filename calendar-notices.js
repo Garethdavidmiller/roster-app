@@ -601,7 +601,6 @@ export function initCalendarNotices({ after } = {}) {
         });
 
         _wireNoticeLink('timetableLaunchNoticeGo', lb, markDone);
-        document.getElementById('timetableLaunchNoticeLater')?.addEventListener('click', () => lb.close());
 
         _openWhenAudienceAllows(lb, 'members');
     }());
@@ -643,7 +642,6 @@ export function initCalendarNotices({ after } = {}) {
         });
 
         _wireNoticeLink('timetableCountdownNoticeGo', lb, markDone);
-        document.getElementById('timetableCountdownNoticeLater')?.addEventListener('click', () => lb.close());
 
         _openWhenAudienceAllows(lb, 'members');
     }());
@@ -681,7 +679,6 @@ export function initCalendarNotices({ after } = {}) {
         });
 
         _wireNoticeLink('moveNoticeGo', lb, markDone);
-        document.getElementById('moveNoticeLater')?.addEventListener('click', () => lb.close());
 
         _openWhenAudienceAllows(lb, 'members', () => onPagesMirror());
     }());
@@ -727,7 +724,6 @@ export function initCalendarNotices({ after } = {}) {
         });
 
         _wireNoticeLink('timetableSoonNoticeGo', lb, markDone);
-        document.getElementById('timetableSoonNoticeLater')?.addEventListener('click', () => lb.close());
 
         // 'members', as the October notice was — the only audience since the staff PIN was retired
         // A device still waiting for the install notice is left unflagged, so a later load still gets it.
@@ -806,7 +802,6 @@ export function initCalendarNotices({ after } = {}) {
             lb.close();
         });
         _wireNoticeLink('installNoticeGo', lb, answered);   // the mirror's link to the main address
-        document.getElementById('installNoticeLater')?.addEventListener('click', () => lb.close());
 
         // 'members' — the only audience since the staff PIN was retired. A desktop, the
         // station PC included, is never asked: `installRoute()` is null there (install-prompt.js says why).
@@ -853,7 +848,6 @@ export function initCalendarNotices({ after } = {}) {
         });
 
         _wireNoticeLink('newlinkNoticeGo', lb, markDone);
-        document.getElementById('newlinkNoticeLater')?.addEventListener('click', () => lb.close());
 
         // 'members' — the page is signed-in only (owner, 2 Nov 2026), as every notice now is.
         _openWhenAudienceAllows(lb, 'members',
@@ -901,7 +895,6 @@ export function initCalendarNotices({ after } = {}) {
                 if (!document.body?.classList.contains('team-view-active')) document.getElementById('teamViewBtn')?.click();
             });
         });
-        document.getElementById('teamNoticeLater')?.addEventListener('click', () => lb.close());
         _readAgain.set(TEAM_RECORD.id, lb);
 
         if (lsGet(DONE_KEY)) return;
@@ -946,7 +939,6 @@ export function initCalendarNotices({ after } = {}) {
         });
 
         _wireNoticeLink('selectorNoticeGo', lb, markDone);
-        document.getElementById('selectorNoticeLater')?.addEventListener('click', () => lb.close());
         _readAgain.set(SELECTOR_RECORD.id, lb);
 
         if (lsGet(DONE_KEY)) return;

@@ -171,7 +171,7 @@ describe('the Holiday Pay Premium notice comes second, and only to the member it
             'the markup posts it the day the code does');
     });
 
-    test('every answer is final: the ✕, "Not now" and the link each set the flag', () => {
+    test('every answer is final: the ✕ and the link each set the flag — and there is no Not now', () => {
         // A one-off, like the Calendar's live notices. The link leaves the page, so a close that
         // never runs cannot be what flags it; and it is archived as it OPENS for the same reason.
         assert.match(HPP_IIFE, /onClose: markDone,/);
@@ -180,7 +180,8 @@ describe('the Holiday Pay Premium notice comes second, and only to the member it
         // Already on that payslip (the Calendar's pay jump), the link only names a card: it closes the
         // notice and opens the card in place — e2e/paycalc-notices.spec.js → "already on that payslip".
         assert.match(HPP_IIFE, /getElementById\('noticeHppGo'\)\?\.addEventListener\('click', ev => \{\s*const e = [^;]+;\s*markDone\(\);\s*if \(followLinkOutOf\(notice, e\)\) return;/);
-        assert.match(HPP_IIFE, /getElementById\('noticeHppLater'\)\?\.addEventListener\('click', \(\) => notice\.close\(\)\)/);
+        // No "Not now" (owner, 9 Dec 2026): it did exactly what the ✕ does, so the card offered one answer twice.
+        assert.doesNotMatch(HPP_IIFE, /noticeHppLater/);
         assert.match(HPP_IIFE, /onOpen: \(\) => \{\s*archiveNotice\(\{\s*id:\s*'hpp_2526',/,
             'archived to App Notices as it opens, under its id');
         assert.match(HPP_IIFE, /section: 'Pay',/);

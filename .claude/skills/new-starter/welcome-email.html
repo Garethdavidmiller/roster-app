@@ -48,13 +48,20 @@
     · Change the wording HERE only, then run `npm run generate:copies`: it writes
       the four ready-made copies from this file with their choices made (each
       keeps its own header), and generated-copies.test.mjs fails until it has run.
-    · Brand navy #001e3c, gold #f5c800. From .claude/rules/css-tokens.md; do not
-      invent shades.
+    · SATIN, the app's design (owner, 9 Dec 2026: "And also the emails we send users
+      of the app. Everything must move forward into the satin design"): the navy
+      frame, one light sheet, a section's head led by its PAGE'S tile in that page's
+      colour (the Calendar gold, Settings indigo, Pay green — the menu's tiles), a
+      note a tinted tile, never a stripe down its edge. Gold is "now" in Satin, so
+      nothing here is gold but the Calendar's tile. Every colour is a token's value
+      from the app (shared.css), as hex because a mail app reads no stylesheet:
+      navy #001e3c, its breath #ebedf0 / #f3f5f7 and edge #dadfe4, the warning
+      #fff5ec / #ffd8b1 / #8f3000, and the page tiles' 16% fills and 46% edges.
     · Inter-first sans throughout, NEVER monospace. Inter is the app's only
       typeface, and a monospace block falls back to Courier New in most mail
       clients, which looks foreign to everything else.
-    · The password block carries the GOLD accent: it is theirs. (Its muted grey
-      twin, the staff PIN, went with the PIN, 23 Nov 2026.)
+    · The password block is the sheet's one raised tile, in the indigo of Settings,
+      where a password is changed: it is theirs, and Settings is its home.
     · Tables and inline styles only — Outlook ignores <style> blocks.
     · The card is FLUID: width:100% with max-width:600px, so it fills a phone and
       stops at 600px anywhere else. Classic Outlook on Windows ignores max-width,
@@ -65,23 +72,26 @@
     · Calm and factual. No exclamation marks. "Absent", never "sick".
 ════════════════════════════════════════════════════════════════════════════════
 -->
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#f2f4f7;margin:0;padding:24px 12px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#001e3c;margin:0;padding:20px 8px 24px 8px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
 <tr><td align="center">
 
 <!-- Outlook on Windows ignores max-width, so this wrapper, which only Outlook reads, holds the
      card at 600px there. Every other mail app sizes the card itself: full width on a phone,
      600px at most anywhere else. -->
 <!--[if mso]><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" align="center"><tr><td><![endif]-->
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" style="width:100%;max-width:600px;background:#ffffff;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,30,60,0.12);">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" style="width:100%;max-width:600px;background:#001e3c;">
 
   <!-- ── MASTHEAD ─────────────────────────────────────────────── -->
-  <tr><td style="background:#001e3c;padding:26px 30px 22px 30px;border-bottom:4px solid #f5c800;">
-    <div style="font-size:23px;line-height:1.2;font-weight:700;color:#ffffff;letter-spacing:-0.2px;">Marylebone Roster</div>
+  <tr><td style="background:#001e3c;padding:6px 22px 22px 22px;">
+    <div style="font-size:23px;line-height:1.2;font-weight:700;color:#ffffff;letter-spacing:-0.3px;">Marylebone <span style="color:#9fb3c8;font-weight:600;">Roster</span></div>
     <div style="font-size:13px;line-height:1.5;color:#9fb3c8;padding-top:6px;">Chiltern Railways &middot; MYB Station</div>
   </td></tr>
 
+  <!-- ── THE SHEET: one light sheet under the navy frame, its top corners Satin's 24px (Outlook squares them). ── -->
+  <tr><td style="background:#f6f9fb;border-radius:24px 24px 0 0;padding:0;">
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
   <!-- ── INTRO ────────────────────────────────────────────────── -->
-  <tr><td style="padding:30px 30px 4px 30px;">
+  <tr><td style="padding:24px 20px 4px 20px;">
     <p style="margin:0 0 16px 0;font-size:16px;line-height:1.65;color:#1c2b3a;">Hi {{FIRST_NAME}},</p>
 
     <!-- ══ OPENING — KEEP ONE, DELETE THE OTHERS ══════════════════════════ -->
@@ -116,39 +126,43 @@
   </td></tr>
 
   <!-- ── OPEN IT HERE ─────────────────────────────────────────── -->
-  <tr><td style="padding:0 30px 28px 30px;">
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#f7f9fb;border:1px solid #dfe6ee;border-radius:8px;">
-      <tr><td align="center" style="padding:20px 20px 22px 20px;">
-        <div style="font-size:12px;line-height:1.4;letter-spacing:0.8px;text-transform:uppercase;color:#5a6b7d;padding-bottom:10px;">Open it here</div>
-        <div style="font-size:19px;line-height:1.3;font-weight:700;">
-          <a href="https://myb-roster.web.app" style="color:#001e3c;text-decoration:underline;">myb-roster.web.app</a>
-        </div>
-        <div style="font-size:13px;line-height:1.5;color:#6b7c8e;padding-top:9px;">No app store, nothing to download.</div>
+  <tr><td style="padding:0 20px 24px 20px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#f3f5f7;border:1px solid #dadfe4;border-radius:14px;">
+      <tr><td align="center" style="padding:16px 18px 18px 18px;">
+        <div style="font-size:13px;line-height:1.4;font-weight:600;color:#555555;padding-bottom:10px;">Open it here</div>
+        <!-- The navy act, as a button the mail app draws: a link in a filled cell, which Outlook keeps. -->
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td align="center" bgcolor="#001e3c" style="background:#001e3c;border-radius:12px;">
+            <a href="https://myb-roster.web.app" style="display:inline-block;padding:12px 22px;font-size:17px;line-height:1.3;font-weight:700;color:#ffffff;text-decoration:none;">myb-roster.web.app</a>
+          </td></tr></table>
+        <div style="font-size:13px;line-height:1.5;color:#555555;padding-top:10px;">No app store, nothing to download.</div>
       </td></tr>
     </table>
   </td></tr>
 
   <!-- ── 1. WHAT IT DOES ──────────────────────────────────────── -->
-  <tr><td style="padding:0 30px;">
-    <div style="font-size:17px;font-weight:700;color:#001e3c;padding-bottom:9px;">1. What it does</div>
-    <div style="height:3px;background:#f5c800;width:100%;font-size:0;line-height:0;">&nbsp;</div>
+  <tr><td style="padding:0 20px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-top:1px solid #e8e8e8;"><tr>
+      <td width="40" valign="middle" style="padding:18px 0 0 0;"><div style="width:32px;height:32px;line-height:32px;text-align:center;font-size:17px;background:#fdf7e2;border:1px solid #fae7ab;border-radius:10px;">📅</div></td>
+      <td valign="middle" style="padding:18px 0 0 10px;font-size:17px;line-height:1.3;font-weight:700;color:#001e3c;">What it does</td>
+    </tr></table>
   </td></tr>
   <!-- ══ WHAT IT DOES — KEEP ONE, DELETE THE OTHER ══════════════════════ -->
 
   <!-- WHAT IT DOES A — WITH A ROSTER OF THEIR OWN -->
-  <tr><td style="padding:16px 30px 26px 30px;">
+  <tr><td style="padding:16px 20px 26px 20px;">
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-      <tr><td width="16" valign="top" style="font-size:16px;line-height:1.65;color:#f5c800;">&bull;</td>
+      <tr><td width="16" valign="top" style="font-size:16px;line-height:1.65;color:#001e3c;">&bull;</td>
           <td style="font-size:15px;line-height:1.65;color:#1c2b3a;padding-bottom:9px;">
             <strong style="color:#001e3c;">Your roster</strong> &mdash; shifts, rest days and annual leave, month by month.
             Swipe between months, tap a day for the detail.</td></tr>
-      <tr><td width="16" valign="top" style="font-size:16px;line-height:1.65;color:#f5c800;">&bull;</td>
+      <tr><td width="16" valign="top" style="font-size:16px;line-height:1.65;color:#001e3c;">&bull;</td>
           <td style="font-size:15px;line-height:1.65;color:#1c2b3a;padding-bottom:9px;">
             <strong style="color:#001e3c;">Record annual leave</strong>, or an absence.</td></tr>
-      <tr><td width="16" valign="top" style="font-size:16px;line-height:1.65;color:#f5c800;">&bull;</td>
+      <tr><td width="16" valign="top" style="font-size:16px;line-height:1.65;color:#001e3c;">&bull;</td>
           <td style="font-size:15px;line-height:1.65;color:#1c2b3a;padding-bottom:9px;">
             <strong style="color:#001e3c;">Team Week View</strong> &mdash; who is on with you.</td></tr>
-      <tr><td width="16" valign="top" style="font-size:16px;line-height:1.65;color:#f5c800;">&bull;</td>
+      <tr><td width="16" valign="top" style="font-size:16px;line-height:1.65;color:#001e3c;">&bull;</td>
           <td style="font-size:15px;line-height:1.65;color:#1c2b3a;">
             The <strong style="color:#001e3c;">Daily Huddle</strong>, <strong style="color:#001e3c;">Weekly Retail Circular</strong> and
             <strong style="color:#001e3c;">Marylebone Newsletter</strong> (for six weeks after each issue), plus guides for railcards,
@@ -157,16 +171,16 @@
   </td></tr>
 
   <!-- WHAT IT DOES B — OTHER STAFF (no roster of their own, read-only)
-  <tr><td style="padding:16px 30px 26px 30px;">
+  <tr><td style="padding:16px 20px 26px 20px;">
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-      <tr><td width="16" valign="top" style="font-size:16px;line-height:1.65;color:#f5c800;">&bull;</td>
+      <tr><td width="16" valign="top" style="font-size:16px;line-height:1.65;color:#001e3c;">&bull;</td>
           <td style="font-size:15px;line-height:1.65;color:#1c2b3a;padding-bottom:9px;">
             <strong style="color:#001e3c;">The station&rsquo;s roster</strong> &mdash; everyone&rsquo;s shifts, rest days and annual leave,
             month by month. Pick a name to see theirs, tap a day for the detail.</td></tr>
-      <tr><td width="16" valign="top" style="font-size:16px;line-height:1.65;color:#f5c800;">&bull;</td>
+      <tr><td width="16" valign="top" style="font-size:16px;line-height:1.65;color:#001e3c;">&bull;</td>
           <td style="font-size:15px;line-height:1.65;color:#1c2b3a;padding-bottom:9px;">
             <strong style="color:#001e3c;">Team Week View</strong> &mdash; who is on, day by day.</td></tr>
-      <tr><td width="16" valign="top" style="font-size:16px;line-height:1.65;color:#f5c800;">&bull;</td>
+      <tr><td width="16" valign="top" style="font-size:16px;line-height:1.65;color:#001e3c;">&bull;</td>
           <td style="font-size:15px;line-height:1.65;color:#1c2b3a;">
             The <strong style="color:#001e3c;">Daily Huddle</strong>, <strong style="color:#001e3c;">Weekly Retail Circular</strong> and
             <strong style="color:#001e3c;">Marylebone Newsletter</strong> (for six weeks after each issue). All under the
@@ -176,11 +190,13 @@
   -->
 
   <!-- ── 2. PUT IT ON YOUR PHONE ──────────────────────────────── -->
-  <tr><td style="padding:0 30px;">
-    <div style="font-size:17px;font-weight:700;color:#001e3c;padding-bottom:9px;">2. Put it on your phone</div>
-    <div style="height:3px;background:#f5c800;width:100%;font-size:0;line-height:0;">&nbsp;</div>
+  <tr><td style="padding:0 20px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-top:1px solid #e8e8e8;"><tr>
+      <td width="40" valign="middle" style="padding:18px 0 0 0;"><div style="width:32px;height:32px;line-height:32px;text-align:center;font-size:17px;background:#ebedf0;border:1px solid #dadfe4;border-radius:10px;">📲</div></td>
+      <td valign="middle" style="padding:18px 0 0 10px;font-size:17px;line-height:1.3;font-weight:700;color:#001e3c;">Put it on your phone</td>
+    </tr></table>
   </td></tr>
-  <tr><td style="padding:16px 30px 26px 30px;">
+  <tr><td style="padding:16px 20px 26px 20px;">
     <p style="margin:0 0 14px 0;font-size:15px;line-height:1.65;color:#1c2b3a;">
       You can just use the link in a browser. But adding it to your home screen gives you an app icon,
       opens it full screen, and means the roster still shows when you have no signal.
@@ -195,8 +211,8 @@
       (it has to be Safari, not Chrome), tap the <strong>Share</strong> button at the bottom,
       scroll down and tap <strong>Add to Home Screen</strong>.
     </p>
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#fff9e6;border-left:4px solid #f5c800;border-radius:0 6px 6px 0;">
-      <tr><td style="padding:14px 16px;font-size:14px;line-height:1.6;color:#3d3520;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#fff5ec;border:1px solid #ffd8b1;border-radius:14px;">
+      <tr><td style="padding:12px 14px;font-size:14px;line-height:1.6;color:#333333;">
         <strong style="color:#001e3c;">It will not install on a work mobile at the moment.</strong>
         You can still open the link in the browser on a work phone and use it normally &mdash; it just
         will not add itself to the home screen. Use your own phone if you want the app icon.
@@ -205,11 +221,13 @@
   </td></tr>
 
   <!-- ── 3. SIGNING IN ────────────────────────────────────────── -->
-  <tr><td style="padding:0 30px;">
-    <div style="font-size:17px;font-weight:700;color:#001e3c;padding-bottom:9px;">3. Signing in &mdash; and your first password</div>
-    <div style="height:3px;background:#f5c800;width:100%;font-size:0;line-height:0;">&nbsp;</div>
+  <tr><td style="padding:0 20px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-top:1px solid #e8e8e8;"><tr>
+      <td width="40" valign="middle" style="padding:18px 0 0 0;"><div style="width:32px;height:32px;line-height:32px;text-align:center;font-size:17px;background:#dde3f7;border:1px solid #9fafe5;border-radius:10px;">🔑</div></td>
+      <td valign="middle" style="padding:18px 0 0 10px;font-size:17px;line-height:1.3;font-weight:700;color:#001e3c;">Signing in &mdash; and your first password</td>
+    </tr></table>
   </td></tr>
-  <tr><td style="padding:16px 30px 26px 30px;">
+  <tr><td style="padding:16px 20px 26px 20px;">
     <p style="margin:0 0 14px 0;font-size:15px;line-height:1.65;color:#1c2b3a;">
       When you open the app it asks you to sign in straight away &mdash; there is no separate login page.
       The roster, the Huddle and the circulars all show once you have signed in, and there is no other way in.
@@ -227,12 +245,12 @@
             <strong style="color:#001e3c;">Password</strong> &mdash; below. Then tap <strong>Sign in &rarr;</strong>.</td></tr>
     </table>
 
-    <!-- password block — GOLD accent: this one is THEIRS. -->
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#f7f9fb;border:1px solid #dfe6ee;border-left:4px solid #f5c800;border-radius:0 8px 8px 0;">
-      <tr><td align="center" style="padding:18px 20px 20px 20px;">
-        <div style="font-size:11px;line-height:1.4;letter-spacing:1px;text-transform:uppercase;color:#5a6b7d;padding-bottom:10px;">Your first password</div>
+    <!-- password block — Settings' indigo tile: this one is THEIRS, and Settings is where it changes. -->
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#dde3f7;border:1px solid #9fafe5;border-radius:14px;">
+      <tr><td align="center" style="padding:16px 18px 18px 18px;">
+        <div style="font-size:13px;line-height:1.4;font-weight:600;color:#3f4ebe;padding-bottom:8px;">Your first password</div>
         <div style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:28px;line-height:1.2;font-weight:700;color:#001e3c;letter-spacing:2px;overflow-wrap:anywhere;word-break:break-word;">{{PASSWORD}}</div>
-        <div style="font-size:13px;line-height:1.5;color:#6b7c8e;padding-top:10px;">Your surname, all lowercase, nothing else</div>
+        <div style="font-size:13px;line-height:1.5;color:#555555;padding-top:8px;">Your surname, all lowercase, nothing else</div>
       </td></tr>
     </table>
 
@@ -243,8 +261,8 @@
       to check what you have typed.
     </p>
 
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#f0f4f8;border-left:4px solid #001e3c;border-radius:0 6px 6px 0;">
-      <tr><td style="padding:14px 16px;font-size:14px;line-height:1.6;color:#1c2b3a;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#f3f5f7;border:1px solid #dadfe4;border-radius:14px;">
+      <tr><td style="padding:12px 14px;font-size:14px;line-height:1.6;color:#1c2b3a;">
         <strong style="color:#001e3c;">It will then ask you to choose your own password. That is meant to happen.</strong>
         Pick something only you know; you can change it later under &#9776; &rarr;
         <strong>Settings</strong> &rarr; <strong>Password</strong>.
@@ -261,9 +279,11 @@
   </td></tr>
 
   <!-- ── 4. PAY CALCULATOR ────────────────────────────────────── -->
-  <tr><td style="padding:0 30px;">
-    <div style="font-size:17px;font-weight:700;color:#001e3c;padding-bottom:9px;">4. The Pay Calculator</div>
-    <div style="height:3px;background:#f5c800;width:100%;font-size:0;line-height:0;">&nbsp;</div>
+  <tr><td style="padding:0 20px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-top:1px solid #e8e8e8;"><tr>
+      <td width="40" valign="middle" style="padding:18px 0 0 0;"><div style="width:32px;height:32px;line-height:32px;text-align:center;font-size:17px;background:#dbe8da;border:1px solid #99be98;border-radius:10px;">💷</div></td>
+      <td valign="middle" style="padding:18px 0 0 10px;font-size:17px;line-height:1.3;font-weight:700;color:#001e3c;">The Pay Calculator</td>
+    </tr></table>
   </td></tr>
 
   <!-- ══ PAY CALCULATOR — KEEP ONE, DELETE THE OTHER ════════════════════════
@@ -273,7 +293,7 @@
        both variants: the Pay Calculator is not in their menu. -->
 
   <!-- VARIANT A — CEA and CES -->
-  <tr><td style="padding:16px 30px 26px 30px;">
+  <tr><td style="padding:16px 20px 26px 20px;">
     <p style="margin:0 0 14px 0;font-size:15px;line-height:1.65;color:#1c2b3a;">
       This one is built around the {{GRADE}} hourly rate, so it works for you. You put in the hours you
       worked in a pay period and it estimates what should land in your account &mdash; tax, National
@@ -290,9 +310,9 @@
   </td></tr>
 
   <!-- VARIANT B — DISPATCHER
-  <tr><td style="padding:16px 30px 26px 30px;">
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#fff9e6;border-left:4px solid #f5c800;border-radius:0 6px 6px 0;">
-      <tr><td style="padding:14px 16px;font-size:14px;line-height:1.6;color:#3d3520;">
+  <tr><td style="padding:16px 20px 26px 20px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#fff5ec;border:1px solid #ffd8b1;border-radius:14px;">
+      <tr><td style="padding:12px 14px;font-size:14px;line-height:1.6;color:#333333;">
         <strong style="color:#001e3c;">The Pay Calculator will not work for you yet.</strong>
         It is built around the CEA and CES hourly rates, so it cannot work out dispatcher pay at the
         moment. You will still see it in the menu &mdash; ignore it for now. Everything else in the app
@@ -303,7 +323,7 @@
   -->
 
   <!-- ── SIGN OFF ─────────────────────────────────────────────── -->
-  <tr><td style="padding:6px 30px 26px 30px;border-top:1px solid #e6ebf1;">
+  <tr><td style="padding:6px 20px 26px 20px;border-top:1px solid #e8e8e8;">
     <p style="margin:20px 0 16px 0;font-size:15px;line-height:1.65;color:#1c2b3a;">
       Anything that will not work, or a shift that looks wrong, just let me know. And if you would rather
       not use it at all, that is completely fine &mdash; nothing depends on it.
@@ -313,8 +333,11 @@
     </p>
   </td></tr>
 
+  </table>
+  </td></tr>
+
   <!-- ── FOOTER ───────────────────────────────────────────────── -->
-  <tr><td style="background:#001e3c;padding:16px 30px;">
+  <tr><td style="background:#001e3c;padding:16px 22px 18px 22px;">
     <div style="font-size:12px;line-height:1.6;color:#9fb3c8;">
       The roster in the app follows the published roster, but if a shift ever looks wrong the
       <strong style="color:#ffffff;">official roster is always the authority</strong> &mdash; check with your manager.

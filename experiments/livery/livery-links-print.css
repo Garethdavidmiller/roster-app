@@ -1,0 +1,44 @@
+
+/* ══ THE LINK DESIGNER'S PRINTED SHEET, IN SATIN (owner, 9 Dec 2026: "Presumably we will need to update the style of the
+   output sheets in links … Everything must move forward into the satin design"). Everything above is screen only; this is
+   the paper, for a page wearing Satin (body.satinlinks). Today's sheet stays today's for everyone else. The page's own
+   print rules (link-designer.css) still decide what prints and where the pages break; this changes only how it looks:
+     · the masthead: the design's name the title, navy, over a hairline in the page's purple — no rounded card box;
+     · the grid: the month's tiles — each shift its kind's tint, edge and ink, Rest paper outlined, Spare purple — two
+       points apart on white paper, not a ruled table of flat fills;
+     · each section an open section under a hairline, not a bordered card; each finding its status's tile, no stripe. */
+@media print {
+    body.satinlinks .sp-page-head { display: none !important; }
+    body.satinlinks .card { border: 0; border-radius: 0; box-shadow: none; background: white;
+        border-top: 1px solid var(--border-light); padding-top: 6px; }
+    body.satinlinks #linksGridCard { border-top: 0; }
+    body.satinlinks .card-header h2 { color: var(--primary-blue); }
+    body.satinlinks .print-design-name { border-bottom: 2px solid color-mix(in oklab, var(--purple) 46%, white); padding-bottom: 5px; }
+    body.satinlinks .print-design-title { color: var(--primary-blue); font-size: var(--type-medium); letter-spacing: -0.01em; }
+    body.satinlinks .link-designer-grid { border-collapse: separate; border-spacing: 2px; }
+    body.satinlinks .link-designer-grid :is(th, td) { border: 0; }
+    body.satinlinks .link-designer-grid thead th { background: white; color: var(--text-mid); box-shadow: 0 1px 0 var(--border-light); }
+    body.satinlinks .link-designer-grid :is(.pos-num, thead th.col-pos, tfoot td) { background: white; }
+    body.satinlinks .link-designer-grid .pos-num { color: var(--primary-blue); }
+    body.satinlinks .link-designer-grid td.tot-cell { background: var(--surface-sunken); border-radius: 5px; }
+    body.satinlinks .shift-cell-btn {
+        --k: var(--border-mid); --ink: var(--text-dark);
+        border-radius: 5px; font-weight: 700;
+        background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+        color: var(--ink);
+    }
+    body.satinlinks .shift-cell-btn.type-early { --k: var(--orange);   --ink: var(--orange-text); }
+    body.satinlinks .shift-cell-btn.type-late  { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+    body.satinlinks .shift-cell-btn.type-night { --k: var(--night);    --ink: var(--night); }
+    body.satinlinks .shift-cell-btn.type-spare { --k: var(--purple);   --ink: var(--purple); }
+    body.satinlinks .shift-cell-btn.type-rd    { background: white; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-light); }
+    body.satinlinks .link-designer-grid tr.row-unfilled .pos-num { background: color-mix(in oklab, var(--orange) 14%, white); color: var(--orange-text); border-radius: 5px; }
+    body.satinlinks .check-row { border: 0; border-left: 0; border-radius: 10px; }
+    body.satinlinks .check-good     { background: color-mix(in oklab, var(--green) 9%, white);  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
+    body.satinlinks .check-warn-row { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
+    body.satinlinks .check-bad      { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); }
+    body.satinlinks .check-neutral  { background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
+    body.satinlinks .check-warn { color: var(--orange-text); }
+    body.satinlinks .check-triage--discuss .check-triage-head, body.satinlinks .check-triage--discuss .check-triage-head * { color: var(--orange-text); }
+    body.satinlinks .check-code { background: white; box-shadow: inset 0 0 0 1px var(--border-light); border: 0; border-radius: 6px; }
+}

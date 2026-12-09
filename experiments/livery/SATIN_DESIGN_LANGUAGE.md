@@ -599,6 +599,34 @@ chips, a long Tips sheet).
 | New CEA Link's tabs | the top | paper, hairline and the navy shadow while stuck |
 | Team's names and day heads | the table's left and top | the sheet's paper, the gold ring on today's column |
 
+### 6.11 The Link Designer is a card page
+
+(Owner, 9 Dec 2026: "apply the highly designed, highly polished satin design to the links designer including every state
+and button. It must be an obvious improvement on the legacy links designer… use colour the way the rest of the satin
+design does, eliminate unnecessary padding particularly white padding… Presumably we will need to update the style of
+the output sheets".) Admin's recipe, loaded (§6.2); `link-designer-satin.css` is only what the Link Designer draws, and
+its printout is Satin's too — the one page whose print is (`livery-links-print.css`, appended outside the join's
+`@media screen`).
+
+| The Link Designer's part | Is Satin's |
+|---|---|
+| its head and masthead tile | every card page's (§6.2): 📐, its purple, ringed in gold |
+| the design's masthead (which design, whose, saved?) | a line in its section under a hairline — today's was a box inside the section with a gold dashed rule. Its name 14px navy (nothing inside a section is bigger than the section, §5), its status the one pill (saved green, not saved orange, a proposal navy), Save the navy act, ··· and ▾ the helper keys; the person's avatar keeps its colour |
+| the cells | Admin's kind tiles — an early peach, a late blue, a night grey, a spare purple, Rest paper and outlined — 3px apart, radius 7 |
+| the Paint bar | the same kind tiles; the armed brush solid, ringed |
+| the cell's picker | the sheet (§6.1), its times as kind chips by the group they sit in |
+| the stuck save row | §6.10's bar: who saved last BESIDE Save and Print in small type; the figures the one pill in their status; a build's report two lines (the whole of it is in the generator's green tile, and the live region reads every word). It stood 330px after a build and 220px at rest; it is 206px and 188px |
+| Design checks | status tiles with no stripe (§3.4); a fatigue factor present the warning's orange, never red; the factors with nothing to report a sunken tile |
+| Build a link | its options rows under hairlines in a white tile (today's were navy 2px boxes); the set buttons the row's small quiet acts; Build the navy act; its report the green tile |
+| Compare | the picker a white tile of choices, the chosen design the page's purple; the summary the navy breath with navy figures; the analysis open under a hairline; each grid's name a tile in its colour — A navy, B the late blue — where today's was an underlined label |
+| no design yet, a section with nothing to show | Satin's quiet note: the breath of navy with its emoji in a tile; the one act navy, the two other ways in quiet acts side by side |
+| the bin, import, rename, More | the pop-up recipe (§6.1); import's form ends at its buttons |
+| the printout | open sections under a hairline, the design's name over a purple underline, the cells as kind tiles at radius 5, the checks as status tiles |
+
+Measured: every state (`experiments/livery/ldsatin.spec.mjs`, twenty of them, print among them) clear of today's marks;
+its only empty band is the stuck bar's own slot, which the bar is drawn over at rest. Held by `e2e/satin-pages.spec.js` →
+"the Link Designer wears it" and "the Link Designer's stuck bar keeps to two rows".
+
 ### 6.8 The launch — the splash and the loading skeleton
 
 (Owner, 9 Dec 2026: "the splash and loading screens need giving the highly designed cohesive satin design".)
@@ -764,8 +792,16 @@ it found (§7.3).
 **Today's marks, still on a Satin screen** (owner, 9 Dec 2026: "Some elements seem still to be stuck with legacy
 design"). `e2e/satin-residue.js` reads the screen for what only today draws, whatever class carries it: a box edged by a
 CSS border on three or four sides (Satin edges with an inset hairline; fields are exempt), a 3px stripe down one side,
-today's cream, gold-wash and flat-grey fills, and today's amber ink. `states.spec.mjs` prints it for every state beside
-the dead space; a finding is fixed, or written here as a decision.
+today's cream, gold-wash and flat-grey fills, today's amber ink, and a button filled in the brand gold (today's act;
+Satin's is navy). `states.spec.mjs` prints it for every state beside the dead space; a finding is fixed, or written here
+as a decision.
+
+**Every pop-up, not only the ones a walk reaches** (owner, 9 Dec 2026: "an audit of any page, screen, state or button
+that has not been prepared"). `experiments/livery/popups.spec.mjs` opens every `.lb-overlay` on every Satin page — 76,
+most of them notices a device sees once — and the three document viewers, and reads each the same two ways. It found
+Pay's two notice-style questions still in today's gold and a title cut under its ✕; `e2e/satin-pages.spec.js` → "every
+pop-up on the Calendar and Pay" holds them. **Christmas and the New Year keep today's card** (owner, 9 Dec 2026): every
+Satin notice rule excludes them, and "the season's two cards are today's" compares them with Satin off, part for part.
 
 **Colour, measured against today's** (§2 standard 8). `experiments/livery/colour-share.mjs` photographs a screen and
 counts the share of its pixels in colour (chroma at least 40, the navy frame excluded), by hue. Run it on today's and
@@ -857,9 +893,9 @@ which run in CI in Chromium and in iPhone WebKit. Screenshots go to
 ## 13. Not yet designed
 
 So nobody assumes it is:
-- **Pages:** the Link Designer (paused). With the switch on it keeps today's design, so moving to it from a Satin page
-  shows the seam. (Operations was designed 9 Dec 2026, §6.9.)
-- **Desktop and print:** Satin is phones only, by decision (7 Dec 2026); a printout stays today's.
+- **Pages:** none left: Operations (§6.9) and the Link Designer (§6.11) were designed on 9 Dec 2026.
+- **Desktop and print:** Satin is phones only, by decision (7 Dec 2026); a printout stays today's — except the Link
+  Designer's, whose printout is the design's output sheet (§6.11).
 - **Checked by machine only:** iPhone Safari's engine runs the real-app Satin tests on every branch in CI, but nobody
   has looked at Satin on a real iPhone; VoiceOver and TalkBack are unchecked.
 - **Real people doing real tasks** — the recommended next step before any of this ships.

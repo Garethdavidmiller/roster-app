@@ -1065,28 +1065,10 @@ button.lightbox-bug-link {
 .notice-lb-content .btn-secondary:active:not(:disabled) { background-color: var(--on-navy-raised); }
 @media (hover: hover) and (pointer: fine) { .notice-lb-content .btn-secondary:hover:not(:disabled) { background-color: var(--on-navy-raised); } }
 
-/* Secondary dismiss — a muted text button, full width beneath the CTA so the pair reads as one
-   stacked control rather than a button with a stray word under it. */
-.notice-later {
-    background: none;
-    border: none;
-    color: var(--on-glass-muted); /* raised from 0.45 to clear WCAG AA — an interactive dismiss whose only lift was :hover, which touch users never get */
-    font-family: inherit;   /* a <button> does not inherit the page font — "Not now" rendered in Arial */
-    font-size: var(--type-body);
-    line-height: 1;
-    cursor: pointer;
-    padding: 12px 8px;
-    min-height: 44px;   /* the touch target: padding and one line made 38px */
-    border-radius: var(--radius-button);
-    touch-action: manipulation;
-    transition: color var(--dur-fast) var(--ease-standard);
-}
-@media (hover: hover) and (pointer: fine) {
-    .notice-later:hover { color: rgba(255, 255, 255, 0.75); }
-}
+/* No "Not now" beside a notice's ✕ (owner, 9 Dec 2026: "This feels like duplication"): every notice is a one-off,
+   so it did what the ✕ does. `.notice-later` and its styles went with it. */
 @media (prefers-reduced-motion: reduce) {
-    .notice-cta,
-    .notice-later { transition: none; }
+    .notice-cta { transition: none; }
 }
 
 /* High contrast repaints a fill as the page, so a notice's button and badge lost their edges.
@@ -1098,7 +1080,7 @@ button.lightbox-bug-link {
    the sheet — a white dialog's keeps its navy ring. e2e/pages.spec.js reads each computed ring. */
 .notice-lb-content .lb-close:focus-visible, #iconLightboxClose:focus-visible, #navNoticesClose:focus-visible,
 #navComingSoonClose:focus-visible, .notice-lb-content .btn-action:focus-visible, .lightbox-bug-link:focus-visible,
-.lightbox-print-btn:focus-visible, .notice-cta:focus-visible, .notice-later:focus-visible, #navNoticesList:focus-visible,
+.lightbox-print-btn:focus-visible, .notice-cta:focus-visible, #navNoticesList:focus-visible,
 .notice-main a:focus-visible {
     outline: var(--focus-outline-gold); outline-offset: 2px;
 }

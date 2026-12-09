@@ -1,6 +1,6 @@
 # KNOWN_LIMITATIONS.md — Intentional constraints and deferred work
 
-*Last updated: December 2026 — v28.50 · Updated every 0.10 version*
+*Last updated: December 2026 — v28.60 · Updated every 0.10 version*
 
 These are documented decisions, not oversights. Read before filing a bug or suggesting a fix.
 
@@ -33,16 +33,17 @@ durable lesson in the module header or contract that owns it, and any decision i
   and the day it draws the new link from, Sunday 17 January 2027, is PROVISIONAL (`STARTS` in `links-selector-core.js`): when the day
   is set, change it and `newlink-config.js` → `STARTS` together (`links-selector-core.test.mjs` holds the month).
 
-## The new design (Satin) is a trial, on phones, and not every page has it
+## The new design (Satin) is a trial, on phones
 
 - **What happens.** Settings → New design (test) turns Satin on for that device (`satin-flag.js`, the key
-  `myb_satin_calendar`). It dresses the Calendar, Admin, Settings, the Links Selector, New CEA Link, Trains, Pay, the menu and pop-ups, the
-  sign-in screens and the guides; Operations and the Link Designer keep today's look, so a member moving to one of them
-  meets both. A tablet or computer keeps today's look with the switch on.
+  `myb_satin_calendar`). Since v28.60 it dresses every app page — the Calendar, Admin, Settings, the Links Selector, New
+  CEA Link, Trains, Pay, Operations and the Link Designer (its printout too) — the menu and every pop-up, the sign-in
+  screens and the guides. A tablet or computer keeps today's look with the switch on.
 - **Who notices.** Whoever turned it on. It changes how pages look, never what they show or who may see it.
 - **Workaround.** The same switch turns it off; each page changes the next time it opens.
 - **Planned.** The owner is reviewing it page by page (`experiments/livery/SATIN_DESIGN_LANGUAGE.md` is the design;
-  §13 lists what is not designed yet). Not yet checked on an iPhone in Safari or with a screen reader read-through.
+  §13 lists what is not designed yet: desktop). iPhone Safari's engine runs its tests in CI, but nobody has read it
+  through with a screen reader.
   `ROADMAP.md` → The new design.
 
 ## A searchable dropdown shows fewer matches above a phone keyboard — an owner decision (29 Nov 2026)

@@ -436,7 +436,7 @@ test('on a phone, the New link notice comes the load after the install notice �
     }, NEWLINK_COLLEAGUE);
     await page.goto('/');
     for (const [lb, answer] of [['#installNoticeLb', '#installNoticeClose'],
-                                ['#newlinkNoticeLb', '#newlinkNoticeLater']]) {
+                                ['#newlinkNoticeLb', '#newlinkNoticeClose']]) {
         await expect(page.locator(lb)).toHaveClass(/\bopen\b/, { timeout: 15_000 });
         await page.locator(answer).click();
         await expect(page.locator(lb)).not.toHaveClass(/\bopen\b/);
@@ -502,9 +502,9 @@ test('from 16 November the timetable notice comes after the install notice, and 
     await colleagueWithNoNoticesAnswered(page, TIMETABLE_NOTICE_DAY);
     // The New link result notice is not due until 7 Dec 2026, and nothing New link is ahead of the timetable notice any more.
     await answerInOrder(page, [...(isTouchProject(info) ? [['#installNoticeLb', '#installNoticeClose']] : []),
-                               ['#timetableSoonNoticeLb', '#timetableSoonNoticeLater'],
-                               ['#teamNoticeLb', '#teamNoticeLater'],
-                               ['#selectorNoticeLb', '#selectorNoticeLater']]);
+                               ['#timetableSoonNoticeLb', '#timetableSoonNoticeClose'],
+                               ['#teamNoticeLb', '#teamNoticeClose'],
+                               ['#selectorNoticeLb', '#selectorNoticeClose']]);
     expect(errors).toHaveLength(0);
 });
 
@@ -515,10 +515,10 @@ test('in its final week the timetable notice goes first — the install notice, 
     test.setTimeout(75_000);
     const errors = collectFatalErrors(page);
     await colleagueWithNoNoticesAnswered(page, TIMETABLE_FINAL_WEEK);
-    await answerInOrder(page, [['#timetableSoonNoticeLb', '#timetableSoonNoticeLater'],
+    await answerInOrder(page, [['#timetableSoonNoticeLb', '#timetableSoonNoticeClose'],
                                ['#installNoticeLb', '#installNoticeClose'],
-                               ['#teamNoticeLb', '#teamNoticeLater'],
-                               ['#selectorNoticeLb', '#selectorNoticeLater']]);   // last in the queue (owner, 28 Nov 2026)
+                               ['#teamNoticeLb', '#teamNoticeClose'],
+                               ['#selectorNoticeLb', '#selectorNoticeClose']]);   // last in the queue (owner, 28 Nov 2026)
     expect(errors).toHaveLength(0);
 });
 
@@ -594,7 +594,7 @@ for (const [width, height] of [[360, 740], [375, 667]]) {
         await waitForOverlayAtRest(page.locator('#timetableCountdownNoticeContent'));   // so the card is measured at rest
         const fit = await page.locator('#timetableCountdownNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight);
         expect(fit, 'it fits without scrolling').toBeLessThanOrEqual(0);
-        await page.locator('#timetableCountdownNoticeLater').click();
+        await page.locator('#timetableCountdownNoticeClose').click();
         await expect(notice).not.toHaveClass(/\bopen\b/);
         expect(await page.evaluate(() => [localStorage.getItem('myb_notice_timetable_countdown_daily_2026_done'),
             localStorage.getItem('myb_notice_timetable_soon_2026_done')]), 'one answer answers both — this one for the day').toEqual(['2026-12-10', '1']);
@@ -616,7 +616,7 @@ for (const [width, height] of [[360, 740], [375, 667]]) {
         await waitForOverlayAtRest(page.locator('#timetableLaunchNoticeContent'));
         const fit = await page.locator('#timetableLaunchNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight);
         expect(fit, 'it fits without scrolling').toBeLessThanOrEqual(0);
-        await page.locator('#timetableLaunchNoticeLater').click();
+        await page.locator('#timetableLaunchNoticeClose').click();
         await expect(notice).not.toHaveClass(/\bopen\b/);
         expect(await page.evaluate(() => localStorage.getItem('myb_notice_timetable_launch_2026_done'))).toBe('1');
         expect(errors).toHaveLength(0);
@@ -645,7 +645,7 @@ for (const [width, height] of [[360, 740], [375, 667]]) {
         await waitForOverlayAtRest(page.locator('#moveNoticeContent'));
         const fit = await page.locator('#moveNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight);
         expect(fit, 'it fits without scrolling').toBeLessThanOrEqual(0);
-        await page.locator('#moveNoticeLater').click();
+        await page.locator('#moveNoticeClose').click();
         await expect(notice).not.toHaveClass(/\bopen\b/);
         expect(await page.evaluate(() => localStorage.getItem('myb_notice_mirror_closing_2026_done'))).toBe('1');
         expect(errors).toHaveLength(0);

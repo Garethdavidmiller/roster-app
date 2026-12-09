@@ -1,0 +1,317 @@
+/* ══ THE LINK DESIGNER IN SATIN — what only the Link Designer has (owner, 9 Dec 2026: "apply the highly designed, highly
+   polished satin design to the links designer including every state and button. It must be an obvious improvement on the
+   legacy links designer. It must be a cohesive and consistent part of the satin design, use colour the way the rest of
+   the satin design does, eliminate unnecessary padding"). A card page: Admin's recipe, loaded, not copied
+   (SATIN_DESIGN_LANGUAGE.md §6.2) — the head, the folded sections, the helper keys, the fields and the acts come from
+   shared-satin.css. This file is only what the Link Designer draws and no other page does. */
+
+/* ── THE MASTHEAD: the Link Designer's tile, as every page's — its purple (the drawer's pill), ringed in gold ─────── */
+body.satinlinks #linksBadge {
+  --k: var(--purple);
+  padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0;
+}
+body.satinlinks #linksBadge .badge-glyph {
+  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0;
+  background: color-mix(in oklab, var(--k) 16%, white);
+  box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold);
+}
+
+/* ── THE DESIGN BEING EDITED: one head, on the sheet — its name the section's heading, who and whether it is saved one
+   quiet line, Save the navy act and ··· the helper key. Today's is a box inside the section with a gold dashed rule. ── */
+body.satinlinks .design-masthead {
+  padding: 0 0 12px; margin: 0 0 12px; border: 0; border-radius: 0; background: none; box-shadow: none;
+  border-bottom: 1px solid var(--border-light);
+}
+body.satinlinks .dm-rule { display: none; }
+body.satinlinks .dm-picker { border-radius: 10px; }
+body.satinlinks .dm-eyebrow { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none; }
+body.satinlinks .dm-face-name { color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; font-style: normal; letter-spacing: -0.01em; }
+body.satinlinks .dm-chev, body.satinlinks .dm-icon-btn {
+  width: 28px; height: 28px; border: 0; border-radius: 50%; box-shadow: none;
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue);
+}
+body.satinlinks .dm-who-name { color: var(--text-dark); font-weight: 700; }
+body.satinlinks .dm-who-role { color: var(--text-mid); }
+/* Its saved state is a status: the one pill — saved the good-news green, not saved the warning's orange. */
+body.satinlinks .dm-status { padding: 0 7px; line-height: 18px; border-radius: var(--radius-pill); font-size: var(--type-small); font-weight: 700; }
+body.satinlinks .dm-status--saved { background: color-mix(in oklab, var(--green) 12%, white); color: var(--success-text); }
+body.satinlinks :is(.dm-status--dirty, .dm-status--new) { background: color-mix(in oklab, var(--orange) 14%, white); color: var(--orange-text); }
+body.satinlinks .dm-status--proposal { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--primary-blue); }
+body.satinlinks .dm-status::before { display: none; }
+body.satinlinks .dm-save {
+  min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; opacity: 1;
+  background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600;
+}
+body.satinlinks .dm-save:disabled { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); }
+body.satinlinks .dm-more {
+  min-width: 44px; min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none;
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-weight: 700;
+}
+
+/* ── THE PAINT BAR: each shift its kind's tile — the month's, the day sheet's — and the one being painted SOLID, the way
+   a chosen type is solid in Admin's pills (§3.4 rule 4). Rest outlined and empty; Custom dashed (it is "not one of these"). */
+body.satinlinks .brush-bar { border: 0; border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+body.satinlinks .brush-chip {
+  --k: var(--border-mid); --ink: var(--text-dark);
+  border: 0; border-radius: 10px; filter: none;
+  background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+  color: var(--ink); font-weight: 700;
+}
+body.satinlinks .brush-chip.type-early { --k: var(--orange);   --ink: var(--orange-text); }
+body.satinlinks .brush-chip.type-late  { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+body.satinlinks .brush-chip.type-night { --k: var(--night);    --ink: var(--night); }
+body.satinlinks .brush-chip.type-spare { --k: var(--purple);   --ink: var(--purple); }
+body.satinlinks .brush-chip.type-rd    { background: white; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid); }
+body.satinlinks .brush-chip--custom    { background: transparent; box-shadow: none; outline: 1px dashed var(--border-mid); outline-offset: -1px; color: var(--text-mid); font-style: normal; }
+body.satinlinks :is(.brush-chip--active, .brush-chip[aria-pressed="true"]) { background: var(--k); color: white; box-shadow: 0 0 0 2px white, 0 0 0 4px var(--k); }
+body.satinlinks :is(.brush-chip--active, .brush-chip[aria-pressed="true"]).type-early { color: var(--primary-blue); }
+body.satinlinks :is(.brush-chip--active, .brush-chip[aria-pressed="true"]).type-rd { --k: var(--text-mid); background: var(--text-mid); }
+
+/* ── THE GRID: the month's cells — each shift its kind's tile with its edge and ink, Rest paper outlined, Spare purple —
+   on the sheet, with hairlines between the days rather than a table's ruled box. ─────────────────────────────────── */
+body.satinlinks .link-designer-grid { border-collapse: separate; border-spacing: 3px; }
+body.satinlinks .link-designer-grid :is(th, td) { border: 0; }
+body.satinlinks .link-designer-grid thead th { background: var(--surface); color: var(--text-mid); font-size: var(--type-small); font-weight: 600; box-shadow: 0 1px 0 var(--border-light); }
+body.satinlinks .link-designer-grid :is(.pos-num, thead th.col-pos) { background: var(--surface); }
+body.satinlinks .link-designer-grid .pos-num { color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; }
+body.satinlinks .link-designer-grid .shift-cell { height: 40px; }
+body.satinlinks .shift-cell-btn {
+  --k: var(--border-mid); --ink: var(--text-dark);
+  border-radius: 7px; font-size: var(--type-badge); font-weight: 700;
+  background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+  color: var(--ink);
+}
+body.satinlinks .shift-cell-btn.type-early { --k: var(--orange);   --ink: var(--orange-text); }
+body.satinlinks .shift-cell-btn.type-late  { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+body.satinlinks .shift-cell-btn.type-night { --k: var(--night);    --ink: var(--night); }
+body.satinlinks .shift-cell-btn.type-spare { --k: var(--purple);   --ink: var(--purple); }
+body.satinlinks .shift-cell-btn.type-rd    { background: white; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-light); }
+/* A line still all rest days needs designing: its number the warning's tile, not today's dark amber block. */
+body.satinlinks .link-designer-grid tr.row-unfilled .pos-num {
+  background: color-mix(in oklab, var(--orange) 14%, white); color: var(--orange-text); border-radius: 7px;
+}
+body.satinlinks .link-designer-grid tfoot td { background: var(--surface); border-top: 0; box-shadow: 0 -1px 0 var(--border-light); }
+
+/* ── THE SAVE ROW, HELD AT THE FOOT: the stuck bar every Satin page draws (§6.10) — paper, a hairline over it and the
+   soft navy shadow; Save the navy act, Print the quiet act. Its figures are the one pill in their status. ───────── */
+body.satinlinks .link-designer-save-row {
+  box-shadow: 0 -1px 0 var(--border-light), 0 -6px 12px -8px color-mix(in srgb, var(--primary-blue) 25%, transparent);
+}
+body.satinlinks .btn-print-design {
+  min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none;
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600;
+}
+body.satinlinks .sum-chip {
+  padding: 0 7px; line-height: 18px; border: 0; border-radius: var(--radius-pill); box-shadow: none;
+  background: var(--surface-sunken); color: var(--text-mid); font-size: var(--type-small); font-weight: 700;
+}
+body.satinlinks .sum-chip--ok   { background: color-mix(in oklab, var(--green) 12%, white); color: var(--success-text); }
+body.satinlinks .sum-chip--warn { background: color-mix(in oklab, var(--orange) 14%, white); color: var(--orange-text); }
+body.satinlinks .sum-chip--bad  { background: var(--error-bg); color: var(--error-text); }
+body.satinlinks .sum-chip :is(strong) { color: inherit; }
+
+/* ── DESIGN CHECKS: each finding its status's tile — no stripe down the edge (a state is a tint, never a bar, §3.4);
+   a present fatigue factor the warning's orange, never red; a fact the breath of navy. ──────────────────────────── */
+body.satinlinks .check-row { border: 0; border-left: 0; border-radius: 14px; padding: 10px 12px; }
+body.satinlinks .check-good     { background: color-mix(in oklab, var(--green) 9%, white);  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
+body.satinlinks .check-warn-row { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
+body.satinlinks .check-bad      { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); }
+body.satinlinks .check-neutral  { background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
+body.satinlinks .check-tick { color: var(--success-text); }
+body.satinlinks .check-warn { color: var(--orange-text); }
+body.satinlinks .check-info-icon { color: var(--primary-blue); }
+
+/* ── BUILD A LINK: the navy act to build, the fields Satin's own ─────────────────────────────────────────────────── */
+body.satinlinks #genApplyBtn {
+  min-height: 48px; border: 0; border-radius: var(--radius-button); box-shadow: none;
+  background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600;
+}
+
+/* ══ PASS 2 — the generator, the setups, the checks' disclosures and today's inks (found by e2e/satin-residue.js) ════ */
+/* How should the weeks be arranged: Settings' list — one paper tile, an option a row under a hairline, its box the app's
+   navy tick. Today's are five 2px navy-edged boxes on a grey panel: the heaviest thing on the page said "options". */
+body.satinlinks .gen-objectives {
+  border: 0; border-radius: 14px; padding: 4px 14px 6px; margin: 14px 0 0;
+  background: white; box-shadow: inset 0 0 0 1px var(--border-light);
+}
+body.satinlinks .gen-objectives legend {
+  float: left; width: 100%; padding: 10px 0 2px; margin: 0;
+  color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-transform: none;
+}
+body.satinlinks .gen-objectives legend + * { clear: both; }
+body.satinlinks .gen-obj-note { color: var(--text-mid); font-size: var(--type-small); margin: 2px 0 6px; }
+body.satinlinks .gen-obj {
+  padding: 12px 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+  border-top: 1px solid var(--border-light);
+}
+body.satinlinks .gen-obj + .gen-obj { margin-top: 0; }
+body.satinlinks .gen-obj:has(input:checked) { background: none; box-shadow: none; border-color: var(--border-light); }
+body.satinlinks .gen-obj:has(input:focus-visible) { outline-offset: -2px; border-radius: 10px; }
+body.satinlinks .gen-obj-title { color: var(--primary-blue); font-weight: 700; }
+body.satinlinks .gen-obj:has(input:checked) .gen-obj-title { font-weight: 700; }
+body.satinlinks .gen-input-inline, body.satinlinks .gen-objectives input[type="number"] { border: var(--field-border); border-radius: var(--radius-field); }
+
+/* The saved staffing setups: Use setup the quiet act (it changes the screen), the rest the row's small quiet acts;
+   Delete the error's ink. Today's are outlined buttons. */
+body.satinlinks .btn-set {
+  position: relative; min-height: 36px; padding: 0 12px; border: 0; border-radius: 10px; box-shadow: none;
+  background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue);
+  font-size: var(--type-label); font-weight: 600;
+}
+body.satinlinks .btn-set::before { content: ''; position: absolute; inset: -4px -2px; }
+body.satinlinks .btn-set--primary { background: var(--primary-blue); color: white; }
+body.satinlinks .btn-set--danger { background: color-mix(in oklab, var(--error-red) 7%, white); color: var(--error-text); }
+body.satinlinks .btn-set:disabled { opacity: 1; background: color-mix(in oklab, var(--primary-blue) 4%, white); color: var(--text-light); font-weight: 600; }
+
+/* The target table: Admin's fields, hairlines between rows, its head the quiet label. */
+body.satinlinks .gen-slot-table { border-collapse: collapse; }
+body.satinlinks .gen-slot-table :is(th, td) { border: 0; border-bottom: 1px solid var(--border-light); }
+body.satinlinks .gen-slot-table thead th { background: var(--surface); color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
+body.satinlinks .gen-total-row td { background: var(--surface-sunken); }
+body.satinlinks .gen-spare-row td { background: color-mix(in oklab, var(--purple) 6%, white); }
+
+/* The build's answer: a receipt — the good-news tile, not a paragraph of green words. */
+body.satinlinks #genStatus:not(:empty), body.satinlinks .gen-status:not(:empty) {
+  padding: 10px 12px; border-radius: 14px; color: var(--text-dark);
+  background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white);
+}
+
+/* Design checks: the factors with nothing to report fold into a quiet tile, its arrow the helper key's chevron; the
+   triage's "worth discussing" the warning's orange ink; a factor's code a grey chip in Satin's neutral. */
+body.satinlinks .check-quiet { border: 0; border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+body.satinlinks .check-quiet-summary::before { color: var(--primary-blue); }
+body.satinlinks .check-quiet-body { border-left: 0; margin-left: 0; padding: 0 10px 10px; }
+body.satinlinks .check-triage--discuss .check-triage-head, body.satinlinks .check-triage--discuss .check-triage-head * { color: var(--orange-text); }
+body.satinlinks .check-code { background: white; box-shadow: inset 0 0 0 1px var(--border-light); border: 0; border-radius: 7px; }
+
+/* The save row on a phone: one compact bar — the two acts side by side, the line under them small. Today's pinned the
+   whole build report (nine lines) over half the screen. */
+body.satinlinks .link-designer-save-row { gap: 8px 10px; padding-top: 8px; }
+body.satinlinks .link-designer-save-row :is(#linksSaveBtn, .btn-print-design) { min-height: 40px; }
+body.satinlinks #linksSaveBtn {
+  border: 0; border-radius: var(--radius-button); box-shadow: none; opacity: 1;
+  background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; padding: 0 18px;
+}
+body.satinlinks #linksSaveBtn:disabled { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); }
+body.satinlinks .link-designer-save-status { font-size: var(--type-small); line-height: 1.4; color: var(--text-mid); }
+body.satinlinks .link-designer-summary { gap: 6px; }
+
+/* The design's head stands on the section's own left edge (today's indents it 18px inside its box, which Satin removed),
+   its open-the-list chevron in the helper key's navy, not gold (gold is "now", §3.4). Each designer's avatar keeps its
+   own colour: it is who, set per person. */
+body.satinlinks .dm-title { padding-left: 0; padding-right: 0; }
+body.satinlinks .dm-bottom { padding-left: 0; padding-right: 0; }
+body.satinlinks .dm-chev::after { border-color: var(--primary-blue); }
+body.satinlinks .dm-icon-btn { border: 0; }
+
+/* ══ PASS 3 — space (e2e/satin-space.js and the measures): every section's words on its title's edge ═══════════════ */
+/* Today's section body carries its own 12px 16px inside the card's: under Satin's sheet the two added up, and every
+   section's contents stood 16px in from its own title. The section's body is Admin's alone. */
+body.satinlinks .card-collapsible-body { padding: 0; }
+/* The save row closes its section: no paper under the figures before the next section's hairline. */
+body.satinlinks #linksGridCard .card-body { padding-bottom: 0; }
+body.satinlinks .link-designer-save-row { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+/* A section with nothing to show yet (no design open): Satin's quiet note — the breath-of-navy tile with its emoji in the
+   menu's 32px tile beside the words, on the section's left edge — not a centred block with 20px of paper round it. */
+body.satinlinks .link-designer-empty-panel {
+  display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; justify-items: start; column-gap: 12px; row-gap: 2px;
+  min-height: 0; padding: 10px 12px; margin: 0; border-radius: 14px; text-align: left;
+  background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
+}
+body.satinlinks .link-designer-empty-panel .link-designer-empty-icon {
+  grid-row: span 2; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; margin: 0;
+  font-size: var(--type-medium); background: white; box-shadow: inset 0 0 0 1px var(--border-light); opacity: 1;
+}
+body.satinlinks .link-designer-empty-panel :is(.link-designer-empty-title, .link-designer-empty-msg) { margin: 0; max-width: none; text-align: left; }
+body.satinlinks .link-designer-empty-panel .link-designer-empty-title { color: var(--primary-blue); font-size: var(--type-body); }
+body.satinlinks .link-designer-empty-panel .link-designer-empty-msg { color: var(--text-mid); font-size: var(--type-small); }
+/* The first screen with no design: the same words, centred, as a sheet's empty state — but no taller than they need. */
+body.satinlinks .link-designer-empty-state { padding: 10px 0 14px; gap: 8px; }
+body.satinlinks .link-designer-empty-state .link-designer-empty-icon {
+  width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: 24px; opacity: 1;
+  background: color-mix(in oklab, var(--purple) 12%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--purple) 40%, white);
+}
+body.satinlinks .link-designer-empty-state .link-designer-empty-title { color: var(--primary-blue); }
+body.satinlinks #linksEmptyGenerate, body.satinlinks #linksEmptyRetry {
+  min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none;
+  background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600;
+}
+/* With no design open, the head has nothing to save or act on: its bottom row (Save, ···) is today's disabled furniture. */
+body.satinlinks .design-masthead.is-empty .dm-bottom { display: none; }
+body.satinlinks .design-masthead.is-empty { padding-bottom: 0; border-bottom: 0; margin-bottom: 0; }
+
+/* ══ PASS 4 — the states (out/ld/*-satin-375.png) ══════════════════════════════════════════════════════════════════ */
+/* A CELL'S CHOICES WEAR THEIR KIND, as the grid does (the colour register, §3.4): each time in its group's tile — an early
+   peach, a late blue, a night (a start from 21:00) the night's — Rest outlined, Spare purple. The sheet is the shared
+   picker (select-sheet.js), so the kind is read from the group's own label and the option's value, never re-written. */
+body.satinlinks .picker-opt-name { display: inline-block; }
+body.satinlinks .picker-group[aria-label^="Early"] .picker-opt-name,
+body.satinlinks .picker-group[aria-label^="Late"] .picker-opt-name,
+body.satinlinks .picker-opt:is([data-value="RD"], [data-value="SPARE"]) .picker-opt-name {
+  --k: var(--border-mid); --ink: var(--text-dark);
+  padding: 3px 9px; border-radius: 7px; font-weight: 700; font-variant-numeric: tabular-nums;
+  background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink);
+}
+body.satinlinks .picker-group[aria-label^="Early"] .picker-opt-name { --k: var(--orange); --ink: var(--orange-text); }
+body.satinlinks .picker-group[aria-label^="Late"] .picker-opt-name { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+body.satinlinks .picker-group[aria-label^="Late"] .picker-opt:is([data-value^="21"], [data-value^="22"], [data-value^="23"], [data-value^="00"], [data-value^="01"], [data-value^="02"], [data-value^="03"]) .picker-opt-name { --k: var(--night); --ink: var(--night); }
+body.satinlinks .picker-opt[data-value="SPARE"] .picker-opt-name { --k: var(--purple); --ink: var(--purple); }
+body.satinlinks .picker-opt[data-value="RD"] .picker-opt-name { background: white; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid); }
+
+/* The design's ··· sheet: its first act ("Save a copy as…") leads in navy, not gold — gold is "now" (§3.4). */
+body.satinlinks .dm-menu-btn--primary .dm-menu-ic { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--primary-blue); }
+
+/* No designs yet: the one act navy, the two other ways in the quiet acts side by side under it. */
+body.satinlinks .link-designer-empty-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 420px; }
+body.satinlinks .link-designer-empty-actions > #linksEmptyGenerate { grid-column: 1 / -1; }
+body.satinlinks .link-designer-empty-actions > .btn-text-link {
+  min-height: 44px; padding: 0 10px; border: 0; border-radius: var(--radius-button); text-decoration: none;
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600;
+}
+
+/* ── Compare: the picker a white tile of choices (the chosen design the page's purple, the others quiet keys), the
+   summary the navy breath with its figures navy, the analysis open under a hairline, and each grid's name a tile in its
+   own colour — design A navy, design B the late blue — where today's was an underlined label. ─────────────────────── */
+body.satinlinks .compare-picker-row { background: white; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--border-light); padding: 10px 12px; gap: 6px; }
+body.satinlinks .compare-label { color: var(--primary-blue); font-weight: 700; }
+body.satinlinks .design-chips--compare .design-chip { border: 0; background: color-mix(in srgb, var(--primary-blue) 7%, white); color: var(--primary-blue); }
+body.satinlinks .design-chips--compare .design-chip--active { background: var(--page-accent); color: var(--page-accent-ink); box-shadow: 0 0 0 2px white, 0 0 0 4px color-mix(in srgb, var(--page-accent) 46%, transparent); }
+body.satinlinks .compare-summary { border: 0; border-radius: 14px; background: color-mix(in srgb, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-blue) 13%, white); padding: 12px 14px; }
+body.satinlinks .compare-sum-head { color: var(--primary-blue); }
+body.satinlinks .compare-sum-val { color: var(--primary-blue); }
+body.satinlinks .compare-analysis { border: 0; border-top: 1px solid var(--border-light); border-radius: 0; background: none; padding: 12px 2px 0; }
+body.satinlinks .compare-an-head { color: var(--primary-blue); font-weight: 700; }
+body.satinlinks .compare-an-code { color: var(--primary-blue); }
+body.satinlinks .compare-col-head { border: 0; border-radius: 10px; padding: 7px 10px; margin-bottom: 8px; font-size: var(--type-small); }
+body.satinlinks .compare-col-head--a { background: color-mix(in srgb, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-blue) 20%, white); }
+body.satinlinks .compare-col-head--b { background: color-mix(in srgb, var(--cov-late) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cov-late) 46%, white); }
+body.satinlinks .compare-filter-btn { border: 0; background: color-mix(in srgb, var(--primary-blue) 7%, white); color: var(--primary-blue); }
+body.satinlinks .compare-filter-btn[aria-pressed="true"] { background: var(--page-accent); color: var(--page-accent-ink); }
+
+/* The import sheet: its form ends at its buttons, not 40px above them. The status line stays in the tree (it is the
+   live region a preview's result is read out from), so the empty one gives back its gap rather than disappearing. */
+body.satinlinks #linksImportContent .li-status:empty { margin-bottom: -12px; }
+body.satinlinks #linksImportContent .dialog-actions { margin-top: 4px; }
+
+/* ── The stuck bar, packed (owner, 9 Dec 2026: "eliminate unnecessary padding"): today's took 220px of a 812px phone —
+   Save, Print, then who saved it on its own line, then the figures over three more. Satin keeps every word (designs are
+   shared, so who saved last stays) but sets who-saved BESIDE the two acts, in small type, and packs the figures tight. */
+@media (max-width: 767px) {
+  body.satinlinks .link-designer-save-row { gap: 8px 10px; padding-top: 8px; margin-top: 10px; }
+  body.satinlinks .link-designer-save-row :is(.btn-save, .btn-print-design) { min-height: 44px; padding: 0 14px; }
+  body.satinlinks .link-designer-save-meta { min-width: 0; flex: 1 1 110px; gap: 0; font-size: var(--type-badge); line-height: 1.35; }
+  body.satinlinks .link-designer-last-saved { font-size: var(--type-badge); }
+  body.satinlinks .link-designer-summary { gap: 4px 5px; }
+  body.satinlinks .sum-chip { gap: 4px; }
+}
+
+/* A build's report is a paragraph (link-designer-build-press.js → builtStatusLine), and beside the two acts it stood
+   the bar 490px tall — 60% of the phone, today's 330px. It is written in full twice: here, as the live region a screen
+   reader hears, and in the green tile under Build the link (#genStatus), where the pressing happens. So the bar keeps
+   two lines of a SUCCESS and takes the row's width while it has one; an error (`.err`) is never cut. Line-clamp only
+   trims what is drawn: the live region still reads out every word. */
+body.satinlinks .link-designer-save-meta:has(.link-designer-save-status:not(:empty)) { flex-basis: 100%; }
+body.satinlinks .link-designer-save-status.ok {
+  font-size: var(--type-small); font-weight: 600; color: var(--success-text);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
