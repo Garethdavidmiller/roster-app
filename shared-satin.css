@@ -1,8 +1,8 @@
 /*
- * shared-satin.css — THE NEW DESIGN (Satin), on every app page: the pop-ups (notices, About, pickers, the document viewers), the menu, the sign-in screens, and the card pages' recipe (Admin, Settings, New CEA Link and Trains). On trial behind each device's own switch (owner, 7 Dec 2026).
+ * shared-satin.css — THE NEW DESIGN (Satin), on every app page: the pop-ups (notices, About, pickers, the document viewers), the menu, the sign-in screens, and the card pages' recipe (Admin, Settings, New CEA Link, Trains and Pay). On trial behind each device's own switch (owner, 7 Dec 2026).
  *
  * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on
- * Admin, Settings, the Links Selector, New CEA Link and Trains, guide-satin.js on the guides), and those load only on a phone whose
+ * Admin, Settings, the Links Selector, New CEA Link, Trains and Pay, guide-satin.js on the guides), and those load only on a phone whose
  * Settings switch is on (satin-flag.js). For everybody else these rules match nothing. They are parts of the page's
  * own stylesheet so the offline cache holds them and they apply with the page's first paint, not a moment after it.
  *
@@ -327,6 +327,8 @@
     body.satinnewlink #newlinkBadge .badge-name-short, body.satinnewlink #newlinkBadge .badge-name-full { display: none; }
     body.satintrains #trainsBadge { --k: var(--page-accent); padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0; }
     body.satintrains #trainsBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold); }
+    body.satinpay #paycalcBadge { --k: var(--page-accent); padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0; }
+    body.satinpay #paycalcBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold); }
     body.satinadmin main.container { background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 6px 0 4px; box-shadow: var(--shadow-3); gap: 0; }
     body.satinadmin .col-main, body.satinadmin .col-side { gap: 0; }
     body.satinadmin .card { background: none; box-shadow: none; border: 0; border-radius: 0; margin: 0; border-top: 1px solid var(--border-light); }
@@ -717,6 +719,10 @@
     body.satinadmin #stagedBar { flex-wrap: wrap; row-gap: 8px; }
     body.satinadmin .staged-bar-label { flex: 1 1 8em; min-width: 0; }
     body.satinadmin .staged-bar-btns { flex: 0 1 auto; margin-left: auto; justify-content: flex-end; flex-wrap: wrap; }
+    body.satinadmin .sp-page-head { padding: 16px 16px 14px; border-bottom: 1px solid var(--border-light); }
+    body.satinadmin .sp-page-head > .sp-door-line { font-weight: 600; text-wrap: balance; }
+    body.satinadmin .sp-page-head + * { border-top: 0 !important; }
+    body.satinadmin:has(:is(#loginOverlay, #pwForceOverlay).visible, .role-card:not(.hidden)) .sp-page-head { display: none; }
     /* ── `hidden` still hides ── */
     body.satinnav .nav-panel-bell[hidden], body.satinadmin .al-banner[hidden], body.satinadmin .al-banner .stat-breakdown[hidden], body.satinadmin .al-banner-warning-msg[hidden], body.satinpage .dialog-btn[hidden], body.satinadmin .dialog-btn[hidden], body.satinpage .notice-cta[hidden], body.satinadmin .notice-cta[hidden], body.satinpage .notice-actions[hidden], body.satinadmin .notice-actions[hidden], body.satinpage #iconLightboxContent > .lightbox-bug-link[hidden], body.satinadmin #iconLightboxContent > .lightbox-bug-link[hidden], body.satinpage .pwf-escape[hidden], body.satinadmin .pwf-escape[hidden] { display: none; }
 }

@@ -159,7 +159,9 @@ export const STYLESHEET_PARTS = Object.freeze({
     'operations.css': Object.freeze(['operations.css', 'operations-roster.css', 'operations-review.css',
         'operations-accounts.css', 'operations-leave.css', 'operations-reports.css']),
     'paycalc.css': Object.freeze(['paycalc.css', 'paycalc-result.css', 'paycalc-hours.css', 'paycalc-layouts.css',
-        'paycalc-panels.css', 'paycalc-fields.css']),
+        'paycalc-panels.css', 'paycalc-fields.css',
+        // The new design on trial (satin-flag.js): inert until satin-page.js adds its body classes. Last, so it wins.
+        'paycalc-satin.css']),
 });
 
 /** Every file a stylesheet is served as, in cascade order: its parts, or the sheet alone.

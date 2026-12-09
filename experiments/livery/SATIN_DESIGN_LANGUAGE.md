@@ -123,7 +123,7 @@ is the cure: **a colour is a meaning, and a meaning has one colour.**
 | Family | Colours | Means — and only this | Where it is drawn |
 |---|---|---|---|
 | **Kinds of day** | §3.2's `--k` per kind; Rest outlined | a shift, a day, or a choice *about* that kind of day (Prefer lates is Late's blue; Work Sundays is RDW's) | the month, Team, the day and leave sheets, Admin's week rows, the leave picker, Saved Changes, the type pills, New CEA Link's weeks and its "What it means if you…" choices, the Selector's month |
-| **Status** | green · orange · error red | done, more, new — needs doing, fewer, moved — failed, gone, destroys | Settings' section tiles (from each card's own status chip), Trains' changes and answers, a guide's verdicts, receipts and errors |
+| **Status** | green · orange · error red | done, more, new, **money that is yours** — needs doing, fewer, moved — failed, gone, destroys | Settings' section tiles (from each card's own status chip), Trains' changes and answers, a guide's verdicts, receipts and errors, Pay's take-home, Holiday Pay Premium and back pay |
 | **Now** | gold | today, this week, the page you are on | today's ring and disc, "This week", You are here, the masthead's ring |
 | **A page** | the page's own colour | that page, as a destination or as itself | the menu's tiles, the masthead's page tile, a notice's badge — **never a meaning inside a page** |
 | **Structure** | navy, a breath of navy, paper | an action; a chosen item; nothing | buttons, chosen rows, the ground |
@@ -348,6 +348,12 @@ next). What a page adds is only what it alone has — for Settings: its ⚙️ t
 as a tile in its meaning's tint (orange to finish, green all set) with each thing to finish a 44px row and its ›; the
 three groups as quiet labels on the sheet; its chips in Satin's colours; the install steps numbered in 7px chips.
 
+**A card page opens on its name** (owner, 9 Dec 2026: "There is no actual title saying pay calculator"). Satin's
+masthead carries only the page's tile, so the sheet opens on the door's head (§6.1): the page's tile at 48px, the name at
+20px, one quiet line — the first clause of the page's own sign-in words (`satin-page.js` → `PAGE_HEADS`), a hairline under
+it. Settings, Trains, New CEA Link and Pay. It waits while the sign-in door is open or the page turns somebody away, whose
+own head names the page. Admin keeps its name in the masthead (approved, 6 Dec 2026).
+
 ### 6.3 The guides: the same values, through their own names
 
 The guides load no app stylesheet, so Satin reaches them in `livery-guides-satin.css` (body.satinguide, screen only —
@@ -450,6 +456,27 @@ against the same part on New CEA Link and the sign-in screen, and given the same
 Measured at 375 and 320px and ×1.3: nothing breaks; every control reaches 44px; every corner, circle and size on the
 lists. The page is 9–37px taller than today's on three views (its 18px section titles) and 51px shorter on the lookup.
 
+### 6.7 Pay is a card page
+
+Admin's recipe whole, its head "Pay Calculator" (§6.2), and `livery-pay-satin.css` for what only Pay has
+(`paysatin.spec.mjs`, 14 states, today's beside Satin's). **Owner, 9 Dec 2026: "Do all your recommendations based on a
+highly designed cohesive version of satin. Remember some colour."**
+
+| Part | Satin |
+|---|---|
+| The take-home | **the green Tile** (16%, edge 46%) inset in a paper card, the figure at 30px navy, its label in success ink — the money that is yours is green wherever it appears: this tile, the take-home's row (success ink), its share of the bar, the Holiday Pay Premium and the back pay (whose own words say "look for the green note") |
+| The payslip | the month's heading: "● Paid 20 November 2026" between the navy arrow circles, its ● a gold dot in a navy hairline (the payslip being paid now; gold text ink read as brown at that size); "· P36" dropped from the shown face only — the grey chip below says it, and with it the title took two lines |
+| The tax years | one sunken track, the chosen year raised paper — never green |
+| The hours | each group one card of rows; a rate a 7px chip in its **kind's** tint — RDW raspberry for Rest Day Working, a worked Sunday and Boxing Day; Overtime the shift change's indigo; Peer Training Other's green; a Saturday and a bank holiday grey; a figure entered navy on white, an empty box sunken — never gold |
+| What your calendar says | the note's breath of navy, its kinds rows under hairlines, the ✓ green |
+| The breakdown | rows under hairlines; a deduction a minus in plain ink (red is failed or destroys); the share of pay one bar, tax, NI and pension in navy steps, the take-home green |
+| Notes, choices, acts | every note a tile in its meaning, no side rule (gold-ruled ones a breath of navy); the chosen source a breath of navy; Copy and Restore quiet acts, Download the navy one; Clear all entries in the error's ink |
+| The bar at the foot | navy, the figure white at 18px; its words wrap at larger text, never cut |
+| **Every state, reviewed** (9 Dec 2026, 23 states photographed, `zz-paystates`) | the calendar card's days are chips in their kind's tint, as the rates (they were solid orange and blue — Early's and Late's); the ● is a span of gold ink in the title and in the picker's list (a `::first-letter` turned the P of "Paid" gold on every other payslip); paged away, the 📍 back to today's payslip is a quiet circle on the quiet line, not alone under the arrow; Clear armed is the error-tint "Delete?" pill; the payslip check's verdict is a tile in its meaning (green matches, orange differs), not a paragraph of bold amber; every disclosure the same full-width quiet act; an open section drops its datum, as Admin's; the save line quiet when nothing is saved, green only when saved; Add or deduct a quiet circle; Peer Training's circles 8px apart. |
+
+Measured at 375 and 320px and ×1.3: nothing breaks (today cuts three things at 320 × 1.3); every control reaches 44px but
+two links inside a sentence; axe finds nothing (today: one target-size); the page 54px shorter, less its head.
+
 ## 7. Size, touch and height
 
 ### 7.1 Touch: a 44px reach
@@ -490,10 +517,16 @@ growing with their text.
 - **A name never ellipses in the masthead.** "Marylebone" and "Roster" each hold together, and "Roster" takes a
   second line when the first is full.
 - **A layout that must change for larger text asks a container query in `em`**, with its threshold set **below what
-  a 320px phone measures at the normal size**, so the normal page never changes. Example: the month's name line
-  stacks (and drops its "·") under `@container (max-width: 13em)`; a 320px phone measures 13.4em.
-- **Columns of names grow in `em`**, not px (Team's name column: `max-width: 6.8em`, the same 88px at the normal
-  size).
+  a 320px phone measures at the normal size**, so the normal page never changes.
+- **A line of parts that must not wrap half-way is MEASURED, not guessed** — a threshold in em cannot know how long a
+  name is. The month's name line runs the sheet's full width under the month (it had only the 255px between the
+  arrows, and a long name took the weeks onto a line of their own with the "·" left hanging — the owner, 9 Dec 2026);
+  `stackNameLines` (`satin-common.js`) compares the parts' widths with the line's on every draw and resize, and only
+  where they cannot fit (a 320px phone, the longest name) the weeks stand under the name, centred, without the "·".
+- **Columns of names grow in `em`**, not px, and hold a name on ONE line. Team's name column is capped at `8em`
+  (104px at 13px) and a longer name ends in "…", as today's Team view does — the one exception to "nothing ends in
+  …", by the owner's decision (9 Dec 2026: "handled like legacy team view"). Taking the longest name whole cut
+  Monday off beside Sunday on a phone; wrapping it onto two lines was rejected ("squished onto two lines").
 - **Clip, don't scroll**: a card that must contain overflow uses `overflow: clip`, not `hidden` — `hidden` makes it
   a scroll box, and a sticky heading inside it never sticks.
 - **A chosen value wraps, never ellipses** — the Links Selector's proposal name once read "Level Cross…" at 2x text.
@@ -571,7 +604,7 @@ it fails nothing, so read its output after any change to a surface's colour.
 Specs that compare today's and Satin's: `satinpage` (the month), `calstates` (the Calendar's other states),
 `teamsatin`, `daysatin`, `alsatin`, `onwith`, `navpanel`, `overlays` and `viewers` (the pop-ups and the document
 viewers), `admin` (rest, editing, sections), `adminstates` (sixteen pickers and states), `settingssatin`,
-`selectorsatin` (the Links Selector), `newlinksatin` (New CEA Link), `trainssatin` (Trains) and `guidessatin` (the guides and the glossary).
+`selectorsatin` (the Links Selector), `newlinksatin` (New CEA Link), `trainssatin` (Trains), `paysatin` (Pay) and `guidessatin` (the guides and the glossary).
 The real app wearing Satin, behind the switch, is held by `e2e/satin-calendar.spec.js` and `e2e/satin-pages.spec.js`,
 which run in CI in Chromium and in iPhone WebKit. Screenshots go to
 `out/` — **gitignored, because they show colleagues' names**.
@@ -616,8 +649,8 @@ which run in CI in Chromium and in iPhone WebKit. Screenshots go to
 ## 13. Not yet designed
 
 So nobody assumes it is:
-- **Pages:** Pay, Operations and the Link Designer. With the switch on they keep today's design, so moving to
-  one from a Satin page shows the seam.
+- **Pages:** Operations and the Link Designer. With the switch on they keep today's design, so moving to one from a
+  Satin page shows the seam.
 - **Desktop and print:** Satin is phones only, by decision (7 Dec 2026); a printout stays today's.
 - **Checked by machine only:** iPhone Safari's engine runs the real-app Satin tests on every branch in CI, but nobody
   has looked at Satin on a real iPhone; VoiceOver and TalkBack are unchecked.

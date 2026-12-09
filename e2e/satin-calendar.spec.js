@@ -276,3 +276,57 @@ test('satin: Team Week View\'s head is a ruled edge the rows pass under, with no
         expect(parts.some(p => /\s-\d+(\.\d+)?px\s0px\s0px$/.test(p) || /0px -[1-9]/.test(p)), 'paper covers the gap ABOVE the head').toBe(true);
     }
 });
+
+// THE NAME'S LINE (owner, 9 Dec 2026: "All longer names are dropping the cea weeks to the next line, which looks bad").
+// Between the month arrows the line had 255px at 375px; a long name took the weeks onto a line of their own and left
+// the "·" hanging. The line now runs the sheet's width under the month: every name on the roster on one line at 375px,
+// and where that cannot be (a 320px phone, the longest name) the weeks stand under the name, centred, with no dot.
+test('satin: a long name keeps its weeks beside it, and where it cannot, they stack cleanly without the dot', async ({ page }, info) => {
+    onPhone(info);
+    const longest = /** @type {string} */ (teamMembers.filter(m => !m.hidden && m.role === 'CEA').map(m => m.name).sort((a, b) => b.length - a.length)[0]);
+    await page.clock.setFixedTime(new Date('2026-12-09T09:00:00Z'));
+    await seedCalendarMember(page, longest);
+    await switchOn(page);
+    const line = () => page.evaluate(() => {
+        const s = /** @type {HTMLElement} */ (document.querySelector('#calendarDisplay > .calendar-container:not(.carousel-panel) .calendar-header .sp-sub'));
+        const name = /** @type {HTMLElement} */ (s.querySelector('.control-group, .fieldpick, .sp-ghost'));
+        const weeks = /** @type {HTMLElement} */ (s.querySelector('.week-info'));
+        const dot = /** @type {HTMLElement} */ (s.querySelector('.sp-dot'));
+        return { sameLine: Math.abs(name.getBoundingClientRect().top - weeks.getBoundingClientRect().top) < 8,
+            dotShown: getComputedStyle(dot).display !== 'none', weeksText: weeks.textContent };
+    });
+    await page.setViewportSize({ width: 375, height: 812 });
+    await openCalendar(page);
+    await expect.poll(async () => (await line()).weeksText, { message: 'premise: the weeks are drawn' }).toMatch(/Week/);
+    expect(await line(), `${longest}: one line at 375px, the dot between`).toMatchObject({ sameLine: true, dotShown: true });
+    await page.setViewportSize({ width: 320, height: 700 });
+    await expect.poll(async () => (await line()).sameLine, { message: 'at 320px the weeks go under the name' }).toBe(false);
+    // Polled: the stacking is measured on the frame after the screen changes size.
+    await expect.poll(async () => (await line()).dotShown, { message: 'stacked, the dot goes — never left hanging at the end of a line' }).toBe(false);
+});
+
+// The owner, 9 Dec 2026: "The names in satin team view could be handled like legacy team view". Satin's name column
+// took the longest name whole (156px), so on a phone Monday was cut off beside Sunday. It is capped as today's is, a
+// long name ending in "…", and two whole days stand beside the names on a 352px phone.
+test('satin: Team Week View caps its names as today\'s does, two whole days beside them on a phone', async ({ page }, info) => {
+    onPhone(info);
+    await page.setViewportSize({ width: 352, height: 760 });
+    await page.clock.setFixedTime(new Date('2026-12-09T09:00:00Z'));
+    await seedCalendarMember(page, ADMIN);
+    await switchOn(page);
+    await openCalendar(page);
+    await page.locator('#teamViewBtn').click();
+    await expect(page.locator('.team-table tbody th.tv-name-col').first()).toBeVisible();
+    const g = await page.evaluate(() => {
+        const wrap = /** @type {HTMLElement} */ (document.querySelector('.team-table-wrap'));
+        wrap.scrollLeft = 0;
+        const row = /** @type {HTMLTableRowElement} */ (document.querySelector('.team-table tbody tr'));
+        const names = [...document.querySelectorAll('.team-table tbody th.tv-name-col')];
+        return { wrapRight: wrap.getBoundingClientRect().right, secondDayRight: row.children[2].getBoundingClientRect().right,
+            oneLine: names.every(th => th.getBoundingClientRect().height < 40),
+            ellipsis: getComputedStyle(names[0]).textOverflow };
+    });
+    expect(g.secondDayRight, 'two whole days beside the names').toBeLessThanOrEqual(g.wrapRight);
+    expect(g.oneLine, 'every name on one line').toBe(true);
+    expect(g.ellipsis, 'a long name ends in "…", as today').toBe('ellipsis');
+});

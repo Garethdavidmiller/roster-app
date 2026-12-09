@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * satin-page.js — THE NEW DESIGN (Satin) on Admin, Settings, the Links Selector, New CEA Link and Trains, for whoever has turned it on in
+ * satin-page.js — THE NEW DESIGN (Satin) on Admin, Settings, the Links Selector, New CEA Link, Trains and Pay, for whoever has turned it on in
  * Settings, on a phone (satin-flag.js). Each page's coordinator imports it only then; nobody else's page loads it.
  * The Calendar is satin-calendar.js; the menu, pop-ups and sign-in cards every page shares are satin-common.js.
  *
@@ -21,7 +21,39 @@ const BODY = /** @type {Record<string, string[]>} */ ({
     selector: ['satinpage', 'satinsel', 'satinday', 'satinmast', 'satinnav', 'satinteam', 'spbar'],
     newlink: ['satinadmin', 'satinnewlink', 'satinmast', 'satinnav'],
     trains: ['satinadmin', 'satintrains', 'satinmast', 'satinnav'],
+    pay: ['satinadmin', 'satinpay', 'satinmast', 'satinnav'],
 });
+
+/**
+ * THE PAGE'S HEAD (owner, 9 Dec 2026: "There is no actual title saying pay calculator"). Satin's masthead carries only the
+ * page's tile, so on a card page the page's NAME was nowhere. The sheet opens on the head every Satin thing about a page
+ * wears — the sign-in door's and a guide's (SATIN_DESIGN_LANGUAGE.md §6.1): the page's tile at 48px, its name at the
+ * page-heading 20px, one quiet line. Each line is the first clause of that page's own sign-in words, so no new words.
+ * Admin keeps its name in the masthead, as approved (6 Dec 2026); the Links Selector is the Calendar's sister and has
+ * its month for a heading.
+ */
+const PAGE_HEADS = /** @type {Record<string, [string, string, string, string]>} */ ({
+    pay: ['💷', 'pay', 'Pay Calculator', 'Works out your take-home pay from the hours you work.'],
+    settings: ['⚙️', 'settings', 'Settings', 'Your password, work email and notifications on this device.'],
+    trains: ['🚆', 'trains', 'Trains', 'By station, by time, and where each train stops.'],
+    newlink: ['🔁', 'newlink', 'New CEA Link', 'The three shortlisted proposals for the new CEA link, to read and compare.'],
+});
+
+/**
+ * Open the page's sheet on its head, once. The tile says nothing a screen reader needs (the title does), so it is hidden.
+ * @param {string} page a key of PAGE_HEADS
+ */
+export function dressPageHead(page) {
+    const main = document.querySelector('main');
+    const words = PAGE_HEADS[page];
+    if (!main || !words || main.querySelector(':scope > .sp-page-head')) return;
+    const [emoji, kind, name, line] = words;
+    const tile = hide(el('span', 'sp-ptile', emoji));
+    tile.dataset.page = kind;
+    const head = el('div', 'sp-door-head sp-page-head');
+    head.append(tile, el('h2', 'sp-door-title', name), el('div', 'sp-door-line', line));
+    main.prepend(head);
+}
 
 /**
  * ADMIN'S TIPS IN SATIN'S WORDS (owner, 6 Dec 2026: "Approve the Tips wording changes"). Today's three lines describe
@@ -39,7 +71,7 @@ export const SATIN_ADMIN_TIPS = /** @type {[string, string][]} */ ([
 
 /**
  * Switch a page to Satin. Safe to call more than once; only the first does anything.
- * @param {'admin'|'settings'|'selector'|'newlink'|'trains'} page
+ * @param {'admin'|'settings'|'selector'|'newlink'|'trains'|'pay'} page
  */
 export function startSatinPage(page) {
     if (document.body.dataset.satinPage) return;
@@ -51,6 +83,7 @@ export function startSatinPage(page) {
     if (page === 'selector') startSelector();
     if (page === 'newlink') startNewlink();
     if (page === 'trains') startTrains();
+    if (page === 'pay') startPay();
 }
 
 /**
@@ -113,6 +146,7 @@ function startNewlink() {
             icon.className = 'sp-ptile';
             /** @type {HTMLElement} */ (icon).dataset.page = 'selector';
         }
+        dressPageHead('newlink');
         dressShared();
     });
 }
@@ -123,7 +157,50 @@ function startNewlink() {
  * take a moved chip with them, so the stylesheet places it beside the hint instead.
  */
 function startTrains() {
-    watch(() => dressShared());
+    watch(() => { dressPageHead('trains'); dressShared(); });
+}
+
+/**
+ * PAY (owner, 9 Dec 2026: "Do all your recommendations"): a card page, Admin's recipe (paycalc-satin.css for what only it
+ * has). Here: the page's head; each folded section's datum on its hint; and the payslip's title without its number —
+ * "● Paid 20 November 2026 · P36" took two lines between the arrows at 375px, and the grey chip under it already says
+ * "P36". Only the shown face changes: the options, which the list and a screen reader read, keep their whole words.
+ */
+function startPay() {
+    watch(() => {
+        dressPageHead('pay');
+        chipsIntoHints();
+        const face = document.querySelector('#periodSelectTrigger .fieldpick-face');
+        const text = face?.textContent ?? '';
+        if (face && / · P\d+$/.test(text)) face.textContent = text.replace(/ · P\d+$/, '');
+        // The ● marks the payslip being paid now: gold's ink, in the title and in the picker's list alike. A span of its
+        // own, never ::first-letter — that turned the P of "Paid" gold on every other payslip.
+        for (const n of document.querySelectorAll('#periodSelectTrigger .fieldpick-face, .picker-opt-name')) nowDot(n);
+        dressPayPeriodLine();
+        dressShared();
+    });
+}
+
+/** Wrap a leading "● " in its own span, once. @param {Element} n */
+function nowDot(n) {
+    const first = n.firstChild;
+    if (!first || first.nodeType !== 3 || !(first.textContent ?? '').startsWith('● ')) return;
+    first.textContent = (first.textContent ?? '').slice(1);   // keeps the space: the words still read "● Paid …"
+    n.prepend(hide(el('span', 'sp-now-dot', '●')));
+}
+
+/**
+ * The payslip's quiet line: how often Chiltern pays, then — once you have paged away from today's payslip — the pin
+ * back to it, as Admin's week has "This week" beneath its arrows. Today the pin stood alone under the right arrow.
+ */
+function dressPayPeriodLine() {
+    const box = document.querySelector('.period-controls');
+    const hint = box?.querySelector('.period-hint');
+    const pin = document.getElementById('todayPeriodBtn');
+    if (!box || !hint || !pin || hint.parentElement?.classList.contains('sp-sub')) return;
+    const line = el('div', 'sp-sub');
+    hint.before(line);
+    line.append(hint, pin);
 }
 
 /** ADMIN: who joins the week's quiet line; today's date in the navy pill; each folded section's datum on its hint. */
@@ -168,7 +245,7 @@ function dressToday() {
 /** SETTINGS: each folded section's datum on its hint; the page one sheet. */
 function startSettings() {
     document.querySelector('main.app')?.classList.add('sp-sheet');
-    watch(() => { chipsIntoHints(); dressShared(); });
+    watch(() => { dressPageHead('settings'); chipsIntoHints(); dressShared(); });
 }
 
 /**

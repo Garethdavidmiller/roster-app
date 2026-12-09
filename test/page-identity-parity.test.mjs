@@ -280,6 +280,11 @@ const MEANING = {
             'body.satinnewlink .nl-tile[aria-pressed="true"]', 'body.satinnewlink .nl-tab[aria-pressed="true"]',
         ],
     },
+    'paycalc.css': {
+        'Satin: the tax year you picked is RAISED PAPER in a sunken track, as every Satin choice of what to look at — green stays the page\'s tile and the money that is yours (9 Dec 2026)': [
+            'body.satinpay .ty-tab.active',
+        ],
+    },
     'trains.css': {
         'Satin: the view, the day, which way and the grid\'s timetable you picked are RAISED PAPER in a sunken track, as New CEA Link\'s tabs — raspberry stays the page\'s tile (8 Dec 2026)': [
             'body.satintrains .tr-tabs .tr-tab[aria-pressed="true"]',

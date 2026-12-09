@@ -1,0 +1,461 @@
+/* ══ SATIN, PAY — what only the Pay Calculator has. A card page, so Admin's recipe (§6.2) gives it the masthead, the
+   folded sections and their circles, the fields and the pop-ups; this file is the sheet, the payslip's heading, the hours,
+   the take-home, the breakdown and the year so far. Specificity: `body.satinpay …` (0,1,1)+; tokens only.
+
+   THE COLOUR REGISTER, APPLIED (SATIN_DESIGN_LANGUAGE.md §3.4). Today's page borrows: gold for the payslip's number,
+   the filled hours boxes and the calendar card (gold is NOW); Early's orange for a Saturday and Late's blue for a Sunday
+   (neither is that kind of day); green for the chosen tax year (green is good news); red for every deduction (red is
+   failed or destroys). In Satin each wears what it means:
+     · a rate is a 7px chip in the quiet tint of its KIND where it has one — Rest Day Working and a worked Sunday the RDW
+       raspberry (the roster records a worked Sunday as RDW), Boxing Day too, Overtime the shift change's indigo, Peer
+       Training Other's green — and grey where it has none (a rostered Saturday, a bank holiday);
+     · the payslip pages through time, so it is a heading between the navy arrow circles, the month's grammar;
+     · the take-home is THE answer: the note's breath of navy at 14px, its figure at 30px (§5, "a figure that is the
+       point"); a deduction is a minus sign in plain ink, the take-home green (yours: good news);
+     · the share of the pay is one bar in navy steps — tax, NI, pension — the take-home green. A chart's parts have no
+       family in the register, so this is a PROPOSAL for the owner, not a rule yet. */
+
+
+/* ── THE SHEET: one paper sheet under the frame; every card is a section of it, divided by hairlines ───────────── */
+body.satinpay main {
+  background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 6px 0 6px;
+  box-shadow: var(--shadow-3); gap: 0;
+}
+body.satinpay .pc-work, body.satinpay .pc-side { gap: 0; }
+body.satinpay .content-card {
+  background: none; box-shadow: none; border: 0; border-radius: 0; margin: 0;
+  border-top: 1px solid var(--border-light);
+}
+/* The page's head (livery-admin-satin.css → THE PAGE'S HEAD) is hidden on a refusal, which has its own door. */
+body.satinpay.role-unsupported .sp-page-head { display: none; }
+body.satinpay .content-card .card-header { background: none; border-bottom: 0; }
+/* A section's datum is a plain fact — a date, a tax year — so the grey chip (Trains' countdown), never leave's teal. */
+body.satinpay .card-year-chip:not(:empty) {
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid);
+}
+/* Year to Date's status is a status: needs doing orange, done green — the register's Status family. */
+body.satinpay .ytd-status-chip:not(:empty) {
+  background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
+  color: var(--orange-text);
+}
+body.satinpay .ytd-status-chip.ytd-status-chip--live {
+  background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white);
+  color: var(--success-text);
+}
+body.satinpay .card-explainer { color: var(--text-dark); font-size: var(--type-body); line-height: 1.5; }
+
+/* ── THE NOTES AT THE TOP: what the page is — a breath of navy (the Selector's and New CEA Link's note) ──────────── */
+body.satinpay .setup-banner, body.satinpay .privacy-note-standalone {
+  margin: 10px 16px 12px; padding: 12px 14px; border: 0; border-radius: 14px;
+  background: color-mix(in oklab, var(--primary-blue) 5%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
+  color: var(--text-dark); font-size: var(--type-body); line-height: 1.5;
+}
+body.satinpay .setup-banner h2 { margin: 0 0 4px; color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; line-height: 1.25; }
+body.satinpay .setup-banner p { margin: 0; color: var(--text-dark); }
+body.satinpay .setup-banner p + p { margin-top: 6px; }
+body.satinpay .setup-banner a { color: var(--primary-blue); font-weight: 700; }
+body.satinpay .privacy-note-standalone { font-size: var(--type-label); color: var(--text-mid); }
+
+/* ── THE PAYSLIP: the month's heading. It pages through time, so the paid date is the title between the navy arrow
+   circles; the tax years one sunken track above it; the hours worked the facts beneath, under a hairline. ──────────── */
+body.satinpay .period-controls {
+  display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; column-gap: 8px; row-gap: 0; align-items: center;
+  margin: 0; padding: 14px 16px; border: 0; border-radius: 0; background: none; box-shadow: none;
+  border-top: 1px solid var(--border-light);
+}
+body.satinpay .period-controls > * { grid-column: 1 / -1; }
+/* The tax years: a choice of what to look at — one sunken track, the chosen one raised paper (never green). */
+body.satinpay .ty-tabs {
+  grid-row: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; margin: 0 0 12px; padding: 3px;
+  border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
+}
+body.satinpay .ty-tab {
+  min-height: 38px; margin: 0; padding: 0 8px; border: 0; border-radius: 10px; background: none; box-shadow: none;
+  color: var(--text-mid); font-size: var(--type-label); font-weight: 600; font-variant-numeric: tabular-nums; position: relative;
+}
+body.satinpay .ty-tab::before { content: ''; position: absolute; inset: -3px -1px; }
+body.satinpay .ty-tab.active {
+  background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light);
+}
+/* Earlier and Later: the navy circles either side of the payslip (their words stay their spoken names). */
+body.satinpay .period-nav { display: contents; }
+body.satinpay #prevBtn, body.satinpay #nextBtn {
+  grid-row: 2; width: 36px; height: 36px; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; overflow: visible;
+  background: var(--primary-blue); color: transparent; font-size: 0; box-shadow: none; position: relative;
+}
+body.satinpay #prevBtn { grid-column: 1; }
+body.satinpay #nextBtn { grid-column: 3; }
+body.satinpay #prevBtn::after, body.satinpay #nextBtn::after { color: white; font-size: 20px; font-weight: 600; line-height: 1; }
+body.satinpay #prevBtn::after { content: '‹'; }
+body.satinpay #nextBtn::after { content: '›'; }
+body.satinpay #prevBtn::before, body.satinpay #nextBtn::before { content: ''; position: absolute; inset: -4px; }
+body.satinpay #prevBtn:disabled, body.satinpay #nextBtn:disabled { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-mid); }
+body.satinpay #prevBtn:disabled::after, body.satinpay #nextBtn:disabled::after { color: var(--text-light); }
+/* The quiet line under the payslip: how often Chiltern pays, and — paged away from today's — the pin back to it, a quiet
+   circle (the Calendar's Today is a pin). satin-page.js gathers the two into one line. */
+body.satinpay .period-controls > .sp-sub { grid-row: 3; grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; }
+body.satinpay #todayPeriodBtn:not(.hidden) {
+  position: relative; width: 36px; height: 36px; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; font-size: var(--type-body);
+  background: color-mix(in oklab, var(--primary-blue) 6%, white); box-shadow: none;
+}
+body.satinpay #todayPeriodBtn::before { content: ''; position: absolute; inset: -4px; }
+/* The payslip itself: the 20px title, navy, with its chevron — the Calendar's month picker. select-sheet.js draws it
+   (the select stays the value holder); its ● marks the payslip you are being paid for now, so it is gold's ink. */
+/* 18px, a section's title: at the month's 20px "Paid 20 November 2026 · P36" took two lines at 375px. */
+body.satinpay #periodSelectTrigger {
+  grid-column: 2; grid-row: 2; justify-self: center; width: auto; max-width: 100%; min-height: 44px; height: auto;
+  padding: 0 20px 0 4px; border: 0; outline: 0; border-radius: var(--radius-button); box-shadow: none;
+  background-color: transparent; background-position: right 2px center; background-size: 0.62em auto;
+  color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; text-align: center;
+}
+body.satinpay .period-controls > .fieldpick .fieldpick-face { display: block; white-space: normal; text-wrap: balance; line-height: 1.2; }
+/* The ● for the payslip being paid now: gold, as every "now" in Satin — the true gold in a navy hairline, the masthead
+   ring's two colours, so it holds on paper. Not --gold-text: that ink, at the size of a dot, read as brown (owner, 9 Dec
+   2026: "Why is it a brown dot"). A marker, not a control, as today's date disc is. */
+body.satinpay .sp-now-dot {
+  display: inline-block; width: 9px; height: 9px; margin: 0 2px 0 1px; vertical-align: middle; position: relative; top: -0.06em;
+  border-radius: 50%; background: var(--accent-gold); box-shadow: 0 0 0 1.5px var(--primary-blue);
+  font-size: inherit; line-height: 1; color: transparent; overflow: hidden;
+}
+body.satinpay .period-controls > .fieldpick .fieldpick-sizer { display: none; }
+body.satinpay #periodSelectTrigger:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
+body.satinpay .period-hint { margin: 0; text-align: center; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
+body.satinpay .period-link-note { grid-row: 4; margin: 8px 0 0; }
+body.satinpay .period-meta { grid-row: 5; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--border-light); }
+body.satinpay .pm-range { color: var(--text-dark); font-size: var(--type-button); font-weight: 600; }
+body.satinpay .pm-sub { color: var(--text-mid); font-size: var(--type-label); }
+/* The payslip's number is a plain fact: the grey chip, never gold (gold is now). */
+body.satinpay .period-badge {
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border: 0; border-radius: var(--radius-pill);
+  color: var(--text-mid); font-size: var(--type-badge); font-weight: 700; padding: 2px 8px;
+}
+body.satinpay .save-row { grid-row: 6; margin: 4px 0 0; }
+/* The save line keeps today's tones by class: saved green, nothing saved quiet, couldn't save the warning's ink. */
+body.satinpay .save-status { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
+body.satinpay .save-status.saved { color: var(--success-text); }
+body.satinpay .save-status:is(.corrupt, .failed) { color: var(--orange-text); }
+/* Clear all entries destroys: the error's ink, as Saved Changes' Delete. */
+body.satinpay .clear-btn { color: var(--error-text); font-size: var(--type-label); font-weight: 600; min-height: 44px; }
+body.satinpay .roster-view-link { grid-row: 7; justify-self: start; margin: 0; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
+
+/* ── YOUR HOURS ──────────────────────────────────────────────────────────────────────────────────────────── */
+/* What your calendar says: the note's breath of navy (what is there), its kinds as rows under hairlines, ✓ green. */
+body.satinpay .roster-card {
+  margin: 4px 0 14px; padding: 12px 14px; border: 0; border-radius: 14px;
+  background: color-mix(in oklab, var(--primary-blue) 5%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
+}
+body.satinpay .roster-card-title { color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; }
+body.satinpay .roster-state-badge {
+  background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white);
+  border: 0; color: var(--success-text);
+}
+body.satinpay .roster-rows { gap: 0; margin: 8px 0 4px; }
+body.satinpay .roster-row {
+  margin: 0; padding: 10px 2px; border: 0; border-radius: 0; background: none; box-shadow: none; min-height: 44px;
+  border-top: 1px solid color-mix(in oklab, var(--primary-blue) 13%, white);
+}
+body.satinpay .roster-row:hover { background: none; }
+body.satinpay .roster-card-note { color: var(--text-mid); font-size: var(--type-small); }
+body.satinpay .fill-roster-btn {
+  min-height: 44px; border-radius: var(--radius-button); background: var(--primary-blue); color: white; border: 0;
+  font-size: var(--type-button); font-weight: 700; box-shadow: none;
+}
+body.satinpay .roster-days-toggle { color: var(--primary-blue); font-weight: 600; min-height: 44px; }
+
+/* The groups: a quiet 12px label (§6.1's section label). */
+body.satinpay .sec-hd {
+  margin: 16px 0 8px; padding: 0; border: 0; color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0.02em;
+}
+/* Each group is one card of rows (§6.5's pack), a hairline between: today a bordered box each. */
+body.satinpay .hours-row {
+  margin: 0; padding: 12px 14px; border: 0; border-radius: 0; background: white;
+  box-shadow: inset 1px 0 0 var(--border-light), inset -1px 0 0 var(--border-light), inset 0 1px 0 var(--border-light);
+}
+body.satinpay .sec-hd + .hours-row { border-radius: 14px 14px 0 0; }
+body.satinpay .hours-row:has(+ .sec-hd), body.satinpay .hours-row:has(+ :not(.hours-row)), body.satinpay .hours-row:last-child {
+  border-radius: 0 0 14px 14px; box-shadow: inset 0 0 0 1px var(--border-light);
+}
+body.satinpay .sec-hd + .hours-row:has(+ :not(.hours-row)) { border-radius: 14px; }
+body.satinpay .h-title { color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; letter-spacing: -0.01em; }
+body.satinpay .h-sub { color: var(--text-mid); font-size: var(--type-small); line-height: 1.45; }
+body.satinpay .h-payslip { color: var(--text-light); }
+
+/* A rate is a 7px chip in the quiet tint of its kind; grey where it has none. */
+body.satinpay .rate-badge {
+  --k: var(--border-mid);
+  border: 0; border-radius: 7px; padding: 2px 7px;
+  background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white);
+  color: var(--text-mid); font-size: var(--type-badge); font-weight: 700; font-variant-numeric: tabular-nums;
+}
+body.satinpay .rate-badge:is(.badge-sat, .badge-bh) { --k: var(--border-mid); color: var(--text-mid); }
+body.satinpay .rate-badge:is(.badge-sun, .badge-rdw, .badge-box) { --k: var(--rdw); color: var(--rdw-text); }
+body.satinpay .rate-badge.badge-ot { --k: var(--ot); color: var(--ot-text); }
+body.satinpay .rate-badge.badge-peer { --k: var(--other); color: var(--other-text); }
+
+/* The hours and minutes: Admin's fields. Empty is sunken with a quiet 0; a figure entered stands on white in navy —
+   never gold (gold is now). */
+body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]) {
+  border: 0; border-radius: var(--radius-field); background: var(--surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-weight: 700; font-variant-numeric: tabular-nums;
+}
+body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]):not(:placeholder-shown) { background: white; box-shadow: inset 0 0 0 1px var(--border-mid); }
+/* Filled from the calendar (`roster-suggested`): today a 2px gold edge. A figure is a figure, wherever it came from —
+   the card above says the calendar filled it. */
+body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]).roster-suggested { border: 0; }
+body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"])::placeholder { color: var(--text-light); font-weight: 600; }
+body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]):focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
+body.satinpay .hhmm-lbl { color: var(--text-light); font-size: var(--type-badge); font-weight: 600; }
+body.satinpay .hhmm-sep { color: var(--text-light); }
+/* Peer Training's count: the circles are controls — quiet circles either side of the figure. */
+body.satinpay .stepper { border: 0; background: none; box-shadow: none; gap: 6px; align-items: center; }
+body.satinpay .stepper button {
+  width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; position: relative;
+  background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700;
+}
+body.satinpay .stepper button::before { content: ''; position: absolute; inset: -4px; }
+body.satinpay .stepper-val { min-width: 2ch; border: 0; background: none; color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; text-align: center; }
+/* Unusual deductions, the breakdown, Compare more: the quiet act — never dashed (dashed is "cannot be chosen"). */
+body.satinpay :is(.show-more-btn, .bd-btn, .check-more-btn) {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; border: 0; border-radius: var(--radius-button);
+  background: color-mix(in oklab, var(--primary-blue) 6%, white); box-shadow: none;
+  color: var(--primary-blue); font-size: var(--type-label); font-weight: 600;
+}
+body.satinpay .show-more-btn { margin: 12px 0 0; width: 100%; }
+/* A warning in a row: ⚠ and the warning ink in a quiet line, never a box in a box. */
+body.satinpay .val-warn { background: none; border: 0; padding: 4px 0 0; color: var(--orange-text); font-size: var(--type-small); font-weight: 600; }
+/* Boxing Day on this payslip: news about a kind of day — RDW's quiet tint, its words in RDW's ink. */
+body.satinpay .boxing-banner {
+  border: 0; border-radius: 10px; background: color-mix(in oklab, var(--rdw) 10%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--rdw) 40%, white); color: var(--rdw-text);
+}
+
+/* ── THE TAKE-HOME: the answer, and the page's colour that MEANS something (owner, 9 Dec 2026: "Remember some colour").
+   The money that is yours is GREEN wherever it appears — this tile, the take-home's row and its share of the bar, the
+   Holiday Pay Premium and the back pay (whose own words already say "look for the green note"): green is good news, and
+   money paid to you is the good news on this page. The answer is the Tile recipe in green (16% fill, 46% edge) inset 4px
+   in a paper card (14px; the tile's 10 = 14 − 4); the breakdown under it stays on the paper, rows under hairlines. ─── */
+body.satinpay .pc-side { border-top: 1px solid var(--border-light); padding: 14px 16px 2px; }
+body.satinpay .result-card {
+  margin: 0; padding: 4px 0 2px; border: 0; border-radius: 14px; overflow: clip;
+  background: white; box-shadow: inset 0 0 0 1px var(--border-light);
+  color: var(--text-dark);
+}
+body.satinpay .result-net {
+  margin: 0 4px; padding: 14px 14px 12px; border: 0; border-radius: 10px; text-align: left;
+  background: color-mix(in oklab, var(--green) 16%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 46%, white);
+}
+body.satinpay .net-label { color: var(--success-text) !important; }
+body.satinpay .result-net::before, body.satinpay .result-net::after, body.satinpay .result-card::before, body.satinpay .result-card::after { display: none; }
+body.satinpay .net-label { font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-transform: none; opacity: 1; text-align: left; }
+body.satinpay .net-amount {
+  margin: 2px 0 0; color: var(--primary-blue); font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15;
+  font-variant-numeric: tabular-nums; text-shadow: none; text-align: left;
+}
+body.satinpay .net-period { margin: 2px 0 0; color: var(--text-dark); font-size: var(--type-button); font-weight: 600; opacity: 1; text-align: left; }
+body.satinpay :is(.net-hint, .net-ytd, .net-unpriced) { margin: 10px 0 0; color: var(--text-mid); font-size: var(--type-label); line-height: 1.45; text-align: left; opacity: 1; }
+body.satinpay .net-ytd-btn { color: var(--primary-blue); font-weight: 700; }
+/* Where the figure came from: a pill is a state — white on the note, grey words; "Add" one the quiet navy act. */
+body.satinpay .prov-chips { justify-content: flex-start; margin: 10px 0 0; }
+body.satinpay .prov-chip {
+  border: 0; border-radius: var(--radius-pill); background: white; box-shadow: inset 0 0 0 1px var(--border-light);
+  color: var(--text-mid); font-size: var(--type-badge); font-weight: 600;
+}
+body.satinpay .prov-chip--add { background: color-mix(in oklab, var(--primary-blue) 6%, white); box-shadow: none; color: var(--primary-blue); }
+
+/* The share of the pay: one bar, the deductions in navy steps, the take-home green (yours) — a PROPOSAL (above). */
+body.satinpay #payBreakBar { margin: 14px 16px 0; height: 10px; border-radius: var(--radius-pill); overflow: clip; gap: 2px; background: none; }
+body.satinpay .pbb-seg { border-radius: 0; }
+body.satinpay .pbb-tax     { background: var(--primary-blue); }
+body.satinpay .pbb-ni      { background: color-mix(in oklab, var(--primary-blue) 60%, white); }
+body.satinpay .pbb-pension { background: color-mix(in oklab, var(--primary-blue) 32%, white); }
+body.satinpay .pbb-sl      { background: color-mix(in oklab, var(--primary-blue) 18%, white); }
+body.satinpay .pbb-net     { background: var(--green); }
+body.satinpay #payBreakLegend { margin: 8px 16px 2px; color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; }
+body.satinpay .pbl-dot { border-radius: 3px; }
+body.satinpay .pbl-dot.pbb-tax, body.satinpay .pbl-item .pbb-tax { background: var(--primary-blue); }
+
+/* The breakdown: rows under hairlines on the card; a deduction a minus in plain ink, the totals navy, take-home green. */
+body.satinpay .summary { margin: 10px 0 0; padding: 0 16px; background: none; border: 0; }
+body.satinpay .sum-row {
+  padding: 11px 0; border: 0; border-top: 1px solid var(--border-light);
+  color: var(--text-dark); font-size: var(--type-button); font-variant-numeric: tabular-nums; background: none;
+}
+body.satinpay .sum-row .val, body.satinpay .sum-row [class*="neg"], body.satinpay .sum-row .val[style] { color: var(--text-dark) !important; font-weight: 600; }
+body.satinpay .sum-row:last-child { color: var(--primary-blue); font-weight: 700; }
+body.satinpay .sum-row:last-child .val { color: var(--success-text) !important; font-weight: 700; }
+body.satinpay .result-card > .bd-btn { margin: 4px 16px 14px; width: calc(100% - 32px); }
+body.satinpay .bd-body { padding: 0 16px; }
+/* Back pay and HPP on this payslip: good news, the green quiet-tint tile. */
+body.satinpay :is(.bp-active-banner, .hpp-active-banner) {
+  margin: 10px 16px 0; border: 0; border-radius: 10px;
+  background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white);
+  color: var(--success-text);
+}
+body.satinpay .payslip-note { color: var(--text-mid); font-size: var(--type-small); background: none; border: 0; }
+body.satinpay .check-actual { margin: 12px 16px 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--border-light); background: none; }
+
+/* The bar along the foot: the Calendar's bar — navy, its hairline above, the figure white and tabular. */
+body.satinpay #stickyTotal {
+  background: var(--primary-blue); border: 0; border-top: 1px solid var(--on-navy-hairline); box-shadow: var(--shadow-up); border-radius: 0;
+}
+body.satinpay #stickyTotal .sticky-label { color: var(--on-navy-muted); font-size: var(--type-label); font-weight: 600; }
+body.satinpay #stickyTotal .sticky-amount { color: white; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+
+/* ── THIS TAX YEAR SO FAR: a section; its count a status chip — orange while payslips are missing ──────────────── */
+body.satinpay .ytd-yearso {
+  margin: 0; padding: 14px 16px; border: 0; border-radius: 0; background: none; box-shadow: none;
+  border-top: 1px solid var(--border-light);
+}
+body.satinpay .yearso-head { color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; }
+body.satinpay .yearso-count {
+  padding: 2px 8px; border-radius: var(--radius-pill); font-size: var(--type-badge); font-weight: 700;
+  background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text);
+}
+body.satinpay .ytd-yearso button {
+  min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none;
+  background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue); font-weight: 700;
+}
+
+/* ── THE FOOT: the guide a row; the privacy and estimate notes quiet lines under a hairline ─────────────────────── */
+body.satinpay .guide-footer-link { margin: 0; padding: 0 16px; border-top: 1px solid var(--border-light); background: none; text-align: left; }
+body.satinpay .guide-footer-link a {
+  display: flex; align-items: center; min-height: 48px; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600;
+  text-decoration: none; opacity: 1;
+}
+body.satinpay .disclaimer {
+  margin: 0; padding: 12px 16px 8px; border: 0; border-radius: 0; background: none; box-shadow: none;
+  border-top: 1px solid var(--border-light); color: var(--text-mid); font-size: var(--type-small);
+}
+body.satinpay .disclaimer-toggle { color: var(--primary-blue); font-weight: 600; }
+
+/* ── INSIDE THE SECTIONS ─────────────────────────────────────────────────────────────────────────────────── */
+/* Notes: today a box with a coloured rule down its left, the rule saying the tone. In Satin a note is a tile in its
+   meaning (§6.0): what is there a breath of navy, a warning orange, a failure the error's tint — and the gold-ruled
+   ones (gold is now) a breath of navy. No rule down the side. */
+body.satinpay :is(.note-box, .settings-notice, .joiner-notice, .backpay-estimate-note) {
+  border: 0; border-radius: 10px; padding: 10px 12px;
+  background: color-mix(in oklab, var(--primary-blue) 5%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
+  color: var(--text-dark); font-size: var(--type-small); line-height: 1.5;
+}
+body.satinpay .ytd-upto-note--live {
+  background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white);
+}
+body.satinpay .card-note { color: var(--text-mid); border-top-color: var(--border-light); }
+
+/* Where a figure should come from: a list to choose from — the one you have a breath of navy, its words bold. Today
+   a 2px navy edge, which is how Satin draws a thing BECOMING something, not a choice. */
+body.satinpay :is(.bp-mode-opt, .hpp-mode-opt) {
+  min-height: 48px; border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light);
+}
+body.satinpay :is(.bp-mode-opt, .hpp-mode-opt):has(input:checked) {
+  border: 0; background: color-mix(in oklab, var(--primary-blue) 7%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 20%, white); color: var(--primary-blue); font-weight: 700;
+}
+body.satinpay :is(.bp-mode-opt, .hpp-mode-opt):has(input:focus-visible) { outline: var(--focus-outline); outline-offset: 2px; }
+
+/* An answer inside a section — the year's Holiday Pay Premium, the back-pay lump: money paid to you, so the take-home's
+   green Tile with its figure at 30px; last year's, a settled reference, the sunken ground. */
+body.satinpay .hpp-result {
+  border: 0; border-radius: 14px; padding: 14px 16px; text-align: left;
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
+}
+body.satinpay :is(#hppCardBody > .hpp-result, #backPayTotal) {
+  border: 0; border-radius: 14px; background: color-mix(in oklab, var(--green) 16%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 46%, white);
+}
+body.satinpay :is(#hppCardBody > .hpp-result, #backPayTotal) .hpp-label { color: var(--success-text); }
+body.satinpay .hpp-label { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; margin-bottom: 2px; }
+body.satinpay .hpp-amount,
+body.satinpay :is(#hppCardBody > .hpp-result, #backPayTotal) .hpp-amount {
+  font-size: 30px; letter-spacing: -0.02em; line-height: 1.15; color: var(--primary-blue);
+}
+body.satinpay .hpp-result .hpp-amount:not(:is(#hppCardBody > .hpp-result *, #backPayTotal *)) { font-size: var(--type-xl); }
+body.satinpay .hpp-basis { color: var(--text-mid); }
+
+/* The second acts — Copy as text, Restore — the quiet act; Download stays the navy one. */
+body.satinpay .btn-action.btn-secondary {
+  min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none;
+  background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue); font-weight: 700;
+}
+body.satinpay .btn-action.btn-primary { min-height: 44px; border-radius: var(--radius-button); }
+/* Inside a section the hours' 12px labels sit on the sheet: the first takes no rule. */
+body.satinpay .card-body .sec-hd.first { margin-top: 4px; }
+body.satinpay .pt-inventory li::marker { color: var(--text-light); }
+/* The checks (§10): the calendar's state chip at the badge size, not 10px; Show days and the foot bar reach 44px. */
+body.satinpay #rosterStateBadge { font-size: var(--type-badge); padding: 2px 8px; }
+body.satinpay #rosterDaysToggle { min-height: 44px; padding-block: 0; display: inline-flex; align-items: center; }
+body.satinpay #stickyTotal { min-height: 52px; box-sizing: border-box; align-items: center; }
+/* At larger text the bar's words wrap, never cut (§8): today they ellipsed, and at 320px × 1.3 ran 12px off the edge. */
+body.satinpay #stickyTotal { gap: 12px; }
+body.satinpay #stickyTotal .sticky-label { flex: 1 1 auto; min-width: 0; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; text-wrap: balance; }
+body.satinpay #stickyTotal .sticky-amount { flex: none; }
+/* The bar's words at the hint size, so at the normal size they keep today's one line beside the figure (at 13px they
+   wrapped at 375px); they still wrap, never cut, at larger text. */
+body.satinpay #stickyTotal .sticky-label { font-size: var(--type-small); }
+
+/* ── THE STATES (the review of every state, 9 Dec 2026) ─────────────────────────────────────────────────────────── */
+/* The calendar's days: each its kind as a rate is — a 7px chip in the quiet tint of its kind, grey where it has none.
+   Today solid orange for a Saturday and solid blue for a Sunday: Early's and Late's colours, borrowed. */
+body.satinpay .roster-day-chip {
+  --k: var(--border-mid);
+  border: 0; border-radius: 7px; padding: 1px 6px; font-size: var(--type-badge); font-weight: 700;
+  background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white);
+  color: var(--text-mid);
+}
+body.satinpay .roster-day-chip:is(.roster-day-chip--sun, .roster-day-chip--rdw, .roster-day-chip--box) { --k: var(--rdw); color: var(--rdw-text); }
+body.satinpay .roster-day-chip:is(.roster-day-chip--ot, .roster-day-chip--bhOt) { --k: var(--ot); color: var(--ot-text); }
+body.satinpay .roster-day-row { border-top-color: color-mix(in oklab, var(--primary-blue) 13%, white); }
+body.satinpay .roster-days-toggle .disclosure-arrow { margin-left: 4px; }
+
+/* Clear all entries, armed: the two-tap "Delete?" pill in the error's tint (§6, Destroys), not red words alone. */
+body.satinpay .clear-btn.confirming {
+  min-height: 32px; padding: 4px 12px; border: 0; border-radius: var(--radius-pill); text-decoration: none;
+  background: color-mix(in oklab, var(--error-red) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 34%, white);
+  color: var(--error-text); font-weight: 700;
+}
+
+/* Checked against the payslip: the verdict a tile in its meaning — matches, the green tile; differs, the orange
+   warning tile — its words dark at the prose size. Today a paragraph in bold amber ink. */
+body.satinpay .check-actual-line:is(.check-ok, .check-near) {
+  margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; color: var(--text-dark); font-size: var(--type-small); font-weight: 400; line-height: 1.5;
+}
+body.satinpay .check-actual-line.check-ok { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
+body.satinpay .check-actual-line.check-near { background: color-mix(in oklab, var(--orange) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 34%, white); }
+
+/* Every disclosure is the same quiet act, the width of its section: Compare more, How is this calculated, and the back
+   pay's Breakdown by payslip (which took the take-home card's inset and stood 16px in from its neighbours). */
+body.satinpay :is(.check-more-btn, .hpp-toggle-btn) {
+  display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin: 12px 0 0; padding: 0 12px;
+  border: 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 6%, white); box-shadow: none;
+  color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; text-decoration: none;
+}
+body.satinpay #bpBreakdownBtn { width: 100%; margin: 12px 0 0; }
+
+/* An open section's datum goes, as on Admin: the section says it. Year to Date's status stays — it is a status. */
+body.satinpay .content-card:has(.collapsible-body.open) .hint > .card-year-chip:not(.ytd-status-chip) { display: none; }
+
+/* Adds to pay / deducts: a control, so a quiet circle beside the amount (today a bordered square). */
+body.satinpay .adj-sign-btn {
+  position: relative; width: 36px; height: 36px; border: 0; border-radius: 50%;
+  background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue); font-size: var(--type-large); font-weight: 700;
+}
+body.satinpay .adj-sign-btn::before { content: ''; position: absolute; inset: -4px; }
+/* The checks again (§10): Peer Training's circles stand 8px apart and their reach is not clipped; the foot's "More"
+   reaches 44px; figures take the list's sizes (16px is the menu's name only); a disclosure's ▾ the badge size. */
+body.satinpay .stepper { gap: 8px; overflow: visible; }
+body.satinpay .stepper button { font-size: var(--type-button); }
+body.satinpay .stepper-val { font-size: var(--type-button); }
+body.satinpay .bd-body .val, body.satinpay .bd-row .val { font-size: var(--type-button); }
+body.satinpay .disclosure-arrow { font-size: var(--type-badge); }
+body.satinpay #disclaimerToggle { display: inline-flex; align-items: center; min-height: 44px; vertical-align: middle; }
+/* The save line wraps when the armed pill needs the room (320px at ×1.3 ran it 11px off the edge): words first, the
+   pill beneath at the right. */
+body.satinpay .save-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px; }
+body.satinpay .save-row .clear-btn { margin-left: auto; white-space: nowrap; }
