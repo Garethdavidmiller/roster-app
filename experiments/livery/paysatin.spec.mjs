@@ -41,6 +41,18 @@ async function openPay(page, mode, { fresh = false, fill = true, dispatcher = fa
       const f = document.querySelector('#periodSelectTrigger .fieldpick-face');
       if (f && / · P\d+$/.test(f.textContent)) f.textContent = f.textContent.replace(/ · P\d+$/, '');
     }); }));
+    // THE PAGE'S HEAD (owner, 9 Dec 2026: "There is no actual title saying pay calculator"). The masthead carries only
+    // the page's tile, so the sheet opens on the head every Satin thing ABOUT a page wears — the door's and a guide's:
+    // the page's tile at 48px, its name at the page-heading 20px, one quiet line. A build writes it; the line is the
+    // first clause of the page's own sign-in words (PAYCALC_SIGN_IN_ABOUT), so no new words.
+    await page.evaluate(() => {
+      if (document.querySelector('.sp-page-head')) return;
+      const head = document.createElement('div'); head.className = 'sp-door-head sp-page-head';
+      head.innerHTML = '<span class="sp-ptile" data-page="pay" aria-hidden="true">💷</span>'
+        + '<h2 class="sp-door-title">Pay Calculator</h2>'
+        + '<div class="sp-door-line">Works out your take-home pay from the hours you work.</div>';
+      document.querySelector('main').prepend(head);
+    });
     // A folded section's datum leads its hint's line, as Admin's does (a build moves it); Year to Date keeps its status
     // chip first, then the year.
     await page.evaluate(() => { for (const h of document.querySelectorAll('.card-header-toggle')) {

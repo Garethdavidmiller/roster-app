@@ -36,7 +36,11 @@ body.satinpay .content-card {
   background: none; box-shadow: none; border: 0; border-radius: 0; margin: 0;
   border-top: 1px solid var(--border-light);
 }
-body.satinpay #settingsCard { border-top: 0; }
+/* THE PAGE'S HEAD: the sheet opens on it — the door's head (livery-overlays-satin.css), here as the page's own title,
+   with the sections under it, the first under a hairline like the rest. Hidden on a refusal, which has its own door. */
+body.satinpay .sp-page-head { padding: 16px 16px 14px; }
+body.satinpay .sp-page-head > .sp-door-line { font-weight: 600; text-wrap: balance; }
+body.satinpay.role-unsupported .sp-page-head { display: none; }
 body.satinpay .content-card .card-header { background: none; border-bottom: 0; }
 /* A section's datum is a plain fact — a date, a tax year — so the grey chip (Trains' countdown), never leave's teal. */
 body.satinpay .card-year-chip:not(:empty) {
@@ -395,3 +399,6 @@ body.satinpay #stickyTotal { min-height: 52px; box-sizing: border-box; align-ite
 body.satinpay #stickyTotal { gap: 12px; }
 body.satinpay #stickyTotal .sticky-label { flex: 1 1 auto; min-width: 0; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; text-wrap: balance; }
 body.satinpay #stickyTotal .sticky-amount { flex: none; }
+/* The bar's words at the hint size, so at the normal size they keep today's one line beside the figure (at 13px they
+   wrapped at 375px); they still wrap, never cut, at larger text. */
+body.satinpay #stickyTotal .sticky-label { font-size: var(--type-small); }
