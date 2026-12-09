@@ -583,3 +583,10 @@ body:is(.satinpage, .satinadmin) .photo-viewer .lb-close {
   box-shadow: var(--shadow-2);
 }
 body:is(.satinpage, .satinadmin) .photo-viewer .lb-close::before { content: ''; position: absolute; inset: -4px; }
+
+/* THE WHITE POP-UPS' FOCUS RING IS NAVY (8 Dec 2026, the accessibility audit). shared-overlays.css rings About's
+   and the notices' controls in gold, because today those cards are navy; every Satin pop-up is white paper, where
+   gold is 1.5:1. The same list, the navy ring. */
+body:is(.satinpage, .satinadmin) :is(.notice-lb-content .lb-close, #iconLightboxClose, #navNoticesClose,
+  #navComingSoonClose, .notice-lb-content .btn-action, .lightbox-bug-link, .lightbox-print-btn, .notice-cta,
+  .notice-later, #navNoticesList, .notice-main a, .notice-photo-open):focus-visible { outline: var(--focus-outline); }

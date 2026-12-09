@@ -963,3 +963,11 @@ body.satinadmin .al-banner-warning-msg:not([hidden]) { display: table; margin: 8
    · The folded leave card's "2026: 32 left" chip set its figure in <strong> on a 700 chip: the browser made it 900, a
      weight Satin does not have. */
 body.satinadmin .card-year-chip strong { font-weight: inherit; }
+
+/* THE UNSAVED BAR WRAPS WHEN IT RUNS OUT OF ROOM (8 Dec 2026, the accessibility audit). Its words and both buttons
+   held one line, so at Android's largest text the words became a column one word wide and "Save changes" ran off
+   the screen. Now the words keep a floor of 8em: at the normal size everything still fits on one line, and at large
+   text the buttons drop beneath the words and share the width. */
+body.satinadmin #stagedBar { flex-wrap: wrap; row-gap: 8px; }
+body.satinadmin .staged-bar-label { flex: 1 1 8em; min-width: 0; }
+body.satinadmin .staged-bar-btns { flex: 0 1 auto; margin-left: auto; justify-content: flex-end; flex-wrap: wrap; }

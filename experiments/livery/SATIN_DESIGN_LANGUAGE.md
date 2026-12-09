@@ -112,6 +112,39 @@ edge. A guide's tile, which has no page colour, is the paper's breath of navy, a
 
 Edges are `box-shadow: inset 0 0 0 1px …`, never `border`, so an edge never changes a box's size.
 
+### 3.4 The colour register — one meaning per colour, on every page
+
+(Owner, 8 Dec 2026: "write the register".) The Calendar's charm is that **every repeated thing wears the colour of
+what it means**, and a colour means the same on every page: peach is an early wherever you meet it. The card pages
+were near-colourless (1–2% of the screen against the Calendar's 20%), and a first prototype gave them colour by
+borrowing — Birmingham trains in Late's blue, Password in gold — which taught the reader the wrong thing. This register
+is the cure: **a colour is a meaning, and a meaning has one colour.**
+
+| Family | Colours | Means — and only this | Where it is drawn |
+|---|---|---|---|
+| **Kinds of day** | §3.2's `--k` per kind; Rest outlined | a shift, a day, or a choice *about* that kind of day (Prefer lates is Late's blue; Work Sundays is RDW's) | the month, Team, the day and leave sheets, Admin's week rows, the leave picker, Saved Changes, the type pills, New CEA Link's weeks and its "What it means if you…" choices, the Selector's month |
+| **Status** | green · orange · error red | done, more, new — needs doing, fewer, moved — failed, gone, destroys | Settings' section tiles (from each card's own status chip), Trains' changes and answers, a guide's verdicts, receipts and errors |
+| **Now** | gold | today, this week, the page you are on | today's ring and disc, "This week", You are here, the masthead's ring |
+| **A page** | the page's own colour | that page, as a destination or as itself | the menu's tiles, the masthead's page tile, a notice's badge — **never a meaning inside a page** |
+| **Structure** | navy, a breath of navy, paper | an action; a chosen item; nothing | buttons, chosen rows, the ground |
+
+**The rules**
+
+1. **A repeated thing wears colour only when it has one of these meanings.** With none, it stays paper or a breath of
+   navy. A new meaning — a train's route, a proposal's identity — gets a new family agreed with the owner, or no colour:
+   it never borrows one. (8 Dec 2026: routes and proposals take no colour.)
+2. **One strength for a thing that *is*:** the Tile recipe, 16% fill, 46% edge. The Quiet tint stays for a pill at rest,
+   a chip and a receipt. No other strengths, and **no gradients**.
+3. **A state is told by a sign, never by more tint.** A day being changed takes its NEW kind's tile with a **2px edge**
+   in that kind and its box ticked; a saved change keeps its kind's tile and the navy **Saved** tag; something **outside
+   what the page shows** — your days before a proposal starts — is its kind's **dashed edge, no fill** (§6: dashed is
+   "not part of this").
+4. **Solid colour is for a chosen meaning and for actions**, and white words go only on a solid colour that holds 4.5:1
+   for them — never on Early's orange or on gold; those take their ink.
+5. **A page's colour stays at the door.** Inside a page, its colour is the masthead tile and nothing else, so a page's
+   own content can wear its meanings without competing with the page.
+6. **Colour is never the only sign.** Every coloured thing also says what it is, in its words or its emoji.
+
 ---
 
 ## 4. Shape
@@ -209,6 +242,19 @@ Titles carry `letter-spacing: -0.02em`. Sentence case everywhere; **shift badge 
 | **Good news** | a **green quiet-tint tile** with success ink | — |
 | **Destroys** | error red **fill** for the act; a two-tap **"Delete?" pill** in the error tint | navy |
 | **Saved (toast)** | a navy pill at the foot | — |
+
+**The focus ring follows the surface it is drawn on** (8 Dec 2026, the accessibility audit): navy
+(`--focus-outline`) on paper and on every white pop-up and the menu; the light ring (`--focus-outline-light`)
+inside a button on the navy bars; gold only where Satin keeps a navy surface. Satin repainted three surfaces and
+kept the old ring on each — navy on the Calendar's navy bar, gold on the white menu and pop-ups, white on a guide's
+light PDF button — so **a surface Satin recolours takes its rings with it, in the same change**. Each ring reaches
+3:1 against what is behind it: `e2e/satin-pages.spec.js` → "every focus ring stands out from its surface".
+
+**Chosen is shown by shape, weight and lift, not by colour alone** (owner, 8 Dec 2026: no navy edge). The chosen item
+in a track is white paper raised on a sunken grey track, its words bolder, with a soft shadow — the fill alone is
+about 1.1:1, under the 3:1 WCAG 1.4.11 asks of a state's colour, and the owner chose this look over adding an edge.
+Every chosen item also says so to a screen reader (`aria-pressed`, `aria-selected` or `aria-current`), and that
+part is not optional. `a11y.spec.mjs` reports these as "says … fill 1.1:1 · weight, lift": that is this decision.
 
 **No box inside a tinted thing.** A note, a warning or a question inside a day row (already tinted with what it is
 becoming) is a quiet line under a hairline, never a third coloured layer.
@@ -444,7 +490,11 @@ growing with their text.
   size).
 - **Clip, don't scroll**: a card that must contain overflow uses `overflow: clip`, not `hidden` — `hidden` makes it
   a scroll box, and a sticky heading inside it never sticks.
-- **Check 320px, 375px, ×1.3 text and a 667px-tall screen** before calling anything done.
+- **A chosen value wraps, never ellipses** — the Links Selector's proposal name once read "Level Cross…" at 2x text.
+- **A bar of words and buttons wraps when it runs out of room** (Admin's Unsaved bar: the words keep an `8em`
+  floor, so at the normal size it is one line, and at large text the buttons drop beneath the words).
+- **Check 320px, 375px, ×1.3 text and a 667px-tall screen** before calling anything done — and **2x text**, Android's
+  largest, through `a11y.spec.mjs`.
 
 ---
 
@@ -506,6 +556,11 @@ SATIN_CHECK=1 SATIN_STYLE=1 LIVERY_CHROMIUM=/opt/pw-browsers/chromium \
   npx playwright test --config=experiments/livery/playwright.config.mjs --trace off \
   experiments/livery/admin.spec.mjs -g "admin satin" --reporter=line
 ```
+
+**The accessibility audit** is `a11y.spec.mjs`: the real app with the switch on, 37 states at 375px — axe at
+WCAG 2.2 AA, the text axe cannot decide measured from the pixels, what a screen reader announces, chosen states (said
+and seen), targets, a Tab walk (ring contrast, hidden focus, the pop-up trap), reduce motion and 2x text. A survey:
+it fails nothing, so read its output after any change to a surface's colour.
 
 Specs that compare today's and Satin's: `satinpage` (the month), `calstates` (the Calendar's other states),
 `teamsatin`, `daysatin`, `alsatin`, `onwith`, `navpanel`, `overlays` and `viewers` (the pop-ups and the document

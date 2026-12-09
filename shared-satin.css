@@ -255,6 +255,7 @@
     body.satinpage .photo-viewer-caption a:focus-visible, body.satinadmin .photo-viewer-caption a:focus-visible, body.satinpage .photo-viewer .lb-close:focus-visible, body.satinadmin .photo-viewer .lb-close:focus-visible { outline: var(--focus-outline); }
     body.satinpage .photo-viewer .lb-close, body.satinadmin .photo-viewer .lb-close { position: absolute; top: 18px; right: 18px; z-index: 2; width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--primary-blue); font-size: var(--type-body); box-shadow: var(--shadow-2); }
     body.satinpage .photo-viewer .lb-close::before, body.satinadmin .photo-viewer .lb-close::before { content: ''; position: absolute; inset: -4px; }
+    body.satinpage .notice-lb-content .lb-close:focus-visible, body.satinpage #iconLightboxClose:focus-visible, body.satinpage #navNoticesClose:focus-visible, body.satinpage #navComingSoonClose:focus-visible, body.satinpage .notice-lb-content .btn-action:focus-visible, body.satinpage .lightbox-bug-link:focus-visible, body.satinpage .lightbox-print-btn:focus-visible, body.satinpage .notice-cta:focus-visible, body.satinpage .notice-later:focus-visible, body.satinpage #navNoticesList:focus-visible, body.satinpage .notice-main a:focus-visible, body.satinpage .notice-photo-open:focus-visible, body.satinadmin .notice-lb-content .lb-close:focus-visible, body.satinadmin #iconLightboxClose:focus-visible, body.satinadmin #navNoticesClose:focus-visible, body.satinadmin #navComingSoonClose:focus-visible, body.satinadmin .notice-lb-content .btn-action:focus-visible, body.satinadmin .lightbox-bug-link:focus-visible, body.satinadmin .lightbox-print-btn:focus-visible, body.satinadmin .notice-cta:focus-visible, body.satinadmin .notice-later:focus-visible, body.satinadmin #navNoticesList:focus-visible, body.satinadmin .notice-main a:focus-visible, body.satinadmin .notice-photo-open:focus-visible { outline: var(--focus-outline); }
     /* ── experiments/livery/livery-nav-satin.css ── */
     body.satinnav .nav-panel { --nav-surface: var(--surface); --nav-raised: color-mix(in oklab, var(--primary-blue) 6%, white); --nav-raised-strong: color-mix(in oklab, var(--primary-blue) 11%, white); --nav-text: var(--primary-blue); --nav-text-muted: var(--text-mid); --nav-text-faint: var(--text-light); --nav-border: var(--border-light); border-radius: 0 var(--radius-panel) var(--radius-panel) 0; box-shadow: var(--shadow-3); width: min(288px, 80vw); }
     body.satinnav .nav-panel-overlay { background: color-mix(in srgb, var(--primary-blue) 55%, transparent); }
@@ -306,6 +307,7 @@
     body.satinnav .nav-gs-result > span:first-child { background: color-mix(in oklab, var(--primary-blue) 6%, white); }
     body.satinnav .nav-gs-result .nav-link-title { color: var(--primary-blue); font-weight: 600; }
     body.satinnav .nav-gs-result .nav-link-sub { color: var(--text-mid); }
+    body.satinnav .nav-panel-pill:focus-visible, body.satinnav .nav-panel-link:focus-visible, body.satinnav .nav-panel-brand:focus-visible, body.satinnav .nav-panel-close:focus-visible, body.satinnav .nav-panel-bell:focus-visible, body.satinnav .nav-panel-signout:focus-visible, body.satinnav .nav-panel-guides-toggle:focus-visible { outline: var(--focus-outline); }
     /* ── experiments/livery/livery-admin-satin.css ── */
     body.satinadmin { background: var(--primary-blue); }
     body.satinmast .app-header { padding: 12px 16px 14px; gap: 12px; }
@@ -682,6 +684,9 @@
     body.satinadmin .al-banner .stat-breakdown:not([hidden]) { display: block; margin-top: 2px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.3; text-align: center; white-space: normal; }
     body.satinadmin .al-banner-warning-msg:not([hidden]) { display: table; margin: 8px auto 0; }
     body.satinadmin .card-year-chip strong { font-weight: inherit; }
+    body.satinadmin #stagedBar { flex-wrap: wrap; row-gap: 8px; }
+    body.satinadmin .staged-bar-label { flex: 1 1 8em; min-width: 0; }
+    body.satinadmin .staged-bar-btns { flex: 0 1 auto; margin-left: auto; justify-content: flex-end; flex-wrap: wrap; }
     /* ── `hidden` still hides ── */
     body.satinnav .nav-panel-bell[hidden], body.satinadmin .al-banner[hidden], body.satinadmin .al-banner .stat-breakdown[hidden], body.satinadmin .al-banner-warning-msg[hidden], body.satinpage .dialog-btn[hidden], body.satinadmin .dialog-btn[hidden], body.satinpage .notice-cta[hidden], body.satinadmin .notice-cta[hidden], body.satinpage .notice-actions[hidden], body.satinadmin .notice-actions[hidden], body.satinpage #iconLightboxContent > .lightbox-bug-link[hidden], body.satinadmin #iconLightboxContent > .lightbox-bug-link[hidden], body.satinpage .pwf-escape[hidden], body.satinadmin .pwf-escape[hidden] { display: none; }
 }
