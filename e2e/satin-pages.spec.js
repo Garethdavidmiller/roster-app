@@ -815,3 +815,44 @@ test('satin pages: every card page opens on its name — Pay, Settings, Trains a
         if (url !== '/trains.html') await expect(page.locator('.card-header-toggle .card-header-actions > .card-year-chip:not(:empty)'), `${url}: no chip left behind`).toHaveCount(0);
     }
 });
+
+// PAY WEARS THE OTHER PAGES' RECIPES (owner, 9 Dec 2026: "satin pay needs a deep comparison to the rest of the satin
+// pages to ensure it looks well designed and has cohesion"). Each shared role is read off the page that already wears
+// it and compared with Pay's: the quiet act (Trains' Show more), the field (Trains' lookup — the app's field, as
+// Admin's times), a group's label (Settings'). A role Pay restyles on its own fails here, by name.
+test('satin pages: Pay\'s quiet act, field and group label are the ones Trains and Settings wear', async ({ page }, info) => {
+    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+    await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
+    await seedMemberSession(page, 'G. Miller');
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await switchOn(page);
+    const look = (/** @type {import('@playwright/test').Locator} */ l, /** @type {string[]} */ props) => l.evaluate((e, ps) => {
+        const cs = getComputedStyle(e);
+        const cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+        const paint = (/** @type {string} */ c) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); return [...cx.getImageData(0, 0, 1, 1).data].join(','); };
+        return Object.fromEntries(ps.map(p => [p, /color/i.test(p) ? paint(cs.getPropertyValue(p)) : cs.getPropertyValue(p)]));
+    }, props);
+    const ACT = ['background-color', 'color', 'font-size', 'font-weight', 'border-top-left-radius', 'box-shadow'];
+    const FIELD = ['background-color', 'border-top-width', 'border-top-color', 'color', 'font-size', 'font-weight', 'border-top-left-radius'];
+    const LABEL = ['font-size', 'font-weight', 'letter-spacing', 'color'];
+
+    await page.goto('/paycalc.html');
+    await expect(page.locator('body')).toHaveClass(/satinpay/);
+    const settle = () => page.waitForTimeout(600);   // Satin's class lands after load; colours transition into it
+    await settle();
+    const pay = { act: await look(page.locator('#hoursShowMore'), ACT), field: await look(page.locator('#satH'), FIELD),
+        label: await look(page.locator('.sec-hd').first(), LABEL) };
+
+    await page.goto('/trains.html');
+    await expect(page.locator('#trHeadsMore')).toBeVisible();
+    await expect(page.locator('body')).toHaveClass(/satintrains/);
+    await settle();
+    expect(pay.act, 'Pay\'s quiet act is the one Trains\' Show more wears').toEqual(await look(page.locator('#trHeadsMore'), ACT));
+    expect(pay.field, 'Pay\'s hours are the app\'s field, as Trains\' lookup').toEqual(await look(page.locator('#trLookupInput'), FIELD));
+
+    await page.goto('/settings.html');
+    await expect(page.locator('h2.group-label').first()).toBeVisible();
+    await expect(page.locator('body')).toHaveClass(/satinsettings/);
+    await settle();
+    expect(pay.label, 'a group of Pay\'s rows is labelled as Settings\' groups are').toEqual(await look(page.locator('h2.group-label').first(), LABEL));
+});
