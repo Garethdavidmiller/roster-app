@@ -160,6 +160,18 @@ const notKnown = '<span class="tr-none"><span aria-hidden="true">—</span><span
 const dot = (kind, words) => `<span class="tr-dot${kind ? ` tr-dot--${kind}` : ''}" aria-hidden="true"></span><span class="sr-only">${words}</span>`;
 
 /**
+ * A change's chip words, its figure apart from its unit when it has one ("+6 a day" → "+6" and "a day"), so a design
+ * can stack them in a tile (Satin: trains-satin.css). The words a reader and a screen reader get are unchanged: the
+ * two spans keep the space between them, and today's chip shows them on one line as before.
+ * @param {string} text
+ * @returns {string} escaped HTML
+ */
+export function chipWordsHtml(text) {
+    const m = /^([+\u2212-]\d+)\s+(.+)$/.exec(text);
+    return m ? `<span class="tr-chip-fig">${esc(m[1])}</span> <span class="tr-chip-unit">${esc(m[2])}</span>` : esc(text);
+}
+
+/**
  * The ranked changes list.
  *
  * A ROW IS A LEAD AND ITS DETAIL. The one clause a colleague repeats is the bold line; the figures and every
@@ -178,7 +190,7 @@ export function renderHeadlines(items, { showAll, partial }) {
     const word = /** @type {Record<string, string>} */ ({ more: 'More trains', less: 'Fewer trains', moved: 'New times' });
     const list = shown.length
         ? `<ul class="tr-heads">${shown.map(h => `<li><button type="button" class="tr-head" data-station="${esc(h.crs)}">`
-            + `<span class="tr-chip tr-chip--${h.tone === 'more' ? 'new' : h.tone === 'less' ? 'gone' : 'moved'}">${esc(h.chip ?? word[h.tone] ?? '')}</span>`
+            + `<span class="tr-chip tr-chip--${h.tone === 'more' ? 'new' : h.tone === 'less' ? 'gone' : 'moved'}">${chipWordsHtml(h.chip ?? word[h.tone] ?? '')}</span>`
             + `<span class="tr-head-text"><span class="tr-head-lead">${wholeNamesHtml(h.lead ?? h.text, STATIONS)}</span>`
             + (h.detail ? `<span class="tr-head-detail">${wholeNamesHtml(h.detail, STATIONS)}</span>` : '')
             + `</span><span class="tr-head-go" aria-hidden="true">›</span></button></li>`).join('')}</ul>`

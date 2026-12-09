@@ -160,3 +160,15 @@ body.satinteam .team-table tbody th.tv-name-col { overflow: visible; text-overfl
 
 /* Every control circle is 36px (the cohesion audit of 6 Dec): the ? was 32. */
 body.satinteam .btn-card-tips { width: 36px; height: 36px; }
+
+/* ── THE HEAD'S EDGE (owner's screenshot, 9 Dec 2026: "This looks wrong") ─────────────────────────────────
+   The tiles stand 2px apart (border-spacing), and the sticky head is a row of separate cells, so the names
+   scrolling under it showed through the gaps beside and below it as stray slivers of tile, with no edge to pass
+   under. Each head cell now spreads its paper over those gaps and draws one hairline along its foot: the rows
+   slide under a ruled edge, as a list does under any fixed heading. Above the body's cells (z 3), or the hairline
+   is painted under the names' column; the corner stays topmost (z 4). */
+body.satinteam .team-table thead th {
+  z-index: 3;
+  box-shadow: 0 0 0 1px var(--surface), 0 -2px 0 0 var(--surface), 0 1px 0 1px var(--border-light);
+}
+body.satinteam .team-table thead th.tv-name-col { z-index: 4; }

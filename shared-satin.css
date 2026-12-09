@@ -387,10 +387,21 @@
     body.satinadmin .col-day .day-date { font-size: var(--type-label); color: var(--text-mid); }
     body.satinadmin .day-row.today .col-day .day-date { color: var(--text-mid); }
     body.satinadmin .day-row.today { box-shadow: inset 0 0 0 2px var(--accent-gold); }
-    body.satinadmin .day-row.today:not(.active):not(.has-override):not(.selected) { background: white; }
     body.satinadmin .day-today-tag { background: none; padding: 0; margin-left: 2px; color: var(--gold-text); font-size: var(--type-small); font-weight: 700; letter-spacing: 0; }
+    body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-early) { --k: var(--orange); }
+    body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-late) { --k: var(--blue-sky); }
+    body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-night) { --k: var(--night); }
+    body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-spare) { --k: var(--purple); }
+    body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-rdw) { --k: var(--rdw); }
+    body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-al) { --k: var(--al); }
+    body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-sick) { --k: var(--absence); }
+    body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-other) { --k: var(--other); }
+    body.satinadmin .day-row:not(.selected):not(.active):not(.has-override):has(.col-base .shift-badge:not(.badge-rest)) { background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    body.satinadmin .day-row:not(.selected):not(.active):not(.has-override):has(.col-base .badge-rest) { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
+    body.satinadmin .day-row.today:not(.selected):not(.active):not(.has-override):has(.col-base .shift-badge) { box-shadow: inset 0 0 0 2px var(--accent-gold); }
     body.satinadmin .day-row.selected { background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 26%, white); border: 0; }
-    body.satinadmin .day-row.active, body.satinadmin .day-row.has-override, body.satinadmin .day-row.has-override.active, body.satinadmin .day-row.has-override.prefilled-existing { background: color-mix(in oklab, var(--k) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); border: 0; }
+    body.satinadmin .day-row.has-override, body.satinadmin .day-row.has-override.prefilled-existing { background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); border: 0; }
+    body.satinadmin .day-row.active, body.satinadmin .day-row.has-override.active { background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--k) 70%, white); border: 0; }
     body.satinadmin .day-row.today.selected, body.satinadmin .day-row.today.active, body.satinadmin .day-row.today.has-override { box-shadow: inset 0 0 0 2px var(--accent-gold); }
     body.satinadmin .day-row[data-type="annual_leave"] { --k: var(--al); }
     body.satinadmin .day-row[data-type="shift"] { --k: var(--ot); }
@@ -412,6 +423,7 @@
     body.satinadmin .shift-badge.badge-sick { --k: var(--absence); --ink: var(--absence-text); }
     body.satinadmin .shift-badge.badge-other { --k: var(--other); --ink: var(--other-text); }
     body.satinadmin .day-row .col-base .shift-badge.badge-rest { background: none; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid); }
+    body.satinadmin .day-row .col-base .shift-badge:not(.badge-rest) { background: white; }
     body.satinadmin .btn-save { min-height: 48px; border-radius: var(--radius-button); border: 0; box-shadow: none; opacity: 1; background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; }
     body.satinadmin .btn-save:disabled { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); }
     body.satinadmin .save-hint { color: var(--text-mid); }
@@ -520,6 +532,16 @@
     body.satinadmin .rp-label { color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; }
     body.satinadmin .rp-dow { color: var(--text-light); }
     body.satinadmin .rp-day { color: var(--primary-blue); font-weight: 600; font-variant-numeric: tabular-nums; }
+    body.satinadmin .rp-day[data-kind="early"] { --k: var(--orange); }
+    body.satinadmin .rp-day[data-kind="late"] { --k: var(--blue-sky); }
+    body.satinadmin .rp-day[data-kind="night"] { --k: var(--night); }
+    body.satinadmin .rp-day[data-kind="spare"] { --k: var(--purple); }
+    body.satinadmin .rp-day[data-kind="rdw"] { --k: var(--rdw); }
+    body.satinadmin .rp-day[data-kind="al"] { --k: var(--al); }
+    body.satinadmin .rp-day[data-kind="sick"] { --k: var(--absence); }
+    body.satinadmin .rp-day[data-kind="other"] { --k: var(--other); }
+    body.satinadmin .rp-day[data-kind]:not([data-kind="rest"]):not([data-kind="unknown"]):not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-today) { border-radius: 7px; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    body.satinadmin .rp-day[data-kind="rest"]:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-today) { border-radius: 7px; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); }
     body.satinadmin .rp-today::after { content: none; }
     body.satinadmin .rp-today:not(.rp-from):not(.rp-to) { color: var(--accent-gold); font-weight: 700; background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%); }
     body.satinadmin .rp-today.rp-in-range:not(.rp-from):not(.rp-to) { color: var(--primary-blue); background: radial-gradient(closest-side, transparent 55%, var(--accent-gold) 57%, var(--accent-gold) 64%, transparent 66%), color-mix(in oklch, var(--page-accent) 20%, white); }
@@ -539,6 +561,14 @@
     body.satinadmin .overrides-month-filter .fieldpick-sizer { display: none; }
     body.satinadmin .override-cards { gap: 6px; }
     body.satinadmin .override-card { border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); padding: 8px 6px 8px 12px; margin: 0; min-height: 60px; align-items: center; }
+    body.satinadmin .override-card[data-type="annual_leave"] { --k: var(--al); }
+    body.satinadmin .override-card[data-type="shift"] { --k: var(--ot); }
+    body.satinadmin .override-card[data-type="rdw"] { --k: var(--rdw); }
+    body.satinadmin .override-card[data-type="sick"] { --k: var(--absence); }
+    body.satinadmin .override-card[data-type="correction"] { --k: var(--orange); }
+    body.satinadmin .override-card[data-type="other"] { --k: var(--other); }
+    body.satinadmin .override-card[data-type="spare_shift"] { --k: var(--purple); }
+    body.satinadmin .override-card[data-type="annual_leave"], body.satinadmin .override-card[data-type="shift"], body.satinadmin .override-card[data-type="rdw"], body.satinadmin .override-card[data-type="sick"], body.satinadmin .override-card[data-type="correction"], body.satinadmin .override-card[data-type="other"], body.satinadmin .override-card[data-type="spare_shift"] { background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     body.satinadmin .oc-date { color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; }
     body.satinadmin .oc-detail { gap: 8px; margin-top: 3px; align-items: center; }
     body.satinadmin .oc-value { color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; font-variant-numeric: tabular-nums; }

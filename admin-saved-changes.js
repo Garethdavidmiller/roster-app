@@ -203,6 +203,8 @@ export function renderTable() {
     rows.forEach(o => {
         const card = document.createElement('div');
         card.className = 'override-card';
+        // Its kind, as a day row carries it (data-type), so a design can draw the change in its kind's colour.
+        card.dataset.type = o.type || '';
         card.innerHTML = savedChangeCardHtml(o, formatDisplay);
         if (tableBody) tableBody.appendChild(card);
     });

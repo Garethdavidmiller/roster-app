@@ -12,10 +12,13 @@
      · CIRCLES ARE CONTROLS: the ✕ a quiet circle, the drawer's.
    The prototype copies the tapped day's kind onto the sheet (`data-kind`); a build sets it where it fills it. */
 body.satinday #dayDetailLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); }
+/* The day's kind defaults to neutral HERE ONLY, never in the phone's sheet rule below: join-satin.py copies a
+   `.lb-sheet` selector into the phone's block, which comes AFTER the kinds, so a default there reset every day's
+   card to grey on a phone (owner's screenshot, 9 Dec 2026: a Late day with no blue). */
+body.satinday #dayDetailContent { --k: var(--border-mid); --ink: var(--text-mid); }
 body.satinday #dayDetailContent,
 body.satinday .lb-sheet #dayDetailContent {
   --sheet-ground: var(--surface); --sheet-grab: var(--border-mid);
-  --k: var(--border-mid); --ink: var(--text-mid);
   background: var(--surface); border: 0; color: var(--text-dark);
   -webkit-backdrop-filter: none; backdrop-filter: none;
   box-shadow: var(--shadow-3); gap: 10px;

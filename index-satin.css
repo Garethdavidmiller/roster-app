@@ -244,9 +244,12 @@
     body.satinteam .team-table th.tv-name-col { max-width: none; }
     body.satinteam .team-table tbody th.tv-name-col { overflow: visible; text-overflow: clip; }
     body.satinteam .btn-card-tips { width: 36px; height: 36px; }
+    body.satinteam .team-table thead th { z-index: 3; box-shadow: 0 0 0 1px var(--surface), 0 -2px 0 0 var(--surface), 0 1px 0 1px var(--border-light); }
+    body.satinteam .team-table thead th.tv-name-col { z-index: 4; }
     /* ── experiments/livery/livery-day-satin.css ── */
     body.satinday #dayDetailLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); }
-    body.satinday #dayDetailContent { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); --k: var(--border-mid); --ink: var(--text-mid); background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); gap: 10px; }
+    body.satinday #dayDetailContent { --k: var(--border-mid); --ink: var(--text-mid); }
+    body.satinday #dayDetailContent { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); gap: 10px; }
     body.satinday #dayDetailContent[data-kind="early"] { --k: var(--orange); --ink: var(--orange-text); }
     body.satinday #dayDetailContent[data-kind="late"] { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
     body.satinday #dayDetailContent[data-kind="night"] { --k: var(--night); --ink: var(--night); }
@@ -420,7 +423,7 @@
 }
 @media screen and (max-width: 600px) {
     /* ── the bottom sheets, a phone's ── */
-    body.satinday .lb-sheet #dayDetailContent { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); --k: var(--border-mid); --ink: var(--text-mid); background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); gap: 10px; }
+    body.satinday .lb-sheet #dayDetailContent { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); gap: 10px; }
     body.satinal .lb-sheet #alLightboxContent { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 8px; align-items: center; text-align: left; }
     body.satinal #alLightboxContent > .lb-sheet-grab { grid-row: 1; }
 }

@@ -36,7 +36,7 @@ import { MONTH_NAMES, isSameDay, isBankHoliday, isChristmasDay, isEasterSunday, 
 import { createCalendarHeader, createDayCell, dayCellParts, dayCellName, dayMarkers } from './calendar-renderer.js';
 import { shiftWords, splitShiftLine, CHRISTMAS_LEAVE_WORDS } from './shift-words.js';
 import { ROTATING_LINES } from './link-designer-design.js';
-import { dayOn, monthLines, isCoverLine, compareRows, countedDates, dayTotals, totalsWords, totalsRows } from './links-selector-core.js';
+import { dayOn, rosterDayOn, monthLines, isCoverLine, compareRows, countedDates, dayTotals, totalsWords, totalsRows } from './links-selector-core.js';
 import { DAY_NAMES, DAY_NAMES_FULL } from './date-format.js';
 
 // The app's one list of day names (date-format.js), as the Calendar's grid reads it.
@@ -106,7 +106,10 @@ function cellName(date, shift, christmasLeave, markers) {
  * @param {number} startLine
  * @param {number} year
  * @param {number} month 0-indexed
- * @param {{ onDayDetail?: (cell: HTMLElement) => void, today?: Date }} [opts]
+ * @param {{ onDayDetail?: (cell: HTMLElement) => void, today?: Date, mine?: any }} [opts]  `mine`: the reader's own
+ *   teamMembers row, when they have a roster — a day before the new link starts then carries what their roster has
+ *   that day (`rosterDayOn`, the base roster "With mine" draws), as `data-kind` and a time a design may show (Satin:
+ *   the register's dashed edge in the day's colour). Today's design keeps the date alone (links-selector.css).
  * @returns {HTMLElement}
  */
 export function buildSelectorMonth(proposal, proposalName, startLine, year, month, opts = {}) {
@@ -162,11 +165,22 @@ export function buildSelectorMonth(proposal, proposalName, startLine, year, mont
             // Calendar's arrow keys (calendar-keyboard.js), so it can be focused and says why it is empty; Enter opens
             // nothing.
             cell.className = 'calendar-day selector-blank';
-            cell.setAttribute('aria-label', `${FULL_DAY_NAMES[date.getDay()]} ${d} — before the new link starts — ${monthYear}`);
+            const was = opts.mine ? rosterDayOn(opts.mine, date).shift : '';
+            const wasWords = was ? shiftWords(was, opts.mine, false) : '';
+            cell.setAttribute('aria-label', `${FULL_DAY_NAMES[date.getDay()]} ${d} — before the new link starts${wasWords ? ` · your roster today: ${wasWords}` : ''} — ${monthYear}`);
             cell.setAttribute('role', 'img');
             cell.setAttribute('tabindex', '-1');
             cell.dataset.tooltip = 'Before the new link starts';
-            cell.innerHTML = `<div class="day-number">${d}</div>`;
+            let wasHtml = '';
+            if (was) {
+                cell.classList.add('selector-was');
+                cell.dataset.kind = shiftBadgeParts(was, opts.mine).cls.replace(/^badge-/, '');
+                const [from, to] = /^\d\d:\d\d-\d\d:\d\d$/.test(was) ? was.split('-') : [];
+                // The month cell's own short word for a day with no times (the Calendar's "Rest", "AL", "Spare").
+                const word = { rest: 'Rest', al: 'AL', spare: 'Spare', sick: 'Absent', rdw: 'RDW' }[cell.dataset.kind] ?? splitShiftLine(wasWords).words;
+                wasHtml = `<span class="selector-was-time" aria-hidden="true">${from ? `${from}<br>${to}` : escapeHtml(word)}</span>`;
+            }
+            cell.innerHTML = `<div class="day-number">${d}</div>${wasHtml}`;
             grid.appendChild(cell);
             continue;
         }

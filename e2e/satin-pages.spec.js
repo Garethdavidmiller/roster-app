@@ -610,3 +610,114 @@ test('satin pages: at Android\'s largest text, Admin\'s Unsaved bar stays on the
     expect(cut.text, 'premise: the proposal\'s name is shown').toContain('Level Crossing');
     expect(cut.ellipsis || cut.overflow, 'the proposal\'s name is whole at 2x text').toBe(false);
 });
+
+// THE COLOUR REGISTER (SATIN_DESIGN_LANGUAGE.md §3.4 — owner, 8 Dec 2026): every repeated thing wears the colour of
+// what it means. These read the PAINT, as a member sees it: a day's row and a picker's day in its kind's tint, Rest
+// outlined and empty; a saved change in its kind; a section's tile in its status; a change's tile in its status.
+/** The element's own fill, or 'none'. @param {import('@playwright/test').Locator} l */
+const fill = l => l.evaluate(e => {
+    // Through a canvas: Satin's colours are color-mix()es, which an engine may report in OKLAB rather than rgb().
+    const cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+    cx.fillStyle = getComputedStyle(e).backgroundColor; cx.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = cx.getImageData(0, 0, 1, 1).data;
+    return a === 0 ? 'none' : `rgb(${r}, ${g}, ${b})`;
+});
+const WHITE = 'rgb(255, 255, 255)';
+
+test('satin pages: the colour register — Admin\'s days, its pickers and its saved changes wear their kinds', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date(2026, 11, 21, 9, 0));
+    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {}; w.__E2E.docs = [
+        { id: 'r1', memberName: 'G. Miller', date: '2026-12-11', type: 'annual_leave', value: 'AL', note: '' },
+        { id: 'r2', memberName: 'G. Miller', date: '2026-12-23', type: 'rdw', value: '08:00-16:00', note: '' }]; });
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.goto('/admin.html');
+    await expect(page.locator('body')).toHaveClass(/satinadmin/);
+    const row = (/** @type {string} */ d) => page.locator(`.day-row[data-date="2026-12-${d}"]`);
+    await expect(row('24').locator('.col-base .badge-late'), 'premise: the 24th is a late on the roster').toHaveCount(1);
+    await expect(row('22').locator('.col-base .badge-rest'), 'premise: the 22nd is a rest day').toHaveCount(1);
+    // A late wears Late's tint; a rest day is outlined and empty; the two never match.
+    const late = await fill(row('24'));
+    expect(late, 'a rostered day wears its kind').not.toBe(WHITE);
+    expect(late).not.toBe('none');
+    expect(await fill(row('22')), 'Rest is outlined and empty').toBe('none');
+    // The leave picker: each day its kind, a record on the day included — and a rest day reads as one.
+    await page.locator('#alChevron').click();
+    const day = (/** @type {string} */ iso) => page.locator(`#alRangePicker .rp-day[data-iso="${iso}"]`).filter({ visible: true }).first();
+    await expect(day('2026-12-11')).toHaveAttribute('data-kind', 'al');
+    await expect(day('2026-12-22')).toHaveAttribute('data-kind', 'rest');
+    await expect(day('2026-12-24')).toHaveAttribute('data-kind', 'late');
+    expect(await fill(day('2026-12-24')), 'a picker day wears its kind').not.toBe('none');
+    expect(await fill(day('2026-12-22')), 'a picker rest day stays empty').toBe('none');
+    // Saved Changes: each change carries, and wears, its kind.
+    await page.locator('#overridesChevron').click();
+    const card = page.locator('.override-card[data-type="rdw"]');
+    await expect(card).toHaveCount(1);
+    expect(await fill(card), 'a saved change wears its kind').not.toBe(WHITE);
+});
+
+test('satin pages: the colour register — Settings\' tiles are their status; Trains\' changes lead with theirs', async ({ page }, info) => {
+    onPhone(info);
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.goto('/settings.html');
+    await expect(page.locator('body')).toHaveClass(/satinsettings/);
+    // The password still on its surname default: a to-do, so its tile is the warning's; the design switch is on: done.
+    await expect(page.locator('#passwordStatusChip')).toHaveAttribute('data-tone', /action|blocked/);
+    await expect(page.locator('#satinStatusChip')).toHaveAttribute('data-tone', 'ok');
+    const tile = (/** @type {string} */ id) => page.locator(`#${id} .card-header h2 > span[aria-hidden="true"]`);
+    const todo = await fill(tile('passwordCard')), done = await fill(tile('satinCard'));
+    expect([todo, done]).not.toContain('none');
+    // By hue: a to-do is the warning's warm tint (red above blue), done the good-news green (green highest).
+    const rgb = (/** @type {string} */ c) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+    const [tr, , tb] = rgb(todo), [dr, dg, db] = rgb(done);
+    expect(tr, `a to-do tile is warm (${todo})`).toBeGreaterThan(tb + 10);
+    expect(dg, `a done tile is green (${done})`).toBeGreaterThan(Math.max(dr, db));
+
+    await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
+    await page.goto('/trains.html');
+    await expect(page.locator('body')).toHaveClass(/satintrains/);
+    const chip = page.locator('.tr-heads .tr-head > .tr-chip').filter({ has: page.locator('.tr-chip-fig') }).first();
+    await expect(chip, 'premise: a change with a figure').toHaveCount(1);
+    // The words are the chip's words, whatever the tile does with them.
+    await expect(chip).toHaveText(/^[+−-]\d+ a day$/);
+    const box = await chip.boundingBox();
+    expect(Math.round(box?.width ?? 0), 'the status tile is 48px').toBe(48);
+    expect(await fill(chip), 'and wears its status').not.toBe('none');
+});
+
+test('satin pages: the colour register — before the new link starts, the Selector shows your days, dashed; today\'s design keeps the date', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
+    await seedSession(page, ADMIN);
+    await page.addInitScript(k => localStorage.setItem(k, '1'), SELECTOR_WELCOME_KEY);
+    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    const first = page.locator('.calendar-day.selector-blank').first();
+    await expect(first, 'premise: the month opens before the link starts').toHaveCount(1);
+    await expect(first).toHaveClass(/selector-was/);
+    await expect(first).toHaveAttribute('data-kind', /^(early|late|night|rest|spare|rdw|al|sick|other)$/);
+    // Today's design: the date alone, as it always was.
+    await expect(first.locator('.selector-was-time')).toBeHidden();
+    await switchOn(page);
+    await page.reload();
+    await expect(page.locator('body')).toHaveClass(/satinsel/);
+    const was = page.locator('.calendar-day.selector-blank').first();
+    await expect(was.locator('.selector-was-time')).toBeVisible();
+    // Outside the proposal: dashed, and no fill.
+    expect(await was.evaluate(e => getComputedStyle(e).borderTopStyle)).toBe('dashed');
+    expect(await fill(was)).toBe('none');
+});
+
+test('satin pages: the colour register — New CEA Link\'s choices wear the kind of day they are about', async ({ page }, info) => {
+    onPhone(info);
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.goto('/newlink.html');
+    await expect(page.locator('body')).toHaveClass(/satinnewlink/);
+    const icon = (/** @type {string} */ id) => page.locator(`#nlPersonaChips .nl-tile[data-persona="${id}"] .nl-tile-icon`);
+    const rgb = async (/** @type {string} */ id) => ((await fill(icon(id))).match(/\d+/g) ?? []).map(Number);
+    const [er, , eb] = await rgb('earlies'), [lr, , lb] = await rgb('lates');
+    expect(er, 'Prefer earlies wears Early\'s warm tint').toBeGreaterThan(eb + 10);
+    expect(lb, 'Prefer lates wears Late\'s blue').toBeGreaterThan(lr + 10);
+});
