@@ -15,16 +15,6 @@
      · the share of the pay is one bar in navy steps — tax, NI, pension — the take-home green. A chart's parts have no
        family in the register, so this is a PROPOSAL for the owner, not a rule yet. */
 
-/* ── THE MASTHEAD: Pay's tile, as the other pages' — the page's green (its own :root), ringed in gold ────────────── */
-body.satinpay #paycalcBadge {
-  --k: var(--page-accent);
-  padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0;
-}
-body.satinpay #paycalcBadge .badge-glyph {
-  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0;
-  background: color-mix(in oklab, var(--k) 16%, white);
-  box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold);
-}
 
 /* ── THE SHEET: one paper sheet under the frame; every card is a section of it, divided by hairlines ───────────── */
 body.satinpay main {
@@ -36,10 +26,7 @@ body.satinpay .content-card {
   background: none; box-shadow: none; border: 0; border-radius: 0; margin: 0;
   border-top: 1px solid var(--border-light);
 }
-/* THE PAGE'S HEAD: the sheet opens on it — the door's head (livery-overlays-satin.css), here as the page's own title,
-   with the sections under it, the first under a hairline like the rest. Hidden on a refusal, which has its own door. */
-body.satinpay .sp-page-head { padding: 16px 16px 14px; }
-body.satinpay .sp-page-head > .sp-door-line { font-weight: 600; text-wrap: balance; }
+/* The page's head (livery-admin-satin.css → THE PAGE'S HEAD) is hidden on a refusal, which has its own door. */
 body.satinpay.role-unsupported .sp-page-head { display: none; }
 body.satinpay .content-card .card-header { background: none; border-bottom: 0; }
 /* A section's datum is a plain fact — a date, a tax year — so the grey chip (Trains' countdown), never leave's teal. */
@@ -123,12 +110,6 @@ body.satinpay .period-controls > .fieldpick .fieldpick-face { display: block; wh
 body.satinpay .period-controls > .fieldpick .fieldpick-face::first-letter { color: var(--gold-text); }
 body.satinpay .period-controls > .fieldpick .fieldpick-sizer { display: none; }
 body.satinpay #periodSelectTrigger:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
-body.satinpay #periodSelect {
-  grid-column: 2; grid-row: 2; justify-self: center; width: auto; max-width: 100%; min-height: 44px;
-  padding: 0 26px 0 8px; border: 0; border-radius: var(--radius-button); box-shadow: none; outline-offset: 1px;
-  background-color: transparent; background-position: right 4px center;
-  color: var(--primary-blue); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; text-align: center; text-align-last: center;
-}
 body.satinpay .period-hint { grid-row: 3; grid-column: 2; margin: 0; text-align: center; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
 body.satinpay .period-link-note { grid-row: 4; margin: 8px 0 0; }
 body.satinpay .period-meta { grid-row: 5; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--border-light); }
@@ -202,16 +183,16 @@ body.satinpay .rate-badge.badge-peer { --k: var(--other); color: var(--other-tex
 
 /* The hours and minutes: Admin's fields. Empty is sunken with a quiet 0; a figure entered stands on white in navy —
    never gold (gold is now). */
-body.satinpay .hhmm-field input {
+body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]) {
   border: 0; border-radius: var(--radius-field); background: var(--surface-sunken);
   box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-weight: 700; font-variant-numeric: tabular-nums;
 }
-body.satinpay .hhmm-field input:not(:placeholder-shown) { background: white; box-shadow: inset 0 0 0 1px var(--border-mid); }
+body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]):not(:placeholder-shown) { background: white; box-shadow: inset 0 0 0 1px var(--border-mid); }
 /* Filled from the calendar (`roster-suggested`): today a 2px gold edge. A figure is a figure, wherever it came from —
    the card above says the calendar filled it. */
-body.satinpay .hhmm-field input.roster-suggested { border: 0; }
-body.satinpay .hhmm-field input::placeholder { color: var(--text-light); font-weight: 600; }
-body.satinpay .hhmm-field input:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
+body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]).roster-suggested { border: 0; }
+body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"])::placeholder { color: var(--text-light); font-weight: 600; }
+body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]):focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
 body.satinpay .hhmm-lbl { color: var(--text-light); font-size: var(--type-badge); font-weight: 600; }
 body.satinpay .hhmm-sep { color: var(--text-light); }
 /* Peer Training's count: the circles are controls — quiet circles either side of the figure. */
@@ -238,19 +219,25 @@ body.satinpay .boxing-banner {
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--rdw) 40%, white); color: var(--rdw-text);
 }
 
-/* ── THE TAKE-HOME: the answer. The note's breath of navy at 14px, the figure the point ──────────────────────────── */
+/* ── THE TAKE-HOME: the answer, and the page's colour that MEANS something (owner, 9 Dec 2026: "Remember some colour").
+   The money that is yours is GREEN wherever it appears — this tile, the take-home's row and its share of the bar, the
+   Holiday Pay Premium and the back pay (whose own words already say "look for the green note"): green is good news, and
+   money paid to you is the good news on this page. The answer is the Tile recipe in green (16% fill, 46% edge) inset 4px
+   in a paper card (14px; the tile's 10 = 14 − 4); the breakdown under it stays on the paper, rows under hairlines. ─── */
 body.satinpay .pc-side { border-top: 1px solid var(--border-light); padding: 14px 16px 2px; }
 body.satinpay .result-card {
-  margin: 0; padding: 0 0 2px; border: 0; border-radius: 14px; overflow: clip;
-  background: color-mix(in oklab, var(--primary-blue) 5%, white);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
+  margin: 0; padding: 4px 0 2px; border: 0; border-radius: 14px; overflow: clip;
+  background: white; box-shadow: inset 0 0 0 1px var(--border-light);
   color: var(--text-dark);
 }
 body.satinpay .result-net {
-  margin: 0; padding: 16px 16px 12px; border: 0; background: none; box-shadow: none; text-align: left;
+  margin: 0 4px; padding: 14px 14px 12px; border: 0; border-radius: 10px; text-align: left;
+  background: color-mix(in oklab, var(--green) 16%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 46%, white);
 }
+body.satinpay .net-label { color: var(--success-text) !important; }
 body.satinpay .result-net::before, body.satinpay .result-net::after, body.satinpay .result-card::before, body.satinpay .result-card::after { display: none; }
-body.satinpay .net-label { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-transform: none; opacity: 1; text-align: left; }
+body.satinpay .net-label { font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-transform: none; opacity: 1; text-align: left; }
 body.satinpay .net-amount {
   margin: 2px 0 0; color: var(--primary-blue); font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15;
   font-variant-numeric: tabular-nums; text-shadow: none; text-align: left;
@@ -267,7 +254,7 @@ body.satinpay .prov-chip {
 body.satinpay .prov-chip--add { background: color-mix(in oklab, var(--primary-blue) 6%, white); box-shadow: none; color: var(--primary-blue); }
 
 /* The share of the pay: one bar, the deductions in navy steps, the take-home green (yours) — a PROPOSAL (above). */
-body.satinpay #payBreakBar { margin: 0 16px; height: 10px; border-radius: var(--radius-pill); overflow: clip; gap: 2px; background: none; }
+body.satinpay #payBreakBar { margin: 14px 16px 0; height: 10px; border-radius: var(--radius-pill); overflow: clip; gap: 2px; background: none; }
 body.satinpay .pbb-seg { border-radius: 0; }
 body.satinpay .pbb-tax     { background: var(--primary-blue); }
 body.satinpay .pbb-ni      { background: color-mix(in oklab, var(--primary-blue) 60%, white); }
@@ -281,7 +268,7 @@ body.satinpay .pbl-dot.pbb-tax, body.satinpay .pbl-item .pbb-tax { background: v
 /* The breakdown: rows under hairlines on the card; a deduction a minus in plain ink, the totals navy, take-home green. */
 body.satinpay .summary { margin: 10px 0 0; padding: 0 16px; background: none; border: 0; }
 body.satinpay .sum-row {
-  padding: 11px 0; border: 0; border-top: 1px solid color-mix(in oklab, var(--primary-blue) 13%, white);
+  padding: 11px 0; border: 0; border-top: 1px solid var(--border-light);
   color: var(--text-dark); font-size: var(--type-button); font-variant-numeric: tabular-nums; background: none;
 }
 body.satinpay .sum-row .val, body.satinpay .sum-row [class*="neg"], body.satinpay .sum-row .val[style] { color: var(--text-dark) !important; font-weight: 600; }
@@ -296,7 +283,7 @@ body.satinpay :is(.bp-active-banner, .hpp-active-banner) {
   color: var(--success-text);
 }
 body.satinpay .payslip-note { color: var(--text-mid); font-size: var(--type-small); background: none; border: 0; }
-body.satinpay .check-actual { margin: 12px 16px 0; padding: 12px 0 0; border: 0; border-top: 1px solid color-mix(in oklab, var(--primary-blue) 13%, white); background: none; }
+body.satinpay .check-actual { margin: 12px 16px 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--border-light); background: none; }
 
 /* The bar along the foot: the Calendar's bar — navy, its hairline above, the figure white and tabular. */
 body.satinpay #stickyTotal {
@@ -342,12 +329,6 @@ body.satinpay :is(.note-box, .settings-notice, .joiner-notice, .backpay-estimate
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
   color: var(--text-dark); font-size: var(--type-small); line-height: 1.5;
 }
-body.satinpay .note-box--amber {
-  background: color-mix(in oklab, var(--orange) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 34%, white);
-}
-body.satinpay .note-box--error {
-  background: color-mix(in oklab, var(--error-red) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 34%, white);
-}
 body.satinpay .ytd-upto-note--live {
   background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white);
 }
@@ -364,22 +345,23 @@ body.satinpay :is(.bp-mode-opt, .hpp-mode-opt):has(input:checked) {
 }
 body.satinpay :is(.bp-mode-opt, .hpp-mode-opt):has(input:focus-visible) { outline: var(--focus-outline); outline-offset: 2px; }
 
-/* An answer inside a section — the year's Holiday Pay Premium, the back-pay lump: the take-home's recipe, the note's
-   breath of navy at 14px with its figure at 30px; last year's, a settled reference, the sunken ground. */
+/* An answer inside a section — the year's Holiday Pay Premium, the back-pay lump: money paid to you, so the take-home's
+   green Tile with its figure at 30px; last year's, a settled reference, the sunken ground. */
 body.satinpay .hpp-result {
   border: 0; border-radius: 14px; padding: 14px 16px; text-align: left;
   background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
 }
 body.satinpay :is(#hppCardBody > .hpp-result, #backPayTotal) {
-  border: 0; background: color-mix(in oklab, var(--primary-blue) 5%, white);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
+  border: 0; border-radius: 14px; background: color-mix(in oklab, var(--green) 16%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 46%, white);
 }
+body.satinpay :is(#hppCardBody > .hpp-result, #backPayTotal) .hpp-label { color: var(--success-text); }
 body.satinpay .hpp-label { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; margin-bottom: 2px; }
 body.satinpay .hpp-amount,
 body.satinpay :is(#hppCardBody > .hpp-result, #backPayTotal) .hpp-amount {
   font-size: 30px; letter-spacing: -0.02em; line-height: 1.15; color: var(--primary-blue);
 }
-body.satinpay .hpp-result .hpp-amount:not(:is(#hppCardBody > .hpp-result *, #backPayTotal *)) { font-size: 24px; }
+body.satinpay .hpp-result .hpp-amount:not(:is(#hppCardBody > .hpp-result *, #backPayTotal *)) { font-size: var(--type-xl); }
 body.satinpay .hpp-basis { color: var(--text-mid); }
 
 /* The second acts — Copy as text, Restore — the quiet act; Download stays the navy one. */

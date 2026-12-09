@@ -508,12 +508,15 @@ test('satin pages: Trains — off, today\'s; on, the card page, its views and da
     expect(errors).toEqual([]);
 });
 
-test('satin pages: Trains\' sign-in names the page', async ({ page }, info) => {
+test('satin pages: Trains\' and Pay\'s sign-in names the page, and the page\'s own head waits until you are in', async ({ page }, info) => {
     onPhone(info);
     await switchOn(page);
-    await page.goto('/trains.html');
-    await expect(page.locator('body')).toHaveClass(/satintrains/);
-    await expect(page.locator('.sp-door-line').first()).toHaveText('Trains');
+    for (const [url, cls, name] of [['/trains.html', /satintrains/, 'Trains'], ['/paycalc.html', /satinpay/, 'Pay Calculator']]) {
+        await page.goto(url);
+        await expect(page.locator('body')).toHaveClass(cls);
+        await expect(page.locator('#loginCard .sp-door-line')).toHaveText(name);
+        await expect(page.locator('.sp-page-head'), 'two heads would name the page twice').toBeHidden();
+    }
 });
 
 // THE FOCUS RINGS STAND OUT (8 Dec 2026, the accessibility audit, experiments/livery/a11y.spec.mjs). Satin repainted
@@ -720,4 +723,61 @@ test('satin pages: the colour register — New CEA Link\'s choices wear the kind
     const [er, , eb] = await rgb('earlies'), [lr, , lb] = await rgb('lates');
     expect(er, 'Prefer earlies wears Early\'s warm tint').toBeGreaterThan(eb + 10);
     expect(lb, 'Prefer lates wears Late\'s blue').toBeGreaterThan(lr + 10);
+});
+
+// PAY IN SATIN (owner, 9 Dec 2026: "Do all your recommendations based on a highly designed cohesive version of satin.
+// Remember some colour"). A card page, Admin's recipe; paycalc-satin.css is what only Pay has. What must hold: off,
+// today's page and no Satin module; on, the payslip's arrows still change the payslip, its title drops the number the
+// chip beside it already shows (the options keep their whole words), and the money that is yours is GREEN.
+test('satin pages: Pay — off, today\'s; on, the card page: the payslip between its arrows, and the take-home green', async ({ page }, info) => {
+    await page.clock.setFixedTime(new Date('2026-11-07T09:00:00Z'));
+    await seedMemberSession(page, 'G. Miller');
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await page.goto('/paycalc.html');
+    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+    await expect(page.locator('body')).not.toHaveClass(/satinpay/);
+    expect(await loaded(page, 'satin-page.js'), 'satin-page.js is not downloaded with the switch off').toBe(false);
+    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+
+    const errors = collectFatalErrors(page);
+    await switchOn(page);
+    await page.reload();
+    await expect(page.locator('body')).toHaveClass(/satinpay/);
+    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+    // The payslip's title: no "· P36" on the face; the option, which the list and a screen reader read, keeps it.
+    const face = page.locator('#periodSelectTrigger .fieldpick-face');
+    await expect(face).toHaveText(/^● Paid \d+ \w+ \d{4}$/);
+    expect(await page.locator('#periodSelect').evaluate(s => /** @type {HTMLSelectElement} */ (s).selectedOptions[0].textContent),
+        'the option keeps its number').toMatch(/· P\d+$/);
+    // The arrows are circles now, and still page through the payslips.
+    const before = await face.textContent();
+    await page.locator('#prevBtn').click();
+    await expect(face).not.toHaveText(before ?? '');
+    await expect(face).not.toHaveText(/· P\d+$/);
+    // The money that is yours is green: the take-home's tile.
+    const tile = await fill(page.locator('.result-net'));
+    const [r, g, b] = (tile.match(/\d+/g) ?? []).map(Number);
+    expect(g > r && g > b, `the take-home's tile is green (${tile})`).toBe(true);
+    // A rate wears its kind: Rest Day Working RDW's tint; a rostered Saturday, which is no kind of day, grey.
+    expect(await fill(page.locator('#badge-rdw')), 'RDW and a Saturday do not look alike').not.toBe(await fill(page.locator('#badge-sat')));
+    expect(errors).toEqual([]);
+});
+
+// THE PAGE'S HEAD (owner, 9 Dec 2026: "There is no actual title saying pay calculator"). Satin's masthead carries only a
+// card page's tile, so each card page's sheet opens on its name: the tile, the name at 20px, one quiet line.
+test('satin pages: every card page opens on its name — Pay, Settings, Trains and New CEA Link', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date('2026-11-07T09:00:00Z'));
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    for (const [url, name] of [['/paycalc.html', 'Pay Calculator'], ['/settings.html', 'Settings'], ['/trains.html', 'Trains'], ['/newlink.html', 'New CEA Link']]) {
+        await page.goto(url);
+        const head = page.locator('main > .sp-page-head');
+        await expect(head, `${url} opens on its head`).toHaveCount(1);
+        await expect(head.locator('.sp-door-title')).toHaveText(name);
+        await expect(head.locator('.sp-door-title')).toHaveCSS('font-size', '20px');
+        await expect(head.locator('.sp-ptile')).toHaveAttribute('aria-hidden', 'true');
+        await expect(head.locator('.sp-door-line')).not.toBeEmpty();
+        await expect(head).toBeInViewport();
+    }
 });

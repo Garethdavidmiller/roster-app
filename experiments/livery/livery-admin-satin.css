@@ -87,6 +87,17 @@ body.satintrains #trainsBadge .badge-glyph {
   box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold);
 }
 
+/* ── THE MASTHEAD: Pay's tile, as the other pages' — the page's green (its own :root), ringed in gold ────────────── */
+body.satinpay #paycalcBadge {
+  --k: var(--page-accent);
+  padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0;
+}
+body.satinpay #paycalcBadge .badge-glyph {
+  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0;
+  background: color-mix(in oklab, var(--k) 16%, white);
+  box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold);
+}
+
 /* ── THE SHEET ──────────────────────────────────────────────────────────────────────────────────────── */
 body.satinadmin main.container {
   background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 6px 0 4px;
@@ -1020,3 +1031,16 @@ body.satinadmin .card-year-chip strong { font-weight: inherit; }
 body.satinadmin #stagedBar { flex-wrap: wrap; row-gap: 8px; }
 body.satinadmin .staged-bar-label { flex: 1 1 8em; min-width: 0; }
 body.satinadmin .staged-bar-btns { flex: 0 1 auto; margin-left: auto; justify-content: flex-end; flex-wrap: wrap; }
+
+/* ── THE PAGE'S HEAD (owner, 9 Dec 2026: "There is no actual title saying pay calculator") ───────────────────────────
+   Satin's masthead carries only a card page's tile, so its NAME was nowhere. The sheet opens on the head every Satin
+   thing about a page wears — the door's and a guide's (§6.1): the page's tile at 48px in its colour, the name at the
+   page-heading 20px, one quiet line (satin-page.js → PAGE_HEADS, each the first clause of the page's own sign-in words).
+   A hairline under it, and the first section under it takes none of its own. Settings, Trains, New CEA Link and Pay;
+   Admin keeps its name in the masthead (approved, 6 Dec 2026). */
+body.satinadmin .sp-page-head { padding: 16px 16px 14px; border-bottom: 1px solid var(--border-light); }
+body.satinadmin .sp-page-head > .sp-door-line { font-weight: 600; text-wrap: balance; }
+body.satinadmin .sp-page-head + * { border-top: 0 !important; }
+/* Only on the page itself: while the sign-in door is open, or a page turns somebody away, the door's own head names the
+   page — two heads would say it twice. */
+body.satinadmin:has(:is(#loginOverlay, #pwForceOverlay).visible, .role-card:not(.hidden)) .sp-page-head { display: none; }
