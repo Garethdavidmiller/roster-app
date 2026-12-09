@@ -522,7 +522,9 @@ test('satin pages: Trains\' sign-in names the page', async ({ page }, info) => {
 // the button itself for a ring drawn inside, the surface round it for one drawn outside.
 /** The focused element's ring, held against what is painted behind it. @param {import('@playwright/test').Page} page @param {string} sel */
 async function ringContrast(page, sel) {
-    await page.keyboard.press('Shift');   // keyboard modality, so .focus() shows :focus-visible
+    // Keyboard modality, so .focus() shows :focus-visible. A real key, not a modifier: WebKit does not count Shift, and
+    // after a tap opened the pop-up its focused controls drew no ring here though a keyboard reaches them with one.
+    await page.keyboard.press('Tab');
     return page.evaluate(s => {
         const el = /** @type {HTMLElement} */ (document.querySelector(s));
         el.focus();
