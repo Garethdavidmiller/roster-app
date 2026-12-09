@@ -304,35 +304,3 @@ test('satin: a long name keeps its weeks beside it, and where it cannot, they st
     // Polled: the stacking is measured on the frame after the screen changes size.
     await expect.poll(async () => (await line()).dotShown, { message: 'stacked, the dot goes — never left hanging at the end of a line' }).toBe(false);
 });
-
-// The owner's screenshot, 9 Dec 2026: the name column took the longest name on one line (156px of a 326px table on
-// their phone), so Monday was cut off beside Sunday. The column now takes the longest WORD and a long name breaks in
-// its surname — never after its initial — so two whole days stand beside the names, and no name is cut.
-test('satin: Team Week View keeps two whole days beside the names on a phone, long names wrapping in the surname', async ({ page }, info) => {
-    onPhone(info);
-    await page.setViewportSize({ width: 352, height: 760 });
-    await page.clock.setFixedTime(new Date('2026-12-09T09:00:00Z'));
-    await seedCalendarMember(page, ADMIN);
-    await switchOn(page);
-    await openCalendar(page);
-    await page.locator('#teamViewBtn').click();
-    await expect(page.locator('.team-table tbody th.tv-name-col').first()).toBeVisible();
-    const longest = teamMembers.filter(m => !m.hidden && m.role === 'CEA').map(m => m.name).sort((a, b) => b.length - a.length)[0];
-    await expect(page.locator('.team-table tbody th.tv-name-col', { hasText: longest })).toHaveCount(1);
-    const g = await page.evaluate(() => {
-        const wrap = /** @type {HTMLElement} */ (document.querySelector('.team-table-wrap'));
-        wrap.scrollLeft = 0;
-        const row = /** @type {HTMLTableRowElement} */ (document.querySelector('.team-table tbody tr'));
-        const names = [...document.querySelectorAll('.team-table tbody th.tv-name-col')].map(th => {
-            const t = /** @type {Text} */ (th.firstChild);
-            const r = document.createRange();
-            r.setStart(t, 0); r.setEnd(t, Math.min(4, t.length));   // "L. A": the initial and the first letter after it
-            const tops = new Set([...r.getClientRects()].map(x => Math.round(x.top)));
-            return { name: th.textContent, initialAlone: tops.size > 1, cut: th.scrollWidth > th.clientWidth + 1 };
-        });
-        return { wrapRight: wrap.getBoundingClientRect().right, secondDayRight: row.children[2].getBoundingClientRect().right, names };
-    });
-    expect(g.secondDayRight, 'two whole days beside the names').toBeLessThanOrEqual(g.wrapRight);
-    expect(g.names.filter(n => n.initialAlone).map(n => n.name), 'no initial left on a line of its own').toEqual([]);
-    expect(g.names.filter(n => n.cut).map(n => n.name), 'no name cut').toEqual([]);
-});

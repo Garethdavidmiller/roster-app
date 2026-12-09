@@ -244,7 +244,7 @@
     body.satinteam .grade-tab::before { inset: -7px 0; }
     body.satinteam .team-table th.tv-name-col { max-width: 6.8em; }
     body.satinteam .team-table th.tv-name-col { max-width: none; }
-    body.satinteam .team-table tbody th.tv-name-col { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: normal; hyphens: manual; line-height: 1.15; }
+    body.satinteam .team-table tbody th.tv-name-col { overflow: visible; text-overflow: clip; }
     body.satinteam .btn-card-tips { width: 36px; height: 36px; }
     body.satinteam .team-table thead th { z-index: 3; box-shadow: 0 0 0 1px var(--surface), 0 -2px 0 0 var(--surface), 0 1px 0 1px var(--border-light); }
     body.satinteam .team-table thead th.tv-name-col { z-index: 4; }

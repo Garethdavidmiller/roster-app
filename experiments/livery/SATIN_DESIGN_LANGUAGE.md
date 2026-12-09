@@ -523,10 +523,9 @@ growing with their text.
   arrows, and a long name took the weeks onto a line of their own with the "·" left hanging — the owner, 9 Dec 2026);
   `stackNameLines` (`satin-common.js`) compares the parts' widths with the line's on every draw and resize, and only
   where they cannot fit (a 320px phone, the longest name) the weeks stand under the name, centred, without the "·".
-- **A column of names takes its longest WORD, not its longest name**, and a long name breaks where the name does — in
-  the surname's hyphen, never after the initial (a no-break space keeps "L." with its surname). Team's column took
-  the longest name on one line, and on a phone Monday was cut off beside Sunday (the owner, 9 Dec 2026); now two whole
-  days stand beside the names from 352px. It grows with the text, because a word does.
+- **Columns of names grow in `em`**, not px, and hold a name on ONE line (Team's name column takes its longest
+  name). Wrapping a long name onto two lines to win back a day's width was tried and rejected by the owner, 9 Dec
+  2026 ("Looks terrible … squished onto two lines").
 - **Clip, don't scroll**: a card that must contain overflow uses `overflow: clip`, not `hidden` — `hidden` makes it
   a scroll box, and a sticky heading inside it never sticks.
 - **A chosen value wraps, never ellipses** — the Links Selector's proposal name once read "Level Cross…" at 2x text.

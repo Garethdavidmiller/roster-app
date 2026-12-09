@@ -154,14 +154,9 @@ body.satinteam .grade-tab::before { inset: -7px 0; }
 body.satinteam .team-table th.tv-name-col { max-width: 6.8em; }
 /* …and even so two names were cut at the normal size and three at 1.3× (the audit of 8 Dec 2026), against the rule
    that nothing a person needs to read ends in "…". A surname is one word, so wrapping cannot save it ("Atrakimaviciene"
-   alone is wider than 88px). The column took the longest NAME, in one line — and on a phone the three long names
-   made it 156px of 349, so Monday no longer fitted beside Sunday (the owner's screenshot, 9 Dec 2026). Allowed to
-   wrap, the column takes the longest WORD instead — the table is wider than the screen, so it gives each column
-   only its narrowest unbroken run of text — and a name too long for it breaks where the name itself does, in the
-   surname's hyphen: "C. Francisco-" over "Charles" (satin-calendar.js keeps each initial with its surname). A short
-   name still fits on one line; nothing is cut; and it still grows with the text size, because a word does. */
+   alone is wider than 88px): the column takes the longest name instead, in one line, at any text size. */
 body.satinteam .team-table th.tv-name-col { max-width: none; }
-body.satinteam .team-table tbody th.tv-name-col { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: normal; hyphens: manual; line-height: 1.15; }
+body.satinteam .team-table tbody th.tv-name-col { overflow: visible; text-overflow: clip; }
 
 /* Every control circle is 36px (the cohesion audit of 6 Dec): the ? was 32. */
 body.satinteam .btn-card-tips { width: 36px; height: 36px; }

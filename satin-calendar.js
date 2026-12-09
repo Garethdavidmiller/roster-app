@@ -57,7 +57,6 @@ export function startSatinCalendar() {
 function dressAll() {
     dressMonths();
     dressTeamArrows();
-    dressTeamNames();
     dressDaySheet();
     dressLeaveSheet();
     dressOnWith();
@@ -96,19 +95,6 @@ function dressTeamArrows() {
     for (const [id, ch] of [['tvPrevWeek', '‹'], ['tvNextWeek', '›']]) {
         const b = document.getElementById(id);
         if (b && b.textContent !== ch) b.textContent = ch;
-    }
-}
-
-/**
- * Team Week View's names: the initial kept with its surname. Satin's name column is as wide as the longest WORD, and
- * a name longer than that breaks where the name itself does (livery-team-satin.css). Left alone, the first place it
- * breaks is after the initial, leaving "L." on a line of its own; a no-break space there moves the break into the
- * surname's hyphen ("C. Francisco-" over "Charles"), or leaves a one-word surname whole. Read aloud, it is a space.
- */
-function dressTeamNames() {
-    for (const th of document.querySelectorAll('.team-table tbody th.tv-name-col')) {
-        const t = th.firstChild;
-        if (t?.nodeType === Node.TEXT_NODE && /^\S+ /.test(t.textContent ?? '')) t.textContent = (t.textContent ?? '').replace(' ', '\u00a0');
     }
 }
 
