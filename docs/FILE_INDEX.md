@@ -245,6 +245,7 @@ roster-app/
 ├── about-lightbox.js       ← the shared About panel, plus `wireHeaderLogo` — the only wiring of a sub-page's header logo. Used by every app page
 ├── role-card.js            ← the `.role-card` refusal a page draws at run time (New CEA Link, Links Selector)
 ├── tips-lightbox.js        ← the shared per-card Tips panel. See also tips-content.test.mjs.
+├── timetable-notice-words.js ← what the Calendar's notices about the new timetable SAY, and how App Notices keeps them (calendar-notices.js wires them).
 ├── glossary.js            ← "Glossary": the roster words, one line each, and which `?` panels link to them; shown in the page's Tips panel. See also glossary.test.mjs, e2e/glossary.spec.js.
 ├── login-overlay.js        ← the shared in-place sign-in overlay for every page that signs in, as a modal or inline (the Calendar's front door). Its header. See also auth.spec.js, calendar-access.spec.js.
 ├── login-core.js           ← the sign-in card's DOM-free rules, including the 30-second typed sign-in deadline (`SIGN_IN_GIVE_UP_MS`) and the set-password marker's hold; login-overlay.js re-exports them. Tested by login-overlay.test.mjs
@@ -1143,7 +1144,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-member.js` — `takeStaleMemberName` · `getDefaultMemberIndex` · `isFirstRun` · `getSelectedMemberIndex` · `rebaseSelectionOnSignIn` · `_resetSelectionFallbackForTest` · `saveSelectedMember` · `populateTeamMemberDropdown` · `getCurrentMember` · `validateTeamMembers`
 - `calendar-month-jump.js` — `initMonthJump`
 - `calendar-month-nav.js` — `monthAtBoundary` · `adminDateFor` · `updateNavButtonState` · `pulseToday` · `announceMonthChange`
-- `calendar-notices.js` — `timetableCountdownWords` · `readNoticeAgain` · `initCalendarNotices`
+- `calendar-notices.js` — `readNoticeAgain` · `initCalendarNotices`
 - `calendar-notif-prompt.js` — `initNotifPrompt`
 - `calendar-overrides.js` — `SERVED_FROM_CACHE` · `READ_SUPERSEDED` · `rosterOverridesCache` · `hasOverrideAccess` · `setOverrideAccessLostHandler` · `_initialFetchInProgress` · `setInitialFetchInProgress` · `addFetchedMonths` · `clearFetchedMonth` · `releaseStaleMonths` · `oweRecheck` · `monthKey` · `issueReadTicket` · `answerStillWanted` · `_monthSlices` · `fetchOverridesForRange` · `fetchOverridesForRangeFromCache` · `ensureOverridesCached` · `getShiftTypesInMonth`
 - `calendar-own-copy.js` — `ownCopyWindow` · `ownMonthsToStore` · `createOwnCopy`
@@ -1383,6 +1384,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `sw-register.js` — `_resetForTest` · `hasPendingUpdate` · `lazyImport` · `reloadWhileHidden` · `reloadWhenNotBusy` · `reloadForUpdate` · `registerServiceWorker`
 - `team-overlap.js` — `DAY_MINUTES` · `MAX_DUTY_MINUTES` · `shiftSpan` · `workedTimes` · `clockAt` · `whoIsOnWith` · `togetherWords`
 - `text-scale.js` — `LARGE_FROM` · `COMPACT_FROM` · `LARGE_VALUE` · `COMPACT_VALUE` · `tierFor` · `measureTextScale` · `applyTextScale`
+- `timetable-notice-words.js` — `TIMETABLE_SOON_RECORD` · `timetableCountdownWords` · `TIMETABLE_COUNTDOWN_RECORD` · `TIMETABLE_LAUNCH_RECORD` · `timetableLaunchWords` · `postedWords` · `localDayKey`
 - `tips-lightbox.js` — `GLOSSARY_KEY` · `openGlossary` · `initTipsLightbox`
 - `trains-app.js` — `init`
 - `trains-boot.js` — none

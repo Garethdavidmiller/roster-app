@@ -174,6 +174,7 @@
     <link rel="modulepreload" href="./sw-register.js">
     <link rel="modulepreload" href="./team-overlap.js">
     <link rel="modulepreload" href="./text-scale.js">
+    <link rel="modulepreload" href="./timetable-notice-words.js">
     <link rel="modulepreload" href="./tips-lightbox.js">
     <link rel="modulepreload" href="./upload-commit.js">
     <link rel="modulepreload" href="./usage-reporter.js">
@@ -299,18 +300,40 @@
         </div>
     </div>
 
-    <!-- One-time notice: the countdown to the new timetable (owner, 8 Dec 2026: "replace the new timetable starts soon one.
-         It must go first in the sequence on calendar. It should announce that it is 5 days until the new timetable").
-         Offered 8 to 12 December to members, FIRST; answering it answers the notice below too (calendar-notices.js).
-         The title is the count on the day it opens — "5 days" on the 8th, "tomorrow" on the 12th — so it is never
-         a day out; the markup holds the first day's words. -->
+    <!-- One-time notice: the new timetable has started (owner, 9 Dec 2026: "a new timetable launch notice on Sunday 13th").
+         Offered 13 to 15 December to members, FIRST (calendar-notices.js). The title is the day's: "starts today" on the
+         Sunday, "is now running" after it; the markup holds the Sunday's words. -->
+    <div id="timetableLaunchNoticeLb" class="lb-overlay" role="dialog" aria-labelledby="timetableLaunchTitle" aria-modal="true">
+        <div id="timetableLaunchNoticeContent" class="lb-content notice-lb-content">
+            <button id="timetableLaunchNoticeClose" class="lb-close" type="button" aria-label="Close">✕</button>
+            <div class="notice-head">
+                <div class="notice-badge notice-badge--trains">🚆 Trains</div>
+                <div class="lightbox-app-name" id="timetableLaunchTitle">The new timetable starts today</div>
+                <div class="notice-date">Posted 13 December 2026</div>
+            </div>
+            <div class="notice-main">
+                <p class="notice-body">Chiltern’s trains run to the new timetable from <strong>Sunday 13&nbsp;December</strong>. On the Trains page the new times are in the <strong>From 13&nbsp;Dec</strong> columns, beside the old ones.</p>
+                <p class="notice-body">The <strong>Trains</strong> page shows what changed at every station, the last trains, and where each train stops. Open it any time from the menu: ☰&nbsp;then 🚆&nbsp;Trains.</p>
+            </div>
+            <div class="notice-actions">
+                <a href="./trains.html" id="timetableLaunchNoticeGo" class="notice-cta">Open the Trains page &rarr;</a>
+                <button id="timetableLaunchNoticeLater" class="notice-later" type="button">Not now</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- One-time-a-day notice: the countdown to the new timetable (owner, 8 Dec 2026: "replace the new timetable starts
+         soon one. It must go first in the sequence on calendar"; 9 Dec 2026: "a 4 days one for today, 3 days one for
+         tomorrow and so on"). Offered once a day, 8 to 12 December, to members, FIRST; answering it answers the notice
+         below too (calendar-notices.js). The title is the count on the day it opens — "4 days" on the 9th, "tomorrow" on
+         the 12th — and the date is that day's, so neither is ever a day out; the markup holds the 9th's words. -->
     <div id="timetableCountdownNoticeLb" class="lb-overlay" role="dialog" aria-labelledby="timetableCountdownTitle" aria-modal="true">
         <div id="timetableCountdownNoticeContent" class="lb-content notice-lb-content">
             <button id="timetableCountdownNoticeClose" class="lb-close" type="button" aria-label="Close">✕</button>
             <div class="notice-head">
                 <div class="notice-badge notice-badge--trains">🚆 Trains</div>
-                <div class="lightbox-app-name" id="timetableCountdownTitle">5 days until the new timetable</div>
-                <div class="notice-date">Posted 8 December 2026</div>
+                <div class="lightbox-app-name" id="timetableCountdownTitle">4 days until the new timetable</div>
+                <div class="notice-date" id="timetableCountdownDate">Posted 9 December 2026</div>
             </div>
             <div class="notice-main">
                 <p class="notice-body">Chiltern’s trains move to the new timetable on <strong>Sunday 13&nbsp;December</strong>: from that day, the times in the Trains page’s <strong>From 13&nbsp;Dec</strong> columns are the ones running.</p>
