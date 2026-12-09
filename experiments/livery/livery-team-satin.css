@@ -150,13 +150,15 @@ body.satinteam .grade-tab::before { inset: -7px 0; }
 
 /* ══ LARGER TEXT (Android's font size, measured at 1.3×): Satin's names are 13px where today's are 11, in the
    same 88px column, so at 1.3× nine names were cut where today cuts five. The column's cap is now in em —
-   6.8em is the same 88px at 13px, so nothing moves at the normal size — and it grows with the text. */
-body.satinteam .team-table th.tv-name-col { max-width: 6.8em; }
-/* …and even so two names were cut at the normal size and three at 1.3× (the audit of 8 Dec 2026), against the rule
-   that nothing a person needs to read ends in "…". A surname is one word, so wrapping cannot save it ("Atrakimaviciene"
-   alone is wider than 88px): the column takes the longest name instead, in one line, at any text size. */
-body.satinteam .team-table th.tv-name-col { max-width: none; }
-body.satinteam .team-table tbody th.tv-name-col { overflow: visible; text-overflow: clip; }
+   6.8em was the same 88px at 13px — and it grows with the text. */
+/* A long name ends in "…", as today's Team view does (owner, 9 Dec 2026: "The names in satin team view could be
+   handled like legacy team view"). Taking the longest name whole made the column 156px, and on a phone Monday was cut
+   off beside Sunday; wrapping it onto two lines was tried and rejected ("Looks terrible … squished onto two lines").
+   The cap is 8em (104px at 13px, where today's 88px holds 11px names): every name but the three longest stays
+   whole — at 6.8em "M. Laurencin" lost a pixel and "P. Prashanthan" its end — and two whole days stand beside the
+   names from a 326px-wide screen. The exception to Satin's "nothing ends in …", by decision: a column of names,
+   where the initial and the start of the surname already say who it is. */
+body.satinteam .team-table th.tv-name-col { max-width: 8em; }
 
 /* Every control circle is 36px (the cohesion audit of 6 Dec): the ? was 32. */
 body.satinteam .btn-card-tips { width: 36px; height: 36px; }
