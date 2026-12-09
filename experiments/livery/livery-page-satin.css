@@ -521,3 +521,15 @@ body.satinpage .error-banner.visible {
    buttons, and the Calendar's `.controls button:focus-visible` gives them the navy ring — right on today's white
    controls, invisible on this navy bar (1:1). The light ring, inside the button, as the Links Selector's bar draws it. */
 body.spbar .sp-bar button:focus-visible { outline: var(--focus-outline-light); outline-offset: -2px; }
+
+/* ══ THE NAME CLOSE UNDER THE MONTH, as Admin's under its week (owner's screenshot, 9 Dec 2026: "There is too much white
+   padding between the date row and the name/weeks row"). The name's line stood 6px below the heading's row, and its
+   picker was a 30px box round 13px words reaching 7px both ways — about 22px of paper between "December 2026" and
+   "G. Miller", against Admin's 8 between its week and its name. Now Admin's arrangement exactly: no gap between the
+   rows, the picker 28px, and each reaches AWAY from the other — the month up into the air above it, the name down
+   into the gap before the days — so both keep their 44px without crossing. */
+body.spsub .calendar-header { row-gap: 0; }
+body.spsub .sp-sub { margin-top: 0; }
+body.spsub .sp-sub .fieldpick { height: 28px; }
+body.satinpage .month-year::before { inset: -15px -4px -1px; }
+body.spsub .sp-sub .fieldpick::before { inset: -1px -4px -15px; }

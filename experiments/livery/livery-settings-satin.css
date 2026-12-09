@@ -27,8 +27,12 @@ body.satinsettings main.app {
 body.satinsettings .col-main, body.satinsettings .col-side { gap: 0; }
 
 /* ── THE ANSWER AT THE TOP: a tile in its meaning's tint ──────────────────────────────────────────────── */
+/* 12px under the page's head, as every section's first words stand (owner's screenshot, 9 Dec 2026: "the 3 things to
+   finish box unnecessarily padded"): the head's hairline had come to sit on the box's top edge once the sheet's own
+   padding went (the page's name in one place). Its words stand as far from its bottom edge as from its top — the rows
+   keep their 44px, the list's foot simply reaches the box's edge. */
 body.satinsettings .settings-summary {
-  margin: 0 16px 4px; padding: 12px 14px; border: 0; border-radius: 14px; gap: 4px;
+  margin: 12px 16px 4px; padding: 12px 14px; border: 0; border-radius: 14px; gap: 4px;
   background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
 }
 /* The answer's title at a section's 14px: at 15 it out-sized every section under it (owner, 9 Dec 2026; §5). */
@@ -47,7 +51,7 @@ body.satinsettings .settings-summary[data-tone="error"] {
 }
 body.satinsettings .settings-summary[data-tone="error"] .status-strip-line { color: var(--error-text); font-size: var(--type-label); font-weight: 600; }
 /* Each thing to finish: a row to tap, the menu's — its words in navy, its › at the end, a hairline between. */
-body.satinsettings .settings-summary-items { list-style: none; margin: 2px 0 -6px; padding: 0; }
+body.satinsettings .settings-summary-items { list-style: none; margin: -6px 0 -12px; padding: 0; }
 body.satinsettings .settings-summary-items li { margin: 0; }
 body.satinsettings .settings-summary-items li + li { border-top: 1px solid color-mix(in oklab, var(--orange) 26%, white); }
 body.satinsettings .settings-summary-items a {
@@ -67,8 +71,10 @@ body.satinsettings .group-label + .card { border-top: 0; }
 body.satinsettings .group-label + .card .card-header-toggle { padding-top: 12px; }
 
 /* ── THE CHIPS: a state in Satin's colours ──────────────────────────────────────────────────────────────── */
+/* The neutral pill is the sunken grey every other page's is (the aesthetic audit, 9 Dec 2026): this one was a plain
+   grey with no navy in it, beside Pay's and Trains'. */
 body.satinsettings .card-year-chip {
-  background: var(--bg-faint); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid);
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid);
 }
 body.satinsettings .card-year-chip[data-tone="ok"] {
   background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); color: var(--success-text);
@@ -105,7 +111,7 @@ body.satinsettings .btn-action.btn-secondary { background: color-mix(in oklab, v
 body.satinsettings .btn-action[hidden] { display: none; }
 /* A warning: the orange tile with ⚠ (the password is the surname). */
 body.satinsettings .pw-nudge:not([hidden]) {
-  margin: 0 0 6px; padding: 10px 12px; border: 0; border-radius: 10px;
+  margin: 0 0 6px; padding: 10px 12px; border: 0; border-radius: 14px;   /* a note's corner, as New CEA Link's and the Selector's */
   background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
   color: var(--text-dark); font-size: var(--type-small); line-height: 1.5;
 }
