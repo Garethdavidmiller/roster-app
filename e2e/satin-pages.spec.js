@@ -644,7 +644,8 @@ test('satin pages: the colour register — Admin\'s days, its pickers and its sa
     const late = await fill(row('24'));
     expect(late, 'a rostered day wears its kind').not.toBe(WHITE);
     expect(late).not.toBe('none');
-    expect(await fill(row('22')), 'Rest is outlined and empty').toBe('none');
+    // Polled: a day row eases its fill, so a read under load can land mid-transition (seen once in a full local run).
+    await expect.poll(() => fill(row('22')), { message: 'Rest is outlined and empty' }).toBe('none');
     // The leave picker: each day its kind, a record on the day included — and a rest day reads as one.
     await page.locator('#alChevron').click();
     const day = (/** @type {string} */ iso) => page.locator(`#alRangePicker .rp-day[data-iso="${iso}"]`).filter({ visible: true }).first();
@@ -749,11 +750,22 @@ test('satin pages: Pay — off, today\'s; on, the card page: the payslip between
     await expect(face).toHaveText(/^● Paid \d+ \w+ \d{4}$/);
     expect(await page.locator('#periodSelect').evaluate(s => /** @type {HTMLSelectElement} */ (s).selectedOptions[0].textContent),
         'the option keeps its number').toMatch(/· P\d+$/);
+    // The ● (the payslip being paid now) is gold's ink in a span of its own — never ::first-letter, which turned the
+    // P of "Paid" gold on every other payslip.
+    await expect(face.locator('.sp-now-dot')).toHaveCount(1);
+    // The calendar's days wear the kind a rate does: a worked Sunday's chip is the Sunday rate's chip, not Late's blue.
+    await page.locator('#rosterDaysToggle').click();
+    const sunday = page.locator('.roster-day-chip--sun').first();
+    await expect(sunday).toBeVisible();
+    expect(await fill(sunday), 'a calendar Sunday wears the Sunday rate\'s tint').toBe(await fill(page.locator('#badge-sun')));
     // The arrows are circles now, and still page through the payslips.
     const before = await face.textContent();
     await page.locator('#prevBtn').click();
     await expect(face).not.toHaveText(before ?? '');
     await expect(face).not.toHaveText(/· P\d+$/);
+    await expect(face.locator('.sp-now-dot'), 'an earlier payslip has no ● and nothing gold').toHaveCount(0);
+    expect(await face.evaluate(f => getComputedStyle(f, '::first-letter').color), 'the P of Paid stays navy')
+        .toBe(await face.evaluate(f => getComputedStyle(f).color));
     // The money that is yours is green: the take-home's tile.
     const tile = await fill(page.locator('.result-net'));
     const [r, g, b] = (tile.match(/\d+/g) ?? []).map(Number);

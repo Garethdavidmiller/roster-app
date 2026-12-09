@@ -173,8 +173,34 @@ function startPay() {
         const face = document.querySelector('#periodSelectTrigger .fieldpick-face');
         const text = face?.textContent ?? '';
         if (face && / · P\d+$/.test(text)) face.textContent = text.replace(/ · P\d+$/, '');
+        // The ● marks the payslip being paid now: gold's ink, in the title and in the picker's list alike. A span of its
+        // own, never ::first-letter — that turned the P of "Paid" gold on every other payslip.
+        for (const n of document.querySelectorAll('#periodSelectTrigger .fieldpick-face, .picker-opt-name')) nowDot(n);
+        dressPayPeriodLine();
         dressShared();
     });
+}
+
+/** Wrap a leading "● " in its own span, once. @param {Element} n */
+function nowDot(n) {
+    const first = n.firstChild;
+    if (!first || first.nodeType !== 3 || !(first.textContent ?? '').startsWith('● ')) return;
+    first.textContent = (first.textContent ?? '').slice(1);
+    n.prepend(hide(el('span', 'sp-now-dot', '●')));
+}
+
+/**
+ * The payslip's quiet line: how often Chiltern pays, then — once you have paged away from today's payslip — the pin
+ * back to it, as Admin's week has "This week" beneath its arrows. Today the pin stood alone under the right arrow.
+ */
+function dressPayPeriodLine() {
+    const box = document.querySelector('.period-controls');
+    const hint = box?.querySelector('.period-hint');
+    const pin = document.getElementById('todayPeriodBtn');
+    if (!box || !hint || !pin || hint.parentElement?.classList.contains('sp-sub')) return;
+    const line = el('div', 'sp-sub');
+    hint.before(line);
+    line.append(hint, pin);
 }
 
 /** ADMIN: who joins the week's quiet line; today's date in the navy pill; each folded section's datum on its hint. */
