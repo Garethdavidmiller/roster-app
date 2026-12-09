@@ -112,7 +112,14 @@ body.satinpay #periodSelectTrigger {
   color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; text-align: center;
 }
 body.satinpay .period-controls > .fieldpick .fieldpick-face { display: block; white-space: normal; text-wrap: balance; line-height: 1.2; }
-body.satinpay .sp-now-dot { color: var(--gold-text); }
+/* The ● for the payslip being paid now: gold, as every "now" in Satin — the true gold in a navy hairline, the masthead
+   ring's two colours, so it holds on paper. Not --gold-text: that ink, at the size of a dot, read as brown (owner, 9 Dec
+   2026: "Why is it a brown dot"). A marker, not a control, as today's date disc is. */
+body.satinpay .sp-now-dot {
+  display: inline-block; width: 9px; height: 9px; margin: 0 6px 0 1px; vertical-align: middle; position: relative; top: -0.06em;
+  border-radius: 50%; background: var(--accent-gold); box-shadow: 0 0 0 1.5px var(--primary-blue);
+  font-size: inherit; line-height: 1; color: transparent; overflow: hidden;
+}
 body.satinpay .period-controls > .fieldpick .fieldpick-sizer { display: none; }
 body.satinpay #periodSelectTrigger:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
 body.satinpay .period-hint { margin: 0; text-align: center; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }

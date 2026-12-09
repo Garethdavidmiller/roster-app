@@ -50,7 +50,7 @@
     body.satinpay #todayPeriodBtn::before { content: ''; position: absolute; inset: -4px; }
     body.satinpay #periodSelectTrigger { grid-column: 2; grid-row: 2; justify-self: center; width: auto; max-width: 100%; min-height: 44px; height: auto; padding: 0 20px 0 4px; border: 0; outline: 0; border-radius: var(--radius-button); box-shadow: none; background-color: transparent; background-position: right 2px center; background-size: 0.62em auto; color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; text-align: center; }
     body.satinpay .period-controls > .fieldpick .fieldpick-face { display: block; white-space: normal; text-wrap: balance; line-height: 1.2; }
-    body.satinpay .sp-now-dot { color: var(--gold-text); }
+    body.satinpay .sp-now-dot { display: inline-block; width: 9px; height: 9px; margin: 0 6px 0 1px; vertical-align: middle; position: relative; top: -0.06em; border-radius: 50%; background: var(--accent-gold); box-shadow: 0 0 0 1.5px var(--primary-blue); font-size: inherit; line-height: 1; color: transparent; overflow: hidden; }
     body.satinpay .period-controls > .fieldpick .fieldpick-sizer { display: none; }
     body.satinpay #periodSelectTrigger:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
     body.satinpay .period-hint { margin: 0; text-align: center; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }

@@ -465,7 +465,7 @@ highly designed cohesive version of satin. Remember some colour."**
 | Part | Satin |
 |---|---|
 | The take-home | **the green Tile** (16%, edge 46%) inset in a paper card, the figure at 30px navy, its label in success ink — the money that is yours is green wherever it appears: this tile, the take-home's row (success ink), its share of the bar, the Holiday Pay Premium and the back pay (whose own words say "look for the green note") |
-| The payslip | the month's heading: "● Paid 20 November 2026" between the navy arrow circles, its ● in gold's ink (the payslip being paid now); "· P36" dropped from the shown face only — the grey chip below says it, and with it the title took two lines |
+| The payslip | the month's heading: "● Paid 20 November 2026" between the navy arrow circles, its ● a gold dot in a navy hairline (the payslip being paid now; gold text ink read as brown at that size); "· P36" dropped from the shown face only — the grey chip below says it, and with it the title took two lines |
 | The tax years | one sunken track, the chosen year raised paper — never green |
 | The hours | each group one card of rows; a rate a 7px chip in its **kind's** tint — RDW raspberry for Rest Day Working, a worked Sunday and Boxing Day; Overtime the shift change's indigo; Peer Training Other's green; a Saturday and a bank holiday grey; a figure entered navy on white, an empty box sunken — never gold |
 | What your calendar says | the note's breath of navy, its kinds rows under hairlines, the ✓ green |

@@ -185,7 +185,7 @@ function startPay() {
 function nowDot(n) {
     const first = n.firstChild;
     if (!first || first.nodeType !== 3 || !(first.textContent ?? '').startsWith('● ')) return;
-    first.textContent = (first.textContent ?? '').slice(1);
+    first.textContent = (first.textContent ?? '').slice(2);
     n.prepend(hide(el('span', 'sp-now-dot', '●')));
 }
 
