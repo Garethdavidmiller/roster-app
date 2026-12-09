@@ -906,3 +906,25 @@ test('satin pages: Trains\' "Where it stops" is a 44px target, as today\'s is', 
     await expect(summary).toBeVisible();
     expect((await summary.boundingBox())?.height ?? 0, 'the disclosure a thumb opens').toBeGreaterThanOrEqual(44);
 });
+
+// THE HEADINGS' TWO SIZES (owner, 9 Dec 2026: "C" — 20 / 16, of today's 20 / 18, 22 / 16 and 20 / 16 mocked side by
+// side). A card page's name is 20px, as the Calendar's month and Admin's week; a section's title 16px, a clear step
+// under it and one above a row's 15.
+test('satin pages: every card page\'s name is 20px and its sections\' titles 16px', async ({ page }, info) => {
+    if (!isTouchProject(info)) return;   // Satin shows on phones only, for now (satin-flag.js)
+    await seedMemberSession(page, 'G. Miller');
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await switchOn(page);
+    for (const [url, named] of /** @type {Array<[string, boolean]>} */ ([['/settings.html', true], ['/paycalc.html', true], ['/trains.html', true], ['/newlink.html', true], ['/admin.html', false]])) {
+        await page.goto(url);
+        await expect(page.locator('body')).toHaveClass(/satinadmin/);
+        const section = page.locator('.card-header h2').filter({ visible: true }).first();
+        await expect(section).toBeVisible();
+        expect(await section.evaluate(e => getComputedStyle(e).fontSize), `${url}: a section's title`).toBe('16px');
+        if (named) {
+            const name = page.locator('.sp-page-head .sp-door-title');
+            await expect(name).toBeVisible();
+            expect(await name.evaluate(e => getComputedStyle(e).fontSize), `${url}: the page's name`).toBe('20px');
+        }
+    }
+});

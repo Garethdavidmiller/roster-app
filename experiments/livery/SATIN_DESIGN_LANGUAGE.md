@@ -217,8 +217,9 @@ Inter, the app's only typeface. **Three weights: 400, 600, 700.** Figures that l
 
 | Size | Role |
 |---|---|
-| **20px** / 700 | a page's heading — the month ("February 2027"), the week ("7–13 Feb") |
-| **18px** / 700 | a sheet's title, a section's title, the masthead name |
+| **20px** / 700 | a page's heading — the month ("February 2027"), the week ("7–13 Feb"), a card page's name ("Settings", "Pay Calculator") |
+| **18px** / 700 | a sheet's title, the masthead name, a heading between arrows that is not the page's (the payslip) |
+| **16px** / 700 | a section's title on a card page — 4px under the page's 20px (owner, 9 Dec 2026, of 20/18, 22/16 and 20/16 mocked side by side); never 15, a row's name |
 | **15px** | names in rows (a day's name, a saved change's date), buttons |
 | **14px** | prose — a sheet's or a pop-up's body text, a banner's message (the app's `--type-body`); never a title, a button or a label |
 | 16px / 700 | the menu's own name, beside its tile and the ✕ — measured: at 18 "Marylebone Roster" takes two lines in the 288px menu (8 Dec 2026) |
