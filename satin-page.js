@@ -185,7 +185,7 @@ function startPay() {
 function nowDot(n) {
     const first = n.firstChild;
     if (!first || first.nodeType !== 3 || !(first.textContent ?? '').startsWith('● ')) return;
-    first.textContent = (first.textContent ?? '').slice(2);
+    first.textContent = (first.textContent ?? '').slice(1);   // keeps the space: the words still read "● Paid …"
     n.prepend(hide(el('span', 'sp-now-dot', '●')));
 }
 

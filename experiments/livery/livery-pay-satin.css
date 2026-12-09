@@ -116,7 +116,7 @@ body.satinpay .period-controls > .fieldpick .fieldpick-face { display: block; wh
    ring's two colours, so it holds on paper. Not --gold-text: that ink, at the size of a dot, read as brown (owner, 9 Dec
    2026: "Why is it a brown dot"). A marker, not a control, as today's date disc is. */
 body.satinpay .sp-now-dot {
-  display: inline-block; width: 9px; height: 9px; margin: 0 6px 0 1px; vertical-align: middle; position: relative; top: -0.06em;
+  display: inline-block; width: 9px; height: 9px; margin: 0 2px 0 1px; vertical-align: middle; position: relative; top: -0.06em;
   border-radius: 50%; background: var(--accent-gold); box-shadow: 0 0 0 1.5px var(--primary-blue);
   font-size: inherit; line-height: 1; color: transparent; overflow: hidden;
 }
