@@ -1,6 +1,6 @@
 # KNOWN_LIMITATIONS.md — Intentional constraints and deferred work
 
-*Last updated: December 2026 — v28.50 · Updated every 0.10 version*
+*Last updated: December 2026 — v28.60 · Updated every 0.10 version*
 
 These are documented decisions, not oversights. Read before filing a bug or suggesting a fix.
 
@@ -36,9 +36,9 @@ durable lesson in the module header or contract that owns it, and any decision i
 ## The new design (Satin) is a trial, on phones, and not every page has it
 
 - **What happens.** Settings → New design (test) turns Satin on for that device (`satin-flag.js`, the key
-  `myb_satin_calendar`). It dresses the Calendar, Admin, Settings, the Links Selector, New CEA Link, Trains, Pay, the menu and pop-ups, the
-  sign-in screens and the guides; Operations and the Link Designer keep today's look, so a member moving to one of them
-  meets both. A tablet or computer keeps today's look with the switch on.
+  `myb_satin_calendar`). It dresses the Calendar, Admin, Settings, the Links Selector, New CEA Link, Trains, Pay, Operations (v28.56), the menu
+  and pop-ups, the sign-in screens and the guides; the Link Designer keeps today's look, so a member moving to it meets
+  both. A tablet or computer keeps today's look with the switch on.
 - **Who notices.** Whoever turned it on. It changes how pages look, never what they show or who may see it.
 - **Workaround.** The same switch turns it off; each page changes the next time it opens.
 - **Planned.** The owner is reviewing it page by page (`experiments/livery/SATIN_DESIGN_LANGUAGE.md` is the design;
@@ -212,7 +212,7 @@ nothing in it is served. **Do not trust a count written here; run `npm audit`.**
 **Two `overrides` entries are deliberate.** `@grpc/grpc-js` under `@firebase/firestore` is raised to
 `^1.14.5` (Firestore's own range is `~1.9.0`); only the rules-emulator suite uses it, and it passes.
 **If `npm run test:rules` ever fails to CONNECT after a dependency change, remove that override
-first;** drop it once Firestore's range moves past 1.9. And `@napi-rs/canvas` is pinned to `1.1.0`, as
+first;** drop it once Firestore's range moves past 1.9. And `@napi-rs/canvas` is pinned to `1.2.1`, as
 `functions/package.json` does, so an install cannot take a release under two weeks old.
 `.github/dependabot.yml` says which dependencies the update bot leaves alone, and why.
 
