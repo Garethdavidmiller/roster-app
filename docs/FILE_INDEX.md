@@ -1355,7 +1355,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `roster-review-states.js` — `CHRISTMAS_NOTE` · `RDW_PREFIX` · `isRdwEncoded` · `stripRdw` · `UNKNOWN_PREFIX` · `isUnknownEncoded` · `stripUnknown` · `computeCellStates` · `guardCopy` · `swapQuestionApplies` · `guardedWriteValue` · `replacedFromState` · `guardedWrites` · `restOverRest` · `collectRosterWrites` · `reviewOutcome` · `outcomeHtml` · `personSummary` · `guardedRowHtml` · `unreadableTagClass` · `carryReviewAnswers`
 - `roster-roles.js` — `roleOn` · `rolesInRange`
 - `satin-calendar.js` — `startSatinCalendar`
-- `satin-common.js` — `el` · `hide` · `watch` · `dressSubMasthead` · `chipsIntoHints` · `dressShared` · `dressMonthPanels` · `dressCells`
+- `satin-common.js` — `el` · `hide` · `watch` · `dressSubMasthead` · `stackNameLines` · `chipsIntoHints` · `dressShared` · `dressMonthPanels` · `dressCells`
 - `satin-flag.js` — `SATIN_CALENDAR_KEY` · `satinAllowed` · `satinCalendarOn` · `setSatinCalendar` · `PHONE_MAX_SHORT_SIDE` · `isPhone` · `satinWanted`
 - `satin-page.js` — `dressPageHead` · `SATIN_ADMIN_TIPS` · `startSatinPage` · `SATIN_SELECTOR_TIPS` · `satinTipWords` · `satinSelectorTipWords`
 - `select-sheet.js` — `readGroups` · `triggerLabel` · `widestOptionLabel` · `shouldOfferSearch` · `searchLabelFor` · `optionMatches` · `filterGroups` · `enhanceSelect` · `openOptionSheet` · `initSelectSheets`

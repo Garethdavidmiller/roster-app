@@ -517,10 +517,16 @@ growing with their text.
 - **A name never ellipses in the masthead.** "Marylebone" and "Roster" each hold together, and "Roster" takes a
   second line when the first is full.
 - **A layout that must change for larger text asks a container query in `em`**, with its threshold set **below what
-  a 320px phone measures at the normal size**, so the normal page never changes. Example: the month's name line
-  stacks (and drops its "·") under `@container (max-width: 13em)`; a 320px phone measures 13.4em.
-- **Columns of names grow in `em`**, not px (Team's name column: `max-width: 6.8em`, the same 88px at the normal
-  size).
+  a 320px phone measures at the normal size**, so the normal page never changes.
+- **A line of parts that must not wrap half-way is MEASURED, not guessed** — a threshold in em cannot know how long a
+  name is. The month's name line runs the sheet's full width under the month (it had only the 255px between the
+  arrows, and a long name took the weeks onto a line of their own with the "·" left hanging — the owner, 9 Dec 2026);
+  `stackNameLines` (`satin-common.js`) compares the parts' widths with the line's on every draw and resize, and only
+  where they cannot fit (a 320px phone, the longest name) the weeks stand under the name, centred, without the "·".
+- **A column of names takes its longest WORD, not its longest name**, and a long name breaks where the name does — in
+  the surname's hyphen, never after the initial (a no-break space keeps "L." with its surname). Team's column took
+  the longest name on one line, and on a phone Monday was cut off beside Sunday (the owner, 9 Dec 2026); now two whole
+  days stand beside the names from 352px. It grows with the text, because a word does.
 - **Clip, don't scroll**: a card that must contain overflow uses `overflow: clip`, not `hidden` — `hidden` makes it
   a scroll box, and a sticky heading inside it never sticks.
 - **A chosen value wraps, never ellipses** — the Links Selector's proposal name once read "Level Cross…" at 2x text.

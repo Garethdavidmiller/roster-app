@@ -423,11 +423,19 @@ body.satinpage .sf-body { position: static; margin-top: 22px; padding-bottom: 2p
    the heading's width it wrapped and left its "·" hanging at the end of the first line. When the heading is
    narrow FOR ITS TEXT (measured: 203px ÷ its 16px = 12.7em; a 320px phone is 13.4em at the normal size, so
    it never changes there) the two parts stack, centred, and the dot goes. */
-body.spsub .sp-title { container-type: inline-size; }
-@container (max-width: 13em) {
-  body.spsub .sp-sub { flex-direction: column; gap: 0; }
-  body.spsub .sp-sub .sp-dot { display: none; }
-}
+/* THE NAME'S LINE HAS THE SHEET'S WIDTH (owner, 9 Dec 2026: "All longer names are dropping the cea weeks to the next
+   line, which looks bad"). Between the arrows it had 255px at 375px, and "C. Francisco-Charles ▾ · CEA Weeks 10–14" needs
+   about 295: it wrapped, its "·" left hanging. The arrows now flank the MONTH, and the name's line runs the sheet's width
+   beneath (343px: every name on the roster on one line). Where even that is too narrow — a 320px phone, larger text —
+   satin-common.js → stackNameLines puts the weeks under the name, centred, and the dot goes: one rule for every name,
+   measured, not a guess in em that suited the short ones. */
+body.spsub .calendar-header > .sp-title { display: contents; }
+body.spsub .calendar-header > .sp-title > :is(.month-year, .yr-title, .week-info) { grid-column: 2; grid-row: 1; justify-self: center; min-width: 0; }
+body.spsub .calendar-header > .sp-title > .sp-sub { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
+body.spsub .calendar-header > :is(#prevMonth, #nextMonth, .sp-ghost) { grid-row: 1; }
+body.spsub .calendar-header > .sync-chip { grid-row: 3; }
+body.spsub .calendar-header .sp-sub.sp-stack { flex-direction: column; gap: 0; }
+body.spsub .calendar-header .sp-sub.sp-stack .sp-dot { display: none; }
 
 /* ══ THE HEIGHT PASS (owner: "are some boxes overly tall? Like the issue we had in day detail?" — measured with
    satin-checks.mjs SATIN_HEIGHTS, every box against today's at 375px):

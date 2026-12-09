@@ -276,3 +276,63 @@ test('satin: Team Week View\'s head is a ruled edge the rows pass under, with no
         expect(parts.some(p => /\s-\d+(\.\d+)?px\s0px\s0px$/.test(p) || /0px -[1-9]/.test(p)), 'paper covers the gap ABOVE the head').toBe(true);
     }
 });
+
+// THE NAME'S LINE (owner, 9 Dec 2026: "All longer names are dropping the cea weeks to the next line, which looks bad").
+// Between the month arrows the line had 255px at 375px; a long name took the weeks onto a line of their own and left
+// the "·" hanging. The line now runs the sheet's width under the month: every name on the roster on one line at 375px,
+// and where that cannot be (a 320px phone, the longest name) the weeks stand under the name, centred, with no dot.
+test('satin: a long name keeps its weeks beside it, and where it cannot, they stack cleanly without the dot', async ({ page }, info) => {
+    onPhone(info);
+    const longest = /** @type {string} */ (teamMembers.filter(m => !m.hidden && m.role === 'CEA').map(m => m.name).sort((a, b) => b.length - a.length)[0]);
+    await page.clock.setFixedTime(new Date('2026-12-09T09:00:00Z'));
+    await seedCalendarMember(page, longest);
+    await switchOn(page);
+    const line = () => page.evaluate(() => {
+        const s = /** @type {HTMLElement} */ (document.querySelector('#calendarDisplay > .calendar-container:not(.carousel-panel) .calendar-header .sp-sub'));
+        const name = /** @type {HTMLElement} */ (s.querySelector('.control-group, .fieldpick, .sp-ghost'));
+        const weeks = /** @type {HTMLElement} */ (s.querySelector('.week-info'));
+        const dot = /** @type {HTMLElement} */ (s.querySelector('.sp-dot'));
+        return { sameLine: Math.abs(name.getBoundingClientRect().top - weeks.getBoundingClientRect().top) < 8,
+            dotShown: getComputedStyle(dot).display !== 'none', weeksText: weeks.textContent };
+    });
+    await page.setViewportSize({ width: 375, height: 812 });
+    await openCalendar(page);
+    await expect.poll(async () => (await line()).weeksText, { message: 'premise: the weeks are drawn' }).toMatch(/Week/);
+    expect(await line(), `${longest}: one line at 375px, the dot between`).toMatchObject({ sameLine: true, dotShown: true });
+    await page.setViewportSize({ width: 320, height: 700 });
+    await expect.poll(async () => (await line()).sameLine, { message: 'at 320px the weeks go under the name' }).toBe(false);
+    // Polled: the stacking is measured on the frame after the screen changes size.
+    await expect.poll(async () => (await line()).dotShown, { message: 'stacked, the dot goes — never left hanging at the end of a line' }).toBe(false);
+});
+
+// The owner's screenshot, 9 Dec 2026: the name column took the longest name on one line (156px of a 326px table on
+// their phone), so Monday was cut off beside Sunday. The column now takes the longest WORD and a long name breaks in
+// its surname — never after its initial — so two whole days stand beside the names, and no name is cut.
+test('satin: Team Week View keeps two whole days beside the names on a phone, long names wrapping in the surname', async ({ page }, info) => {
+    onPhone(info);
+    await page.setViewportSize({ width: 352, height: 760 });
+    await page.clock.setFixedTime(new Date('2026-12-09T09:00:00Z'));
+    await seedCalendarMember(page, ADMIN);
+    await switchOn(page);
+    await openCalendar(page);
+    await page.locator('#teamViewBtn').click();
+    await expect(page.locator('.team-table tbody th.tv-name-col').first()).toBeVisible();
+    const longest = teamMembers.filter(m => !m.hidden && m.role === 'CEA').map(m => m.name).sort((a, b) => b.length - a.length)[0];
+    await expect(page.locator('.team-table tbody th.tv-name-col', { hasText: longest })).toHaveCount(1);
+    const g = await page.evaluate(() => {
+        const wrap = /** @type {HTMLElement} */ (document.querySelector('.team-table-wrap'));
+        wrap.scrollLeft = 0;
+        const row = /** @type {HTMLTableRowElement} */ (document.querySelector('.team-table tbody tr'));
+        const names = [...document.querySelectorAll('.team-table tbody th.tv-name-col')].map(th => {
+            const t = /** @type {Text} */ (th.firstChild);
+            const r = document.createRange();
+            r.setStart(t, 0); r.setEnd(t, Math.min(4, t.length));   // "L. A": the initial and the first letter after it
+            const tops = new Set([...r.getClientRects()].map(x => Math.round(x.top)));
+            return { name: th.textContent, initialAlone: tops.size > 1, cut: th.scrollWidth > th.clientWidth + 1 };
+        });
+        return { wrapRight: wrap.getBoundingClientRect().right, secondDayRight: row.children[2].getBoundingClientRect().right, names };
+    });
+    expect(g.secondDayRight, 'two whole days beside the names').toBeLessThanOrEqual(g.wrapRight);
+    expect(g.names.filter(n => n.initialAlone).map(n => n.name), 'no initial left on a line of its own').toEqual([]);
+    expect(g.names.filter(n => n.cut).map(n => n.name), 'no name cut').toEqual([]);
+});

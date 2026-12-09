@@ -155,11 +155,13 @@
     body.satinpage .sp-name { white-space: normal; overflow: visible; text-overflow: clip; }
     body.satinpage .sp-w1, body.satinpage .sp-w2 { display: inline-block; white-space: nowrap; }
     body.satinpage .sf-body { position: static; margin-top: 22px; padding-bottom: 2px; }
-    body.spsub .sp-title { container-type: inline-size; }
-    @container (max-width: 13em) {
-        body.spsub .sp-sub { flex-direction: column; gap: 0; }
-        body.spsub .sp-sub .sp-dot { display: none; }
-    }
+    body.spsub .calendar-header > .sp-title { display: contents; }
+    body.spsub .calendar-header > .sp-title > .month-year, body.spsub .calendar-header > .sp-title > .yr-title, body.spsub .calendar-header > .sp-title > .week-info { grid-column: 2; grid-row: 1; justify-self: center; min-width: 0; }
+    body.spsub .calendar-header > .sp-title > .sp-sub { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
+    body.spsub .calendar-header > #prevMonth, body.spsub .calendar-header > #nextMonth, body.spsub .calendar-header > .sp-ghost { grid-row: 1; }
+    body.spsub .calendar-header > .sync-chip { grid-row: 3; }
+    body.spsub .calendar-header .sp-sub.sp-stack { flex-direction: column; gap: 0; }
+    body.spsub .calendar-header .sp-sub.sp-stack .sp-dot { display: none; }
     body.satinpage .header { padding-top: 8px; padding-bottom: 8px; }
     body.satinpage .legend { padding: 10px 14px 12px; }
     body.satinpage .calendar-header > .sync-chip { grid-column: 1 / -1; justify-self: center; margin: 2px 0 0; position: relative; display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border: 0; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; white-space: nowrap; text-decoration: none; }
@@ -242,7 +244,7 @@
     body.satinteam .grade-tab::before { inset: -7px 0; }
     body.satinteam .team-table th.tv-name-col { max-width: 6.8em; }
     body.satinteam .team-table th.tv-name-col { max-width: none; }
-    body.satinteam .team-table tbody th.tv-name-col { overflow: visible; text-overflow: clip; }
+    body.satinteam .team-table tbody th.tv-name-col { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: normal; hyphens: manual; line-height: 1.15; }
     body.satinteam .btn-card-tips { width: 36px; height: 36px; }
     body.satinteam .team-table thead th { z-index: 3; box-shadow: 0 0 0 1px var(--surface), 0 -2px 0 0 var(--surface), 0 1px 0 1px var(--border-light); }
     body.satinteam .team-table thead th.tv-name-col { z-index: 4; }

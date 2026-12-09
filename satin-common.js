@@ -44,6 +44,32 @@ export function dressSubMasthead() {
 }
 
 /**
+ * THE NAME'S LINE STACKS ONLY WHEN IT CANNOT FIT (owner, 9 Dec 2026: "All longer names are dropping the cea weeks to
+ * the next line, which looks bad"). "C. Francisco-Charles ▾ · CEA Weeks 10–14" wrapped and left its "·" hanging. The
+ * line now has the sheet's width (index-satin.css); where even that is too narrow — a 320px phone, larger text — the
+ * weeks go under the name, centred, and the dot goes. Measured from the parts' own widths, so it answers the same
+ * whichever way the line is laid out now; asked again on every pass and when the screen changes size.
+ * @param {Element|null} display the month panels' parent
+ */
+export function stackNameLines(display) {
+    for (const s of display?.querySelectorAll('.calendar-header .sp-sub') ?? []) {
+        const parts = [...s.children].filter(c => c instanceof HTMLElement && getComputedStyle(c).display !== 'none');
+        if (parts.length < 3 || !s.clientWidth) continue;
+        const gap = parseFloat(getComputedStyle(s).columnGap) || 0;
+        const need = parts.reduce((w, c) => w + /** @type {HTMLElement} */ (c).scrollWidth, 0) + gap * (parts.length - 1);
+        s.classList.toggle('sp-stack', need > s.clientWidth);
+    }
+}
+if (typeof window !== 'undefined') {
+    let pending = false;
+    window.addEventListener('resize', () => {
+        if (pending) return;
+        pending = true;
+        requestAnimationFrame(() => { pending = false; stackNameLines(document.getElementById('calendarDisplay')); });
+    });
+}
+
+/**
  * A folded section's datum ("2027: 32 left", a count, a state) leads its hint's line. EVERY chip in one pass, in their
  * order: Pay's Year to Date carries two (its status and its year), and moving one a pass left the second behind on a
  * first visit, where the stylesheet's grid laid it over the hint's first words.
@@ -215,6 +241,7 @@ export function dressMonthPanels(o) {
             moved = true;
         }
     }
+    stackNameLines(display);
     if (!moved) return;
     o.afterMove?.();
     const want = o.lastFocus.el;
