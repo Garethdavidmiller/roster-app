@@ -189,6 +189,8 @@ mock.module('../admin-rangepicker.js', {
         // the very state this file asserts.
         buildRangePicker: () => ({
             reset: (/** @type {any} */ o) => { _pickerResets++; _resetArgs.push(o); el('alFrom').value = ''; el('alTo').value = ''; },
+            // v28.49: the preview redraws the grid so each day wears its kind for the member on screen.
+            refresh: () => {},
         }),
     },
 });

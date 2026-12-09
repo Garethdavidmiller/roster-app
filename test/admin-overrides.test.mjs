@@ -2023,7 +2023,7 @@ describe('the week grid follows a range booking and a leave-year move', () => {
     /** @type {any} */ let rs, ow, grid, realDocument;
     /** @type {string[]} */ let shownDays = [];
     const container = () => {
-        /** @type {any} */ const c = { rows: /** @type {any[]} */ ([]),
+        /** @type {any} */ const c = { rows: /** @type {any[]} */ ([]), dataset: {},   // as every element has: a saved-change card carries its kind
             querySelectorAll: (/** @type {string} */ s) => (s === '.day-row' ? c.rows : []),
             querySelector: (/** @type {string} */ s) => c.rows.find((/** @type {any} */ r) => s.includes(`"${r.dataset.date}"`)) ?? null,
             appendChild: (/** @type {any} */ r) => { c.rows.push(r); r.parent = c; return r; } };

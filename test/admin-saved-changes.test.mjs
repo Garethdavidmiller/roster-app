@@ -136,7 +136,7 @@ const row = (/** @type {string} */ id) => ({ dataset: { id } });
 
 /** A detached node, enough for `setStatus`'s span and for the month-filter's `<option>`s. */
 const detached = (/** @type {string} */ text = '') => ({
-    value: '', textContent: text, selected: false, setAttribute() {},
+    value: '', textContent: text, selected: false, setAttribute() {}, dataset: {},   // as every element has: a saved-change card carries its kind
 });
 const fakeDocument = {
     getElementById: (/** @type {string} */ id) => _els[id] ?? null,
