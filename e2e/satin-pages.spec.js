@@ -1071,11 +1071,14 @@ test('satin pages: one look — no box sits on a line, every pill is the one pil
                     pills.push(`${Math.round(b.height)}px ${cs.fontSize}/${cs.fontWeight}`);
             }
             const q = [...document.querySelectorAll('.btn-card-tips')].filter(vis).map(e => getComputedStyle(e).fontSize);
-            return { touching, pills: [...new Set(pills)], q };
+            // Admin's rostered chips are paper, Rest's too: an empty one took a tinted row's colour, alone of the column.
+            const base = [...new Set([...document.querySelectorAll('.day-row .col-base .shift-badge')].filter(vis).map(e => getComputedStyle(e).backgroundColor))];
+            return { touching, pills: [...new Set(pills)], q, base };
         });
         expect(found.touching, `${url}: a box sitting on the line above it`).toEqual([]);
         if (found.pills.length) expect(found.pills, `${url}: every pill the one pill`).toEqual(['18px 12px/700']);
         for (const g of found.q) glyphs.add(g);
+        if (found.base.length) expect(found.base, `${url}: every rostered chip in the week is paper`).toEqual(['rgb(255, 255, 255)']);
     }
     expect([...glyphs], 'every page\'s ? the same glyph').toEqual(['14px']);
     // A guide opens as a card page does: its name 18px, at the same height under its masthead as Settings' (they were
