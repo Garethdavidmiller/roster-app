@@ -228,3 +228,7 @@ body.satinguide .sb-rest   { background: white; box-shadow: inset 0 0 0 1px var(
   body.satinguide .sp-gdoor { padding-inline: max(16px, calc((100% - 728px) / 2)); }
 }
 
+/* THE TYPE AUDIT (10 Dec 2026): nothing under 11px — today's 10px chips, labels and table heads — and three weights,
+   not a `bolder` 900 inside a bold line. */
+body.satinguide :is(.rc-lbl, .rc-layer-lbl, .gotcha-tag, .admins-only, .sb, thead th) { font-size: 11px; }
+body.satinguide :is(strong, b) { font-weight: 700; }

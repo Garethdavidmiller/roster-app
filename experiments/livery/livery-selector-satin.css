@@ -304,3 +304,6 @@ body.satinsel .sel-total .sp-l { margin-top: 1px; line-height: 1.2; }
 /* The name's two words: one space between them, as every masthead (the Calendar's word gap came with satinpage, and the
    sub-page's with satinmast, so the Selector, which wears both, had two). */
 body.satinsel.satinmast .sp-w2 { margin-left: 0; }   /* the masthead and About alike */
+
+/* The week's line at the Calendar's size (the type audit, 10 Dec 2026: 12px here, 13px there). */
+body.satinsel .week-info { font-size: var(--type-label); }

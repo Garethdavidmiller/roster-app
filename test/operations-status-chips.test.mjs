@@ -15,7 +15,7 @@ globalThis.localStorage = /** @type {any} */ ({
     setItem: (/** @type {string} */ k, /** @type {string} */ v) => { store.set(k, String(v)); },
     removeItem: (/** @type {string} */ k) => { store.delete(k); },
 });
-const { docChip, accountsChip, initStatusChips, DOC_CHIP_IDS, ACCOUNTS_CHIP_ID } = await import('../operations-status-chips.js');
+const { docChip, accountsChip, initStatusChips, circularWeekStart, DOC_CHIP_IDS, ACCOUNTS_CHIP_ID } = await import('../operations-status-chips.js');
 const { recordDocDate, noteHuddleUploaded, docDate } = await import('../doc-dates.js');
 const { recordLatestNewsletter, noteNewsletterUploaded } = await import('../newsletter-recency.js');
 
@@ -37,10 +37,30 @@ function fakeDoc() {
 test('a document\'s chip is blank until this page has heard its date', () => {
     recordDocDate('circular', '2026-12-04');   // what the device last heard, from the Calendar
     assert.deepEqual(docChip('circular', false, NOW), { text: '', tone: '' }, 'the device\'s copy alone says nothing');
-    assert.deepEqual(docChip('circular', true, NOW), { text: 'Fri 4 Dec', tone: '' });
+    assert.deepEqual(docChip('circular', true, NOW), { text: 'Fri 4 Dec', tone: 'ok' }, 'last Friday\'s is this week\'s');
 });
 
-test('the Huddle is green for today or later, grey before; an issue is always a plain date', () => {
+// THE CIRCULAR'S WEEK (owner, 10 Dec 2026: "The weekly retail circular comes out every Friday so the chip should read
+// green until the following Friday when the next one is due").
+test('the circular is green from its Friday until the next Friday, when the next one is due', () => {
+    // The instants are built in UTC, which is London in December: CI runs at TZ=America/Los_Angeles, where a local
+    // "23:30 Thursday" is already Friday morning in London — the very day the circular's week turns.
+    assert.equal(circularWeekStart(new Date(Date.UTC(2026, 11, 10, 9, 0))), '2026-12-04', 'Thursday: the week began last Friday');
+    assert.equal(circularWeekStart(new Date(Date.UTC(2026, 11, 11, 9, 0))), '2026-12-11', 'Friday: a new week');
+    assert.equal(circularWeekStart(new Date(Date.UTC(2026, 11, 12, 9, 0))), '2026-12-11', 'Saturday');
+    assert.equal(circularWeekStart(new Date(Date.UTC(2026, 11, 17, 23, 30))), '2026-12-11', 'Thursday night, the last of the week');
+    recordDocDate('circular', '2026-12-04');
+    assert.equal(docChip('circular', true, new Date(Date.UTC(2026, 11, 4, 8, 0))).tone, 'ok', 'its own Friday');
+    assert.equal(docChip('circular', true, new Date(Date.UTC(2026, 11, 10, 23, 0))).tone, 'ok', 'the Thursday after');
+    assert.equal(docChip('circular', true, new Date(Date.UTC(2026, 11, 11, 7, 0))).tone, '', 'the next Friday: due, so a plain date');
+    recordDocDate('circular', '2026-12-11');
+    assert.equal(docChip('circular', true, new Date(Date.UTC(2026, 11, 11, 7, 0))).tone, 'ok', 'until this week\'s is in');
+    assert.equal(docChip('circular', true, new Date(Date.UTC(2026, 11, 10, 9, 0))).tone, 'ok', 'uploaded early, for Friday');
+    recordDocDate('circular', '2026-11-27');
+    assert.equal(docChip('circular', true, new Date(Date.UTC(2026, 11, 10, 9, 0))).tone, '', 'a fortnight old');
+});
+
+test('the Huddle is green for today or later, grey before; the Newsletter is always a plain date', () => {
     recordDocDate('huddle', '2026-12-10');
     assert.deepEqual(docChip('huddle', true, NOW), { text: 'for Thu 10 Dec', tone: 'ok' });
     recordDocDate('huddle', '2026-12-11');
@@ -48,7 +68,7 @@ test('the Huddle is green for today or later, grey before; an issue is always a 
     recordDocDate('huddle', '2026-12-09');
     assert.deepEqual(docChip('huddle', true, NOW), { text: 'for Wed 9 Dec', tone: '' }, 'yesterday\'s is a fact, not a fault');
     recordLatestNewsletter('2026-12-10');
-    assert.equal(docChip('newsletter', true, NOW).tone, '', 'only the Huddle turns green');
+    assert.equal(docChip('newsletter', true, NOW).tone, '', 'the Newsletter has no rhythm, so never green');
 });
 
 test('the login accounts\' chip: blank unknown, green when clear, orange with what is outstanding', () => {

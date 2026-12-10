@@ -1,6 +1,6 @@
 # Satin — the design language
 
-*Written 6 December 2026, revised 9 December 2026 (one head, one section title and one helper on every card page — §4.2,
+*Written 6 December 2026, revised 10 December 2026 (§0, the builder's map: styles, components, worked examples, the definition of done — after the coverage review), and 9 December 2026 (one head, one section title and one helper on every card page — §4.2,
 §5, §6.2, §7.3; the launch — §6.8; no paper with nothing on it — §7.3, §10; Operations — §6.9), from the Satin prototypes in `experiments/livery/` and every decision the owner made on
 them. Satin is a **prototype**: nothing here ships until the owner decides it does, and the app's live rules
 (`CLAUDE.md`, `.claude/rules/css-tokens.md`) still bind the live app. Where Satin departs from a live rule, this file
@@ -11,12 +11,344 @@ number of rules were applied the same way every time, and because they were **me
 file is those rules, in the order you need them, so that the next screen is built the same way — by a person or by
 a future session — and so that "is it cohesive?" can be answered with numbers.
 
-**How to use it.** Read §1 and §2 before touching anything. Build with §3–§8. Before showing anyone, run §10. If a
+**How to use it.** Building something? Start with **§0, the map**: which token, class or helper to use, which component to reuse, two worked examples, the definition of done, and what to do when nothing fits. Then read §1 and §2 before touching anything. Build with §3–§8. Before showing anyone, run §10 and §0.4. If a
 screen needs something this file does not cover, decide it, write it here, and apply it everywhere it already
 appears in the same change — a rule kept in one screen is a seam waiting to be found.
 
 The decisions log, with dates and the owner's words, is `README.md` → "Decisions so far". This file is the rules;
 that table is the history.
+
+---
+
+## 0. Building with Satin — the map (read this before you write any UI)
+
+**For anyone adding or changing a screen, including a future Claude Code session.** §1–§13 say what Satin *is*; this
+section says what to *type*: which token, class or helper carries each role, which component to reuse, two worked
+examples, how to prove the result, and what to do when nothing here fits. Every path, token, class and helper below was
+checked against the repository on 10 December 2026; if one has moved, fix this section in the same change.
+
+**How Satin reaches a page — two layers, one markup.** You write ordinary app markup with the **shared classes** below.
+Today's design draws them from the live stylesheets (`shared.css` and its parts, each page's own CSS). Satin, switched on
+per device (`localStorage` key `myb_satin_calendar`; Settings → the Satin switch), adds body classes (`satinpage` on the
+Calendar and Links Selector, `satinadmin satinmast` plus `satinpay`, `satinsettings`, `satinops`, `satintrains`,
+`satinnewlink` on the card pages; `satinday`, `satinal` for the day and leave sheets) and dresses the same elements from
+`experiments/livery/livery-*-satin.css`, which [`join-satin.py`](join-satin.py) joins into the served `*-satin.css` files.
+So: **never edit a served `*-satin.css` by hand**; change the source under `experiments/livery/` and run
+`python3 -I experiments/livery/join-satin.py`. A screen built from the shared parts is Satin the moment the switch is on,
+and today's design the moment it is off — both must work.
+
+**Themes.** The app has **one theme, light**. There is no dark mode to support, and a printout stays today's (the join
+wraps Satin in `@media screen`). The colour meanings below are therefore one set, used everywhere.
+
+### 0.1 Which style do I use?
+
+**Never write a literal where a token exists** (`css-hex-parity.test.mjs` refuses hex; `.claude/rules/css-tokens.md`
+owns the live tokens). Tokens are in `:root` in [`shared.css`](../../shared.css) unless named otherwise.
+
+**Type** — the scale is tokens, and on a computer the whole scale steps up one notch by itself (`shared.css`, the
+large-screen block), so a size written as a token is right on both.
+
+| Role | Token / rule | Size, weight | Where it is decided |
+|---|---|---|---|
+| A pop-up's title (dialog, sheet, picker, notice) | `.dialog-title` / the shared title rule | `--type-large` 18px / 700, navy | `livery-overlays-satin.css` (the title list); §6.1 |
+| A card page's name | dressed by `satin-page.js` → `dressPageHead` | 18px / 700 | §6.2 |
+| A section's title on a card page | the card's `h2` in `.card-header-toggle` | `--type-body` 14px / 700, navy | §5 |
+| A heading inside a section | a box's own title | 13px / 700 | §5 |
+| Body prose, a dialog's message | `.dialog-message`, `.notice-body`, `p` | `--type-body` 14px / 400, `--text-dark`, line height 1.4 | §5 "one reading rhythm" |
+| The quiet line under a sheet's title (who, when: "G. Miller · CEA Week 6") | the sheet's own sub-line | 13px / 600, `--text-mid` | §6.1 "Head". **A dialog has no quiet line**: what it asks is its message |
+| A section's opening line | `.card-explainer` | `--type-label` 13px / 400 | §5 |
+| **A field's name** | **`label.field-eyebrow`** | `--type-label` 13px / 600, `--text-mid` | `livery-admin-satin.css` → ONE FIELD LABEL |
+| A hint or field note | `.hint`, a note under a field | `--type-small` 12px | §5 |
+| A pill (a state, a datum) | `.card-year-chip` | 12px / 700, 18px tall | `livery-admin-satin.css` → ONE PILL |
+| A chip on a dense row | the row's own chip class | `--type-badge` 11px / 700 | §5 — **nothing under 11px** |
+| A page's act | `.btn-action` | `--type-button` 15px / 600 | §5 |
+| **A pop-up's act** | `.dialog-btn` | `--type-body` **14px** / 600 | §6.1 "Acts" |
+| A figure that is the point | the figure's own class, `tabular-nums` | 24–30px / 700 (`--type-xl` 24) | §5 |
+
+Only three weights exist: 400, 600, 700. `<strong>` is 700 and navy in a pop-up.
+
+**Spacing and padding** — the app has a card rhythm, not a general scale: `--space-2` 8, `--space-3` 12, `--space-4` 16,
+`--space-5` 24 (`shared.css`). The measured rules a developer meets:
+
+| Between / inside | Value | Set by |
+|---|---|---|
+| A pop-up's edge and its content | 20px top, 18px sides and foot | `.dialog-lb-content` (`livery-overlays-satin.css`) |
+| A sheet's sides (phone) | **20px**, the grab handle spanning the same | `--sheet-pad-x` |
+| The parts of a dialog (title, message, field, actions) | 12px | `.dialog-lb-content { gap: 12px }` (`shared-overlays.css`) |
+| **A label and its field** | **4px** | `.field-eyebrow { margin-bottom: 4px }`; `label.field-eyebrow` is a block so it lands (`shared-cards.css`). Trains' and Operations' own labels are 6px — a known 2px drift, so copy §0.3 A, not those pages |
+| One field and the next | 12px | the dialog's gap — wrap each label and field in one `<div>` |
+| The last field (or the message) and the actions | 28px: the dialog's 12px gap and the actions' 16px | `.dialog-actions { margin-top: 16px }` (Satin) |
+| A card's inside | 4px top, 16px sides, 18px foot | `.card-body` (`livery-admin-satin.css`); today's `.card-collapsible-body` is `--space-3 --space-4` |
+| A section's description and the first thing under it | 12–14px | `livery-admin-satin.css` → ONE GAP (§7.3) |
+| A section and the next | a hairline, the title 14px under it | §7.3 |
+| Circles in a row / pills in rows | 8px / 12px | §7.1 |
+| **Dense rows may be tighter — and only these** | a month cell 70px min, an Admin day row 52px, a list or picker row 48px, chips on a 7px corner at 11px | §7.2. A form or a settings section never borrows a dense row's spacing |
+
+**Colour** — meanings, not decoration (§3). The tokens a developer reaches for:
+
+| Role | Token |
+|---|---|
+| Ground / a card / a sunken track or field | `--surface` / `white` / `--surface-sunken` (`--field-bg`) |
+| Text: main, label, quiet | `--text-dark` / `--text-mid` / `--text-light` — never lighter than `--text-light` for words |
+| Hairlines / a field's edge | `--border-light` / `--border-mid` (`--field-border` is today's 2px; Satin edges with an inset 1px shadow) |
+| An action | `--primary-blue` (navy) |
+| Now, where you are | `--accent-gold` — **only** now |
+| Chosen | a breath of navy: `color-mix(in oklab, var(--primary-blue) 4–8%, white)` (§3.4 table) |
+| The kinds of day | `--k` / `--ink` pairs in §3.2: Early `--orange`, Late `--blue-sky`, Night `--night`, Spare `--purple`, RDW `--rdw`, AL `--al`, Absent `--absence`, Other `--other` — the same pair on every surface that draws a day |
+| Pay's own, and money that is yours | `--green` / `--success-text` |
+| Error, destroys / warning / good news | `--error-red` (`--error-bg`, `--error-text`) / `--orange-text` ink with ⚠ / `--success-text` on a green quiet tint |
+
+**Corners and elevation** — `--radius-button` and `--radius-field` 12px (a button, a field); a card 14px; a sheet or pop-up
+`--radius-panel` 24px; a pill `--radius-pill`; a tile 10px; a chip 7px (§4.2 is the full list — a value not there is a
+bug). Shadows: `--shadow-1` a chosen segment or chip, `--shadow-2` a card or sticky bar, `--shadow-3` a pop-up,
+`--shadow-up` a bar fixed to the foot. Edges are `box-shadow: inset 0 0 0 1px …`, never `border`.
+
+**Focus** — `--focus-outline` (navy) on paper and every white pop-up, `--focus-outline-light` on navy, `--focus-ring` round
+a field. A surface you recolour takes its ring with it (§6).
+
+### 0.2 Which component do I reuse?
+
+Links are relative to this file. "Today" is the live design; Satin dresses the same element.
+
+| Component | Purpose | Use exactly | A good working example |
+|---|---|---|---|
+| **Any pop-up** | a panel over the page | `.lb-overlay` > `.lb-content`, opened with **`createLightbox()`** — focus save and return, Escape, Android Back, the Tab trap, scroll lock. Never a hand-written lifecycle | [`calendar-month-jump.js`](../../calendar-month-jump.js) with `#monthJumpOverlay` in [`index.html`](../../index.html) |
+| **A question** | yes / no, one sentence | **`confirmDialog({ title, message, confirmLabel, danger })`** ([`overlay.js`](../../overlay.js)) — builds `.dialog-lb-content`, resolves `true`/`false` | [`settings-app.js`](../../settings-app.js) → "Remove your work email?" |
+| A question with one option | yes / no and one tick box | **`confirmWithOption({ …, option: { label, hint } })`** | [`operations-accounts.js`](../../operations-accounts.js) → `doReset`, words in [`operations-reset.js`](../../operations-reset.js) |
+| A one-line answer | a name, a label | **`promptDialog({ title, message, defaultValue, maxLength, confirmLabel })`** | [`link-designer-app.js`](../../link-designer-app.js) (the Link Designer is paused; the helper is live) |
+| **A form of several fields** | edit a few related values | static markup from the shared dialog parts + `createLightbox()` — the recipe in §0.3 A | `experiments/livery/form-dialog.spec.mjs` renders it in Satin |
+| A sheet on a phone | a picker or a form from the foot | add `lb-sheet` to the overlay and `<button class="lb-sheet-grab" tabindex="-1" aria-hidden="true">`, then **`wireSheetDrag({ handle, panel, close })`** ([`sheet-drag.js`](../../sheet-drag.js)) | `#monthJumpOverlay` |
+| The close ✕ | leave an information pop-up | `<button class="lb-close" type="button" aria-label="Close">✕</button>`, the panel's first child. **A dialog that asks has no ✕**: Cancel is its way out | any notice in `index.html` |
+| **A dropdown** | choose one of a list | a `<select>` as the value holder + **`enhanceSelect(select, { title, placeholder, createLightbox })`** or **`initSelectSheets([{ id, title }], { createLightbox })`** ([`select-sheet.js`](../../select-sheet.js)). The select is hidden behind a `button.fieldpick` that takes the select's own classes (so `.dialog-input` carries over) and its label. The OS's popup is never shown (CLAUDE.md) | [`calendar-app.js`](../../calendar-app.js) (the name picker); [`operations-app.js`](../../operations-app.js) (`rosterType`) |
+| A list without a `<select>` | the same sheet from code | **`openOptionSheet(opts)`** (`select-sheet.js`) | [`link-designer-grid.js`](../../link-designer-grid.js) (paused page; the helper is live) |
+| **A date** | pick a day or a week | `<input type="date">` + **`initDatePickers([ids])`** — it hides the input behind a `button.date-trigger`, a compact pill with 📅 that keeps its own width, and titles the picker "Choose a date" — or **`openDatePicker(input, { title, week })`** from your own trigger for a title of your own ([`date-picker.js`](../../date-picker.js)) | [`operations-app.js`](../../operations-app.js) (the Huddle date); [`admin-app.js`](../../admin-app.js) ("Jump to a week") |
+| A file | upload a document | `<label class="huddle-file-label" for="…">Choose file</label>` (the quiet act) over `<input type="file" class="visually-hidden-file" aria-label="…">`, and a `.huddle-filename` line the page fills with the name and marks `.visible` — Satin draws it as a row: a 32px 📄 tile, the name 14/600, "Choose again to change it". **What a tap opens is the phone's own file chooser: drawn by Android or iOS, never by the page, so it cannot be Satin** | [`operations.html`](../../operations.html) → `#huddleUploadCard`; [`operations-doc-uploads.js`](../../operations-doc-uploads.js) |
+| A time | a shift's start or end | a text box shaped by [`clock-input.js`](../../clock-input.js) → `shapeClockBoxInPlace`, read by `readClockBox` | Admin's week editor |
+| A page's buttons | the main act; a quiet second | `.btn-action.btn-primary` / `.btn-action.btn-secondary` (`shared-cards.css`); Admin's Save is `.btn-save` | [`settings.html`](../../settings.html) → `#workEmailSaveBtn` |
+| **A pop-up's buttons** | its act and its way out | `.dialog-actions` > `.dialog-btn.dialog-btn-cancel` + `.dialog-btn.dialog-btn-confirm` (`.danger` when it destroys) | built by `overlay.js` → `_openDialog` |
+| **A section of a card page** | one task on a page | `.card` > `.card-header.card-header-toggle` (`h2` with its emoji in `span[aria-hidden]`, `.hint`, `.card-header-actions`) + `.card-collapsible-body` > `.card-body` (`.card-explainer` first) | [`settings.html`](../../settings.html) → `#contactCard` |
+| The section's ? | its tips | `.btn-card-tips` `data-card="…"`, wired by **`initTipsLightbox`** ([`tips-lightbox.js`](../../tips-lightbox.js)) | every card page |
+| The section's open/close | fold it | `.collapse-chevron` in `.card-header-actions` | `#contactChevron` |
+| A field and its name | one value | `<label class="field-eyebrow" for="…">` over the field. In a pop-up the field is `.dialog-input`; on a page, the page's field class | `#workEmailInput` (Settings) |
+| A tick box / radio | on or off | a plain `<input type="checkbox">` — `shared-base.css` draws it. In a dialog, `.dialog-option` | `confirmWithOption` |
+| A one-line choice (tabs) | two to four answers | the **compact segment** — no shared class yet: copy `livery-pay-satin.css` → THE COMPACT SEGMENT | Pay `#tyTabs`, Trains `.tr-tabs--seg`, New CEA Link `#nlWeeksTabs` |
+| A pill | a state or datum beside a title | `.card-year-chip` | `#contactStatusChip` |
+| A folded section's status | where it stands | `.card-year-chip.ops-status-chip`, words from [`operations-status-chips.js`](../../operations-status-chips.js) | Operations |
+| A note or banner | something to know | `.note-box` (+ `--gold`, `--amber`, `--error`) (`shared-cards.css`) | [`settings.html`](../../settings.html) → `#passwordNudge` |
+| A message after an edit, and the toast | "Saved", a failure | **`createFeedback`** ([`admin-feedback.js`](../../admin-feedback.js)) and `#saveToast` — **Admin only today**; elsewhere a `role="status"` line under the act | Admin's Change a Shift |
+| A one-time notice | tell staff once | the `/new-notice` skill's template, opened by **`openNoticeIfClear`** | [`calendar-notices.js`](../../calendar-notices.js) |
+| The page head, menu, About | every page | `startSatinPage` / `dressPageHead` ([`satin-page.js`](../../satin-page.js)); `initNavPanel` ([`nav-panel.js`](../../nav-panel.js)); `initAboutLightbox` ([`about-lightbox.js`](../../about-lightbox.js)) | any card page |
+
+**Legacy and one-off implementations — present, working, but don't copy them:**
+
+| Don't copy | Why | Use instead |
+|---|---|---|
+| `.month-jump-actions button` (`index-viewers.css`) | the month jump's own buttons, from before the dialog parts; Satin dresses them by id to match | `.dialog-actions` + `.dialog-btn` |
+| `.panel-btn-cancel` / `.panel-btn-confirm` | older names for the dialog's buttons (the Link Designer's import) | `.dialog-btn-cancel` / `.dialog-btn-confirm` |
+| `.contact-label`, `.tr-label`, `.li-paste-label`, `.pt-paste-label`, `.al-sheet-paste-label`, Pay's `.field > label` | each page's own label class; the one-label rule dresses them all alike | `label.field-eyebrow` |
+| `.time-error-msg` + `.input-error` (Admin), `.val-warn` (Pay) | each page's own field error | the pattern in §0.3 A until a shared one exists |
+| Pay's `.field` wrapper and the three `style="…"` spacings in `paycalc.html` | Pay's own layout | a `<div>` per field in the dialog's gap |
+| A hand-written lightbox lifecycle | three deliberate exceptions only (`createLightbox`'s JSDoc) | `createLightbox()` |
+| A native `<select>` popup, a `title` tooltip, `alert` / `confirm` / `prompt` | CLAUDE.md forbids each | `enhanceSelect`, words on the page, `confirmDialog` / `promptDialog` |
+| The Christmas and New Year notices' look | an owner exception (§10) | the ordinary notice |
+
+### 0.3 How do I put the pieces together?
+
+**A — A form dialog with a primary and a secondary action.** The app's live example is Operations' password reset: one
+question, one option, a destroying act. The caller only states the words and acts on the answer:
+
+```js
+// operations-accounts.js → doReset (the words are operations-reset.js → resetQuestion)
+const { confirmed, option: lostDevice } = await confirmWithOption({
+    title: 'Reset password?',
+    message: `Reset ${name}’s password to their surname default …`,
+    confirmLabel: 'Reset password',
+    danger: true,                                   // red: it destroys; otherwise navy
+    option: { label: 'Their phone was lost or stolen', hint: 'Sends them no notice, and forgets that phone’s notifications.' },
+});
+if (!confirmed) return;                             // Cancel, Escape, Back and the backdrop all land here
+```
+
+A form of **several fields** has no helper, so it is built from the same parts. The markup goes in the page's HTML beside
+its other `.lb-overlay` elements (never built from a string at runtime, and never an inline script — the CSP refuses it);
+the page's module wires it. [`form-dialog.spec.mjs`](form-dialog.spec.mjs) renders exactly this dialog in Satin on the
+Calendar and Admin, phone and computer, and holds it to the measures in this section — width, title, label, gaps, acts —
+and to the focus rules below, with the dropdown and the date picker each opened over it:
+
+```html
+<div id="exampleOverlay" class="lb-overlay" role="dialog" aria-modal="true" aria-labelledby="exampleTitle">
+  <div id="exampleContent" class="lb-content dialog-lb-content">
+    <h2 class="dialog-title" id="exampleTitle">Example form</h2>
+    <p class="dialog-message">A sample built from this guide’s recipe — not a screen in the app.</p>
+    <div>
+      <label class="field-eyebrow" for="exampleDays">Days</label>
+      <select id="exampleDays" class="dialog-input">…</select>      <!-- enhanceSelect(…) it: no OS popup -->
+    </div>
+    <div>
+      <label class="field-eyebrow" for="exampleFrom">From</label>
+      <input type="date" id="exampleFrom" class="dialog-input" value="2026-12-14">  <!-- initDatePickers(…) it -->
+    </div>
+    <div>
+      <label class="field-eyebrow" for="exampleNote">A note</label>
+      <input id="exampleNote" class="dialog-input" type="text" maxlength="120" aria-describedby="exampleNoteError">
+      <p id="exampleNoteError" class="example-field-error" role="status"></p>  <!-- empty until an error; see below -->
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="dialog-btn dialog-btn-cancel" id="exampleCancel">Cancel</button>
+      <button type="button" class="dialog-btn dialog-btn-confirm" id="exampleSave">Save</button>
+    </div>
+  </div>
+</div>
+```
+
+```js
+import { createLightbox } from './overlay.js';
+import { enhanceSelect } from './select-sheet.js';
+import { initDatePickers } from './date-picker.js';
+// The pickers first: each replaces its field with the control a person actually uses.
+enhanceSelect(document.getElementById('exampleDays'), { title: 'Days', createLightbox });
+initDatePickers(['exampleFrom']);
+const dialog = createLightbox({
+    overlay: document.getElementById('exampleOverlay'),
+    content: document.getElementById('exampleContent'),
+    // The first thing to answer — the dropdown's TRIGGER, not the hidden <select> — never the act.
+    initialFocus: () => document.querySelector('#exampleContent .fieldpick'),
+});
+document.getElementById('exampleCancel').addEventListener('click', () => dialog.close());
+// The button on the page that opens it; focus returns to it on every close path.
+document.getElementById('exampleOpenBtn').addEventListener('click', () => dialog.open());
+```
+
+What the classes cannot tell you:
+- **One act is navy, and it is last** — on the right side by side, on top when a phone stacks them
+  (`.dialog-actions` wraps in reverse). Cancel is the quiet tint. Red only when the act destroys. Never two navy acts.
+- **No ✕ on a dialog that asks**: Cancel is the way out, and Escape, Android Back and the backdrop do what Cancel does.
+- **Focus** opens on the first field (`initialFocus`; for an enhanced dropdown, its `.fieldpick` trigger) and **returns to
+  whatever opened the dialog** on every close path — `createLightbox` saves it at open. A dropdown's sheet or the date
+  picker opens **over** the dialog and hands focus back to its own field when it closes, the dialog still open
+  (`form-dialog.spec.mjs` checks both). If your action re-draws the opener, move focus to its replacement once the close
+  has landed — `await dialog.close()` resolves then (or use `createLightbox`'s `afterClose`) — as `doReset` does for the
+  row's button and `calendar-month-jump.js` for the re-drawn month heading.
+- **A dismissal is Cancel**: Escape, Android Back and the backdrop close it and nothing is saved. A form long enough that
+  losing it would hurt is not a dialog — it is a section on a page (§6.2).
+- **Its width is set**: `.dialog-lb-content` takes `--modal-wide` (380px, capped at 90% of a phone). Don't set one.
+- **Validation is said where the fault is** (§6, Error). On a **field**: its edge in the error's colour
+  (`box-shadow: inset 0 0 0 1.5px var(--error-red)`, as Admin's `.time-input.input-error` in `livery-admin-satin.css`)
+  and `aria-invalid="true"`. A whole **row or box** at fault takes the error's tint as well (`--error-bg`). Under the
+  field, one line in `--error-text` at `--type-small`, starting "⚠ ", tied to it by `aria-describedby`. Keep that line
+  in the markup, **empty** (`:empty { display: none }` — an empty slot takes no room, §7.3), with `role="status"`, and
+  write its words with **`setStatus(el, '⚠ …')`** ([`status-text.js`](../../status-text.js), which keeps the ⚠ from being
+  read aloud): a region that is already there is announced when its words change; one un-hidden at that moment may not be.
+  Say it when the person **leaves** the field or presses Save, never on each keystroke (Pay's tax code holds its warning
+  back while the box has focus, [`paycalc-inputs.js`](../../paycalc-inputs.js) → `paintTaxCodeWarning`). On Save with an
+  error: keep the dialog open, focus the first field at fault, keep Save enabled. **There is no shared error class
+  yet**: style the line and the edge in the page's own stylesheet from those tokens (Admin's is `admin-grid.css` →
+  `.time-error-msg`).
+- **A dialog or a sheet?** A question or a short form is the centred dialog (`.dialog-lb-content`; `--modal-wide` 380px on a
+  computer, 90% of a phone). A picker, or a form that fills the lower half of a phone, is a sheet (`lb-sheet`, as the month
+  jump) — and on a computer every sheet becomes a centred pop-up at one of the three widths (the day sheet's 360px is the one exception, by decision).
+
+**B — A compact operational view: the Calendar's day.** A month cell is built in JavaScript
+([`calendar-renderer.js`](../../calendar-renderer.js)) and dressed by Satin ([`satin-common.js`](../../satin-common.js) →
+`dressCells`). The decisions are in what each line chooses:
+
+```js
+// calendar-renderer.js — the day's kind is a CLASS, so every surface that draws a day takes the same --k / --ink
+const dayCell = document.createElement('div');
+dayCell.className = `calendar-day ${shiftClass}`;            // early-shift, late-shift, annual-leave, …
+dayCell.setAttribute('role', 'button');
+dayCell.setAttribute('aria-label', dayCellName({ weekday, day, badgeWord, timeShown, fullWords, markers, monthYear }));
+dayCell.dataset.detailShift = ttShift;                        // what the day sheet reads; never re-parsed from words
+if (isToday) dayCell.classList.add('today');                  // gold = now, and nothing else
+```
+
+```js
+// satin-common.js → dressCells — Satin adds an aria-hidden body and DRAWS the words, it writes none
+const body = hide(el('div', 'sf-body'));
+body.append(word2('sf-kind', word), word2('sf-start', s), word2('sf-end', e));   // painted from data-t by CSS
+```
+
+What the code cannot tell you:
+- **Density is earned by the row, not chosen by the screen.** A month cell may use 11px chips, a 7px corner and tight
+  insets because seven columns must fit 320px and the week must read straight across (§7.2); a form beside it may not.
+- **The cell's spoken name says everything the eye sees** (`dayCellName`: the weekday and date, the kind, its times, the day's markers); Satin's extra words
+  are drawn, not written, so the name and the screen can never disagree (WCAG 2.5.3).
+- **The colour is the shift's, never the state's**: a changed day keeps its kind's tint and gains the "Changed" tag (§6).
+- **Pay's breakdown** follows the same rule for figures: `tabular-nums`, the money that is yours in `--success-text`,
+  everything else navy or `--text-dark` (§6.7).
+
+### 0.4 Definition of done for a UI change
+
+A change is done when **all** of these hold, and not before:
+
+1. **Run it with test data, never production.** Seed a session the way the e2e suite does (`e2e/helpers.js` →
+   `seedMemberSession`, `seedCalendarMember`, `seedSession`; stubbed reads), at a fixed clock. Never sign in to the live
+   site or call a live Cloud Function.
+2. **Open everything you added** — the dialog, the dropdown *expanded*, the date picker, the sheet — and photograph it.
+   Add each new control to [`coverage.spec.mjs`](coverage.spec.mjs)'s `ITEMS` (a name, the words for what opens it, the
+   opener) and each new page state to [`states.spec.mjs`](states.spec.mjs); then
+   An `ITEMS` entry is `[name, what opens it, opener]`, for example
+   `['settings-confirm', 'Settings: Remove your work email? (its confirm)', async p => { await settings(p); … }]` — the
+   file's own helpers (`calendar`, `admin`, `settings`, `pay`, `trains`, `ops`, `tap`, `show`, `dialog`) seed the test
+   data and open the page. Then, from the repository root:
+   ```
+   # every pop-up open, phone 390×844 @2× and computer 1366×900 @1×, light theme, fixed clock, fixture roster
+   PHASE=after LIVERY_CHROMIUM=/opt/pw-browsers/chromium npx playwright test \
+     --config=experiments/livery/playwright.config.mjs --trace off --workers=1 coverage.spec.mjs
+   PHASE=after DESK=1 LIVERY_CHROMIUM=/opt/pw-browsers/chromium npx playwright test \
+     --config=experiments/livery/playwright.config.mjs --trace off --workers=1 coverage.spec.mjs
+   # every panel at one scale, captioned with its measures → out/coverage/after-<phone|desk>-sheet.png
+   node experiments/livery/coverage-sheet.mjs after phone
+   node experiments/livery/coverage-sheet.mjs after desk
+   # the same measures as a table, to read your row against its neighbours
+   python3 -I experiments/livery/coverage-compare.py after phone
+   python3 -I experiments/livery/coverage-compare.py after desk
+   # the form dialog (§0.3 A) with its dropdown and date picker open → out/coverage/form-dialog/
+   LIVERY_CHROMIUM=/opt/pw-browsers/chromium npx playwright test \
+     --config=experiments/livery/playwright.config.mjs --trace off form-dialog.spec.mjs
+   ```
+3. **Compare it with its nearest existing Satin example, at the same scale** — your panel in the sheet beside its group,
+   your numbers in the table beside theirs. The references (all reproduced by the commands above; the images are
+   gitignored because they show colleagues' names, so regenerate rather than look for them in git):
+
+   | You built | Compare with (`coverage.spec.mjs` item) | Must match |
+   |---|---|---|
+   | a form dialog | `form-dialog.spec.mjs` (fields, dropdown open, date picker open); `ops-reset-choice` | width `min(--modal-wide, 90%)`: 380 on a computer, 351 on a 390px phone · 20/18/18 padding · title 18/700 · label 13/600 4px over its field · no ✕ · acts 14/600, 44px |
+   | a question | `settings-confirm`, `pay-restore-confirm` | the same, with no fields |
+   | an information pop-up | `about-calendar`, `tips-admin`, `calendar-notice-std` | ✕ 14px in from the corner · title 18/700 |
+   | a sheet or picker | `calendar-month-jump`, `calendar-name-sheet`, `admin-week-picker` | 20px sides · handle · rows 48px |
+   | a section on a card page | the `states.spec.mjs` state of the closest page (`settings`, `pay`, `ops-all-open`) | §5 sizes, §7.3 gaps |
+
+4. **Check the states that hide faults**: keyboard focus (Tab through — a ring on every stop, focus back on the opener when
+   it closes), a validation error showing, a dropdown expanded, long words at Android's larger text (`SATIN_TEXT=1.3`), a
+   320px phone, and the computer layout. There is one theme; there is nothing else to switch.
+5. **Run the checks**: `npm run check`; the e2e set for the pages you touched plus `e2e/satin-pages.spec.js` (its pop-up
+   test reads every pop-up on the Calendar and Pay for today's marks, a ✕ out of its corner and words lighter than their
+   paper — **add your page to its loop if your pop-up lives elsewhere**); `experiments/livery/a11y.spec.mjs` for a new
+   surface's colours; `states.spec.mjs` with `FONTS=1` and `type-audit.py` for type.
+6. **Write it down**: a new or changed shared convention goes into this guide **in the same change** (§0.5).
+
+### 0.5 What if Satin doesn't cover it?
+
+1. **Name the job, then find its nearest neighbour** in §0.2 — the component that does the *same job*, not the one that
+   looks alike. An overtime form is a form dialog; a "choose a week" is the date picker; a status beside a title is the pill.
+2. **Use it as it is** if the difference is only words or content. A new pop-up, a new section, a new field: zero new CSS.
+3. **Extend the shared part** when the need will recur — a second page wants it, or it is a variant of an existing role (a
+   dialog that validates; a sheet with two fields). Change the shared rule (`shared*.css`, the `livery-*-satin.css` source
+   that owns the role), check every page that inherits it (photograph each), and add a guard where it can fail silently.
+4. **A genuinely new pattern** — a role no row of §0.1 or §0.2 covers — is a decision: build it once, photograph it beside
+   today's and the nearest Satin pattern, and ask the owner before it spreads. When it is accepted, it gets a row in §0.2,
+   its rules in §3–§7, and a test.
+5. **Never a page-specific override** to make one screen look like the shared part: fix the shared part, or use it.
+
+**Worked check — "Edit overtime availability".** (Overtime itself is archived; the scenario tests the map.) Using this
+section alone: it is a form of several fields → §0.2 "A form of several fields" → §0.3 A's markup, in the page's HTML;
+the title is `.dialog-title` (18/700, §0.1), no quiet line; each label is `label.field-eyebrow` 4px over its field,
+fields 12px apart in one `<div>` each, 28px down to the acts; a day choice is a `<select>` with `enhanceSelect`, a date
+`initDatePickers`; Save is the one navy act on the right, Cancel the quiet tint, no ✕, nothing red; focus opens on the
+dropdown's trigger and returns to the opener, a picker opening over it hands focus back to its field; errors per §0.3 A
+with `setStatus`; the reference is `form-dialog.spec.mjs`, which renders this exact dialog
+(a sample titled "Example form", not a screen in the app) with both pickers open, phone and computer. Which page opens it is the feature's own decision.
 
 ---
 
@@ -266,7 +598,8 @@ Inter, the app's only typeface. **Three weights: 400, 600, 700.** Figures that l
 |---|---|
 | **20px** / 700 | the Calendar's and the Links Selector's heading — the month ("February 2027"); the door's "Sign in" |
 | **18px** / 700 | **a card page's name** ("Settings", "Pay Calculator", "Admin"); a sheet's title, the masthead name; a heading between arrows on a card page (the payslip, Admin's week) |
-| **15px** | names in rows you go down or tap through (a day's name, a saved change's date, the breakdown's lines), buttons |
+| **15px** | names in rows you go down or tap through (a day's name, the menu's rows, the breakdown's lines), buttons |
+| **14px** / 700 | a long name on a row — a saved change's date ("26 December 2026"): at 15 a list of them read a size above the week's rows (owner, 10 Dec 2026: "Large font on this") |
 | **14px** / 700 | **a section's title on a card page**, navy — today's card-title size (owner, 9 Dec 2026: "the page header and section headers still look huge compared to what they replaced"; 20/16 then 18/14, mocked beside today's). Bold and navy is what makes it a title over prose's 14/400 |
 | **14px** / 600 | a field group's name (Pay's rates, "Rostered Saturday"); the facts under a heading (Pay's hours worked) |
 | **14px** / 400 | prose — a sheet's or a pop-up's body text, a banner's message (the app's `--type-body`) |
@@ -274,7 +607,7 @@ Inter, the app's only typeface. **Three weights: 400, 600, 700.** Figures that l
 | **13px** / 700 | **a heading inside a section** — a box's title (Pay's "From your calendar", Admin's "Apply to multiple days"), a subhead (New CEA Link's proposals, its weeks' captions, "What everyone gains"). Never as big as the section's title above it |
 | 16px / 700 | the menu's own name, beside its tile and the ✕ — measured: at 18 "Marylebone Roster" takes two lines in the 288px menu (8 Dec 2026) |
 | 16px / 700 | the masthead name on a phone under 360px wide (Admin, Settings, the Selector, New CEA Link; a guide from 340px) — at 18 it did not fit beside the page tile the masthead carried until 10 Dec 2026; the menu stays the 40px circle and the masthead 56px |
-| **13px** / 600 | the quiet line under a heading ("G. Miller · CEA Week 15"), labels |
+| **13px** / 600 | the quiet line under a heading ("G. Miller · CEA Week 15"), labels — **a field's name is one label on every card page**, 13px / 600 in the mid grey (it was 12 and 13px in three greys; Operations' paste box 12/400) |
 | **12px** | hints and notes (the app's card-hint size) |
 | **12px** / 700 | **a pill** — 18px tall, 7px either side, whatever it says (a section's datum, a state, "P40", "✓ Checked · Nov 2026"); its neutral is `--surface-sunken`. One pill on every page (the aesthetic audit, 9 Dec 2026: they were 15, 18, 21 and 24px tall, 11 and 12px, 600 and 700, in two greys) |
 | **11px** / 700 | a chip on a row (the 7px corner: a rate, "Scheduled", a guide's tag), column heads |
@@ -289,6 +622,13 @@ body, a list, the page head's line. Headings, buttons, badges and pills keep the
 "Operations still seems more compact than anything else in satin" — and, asked which way, "meet in the middle"). Rows
 were already one rhythm (12px above a section's title, 9 below) and stay so. `e2e/satin-pages.spec.js` → "one reading
 rhythm" measures every card page's wrapped words.
+
+**Nothing under 11px, and three weights only** (the type audit, 10 Dec 2026: Operations' usage notes and Trains' grid
+captions were today's 10px; a bold word inside a bold line was drawn `bolder`, 900). **A control is one size on every
+page** — the main and plain buttons 15px/600, a section's opening line 13px, a choice row 14px — where Pay had its own.
+`e2e/satin-type.js` reads every visible word on a screen; `experiments/livery/type-audit.py` reads every state of every
+page against this table (run the states walk with `FONTS=1`); `e2e/satin-pages.spec.js` → "the type audit" holds the
+card pages to the floor, the weights and the gap below.
 
 **Nothing inside a section is bigger than the section's title.** Five headings broke this when sections came down to
 14px (9 Dec 2026); `e2e/satin-pages.spec.js` → "every card page opens the same way" now holds each page's.
@@ -370,12 +710,13 @@ siblings because it has no rules of its own.
 |---|---|
 | **Ground** | the page under it dimmed to 45% navy; no blur |
 | **Shell** | paper (`--surface`), 24px corners (a phone's sheet: top only), the sheet shadow |
-| **Head** | the title 18px/700, left; **one** quiet line under it (13px/600); the ✕ the quiet 36px circle at the right |
+| **Head** | the title 18px/700, left, starting at the panel's side (no step in); **one** quiet line under it (13px/600); the ✕ the quiet 36px circle **14px in from the panel's corner** — whatever the panel lays its rows out in: a grid panel's ✕ measured from its grid area and stood 32–34px in (the coverage review, 10 Dec 2026; `satin-pages.spec.js` measures every pop-up's) |
 | **A page's pop-up** | the page's **tile** (40px, the page's colour) leads the head — a notice: tile + "Trains · Posted 16 November 2026", then the title full width beneath; About: the app's tile and name, then **the page you are on as the menu draws it** (its tile, the gold ring, "You are here") |
 | **Body** | prose 14px dark, bold in navy; a section is a quiet 12px label with a hairline above it; a list of things is rows whose icon sits in a **32px tile** (the menu's Latest rows, Tips' lessons, About's links) |
 | **A list to choose from** | 48px rows; the group label carries a **count pill** ("CEA 25"); the one you have is a breath of navy and a navy ✓ |
 | **A month to choose from** | headed like the month: the title between the 36px navy circles; today the navy date pill; the chosen week a navy band |
-| **Acts** | 44px, 12px corners: navy for the act, a quiet navy tint for "Cancel"/"Not now", red for a destroying act; full width, stacked, in a notice |
+| **Acts** | 44px, 12px corners, **14px / 600** — a pop-up's act is a size under a page's 15 (the day sheet's and the leave sheet's were 15, every dialog's and notice's 14): navy for the act, a quiet navy tint for "Cancel"/"Not now", red for a destroying act; full width, stacked, in a notice |
+| **Sides** | a sheet 20px either side, its handle spanning the same (`--sheet-pad-x`) — the month jump's were 16 and the day sheet's 24; a centred pop-up 18. On a computer every pop-up takes one of the three widths (`--modal-standard`/`--modal-wide`; the day sheet's 360 by decision): the month jump had shrunk to its pickers, 260 |
 | **"More below"** | the fade reaches the panel's edge (with an 18px foot it must be moved down by 18px) |
 
 **The rest of the pop-ups, the same recipe** (`viewers.spec.mjs` photographs each beside today's):
@@ -627,6 +968,17 @@ highly designed cohesive version of satin. Remember some colour."**
 Measured at 375 and 320px and ×1.3: nothing breaks (today cuts three things at 320 × 1.3); every control reaches 44px but
 two links inside a sentence; axe finds nothing (today: one target-size); the page 54px shorter, less its head.
 
+**The cards, designed** (owner, 10 Dec 2026: "that whole area needs much more clarity … The rest of the cards on pay need
+some satin design work"; the prototype approved: "Do the redesign you mentioned"):
+
+| Part | Satin |
+|---|---|
+| Under the payslip | one line: "● This pay period", or paged away "Back to this pay period" — no word under either arrow (Admin's week and the Calendar's month have none), and how often Chiltern pays is a fact on the card below, not a second line here |
+| The payslip's facts | ONE white card, a sheet's list of facts: the dates worked across the top; the tax year "· paid every 4 weeks" with the P-number beside it; what is saved and Clear all entries; then the calendar as a row — the 📅 on a sunken tile, its words, a › — where it was a loose underlined line |
+| Where a figure comes from | one white list (the picker's, §6.1): a row each, hairlines between, the chosen row a breath of navy with its words navy 600 — the Holiday Pay Premium's three sources and the back pay's two were each a card of their own |
+| Move Your Pay Data | its two jobs each a titled part under a hairline; Download and Copy side by side |
+| Sizes | the shared scale (§5): explainers 13px, the plain act 15px, the navy act 600, field notes 12px — Pay's own sheet had restated today's |
+
 ### 6.9 Operations is a card page
 
 (Owner, 9 Dec 2026: "start satin design work in operations please. It must be highly designed. Cohesive. Consistent
@@ -767,7 +1119,7 @@ reason written beside it:
 
 | Between | Space |
 |---|---|
-| a section's title row and its body's first line | 26px (the header's 12 + the body's 12 + 2) — as today's |
+| a section's description and the first thing under it | **12–14px**, on every card page: the heading's own 9–11px and 3px more (owner, 10 Dec 2026: "Shouldn't gaps under section headings be consistent?" — they were 13px on Admin to 33px on New CEA Link). Written once, above every page's own (`livery-admin-satin.css` → ONE GAP); a box or a control counts from its edge, words from their top |
 | one section and the next | a hairline, the title 14px under it |
 | lines that belong together (a heading and its facts, a fact and its act) | 2–12px |
 | a note box and the words around it | its own 10px padding inside the 26 — so a box reads 36px from the hint above it, which is the box, not a gap |
@@ -954,6 +1306,8 @@ which run in CI in Chromium and in iPhone WebKit. Screenshots go to
 ---
 
 ## 11. Adding a screen in Satin — the checklist
+
+For a whole new screen. A new control on an existing screen needs only §0 (the parts) and §0.4 (done).
 
 1. **Photograph today's** screen first, in a spec, the same way you will photograph Satin's.
 2. **Frame and sheet**: navy masthead (56px), one paper sheet (24px corners), nothing floating on navy.

@@ -17,9 +17,10 @@
 import { test, expect, chooseNewLink } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
 import { deadSpace } from './satin-space.js';
+import { typeCensus } from './satin-type.js';
 import { legacyResidue } from './satin-residue.js';
 import { CONFIG } from '../roster-data.js';
-import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview, stubUsageReads, sheetAction, clickDialogConfirm } from './helpers.js';
+import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview, stubUsageReads, stubPerfReads, sheetAction, clickDialogConfirm } from './helpers.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 const KEY = 'myb_satin_calendar';
@@ -747,6 +748,113 @@ test('satin pages: the colour register — Admin\'s days, its pickers and its sa
     expect(await fill(card), 'a saved change wears its kind').not.toBe(WHITE);
 });
 
+// PAY'S CARDS, DESIGNED (owner, 10 Dec 2026: "that whole area needs much more clarity … The rest of the cards on pay need
+// some satin design work"; the prototype approved: "Do the redesign you mentioned"). The payslip's facts are ONE card —
+// the dates, the tax year with how often Chiltern pays, what is saved, then the calendar as a row with a tile and a ›;
+// and where a figure comes from is ONE list, its chosen row a breath of navy.
+test('satin pages: Pay — the payslip\'s facts are one card with the calendar as a row; a figure\'s source is one list', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date('2026-12-09T12:52:00Z'));
+    await seedMemberSession(page, 'G. Miller');
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await switchOn(page);
+    await page.goto('/paycalc.html');
+    await expect(page.locator('body')).toHaveClass(/satinpay/);
+    await expect(page.locator('#pmSub')).toHaveText(/Tax year/);
+    const facts = await page.evaluate(() => {
+        const r = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect();
+        const bg = (/** @type {string} */ s) => getComputedStyle(/** @type {Element} */ (document.querySelector(s))).backgroundColor;
+        const link = /** @type {Element} */ (document.getElementById('rosterViewLink'));
+        return {
+            meta: r('.period-meta'), save: r('.save-row'), link: r('#rosterViewLink'),
+            fills: [bg('.period-meta'), bg('.save-row'), bg('#rosterViewLink')],
+            tile: getComputedStyle(link, '::before').content, go: getComputedStyle(link, '::after').content,
+            goPos: getComputedStyle(link, '::after').position, underline: getComputedStyle(link).textDecorationLine,
+            arrowShown: /** @type {HTMLElement} */ (link.querySelector('.rvl-arrow')).checkVisibility(),
+            how: getComputedStyle(/** @type {Element} */ (document.getElementById('pmSub')), '::after').content,
+            hintShown: /** @type {HTMLElement} */ (document.querySelector('.period-controls .period-hint')).checkVisibility(),
+        };
+    });
+    expect(new Set(facts.fills).size, 'the three parts are one paper').toBe(1);
+    expect(facts.fills[0], 'white paper').toBe('rgb(255, 255, 255)');
+    expect(Math.abs(facts.save.top - facts.meta.bottom), 'joined, with no gap').toBeLessThanOrEqual(1);
+    expect(Math.abs(facts.link.top - facts.save.bottom), 'joined, with no gap').toBeLessThanOrEqual(1);
+    // Drawn with an empty alternative (`'📅' / ''`), so a screen reader hears the link's words, not the emoji.
+    expect(facts.tile, 'the calendar row leads with its tile, never read aloud').toBe('"📅" / ""');
+    expect(facts.go, 'and ends with a ›, never read aloud').toBe('"›" / ""');
+    expect(facts.goPos, 'the › sits in the row, not loose beside it').toBe('static');
+    expect(facts.underline, 'a row, not an underlined line').toBe('none');
+    expect(facts.arrowShown, 'the ← is today\'s, not the row\'s').toBe(false);
+    expect(facts.how, 'how often Chiltern pays is a fact on the card').toMatch(/every 4 weeks/);
+    expect(facts.hintShown, 'and not a second line under the payslip').toBe(false);
+    // Where this year's Holiday Pay Premium comes from: one white list, no row a card of its own.
+    await page.locator('#hppCardToggle').click();
+    const list = await page.evaluate(() => {
+        const box = /** @type {Element} */ (document.querySelector('.hpp-mode-toggle'));
+        const rows = [...box.querySelectorAll('.hpp-mode-opt')];
+        return { fill: getComputedStyle(box).backgroundColor, gap: getComputedStyle(box).rowGap,
+            radii: rows.map(o => getComputedStyle(o).borderTopLeftRadius),
+            chosen: rows.filter(o => /** @type {HTMLInputElement} */ (o.querySelector('input')).checked).map(o => getComputedStyle(o).color) };
+    });
+    expect(list.fill, 'one white panel').toBe('rgb(255, 255, 255)');
+    expect(parseFloat(list.gap) || 0, 'rows touch, hairlines between').toBe(0);
+    expect(list.radii.every(x => x === '0px'), 'no row a card of its own').toBe(true);
+    expect(list.chosen.length).toBe(1);
+});
+
+// THE TYPE AUDIT (owner, 10 Dec 2026: "Make sure all the fonts are audited across satin to spot issues like the last
+// one", and "Shouldn't gaps under section headings be consistent?"). Every card page with every section open, read by
+// e2e/satin-type.js: no word under the scale's 11px, three weights and no fourth, and under every section's description
+// the one gap (livery-admin-satin.css → ONE GAP) — they were 13px on Admin to 33px on New CEA Link.
+test('satin pages: the type audit — every card page: nothing under 11px, three weights, one gap under every section\'s words', async ({ page }, info) => {
+    onPhone(info);
+    test.setTimeout(90_000);
+    await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
+    await page.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup', 'myb_notif_prompt_done', 'myb_install_prompt_done']) localStorage.setItem(k, '1'); });
+    await switchOn(page);
+    await stubPerfReads(page);
+    await stubUsageReads(page);
+    /** @type {string[]} */
+    const faults = [];
+    for (const [url, who] of [['/settings.html', 'G. Miller'], ['/paycalc.html', 'G. Miller'], ['/trains.html', 'G. Miller'], ['/admin.html', 'G. Miller'], ['/operations.html', ADMIN]]) {
+        await (url === '/operations.html' ? seedSession(page, who) : seedMemberSession(page, who));
+        await page.goto(url);
+        await expect(page.locator('body')).toHaveClass(/satinadmin/);
+        await page.waitForTimeout(1200);
+        // Every section open: a header without a state (Pay's) is shut while its body is.
+        await page.evaluate(() => { for (const c of document.querySelectorAll('.card[id], .content-card[id]')) {
+            const t = /** @type {HTMLElement|null} */ (c.querySelector('.card-header-toggle'));
+            if (t && t.getAttribute('aria-expanded') !== 'true' && !c.querySelector('.card-collapsible-body.open, .collapsible-body.open')) t.click();
+        } });
+        await page.waitForTimeout(900);
+        // Admin with a change staged, so its bar's count is read too (a bold number in a bold line was 900).
+        if (url === '/admin.html') {
+            await page.locator('#day-cb-2026-12-10').check({ force: true });
+            await page.locator('.day-row[data-date="2026-12-10"] .pill-annual_leave').click();
+            await expect(page.locator('#stagedCount')).toBeVisible();
+        }
+        // Read until the page holds still: its dressing is a module's, and on a slow WebKit run Pay's came after a fixed
+        // wait (CI, 10 Dec 2026: every Pay gap read 10px once, 14px on the retry). What it reads LAST is what counts —
+        // a real fault does not settle away, a page still dressing does.
+        const read = async () => {
+            const { text, gaps } = await page.evaluate(typeCensus);
+            /** @type {string[]} */ const f = [];
+            for (const r of text) {
+                if (r.size > 0 && r.size < 11) f.push(`${url} ${r.el} is ${r.size}px: “${r.text}”`);
+                if (![400, 600, 700].includes(r.weight)) f.push(`${url} ${r.el} is weight ${r.weight}: “${r.text}”`);
+            }
+            for (const g of gaps.filter(x => /hint/.test(x.last))) {
+                if (g.gap < 11 || g.gap > 15) f.push(`${url} ${g.card}: ${g.gap}px from its description to ${g.first}`);
+            }
+            return f;
+        };
+        let last = await read();
+        for (let i = 0; i < 10 && last.length; i++) { await page.waitForTimeout(500); last = await read(); }
+        faults.push(...last);
+    }
+    expect(faults, 'the guide\'s scale (§5) and the one gap under a section\'s words').toEqual([]);
+});
+
 // Saved Changes at Admin's size (owner, 10 Dec 2026, with a photo: "Large font on this. We changed the rest of the fonts
 // on admin"): a 15px date, its kind in capitals and the time on a third line made each change an 80px tile.
 test('satin pages: a saved change is two lines at Admin\'s size — the date, then its kind in its own words beside its time', async ({ page }, info) => {
@@ -1064,6 +1172,30 @@ test('satin pages: Pay\'s quiet act, field and group label are the ones Trains a
     await expect(page.locator('body')).toHaveClass(/satinsettings/);
     await settle();
     expect(pay.label, 'a group of Pay\'s rows is labelled as Settings\' groups are').toEqual(await look(page.locator('h2.group-label').first(), LABEL));
+});
+
+// ONE FIELD LABEL (the coverage review, 10 Dec 2026). A field's name was 13px on Pay, 12px over Trains' lookup and
+// Settings' work email, 12/400 over Operations' paste box, in three greys. Read with the page's own words as it ships.
+test('satin pages: a field\'s name is one label on every card page — Pay, Trains, Settings and Operations', async ({ page }, info) => {
+    onPhone(info);
+    await page.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1'); });
+    await seedSession(page, ADMIN);
+    await switchOn(page);
+    const LABEL = ['font-size', 'font-weight', 'color'];
+    /** @type {Record<string, Record<string, string>>} */ const seen = {};
+    for (const [url, body, sel] of /** @type {const} */ ([['/paycalc.html', /satinpay/, 'label[for="taxCode"]'],
+        ['/trains.html', /satintrains/, 'label[for="trLookupInput"]'], ['/settings.html', /satinsettings/, 'label[for="workEmailInput"]'],
+        ['/operations.html', /satinops/, 'label[for="alSheetPaste"]']])) {
+        await page.goto(url);
+        await expect(page.locator('body')).toHaveClass(body);
+        await page.waitForTimeout(600);   // Satin's class lands after load; colours transition into it
+        seen[`${url} ${sel}`] = await page.locator(sel).evaluate((e, ps) => {
+            const cs = getComputedStyle(e); return Object.fromEntries(ps.map(p => [p, cs.getPropertyValue(p)]));
+        }, LABEL);
+    }
+    const [first, ...rest] = Object.entries(seen);
+    expect(first[1], 'the scale\'s label: 13px / 600').toMatchObject({ 'font-size': '13px', 'font-weight': '600' });
+    for (const [where, look] of rest) expect(look, `${where} is ${first[0]}'s label`).toEqual(first[1]);
 });
 
 // SATIN AGAINST TODAY'S (owner, 9 Dec 2026: "Compare every satin page to the legacy page. The new must be an obvious
@@ -1391,7 +1523,7 @@ test('satin pages: Pay\'s payslip title and its hours worked each keep to one li
 // about how often Chiltern pays sits under it. EARLIER AND LATER (owner, 10 Dec 2026): the circles said nothing ("worse
 // ux when actually using it"); navy pills in words across the sheet read as today's ("look very dated design"). So the
 // circles stay beside the payslip and each carries its word beneath it, part of the button.
-test('satin pages: Pay\'s payslip, its chevron and its arrows share one centre; each arrow says Earlier or Later', async ({ page }, info) => {
+test('satin pages: Pay\'s payslip, its chevron and its arrows share one centre, with no words under the arrows', async ({ page }, info) => {
     if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
     await page.setViewportSize({ width: 375, height: 812 });
     await page.clock.setFixedTime(new Date('2026-12-09T12:52:00Z'));
@@ -1423,9 +1555,10 @@ test('satin pages: Pay\'s payslip, its chevron and its arrows share one centre; 
     expect(Math.abs(row.box - row.next)).toBeLessThanOrEqual(1.5);
     expect(row.reach, 'the title still reaches 44px').toBeGreaterThanOrEqual(44);
     expect(row.arrowReach, 'each arrow reaches 44px').toBeGreaterThanOrEqual(44);
-    expect(row.prevSaid, 'the left arrow says Earlier').toEqual({ word: '"Earlier"', size: expect.any(Number) });
-    expect(row.nextSaid.word, 'the right arrow says Later').toBe('"Later"');
-    expect(row.prevSaid.size, 'its word is read at a glance').toBeGreaterThanOrEqual(11);
+    // No word under either arrow since the payslip's block was redesigned (owner, 10 Dec 2026: "that whole area needs
+    // much more clarity" — "Do the redesign you mentioned"): Admin's week and the Calendar's month have none either.
+    expect(row.prevSaid.word, 'no word drawn under the left arrow').not.toMatch(/[A-Za-z]/);
+    expect(row.nextSaid.word, 'no word drawn under the right arrow').not.toMatch(/[A-Za-z]/);
     // Nothing in the payslip's block sits on anything else — the note a link from the Calendar shows included, which
     // once shared a row with Earlier and Later, and then with the hours worked.
     const overlaps = await page.evaluate(() => {
@@ -1515,6 +1648,28 @@ test('satin pages: no paper with nothing on it — every box round its content, 
 // held — the groups' labels were white on the paper, the masthead kept today's Ops pill, the sign-in named the Calendar,
 // the strip's things to do were today's raised pills, and the roster's review said "decide this" in cream, brown, green
 // and grey. Off, the page is today's and no Satin module loads.
+// A CHOSEN FILE IS A ROW (owner, 10 Dec 2026: "the file pickers in operations have never been styled by the app"). The phone's
+// own file chooser is the OS's; the app draws the button and, once a file is chosen, a list row — a 32px tile, the name,
+// a quiet line — where there was a bare grey line. The name is still the only text the page writes, and what is read aloud.
+test('satin pages: Operations — a chosen file is a row with its tile, the name the only words written', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
+    await seedSession(page, ADMIN); await stubPerfReads(page); await stubUsageReads(page);
+    await switchOn(page);
+    await page.goto('/operations.html');
+    await expect(page.locator('body')).toHaveClass(/satinops/);
+    await page.locator('#huddleUploadCard .card-header-toggle').click();
+    await page.setInputFiles('#huddleFileInput', { name: 'Daily Huddle 8 Dec.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
+    const line = page.locator('#huddleFileName');
+    await expect(line).toHaveText('Daily Huddle 8 Dec.pdf');
+    const m = await line.evaluate(e => {
+        const cs = getComputedStyle(e), tile = getComputedStyle(e, '::before');
+        return { display: cs.display, size: cs.fontSize, weight: cs.fontWeight, tileW: tile.width, tileR: tile.borderTopLeftRadius, quiet: getComputedStyle(e, '::after').content };
+    });
+    expect(m, 'the chosen file: a row, its name 14/600, a 32px tile on the 10px corner, a quiet line drawn silently')
+        .toMatchObject({ display: 'grid', size: '14px', weight: '600', tileW: '32px', tileR: '10px', quiet: '"Choose again to change it" / ""' });
+});
+
 test('satin pages: Operations wears it — its head, tile, labels and strip; its review in one decision colour; its controls still act', async ({ page }, info) => {
     onPhone(info);
     const errors = collectFatalErrors(page);
@@ -1754,7 +1909,7 @@ test('satin pages: the Link Designer\'s stuck bar keeps to two rows and its figu
 // two notice-style questions still in today's GOLD act (Satin's act rule named only `.notice-cta`). The season's two
 // cards are exempt by the owner's decision, and have a test of their own below.
 // Every pop-up on the Calendar and Pay is opened here as createLightbox opens it, and must carry none of today's marks.
-test('satin pages: every pop-up on the Calendar and Pay — the notices too — is drawn Satin\'s way', async ({ page }, info) => {
+test('satin pages: every pop-up on the Calendar and Pay — the notices too — is drawn Satin\'s way, its ✕ in the corner', async ({ page }, info) => {
     onPhone(info);
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 375, height: 812 });
@@ -1775,6 +1930,31 @@ test('satin pages: every pop-up on the Calendar and Pay — the notices too — 
             await page.evaluate(i => { const o = /** @type {HTMLElement} */ (document.getElementById(i)); o.classList.add('visible', 'open'); document.body.classList.add('lb-open'); }, id);
             await page.waitForTimeout(250);
             for (const f of await legacyResidue(page)) if (!before.has(`${f.kind} ${f.box}`)) found.push(`${url} #${id}: ${f.kind} ${f.box} — ${f.detail}`);
+            // THE ✕ IS THE PANEL'S CORNER (the coverage review, 10 Dec 2026): 14px in, whatever the panel lays its rows out
+            // in — About's and the leave sheet's grids had put theirs 32 and 34px in.
+            const inset = await page.evaluate(i => {
+                const x = document.querySelector(`#${i} .lb-content > .lb-close`); if (!x || !x.getClientRects().length) return null;
+                return Math.round(/** @type {HTMLElement} */ (x.parentElement).getBoundingClientRect().right - x.getBoundingClientRect().right);
+            }, id);
+            if (inset !== null && Math.abs(inset - 14) > 1) found.push(`${url} #${id}: the ✕ stands ${inset}px in from the panel's side, not 14`);
+            // NO WORDS LIGHTER THAN THEIR PAPER (the coverage review, 10 Dec 2026): Pay's Year to Date notice kept today's
+            // white bold words, by id, on Satin's paper. Every shown word is read against the fill behind it.
+            for (const w of await page.evaluate(i => {
+                const cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+                const rgb = (/** @type {string} */ c) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); return [...cx.getImageData(0, 0, 1, 1).data]; };
+                const lum = (/** @type {number[]} */ [r, g, b]) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+                const panel = document.querySelector(`#${i} .lb-content`); if (!panel || !panel.getClientRects().length) return [];
+                /** @type {string[]} */ const bad = [];
+                for (const el of panel.querySelectorAll('*')) {
+                    // Words, not an emoji: an emoji is drawn in its own colours, whatever the ink says.
+                    if (![...el.childNodes].some(n => n.nodeType === 3 && /[\p{L}\p{N}]/u.test(n.textContent ?? ''))) continue;
+                    if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+                    const ink = rgb(getComputedStyle(el).color); if (ink[3] < 40) continue;
+                    let bg = null; for (let a = /** @type {Element|null} */ (el); a && !bg; a = a.parentElement) { const f = rgb(getComputedStyle(a).backgroundColor); if (f[3] > 200) bg = f; }
+                    if (bg && lum(bg) > 0.8 && lum(ink) > 0.8) bad.push(`"${(el.textContent ?? '').trim().slice(0, 24)}" is light words on light paper`);
+                }
+                return bad;
+            }, id)) found.push(`${url} #${id}: ${w}`);
             await page.evaluate(i => { const o = /** @type {HTMLElement} */ (document.getElementById(i)); o.classList.remove('open', 'visible'); document.body.classList.remove('lb-open'); }, id);
         }
     }
@@ -1941,8 +2121,9 @@ test('satin pages: a folded Operations row keeps its description and says where 
     await expect(page.locator('#huddleDateChip'), 'the Huddle\'s row says which day it is for').toHaveText('for Thu 10 Dec');
     await expect(page.locator('#huddleDateChip'), 'today\'s Huddle is up: green').toHaveClass(/ops-chip--ok/);
     await expect(page.locator('#circularDateChip')).toHaveText('Fri 4 Dec');
-    await expect(page.locator('#circularDateChip'), 'a date is a plain fact').not.toHaveClass(/ops-chip--(ok|warn)/);
+    await expect(page.locator('#circularDateChip'), 'last Friday\'s circular is this week\'s: green until the next Friday').toHaveClass(/ops-chip--ok/);
     await expect(page.locator('#newsletterDateChip')).toHaveText('Tue 1 Dec');
+    await expect(page.locator('#newsletterDateChip'), 'the Newsletter\'s date is a plain fact').not.toHaveClass(/ops-chip--(ok|warn)/);
     // Every row keeps its description, folded too (owner, 10 Dec 2026: "Bring them all back and keep the chips") — the
     // reset requests' warning among them — and a row's pill sits on that line with it.
     const hidden = await page.locator('main .card-header-toggle .hint').evaluateAll(hs => hs.filter(h => !h.getClientRects().length).map(h => h.textContent?.trim()));

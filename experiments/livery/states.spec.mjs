@@ -14,6 +14,7 @@ import { CONFIG } from '../../roster-data.js';
 import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, stubPerfReads, stubUsageReads, openRosterReview } from '../../e2e/helpers.js';
 import { deadSpace } from '../../e2e/satin-space.js';
 import { legacyResidue } from '../../e2e/satin-residue.js';
+import { typeCensus } from '../../e2e/satin-type.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 // LEGACY=1 photographs the same states in today's design, to set beside Satin's (owner, 10 Dec 2026: "review each satin
@@ -145,6 +146,8 @@ for (const [state, open] of Object.entries(STATES)) {
         const lines = found.filter(f => { const k = `${f.kind} ${f.box} ${f.detail.replace(/\(y=\d+\)/, '')}`; if (seen.has(k)) return false; seen.add(k); return true; })
             .map(f => `  ${f.kind.padEnd(11)} ${f.box}: ${f.detail}`);
         console.log(`STATE ${state} — ${lines.length ? lines.length + ' to look at' : 'clear'}${lines.length ? '\n' + lines.join('\n') : ''}`);
+        // FONTS=1: the type census (type-census.mjs), for type-audit.py.
+        if (process.env.FONTS) writeFileSync(`${OUT}${state}.fonts.json`, JSON.stringify(await page.evaluate(typeCensus)));
         // And what is still drawn today's way (e2e/satin-residue.js).
         const residue = await legacyResidue(page);
         const rseen = new Set();

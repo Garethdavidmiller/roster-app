@@ -252,4 +252,41 @@
     body.satinpay #todayPeriodBtn::before { inset: -10px -4px; }
     body.satinpay .period-controls > .sp-sub, body.satinpay .period-controls > .sp-sub:not(:has(#todayPeriodBtn:not(.hidden))) { margin-top: 16px; }
     body.satinpay #prevBtn::after, body.satinpay #nextBtn::after { inset: -2px; }
+    body.satinpay .collapsible-body.open { padding-top: 3px !important; }
+    body.satinpay span.note { font-size: var(--type-small); font-weight: 400; }
+    body.satinpay .field > label { font-size: var(--type-label); }
+    body.satinpay .btn-action.btn-primary { font-weight: 600; }
+    body.satinpay .btn-action.btn-secondary { font-size: var(--type-button); }
+    body.satinpay .card-explainer { font-size: var(--type-label); }
+    body.satinpay .hpp-mode-text, body.satinpay .bp-mode-text, body.satinpay .bp-mode-opt { font-size: var(--type-body); }
+    body.satinpay #prevBtn::before, body.satinpay #nextBtn::before { content: ''; inset: -4px; top: -4px; left: -4px; transform: none; padding: 0; }
+    body.satinpay .period-controls > .sp-sub > .period-hint { display: none; }
+    body.satinpay .period-controls > .sp-sub, body.satinpay .period-controls > .sp-sub:not(:has(#todayPeriodBtn:not(.hidden))) { margin-top: 6px; justify-content: center; }
+    body.satinpay .pm-sub-text:not(:empty)::after { content: ' · paid every 4 weeks'; }
+    body.satinpay .period-meta { margin: 14px 0 0; padding: 12px 14px 0; border-top: 0; background: white; border-radius: 14px 14px 0 0; box-shadow: inset 1px 0 0 var(--border-light), inset -1px 0 0 var(--border-light), inset 0 1px 0 var(--border-light); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 2px; align-items: center; }
+    body.satinpay .period-meta > .pm-range { grid-column: 1 / -1; grid-row: 1; color: var(--primary-blue); font-weight: 600; min-width: 0; }
+    body.satinpay .period-meta > .pm-sub { display: contents; }
+    body.satinpay .period-meta .period-badge { grid-column: 2; grid-row: 2; }
+    body.satinpay .period-meta .pm-sub-text { grid-column: 1; grid-row: 2; font-size: var(--type-small); }
+    body.satinpay .save-row { margin: 0; padding: 10px 14px 10px; background: white; box-shadow: inset 1px 0 0 var(--border-light), inset -1px 0 0 var(--border-light); }
+    body.satinpay .save-row .save-status { font-size: var(--type-small); }
+    body.satinpay .roster-view-link { justify-self: stretch; margin: 0; padding: 0 14px; min-height: 52px; display: flex; align-items: center; gap: 12px; background: white; border-radius: 0 0 14px 14px; text-decoration: none; font-size: var(--type-body); font-weight: 600; box-shadow: inset 1px 0 0 var(--border-light), inset -1px 0 0 var(--border-light), inset 0 -1px 0 var(--border-light), inset 0 1px 0 var(--border-light); }
+    body.satinpay .roster-view-link .rvl-arrow { display: none; }
+    body.satinpay .roster-view-link::before { content: '📅'; content: '📅' / ''; flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); font-size: var(--type-medium); }
+    body.satinpay .roster-view-link::after { content: '›'; content: '›' / ''; position: static; inset: auto; flex: none; margin-left: auto; color: var(--primary-blue); font-size: var(--type-xl); font-weight: 400; line-height: 1; }
+    body.satinpay .roster-view-link { line-height: 1.3; padding-block: 8px; text-wrap: pretty; }
+    body.satinpay .hpp-mode-toggle, body.satinpay .bp-mode-toggle { display: grid; gap: 0; margin-top: 6px; border-radius: var(--radius-button); background: white; overflow: hidden; box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinpay .hpp-mode-opt, body.satinpay .bp-mode-opt { min-height: 44px; margin: 0; padding: 10px 12px; border: 0; border-radius: 0; background: none; box-shadow: none; font-weight: 400; line-height: 1.35; }
+    body.satinpay .hpp-mode-opt + .hpp-mode-opt, body.satinpay .hpp-mode-opt + .bp-mode-opt, body.satinpay .bp-mode-opt + .hpp-mode-opt, body.satinpay .bp-mode-opt + .bp-mode-opt { box-shadow: inset 0 1px 0 var(--border-light); }
+    body.satinpay .hpp-mode-opt:has(input:checked), body.satinpay .bp-mode-opt:has(input:checked) { background: color-mix(in oklab, var(--primary-blue) 5%, white); color: var(--primary-blue); font-weight: 600; box-shadow: none; }
+    body.satinpay .hpp-mode-opt + .hpp-mode-opt:has(input:checked), body.satinpay .hpp-mode-opt + .bp-mode-opt:has(input:checked), body.satinpay .bp-mode-opt + .hpp-mode-opt:has(input:checked), body.satinpay .bp-mode-opt + .bp-mode-opt:has(input:checked) { box-shadow: inset 0 1px 0 var(--border-light); }
+    body.satinpay .hpp-mode-opt:has(input:checked) .hpp-mode-text, body.satinpay .hpp-mode-opt:has(input:checked) .bp-mode-text, body.satinpay .bp-mode-opt:has(input:checked) .hpp-mode-text, body.satinpay .bp-mode-opt:has(input:checked) .bp-mode-text { font-weight: 600; }
+    body.satinpay .hpp-mode-opt:has(input:focus-visible), body.satinpay .bp-mode-opt:has(input:focus-visible) { outline: var(--focus-outline); outline-offset: -3px; }
+    body.satinpay #payTransferCard .sec-hd:not(.first) { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-light); }
+    body.satinpay #payTransferCard .pt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    body.satinpay #payTransferCard .pt-actions > .btn-action { flex: 1 1 140px; width: auto; margin: 0; }
+    body.satinpay #payTransferCard .pt-paste-label { display: block; margin: 12px 0 4px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
+    body.satinpay #payTransferCard .pt-inventory { margin: 4px 0 8px; }
+    body.satinpay #noticeYtdContent strong { color: var(--primary-blue); }
+    body.satinpay .lightbox-privacy { border-top-color: var(--border-light); color: var(--text-mid); font-size: var(--type-small); text-align: left; }
 }

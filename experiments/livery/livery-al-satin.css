@@ -80,7 +80,7 @@ body.satinal .al-lb-error { color: var(--error-text); text-align: left; }
 body.satinal .al-lb-actions { margin-top: 4px; gap: 8px; flex-wrap: wrap; }
 body.satinal .al-lb-actions > .al-lb-link {
   --t: var(--al); flex: 1 1 100%; max-width: none; min-height: 44px; justify-content: flex-start; gap: 10px; padding: 0 12px 0 6px;
-  background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600;   /* a navy act's 15px (9 Dec 2026) */
+  background: var(--primary-blue); color: white; font-size: var(--type-body); font-weight: 600;   /* a POP-UP's act, 14px, as the day sheet's and every dialog's (the coverage review, 10 Dec 2026) */
 }
 body.satinal .al-lb-actions > .al-lb-link.sp-admin { --t: var(--border-mid); }
 body.satinal .al-lb-actions .sp-tile {

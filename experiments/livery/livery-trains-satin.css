@@ -93,7 +93,7 @@ body.satintrains .card :is(.tr-jr-first, .tr-answer) {   /* (0,3,1): above Admin
 }
 body.satintrains .tr-jr-first .tr-jr-time { font-size: var(--type-xl); letter-spacing: -0.02em; color: var(--primary-blue); }
 body.satintrains .tr-jr-time { color: var(--primary-blue); }
-body.satintrains .tr-jr-ask { color: var(--primary-blue); font-size: var(--type-button); letter-spacing: -0.01em; }
+body.satintrains .tr-jr-ask { color: var(--primary-blue); font-size: var(--type-body); letter-spacing: -0.01em; }   /* the section's title size (the type audit) */
 body.satintrains .tr-jr-sched { border: 0; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--border-light); }
 /* "Where it stops": 44px tall, as today's on a touch screen (it was 32 — the Satin-vs-today review, 9 Dec 2026, found
    the one target Satin had made smaller than today's). */

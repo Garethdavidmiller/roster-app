@@ -102,7 +102,7 @@ body.satinday .day-detail-leave-btn,
 body.satinday .day-detail-team-btn {
   --ddb: var(--primary-blue); --ddb-hover: var(--primary-blue-dark); --t: var(--blue-sky);
   justify-content: flex-start; gap: 10px; padding: 0 12px 0 6px; min-height: 48px;
-  color: white; font-size: var(--type-button); font-weight: 600; border-radius: var(--radius-button);   /* a navy act's 15px, as Save and Sign in (the aesthetic audit, 9 Dec 2026) */
+  color: white; font-size: var(--type-body); font-weight: 600; border-radius: var(--radius-button);   /* a POP-UP's act, 14px, as every dialog's and notice's (the coverage review, 10 Dec 2026); a page's are 15 */
 }
 body.satinday .day-detail-pay-btn   { --t: var(--green); }
 body.satinday .day-detail-leave-btn { --t: var(--al); }
@@ -228,3 +228,10 @@ body.satinday #dayDetailClose { z-index: 2; }
 /* The ✕'s focus ring is NAVY (8 Dec 2026, the accessibility audit): index-panels.css gives it the gold ring of a
    navy glass panel, 1.5:1 on this white sheet. Outside the disc, round, as every other ✕ in Satin draws it. */
 body.satinday #dayDetailClose:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: 50%; }
+
+/* One side for every sheet, 20px (livery-overlays-satin.css → THE COVERAGE REVIEW): the day sheet's was 24. */
+body.satinday #dayDetailContent { --sheet-pad-x: 20px; padding-inline: 20px; }
+
+/* EVERY ACT THE ROW'S WIDTH, at every size, as the leave sheet's (the coverage review, 10 Dec 2026): on a computer
+   today's centred row let "Who's on with me" shrink to its words while the leave sheet's acts ran edge to edge. */
+body.satinday .day-detail-actions > :is(.day-detail-pay-btn, .day-detail-leave-btn, .day-detail-team-btn) { flex: 1 1 100%; }
