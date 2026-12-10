@@ -63,8 +63,10 @@ const PAGES = [
 ];
 
 /** Read what an iPhone shows badly on the page as it stands (header). Runs in the page. */
-function readFindings() {
+/** @param {string|null} scope an opened sheet to read alone, or null for the whole page */
+function readFindings(scope) {
     const W = innerWidth, H = innerHeight, out = /** @type {string[]} */ ([]);
+    const root = (scope && document.querySelector(scope)) || document.body;
     const name = (/** @type {Element} */ e) => {
         const id = e.id ? `#${e.id}` : '';
         const cls = typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '';
@@ -75,6 +77,8 @@ function readFindings() {
         const r = e.getBoundingClientRect();
         if (r.width === 0 || r.height === 0) return false;
         const cs = getComputedStyle(e);
+        // Words kept for a screen reader only (a 1px box clipped to nothing) are not shown, however long they are.
+        if (r.width <= 1 && r.height <= 1) return false;
         return cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) > 0.05 && !e.closest('[hidden], [aria-hidden="true"], .visually-hidden, .lb-overlay:not(.open):not(.active)');
     };
     const scroller = (/** @type {Element} */ e) => {
@@ -89,15 +93,20 @@ function readFindings() {
         const wide = [...document.body.querySelectorAll('*')].filter(e => shown(e) && e.getBoundingClientRect().right > W + 1 && !scroller(e));
         out.push(`the page scrolls sideways by ${sideways}px — widest: ${wide.slice(0, 3).map(name).join('; ')}`);
     }
-    for (const e of document.body.querySelectorAll('*')) {
+    for (const e of root.querySelectorAll('*')) {
         if (!shown(e) || !e.childNodes.length || ![...e.childNodes].some(n => n.nodeType === 3 && (n.textContent ?? '').trim())) continue;
         const cs = getComputedStyle(e);
         const clips = /hidden|clip/.test(cs.overflowX) || /hidden|clip/.test(cs.overflow);
         if (clips && cs.textOverflow !== 'ellipsis' && e.scrollWidth > e.clientWidth + 1 && !scroller(e)) out.push(`words cut off: ${name(e)} (${e.scrollWidth} in ${e.clientWidth}px)`);
     }
-    for (const e of document.body.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, [role=button], [role=tab], [role=link]')) {
+    for (const e of root.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, [role=button], [role=tab], [role=link]')) {
         if (!shown(e) || /** @type {HTMLButtonElement} */ (e).disabled) continue;
-        const r = e.getBoundingClientRect();
+        // WHAT A FINGER ACTUALLY HITS. A box's label takes its tap (a <label> around it, or one `for` it); a card's ▾ is
+        // the keyboard's control, and a tap anywhere on its header opens the card (card-collapse.js). Each is measured
+        // by the larger thing the finger lands on.
+        const label = e.matches('input[type=checkbox], input[type=radio]') ? /** @type {HTMLInputElement} */ (e).labels?.[0] : null;
+        const header = e.matches('.collapse-chevron') ? e.closest('.card-header-toggle') : null;
+        const r = (header ?? label ?? e).getBoundingClientRect();
         // A link inside a sentence is exempt (WCAG 2.5.8 "inline"); so is a control off the screen to the side.
         const inline = e.tagName === 'A' && getComputedStyle(e).display === 'inline' && e.parentElement && /\S/.test((e.parentElement.textContent ?? '').replace(e.textContent ?? '', ''));
         if (inline || r.right < 0 || r.left > W) continue;
@@ -137,18 +146,22 @@ for (const satin of [false, true]) {
             for (const size of sizes) {
                 await page.setViewportSize({ width: size.width, height: size.height });
                 await page.goto(p.url);
-                if (p.page === 'Team View') { await page.locator('.calendar-day').first().waitFor(); await page.locator('#teamViewBtn').click(); }
-                await page.locator(p.drawn).first().waitFor({ state: 'visible', timeout: 20_000 });
+                if (p.page === 'Team View') {   // the Calendar remembers Team View, so only the first size has to open it
+                    await page.locator('.calendar-day[data-detail-shift-value], tr.tv-my-row').first().waitFor({ state: 'attached' });
+                    if (!(await page.locator('tr.tv-my-row').count())) await page.locator('#teamViewBtn').click();
+                }
+                await page.locator(p.drawn).first().waitFor({ state: p.page === 'Trains' ? 'attached' : 'visible', timeout: 20_000 });
                 if (satin) await expect(page.locator('body')).toHaveClass(/satin/);
                 await page.waitForTimeout(400);   // fonts and late dressing settle
-                for (const f of await page.evaluate(readFindings)) findings.push(`${size.name}: ${f}`);
+                for (const f of await page.evaluate(readFindings, null)) findings.push(`${size.name}: ${f}`);
                 const drawer = { name: 'the drawer', open: async (/** @type {import('@playwright/test').Page} */ pg) => { await pg.locator('#navMenuBtn').click(); }, sheet: '#navPanel', close: '#navPanelClose' };
                 for (const o of [drawer, ...p.opens]) {
                     if (!(await page.locator('#navMenuBtn').isVisible()) && o === drawer) continue;
                     await o.open(page);
                     await page.waitForTimeout(450);   // the sheet's slide
                     for (const f of await page.evaluate(readSheet, /** @type {[string, string]} */ ([o.sheet, o.close]))) findings.push(`${size.name}, ${o.name}: ${f}`);
-                    for (const f of await page.evaluate(readFindings)) findings.push(`${size.name}, ${o.name} open: ${f}`);
+                    // Only the opened sheet: the page behind it was read above, and is under the sheet's dimmer now.
+                    for (const f of await page.evaluate(readFindings, o.sheet)) findings.push(`${size.name}, ${o.name} open: ${f}`);
                     await page.keyboard.press('Escape');
                     await page.waitForTimeout(350);
                 }

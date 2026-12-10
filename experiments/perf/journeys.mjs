@@ -67,6 +67,10 @@ const server = http.createServer(async (req, res) => {
         const head = { 'Content-Type': type, 'Cache-Control': 'no-cache', ETag: etag };
         if (req.headers['if-none-match'] === etag) { res.writeHead(304, head).end(); return; }
         let body = await readFile(file);
+        // A member who has already set their own password — the stubbed Firestore answers every read "not there",
+        // which the app takes as a member still on the surname default, and the forced set-password screen then
+        // covers the page (and moves it underneath). The e2e suite turns it off the same way (e2e/fixtures.js).
+        if (path.endsWith('/roster-data.js')) body = Buffer.from(String(body).replace(/FORCE_PASSWORD_SET:\s*(?:true|false)/, 'FORCE_PASSWORD_SET: false'));
         if (/text|javascript|json|svg/.test(type) && /gzip/.test(String(req.headers['accept-encoding']))) {
             const key = file + etag;
             if (!gz.has(key)) gz.set(key, zlib.gzipSync(body, { level: 6 }));
@@ -110,18 +114,35 @@ const PROBE = () => {
     try { new PerformanceObserver(l => { for (const e of /** @type {any[]} */ (l.getEntries())) { if (e.hadRecentInput) continue; w.__perf.cls += e.value;
         if (e.value >= 0.02) w.__perf.shifts.push({ t: Math.round(e.startTime), v: Math.round(e.value * 1000) / 1000, src: (e.sources || []).slice(0, 3).map((/** @type {any} */ x) => { const n = x.node; return (n && n.nodeType === 1 ? n.tagName.toLowerCase() + (n.id ? '#' + n.id : '') + (typeof n.className === 'string' && n.className ? '.' + n.className.trim().split(/\s+/)[0] : '') : '?') + ' ' + Math.round(x.previousRect.y) + '→' + Math.round(x.currentRect.y); }) }); } }).observe({ type: 'layout-shift', buffered: true }); } catch { /* */ }
     try { new PerformanceObserver(l => { for (const e of l.getEntries()) { w.__perf.long += e.duration; w.__perf.longN++; } }).observe({ type: 'longtask', buffered: true }); } catch { /* */ }
+    if (w.__TRACE) new MutationObserver(recs => { for (const r of recs) { const n = /** @type {any} */ (r.target); const nm = (/** @type {any} */ e) => e.tagName?.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '');
+        if (r.type === 'childList') { for (const x of r.removedNodes) if (x.nodeType === 1 && /** @type {any} */ (x).id !== 'splash') (w.__perf.trace ||= []).push(Math.round(performance.now()) + ' -' + nm(x) + ' from ' + nm(n)); for (const x of r.addedNodes) if (x.nodeType === 1 && x.getBoundingClientRect().height > 30) (w.__perf.trace ||= []).push(Math.round(performance.now()) + ' +' + nm(x) + ' h' + Math.round(x.getBoundingClientRect().height)); }
+        else if (n.nodeType === 1 && n !== document.body && n !== document.documentElement) { const h = Math.round(n.getBoundingClientRect().height); const was = n.__h; n.__h = h; if (was !== undefined && Math.abs(was - h) > 30) (w.__perf.trace ||= []).push(Math.round(performance.now()) + ' ~' + nm(n) + ' ' + was + '→' + h + ' (' + r.attributeName + ')'); else if (was === undefined) { if (h > 30 && r.attributeName !== 'style') (w.__perf.trace ||= []).push(Math.round(performance.now()) + ' ?' + nm(n) + ' now ' + h + ' (' + r.attributeName + ')'); } } } })
+        .observe(document, { subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'style'], childList: true });
     new MutationObserver(() => {
         const b = document.body;
         if (!b) return;
         if (w.__perf.authReady === null && b.classList.contains('auth-ready')) w.__perf.authReady = performance.now();
         if (w.__perf.satin === null && /\bsatin/.test(b.className)) w.__perf.satin = performance.now();
-        if (w.__perf.splashGone === undefined && document.readyState !== 'loading' && !document.getElementById('splash')) w.__perf.splashGone = performance.now();
+        if (w.__perf.splashGone === undefined && document.readyState !== 'loading' && !document.getElementById('splash')) {
+            w.__perf.splashGone = performance.now();
+            // The first frame drawn without the splash is the one that REPORTS any change made under it: a shift in
+            // that frame compares a layout nobody saw with the one they now see. Only a later frame's shift was seen.
+            requestAnimationFrame(() => requestAnimationFrame(() => { w.__perf.splashFrame = performance.now(); }));
+        }
     }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
 };
 
+// A RETURNING member by default (`--returning 0` for a first visit): their Pay settings already saved, so the
+// first-visit banner is not what is measured. And the signed-in identity carries the member's own sign-in address:
+// without it the app's named-session check fails and retries twice (0.3s + 0.6s) — a harness artefact, not a cost
+// staff pay (found 10 Dec 2026, when it read as a 1.4s gap on Admin).
+const RETURNING = (args.returning ?? '1') === '1';
+const { nameToEmail } = await import(resolve(ROOT, 'auth-identity.js'));
+const { memberSlug } = await import(resolve(ROOT, 'paycalc-migrations.js'));
+
 /** @param {import('playwright').BrowserContext} ctx @param {string} who */
 async function prepareContext(ctx, who) {
-    await ctx.addInitScript(([n, satin, authMs, readMs]) => {
+    await ctx.addInitScript(([n, satin, authMs, readMs, email, setupKey]) => {
         try {
             if (!localStorage.getItem('myb_admin_session')) {
                 localStorage.setItem('myb_admin_session', JSON.stringify({ name: n, ver: 2, expiry: Date.now() + 90 * 864e5 }));
@@ -130,10 +151,12 @@ async function prepareContext(ctx, who) {
             if (satin) localStorage.setItem('myb_satin_calendar', '1'); else localStorage.removeItem('myb_satin_calendar');
             localStorage.setItem('myb_pc_ns_migrated', '1');
             localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
+            if (setupKey) localStorage.setItem(/** @type {string} */ (setupKey), '1');
         } catch { /* */ }
         const w = /** @type {any} */ (window);
-        w.__E2E = Object.assign(w.__E2E || {}, { authUser: true, authRestoreDelayMs: authMs, docsDelayMs: readMs });
-    }, /** @type {[string, boolean, number, number]} */ ([who, SATIN, P.authMs, P.readMs]));
+        w.__E2E = Object.assign(w.__E2E || {}, { authUser: true, authUserEmail: email, authRestoreDelayMs: authMs, docsDelayMs: readMs });
+    }, /** @type {[string, boolean, number, number, string, string]} */ ([who, SATIN, P.authMs, P.readMs, nameToEmail(who), RETURNING ? `myb_pc_${memberSlug(who)}_setup` : '']));
+    if (args.trace === '1') await ctx.addInitScript(() => { /** @type {any} */ (window).__TRACE = true; });   // `--trace 1`: what appeared, vanished or changed size, and when
     await ctx.addInitScript(PROBE);
     const { NOTICE_FLAGS } = await import(resolve(ROOT, 'e2e/notice-flags.js'));
     await ctx.addInitScript(flags => { try { for (const k of flags) localStorage.setItem(k, '1'); } catch { /* */ } }, [...NOTICE_FLAGS]);
@@ -184,11 +207,11 @@ async function measure(page, key, how = {}) {
             satin: w.__perf?.satin ?? null,
             mark: performance.getEntriesByName('myb-page-ready')[0]?.startTime ?? null,
             cls: w.__perf?.cls ?? 0, splashGone: w.__perf?.splashGone ?? null,
-            seenCls: (w.__perf?.shifts ?? []).filter((/** @type {any} */ x) => w.__perf.splashGone === undefined || x.t > w.__perf.splashGone + 20).reduce((/** @type {number} */ a, /** @type {any} */ x) => a + x.v, 0), shifts: w.__perf?.shifts ?? [], long: w.__perf?.long ?? 0, longN: w.__perf?.longN ?? 0,
+            seenCls: (w.__perf?.shifts ?? []).filter((/** @type {any} */ x) => w.__perf.splashGone === undefined || x.t >= (w.__perf.splashFrame ?? w.__perf.splashGone + 20)).reduce((/** @type {number} */ a, /** @type {any} */ x) => a + x.v, 0), shifts: w.__perf?.shifts ?? [], trace: w.__perf?.trace ?? [], long: w.__perf?.long ?? 0, longN: w.__perf?.longN ?? 0,
             requests: res.length, bytes: res.reduce((s, e) => s + (e.transferSize || 0), 0),
             fromSW: res.filter(e => e.transferSize === 0 && e.decodedBodySize > 0).length,
             controlled: !!navigator.serviceWorker?.controller,
-            marks: performance.getEntriesByType('mark').filter(m => m.name.startsWith('sb-')).map(m => `${m.name} ${Math.round(m.startTime)}`),
+            marks: performance.getEntriesByType('mark').filter(m => (m.name.startsWith('sb-') || m.name.startsWith('ad-'))).map(m => `${m.name} ${Math.round(m.startTime)}`),
             satinFiles: res.filter(e => /satin-(boot|calendar|page|common|flag)\.js/.test(e.name)).map(e => `${e.name.split('/').pop()} ${Math.round(e.startTime)}→${Math.round(e.responseEnd)}`),
             bfcache: nav?.type === 'back_forward' && performance.getEntriesByType('navigation').length === 1 ? 'nav' : nav?.type,
         };
@@ -212,7 +235,7 @@ async function warmUp(page) {
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
 const pages = (args.pages ?? Object.keys(READY).join(',')).split(',');
 const journeys = (args.journeys ?? 'cold,warm,nav,offline').split(',');
-const out = { label: args.label, root: ROOT, profile: args.profile ?? '4g', satin: SATIN, runs: RUNS, when: new Date().toISOString(), results: /** @type {any[]} */ ([]) };
+const out = { label: args.label, root: ROOT, profile: args.profile ?? '4g', satin: SATIN, returning: RETURNING, runs: RUNS, when: new Date().toISOString(), results: /** @type {any[]} */ ([]) };
 const VIEW = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, serviceWorkers: /** @type {'allow'} */ ('allow') };
 
 for (const key of pages) {
@@ -221,7 +244,10 @@ for (const key of pages) {
         await prepareContext(ctx, READY[key].who);
         const page = await ctx.newPage();
         await throttle(page);
-        if (journeys.includes('cold')) out.results.push({ page: key, journey: 'cold', run, ...(await measure(page, key)) });
+        // The first visit is always made — it is what installs the service worker the other journeys need — and
+        // reported only when asked for.
+        const cold = await measure(page, key);
+        if (journeys.includes('cold')) out.results.push({ page: key, journey: 'cold', run, ...cold });
         if (journeys.some(j => j !== 'cold')) {
             const cached = await warmUp(page);
             if (journeys.includes('warm')) {
