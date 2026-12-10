@@ -212,8 +212,6 @@
         body.satinpage .cal-boot-days { margin-bottom: 3px; }
     }
     body.spsub .sp-sub .fieldpick { padding: 0 10px 0 12px; border: 0; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-mid); }
-    body.spsub .sp-sub .fieldpick { height: auto; min-height: 32px; padding-block: 4px; }
-    body.spsub .sp-sub .fieldpick .fieldpick-face { white-space: normal; overflow: visible; text-overflow: clip; }
     /* ── experiments/livery/livery-team-satin.css ── */
     body.satinteam .team-view-container { background: var(--surface); border: 0; box-shadow: none; margin: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; padding: 12px 10px 8px; }
     body.satinteam .grade-tabs-row { margin-bottom: 6px; }

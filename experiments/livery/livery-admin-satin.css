@@ -1300,7 +1300,9 @@ body.satinadmin #bulkBar.sp-folded > :not(.sp-bulk-toggle) { display: none !impo
 body.satinadmin #bulkBar.sp-folded { padding-block: 8px; }
 @media (prefers-reduced-motion: reduce) { body.satinadmin #bulkBar .sp-bulk-toggle::after { transition: none; } }
 
-/* ══ A COLLEAGUE'S NAME IS NEVER CUT (the Satin accessibility pass, 10 Dec 2026), as on the Calendar
-   (livery-page-satin.css): the week's name pill's height is a floor, and a name too long for the row wraps inside it. */
+/* ══ A COLLEAGUE'S NAME IS NEVER CUT (the Satin accessibility pass, 10 Dec 2026: at Android's largest text the week's name
+   pill read "Colleague …"): its height is a floor, and a name too long for the row wraps inside it. Not the Calendar's:
+   there the name shares a line with the weeks, and a pill that may wrap gives up that line (satin-calendar.spec.js →
+   "a long name keeps its weeks beside it") and moves the month off the skeleton's place. */
 body.satinadmin .sp-sub .fieldpick { height: auto; min-height: 28px; padding-block: 3px; }
 body.satinadmin .sp-sub .fieldpick-face { white-space: normal; overflow: visible; text-overflow: clip; }
