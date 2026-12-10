@@ -833,14 +833,24 @@ test('satin pages: the type audit — every card page: nothing under 11px, three
             await page.locator('.day-row[data-date="2026-12-10"] .pill-annual_leave').click();
             await expect(page.locator('#stagedCount')).toBeVisible();
         }
-        const { text, gaps } = await page.evaluate(typeCensus);
-        for (const r of text) {
-            if (r.size > 0 && r.size < 11) faults.push(`${url} ${r.el} is ${r.size}px: “${r.text}”`);
-            if (![400, 600, 700].includes(r.weight)) faults.push(`${url} ${r.el} is weight ${r.weight}: “${r.text}”`);
-        }
-        for (const g of gaps.filter(x => /hint/.test(x.last))) {
-            if (g.gap < 11 || g.gap > 15) faults.push(`${url} ${g.card}: ${g.gap}px from its description to ${g.first}`);
-        }
+        // Read until the page holds still: its dressing is a module's, and on a slow WebKit run Pay's came after a fixed
+        // wait (CI, 10 Dec 2026: every Pay gap read 10px once, 14px on the retry). What it reads LAST is what counts —
+        // a real fault does not settle away, a page still dressing does.
+        const read = async () => {
+            const { text, gaps } = await page.evaluate(typeCensus);
+            /** @type {string[]} */ const f = [];
+            for (const r of text) {
+                if (r.size > 0 && r.size < 11) f.push(`${url} ${r.el} is ${r.size}px: “${r.text}”`);
+                if (![400, 600, 700].includes(r.weight)) f.push(`${url} ${r.el} is weight ${r.weight}: “${r.text}”`);
+            }
+            for (const g of gaps.filter(x => /hint/.test(x.last))) {
+                if (g.gap < 11 || g.gap > 15) f.push(`${url} ${g.card}: ${g.gap}px from its description to ${g.first}`);
+            }
+            return f;
+        };
+        let last = await read();
+        for (let i = 0; i < 10 && last.length; i++) { await page.waitForTimeout(500); last = await read(); }
+        faults.push(...last);
     }
     expect(faults, 'the guide\'s scale (§5) and the one gap under a section\'s words').toEqual([]);
 });
