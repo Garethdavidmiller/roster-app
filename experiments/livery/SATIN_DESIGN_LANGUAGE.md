@@ -836,6 +836,8 @@ most of them notices a device sees once — and the three document viewers, and 
 Pay's two notice-style questions still in today's gold and a title cut under its ✕; `e2e/satin-pages.spec.js` → "every
 pop-up on the Calendar and Pay" holds them. **Christmas and the New Year keep today's card** (owner, 9 Dec 2026): every
 Satin notice rule excludes them, and "the season's two cards are today's" compares them with Satin off, part for part.
+**And today's dark, blurred backdrop behind them**, not Satin's light tint (owner, 10 Dec 2026: "Keep the dark backdrop
+for both"); the same test reads the backdrop.
 
 **Colour, measured against today's** (§2 standard 8). `experiments/livery/colour-share.mjs` photographs a screen and
 counts the share of its pixels in colour (chroma at least 40, the navy frame excluded), by hue. Run it on today's and
