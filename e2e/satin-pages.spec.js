@@ -306,6 +306,45 @@ test('satin pages: the Links Selector wears it — Start and the views in the ba
     expect(errors).toEqual([]);
 });
 
+// ON A COMPUTER THE SELECTOR'S CONTROLS ARE A ROW IN THE PAGE (owner, 10 Dec 2026: "Do it", approving the prototype).
+// The phone's floating bar covered the week beneath it on a laptop; from 1024px the same bar is moved into the sheet,
+// under the proposal and week pickers (satin-page.js → placeSelectorBar), and back if the window narrows.
+test('satin pages: on a computer the Links Selector\'s controls are a row under the pickers — and float again on a phone', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a computer\'s layout, and a window narrowed to a phone\'s');
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
+    await page.addInitScript(k => localStorage.setItem(k, '1'), SELECTOR_WELCOME_KEY);
+    await seedSession(page, ADMIN);
+    await switchOn(page);
+    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    const bar = page.locator('nav.sp-selbar');
+    await expect(bar).toHaveClass(/sp-selbar--inpage/);
+    const where = () => bar.evaluate(b => ({
+        afterPickers: b.previousElementSibling?.id === 'selectorControls',
+        inBody: b.parentElement === document.body,
+        position: getComputedStyle(b).position,
+        height: Math.round(b.getBoundingClientRect().height),
+        aboveGrid: b.getBoundingClientRect().bottom <= (document.getElementById('calendarDisplay')?.getBoundingClientRect().top ?? 0) + 1,
+    }));
+    expect(await where(), 'a 40px row in the page, straight under the pickers, above the grid').toEqual({ afterPickers: true, inBody: false, position: 'static', height: 40, aboveGrid: true });
+    // The four views are one group a screen reader can name; Start stands apart from it.
+    const views = page.getByRole('group', { name: 'View' });
+    await expect(views.getByRole('button')).toHaveCount(4);
+    await expect(views.locator('#selectorStartBtn')).toHaveCount(0);
+    // It still does what it did: Compare is chosen, and the comparison is drawn.
+    await views.getByRole('button', { name: 'Compare all' }).click();
+    await expect(page.locator('#selectorViewCompare')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.cmp-table')).toBeVisible();
+    await info.attach('selector-row-1366.png', { body: await page.screenshot(), contentType: 'image/png' });
+    // Narrowed to a phone, the bar floats again; widened, it is back in the page.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(bar).not.toHaveClass(/sp-selbar--inpage/);
+    expect(await where()).toMatchObject({ inBody: true, position: 'fixed' });
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await expect(bar).toHaveClass(/sp-selbar--inpage/);
+    expect(await where()).toMatchObject({ afterPickers: true, position: 'static' });
+});
+
 test('satin pages: a guide wears it, and its back link and PDF button keep their labels', async ({ page }, info) => {
     onPhone(info);
     await switchOn(page);
