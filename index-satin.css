@@ -76,7 +76,7 @@
     body.satinpage .sf-kind, body.satinpage .sf-word { font-size: var(--type-badge); font-weight: 600; color: var(--ink); margin-bottom: 3px; }
     body.satinpage .sf-start, body.satinpage .sf-end { font-size: var(--type-label); font-weight: 600; color: var(--primary-blue); letter-spacing: -0.015em; }
     body.satinpage .calendar-day.today { z-index: 2; overflow: visible; box-shadow: 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold), 0 4px 12px var(--gold-glow); }
-    body.satinpage .calendar-day.today .day-number { top: 4px; left: 4px; padding: 2px 5px !important; border-radius: var(--radius-pill); background: var(--primary-blue); color: var(--accent-gold); }
+    body.satinpage .calendar-day.today .day-number { top: 4px; left: 3px; padding: 2px 3px !important; border-radius: var(--radius-pill); background: var(--primary-blue); color: var(--accent-gold); }
     body.satinpage .legend-text { font-size: var(--type-small); font-weight: 600; color: var(--text-mid); }
     body.satinpage .legend-color { --k: var(--border-mid); width: 13px; height: 13px; border-radius: 4px; border-width: 1px; background: color-mix(in oklab, var(--k) 16%, white); border-color: color-mix(in oklab, var(--k) 46%, white); }
     body.satinpage .legend-color.early { --k: var(--orange); }

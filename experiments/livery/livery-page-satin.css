@@ -198,8 +198,11 @@ body.satinpage .calendar-day.today {
   z-index: 2; overflow: visible;
   box-shadow: 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold), 0 4px 12px var(--gold-glow);
 }
+/* The pill's ink starts where any date's does (6px in) and it is only 2px wider than a bare date (owner, 10 Dec 2026: "Is
+   the AL emoji blending into the 10?"). At 5px a side a two-digit today ran 3px into the corner's emoji on a 360px
+   phone and touched it at 384, while every other date cleared it. */
 body.satinpage .calendar-day.today .day-number {
-  top: 4px; left: 4px; padding: 2px 5px !important; border-radius: var(--radius-pill);
+  top: 4px; left: 3px; padding: 2px 3px !important; border-radius: var(--radius-pill);
   background: var(--primary-blue); color: var(--accent-gold);
 }
 
