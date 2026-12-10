@@ -42,7 +42,7 @@
 
 import { releaseDevicePush } from './notif.js';
 import { getLatestCircular, getLatestNewsletter } from './firebase-client.js';
-import { newsletterInMenu } from './newsletter-recency.js';
+import { newsletterInMenu, DOC_DATES_CHANGED } from './newsletter-recency.js';
 import { docDateLabel } from './doc-dates.js';
 import { lockBodyScroll, unlockBodyScroll, suppressNextPop, registerPopInterceptor, whenHistorySettled, watchScrollFade } from './overlay.js';
 import { recordOpen } from './usage-reporter.js';
@@ -118,6 +118,7 @@ registerPopInterceptor(() => _historyPushed && !_landedOnOwnEntry());
 // initNavPanel's keydown + popstate handlers, held so resetNavPanel() can remove them: a stale copy
 // would consume the shared flags against a detached panel.
 /** @type {any} */ let _docKeydownHandler = null;
+/** The live rows' refresh, held so a reset can take its listeners away (`initNavPanel`). @type {(() => void)|null} */ let _liveRowsHandler = null;
 /** @type {any} */ let _popstateHandler   = null;
 // The coming-soon / notices lightbox keydown handlers, held so resetNavPanel can remove them too — a
 // surviving copy could steal the REBUILT drawer's history entry on Escape.
@@ -139,6 +140,7 @@ export function resetNavPanel() {
     // BURGER's): a surviving copy would fire first and leave the rebuilt drawer stuck open.
     if (_docKeydownHandler) { document.removeEventListener('keydown', _docKeydownHandler); _docKeydownHandler = null; }
     if (_popstateHandler)   { window.removeEventListener('popstate', _popstateHandler);   _popstateHandler = null; }
+    if (_liveRowsHandler)   { window.removeEventListener(DOC_DATES_CHANGED, _liveRowsHandler); document.removeEventListener('visibilitychange', _liveRowsHandler); _liveRowsHandler = null; }
     _navLbKeyHandlers.forEach(fn => document.removeEventListener('keydown', fn));
     _navLbKeyHandlers = [];
     _stopBodyFade(); _stopBodyFade = () => {};
@@ -208,17 +210,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         lockBodyScroll();
         if (!_historyPushed) _pushDrawerEntry();
         _stopBodyFade(); _stopBodyFade = watchScrollFade(/** @type {HTMLElement|null} */ (panel.querySelector('.nav-panel-body')));
-        // Permission/subscription can change between opens (toggled in admin, or
-        // at OS level), so re-read the bell state every time the panel opens.
-        _refreshBell();
-        // And the Newsletter's row: an issue that turns six weeks old with the page open goes, and one
-        // the Calendar's check or an upload has just recorded comes (newsletter-recency.js).
-        const nl = panel.querySelector('.nav-panel-link--newsletter')?.parentElement; if (nl) nl.hidden = !newsletterInMenu();
-        // …and each document row's date (doc-dates.js): what the Calendar last heard, worded for today.
-        panel.querySelectorAll('[data-doc-date]').forEach(el => {
-            const words = docDateLabel(/** @type {any} */ (/** @type {HTMLElement} */ (el).dataset.docDate));
-            if (el.textContent !== words) el.textContent = words;
-        });
+        _refreshLiveRows();
         // Delay focus until the CSS transition has started, so screen readers announce the dialog heading
         // rather than the close button alone — unless the drawer has closed since (the ✕ would take focus in
         // a panel already aria-hidden).
@@ -465,6 +457,22 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
     // Notification toggle — an in-panel action, so the panel stays open (a BLOCKED bell is the exception: its
     // tap explains itself in the info panel). Wired once; `openPanel` refreshes it on every open (nav-bell.js).
     const _refreshBell = wireNavBell({ currentPage, _closePanelVisualOnly, _openComingSoon });
+
+    /** THE ROWS THAT CHANGE WITH THE PAGE OPEN — the bell (permission can change at OS level), the Newsletter's row (an
+     *  issue turns six weeks old, or one is recorded) and each document's date — on opening, AND when a date changes
+     *  (doc-dates.js, newsletter-recency.js announce it) or the page comes back into view: on a wide screen the menu is a
+     *  RAIL that never opens (nav-rail.js), and it named the Huddle before the one just uploaded (review, 10 Dec 2026). */
+    function _refreshLiveRows() {
+        _refreshBell();
+        const nl = panel.querySelector('.nav-panel-link--newsletter')?.parentElement; if (nl) nl.hidden = !newsletterInMenu();
+        panel.querySelectorAll('[data-doc-date]').forEach(el => {
+            const words = docDateLabel(/** @type {any} */ (/** @type {HTMLElement} */ (el).dataset.docDate));
+            if (el.textContent !== words) el.textContent = words;
+        });
+    }
+    _liveRowsHandler = () => { if (document.visibilityState === 'visible') _refreshLiveRows(); };
+    window.addEventListener(DOC_DATES_CHANGED, _liveRowsHandler);
+    document.addEventListener('visibilitychange', _liveRowsHandler);
 
     // Register both with resetNavPanel's teardown list (an earlier init's were removed by its reset).
     _navLbKeyHandlers = [csLb.onKey, noticesLb.onKey];

@@ -62,7 +62,10 @@ export function dressPageHead(page, into = document.querySelector('main')) {
     const main = into;
     const words = PAGE_HEADS[page];
     if (!main || !words || main.querySelector(':scope > .sp-page-head')) return;
-    const [emoji, kind, name, line] = words;
+    const [emoji, kind, name, fixedLine] = words;
+    // A page whose line changes hands it over on <main> (New CEA Link, once a proposal is chosen: newlink-config.js →
+    // pageLine); every other page's line is the fixed one above.
+    const line = main.getAttribute('data-sp-line') || fixedLine;
     const tile = hide(el('span', 'sp-ptile', emoji));
     tile.dataset.page = kind;
     const head = el('div', 'sp-door-head sp-page-head');
@@ -217,6 +220,18 @@ function startPay() {
         // list keeps its ●, where it picks one payslip out of thirteen.
         if (face && (face.textContent ?? '').startsWith('● ')) face.textContent = (face.textContent ?? '').slice(2);
         if (face) shortMonth(face);
+        // ITS SPOKEN NAME FOLLOWS ITS FACE (WCAG 2.5.3, the review of 10 Dec 2026): select-sheet.js names the trigger by the
+        // option's whole words, so a voice-control user saying "Paid 20 Nov 2026" matched nothing. The period's number
+        // follows, as the chip under it shows.
+        const trigger = face?.closest('button');
+        if (face && trigger) {
+            const said = trigger.getAttribute('aria-label') ?? '';
+            const title = said.includes('. ') ? said.slice(0, said.indexOf('. ')) : 'Pay period';
+            const sel = /** @type {HTMLSelectElement|null} */ (document.getElementById('periodSelect'));
+            const num = (sel?.selectedOptions[0]?.textContent ?? '').match(/· (P\d+)$/)?.[1];
+            const want = `${title}. ${face.textContent}${num ? `, ${num}` : ''}`;
+            if (said !== want) trigger.setAttribute('aria-label', want);
+        }
         // The payslip's hours, under it, the same: "Hours worked 15 November – 12 December 2026" left "2026" alone on a line.
         const range = document.getElementById('pmRange');
         if (range) shortMonth(range);

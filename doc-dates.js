@@ -30,7 +30,7 @@
  * doc-dates.test.mjs.
  */
 import { lsGet, lsSet } from './ls.js';
-import { latestNewsletterDate } from './newsletter-recency.js';
+import { latestNewsletterDate, announceDocDates } from './newsletter-recency.js';
 import { formatWeekdayDate } from './date-format.js';
 
 /** Where this device keeps each latest date ('' once the server has said there is none). Device-level:
@@ -48,6 +48,7 @@ export function recordDocDate(kind, issueDate) {
     const value = typeof issueDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(issueDate) ? issueDate : '';
     _memo[kind] = value;
     lsSet(DOC_DATE_KEYS[kind], value);
+    announceDocDates();
 }
 
 /**

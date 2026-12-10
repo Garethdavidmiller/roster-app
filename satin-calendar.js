@@ -70,7 +70,7 @@ function dressMasthead() {
     if (!h1 || h1.querySelector('.sp-brand')) return;
     const icon = h1.querySelector('img');
     const brand = el('span', 'sp-brand');
-    brand.innerHTML = '<span class="sp-name"><span class="sp-w1">Marylebone</span><span class="sp-w2">Roster</span></span>';
+    brand.innerHTML = '<span class="sp-name"><span class="sp-w1">Marylebone</span> <span class="sp-w2">Roster</span></span>';
     h1.replaceChildren(...(icon ? [icon] : []), brand);
 }
 

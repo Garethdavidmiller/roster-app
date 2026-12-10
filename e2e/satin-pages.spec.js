@@ -14,7 +14,7 @@
  *     shown, announced as the page's navigation and never hidden from a screen reader — and the burger gives way to it.
  *     The tests that measure the PHONE's layout still run on the phone project only.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, chooseNewLink } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
 import { deadSpace } from './satin-space.js';
 import { legacyResidue } from './satin-residue.js';
@@ -2017,4 +2017,129 @@ test('satin pages: the all-clear band is one slim line', async ({ page }, info) 
             .some(r => r instanceof CSSStyleRule && r.selectorText.includes('.settings-summary[data-tone="all-set"]') && r.style.paddingTop === '7px');
     });
     expect(settingsRule, 'Settings\' "You\'re all set" is the same slim band').toBe(true);
+});
+
+// ── THE PICKER PASS (owner, 10 Dec 2026: "Plain names, and include the date picker") ────────────────────────────────
+// What you chose is RAISED PAPER in every Satin list — the row a white card with a navy ✓ disc, the week a white band,
+// a day a white disc ringed in navy — never the breath of navy that read as grey (Satin's rest-day colour). The search is
+// the app's field. The date picker offers the day or week most people want, one tap away, in Satin only.
+test('satin pages: a picker\'s chosen row is raised paper with a navy ✓, and its search is the app\'s field', async ({ page }, info) => {
+    onPhone(info);
+    await seedSession(page, ADMIN);
+    await switchOn(page);
+    await page.goto('/admin.html');
+    await expect(page.locator('body')).toHaveClass(/satinadmin/);
+    await page.locator('.sp-sub .fieldpick').first().click();
+    const current = page.locator('.picker-sheet .picker-opt.is-current');
+    await expect(current).toBeVisible();
+    await page.waitForTimeout(400);   // the sheet rises; colours settle
+    expect(await fill(current), 'the chosen row is white paper').toBe(WHITE);
+    expect(await current.evaluate(e => getComputedStyle(e).boxShadow), 'and raised').not.toBe('none');
+    await expect(current.locator('.picker-opt-tick'), 'and its ✓').toHaveText('✓');
+    expect(await current.evaluate(e => getComputedStyle(e).boxShadow), 'its edge is a navy line, not a breath').toMatch(/inset/);
+    const search = page.locator('.picker-sheet .picker-search-input');
+    const field = await search.evaluate(e => { const cs = getComputedStyle(e); return { w: cs.borderTopWidth, bg: cs.backgroundColor }; });
+    const want = await page.evaluate(() => { const i = document.createElement('input'); i.style.cssText = 'border: var(--field-border); background-color: var(--field-bg)';
+        document.body.append(i); const cs = getComputedStyle(i); const r = { w: cs.borderTopWidth, bg: cs.backgroundColor }; i.remove(); return r; });
+    expect(field, 'the search wears the app\'s field: its edge and its sunken fill').toEqual(want);
+});
+
+test('satin pages: the date picker — a chosen week is a white band, the quick choices pick, and none on the roster\'s week', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
+    await seedSession(page, ADMIN);
+    // Today's design first: no quick choices, so nothing changes for anybody with the switch off.
+    await page.goto('/admin.html');
+    await page.locator('#weekNavLabel').click();
+    await expect(page.locator('#datePickerLightbox .dp-day').first()).toBeVisible();
+    await expect(page.locator('#dpQuick'), 'today\'s design draws no quick choices').toBeHidden();
+    await switchOn(page);
+    await page.goto('/admin.html');
+    await expect(page.locator('body')).toHaveClass(/satinadmin/);
+    await page.locator('#weekNavLabel').click();
+    const quick = page.locator('#dpQuick .dp-quick-btn');
+    await expect(quick).toHaveText(['This week', 'Next week']);
+    await page.waitForTimeout(400);
+    const band = page.locator('#dpGrid .dp-day.dp-inweek:not(.dp-today)').first();
+    expect(await fill(band), 'the chosen week is a white band').toBe(WHITE);
+    await quick.nth(1).click();
+    await expect(page.locator('#datePickerLightbox')).not.toHaveClass(/\bopen\b/);
+    await expect(page.locator('#weekNavLabel'), 'Next week picks the week after this one').toContainText('13');
+    // A date field: Today and Yesterday; the roster's week ending, whose own rule picks its week, has none.
+    await page.goto('/operations.html');
+    await expect(page.locator('body')).toHaveClass(/satinops/);
+    for (const [id, want] of /** @type {const} */ ([['huddleDate', ['Today', 'Yesterday']], ['rosterWeekEnding', null]])) {
+        await page.evaluate(i => import('./date-picker.js').then(m => m.openDatePicker(/** @type {HTMLInputElement} */ (document.getElementById(i)))), id);
+        await expect(page.locator('#datePickerLightbox .dp-day').first()).toBeVisible();
+        if (want) await expect(page.locator('#dpQuick .dp-quick-btn')).toHaveText(want);
+        else await expect(page.locator('#dpQuick'), 'the roster\'s week ending offers no quick choice').toBeHidden();
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#datePickerLightbox')).not.toHaveClass(/\bopen\b/);
+    }
+});
+
+// THE REVIEW OF 10 DEC 2026 (an independent read of the Satin modules). Each test is one finding, held.
+test('satin pages: the rail\'s document dates follow a new one, though the rail never opens', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'the rail is a computer\'s');
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await seedSession(page, ADMIN);
+    await switchOn(page);
+    await page.goto('/operations.html');
+    await expect(page.locator('body')).toHaveClass(/sp-rail/);
+    const row = page.locator('#navPanel [data-doc-date="huddle"]');
+    await expect(row).toBeAttached();
+    const before = await row.textContent();
+    const want = await page.evaluate(() => import('./doc-dates.js').then(m => { m.recordDocDate('huddle', '2026-11-02'); return m.docDateLabel('huddle'); }));
+    expect(want, 'premise: the new date reads differently').not.toBe(before);
+    await expect(row, 'the rail names the Huddle just recorded').toHaveText(want);
+});
+
+test('satin pages: the masthead\'s name is two words, spoken and copied — and Pay\'s picker is named by what it shows', async ({ page }, info) => {
+    onPhone(info);
+    await seedMemberSession(page, 'G. Miller');
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await switchOn(page);
+    await page.goto('/paycalc.html');
+    await expect(page.locator('body')).toHaveClass(/satinpay/);
+    await expect(page.locator('.app-header h1')).toHaveText(/^\s*Marylebone Roster\s*$/);
+    const face = page.locator('#periodSelectTrigger .fieldpick-face');
+    await expect(face).toHaveText(/^Paid \d+ \w{3} \d{4}$/);
+    const shown = (await face.textContent()) ?? '';
+    await expect(page.locator('#periodSelectTrigger'), 'its spoken name holds the words it shows (WCAG 2.5.3)').toHaveAttribute('aria-label', new RegExp(shown.replace(/\s/g, '\\s')));
+    await page.goto('/');
+    await expect(page.locator('.header h1 .sp-name')).toHaveText(/^\s*Marylebone Roster\s*$/);
+});
+
+test('satin pages: the switch on Settings says what was stored — a device that refuses storage stays Off', async ({ page }, info) => {
+    onPhone(info);
+    await seedSession(page, ADMIN);
+    await page.goto('/settings.html');
+    const box = page.locator('#satinToggle');
+    await page.locator('#satinToggleHeader').click();
+    await expect(box).toBeVisible();
+    // From here on the device refuses the switch's key, as Safari with site data blocked does.
+    await page.evaluate(() => {
+        const set = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (k, v) { if (k === 'myb_satin_calendar') throw new DOMException('blocked', 'QuotaExceededError'); return set.call(this, k, v); };
+    });
+    await box.click({ force: true });   // a tap, not check(): check() refuses a box that does not stay ticked — which is the point
+    await expect(page.locator('#satinStatusChip'), 'nothing was stored, so the card says Off').toHaveText('Off');
+    await expect(box).not.toBeChecked();
+});
+
+// THE PAGE'S LINE FOLLOWS THE VOTE (owner, 10 Dec 2026: "Doesn't the new cea link title in Satin need updating now that a
+// proposal has been chosen?"). Once newlink-config.js names one, the head under "New CEA Link" — and the sign-in card's
+// first line, the same words — says which, and from when; while nothing is chosen, the three to read and compare.
+test('satin pages: New CEA Link\'s head says which proposal was chosen, and from when', async ({ page }, info) => {
+    onPhone(info);
+    const decided = 'Balanced V6 is the new CEA link from January 2027. Read it beside the other two on the shortlist.';
+    chooseNewLink(page, 'Balanced V6');
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.goto('/newlink.html');
+    await expect(page.locator('body')).toHaveClass(/satinnewlink/);
+    await expect(page.locator('.sp-page-head .sp-door-line')).toHaveText(decided.replace(/ (\S+)$/, '\u00a0$1'));
+    // And the sign-in card's first line is the same words (newlink-config.js → pageLine). With nothing chosen — the suite's
+    // default — the shortlist's own line is held by newlink.spec.js.
+    expect(await page.evaluate(() => import('./newlink-config.js').then(m => m.pageLine())), 'the line comes from the page\'s own words').toBe(decided);
 });

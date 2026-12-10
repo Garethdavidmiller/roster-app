@@ -55,7 +55,7 @@ export function startSatinGuide(doc = document, wanted = satinWanted()) {
     icon.src = './icon-192.png';
     icon.alt = '';
     const name = make('span', 'sp-gname');
-    name.append(make('span', 'sp-w1', 'Marylebone'), make('span', 'sp-w2', 'Roster'));
+    name.append(make('span', 'sp-w1', 'Marylebone'), ' ', make('span', 'sp-w2', 'Roster'));   // a real space: two words, spoken and copied
     brand.append(icon, name);
     // No tile of the guide's own at the right (owner, 10 Dec 2026: "We have the page icon twice here, guessing the top
     // right ones are now superfluous"): the door below opens on the guide's tile, so the masthead's was the same picture

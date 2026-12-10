@@ -111,6 +111,15 @@ export function recordLatestNewsletter(issueDate) {
     const value = typeof issueDate === 'string' ? issueDate : '';
     _memo = value;
     lsSet(NEWSLETTER_LATEST_KEY, value);
+    announceDocDates();
+}
+
+/** The event the ☰ menu redraws its document rows on: a date the device knows has changed (here, or doc-dates.js). */
+export const DOC_DATES_CHANGED = 'myb-doc-dates-changed';
+/** Say a document's date changed. Nothing to tell where there is no window that can hear it (a unit test's stand-in). */
+export function announceDocDates() {
+    if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function' || typeof CustomEvent !== 'function') return;
+    window.dispatchEvent(new CustomEvent(DOC_DATES_CHANGED));
 }
 
 /**

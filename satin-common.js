@@ -62,7 +62,9 @@ export function watch(dress) {
 export function dressSubMasthead() {
     const h1 = document.querySelector('.app-header h1');
     if (!h1 || h1.querySelector('.sp-w1')) return;
-    h1.replaceChildren(el('span', 'sp-w1', 'Marylebone'), el('span', 'sp-w2', 'Roster'));
+    // A real space between the words, not only a margin: without it the heading's name, spoken and copied, was
+    // "MaryleboneRoster" (the review of 10 Dec 2026). Inter's space is the 0.28em the margin was, so it looks the same.
+    h1.replaceChildren(el('span', 'sp-w1', 'Marylebone'), ' ', el('span', 'sp-w2', 'Roster'));
 }
 
 /**

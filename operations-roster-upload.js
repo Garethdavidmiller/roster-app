@@ -608,8 +608,12 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         // the file, not its button.
         const pdfFile = _parsedFile;
         if (pdfFile) {
+            // In parts, so Satin can draw it as a file's row (a tile, the name, the file as the quiet line — owner, 10 Dec
+            // 2026: "Is this grey box intended?"); today's design shows the same one line, the brackets drawn by its CSS.
+            // The 📄 is not read aloud: the words say what it is.
             changeList.insertAdjacentHTML('beforeend', `<button type="button" class="roster-download-pdf">`
-                + `📄 Download the original roster (${esc(pdfFile.name)})</button>`);
+                + `<span class="rdp-icon" aria-hidden="true">📄</span> <span class="rdp-name">Download the original roster</span> `
+                + `<span class="rdp-file">${esc(pdfFile.name)}</span></button>`);
         }
 
         // ---- Cross-check confidence note ----

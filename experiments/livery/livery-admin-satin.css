@@ -40,7 +40,7 @@ body.satinmast .app-icon {
 }
 body.satinmast .app-header h1 { font-size: var(--type-large); letter-spacing: -0.02em; line-height: 1.1; text-align: left; }
 body.satinmast .sp-w1 { color: white; }
-body.satinmast .sp-w2 { color: var(--on-navy-muted); font-weight: 600; margin-left: 0.28em; }
+body.satinmast .sp-w2 { color: var(--on-navy-muted); font-weight: 600; }   /* the gap is the real space between the words */
 /* Where you are: Admin's tile, as the bar and the menu draw it, and its name beside it. */
 body.satinadmin #adminBadge {
   --k: var(--border-mid);
@@ -545,7 +545,6 @@ body.satinadmin #change-shift.card { overflow: clip; }
 body.satinmast .app-header h1 { white-space: normal; overflow: visible; text-overflow: clip; min-width: 0; }
 body.satinmast .sp-w1, body.satinmast .sp-w2 { display: inline-block; white-space: nowrap; }
 body.satinmast .sp-w2 { margin-left: 0; }
-body.satinmast .sp-w1 { margin-right: 0.28em; }
 
 /* ══ THE THREE FOLDED SECTIONS, OPENED (owner: "the saved changes screen on admin, is that cohesive with
    the rest of the satin design?" — it was not, and nor were Leave and Absence: today's design under Satin
