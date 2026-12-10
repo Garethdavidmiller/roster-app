@@ -324,16 +324,20 @@ for (const [url, title] of [['/newlink.html', 'New CEA Link'], ['/paycalc.html',
         await page.addInitScript(k => {
             try { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem(k, '1'); } catch { /* */ }
             /** @type {any} */ (window).__shift = 0;
-            new PerformanceObserver(l => { for (const e of /** @type {any[]} */ (l.getEntries())) if (!e.hadRecentInput) /** @type {any} */ (window).__shift += e.value; })
-                .observe({ type: 'layout-shift', buffered: true });
+            /** @type {any} */ (window).__moved = [];
+            new PerformanceObserver(l => { for (const e of /** @type {any[]} */ (l.getEntries())) if (!e.hadRecentInput) {
+                /** @type {any} */ (window).__shift += e.value;
+                // What moved, so a failure names it (an element, and its top before → after).
+                /** @type {any} */ (window).__moved.push(`${Math.round(e.startTime)}ms ${e.value.toFixed(3)}: ` + (e.sources || []).slice(0, 3).map((/** @type {any} */ x) => `${x.node?.id || x.node?.className || x.node?.nodeName} ${Math.round(x.previousRect.y)}→${Math.round(x.currentRect.y)}`).join(', '));
+            } }).observe({ type: 'layout-shift', buffered: true });
         }, `myb_pc_${memberSlug('C. Francisco-Charles')}_setup`);
         await page.route('**/firebase-client.js', async r => { await new Promise(f => setTimeout(f, 1200)); await r.continue(); });
         await page.goto(url);
         await expect(page.locator('html')).toHaveClass(/page-drawn/, { timeout: 10_000 });
         await expect(page.locator('main')).toBeVisible();
         await page.waitForTimeout(800);
-        const shift = await page.evaluate(() => /** @type {any} */ (window).__shift);
-        expect(shift, `${title}: nothing moved once shown (0.8 or 0.2 when the sheet lifted over bare headings)`).toBeLessThan(0.05);
+        const { shift, moved } = await page.evaluate(() => ({ shift: /** @type {any} */ (window).__shift, moved: /** @type {any} */ (window).__moved }));
+        expect(shift, `${title}: nothing moved once shown (0.8 or 0.2 when the sheet lifted over bare headings) — ${moved.join(' | ')}`).toBeLessThan(0.05);
     });
 }
 
