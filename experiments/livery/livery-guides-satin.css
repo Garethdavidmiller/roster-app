@@ -27,13 +27,17 @@ body.satinguide {
   --sg-green-text: oklch(42.5% 0.1159 144.3deg);
   --sg-red:     oklch(56.8% 0.2002 26.4deg);
   --sg-mid:     oklch(45.0% 0 0);
+  --sg-ink:     oklch(32.1% 0 0);   /* --text-dark */
+  --sg-light:   oklch(50.0% 0 0);   /* --text-light */
   --sg-shadow-1: 0 1px 2px rgba(0,22,48,0.08), 0 2px 8px rgba(0,22,48,0.10);
 
   /* 1. THE PALETTE, RE-POINTED — Satin's meanings in guide-shell.css's own names. */
   --bg: var(--sg-surface);
   --rule: var(--sg-hair);
   --border: var(--sg-hair);
+  --text: var(--sg-ink);   /* the guides' #1a1a2e and #6b6b6b were their own; the app's text and quiet grey (colour pass, 10 Dec 2026) */
   --mid: var(--sg-mid);
+  --light: var(--sg-light);
   --amber: var(--sg-orange-text);
   --amber-bg: color-mix(in oklab, var(--sg-orange) 10%, white);
   --amber-bdr: color-mix(in oklab, var(--sg-orange) 40%, white);
@@ -67,17 +71,13 @@ body.satinguide .page-header::after {
     radial-gradient(circle at 0 100%, transparent 23.5px, var(--navy) 24px) right top / 24px 24px no-repeat;
 }
 /* THE MASTHEAD IS THE APP'S (second pass, owner: "the headers to the guides — is that Satin or legacy?" — it was
-   today's bar recoloured). Back as a quiet circle; the app's tile and its name in two weights, as on every page;
-   the guide's own tile at the right, ringed in gold — where you are, as Admin's 📝 and Settings' ⚙️ are. */
+   today's bar recoloured). Back as a quiet circle; the app's tile and its name in two weights, as on every page. The
+   guide's own tile is the door's below, once (owner, 10 Dec 2026: "We have the page icon twice here"). */
 body.satinguide .page-header { min-height: 56px; padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: 10px; }
 body.satinguide .sp-gbrand { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
 body.satinguide .sp-gbrand img { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12); }
 body.satinguide .sp-gname { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
 body.satinguide .sp-gname .sp-w2 { color: rgba(255, 255, 255, 0.7); font-weight: 600; margin-left: 0.28em; }
-body.satinguide .sp-ghere {
-  flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px;
-  background: color-mix(in oklab, var(--navy) 7%, white); box-shadow: 0 0 0 1px var(--navy), 0 0 0 3px var(--gold);
-}
 body.satinguide .btn-back {
   flex: none; width: 40px; height: 40px; min-width: 0; padding: 0; border-radius: 50%; display: grid; place-items: center;
   background: rgba(255, 255, 255, 0.09); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); color: white; font-size: 24px; line-height: 1;
@@ -104,7 +104,7 @@ body.satinguide .sp-gdoor h1 { color: var(--navy); font-size: 18px; font-weight:
 body.satinguide .sp-gq { color: var(--sg-mid); font-size: 13px; font-weight: 600; line-height: 1.4; margin: 2px 0 0; }
 body.satinguide .sp-gdoor .btn-pdf {
   width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; position: relative;
-  background: color-mix(in oklab, var(--navy) 6%, white); color: var(--navy); font-size: 17px; font-weight: 700; box-shadow: none;
+  background: color-mix(in oklab, var(--navy) 7%, white); color: var(--navy); font-size: 17px; font-weight: 700; box-shadow: none;
 }
 body.satinguide .sp-gdoor .btn-pdf::before { content: ''; position: absolute; inset: -4px; }
 
@@ -195,6 +195,7 @@ body.satinguide :is(.feature-card, .install-card, .nav-tip, .photo-note, .photo-
 body.satinguide :is(.badge-item, .marker) { border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
 body.satinguide .myb-panel { border: 0; border-radius: 14px; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 13%, white); }
 body.satinguide :is(.pill-local, .pill-checked) { border: 0; }
+body.satinguide .pill-checked { color: var(--green); }   /* the green-text, as every good-news pill — not a third, darker green */
 body.satinguide code { border: 0; border-radius: 6px; background: var(--sg-sunken); }
 /* "Admins only": a fact about who sees a thing, not "now" — so not gold (gold is now, §3.4): the quiet navy pill. */
 body.satinguide .admins-only { border: 0; background: color-mix(in oklab, var(--navy) 8%, white); color: var(--navy); }

@@ -37,7 +37,7 @@ body:is(.satinpage, .satinadmin) :is(.picker-top, .picker-search, .tips-lb-top) 
 body:is(.satinpage, .satinadmin) :is(.picker-sheet, .dp-content, #tipsLightboxContent, #iconLightboxContent,
   .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), #navNoticesContent, #navComingSoonContent) .lb-close {
   width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%;
-  display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 6%, white);
+  display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white);
   color: var(--primary-blue); font-size: var(--type-body);
 }
 body:is(.satinpage, .satinadmin) :is(.picker-sheet, .dp-content, #tipsLightboxContent, #iconLightboxContent,
@@ -52,7 +52,9 @@ body:is(.satinpage, .satinadmin) :is(.picker-head b, .dp-title, .tips-lb-title, 
 }
 body:is(.satinpage, .satinadmin) :is(.picker-head span, .notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *), .lightbox-version, .nav-notices-intro) {
   color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-align: left;
+  text-wrap: wrap;   /* today's centred lines balance; a left-aligned one wraps plainly (§5) — App Notices' opening line broke early, a blank strip down its right (the legacy-vs-Satin pass, 10 Dec 2026) */
 }
+body:is(.satinpage, .satinadmin) :is(.nav-notices-empty, #navComingSoonContent .nav-cs-body) { text-wrap: wrap; }
 body:is(.satinpage, .satinadmin) .picker-head { border-bottom: 0; }
 
 /* A page's TILE leading a head (a notice's section, About's app): the masthead's tile on paper. */
@@ -170,7 +172,7 @@ body:is(.satinpage, .satinadmin) .tips-lb-section:not(:first-child) { border-top
 body:is(.satinpage, .satinadmin) .tips-lb-item { display: flex; gap: 12px; align-items: flex-start; color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; margin-bottom: 10px; }
 body:is(.satinpage, .satinadmin) .tips-lb-icon {
   flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); margin: -4px 0 0;
-  border: 0; background: color-mix(in oklab, var(--primary-blue) 6%, white);
+  border: 0; background: color-mix(in oklab, var(--primary-blue) 7%, white);
 }
 body:is(.satinpage, .satinadmin) .tips-lb-glossary {
   display: flex; align-items: center; gap: 12px; min-height: 44px; width: 100%; padding: 4px 12px 4px 4px; margin-top: 6px;
@@ -178,7 +180,7 @@ body:is(.satinpage, .satinadmin) .tips-lb-glossary {
 }
 body:is(.satinpage, .satinadmin) .tips-lb-glossary > span[aria-hidden="true"] {
   flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium);
-  background: color-mix(in oklab, var(--primary-blue) 6%, white);
+  background: color-mix(in oklab, var(--primary-blue) 7%, white);
 }
 body:is(.satinpage, .satinadmin) #tipsLbBody strong { color: var(--primary-blue); }
 
@@ -259,7 +261,7 @@ body:is(.satinpage, .satinadmin) :is(.lightbox-print-btn, #iconLightboxContent >
 }
 body:is(.satinpage, .satinadmin) :is(.lightbox-print-btn, #iconLightboxContent > .lightbox-bug-link) > span[aria-hidden="true"] {
   flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium);
-  background: color-mix(in oklab, var(--primary-blue) 6%, white);
+  background: color-mix(in oklab, var(--primary-blue) 7%, white);
 }
 body:is(.satinpage, .satinadmin) .lightbox-print-hint { color: var(--text-mid); font-size: var(--type-small); padding-left: 48px; margin-top: -6px; text-align: left; }
 body:is(.satinpage, .satinadmin) #iconLightboxContent > .lightbox-bug-link { margin-top: 2px; }
@@ -429,7 +431,7 @@ body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card
 body:is(.satinpage, .satinadmin) .role-card .field-eyebrow { margin: 0 0 2px; color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; }
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-hint.login-notice:not(:empty) {
   margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; font-size: var(--type-label); line-height: 1.4; color: var(--primary-blue);
-  background: color-mix(in oklab, var(--primary-blue) 6%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white);
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white);
 }
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-form > .login-field:first-of-type, body:is(.satinpage, .satinadmin) #pwForceContent .login-field:first-of-type { margin-top: 16px; }
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-field { margin-bottom: 12px; }
@@ -514,7 +516,7 @@ body:is(.satinpage, .satinadmin) #huddleViewerHeader > .sp-docdate { grid-column
 body:is(.satinpage, .satinadmin) .sp-docdate { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
 body:is(.satinpage, .satinadmin) #huddleViewerClose, body:is(.satinpage, .satinadmin) #docViewerClose {
   width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center;
-  background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue); font-size: var(--type-body);
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body);
 }
 body:is(.satinpage, .satinadmin) #huddleViewerClose { grid-column: 3; grid-row: 1 / span 2; position: relative; top: auto; right: auto; }
 body:is(.satinpage, .satinadmin) #huddleViewerClose:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
@@ -549,7 +551,7 @@ body:is(.satinpage, .satinadmin) :is(.huddle-open-btn, .doc-open-btn) {
 }
 body:is(.satinpage, .satinadmin) #huddleViewerBody .calendar-snapshot-note, body:is(.satinpage, .satinadmin) #huddleViewerBody .calendar-stale-note {
   margin: 12px 0 4px; padding: 10px 12px; border-radius: 10px; font-size: var(--type-label);
-  background: color-mix(in oklab, var(--primary-blue) 6%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); color: var(--primary-blue);
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); color: var(--primary-blue);
 }
 
 /* ════ THE CIRCULAR AND THE NEWSLETTER: a pop-up exactly as a notice is — the document's tile, its name as the title,

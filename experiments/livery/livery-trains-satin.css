@@ -147,7 +147,7 @@ body.satintrains .tr-route-sum::after { color: var(--primary-blue); }
 
 /* ── WHERE THEY STOP: the grid's head a sunken row, the chosen column a breath of navy, never raspberry ──────── */
 body.satintrains .tr-grid thead th { background: var(--surface-sunken); }
-body.satintrains .tr-grid .tr-col-on { background: color-mix(in oklab, var(--primary-blue) 6%, white); }
+body.satintrains .tr-grid .tr-col-on { background: color-mix(in oklab, var(--primary-blue) 7%, white); }
 /* The first section opens the sheet: no hairline above it (it ran out past the sheet's rounded top corners). */
 body.satintrains #trOverviewCard { border-top: 0; }
 /* The views are icon over word, as the bar's buttons: the word at the bar's 12px, so all three hold one line. */
@@ -212,4 +212,10 @@ body.satintrains .card .tr-jr-first { padding: 10px 14px 16px; }
 body.satintrains .tr-grid-stick {
   border-bottom: 0;
   box-shadow: 0 1px 0 var(--border-light), 0 6px 12px -8px color-mix(in srgb, var(--primary-blue) 25%, transparent);
+}
+
+/* ══ ON A COMPUTER (≥1024px) today's sheet sets each tab's emoji BESIDE its name, one line — but the 64px the stacked
+   phone tab needs stayed, 20px of air above and below (the padding pass, 10 Dec 2026). One line is a button's height. */
+@media (min-width: 1024px) {
+  body.satintrains .tr-tabs:not(.tr-tabs--seg):not(.tr-tabs--in-card) .tr-tab { min-height: 48px; }
 }

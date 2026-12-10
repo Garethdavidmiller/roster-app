@@ -33,7 +33,7 @@ body.satinteam .grade-tab[aria-selected="true"] {
 }
 body.satinteam .btn-card-tips {
   width: 32px; height: 32px; border: 0; border-radius: 50%;
-  background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue);
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue);
 }
 
 /* The week bar: the month bar's grammar. */

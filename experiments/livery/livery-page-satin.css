@@ -299,7 +299,7 @@ body.spsub .sp-sub > .control-group { display: flex; }
 body.spsub .sp-sub .fieldpick {
   width: fit-content !important; max-width: 100%; height: 32px; min-height: 0; margin: 0; padding: 0 11px 0 13px;
   justify-items: start; align-content: center;
-  background: color-mix(in oklab, var(--primary-blue) 6%, white); background-image: none;
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); background-image: none;
   border: 1px solid color-mix(in oklab, var(--primary-blue) 16%, white); border-radius: var(--radius-pill);
   box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; line-height: 1.2;
 }
@@ -343,7 +343,7 @@ body.spsub .sp-bar button.today-btn .today-word {
                 "the option you picked" (the grade tabs). Nothing else marks a choice.
      HEADINGS   both views: the title (the month; the week) at 20px between the two navy arrow circles, and one
                 quiet line beneath it.
-     PICKERS    navy text and a chevron, nothing more — the month, the week and your name alike.
+     PICKERS    navy text and a chevron — the month and the week; your name a quiet pill (10 Dec 2026, below).
      PAGES      a page is a TILE wearing its colour wherever it is named: in the menu on paper, in the bar on navy.
    And both sheets end the same way: rounded, above the frame. */
 body.satinpage .month-year { font-size: 20px; letter-spacing: -0.02em; }
@@ -502,7 +502,7 @@ body.satinpage .top-prompt-action:focus-visible,
 body.satinpage .top-prompt-later:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 body.satinpage .top-prompt-dismiss {
   width: 36px; height: 36px; padding: 0; border-radius: 50%; align-self: flex-start;
-  background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue); font-size: var(--type-body);
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body);
 }
 /* The month below loses its top corners and gains the hairline: the sheet begins at the offer. */
 /* The install offer answers with a ✕, not "Not now": the ✕ stands at the top right beside the words, as a sheet's does,
@@ -589,3 +589,14 @@ body.satinpage .cal-boot-grid { gap: 4px; grid-auto-rows: 70px; }
 body.satinpage .cal-boot-cell { border-radius: 10px; }
 /* The narrowest phones keep the month's own 8px sides and 3px gaps (the 320–359px block above). */
 @media (max-width: 359px) { body.satinpage .cal-boot-card { padding-left: 8px; padding-right: 8px; } body.satinpage :is(.cal-boot-grid, .cal-boot-days) { gap: 3px; } body.satinpage .cal-boot-days { margin-bottom: 3px; } }
+
+/* ══ THE NAME PICKER LOOKS PRESSABLE (owner, 10 Dec 2026: "I'm worried that Satin has a worse ux when actually using
+   it"). Measured in the hand against today's design at 375px: every control still reached 44px, but the colleague
+   picker read as plain words — "G. Miller ▾" in navy — where today's is a box across the bar, and it is the only way to
+   open a colleague's month. It is a pill again, still 28px so the month below it does not move (the skeleton is drawn
+   to it), with the same 44px reach, the quiet control's (§3.3): the sunken track's fill, a mid hairline,
+   navy words, its chevron inside. The month stays words and a chevron: it titles the sheet. */
+body.spsub .sp-sub .fieldpick {
+  padding: 0 10px 0 12px; border: 0; border-radius: var(--radius-pill);
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-mid);
+}

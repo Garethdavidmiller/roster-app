@@ -283,8 +283,9 @@ test('admin week label at 320px: every week of a year whole, on at most two line
     expect(weeks.some(w => w.lines === 2), 'premise: at 320px some weeks need the second line').toBe(true);
 });
 
-test('admin week label: a week in this year names no year, and sits on one line at 320px', async ({ page }) => {
-    // Owner, 29 Nov 2026: "29 Nov–5 Dec", as a colleague says it. A week in another year keeps its year.
+test('admin week label: a week in this year names its year too; at 320px only the year may take a second line', async ({ page }) => {
+    // Owner, 10 Dec 2026: "The year is missing from the admin date picker" — every week names its year, as Pay's payslip
+    // does. (From 29 Nov 2026 a week in this year named none: "29 Nov–5 Dec", as a colleague says it.)
     await page.setViewportSize({ width: 320, height: 760 });
     await page.clock.setFixedTime(new Date('2026-11-30T10:00:00Z'));
     await seedSession(page, 'G. Miller');
@@ -292,9 +293,23 @@ test('admin week label: a week in this year names no year, and sits on one line 
     const label = page.locator('#weekNavLabel');
     // Read as text: the label holds its range together with word joiners round the dash.
     const words = () => label.evaluate(el => (el.textContent ?? '').replace(/\u2060/g, '').replace(/\u00a0/g, ' '));
-    await expect.poll(words).toBe('29 Nov–5 Dec');
-    expect(await label.evaluate(el => { const r = document.createRange(); r.selectNodeContents(el);
-        return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size; }), 'one line at 320px').toBe(1);
+    await expect.poll(words).toBe('29 Nov–5 Dec 2026');
+    // The range stays whole: at 320px today's design puts the YEAR on a second line (shortWeekLabel's no-break spaces
+    // and word joiners), never half a date; from 375px it is one line.
+    const lines = () => label.evaluate(el => {
+        const r = document.createRange(); r.selectNodeContents(el);
+        const tops = [...new Set([...r.getClientRects()].map(x => Math.round(x.top)))].sort((a, b) => a - b);
+        if (tops.length < 2) return [el.textContent];
+        // The words on the last line: each character's own box.
+        const t = /** @type {Text} */ (el.firstChild); const last = [];
+        for (let i = 0; i < (t.textContent ?? '').length; i++) { const c = document.createRange(); c.setStart(t, i); c.setEnd(t, i + 1);
+            if (Math.round(c.getBoundingClientRect().top) === tops[tops.length - 1]) last.push(t.textContent?.[i]); }
+        return [tops.length, last.join('').trim()];
+    });
+    const at320 = await lines();
+    expect(at320.length === 1 || (at320[0] === 2 && at320[1] === '2026'), `at 320px one line, or the year alone on the second: ${JSON.stringify(at320)}`).toBe(true);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expect.poll(async () => (await lines()).length, { message: 'one line at 375px' }).toBe(1);
     await page.goto('/admin.html?date=2027-03-01');
     await expect.poll(words).toBe('28 Feb–6 Mar 2027');
 });

@@ -41,11 +41,10 @@ const PAGE_HEADS = /** @type {Record<string, [string, string, string, string]>} 
     trains: ['🚆', 'trains', 'Trains', 'By station, by time, and where each train stops.'],
     newlink: ['🔁', 'newlink', 'New CEA Link', 'The three shortlisted proposals for the new CEA link, to read and compare.'],
     admin: ['📝', 'admin', 'Admin', 'Record annual leave, absences and shift changes.'],
-    // Operations (owner, 9 Dec 2026: "start satin design work in operations"): its line is its sign-in screen's first, whole.
-    // "sign‑in" with a NON-BREAKING hyphen (U+2011): iPhone Safari broke the line at its hyphen and left the last word
-    // alone ("opens the same way", e2e/satin-pages.spec.js, WebKit only); the no-break space dressPageHead puts before
-    // the last word cannot hold a line that breaks one word earlier.
-    ops: ['🔧', 'ops', 'Operations', 'The admin’s tools: the Daily Huddle and circulars, the weekly roster upload, and staff sign\u2011in accounts.'],
+    // Operations: "The admin's tools." and no more (owner, 10 Dec 2026, "Only do A and B"): its line listed the sections —
+    // the Daily Huddle and circulars, the weekly roster upload, staff sign-in accounts — that the page names, in group
+    // labels, straight under it.
+    ops: ['🔧', 'ops', 'Operations', 'The admin’s tools.'],
     // The Links Selector (owner, 9 Dec 2026: "Selector doesn't even have a heading"): today's names it in the masthead's
     // badge, Satin's masthead carries only its tile. Its line is its own sign-in words' first clause, either way round.
     selector: ['🗓️', 'selector', 'Links Selector', 'The new CEA link, month by month, as the Calendar shows your roster.'],
@@ -213,13 +212,17 @@ function startPay() {
         const face = document.querySelector('#periodSelectTrigger .fieldpick-face');
         const text = face?.textContent ?? '';
         if (face && / · P\d+$/.test(text)) face.textContent = text.replace(/ · P\d+$/, '');
+        // No ● in the title (owner, 10 Dec 2026: "The date reads differently in admin to pay"): Admin's week says "now" on
+        // the line beneath it — "● This week" — so the payslip does too, "● This pay period" (livery-pay-satin.css). The
+        // list keeps its ●, where it picks one payslip out of thirteen.
+        if (face && (face.textContent ?? '').startsWith('● ')) face.textContent = (face.textContent ?? '').slice(2);
         if (face) shortMonth(face);
         // The payslip's hours, under it, the same: "Hours worked 15 November – 12 December 2026" left "2026" alone on a line.
         const range = document.getElementById('pmRange');
         if (range) shortMonth(range);
-        // The ● marks the payslip being paid now: gold's ink, in the title and in the picker's list alike. A span of its
-        // own, never ::first-letter — that turned the P of "Paid" gold on every other payslip.
-        for (const n of document.querySelectorAll('#periodSelectTrigger .fieldpick-face, .picker-opt-name')) nowDot(n);
+        // The ● marks the payslip being paid now in the picker's list: gold's ink, a span of its own, never ::first-letter
+        // — that turned the P of "Paid" gold on every other payslip.
+        for (const n of document.querySelectorAll('.picker-opt-name')) nowDot(n);
         dressPayPeriodLine();
         dressShared();
     });
@@ -227,7 +230,7 @@ function startPay() {
 
 const MONTH_SHORT = /\b(January|February|March|April|June|July|August|September|October|November|December)\b/g;
 /**
- * The payslip's title with its month short — "● Paid 18 Dec 2026" — as every Satin heading between arrows has it
+ * The payslip's title with its month short — "Paid 18 Dec 2026" — as every Satin heading between arrows has it
  * ("7–13 Feb", "6–12 Dec 2026"). In full, "● Paid 18 December 2026" took two lines between the arrows on a 352px phone,
  * where today's one line held it (owner's screenshot, 9 Dec 2026). Only the face: the list keeps the whole date.
  * Text nodes only, so the ●'s own span is never rewritten. @param {Element} face

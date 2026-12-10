@@ -57,7 +57,10 @@ export function startSatinGuide(doc = document, wanted = satinWanted()) {
     const name = make('span', 'sp-gname');
     name.append(make('span', 'sp-w1', 'Marylebone'), make('span', 'sp-w2', 'Roster'));
     brand.append(icon, name);
-    hdr.replaceChildren(back, brand, quiet(make('span', 'sp-ghere', glyph)));
+    // No tile of the guide's own at the right (owner, 10 Dec 2026: "We have the page icon twice here, guessing the top
+    // right ones are now superfluous"): the door below opens on the guide's tile, so the masthead's was the same picture
+    // twice. The masthead is every page's: back, the app's icon and name.
+    hdr.replaceChildren(back, brand);
 
     // A NAMED SECTION, by the guide's own title (the audit of 8 Dec 2026): moved out of the header, the title sat in no
     // landmark at all, so a screen reader moving by landmark skipped the guide's name. It cannot go into <main> — the
