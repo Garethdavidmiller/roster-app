@@ -422,6 +422,7 @@ const APP_FILES = [
     'roster-review-rows.js',
     'roster-review-states.js',
     'roster-roles.js',
+    'satin-boot.js',
     'satin-calendar.js',
     'satin-common.js',
     'satin-early.js',

@@ -5,6 +5,9 @@
     <meta charset="UTF-8">
     <!-- CSP mirrors the firebase.json header so the GitHub Pages mirror (which cannot serve HTTP headers) gets the same policy, and the CSP travels with the HTML through the SW cache. GENERATED: edit the header in firebase.json and run npm run generate:copies, never this line. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/mammoth@1.13.1/; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://firebasestorage.googleapis.com https://europe-west2-myb-roster.cloudfunctions.net https://garethdavidmiller.github.io; img-src 'self' data: https://firebasestorage.googleapis.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+    <!-- Satin's early class: a CLASSIC, synchronous script, so <html> carries `satin-early` before the splash below is
+         first painted on a phone wearing the new design (satin-early.js says why a module would be too late). -->
+    <script src="./satin-early.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="only light">
     <!-- Staff-only app: nothing here has a public audience. Mirrors the X-Robots-Tag header in
@@ -188,9 +191,6 @@
          forever (the splash is otherwise removed only by calendar-app.js). Gives a stuck launch a
          recovery path. defer = runs after parse, doesn't block the modulepreloads. -->
     <script defer src="./splash-watchdog.js"></script>
-    <!-- Satin's early class: a CLASSIC, synchronous script, so <html> carries `satin-early` before the splash below is
-         first painted on a phone wearing the new design (satin-early.js says why a module would be too late). -->
-    <script src="./satin-early.js"></script>
 
     <!-- Preload the self-hosted Inter typeface so it's ready before first paint (crossorigin is required even same-origin for fonts) -->
     <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>

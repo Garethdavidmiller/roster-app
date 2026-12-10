@@ -2564,14 +2564,35 @@ test('satin pages: on a load where Satin is late, the card page waits behind the
     await switchOn(page);
     /** @type {() => void} */ let release = () => {};
     const held = new Promise(r => { release = () => r(undefined); });
-    await page.route('**/satin-page.js', async route => { await held; await route.continue(); });
-    await page.goto('/trains.html');
+    // Both of Satin's ways in are held: the early start (satin-boot.js) and the module it and the page's own call share.
+    await page.route(/\/satin-(boot|page)\.js$/, async route => { await held; await route.continue(); });
+    await page.goto('/trains.html', { waitUntil: 'commit' });
+    await expect(page.locator('main')).toHaveCount(1);
     await expect(page.locator('html')).toHaveClass(/\bsatin-early\b/);
     await expect(page.locator('body'), 'premise: Satin has not dressed it yet').not.toHaveClass(/satin/);
     expect(await page.locator('main').evaluate(e => getComputedStyle(e).visibility), 'today\'s page waits').toBe('hidden');
     release();
     await expect(page.locator('body')).toHaveClass(/satintrains/);
     await expect(page.locator('main')).toBeVisible();
+});
+
+// SATIN DOES NOT WAIT FOR THE PAGE'S OWN SCRIPT (owner, 10 Dec 2026: "Can we fix this?"). It used to be started by the
+// page's app module, after its whole graph and Firebase — 13–16 seconds on a slow phone, so the sheet gave up and
+// today's design showed first. satin-boot.js starts it from satin-early.js instead: with the page's own module held
+// back for good, the page is still dressed in Satin, its head drawn and the loading sheet gone. Chromium only, as above.
+test('satin pages: Satin dresses a card page while the page\'s own script is still on its way', async ({ page, browserName }, info) => {
+    test.skip(browserName !== 'chromium', 'a held module can only be staged on Chromium (see above)');
+    onPhone(info);
+    await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.route('**/trains-app.js', () => new Promise(() => {}));   // never comes
+    await page.goto('/trains.html', { waitUntil: 'commit' });
+    await expect(page.locator('body'), 'dressed without the page\'s own script').toHaveClass(/satintrains/);
+    await expect(page.locator('main > .sp-page-head .sp-door-title')).toHaveText('Trains');
+    // The page itself shows when its own script has checked who is signed in (`auth-ready`), as today's does; what
+    // matters here is that Satin's loading sheet has gone, so nothing waits on the design.
+    expect(await page.evaluate(() => getComputedStyle(document.body, '::before').content), 'the loading sheet has gone').toBe('none');
 });
 
 // MANY DAYS AT ONCE FOLDS ON A COMPUTER (owner, 10 Dec 2026, the laptop audit: "Fold on computers"). At 1280×650 the

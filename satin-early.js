@@ -19,6 +19,14 @@
 // '1' (SATIN_CALENDAR_KEY)? On every device since v28.63 — phones only before. A disagreement would show a Satin splash
 // over today's Calendar, or the reverse, so test/satin-early.test.mjs runs this file against satin-flag.js.
 //
+// ── IT MUST BE FIRST IN THE HEAD ────────────────────────────────────────────────────────────────────────────
+//
+// A classic script holds back the page's first paint until it has arrived, and the browser fetches in the order it
+// reads. Placed at the end of the head, after Pay's 121 module preloads, it arrived last: on a slow phone the Calendar
+// and Pay painted at 16 seconds instead of 6 — for everybody, Satin or not (measured, 10 Dec 2026). So every page
+// loads it straight after the CSP <meta>, which must come first because a policy governs only what follows it
+// (test/satin-early.test.mjs holds the order).
+//
 // It only decides how the splash LOOKS: nothing reads the class for what is shown or who may see it. Any failure —
 // `localStorage` throwing in a private Safari tab — leaves the class off, which is today's splash.
 // CSP: `script-src 'self'` forbids inline scripts, so this is a same-origin file; it is guarded on `document` so
@@ -33,7 +41,27 @@
         // Calendar does not, because its own splash covers the load. The mark is on the script, not <html>, so every
         // page's <html> stays `lang="en-GB"` and nothing else (staff-wording-parity.test.mjs).
         var me = document.currentScript;
-        if (on && me && me.hasAttribute('data-satin-wait')) document.documentElement.classList.add('satin-wait');
+        if (on && me && me.hasAttribute('data-satin-wait')) {
+            document.documentElement.classList.add('satin-wait');
+            // …and starts Satin now, rather than after the page's own script and all of Firebase (satin-boot.js says
+            // why). Added only here, so a device on today's design never fetches it.
+            // Pay's head asks for 121 modules up front, and the browser queued Satin's few behind every one of them:
+            // fetched at high priority, they come first. SATIN_BOOT_GRAPH is satin-boot.js's whole import graph
+            // (test/satin-early.test.mjs walks the imports and holds the two equal).
+            var SATIN_BOOT_GRAPH = ['satin-flag.js', 'ls.js', 'display-mode.js', 'satin-page.js', 'satin-common.js', 'nav-rail.js'];
+            for (var i = 0; i < SATIN_BOOT_GRAPH.length; i++) {
+                var pre = document.createElement('link');
+                pre.rel = 'modulepreload';
+                pre.href = './' + SATIN_BOOT_GRAPH[i];
+                pre.setAttribute('fetchpriority', 'high');
+                document.head.appendChild(pre);
+            }
+            var boot = document.createElement('script');
+            boot.type = 'module';
+            boot.src = './satin-boot.js';
+            boot.setAttribute('fetchpriority', 'high');
+            document.head.appendChild(boot);
+        }
     } catch (_e) {
         // Storage refused: today's splash. Never worth an error on a launch screen.
     }

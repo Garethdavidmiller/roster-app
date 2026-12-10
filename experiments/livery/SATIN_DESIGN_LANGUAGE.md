@@ -1090,6 +1090,16 @@ ghosts (7% navy), still. **It can never strand anyone**: the wait is CSS alone a
 that failed to load shows today's page, not a blank one. Pinned by `e2e/satin-pages.spec.js` → "a card page waits
 behind Satin's loading sheet" (each part mutation-checked, the 3s end included).
 
+**Satin does not wait for the page's own script** (owner, 10 Dec 2026: "Can we fix this?"). It used to be started by each
+page's app module — after that page's whole script and Firebase, 13–16 seconds on a slow phone — so the sheet gave up at
+3s and today's design showed first. The tag names its page (`data-satin-wait="pay"`) and, on a Satin device only,
+`satin-early.js` adds `satin-boot.js` and asks for its few files first; Satin is on the page before its first paint. And
+`satin-early.js` is the **first thing in every head**, straight after the CSP `<meta>`: placed after Pay's 121 module
+preloads it held the first paint back to 16 seconds instead of 6, for everybody (`test/satin-early.test.mjs` holds the
+order). Two rules follow for anything Satin dresses: **never take out a control the page has not yet found by id** (the
+Links Selector waits for its first month — `startSelector`), and **a page head follows a line the page sets later**
+(`dressPageHead`).
+
 **Many days at once folds on a computer** (owner, 10 Dec 2026: "Fold on computers"): Admin's panel opens folded at
 1024px and wider — one 48px row, its title a button with a ▾ — and open on a phone; one press either way. Satin only.
 
