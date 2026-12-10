@@ -1657,13 +1657,14 @@ describe('14 · where storage will not keep a flag, no notice opens — and arch
         await settleAccess();
         assert.ok(_openedViaHelper.length > 0, 'a notice opened');
     });
-    test('every load corrects the six records whose words went out of date — with or without storage', async () => {
+    test('every load corrects the seven records whose words went out of date — with or without storage', async () => {
         for (const storageWorks of [true, false]) {
             await wire({ accessType: 'named', storageWorks, store: { myb_notice_timetable_soon_2026_done: '1', myb_notice_newlink_vote_2026_done: '1' } });
-            assert.deepEqual(_revised.map(r => r.id).sort(), ['great-central-2026', 'newlink-2026', 'newlink-vote-2026', 'newlink-vote-open-2026', 'timetable-countdown-2026', 'timetable-soon-2026']);
+            assert.deepEqual(_revised.map(r => r.id).sort(), ['great-central-2026', 'newlink-2026', 'newlink-vote-2026', 'newlink-vote-open-2026', 'team-view-2026', 'timetable-countdown-2026', 'timetable-soon-2026']);
             for (const r of _revised) {
                 // "built in 1899": the Great Central record's first day; the notice itself says Marylebone OPENED then.
-                assert.doesNotMatch(r.title + r.body, /\bstarts on Sunday|Nothing is decided|built in 1899|Five days/, `${r.id} still says what will stop being true`);
+                // "above your calendar": where 👥 Team was in today's design only; the record is read in either (v28.77).
+                assert.doesNotMatch(r.title + r.body, /\bstarts on Sunday|Nothing is decided|built in 1899|Five days|above your calendar/, `${r.id} still says what will stop being true`);
             }
         }
     });
@@ -2033,12 +2034,14 @@ describe('16 · see who you are on duty with: Team View, last in the queue, for 
         assert.ok(filed);
         assert.equal(filed.section, 'Calendar');
         assert.equal(filed.date, '27 Nov 2026');
-        assert.match(filed.body, /👥\u00a0Team above your calendar/);
+        // Where Team is, in words true in either design: the new design's bar at the foot, today's above the month (v28.77).
+        assert.match(filed.body, /👥\u00a0Team on the Calendar/);
         assert.doesNotMatch(filed.title + filed.body, /\bnew\b|\bsoon\b|\btoday\b/i, 'nothing that dates');
         const html = readFileSync(new URL('./index.html', REPO_ROOT_URL), 'utf8');
         const at = html.indexOf('id="teamNoticeLb"');
         const text = html.slice(at, html.indexOf('</div>\n    </div>', at)).replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
-        assert.match(text, /👥 Team , above your calendar/, 'where the button is');
+        assert.match(text, /👥 Team , in the bar at the foot of your calendar/, 'where the button is in the new design');
+        assert.match(text, /above your calendar ,/, 'and in today\'s (one shows: calendar-notices.js → onOpen)');
         assert.match(text, /📅 Month brings your calendar back/, 'and the way back, in the words the button then shows');
         // The screen's own name, as its About badge and the Team button's spoken label give it.
         assert.match(text, /Open Team Week View &rarr;/, 'its button, with the arrow every "Open …" call to action carries');

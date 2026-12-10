@@ -84,14 +84,15 @@ export const CARD_TIPS = {
     // A card with no `?` reads as a control that failed to render, and this one needs it: the one place in
     // the app where something does NOT follow your account.
     'satin': {
-        title: 'New Satin Design (Test)',
+        title: 'New Satin Design',
         sections: [
             { heading: 'What it is', items: [
                 { icon: '🎨', html: 'A <strong>new design</strong> for the app: each page on one light sheet, the Calendar’s most-used buttons in a bar along the bottom of the screen, and each kind of day in its own colour. It covers every page, the menu, the pop-ups and the guides.' },
-                { icon: '🖥️', html: 'It changes <strong>this device only</strong>. On a computer the menu stays open down the left, so every page is one click away.' },
+                { icon: '✨', html: 'It is <strong>on by default</strong>. Turn it off here to use the previous design instead; turn it back on at any time.' },
+                { icon: '🖥️', html: 'The switch changes <strong>this device only</strong>. On a computer the menu stays open down the left, so every page is one click away.' },
             ]},
             { heading: 'What it does not change', items: [
-                { icon: '📅', html: 'It changes how the app <strong>looks</strong>, never what it shows: the same shifts, the same buttons, the same information. Turn it off and every page is as it was.' },
+                { icon: '📅', html: 'It changes how the app <strong>looks</strong>, never what it shows: the same shifts, the same buttons, the same information. Turn it off and every page uses the previous design.' },
                 { icon: '💬', html: 'If something looks wrong, or you have a thought about it, tell the admin.' },
             ]},
         ],

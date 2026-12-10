@@ -24,6 +24,7 @@ import { createLightbox, openNoticeIfClear, followLinkOutOf, whenHistorySettled 
 import { calendarAccessReady, getAccessType } from './calendar-access.js';
 import { noticeAudienceAllows } from './calendar-access-core.js';
 import { getSession } from './session.js';
+import { satinWanted } from './satin-flag.js';
 import { teamMembers, isOtherStaff } from './roster-data.js';
 import { payCalculatorPrices } from './pay-audience.js';   // the Pay page's own audience question
 import { installRoute, onPagesMirror, promptInstall, yieldToInstallNotice, releaseInstallNoticeYield, retireInstallStrip } from './install-prompt.js';
@@ -161,7 +162,7 @@ const mirrorClosingRecord = (pay) => ({
 const TEAM_RECORD = {
     id: 'team-view-2026', section: 'Calendar', date: '27 Nov 2026',
     title: 'See who you’re on duty with',
-    body: 'Select 👥\u00a0Team above your calendar to see everyone on your grade side by side, a week at a time: who is on '
+    body: 'Select 👥\u00a0Team on the Calendar to see everyone on your grade side by side, a week at a time: who is on '
         + 'with you, and who is on a rest day when you might swap.',
 };
 
@@ -510,7 +511,8 @@ export function initCalendarNotices({ after } = {}) {
     // offered — the record outlives the notice by months (`reviseArchivedNotice`).
     // The two New link records name the pill as it has been labelled since v27.15 ("🔁 New CEA Link"); the
     // Great Central record says Marylebone OPENED in 1899, as its notice does (its first day said "built").
-    for (const record of [TIMETABLE_SOON_RECORD, TIMETABLE_COUNTDOWN_RECORD, NEWLINK_RECORD, NEWLINK_VOTE_RECORD, NEWLINK_VOTE_OPEN_RECORD, GREAT_CENTRAL_RECORD]) reviseArchivedNotice(record);
+    // The team record no longer says where its button is: it is read in either design.
+    for (const record of [TIMETABLE_SOON_RECORD, TIMETABLE_COUNTDOWN_RECORD, NEWLINK_RECORD, NEWLINK_VOTE_RECORD, NEWLINK_VOTE_OPEN_RECORD, GREAT_CENTRAL_RECORD, TEAM_RECORD]) reviseArchivedNotice(record);
     if (!lsAvailable()) return;
     if (after) _after = Promise.resolve(after).catch(() => {});
     // Asked for by address ("Read in full" on another page) — after the IIFEs below have built each lightbox, which
@@ -879,7 +881,8 @@ export function initCalendarNotices({ after } = {}) {
             overlay,
             content:  /** @type {HTMLElement} */ (document.getElementById('teamNoticeContent')),
             closeBtn: /** @type {HTMLElement} */ (document.getElementById('teamNoticeClose')),
-            onOpen() { archiveNotice(TEAM_RECORD); },
+            // Where 👥 Team is, in this device's design (satin-flag.js), chosen at open: the new design's bar, or above.
+            onOpen() { const s = satinWanted(); for (const [id, on] of [['teamNoticeWhereSatin', s], ['teamNoticeWhereToday', !s]]) { const e = document.getElementById(/** @type {string} */ (id)); if (e) e.hidden = !on; } archiveNotice(TEAM_RECORD); },
             onClose() { markDone(); },
         });
 

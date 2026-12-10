@@ -28,8 +28,9 @@ examples, how to prove the result, and what to do when nothing here fits. Every 
 checked against the repository on 10 December 2026; if one has moved, fix this section in the same change.
 
 **How Satin reaches a page — two layers, one markup.** You write ordinary app markup with the **shared classes** below.
-Today's design draws them from the live stylesheets (`shared.css` and its parts, each page's own CSS). Satin, switched on
-per device (`localStorage` key `myb_satin_calendar`; Settings → the Satin switch), adds body classes (`satinpage` on the
+Today's design draws them from the live stylesheets (`shared.css` and its parts, each page's own CSS). Satin — on by default
+since v28.77, off per device where Settings → New Satin Design turns it off (`localStorage` key `myb_satin_calendar`,
+`'0'` off) — adds body classes (`satinpage` on the
 Calendar and Links Selector, `satinadmin satinmast` plus `satinpay`, `satinsettings`, `satinops`, `satintrains`,
 `satinnewlink` on the card pages; `satinday`, `satinal` for the day and leave sheets) and dresses the same elements from
 `experiments/livery/livery-*-satin.css`, which [`join-satin.py`](join-satin.py) joins into the served `*-satin.css` files.

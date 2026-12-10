@@ -14,7 +14,7 @@
  *     shown, announced as the page's navigation and never hidden from a screen reader — and the burger gives way to it.
  *     The tests that measure the PHONE's layout still run on the phone project only.
  */
-import { test, expect, chooseNewLink } from './fixtures.js';
+import { test, expect, chooseNewLink, freshBrowser } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
 import { deadSpace } from './satin-space.js';
 import { typeCensus } from './satin-type.js';
@@ -33,6 +33,23 @@ const onPhone = info => test.skip(!isTouchProject(info), 'these measure the phon
 const switchOn = page => page.addInitScript(k => localStorage.setItem(k, '1'), KEY);
 /** Was this module downloaded on this page? @param {import('@playwright/test').Page} page @param {string} file */
 const loaded = (page, file) => page.evaluate(f => performance.getEntriesByType('resource').some(e => e.name.endsWith(`/${f}`)), file);
+
+// ON BY DEFAULT (owner, 10 Dec 2026: "Turn Satin on by default. Leave the switch so it can be turned off"). A device that
+// never touched the switch — no key at all — wears Satin on every page; the suite's own default is off (fixtures.js), so
+// this runs on a context of its own, with nothing set but a session.
+test('satin pages: a device that never touched the switch wears Satin; switched off, it keeps today\'s design', async ({ browser }, info) => {
+    const { context, page } = await freshBrowser(browser, info);
+    await seedSession(page, ADMIN);
+    await page.goto('/admin.html');
+    await expect(page.locator('body'), 'no key: Satin').toHaveClass(/satinadmin/);
+    expect(await page.evaluate(() => localStorage.getItem('myb_satin_calendar')), 'premise: the switch was never touched').toBeNull();
+    await page.evaluate(() => localStorage.setItem('myb_satin_calendar', '0'));
+    await page.reload();
+    await expect(page.locator('#thisWeekBtn')).toBeVisible();
+    await page.waitForTimeout(400);
+    await expect(page.locator('body'), 'switched off: today\'s design').not.toHaveClass(/satinadmin/);
+    await context.close();
+});
 
 test('satin pages: off, Admin and a guide are today\'s, and no Satin module is downloaded', async ({ page }) => {
     await seedSession(page, ADMIN);
@@ -452,7 +469,7 @@ test('satin pages: Settings wears it, and the switch on it still turns the desig
     const box = page.locator('#satinToggle');
     await expect(box).toBeChecked();
     await box.uncheck();
-    expect(await page.evaluate(k => localStorage.getItem(k), KEY), 'off removes the key').toBeNull();
+    expect(await page.evaluate(k => localStorage.getItem(k), KEY), 'off is written, so it outlasts the default (v28.77)').toBe('0');
 });
 
 test('satin pages: the Links Selector wears it — Start and the views in the bar, the arrows beside the month', async ({ page }, info) => {

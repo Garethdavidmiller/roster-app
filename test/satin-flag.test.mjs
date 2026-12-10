@@ -6,8 +6,8 @@
  * Two things can go wrong, and they cost differently:
  *   · SATIN WHERE NOBODY ASKED FOR IT. Anybody signed in may turn it on (owner, 7 Dec 2026: "for everyone"), each for
  *     their own phone — but nobody signed out, and never on a tablet or a computer.
- *   · THE ADMIN CANNOT TURN IT OFF. Off is the key's absence; a switch that wrote '0' would read as off here and could
- *     read as on to a careless check elsewhere, so off REMOVES the key.
+ *   · NOBODY CAN TURN IT OFF. Satin is on by default since v28.77 (owner, 10 Dec 2026: "Turn Satin on by default. Leave
+ *     the switch so it can be turned off"), so off is the one thing WRITTEN — '0' — and must outlast every reload.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -36,22 +36,25 @@ test('anybody signed in may have the switch; nobody signed out', () => {
     assert.equal(satinAllowed(''), false, 'an empty name may not');
 });
 
-test('on writes the key; off REMOVES it, never a "0"', () => {
+test('on by default; off writes "0", which stays off; on again writes "1"', () => {
     store.clear();
-    assert.equal(satinCalendarOn(), false, 'off by default');
+    assert.equal(satinCalendarOn(), true, 'on by default: a device that never touched the switch');
+    setSatinCalendar(false);
+    assert.equal(store.get(SATIN_CALENDAR_KEY), '0', 'off is written, so it outlasts the default');
+    assert.equal(satinCalendarOn(), false);
     setSatinCalendar(true);
     assert.equal(store.get(SATIN_CALENDAR_KEY), '1');
     assert.equal(satinCalendarOn(), true);
-    setSatinCalendar(false);
-    assert.equal(store.has(SATIN_CALENDAR_KEY), false, 'off leaves no key behind');
-    assert.equal(satinCalendarOn(), false);
+    store.set(SATIN_CALENDAR_KEY, 'true');
+    assert.equal(satinCalendarOn(), true, 'anything but "0" is on');
+    store.clear();
 });
 
-test('a page wears Satin with the switch on, on any device — signed in or at the sign-in screen', () => {
+test('a page wears Satin unless the switch is off, on any device — signed in or at the sign-in screen', () => {
     store.clear();
-    assert.equal(satinWanted(), false, 'switch off');
-    setSatinCalendar(true);
-    assert.equal(satinWanted(), true, 'switch on: a phone, a tablet and a computer alike (owner, 9 Dec 2026)');
+    assert.equal(satinWanted(), true, 'the default: a phone, a tablet and a computer alike');
+    setSatinCalendar(false);
+    assert.equal(satinWanted(), false, 'switched off: today\'s design');
     store.clear();
 });
 
@@ -106,10 +109,12 @@ test('the warm-up asks for nothing offline, or where the person asked to save da
     assert.equal(asked.length, 0);
 });
 
-test('a value that is not exactly "1" is off', () => {
-    for (const v of ['0', 'true', 'on', '']) {
+test('only exactly "0" is off — any other value is the default, on', () => {
+    store.set(SATIN_CALENDAR_KEY, '0');
+    assert.equal(satinCalendarOn(), false, '"0" is off');
+    for (const v of ['1', 'true', 'on', '', 'off', '00']) {
         store.set(SATIN_CALENDAR_KEY, v);
-        assert.equal(satinCalendarOn(), false, `"${v}" must not switch Satin on`);
+        assert.equal(satinCalendarOn(), true, `"${v}" must not switch Satin off`);
     }
     store.clear();
 });

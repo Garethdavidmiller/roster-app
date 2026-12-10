@@ -192,7 +192,7 @@ test('operations — desktop 1280 (signed in)', async ({ page }) => {
 // grow. Same reasoning as paycalc's 2700 — a baseline that stops short is a baseline that quietly
 // stops testing, and the missing part looks identical to a passing one. (It had: at 1400 the last
 // card was 21px inside the frame, and the to-do links of 7 Nov 2026 pushed it out.) 1700 since 10 Dec 2026: the
-// "New Satin Design (Test)" card (v28.37, 61px) left the last card 28px outside 1600 — the sentinel below caught it.
+// "New Satin Design" card (v28.37, 61px) left the last card 28px outside 1600 — the sentinel below caught it.
 test('settings — mobile 390 (signed in)', async ({ page }) => {
     await prep(page, { width: 390, height: 1700 });
     await page.goto('/settings.html');

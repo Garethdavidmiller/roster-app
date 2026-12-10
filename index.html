@@ -420,7 +420,9 @@
                 <div class="notice-date">Posted 27 November 2026</div>
             </div>
             <div class="notice-main">
-                <p class="notice-body"><strong>👥&nbsp;Team</strong>, above your calendar, shows everyone on your grade side by side, a week at a time: who is on with you each day, and who is on a rest day.</p>
+                <!-- Where the button is depends on the design (calendar-notices.js → the team notice's onOpen): the new design
+                     puts it in the bar at the foot of the calendar, today's above it. Both are here; one shows. -->
+                <p class="notice-body"><strong>👥&nbsp;Team</strong>, <span id="teamNoticeWhereSatin">in the bar at the foot of your calendar</span><span id="teamNoticeWhereToday" hidden>above your calendar</span>, shows everyone on your grade side by side, a week at a time: who is on with you each day, and who is on a rest day.</p>
                 <p class="notice-body">Thinking of swapping a shift? Look for a colleague on a rest day on the day you’d like off, and working on a day you could work instead. <strong>📅&nbsp;Month</strong> brings your calendar back.</p>
             </div>
             <div class="notice-actions">
