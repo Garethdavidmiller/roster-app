@@ -39,25 +39,25 @@
     body.satinsettings .card-year-chip[data-tone="action"], body.satinsettings .card-year-chip[data-tone="blocked"] { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
     body.satinsettings .card:has(.card-collapsible-body.open) .sp-hintline > .card-year-chip:not(:empty) { display: inline-block; }
     body.satinsettings .card-collapsible-body > .card-body { padding: 2px 0 6px; }
-    body.satinsettings .card-explainer, body.satinsettings .install-note { color: var(--text-dark); font-size: var(--type-label); line-height: 1.55; margin: 0 0 12px; max-width: none; }
+    body.satinsettings .card-explainer, body.satinsettings .install-note { color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; margin: 0 0 12px; max-width: none; }
     body.satinsettings .install-note { margin-bottom: 8px; }
     body.satinsettings .card-explainer strong { color: var(--primary-blue); }
     body.satinsettings .field-eyebrow, body.satinsettings .contact-label { display: block; margin: 12px 0 4px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none; }
-    body.satinsettings .pw-help, body.satinsettings .pw-forgot { color: var(--text-mid); font-size: var(--type-small); line-height: 1.3; }
+    body.satinsettings .pw-help, body.satinsettings .pw-forgot { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
     body.satinsettings .btn-action { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 12px 0 0; padding: 0 16px; border: 0; border-radius: var(--radius-button); box-shadow: none; box-sizing: border-box; font-size: var(--type-button); font-weight: 600; text-decoration: none; }
     body.satinsettings .btn-action.btn-primary { background: var(--primary-blue); color: white; }
     body.satinsettings .btn-action.btn-secondary { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
     body.satinsettings .btn-action[hidden] { display: none; }
-    body.satinsettings .pw-nudge:not([hidden]) { margin: 0 0 6px; padding: 10px 12px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--text-dark); font-size: var(--type-small); line-height: 1.5; }
+    body.satinsettings .pw-nudge:not([hidden]) { margin: 0 0 6px; padding: 10px 12px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--text-dark); font-size: var(--type-small); line-height: 1.4; }
     body.satinsettings .pw-nudge:not([hidden])::before { content: '⚠ '; color: var(--orange-text); font-weight: 700; }
-    body.satinsettings .contact-feedback:not(:empty) { margin: 10px 0 0; color: var(--text-mid); font-size: var(--type-label); line-height: 1.45; }
+    body.satinsettings .contact-feedback:not(:empty) { margin: 10px 0 0; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; }
     body.satinsettings .contact-feedback.ok:not(:empty), body.satinsettings .contact-feedback.error:not(:empty) { padding: 10px 12px; border-radius: 10px; font-weight: 600; }
     body.satinsettings .contact-feedback.ok:not(:empty) { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
     body.satinsettings .contact-feedback.error:not(:empty) { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
     body.satinsettings .btn-contact-remove:not([hidden]) { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 8px 0 0; background: none; border: 0; color: var(--error-text); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
     body.satinsettings #notifKinds { color: var(--text-mid); font-size: var(--type-label); }
     body.satinsettings #notifKindsLead { color: var(--primary-blue); font-weight: 600; }
-    body.satinsettings #notifStatusMsg:not(:empty), body.satinsettings #notifDeniedMsg:not([hidden]) { color: var(--text-mid); font-size: var(--type-label); line-height: 1.3; margin-top: 4px; }
+    body.satinsettings #notifStatusMsg:not(:empty), body.satinsettings #notifDeniedMsg:not([hidden]) { color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; margin-top: 4px; }
     body.satinsettings #notifDeniedMsg:not([hidden]) { font-size: var(--type-small); }
     body.satinsettings .install-steps:not([hidden]) { list-style: none; counter-reset: step; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; }
     body.satinsettings .install-steps li { counter-increment: step; position: relative; display: block; padding-left: 32px; min-height: 22px; color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }

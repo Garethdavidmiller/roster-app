@@ -168,7 +168,7 @@
     body.satinpage .calendar-header > .sync-chip { grid-column: 1 / -1; justify-self: center; margin: 2px 0 0; position: relative; display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border: 0; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; white-space: nowrap; text-decoration: none; }
     body.satinpage .calendar-header > .sync-chip.sync-chip-error { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
     body.satinpage .calendar-header > .sync-chip.sync-chip-error::before { content: ''; position: absolute; inset: 0 -4px -20px; }
-    body.satinpage .top-prompt { margin: 0; padding: 16px 16px 14px; border: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; background: var(--surface); box-shadow: none; color: var(--text-dark); font-size: var(--type-label); line-height: 1.45; flex-wrap: wrap; gap: 12px 8px; align-items: stretch; }
+    body.satinpage .top-prompt { margin: 0; padding: 16px 16px 14px; border: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; background: var(--surface); box-shadow: none; color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; flex-wrap: wrap; gap: 12px 8px; align-items: stretch; }
     body.satinpage .top-prompt-text { flex: 1 1 100%; color: var(--text-dark); text-wrap: pretty; }
     body.satinpage .top-prompt-steps { margin-top: 4px; color: var(--text-mid); font-size: var(--type-small); }
     body.satinpage .top-prompt-steps strong { color: var(--primary-blue); font-weight: 700; }
@@ -182,7 +182,7 @@
     body.satinpage .top-prompt-dismiss::before { content: ''; position: absolute; inset: -4px; }
     body.satinpage .top-prompt-dismiss:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     body.satinpage .top-prompt[style*="flex"] ~ #calendarDisplay .calendar-container { border-radius: 0; border-top: 1px solid var(--border-light); padding-top: 12px; }
-    body.satinpage .error-banner.visible { margin: 0 0 8px; padding: 10px 14px; border-radius: 14px; background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); font-size: var(--type-label); font-weight: 600; line-height: 1.45; }
+    body.satinpage .error-banner.visible { margin: 0 0 8px; padding: 10px 14px; border-radius: 14px; background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
     body.spbar .sp-bar button:focus-visible { outline: var(--focus-outline-light); outline-offset: -2px; }
     body.spsub .calendar-header { row-gap: 0; }
     body.spsub .sp-sub { margin-top: 0; }

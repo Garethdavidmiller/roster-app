@@ -1109,6 +1109,40 @@ test('satin pages: every card page\'s sections are as tall as today\'s, give or 
     }
 });
 
+// ONE READING RHYTHM (owner, 10 Dec 2026: "Operations still seems more compact than anything else in satin"; asked which
+// way, "meet in the middle"). Operations' words ran at 1.3, the other pages' at 1.45-1.6, a page head's line at 1.2 — so
+// one page read tight and the rest loose. Wherever words run to a second line on a card page, they run at 1.4. A control
+// (a button, a link, a label) draws its own, and one line shows no spacing at all, so neither is measured.
+test('satin pages: one reading rhythm — every card page\'s words that run to a second line run at 1.4', async ({ page }, info) => {
+    if (!isTouchProject(info)) return;   // the phone, where words wrap most
+    await seedSession(page, ADMIN);
+    await page.addInitScript(() => { localStorage.setItem('myb_satin_calendar', '1'); localStorage.setItem('myb_notif_prompt_done', '1'); });
+    for (const url of ['/operations.html', '/settings.html', '/trains.html', '/admin.html', '/newlink.html', '/paycalc.html']) {
+        await page.goto(url);
+        await expect(page.locator('body')).toHaveClass(/satinadmin/);
+        await page.waitForTimeout(800);
+        const off = await page.evaluate(() => {
+            const out = new Set(); const seen = new Set();
+            const w = document.createTreeWalker(document.querySelector('main') || document.body, NodeFilter.SHOW_TEXT);
+            while (w.nextNode()) {
+                const t = /** @type {Text} */ (w.currentNode); if (t.textContent.trim().length < 20) continue;
+                let el = t.parentElement; while (el && getComputedStyle(el).display.startsWith('inline')) el = el.parentElement;
+                if (!el || seen.has(el)) continue; seen.add(el);
+                if (el.closest('button, a, label, select, input, [role="button"], [hidden], nav, header, .lb-overlay')) continue;
+                if (el.querySelector('button, a, label, input, select')) continue;   // a row that holds a control: its words are the control's
+                const b = el.getBoundingClientRect(); if (!b.width || !el.checkVisibility()) continue;
+                const cs = getComputedStyle(el); const fs = parseFloat(cs.fontSize); const lh = cs.lineHeight === 'normal' ? fs * 1.2 : parseFloat(cs.lineHeight);
+                // Lines the words actually take — not the box's height, which an input's frame or a row's padding adds to.
+                const r = document.createRange(); r.selectNodeContents(t);
+                if (new Set([...r.getClientRects()].filter(q => q.height).map(q => Math.round(q.top))).size < 2) continue;
+                const ratio = lh / fs; if (ratio < 1.38 || ratio > 1.42) out.add(`${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}.${String(el.className).trim().split(/\s+/)[0]} at ${ratio.toFixed(2)} "${t.textContent.trim().slice(0, 30)}"`);
+            }
+            return [...out];
+        });
+        expect(off, `${url}: words that run to a second line at another spacing`).toEqual([]);
+    }
+});
+
 // ONE LOOK, MEASURED (owner, 9 Dec 2026: "We need an aesthetic polish and aesthetic consistency check across all the
 // satin pages" — then of Settings' "3 things to finish" sitting hard on the line above it: "Why isn't this type of thing
 // getting picked up"). Every check before this one compared a size or a colour; none measured how one thing sits
@@ -1142,7 +1176,9 @@ test('satin pages: one look — no box sits on a line, every pill is the one pil
                     && lines.some(L => L.e !== e && !e.contains(L.e) && !L.e.contains(e) && Math.abs(L.y - b.top) <= 1.5 && L.l < b.right && L.r > b.left))
                     touching.push(`${e.className || e.tagName}: "${(e.textContent ?? '').trim().slice(0, 30)}"`);
                 // A pill: a rounded-ended tinted label, wider than it is tall (a date's disc is not one).
-                if (tinted && b.height > 0 && b.height <= 30 && b.width > b.height + 4 && r >= b.height / 2 - 1 && (e.textContent ?? '').trim())
+                // A bare number is a date's disc, which two digits stretch wider than it is tall (Admin's today, "10").
+                if (tinted && b.height > 0 && b.height <= 30 && b.width > b.height + 4 && r >= b.height / 2 - 1 && (e.textContent ?? '').trim()
+                    && !/^\d+$/.test((e.textContent ?? '').trim()))
                     pills.push(`${Math.round(b.height)}px ${cs.fontSize}/${cs.fontWeight}`);
             }
             const q = [...document.querySelectorAll('.btn-card-tips')].filter(vis).map(e => getComputedStyle(e).fontSize);

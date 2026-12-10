@@ -50,7 +50,7 @@ body.satinnewlink .nl-callout {
   margin: 0 0 12px; padding: 12px 14px; border: 0; border-radius: 14px;
   background: color-mix(in oklab, var(--primary-blue) 5%, white);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
-  color: var(--text-dark); font-size: var(--type-body); line-height: 1.5;
+  color: var(--text-dark); font-size: var(--type-body); line-height: 1.4;
 }
 body.satinnewlink .nl-callout strong { color: var(--primary-blue); font-weight: 700; }
 
@@ -107,7 +107,7 @@ body.satinnewlink .nl-file-name {
 body.satinnewlink .nl-file-meta {
   grid-column: 2; grid-row: 2; justify-self: start; align-self: start;
   padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none;
-  color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.35; white-space: normal;
+  color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.4; white-space: normal;
 }
 body.satinnewlink .nl-file:focus-visible { outline: var(--focus-outline); outline-offset: -3px; }
 /* The Links Selector's own tile, as the Selector's note draws New CEA Link's. */
@@ -131,10 +131,10 @@ body.satinnewlink #nlPackList > .nl-sub {
 body.satinnewlink #nlPackList > .nl-sub:first-child { margin-top: 2px; }
 
 /* ── PROSE: 14px, dark; a key word in navy ───────────────────────────────────────────────────────────────────── */
-body.satinnewlink :is(.nl-lead, .nl-gist) { color: var(--text-dark); font-size: var(--type-body); line-height: 1.55; margin: 0 0 10px; }
+body.satinnewlink :is(.nl-lead, .nl-gist) { color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; margin: 0 0 10px; }
 body.satinnewlink :is(.nl-lead, .nl-gist, .nl-list) strong { color: var(--primary-blue); }
 body.satinnewlink .nl-lead:last-child { margin-bottom: 0; }
-body.satinnewlink .nl-note { color: var(--text-mid); font-size: var(--type-small); line-height: 1.5; margin: 12px 0 0; }
+body.satinnewlink .nl-note { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; margin: 12px 0 0; }
 body.satinnewlink .nl-note strong { color: var(--text-dark); }
 body.satinnewlink .nl-inline {
   padding: 0; border: 0; background: none; color: var(--primary-blue); font: inherit; font-weight: 600;
@@ -142,7 +142,7 @@ body.satinnewlink .nl-inline {
 }
 /* A plain list (Have your say, What's changed, How the figures are worked out): its markers in navy. */
 body.satinnewlink .nl-list { margin: 0; padding-left: 18px; }
-body.satinnewlink .nl-list li { color: var(--text-dark); font-size: var(--type-body); line-height: 1.5; margin: 0 0 6px; }
+body.satinnewlink .nl-list li { color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; margin: 0 0 6px; }
 body.satinnewlink .nl-list li:last-child { margin-bottom: 0; }
 body.satinnewlink .nl-list li::marker { color: var(--primary-blue); }
 

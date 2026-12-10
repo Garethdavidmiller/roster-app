@@ -157,7 +157,7 @@
     @media (max-width: 767px) {
         body.satinlinks .link-designer-save-row { gap: 8px 10px; padding-top: 8px; margin-top: 10px; }
         body.satinlinks .link-designer-save-row .btn-save, body.satinlinks .link-designer-save-row .btn-print-design { min-height: 44px; padding: 0 14px; }
-        body.satinlinks .link-designer-save-meta { min-width: 0; flex: 1 1 110px; gap: 0; font-size: var(--type-badge); line-height: 1.35; }
+        body.satinlinks .link-designer-save-meta { min-width: 0; flex: 1 1 110px; gap: 0; font-size: var(--type-badge); line-height: 1.4; }
         body.satinlinks .link-designer-last-saved { font-size: var(--type-badge); }
         body.satinlinks .link-designer-summary { gap: 4px 5px; }
         body.satinlinks .sum-chip { gap: 4px; }

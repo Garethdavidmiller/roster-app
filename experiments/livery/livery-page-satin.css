@@ -482,7 +482,7 @@ body.satinpage .calendar-header > .sync-chip.sync-chip-error::before { content: 
 body.satinpage .top-prompt {
   margin: 0; padding: 16px 16px 14px; border: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   background: var(--surface); box-shadow: none;
-  color: var(--text-dark); font-size: var(--type-label); line-height: 1.45;
+  color: var(--text-dark); font-size: var(--type-label); line-height: 1.4;
   flex-wrap: wrap; gap: 12px 8px; align-items: stretch;
 }
 body.satinpage .top-prompt-text { flex: 1 1 100%; color: var(--text-dark); text-wrap: pretty; }
@@ -518,7 +518,7 @@ body.satinpage .top-prompt[style*="flex"] ~ #calendarDisplay .calendar-container
 body.satinpage .error-banner.visible {
   margin: 0 0 8px; padding: 10px 14px; border-radius: 14px;
   background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white);
-  color: var(--error-text); font-size: var(--type-label); font-weight: 600; line-height: 1.45;
+  color: var(--error-text); font-size: var(--type-label); font-weight: 600; line-height: 1.4;
 }
 
 /* THE BAR'S FOCUS RING IS THE LIGHT ONE (8 Dec 2026, the accessibility audit). Its buttons are still `.controls`
