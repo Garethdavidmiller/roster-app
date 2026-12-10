@@ -4,6 +4,18 @@
  * a device wearing Satin: satin-early.js adds this module to the page when its own tag names the page
  * (`data-satin-wait="pay"`), so nobody else downloads a byte of it.
  *
+ * TRANSITIONAL: it exists only because Satin is dressed over today's page. When Satin is each page's only design (owner,
+ * 10 Dec 2026: it replaces today's), the page draws itself in Satin and this goes.
+ *
+ * ── IT IMPORTS ITS DRESS, NEVER `import()`s IT (the speed audit, 10 Dec 2026) ─────────────────────────────────
+ *
+ * For one release (v28.74, unmerged) this module served the Calendar too, so it loaded each page's dress with
+ * `import()`. That cost Pay 0.7 seconds: an `import()` made at the top of the page is answered only after the page's
+ * own script has run, and Pay's runs for about a second on a phone. Satin reached Pay at 1.44s instead of 0.72s, and
+ * Pay's first content, which waits behind the loading sheet, at 1.64s instead of 0.94s (4G, 4× CPU, median of 5).
+ * Imported statically, the dress is part of this module's graph, which runs the moment it has arrived. The Calendar has
+ * its own starter (satin-boot-calendar.js), so neither page downloads the other's dress.
+ *
  * ── WHY IT EXISTS (owner, 10 Dec 2026: "Can we fix this?") ──────────────────────────────────────────────────
  *
  * Each page's app module starts Satin (`import('./satin-page.js')` in its init). That module comes after the page's whole

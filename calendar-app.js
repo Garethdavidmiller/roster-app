@@ -69,7 +69,7 @@ import { initCalendarTooltip, initCalendarKeyboard, initCalendarShortcuts } from
 import { setStatus } from './status-text.js';
 import { signOutAndLeave, reloadIfRestoredForSomeoneElse, rebaseRestoreGuard } from './page-session.js';
 import { showMirrorBanner } from './mirror-move.js';
-import { satinWanted } from './satin-flag.js';
+import { satinWanted, afterSatinDressed } from './satin-flag.js';
 // ── THE CALENDAR ACCESS BOOTSTRAP ───────────────────────────────────────────────────────────────
 // There is NO anonymous sign-in here, and it must not come back "so telemetry keeps working": override reads
 // need a real member `name` claim, so an anonymous token is accepted by no rule (AUTH_AND_SESSIONS.md 9).
@@ -567,8 +567,10 @@ try {
     // for ever, its sign-in card never seen. (splash-watchdog.js is the backstop for the module graph
     // failing, not for this.) It goes AT ONCE, a frame after the first render (index.css's splash block says
     // why there is no fade).
+    // On a device wearing the new design it waits for the dress, at most 3s (satin-flag.js → afterSatinDressed): on a
+    // return visit the month was drawn before Satin could dress it, and jumped in front of the reader.
     const splash = document.getElementById('splash');
-    if (splash) requestAnimationFrame(() => splash.remove());
+    if (splash) requestAnimationFrame(() => afterSatinDressed(() => splash.remove()));
 
         // ── ICON LIGHTBOX / ABOUT PANEL ── calendar-about.js: the shared about-lightbox.js, with content that swaps
         // with the team-view mode. Its open is kept so the nav-panel drawer logo opens the same panel.

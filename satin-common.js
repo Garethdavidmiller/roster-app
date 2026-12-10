@@ -43,19 +43,35 @@ export function el(tag, cls, text) {
 export function hide(e) { e.setAttribute('aria-hidden', 'true'); return e; }
 
 /**
- * Re-dress after every change the page makes, once per frame. Every step must be idempotent: it looks for its own mark
- * and leaves a dressed thing alone, so its own changes settle after one more pass.
+ * Re-dress after every change the page makes. Every step must be idempotent: it looks for its own mark and leaves a
+ * dressed thing alone.
+ *
+ * TRANSITIONAL: re-dressing after the page's own drawing exists only because Satin is dressed over today's design; a
+ * page that draws itself in Satin needs none of it (owner, 10 Dec 2026).
+ *
+ * ── ONCE A FRAME WHILE THE PAGE LOADS, BEFORE THE PAINT ONCE IT IS SHOWN (the speed audit, 10 Dec 2026) ─────────
+ *
+ * Once the page is up, the dress runs in the MutationObserver's callback, at the microtask checkpoint after the change
+ * and so before that frame's paint. A frame later, a page that draws inside a frame of its own (the Calendar's month)
+ * was PAINTED undressed once and re-dressed a frame later, and its month and header jumped. Its own writes are taken off
+ * the queue (`takeRecords`) rather than answered: they are the dress, already done.
+ *
+ * While the document is still loading, it runs once a frame instead. A page draws in many small steps as it starts, and
+ * dressing after every one of them cost Trains and Pay about 0.15 seconds each (4G, 4× CPU, median of 5). Nobody sees
+ * that frame: until the page has loaded it is behind the Calendar's splash or a card page's loading sheet.
  * @param {() => void} dress
  */
 export function watch(dress) {
     let scheduled = false;
     const run = () => { try { dress(); } catch (err) { console.error('[satin] dress failed:', err); } };
     run();
-    new MutationObserver(() => {
+    const seen = new MutationObserver(() => {
+        if (document.readyState === 'complete') { run(); seen.takeRecords(); return; }
         if (scheduled) return;
         scheduled = true;
         requestAnimationFrame(() => { scheduled = false; run(); });
-    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    });
+    seen.observe(document.body, { childList: true, subtree: true, characterData: true });
 }
 
 /** A sub-page's masthead: the app's name in two weights, the place in full white and the tool a step back. */

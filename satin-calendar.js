@@ -22,8 +22,16 @@
  *   · putting the real arrows back runs `updateNavButtonState` again: the Calendar sets their first/last-month state
  *     in the same step that redraws the month, while they are, for that moment, out of the page;
  *   · a control that had the keyboard's focus when the month was redrawn has it given back.
+ *
+ * ── IT IMPORTS NOTHING OF THE CALENDAR'S AT START (the speed audit, 10 Dec 2026) ─────────────────────────────
+ *
+ * satin-boot.js starts this before calendar-app.js has run, so the month is drawn into a page already dressed.
+ * That only works if this module can RUN before the Calendar's own: a static import of calendar-month-nav.js brought
+ * roster-data.js and the Calendar's state with it, and the dress could not start until the Calendar's largest
+ * modules had loaded — on a phone it dressed the month at 1.5s, after the page had drawn it at 1.3s, and the month
+ * and its header jumped (a layout shift of 0.48 on every return visit). `updateNavButtonState` is wanted only after
+ * the arrows are moved, by which time the Calendar has loaded it, so it is asked for then.
  */
-import { updateNavButtonState } from './calendar-month-nav.js';
 import { el, hide, watch, dressShared, dressMonthPanels, dressCells, railWhenWide } from './satin-common.js';
 
 const BODY_CLASSES = ['satinpage', 'spbar', 'spsub', 'satinteam', 'satinday', 'satinal', 'satinnav', 'satinonwith'];
@@ -87,7 +95,8 @@ function buildBar() {
 
 /** Each month panel's heading in Satin's shape, the real arrows and name in the panel on screen, and its cells. */
 function dressMonths() {
-    dressMonthPanels({ prev: realPrev, next: realNext, name: realName, lastFocus, afterMove: updateNavButtonState });
+    dressMonthPanels({ prev: realPrev, next: realNext, name: realName, lastFocus,
+        afterMove: () => { import('./calendar-month-nav.js').then(m => m.updateNavButtonState()).catch(err => console.error('[satin] the month arrows\' state:', err)); } });
     dressCells(document.getElementById('calendarDisplay'));
 }
 

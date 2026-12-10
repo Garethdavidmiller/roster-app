@@ -94,6 +94,28 @@ test('satin pages: a computer wears it, with the menu as a rail beside the page 
 
 // THE LAPTOP AUDIT (owner, 10 Dec 2026: "a thorough laptop/desktop usability and visual audit"). Four faults the short
 // laptop showed, each measured where it was found: livery-desk-satin.css says why each rule is as it is.
+test('satin pages: the menu\'s "You are here" never covers the page\'s name — a longer name wraps beside it', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'the rail is a computer\'s; the phone\'s drawer is the same row');
+    // Owner's photo, 10 Dec 2026: "New CEA LinkYou are here" on a Windows computer. In Chromium the name cleared the
+    // words by 5px, so the name here is made longer than any page's, as a wider font makes a real one.
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await seedSession(page, ADMIN);
+    await switchOn(page);
+    await page.goto('/newlink.html');
+    const row = page.locator('#navPanel .nav-panel-pill--current');
+    await expect(row).toBeVisible();
+    await row.locator('span:not(.sp-ico)').evaluate(n => { n.textContent = 'New CEA Link and its proposals'; });
+    const { nameRight, wordsLeft, rowRight } = await row.evaluate(r => {
+        const name = /** @type {HTMLElement} */ (r.querySelector('span:not(.sp-ico)'));
+        const words = getComputedStyle(r, '::before');
+        const rr = r.getBoundingClientRect();
+        return { nameRight: name.getBoundingClientRect().right, wordsLeft: rr.right - parseFloat(getComputedStyle(r).paddingRight) - parseFloat(words.width), rowRight: rr.right };
+    });
+    expect(nameRight, 'the name ends before "You are here" begins').toBeLessThanOrEqual(wordsLeft + 0.5);
+    expect(wordsLeft, '"You are here" is inside the row').toBeLessThan(rowRight);
+    await info.attach('menu-current-row.png', { body: await row.screenshot(), contentType: 'image/png' });
+});
+
 test('satin pages: on a laptop, a sign-in is a form\'s width, centred — Admin\'s and the Calendar\'s front door', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s room');
     await page.setViewportSize({ width: 1280, height: 650 });
@@ -2673,4 +2695,110 @@ test('satin pages: Pay\'s share bar gives each part its own colour, never gold, 
     const net = parts.find(p => p.kind === 'pbb-net');
     const [r, g, b] = (net?.bar ?? '0,0,0').split(',').map(Number);
     expect(g, 'the take-home is green').toBeGreaterThan(Math.max(r, b));
+});
+
+// ── NOTHING MOVES ONCE IT IS DRAWN (the speed audit, 10 Dec 2026) ─────────────────────────────────────────────
+// Measured on a phone-speed CPU (4×): the Satin Calendar's month and header jumped 0.34–0.52 as Satin re-dressed a month
+// the page had already painted, and Admin's week jumped 0.55 (both designs) when its many-days panel appeared above it.
+// "Poor" is 0.25. The two causes: the dress waited a frame (satin-common.js → watch), and the panel was hidden while
+// the week loaded (admin-week-editor.js). Read as the browser's own layout-shift entries; a phone-speed CPU is needed
+// to see them, and only Chromium can be slowed, so WebKit skips. The Calendar's jump could not be staged here (it needs a
+// phone's network as well as its CPU, experiments/perf/journeys.mjs); its fixes are held by the early-start tests
+// (test/satin-early.test.mjs) and the splash tests below, each mutation-checked.
+const layoutShift = () => { /** @type {any} */ (window).__shift = 0; new PerformanceObserver(l => { for (const e of /** @type {any[]} */ (l.getEntries())) if (!e.hadRecentInput) /** @type {any} */ (window).__shift += e.value; }).observe({ type: 'layout-shift', buffered: true }); };
+/** @param {import('@playwright/test').Page} page */
+const phoneCpu = async (page) => { const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); };
+
+test('the Admin week does not jump when it loads: the many-days panel holds its place, inert, until the week is in', async ({ page, browserName }, info) => {
+    test.skip(browserName !== 'chromium', 'only Chromium can run at a phone\'s speed (see above)');
+    onPhone(info);
+    await seedSession(page, ADMIN);
+    await page.addInitScript(() => { /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, { docsDelayMs: 1500 }); });
+    await page.addInitScript(layoutShift);
+    await phoneCpu(page);
+    await page.goto('/admin.html');
+    await expect(page.locator('#weekGrid [role=status]'), 'premise: the week is still loading').toBeVisible();
+    await expect(page.locator('#bulkBar'), 'the panel is in its place while the week loads').toBeVisible();
+    expect(await page.locator('#bulkBar').evaluate(b => /** @type {HTMLElement} */ (b).inert), 'and cannot be used yet').toBe(true);
+    await expect(page.locator('.day-row').first()).toBeVisible();
+    expect(await page.locator('#bulkBar').evaluate(b => /** @type {HTMLElement} */ (b).inert), 'usable once the week is in').toBe(false);
+    await page.waitForTimeout(800);
+    expect(await page.evaluate(() => /** @type {any} */ (window).__shift), 'the week stays where it was drawn').toBeLessThan(0.1);
+});
+
+// THE CALENDAR'S SPLASH WAITS FOR SATIN'S DRESS, NEVER FOR GOOD (the speed audit, 10 Dec 2026). On a return visit the
+// month was drawn before the dress could run and jumped as it was dressed; the Satin splash, up from the first frame,
+// now stays until the dress is on (satin-flag.js → afterSatinDressed), at most 3s. Staged with the dress held back.
+// Chromium only, as the held-module tests above.
+test('satin pages: the Calendar\'s splash waits for Satin\'s dress, and gives up after 3s', async ({ page, browserName }, info) => {
+    test.skip(browserName !== 'chromium', 'a held module can only be staged on Chromium (see above)');
+    onPhone(info);
+    await seedMemberSession(page, 'C. Francisco-Charles');
+    await switchOn(page);
+    /** @type {() => void} */ let release = () => {};
+    const held = new Promise(r => { release = () => r(undefined); });
+    await page.route('**/satin-calendar.js', async route => { await held; await route.continue(); });
+    await page.goto('/', { waitUntil: 'commit' });
+    await expect(page.locator('.calendar-day[data-detail-shift-value]').first(), 'premise: the month is drawn').toBeAttached();
+    await page.waitForTimeout(600);
+    await expect(page.locator('#splash'), 'the splash stays while the dress is on its way').toBeAttached();
+    release();
+    await expect(page.locator('body')).toHaveAttribute('data-satin-page', 'calendar');
+    await expect(page.locator('#splash'), 'and goes when it is on').toHaveCount(0);
+});
+
+// THE INSTANT COPY IS SEEN ON A SATIN PHONE (owner, 10 Dec 2026: "check that the Calendar's saved snapshot … is still seen
+// on a Satin phone"). On a return visit the Calendar draws the member's own stored month at once (#calendarSnapshot) and
+// the splash lifts on it; on a Satin device the splash also waits for the dress. With the dress fetched by `import()`
+// it came after calendar-app.js had run, and the splash outlasted the copy: seen on 0 of 7 return visits
+// (satin-boot-calendar.js has the measurements). This pins what the member sees: the splash lifts while the copy is on
+// screen, already dressed, a frame or so after it is drawn. What it CANNOT do is fail on the cause: on this suite's local
+// server the `import()` is answered in time and both ways pass (mutation-checked, 10 Dec 2026). The cause is held by
+// test/satin-early.test.mjs (each starter imports its dress statically), and the timing by experiments/perf/journeys.mjs
+// on a 4G profile, where the copy was seen on 0 of 7 return visits.
+test('satin pages: the Calendar\'s instant copy is seen on a Satin phone — the splash lifts on it, dressed', async ({ page, browserName }, info) => {
+    test.skip(browserName !== 'chromium', 'only Chromium can run at a phone\'s speed (see above)');
+    onPhone(info);
+    const now = new Date();
+    const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    await seedSession(page, ADMIN);
+    await switchOn(page);
+    // Their own copy of this month, and an identity that takes a while to confirm, so the copy stays up.
+    await page.addInitScript(([m, mk]) => {
+        if (!sessionStorage.getItem('__e2e_snap')) {
+            sessionStorage.setItem('__e2e_snap', '1');
+            localStorage.setItem('myb_cal_snapshot', JSON.stringify({ v: 1, member: m, months: { [mk]: { savedAt: Date.now(), days: {} } } }));
+        }
+        const w = /** @type {any} */ (window);
+        w.__E2E = Object.assign(w.__E2E || {}, { authUser: true, authRestoreDelayMs: 4000 });
+        w.__t = {};
+        new MutationObserver(() => {
+            const t = w.__t;
+            if (t.snap === undefined && document.getElementById('calendarSnapshot')) t.snap = performance.now();
+            if (t.snap !== undefined && t.splash === undefined && document.readyState !== 'loading' && !document.getElementById('splash')) {
+                t.splash = performance.now();
+                t.copyUp = !!document.getElementById('calendarSnapshot');
+                t.dressed = document.body.dataset.satinPage === 'calendar';
+            }
+        }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-satin-page'] });
+    }, [ADMIN, month]);
+    await phoneCpu(page);
+    await page.goto('/');
+    await expect(page.locator('#calendarSnapshot'), 'premise: the copy is drawn').toBeAttached();
+    await expect(page.locator('#splash')).toHaveCount(0);
+    const t = await page.evaluate(() => /** @type {any} */ (window).__t);
+    expect(t.copyUp, 'the splash lifts while the copy is still on screen').toBe(true);
+    expect(t.dressed, 'and the copy is already in Satin when it does').toBe(true);
+    expect(t.splash - t.snap, 'within a frame or two of the copy being drawn').toBeLessThan(250);
+});
+
+test('satin pages: the Calendar\'s splash never waits more than 3s for a dress that does not come', async ({ page, browserName }, info) => {
+    test.skip(browserName !== 'chromium', 'a held module can only be staged on Chromium (see above)');
+    onPhone(info);
+    await seedMemberSession(page, 'C. Francisco-Charles');
+    await switchOn(page);
+    await page.route('**/satin-calendar.js', () => new Promise(() => {}));   // never comes
+    await page.goto('/', { waitUntil: 'commit' });
+    await expect(page.locator('.calendar-day[data-detail-shift-value]').first()).toBeAttached();
+    await expect(page.locator('#splash'), 'today\'s Calendar, not a splash for ever').toHaveCount(0, { timeout: 4500 });
 });

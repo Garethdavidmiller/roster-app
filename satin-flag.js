@@ -114,3 +114,36 @@ function idle(cb) {
     if (typeof globalThis.requestIdleCallback === 'function') globalThis.requestIdleCallback(cb, { timeout: 8000 });
     else setTimeout(cb, 4000);
 }
+
+/**
+ * TRANSITIONAL: the splash waits only because Satin is dressed over today's Calendar; it goes when Satin is its only
+ * design (owner, 10 Dec 2026).
+ * Run `fn` once the new design has dressed the page — at once where it is not worn, or already dressed; at most `maxMs`
+ * later however it goes, so nothing waits on the design for good.
+ *
+ * THE CALENDAR'S SPLASH WAITS FOR IT (the speed audit, 10 Dec 2026). On a return visit every file comes from the
+ * phone's cache at once, and the Calendar's own module graph holds the main thread until ~1.25s on a phone-speed CPU:
+ * Satin's dress, though downloaded by 0.13s, could not run until then, and the month the page had already drawn
+ * jumped as it was dressed (a layout shift of 0.48 on every return). The Satin splash is already up from the first
+ * frame (satin-early.js), so it now stays up until the dress is on — a tenth to three tenths of a second more of the
+ * splash, and the month appears once, where it will stay. `satin-early` on <html> says the design is worn; the
+ * dress marks <body> with `data-satin-page` as it starts, and dresses in that same task (satin-calendar.js), so the
+ * mark's arrival means the dress is done.
+ * @param {() => void} fn
+ * @param {{ doc?: Document, maxMs?: number }} [o]
+ */
+export function afterSatinDressed(fn, { doc = document, maxMs = 3000 } = {}) {
+    const body = doc.body;
+    if (!body || !doc.documentElement.classList.contains('satin-early') || body.dataset.satinPage) { fn(); return; }
+    let done = false;
+    const go = () => {
+        if (done) return;
+        done = true;
+        seen.disconnect();
+        clearTimeout(timer);
+        fn();
+    };
+    const seen = new MutationObserver(() => { if (body.dataset.satinPage) go(); });
+    seen.observe(body, { attributes: true, attributeFilter: ['data-satin-page'] });
+    const timer = setTimeout(go, maxMs);
+}

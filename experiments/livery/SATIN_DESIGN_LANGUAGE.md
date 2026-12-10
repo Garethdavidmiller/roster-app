@@ -1100,6 +1100,38 @@ order). Two rules follow for anything Satin dresses: **never take out a control 
 Links Selector waits for its first month — `startSelector`), and **a page head follows a line the page sets later**
 (`dressPageHead`).
 
+**Nothing moves once the page is shown** (the speed audit, 10 Dec 2026). The audit measured every page as it loads and
+found three ways a Satin page jumped under the reader's thumb. Each now has a rule:
+- **The Calendar starts early too, with its own starter.** Its tag says `data-satin-boot="calendar"`: on a Satin device
+  `satin-boot-calendar.js` starts the Calendar's dress beside the page's own script, not after it, and without the card
+  pages' wait (the Calendar has its splash). **Each kind of page has its own starter, and each imports its dress directly,
+  never with `import()`:** an `import()` is answered only after the page's own script has run. On Pay that put its
+  first content 0.7s later; on the Calendar the splash, waiting for the dress, outlasted the member's instant copy of
+  their month, which was then never seen (0 of 7 return visits). `test/satin-early.test.mjs` holds both.
+- **A dress lands in the same frame as what it dresses, once the page is shown.** After the page has loaded, `watch()`
+  (satin-common.js) re-dresses inside the MutationObserver callback, before the paint: a frame later, the reader sees
+  today's row for one frame and then it moves. While the page is still loading it dresses once a frame instead —
+  behind the splash or the loading sheet nobody sees that frame, and dressing after every small step cost Trains and Pay
+  about 0.15s each.
+- **The splash waits for the dress** (`afterSatinDressed`, satin-flag.js). The Calendar's splash lifts only once Satin
+  has dressed the page, so any change Satin makes happens under it. It never waits more than 3s. **And the dress must
+  be on before the instant copy is drawn**, or the wait hides the copy: with Satin on, the splash lifts at 1.01s on a
+  return visit with the copy showing, against 0.91s in today's design (`e2e/satin-pages.spec.js` → "the Calendar's
+  instant copy is seen on a Satin phone").
+- **All of this is transitional.** The starters, the splash's wait and the dress timing exist only because Satin is
+  dressed over today's design. When Satin is each page's only design (owner, 10 Dec 2026: it replaces today's), the page
+  draws itself in Satin and they go.
+- **A panel holds its place while its data loads.** Hide a panel until its data arrives and everything under it jumps
+  down when it does: Admin's many-days panel did that, by its own height (~320px on a phone; a layout shift of 0.55).
+  Show it while it waits, but **inert** — on screen, but no tap, Tab or screen reader reaches it — and hide it only when
+  the load failed.
+
+Measure a change with `experiments/perf/journeys.mjs`: layout shift under 0.1 on every page, and none that a person
+sees (shifts in the frame the splash lifts on were made under it, and do not count). Pass `--trace 1` to name what
+moved. One jump is by design and stays: **Settings opens a card that needs attention** — work email, password,
+notifications — once that member's data arrives, and the cards under it move down. A member with nothing outstanding
+sees no movement.
+
 **Many days at once folds on a computer** (owner, 10 Dec 2026: "Fold on computers"): Admin's panel opens folded at
 1024px and wider — one 48px row, its title a button with a ▾ — and open on a phone; one press either way. Satin only.
 
@@ -1326,6 +1358,14 @@ future occasion notice joins the exception the same way — its own modifier cla
 **Colour, measured against today's** (§2 standard 8). `experiments/livery/colour-share.mjs` photographs a screen and
 counts the share of its pixels in colour (chroma at least 40, the navy frame excluded), by hue. Run it on today's and
 Satin's of the same state; Satin's is at least today's wherever today's colour meant something.
+
+**Every page on three iPhones** (the iPhone audit, 10 Dec 2026). `e2e/iphone-audit.spec.js` opens all 14 pages in both
+designs at an iPhone SE's, an iPhone 15's and an iPhone 15 Pro Max's width (the Calendar, Team View, Pay and Admin on
+their side as well), as the person each is for, and opens the drawer and each page's sheet. It fails on a sideways
+scroll, words cut off with no ellipsis, a tap target under 24px, a field under 16px (Safari zooms on it), and a sheet
+or its close off the screen. It measures what the finger hits: a tick box's label, and a card's whole header for its ▾.
+It runs on WebKit in CI's mobile-safari lane on every branch. **What it cannot see needs a phone:** the on-screen
+keyboard, the home indicator's inset, Safari's toolbars, the home-screen app and VoiceOver.
 
 `experiments/livery/satin-checks.mjs` runs inside any livery spec that calls `satinChecks(page, name)`. Every check
 is **off unless asked**:

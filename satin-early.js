@@ -37,18 +37,22 @@
     try {
         var on = window.localStorage.getItem('myb_satin_calendar') === '1';
         if (on) document.documentElement.classList.add('satin-early');
-        // A card page asks to wait behind Satin's loading sheet by marking THIS script (`data-satin-wait`); the
-        // Calendar does not, because its own splash covers the load. The mark is on the script, not <html>, so every
-        // page's <html> stays `lang="en-GB"` and nothing else (staff-wording-parity.test.mjs).
+        // A card page asks to wait behind Satin's loading sheet by marking THIS script (`data-satin-wait="pay"`); the
+        // Calendar names itself without waiting (`data-satin-boot="calendar"`), because its own splash covers the
+        // load. The mark is on the script, not <html>, so every page's <html> stays `lang="en-GB"` and nothing else
+        // (staff-wording-parity.test.mjs).
         var me = document.currentScript;
-        if (on && me && me.hasAttribute('data-satin-wait')) {
-            document.documentElement.classList.add('satin-wait');
+        var wait = me ? me.getAttribute('data-satin-wait') : null;
+        var page = wait || (me ? me.getAttribute('data-satin-boot') : null);
+        if (on && wait !== null) document.documentElement.classList.add('satin-wait');
+        if (on && page) {
             // …and starts Satin now, rather than after the page's own script and all of Firebase (satin-boot.js says
-            // why). Added only here, so a device on today's design never fetches it.
-            // Pay's head asks for 121 modules up front, and the browser queued Satin's few behind every one of them:
-            // fetched at high priority, they come first. SATIN_BOOT_GRAPH is satin-boot.js's whole import graph
-            // (test/satin-early.test.mjs walks the imports and holds the two equal).
-            var SATIN_BOOT_GRAPH = ['satin-flag.js', 'ls.js', 'display-mode.js', 'satin-page.js', 'satin-common.js', 'nav-rail.js'];
+            // why). Added only here, so a device on today's design never fetches it. Pay's head asks for 121 modules
+            // up front, and the browser queued Satin's few behind every one of them: fetched at high priority, they
+            // come first. The lists are the starter's graph for each kind of page (its dress included), less what the page
+            // preloads already (test/satin-early.test.mjs walks the imports and holds them equal).
+            var SATIN_BOOT_GRAPH = ['satin-flag.js', 'ls.js', 'display-mode.js', 'satin-common.js', 'nav-rail.js']
+                .concat(page === 'calendar' ? ['satin-calendar.js'] : ['satin-page.js']);
             for (var i = 0; i < SATIN_BOOT_GRAPH.length; i++) {
                 var pre = document.createElement('link');
                 pre.rel = 'modulepreload';
@@ -58,7 +62,11 @@
             }
             var boot = document.createElement('script');
             boot.type = 'module';
-            boot.src = './satin-boot.js';
+            // Each kind of page has its own starter, so neither downloads the other's dress (satin-boot-calendar.js
+            // says why the two load theirs differently). Written as two plain assignments: generate-copies.mjs reads
+            // `x.src = './y.js'` to cache what this file adds.
+            if (page === 'calendar') boot.src = './satin-boot-calendar.js';
+            else boot.src = './satin-boot.js';
             boot.setAttribute('fetchpriority', 'high');
             document.head.appendChild(boot);
         }

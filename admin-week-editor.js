@@ -456,7 +456,7 @@ export function renderWeekGrid() {
         const why = _canPickMember ? 'Select a staff member and date above to load the week.'
             : !memberName ? NOT_ON_ROSTER_LINE : 'Select a date above to load the week.';
         if (weekGrid) weekGrid.innerHTML = `<div class="week-empty">${why}</div>`;
-        if (bulkBar)  bulkBar.style.display = 'none';
+        if (bulkBar)  { bulkBar.style.display = 'none'; bulkBar.inert = false; }
         updateSaveBtn();
         return;
     }
@@ -479,7 +479,16 @@ export function renderWeekGrid() {
                 weekGrid.innerHTML = '<div class="week-empty" role="status">Loading this member’s saved changes…</div>';
             }
         }
-        if (bulkBar)  bulkBar.style.display = 'none';
+        // THE MANY-DAYS PANEL KEEPS ITS PLACE WHILE THE WEEK LOADS (the speed audit, 10 Dec 2026). Hidden while
+        // loading and shown when the week arrived, it pushed the week and everything under it down by its own height
+        // (~320px on a phone) as the admin reached for it — a layout shift of 0.55, both designs. So while this
+        // member is being read it is there but INERT: on screen, unreachable by tap, Tab or a screen reader, as a
+        // panel that cannot act yet. A load that FAILED hides it: there is no week to act on.
+        if (bulkBar) {
+            const waiting = !loadFailedFor(memberName);
+            bulkBar.style.display = waiting ? 'block' : 'none';
+            bulkBar.inert = waiting;
+        }
         updateSaveBtn();
         return;
     }
@@ -487,7 +496,7 @@ export function renderWeekGrid() {
     if (weekGrid) weekGrid.innerHTML = '';
 
     if (!teamMembers.find(m => m.name === memberName)) {
-        if (bulkBar) bulkBar.style.display = 'none';
+        if (bulkBar) { bulkBar.style.display = 'none'; bulkBar.inert = false; }
         updateSaveBtn();
         return;
     }
@@ -496,7 +505,7 @@ export function renderWeekGrid() {
     panel.className = 'week-panel';
     buildWeekGridInto(panel, dateStr);
     if (weekGrid) weekGrid.appendChild(panel);
-    if (bulkBar)  bulkBar.style.display = 'block';
+    if (bulkBar)  { bulkBar.style.display = 'block'; bulkBar.inert = false; }
     resetBulkPills();
     updateSaveBtn();
 }
