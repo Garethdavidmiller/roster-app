@@ -285,7 +285,7 @@ body.satinpay :is(.show-more-btn, .bd-btn, .check-more-btn) {
   display: flex; align-items: center; justify-content: center; gap: 6px;
   min-height: 44px; border: 0; border-radius: var(--radius-button);
   background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none;
-  color: var(--primary-blue); font-size: var(--type-button); font-weight: 600;   /* a page's act, 15px (the coverage review) */
+  color: var(--primary-blue); font-size: var(--type-body); font-weight: 600;   /* the quiet act's 14/600, as Trains' Show more (satin-pages.spec.js) */
 }
 body.satinpay .show-more-btn { margin: 12px 0 0; width: 100%; }
 /* A warning in a row: ⚠ and the warning ink in a quiet line, never a box in a box. */
@@ -509,7 +509,7 @@ body.satinpay .check-actual-line.check-near { background: color-mix(in oklab, va
 body.satinpay :is(.check-more-btn, .hpp-toggle-btn) {
   display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin: 12px 0 0; padding: 0 12px;
   border: 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none;
-  color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; text-decoration: none;
+  color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none;
 }
 body.satinpay #bpBreakdownBtn { width: 100%; margin: 12px 0 0; }
 
