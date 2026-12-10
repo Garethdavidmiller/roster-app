@@ -141,9 +141,10 @@
     body.satinpay #payBreakBar { margin: 14px 0 0; height: 10px; border-radius: var(--radius-pill); overflow: clip; gap: 2px; background: none; }
     body.satinpay .pbb-seg { border-radius: 0; }
     body.satinpay .pbb-tax { background: var(--primary-blue); }
-    body.satinpay .pbb-ni { background: color-mix(in oklab, var(--primary-blue) 60%, white); }
-    body.satinpay .pbb-pension { background: color-mix(in oklab, var(--primary-blue) 32%, white); }
-    body.satinpay .pbb-sl { background: color-mix(in oklab, var(--primary-blue) 18%, white); }
+    body.satinpay .pbb-ni { background: var(--blue-sky); }
+    body.satinpay { --pay-pension: oklch(55% 0.095 192deg); }
+    body.satinpay .pbb-pension { background: var(--pay-pension); }
+    body.satinpay .pbb-sl { background: var(--purple); }
     body.satinpay .pbb-net { background: var(--green); }
     body.satinpay #payBreakLegend { margin: 8px 0 2px; color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; }
     body.satinpay .pbl-dot { border-radius: 3px; }

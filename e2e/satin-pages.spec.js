@@ -2591,3 +2591,33 @@ test('satin pages: the Calendar\'s front door says what signing in gives you; a 
     await expect(page.locator('#loginCard .sp-door-head')).toBeVisible();
     await expect(page.locator('.sp-door-lead')).toHaveCount(0);
 });
+
+// PAY'S SHARE BAR, A COLOUR FOR EACH PART (owner, 10 Dec 2026: option C of three prototypes — "Didn't we have different
+// colours for each bit before?"). Each part of the bar and its legend dot share one colour, no two parts share one,
+// none is gold (gold is "now"), and the take-home is green.
+test('satin pages: Pay\'s share bar gives each part its own colour, never gold, the take-home green', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.goto('/paycalc.html');
+    await expect(page.locator('body')).toHaveClass(/satinpay/);
+    await expect(page.locator('#netDisplay')).toContainText('£');
+    const parts = await page.locator('#payBreakBar .pbb-seg').evaluateAll(segs => segs.map(s => {
+        const cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+        const rgb = (/** @type {Element} */ e) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = getComputedStyle(e).backgroundColor; cx.fillRect(0, 0, 1, 1); return [...cx.getImageData(0, 0, 1, 1).data].slice(0, 3).join(','); };
+        const kind = [...s.classList].find(c => c.startsWith('pbb-') && c !== 'pbb-seg') ?? '';
+        const dot = document.querySelector(`#payBreakLegend .pbl-dot.${kind}`);
+        return { kind, bar: rgb(s), dot: dot ? rgb(dot) : '' };
+    }));
+    expect(parts.length, 'premise: the bar has its parts').toBeGreaterThan(2);
+    for (const p of parts) expect(p.dot, `${p.kind}: its legend dot is its bar's colour`).toBe(p.bar);
+    expect(new Set(parts.map(p => p.bar)).size, `one colour per part: ${JSON.stringify(parts)}`).toBe(parts.length);
+    const gold = await page.evaluate(() => { const e = document.createElement('i'); e.style.color = 'var(--accent-gold)'; document.body.append(e);
+        const cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+        cx.fillStyle = getComputedStyle(e).color; e.remove(); cx.fillRect(0, 0, 1, 1); return [...cx.getImageData(0, 0, 1, 1).data].slice(0, 3).join(','); });
+    for (const p of parts) expect(p.bar, `${p.kind} is never gold`).not.toBe(gold);
+    const net = parts.find(p => p.kind === 'pbb-net');
+    const [r, g, b] = (net?.bar ?? '0,0,0').split(',').map(Number);
+    expect(g, 'the take-home is green').toBeGreaterThan(Math.max(r, b));
+});

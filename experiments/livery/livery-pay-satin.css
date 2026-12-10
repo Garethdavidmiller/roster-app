@@ -12,8 +12,9 @@
      · the payslip pages through time, so it is a heading between the navy arrow circles, the month's grammar;
      · the take-home is THE answer: the note's breath of navy at 14px, its figure at 30px (§5, "a figure that is the
        point"); a deduction is a minus sign in plain ink, the take-home green (yours: good news);
-     · the share of the pay is one bar in navy steps — tax, NI, pension — the take-home green. A chart's parts have no
-       family in the register, so this is a PROPOSAL for the owner, not a rule yet. */
+     · the share of the pay is one bar, a colour for each part — tax navy, NI sky blue, pension teal, student loan
+       purple — the take-home green (owner, 10 Dec 2026, choosing "C: a colour each" over navy steps and one grey,
+       after prototypes of all three: "Didn't we have different colours for each bit before?"). */
 
 
 /* ── THE SHEET: one paper sheet under the frame; every card is a section of it, divided by hairlines ───────────── */
@@ -337,13 +338,16 @@ body.satinpay .prov-chip {
 }
 body.satinpay .prov-chip--add { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); }
 
-/* The share of the pay: one bar, the deductions in navy steps, the take-home green (yours) — a PROPOSAL (above). */
+/* The share of the pay: one bar, A COLOUR FOR EACH PART (owner, 10 Dec 2026: option C), as today's design has — each
+   part told apart at a glance, its name and share in the legend beside its dot. Pension is teal, not today's gold: gold
+   is "now" everywhere in Satin (§3.4). The take-home stays green (yours). */
 body.satinpay #payBreakBar { margin: 14px 0 0; height: 10px; border-radius: var(--radius-pill); overflow: clip; gap: 2px; background: none; }
 body.satinpay .pbb-seg { border-radius: 0; }
 body.satinpay .pbb-tax     { background: var(--primary-blue); }
-body.satinpay .pbb-ni      { background: color-mix(in oklab, var(--primary-blue) 60%, white); }
-body.satinpay .pbb-pension { background: color-mix(in oklab, var(--primary-blue) 32%, white); }
-body.satinpay .pbb-sl      { background: color-mix(in oklab, var(--primary-blue) 18%, white); }
+body.satinpay .pbb-ni      { background: var(--blue-sky); }
+body.satinpay { --pay-pension: oklch(55% 0.095 192deg); }   /* pension's teal: no app token is free of another meaning here */
+body.satinpay .pbb-pension { background: var(--pay-pension); }
+body.satinpay .pbb-sl      { background: var(--purple); }
 body.satinpay .pbb-net     { background: var(--green); }
 body.satinpay #payBreakLegend { margin: 8px 0 2px; color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; }
 body.satinpay .pbl-dot { border-radius: 3px; }
