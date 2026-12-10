@@ -230,6 +230,29 @@ test('satin pages: what the Calendar draws in a day is in the day\'s name, and t
     expect(initials.violations.map(v => `${v.id}: ${v.nodes.length}`)).toEqual([]);
 });
 
+// TODAY'S PILL CLEARS THE CORNER (owner, 10 Dec 2026: "Is the AL emoji blending into the 10?"). The navy pill a
+// two-digit today wears ran 3px into the shift's emoji on a 360px phone and touched it at 384, where every bare date
+// cleared it. 10 December 2026 on annual leave, as the owner's screen had it.
+test('satin pages: today\'s date pill clears the corner\'s emoji, as every other date does', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
+    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
+        w.__E2E.docs = ['09', '10', '11'].map(d => ({ id: `al${d}`, memberName: 'G. Miller', date: `2026-12-${d}`, type: 'annual_leave', value: 'AL', note: '' })); });
+    await suppressCalendarNotices(page);
+    await seedCalendarMember(page, 'G. Miller');
+    await switchOn(page);
+    for (const [width, k] of /** @type {const} */ ([[360, 1], [384, 1], [384, 1.15]])) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/');
+        const today = page.locator('.calendar-day.today');
+        await expect(today.locator('.sf-glyph')).toBeVisible();
+        if (k !== 1) await scaleText(page, k);
+        const gap = await today.evaluate(c => (/** @type {Element} */ (c.querySelector('.sf-glyph'))).getBoundingClientRect().left
+            - (/** @type {Element} */ (c.querySelector('.day-number'))).getBoundingClientRect().right);
+        expect(gap, `${width}px${k === 1 ? '' : ` at ${k}× text`}: today's pill ends ${gap.toFixed(1)}px before the emoji`).toBeGreaterThanOrEqual(1);
+    }
+});
+
 // THE CORNER SAYS ONE THING (owner, 8 Dec 2026): the bank holiday's star and the shift's emoji fought for one corner,
 // and Christmas Day's tree was drawn twice. December 2026 has all three: payday on the 18th, Christmas on the 25th,
 // the Boxing Day bank holiday on Monday the 28th.
@@ -858,6 +881,91 @@ test('satin pages: Pay — off, today\'s; on, the card page: the payslip between
     await expect.poll(async () => { const [r, g, b] = ((await fill(differs)).match(/\d+/g) ?? []).map(Number); return r > g && g > b; },
         { message: 'hours that differ from the calendar: an orange tile' }).toBe(true);
     expect(errors).toEqual([]);
+});
+
+// PAY'S RATES ARE TILES, ITS RESULTS ON THE SHEET (owner, 10 Dec 2026: Pay "has big blocks of white. It doesn't feel
+// cohesive with admin or calendar"). Each rate row is a tile in its rate's hue — the hue its chip already wears, so a
+// row and its chip never disagree — its description runs the tile's width under the boxes, and the take-home sits on
+// the sheet at the cards' own edge: under 1024px `.pc-side` draws no box, so its padding never reached the results.
+test('satin pages: Pay — each rate a tile in its chip\'s colour, its words the tile\'s width, the results at the cards\' edge', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date('2026-11-07T09:00:00Z'));
+    await seedMemberSession(page, 'G. Miller');
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await switchOn(page);
+    const read = () => page.evaluate(async () => {
+        await document.fonts.ready;
+        const box = (/** @type {Element | null} */ e) => { const b = /** @type {Element} */ (e).getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, right: b.right, bottom: b.bottom }; };
+        const rows = [...document.querySelectorAll('#hoursCard .hours-row')].filter(r => r.getClientRects().length).map(r => {
+            const badge = r.querySelector('.rate-badge');
+            const cs = getComputedStyle(r);
+            return {
+                name: r.querySelector('.h-title')?.textContent?.trim(),
+                k: cs.getPropertyValue('--k').trim(), badgeK: badge ? getComputedStyle(badge).getPropertyValue('--k').trim() : null,
+                neutral: getComputedStyle(document.body).getPropertyValue('--border-mid').trim(),
+                row: box(r), padL: parseFloat(cs.paddingLeft), padR: parseFloat(cs.paddingRight),
+                title: box(r.querySelector('.h-title')), sub: box(r.querySelector('.h-sub')), ctl: box(r.lastElementChild),
+            };
+        });
+        const result = document.querySelector('.result-card');
+        const rs = getComputedStyle(/** @type {Element} */ (result));
+        return { rows, result: box(result), resultShadow: rs.boxShadow, resultBg: rs.backgroundColor };
+    });
+    for (const width of [375, 320]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/paycalc.html');
+        await expect(page.locator('body')).toHaveClass(/satinpay/);
+        await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+        const m = await read();
+        expect(m.rows.length, `${width}px: premise — rate rows on screen`).toBeGreaterThan(4);
+        for (const r of m.rows) {
+            const at = `${width}px, ${r.name}`;
+            expect(await fill(page.locator('#hoursCard .hours-row', { hasText: String(r.name) }).first()), `${at}: a tinted tile, not white`).not.toBe(WHITE);
+            if (r.badgeK) expect(r.k, `${at}: the tile is its chip's hue`).toBe(r.badgeK);
+            else expect(r.k, `${at}: a row with no rate keeps the neutral edge`).toBe(r.neutral);
+            expect(r.sub.w, `${at}: the description runs the tile's width`).toBeGreaterThanOrEqual(r.row.w - r.padL - r.padR - 1);
+            expect(r.sub.y, `${at}: the description is under the boxes`).toBeGreaterThanOrEqual(r.ctl.bottom - 1);
+            if (width === 375) expect(r.ctl.x, `${at}: the boxes beside the name`).toBeGreaterThan(r.title.x + 40);
+        }
+        // At 320px the narrow rows put their boxes under the name, as today's do (paycalc-hours.css).
+        if (width === 320) for (const r of m.rows) expect(r.ctl.y, `320px, ${r.name}: the boxes under the name`).toBeGreaterThanOrEqual(r.title.bottom - 1);
+        const first = m.rows[0].row;
+        expect(Math.abs(m.result.x - first.x), `${width}px: the results start at the cards' edge (${m.result.x} against ${first.x})`).toBeLessThanOrEqual(1);
+        expect(Math.abs(m.result.right - first.right), `${width}px: and end at it`).toBeLessThanOrEqual(1);
+        expect(m.resultShadow, `${width}px: no box drawn round the results`).toBe('none');
+        expect(await fill(page.locator('.result-card')), `${width}px: no paper under the results`).toBe('none');
+    }
+});
+
+// THE COMPACT SEGMENT (owner, 10 Dec 2026: "Do the year buttons need to be this padded? There are a few examples of
+// this around the app"). A choice of one-line words is Team's grade switch: a 32px segment with a 44px reach, so the
+// track reads as a line and the finger's target is unchanged. Pay's tax years were 50px of track, Trains' days 52 and
+// New CEA Link's proposals 58. The icon-over-word choices (Trains' views, the Selector's bar) keep their height.
+test('satin pages: a one-line choice is the compact segment — 32px to see, 44px to touch', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
+    await seedSession(page, CONFIG.ADMIN_NAMES[0]);
+    await page.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1'); });
+    await switchOn(page);
+    for (const [url, sel] of [['/paycalc.html', '#tyTabs button'], ['/trains.html', '.tr-tabs--seg .tr-tab'], ['/newlink.html', '#nlWeeksTabs .nl-tab']]) {
+        await page.goto(url);
+        const first = page.locator(sel).first();
+        await expect(first).toBeVisible();
+        await first.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(400);   // Satin's class lands after load
+        const m = await page.locator(sel).evaluateAll(bs => bs.map(b => {
+            const r = b.getBoundingClientRect(), x = r.left + r.width / 2;
+            const hit = (/** @type {number} */ y) => b.contains(document.elementFromPoint(x, y));
+            const words = document.createRange(); words.selectNodeContents(b);   // its lines: the distinct tops of its text
+            const lines = new Set([...words.getClientRects()].filter(q => q.width).map(q => Math.round(q.top))).size;
+            return { name: b.textContent?.trim(), h: r.height, oneLine: lines === 1, reach: hit(r.top - 6) && hit(r.bottom + 5.5) };
+        }));
+        for (const b of m) {
+            if (b.oneLine) expect(b.h, `${url} "${b.name}": a one-line segment is 32px`).toBeLessThanOrEqual(33);
+            expect(b.reach, `${url} "${b.name}": its reach is 44px, past its own height`).toBe(true);
+        }
+        expect(m.some(b => b.oneLine), `${url}: premise — a one-line segment measured`).toBe(true);
+    }
 });
 
 // THE PAGE'S HEAD (owner, 9 Dec 2026: "There is no actual title saying pay calculator"). Satin's masthead carries only a

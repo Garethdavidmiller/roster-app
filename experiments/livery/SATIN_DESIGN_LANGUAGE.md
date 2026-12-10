@@ -414,6 +414,22 @@ thickly padded"). Settings' "You're all set" and Operations' "Nothing needs your
 above and below one line. With nothing to list, the all-clear is a band: 7px above and below, 13px words, a 10px corner —
 32px in all. The to-do box keeps its room, because it holds rows to tap.
 
+**Pay's rates are tiles; its results sit on the sheet** (owner, 10 Dec 2026: Pay "has big blocks of white. It doesn't
+feel cohesive with admin or calendar"). Each rate row is the Tile recipe in its rate's hue (8% fill, 34% edge) — the hue
+its chip already wears, as Admin's days and the Calendar's shifts wear theirs; a row with no rate keeps the neutral edge.
+Its description runs the tile's full width under the boxes, not a narrow column beside them. The hours boxes stay the
+app's sunken field (a white box was tried and refused by the cohesion test: Admin's times are the field on a tint too).
+The take-home has no paper card round it: the green answer tile is the edge, and under 1024px the results take the
+cards' own 16px gutter, which `.pc-side` (`display: contents` there) never gave them.
+
+**Today's pill is a date's width** (owner, 10 Dec 2026: "Is the AL emoji blending into the 10?"). 3px a side, its ink
+where any date's is: at 5px a two-digit today ran into the corner's emoji on a 360px phone.
+
+**A one-line choice is the compact segment** (owner, 10 Dec 2026: "Do the year buttons need to be this padded?"). Team's
+grade switch is the recipe: a 32px segment in its sunken track, a 44px reach by an invisible pseudo-element, growing
+only if larger text wraps it. Pay's tax years (50px of track), Trains' days (52) and New CEA Link's proposals (58) now
+wear it. An icon-over-word choice (Trains' views, the Selector's bar) keeps its height: it holds two lines by design.
+
 **Sign-in's two choices — approved by the owner (6 Dec 2026),** and refined the same day: the family's head leads
 with the page's tile (📅, 📝) — the 🔑 it replaced said "sign in" twice — and 🔒 for setting a password. And a page's masthead shows
 while signed out, its menu button kept in place but not offered until sign-in — today a page hides its header until

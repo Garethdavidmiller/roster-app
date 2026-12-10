@@ -352,3 +352,9 @@ body.satinnewlink .pdf-viewer-pages:focus-visible { outline: var(--focus-outline
 /* A section ends at its words: the last of a list's rows kept the 9px under it that spaces it from the next row, so 29px
    of paper stood before the next section's hairline instead of the 20 every card page ends with. */
 body.satinadmin .nl-gists li:last-child { padding-bottom: 0; }
+
+/* THE COMPACT SEGMENT (owner, 10 Dec 2026: "Do the year buttons need to be this padded? There are a few examples of this
+   around the app"). A choice of one-line words is Team's grade switch: a 32px segment, its reach 44px by an invisible
+   ::before, so the finger's target is unchanged and the track is a line, not a block. It grows if larger text wraps. */
+body.satinnewlink .nl-tab { min-height: 32px; padding-block: 4px; }
+body.satinnewlink .nl-tab::after { content: ''; position: absolute; inset: -7px -2px; }

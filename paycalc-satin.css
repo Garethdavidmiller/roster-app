@@ -32,8 +32,8 @@
     body.satinpay .period-controls { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; column-gap: 8px; row-gap: 0; align-items: center; margin: 0; padding: 14px 16px; border: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--border-light); }
     body.satinpay .period-controls > * { grid-column: 1 / -1; }
     body.satinpay .ty-tabs { grid-row: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; margin: 0 0 12px; padding: 3px; border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satinpay .ty-tab { min-height: 44px; margin: 0; padding: 0 8px; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; font-variant-numeric: tabular-nums; position: relative; }
-    body.satinpay .ty-tab::before { content: ''; position: absolute; inset: -3px -1px; }
+    body.satinpay .ty-tab { min-height: 32px; margin: 0; padding: 0 8px; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; font-variant-numeric: tabular-nums; position: relative; }
+    body.satinpay .ty-tab::before { content: ''; position: absolute; inset: -7px -1px; }
     body.satinpay .ty-tab.active { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }
     body.satinpay .period-nav { display: contents; }
     body.satinpay #prevBtn, body.satinpay #nextBtn { grid-row: 2; width: 36px; height: 36px; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 50%; display: grid; place-items: center; overflow: visible; background: var(--primary-blue); color: transparent; font-size: 0; box-shadow: none; position: relative; }
@@ -82,10 +82,23 @@
     body.satinpay .fill-roster-btn { min-height: 44px; border-radius: var(--radius-button); background: var(--primary-blue); color: white; border: 0; font-size: var(--type-button); font-weight: 600; box-shadow: none; }
     body.satinpay .roster-days-toggle { color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; min-height: 44px; }
     body.satinpay .sec-hd { margin: 16px 0 8px; padding: 0; border: 0; color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0.02em; }
-    body.satinpay .hours-row { margin: 0; padding: 12px 14px; border: 0; border-radius: 0; background: white; box-shadow: inset 1px 0 0 var(--border-light), inset -1px 0 0 var(--border-light), inset 0 1px 0 var(--border-light); }
-    body.satinpay .sec-hd + .hours-row { border-radius: 14px 14px 0 0; }
-    body.satinpay .hours-row:has(+ .sec-hd), body.satinpay .hours-row:has(+ :not(.hours-row)), body.satinpay .hours-row:last-child { border-radius: 0 0 14px 14px; box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satinpay .sec-hd + .hours-row:has(+ :not(.hours-row)) { border-radius: 14px; }
+    body.satinpay .hours-row { --k: var(--border-mid); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 4px; align-items: center; margin: 0 0 8px; padding: 12px 14px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--k) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 34%, white); }
+    body.satinpay .hours-row:has(.badge-sat) { --k: var(--orange); }
+    body.satinpay .hours-row:has(:is(.badge-sun, .badge-rdw, .badge-box)) { --k: var(--rdw); }
+    body.satinpay .hours-row:has(.badge-ot) { --k: var(--ot); }
+    body.satinpay .hours-row:has(.badge-bh) { --k: var(--al); }
+    body.satinpay .hours-row:has(.badge-peer) { --k: var(--other); }
+    body.satinpay .hours-row > .h-info { display: contents; }
+    body.satinpay .hours-row .h-title { grid-column: 1; grid-row: 1; }
+    body.satinpay .hours-row .rate-badge { grid-column: 1; grid-row: 2; justify-self: start; margin: 0; }
+    body.satinpay .hours-row > :not(.h-info) { grid-column: 2; grid-row: 1 / 3; }
+    body.satinpay .hours-row .h-sub { grid-column: 1 / -1; grid-row: 3; margin-top: 4px; }
+    body.satinpay .hours-row .val-warn { grid-column: 1 / -1; grid-row: 4; }
+    @container pc-hours (max-width: 21em) {
+        body.satinpay .hours-row > :not(.h-info) { grid-column: 1 / -1; grid-row: 3; justify-self: start; }
+        body.satinpay .hours-row .h-sub { grid-row: 4; }
+        body.satinpay .hours-row .val-warn { grid-row: 5; }
+    }
     body.satinpay .h-title { color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; letter-spacing: -0.01em; }
     body.satinpay .h-sub { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
     body.satinpay .h-payslip { color: var(--text-light); }
@@ -110,8 +123,11 @@
     body.satinpay .val-warn { background: none; border: 0; padding: 4px 0 0; color: var(--orange-text); font-size: var(--type-small); font-weight: 600; }
     body.satinpay .boxing-banner { border: 0; border-radius: 10px; background: color-mix(in oklab, var(--rdw) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--rdw) 40%, white); color: var(--rdw-text); }
     body.satinpay .pc-side { border-top: 1px solid var(--border-light); padding: 14px 16px 2px; }
-    body.satinpay .result-card { margin: 0; padding: 4px 0 2px; border: 0; border-radius: 14px; overflow: clip; background: white; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-dark); }
-    body.satinpay .result-net { margin: 0 4px; padding: 14px 14px 12px; border: 0; border-radius: 10px; text-align: left; background: color-mix(in oklab, var(--green) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 46%, white); }
+    body.satinpay .result-card { margin: 0; padding: 0; border: 0; border-radius: 0; overflow: visible; background: none; box-shadow: none; color: var(--text-dark); }
+    @media (max-width: 1023px) {
+        body.satinpay .result-card { margin: 4px 16px 2px; }
+    }
+    body.satinpay .result-net { margin: 0; padding: 14px 14px 12px; border: 0; border-radius: 10px; text-align: left; background: color-mix(in oklab, var(--green) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 46%, white); }
     body.satinpay .net-label { color: var(--success-text) !important; }
     body.satinpay .result-net::before, body.satinpay .result-net::after, body.satinpay .result-card::before, body.satinpay .result-card::after { display: none; }
     body.satinpay .net-label { font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-transform: none; opacity: 1; text-align: left; }
@@ -122,26 +138,26 @@
     body.satinpay .prov-chips { justify-content: flex-start; margin: 10px 0 0; }
     body.satinpay .prov-chip { border: 0; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; padding: 0 7px; line-height: 18px; }
     body.satinpay .prov-chip--add { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); }
-    body.satinpay #payBreakBar { margin: 14px 16px 0; height: 10px; border-radius: var(--radius-pill); overflow: clip; gap: 2px; background: none; }
+    body.satinpay #payBreakBar { margin: 14px 0 0; height: 10px; border-radius: var(--radius-pill); overflow: clip; gap: 2px; background: none; }
     body.satinpay .pbb-seg { border-radius: 0; }
     body.satinpay .pbb-tax { background: var(--primary-blue); }
     body.satinpay .pbb-ni { background: color-mix(in oklab, var(--primary-blue) 60%, white); }
     body.satinpay .pbb-pension { background: color-mix(in oklab, var(--primary-blue) 32%, white); }
     body.satinpay .pbb-sl { background: color-mix(in oklab, var(--primary-blue) 18%, white); }
     body.satinpay .pbb-net { background: var(--green); }
-    body.satinpay #payBreakLegend { margin: 8px 16px 2px; color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; }
+    body.satinpay #payBreakLegend { margin: 8px 0 2px; color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; }
     body.satinpay .pbl-dot { border-radius: 3px; }
     body.satinpay .pbl-dot.pbb-tax, body.satinpay .pbl-item .pbb-tax { background: var(--primary-blue); }
-    body.satinpay .summary { margin: 10px 0 0; padding: 0 16px; background: none; border: 0; }
+    body.satinpay .summary { margin: 10px 0 0; padding: 0; background: none; border: 0; }
     body.satinpay .sum-row { padding: 11px 0; border: 0; border-top: 1px solid var(--border-light); color: var(--text-dark); font-size: var(--type-button); font-variant-numeric: tabular-nums; background: none; }
     body.satinpay .sum-row .val, body.satinpay .sum-row [class*="neg"], body.satinpay .sum-row .val[style] { color: var(--text-dark) !important; font-weight: 600; }
     body.satinpay .sum-row:last-child { color: var(--primary-blue); font-weight: 700; }
     body.satinpay .sum-row:last-child .val { color: var(--success-text) !important; font-weight: 700; }
-    body.satinpay .result-card > .bd-btn { margin: 4px 16px 14px; width: calc(100% - 32px); }
-    body.satinpay .bd-body { padding: 0 16px; }
-    body.satinpay .bp-active-banner, body.satinpay .hpp-active-banner { margin: 10px 16px 0; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white); color: var(--success-text); }
+    body.satinpay .result-card > .bd-btn { margin: 4px 0 14px; width: 100%; }
+    body.satinpay .bd-body { padding: 0; }
+    body.satinpay .bp-active-banner, body.satinpay .hpp-active-banner { margin: 10px 0 0; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white); color: var(--success-text); }
     body.satinpay .payslip-note { color: var(--text-mid); font-size: var(--type-small); background: none; border: 0; }
-    body.satinpay .check-actual { margin: 12px 16px 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--border-light); background: none; }
+    body.satinpay .check-actual { margin: 12px 0 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--border-light); background: none; }
     body.satinpay #stickyTotal { background: var(--primary-blue); border: 0; border-top: 1px solid var(--on-navy-hairline); box-shadow: var(--shadow-up); border-radius: 0; }
     body.satinpay #stickyTotal .sticky-label { color: var(--on-navy-muted); font-size: var(--type-label); font-weight: 600; }
     body.satinpay #stickyTotal .sticky-amount { color: white; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
