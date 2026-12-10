@@ -748,6 +748,60 @@ test('satin pages: the colour register — Admin\'s days, its pickers and its sa
     expect(await fill(card), 'a saved change wears its kind').not.toBe(WHITE);
 });
 
+// PAY'S CARDS, DESIGNED (owner, 10 Dec 2026: "that whole area needs much more clarity … The rest of the cards on pay need
+// some satin design work"; the prototype approved: "Do the redesign you mentioned"). The payslip's facts are ONE card —
+// the dates, the tax year with how often Chiltern pays, what is saved, then the calendar as a row with a tile and a ›;
+// and where a figure comes from is ONE list, its chosen row a breath of navy.
+test('satin pages: Pay — the payslip\'s facts are one card with the calendar as a row; a figure\'s source is one list', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date('2026-12-09T12:52:00Z'));
+    await seedMemberSession(page, 'G. Miller');
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await switchOn(page);
+    await page.goto('/paycalc.html');
+    await expect(page.locator('body')).toHaveClass(/satinpay/);
+    await expect(page.locator('#pmSub')).toHaveText(/Tax year/);
+    const facts = await page.evaluate(() => {
+        const r = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect();
+        const bg = (/** @type {string} */ s) => getComputedStyle(/** @type {Element} */ (document.querySelector(s))).backgroundColor;
+        const link = /** @type {Element} */ (document.getElementById('rosterViewLink'));
+        return {
+            meta: r('.period-meta'), save: r('.save-row'), link: r('#rosterViewLink'),
+            fills: [bg('.period-meta'), bg('.save-row'), bg('#rosterViewLink')],
+            tile: getComputedStyle(link, '::before').content, go: getComputedStyle(link, '::after').content,
+            goPos: getComputedStyle(link, '::after').position, underline: getComputedStyle(link).textDecorationLine,
+            arrowShown: /** @type {HTMLElement} */ (link.querySelector('.rvl-arrow')).checkVisibility(),
+            how: getComputedStyle(/** @type {Element} */ (document.getElementById('pmSub')), '::after').content,
+            hintShown: /** @type {HTMLElement} */ (document.querySelector('.period-controls .period-hint')).checkVisibility(),
+        };
+    });
+    expect(new Set(facts.fills).size, 'the three parts are one paper').toBe(1);
+    expect(facts.fills[0], 'white paper').toBe('rgb(255, 255, 255)');
+    expect(Math.abs(facts.save.top - facts.meta.bottom), 'joined, with no gap').toBeLessThanOrEqual(1);
+    expect(Math.abs(facts.link.top - facts.save.bottom), 'joined, with no gap').toBeLessThanOrEqual(1);
+    // Drawn with an empty alternative (`'📅' / ''`), so a screen reader hears the link's words, not the emoji.
+    expect(facts.tile, 'the calendar row leads with its tile, never read aloud').toBe('"📅" / ""');
+    expect(facts.go, 'and ends with a ›, never read aloud').toBe('"›" / ""');
+    expect(facts.goPos, 'the › sits in the row, not loose beside it').toBe('static');
+    expect(facts.underline, 'a row, not an underlined line').toBe('none');
+    expect(facts.arrowShown, 'the ← is today\'s, not the row\'s').toBe(false);
+    expect(facts.how, 'how often Chiltern pays is a fact on the card').toMatch(/every 4 weeks/);
+    expect(facts.hintShown, 'and not a second line under the payslip').toBe(false);
+    // Where this year's Holiday Pay Premium comes from: one white list, no row a card of its own.
+    await page.locator('#hppCardToggle').click();
+    const list = await page.evaluate(() => {
+        const box = /** @type {Element} */ (document.querySelector('.hpp-mode-toggle'));
+        const rows = [...box.querySelectorAll('.hpp-mode-opt')];
+        return { fill: getComputedStyle(box).backgroundColor, gap: getComputedStyle(box).rowGap,
+            radii: rows.map(o => getComputedStyle(o).borderTopLeftRadius),
+            chosen: rows.filter(o => /** @type {HTMLInputElement} */ (o.querySelector('input')).checked).map(o => getComputedStyle(o).color) };
+    });
+    expect(list.fill, 'one white panel').toBe('rgb(255, 255, 255)');
+    expect(parseFloat(list.gap) || 0, 'rows touch, hairlines between').toBe(0);
+    expect(list.radii.every(x => x === '0px'), 'no row a card of its own').toBe(true);
+    expect(list.chosen.length).toBe(1);
+});
+
 // THE TYPE AUDIT (owner, 10 Dec 2026: "Make sure all the fonts are audited across satin to spot issues like the last
 // one", and "Shouldn't gaps under section headings be consistent?"). Every card page with every section open, read by
 // e2e/satin-type.js: no word under the scale's 11px, three weights and no fourth, and under every section's description
@@ -1435,7 +1489,7 @@ test('satin pages: Pay\'s payslip title and its hours worked each keep to one li
 // about how often Chiltern pays sits under it. EARLIER AND LATER (owner, 10 Dec 2026): the circles said nothing ("worse
 // ux when actually using it"); navy pills in words across the sheet read as today's ("look very dated design"). So the
 // circles stay beside the payslip and each carries its word beneath it, part of the button.
-test('satin pages: Pay\'s payslip, its chevron and its arrows share one centre; each arrow says Earlier or Later', async ({ page }, info) => {
+test('satin pages: Pay\'s payslip, its chevron and its arrows share one centre, with no words under the arrows', async ({ page }, info) => {
     if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
     await page.setViewportSize({ width: 375, height: 812 });
     await page.clock.setFixedTime(new Date('2026-12-09T12:52:00Z'));
@@ -1467,9 +1521,10 @@ test('satin pages: Pay\'s payslip, its chevron and its arrows share one centre; 
     expect(Math.abs(row.box - row.next)).toBeLessThanOrEqual(1.5);
     expect(row.reach, 'the title still reaches 44px').toBeGreaterThanOrEqual(44);
     expect(row.arrowReach, 'each arrow reaches 44px').toBeGreaterThanOrEqual(44);
-    expect(row.prevSaid, 'the left arrow says Earlier').toEqual({ word: '"Earlier"', size: expect.any(Number) });
-    expect(row.nextSaid.word, 'the right arrow says Later').toBe('"Later"');
-    expect(row.prevSaid.size, 'its word is read at a glance').toBeGreaterThanOrEqual(11);
+    // No word under either arrow since the payslip's block was redesigned (owner, 10 Dec 2026: "that whole area needs
+    // much more clarity" — "Do the redesign you mentioned"): Admin's week and the Calendar's month have none either.
+    expect(row.prevSaid.word, 'no word drawn under the left arrow').not.toMatch(/[A-Za-z]/);
+    expect(row.nextSaid.word, 'no word drawn under the right arrow').not.toMatch(/[A-Za-z]/);
     // Nothing in the payslip's block sits on anything else — the note a link from the Calendar shows included, which
     // once shared a row with Earlier and Later, and then with the hours worked.
     const overlaps = await page.evaluate(() => {

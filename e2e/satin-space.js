@@ -112,7 +112,9 @@ export function deadSpace(page, opts = {}) {
                     for (const pseudo of ['::before', '::after']) {
                         const ps = getComputedStyle(el, pseudo);
                         if (ps.content === 'none' || ps.content === 'normal' || ps.position === 'absolute' || ps.position === 'fixed') continue;
-                        if (transparent(ps.backgroundColor) && !/inset/.test(ps.boxShadow)) continue;
+                        // …and so are words one draws ("● This pay period" under Pay's payslip): text is something seen.
+                        const words = /^(["']).*\S.*\1$/.test(ps.content);
+                        if (!words && transparent(ps.backgroundColor) && !/inset/.test(ps.boxShadow)) continue;
                         const v = seen(el.getBoundingClientRect(), el, box);
                         if (v) out.push({ ...v, of: el });
                     }

@@ -635,6 +635,17 @@ highly designed cohesive version of satin. Remember some colour."**
 Measured at 375 and 320px and ×1.3: nothing breaks (today cuts three things at 320 × 1.3); every control reaches 44px but
 two links inside a sentence; axe finds nothing (today: one target-size); the page 54px shorter, less its head.
 
+**The cards, designed** (owner, 10 Dec 2026: "that whole area needs much more clarity … The rest of the cards on pay need
+some satin design work"; the prototype approved: "Do the redesign you mentioned"):
+
+| Part | Satin |
+|---|---|
+| Under the payslip | one line: "● This pay period", or paged away "Back to this pay period" — no word under either arrow (Admin's week and the Calendar's month have none), and how often Chiltern pays is a fact on the card below, not a second line here |
+| The payslip's facts | ONE white card, a sheet's list of facts: the dates worked across the top; the tax year "· paid every 4 weeks" with the P-number beside it; what is saved and Clear all entries; then the calendar as a row — the 📅 on a sunken tile, its words, a › — where it was a loose underlined line |
+| Where a figure comes from | one white list (the picker's, §6.1): a row each, hairlines between, the chosen row a breath of navy with its words navy 600 — the Holiday Pay Premium's three sources and the back pay's two were each a card of their own |
+| Move Your Pay Data | its two jobs each a titled part under a hairline; Download and Copy side by side |
+| Sizes | the shared scale (§5): explainers 13px, the plain act 15px, the navy act 600, field notes 12px — Pay's own sheet had restated today's |
+
 ### 6.9 Operations is a card page
 
 (Owner, 9 Dec 2026: "start satin design work in operations please. It must be highly designed. Cohesive. Consistent
