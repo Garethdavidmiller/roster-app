@@ -706,6 +706,18 @@ body.satinadmin .btn-delete.confirming {
   width: auto; padding: 0 12px; border-radius: var(--radius-pill);
   background: var(--error-bg); color: var(--error-text); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white);
 }
+/* The list at Admin's size (owner, 10 Dec 2026, with a photo: "Large font on this. We changed the rest of the fonts on
+   admin"). Each change ran three lines at a size above the week's — a 15px date, a 13px time on a line of its own, its
+   kind in capitals — so a month of changes was a long scroll of 80px tiles. Now two lines: the date at the card's 14px,
+   then its kind in its own words (the label as written, as the week's chips are), the time beside it and the PDF tag
+   last, so a wrap never parts a time from its kind. One 12px gap under the toolbar, not two. */
+body.satinadmin .override-cards { padding-top: 0; }
+body.satinadmin .override-card { padding: 6px 6px 6px 12px; min-height: 52px; }
+body.satinadmin .oc-date { font-size: var(--type-body); }
+body.satinadmin .oc-detail { gap: 4px 8px; margin-top: 2px; }
+body.satinadmin .list-type-pill { text-transform: none; font-weight: 600; padding: 1px 7px; }
+body.satinadmin .oc-value { font-size: var(--type-small); }
+body.satinadmin .source-pill { order: 2; font-size: var(--type-badge); font-weight: 600; }
 /* Seams, measured on the first render of the sections:
    · the list's controls ran to the card's edge (today's toolbar is a full-width grey band with its own
      padding; the band went, its edge must not) and the month picker stretched, its chevron far from its words;

@@ -747,6 +747,40 @@ test('satin pages: the colour register — Admin\'s days, its pickers and its sa
     expect(await fill(card), 'a saved change wears its kind').not.toBe(WHITE);
 });
 
+// Saved Changes at Admin's size (owner, 10 Dec 2026, with a photo: "Large font on this. We changed the rest of the fonts
+// on admin"): a 15px date, its kind in capitals and the time on a third line made each change an 80px tile.
+test('satin pages: a saved change is two lines at Admin\'s size — the date, then its kind in its own words beside its time', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
+    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {}; w.__E2E.docs = [
+        { id: 's1', memberName: 'G. Miller', date: '2026-12-26', type: 'rdw', value: '14:45-22:00', note: '' },
+        { id: 's2', memberName: 'G. Miller', date: '2026-12-19', type: 'shift', value: '06:20-14:50', note: '', source: 'roster_import' }]; });
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.goto('/admin.html');
+    await expect(page.locator('body')).toHaveClass(/satinadmin/);
+    await page.locator('#overridesChevron').click();
+    const card = page.locator('.override-card[data-type="rdw"]');
+    await expect(card).toBeVisible();
+    const m = await card.evaluate(c => {
+        const px = (/** @type {string} */ s) => parseFloat(getComputedStyle(/** @type {Element} */ (c.querySelector(s))).fontSize);
+        const top = (/** @type {string} */ s) => Math.round(/** @type {Element} */ (c.querySelector(s)).getBoundingClientRect().top);
+        return { date: px('.oc-date'), case: getComputedStyle(/** @type {Element} */ (c.querySelector('.list-type-pill'))).textTransform,
+            pillTop: top('.list-type-pill'), valueTop: top('.oc-value'), h: c.getBoundingClientRect().height };
+    });
+    expect(m.date, 'the date at the card\'s size, not a heading\'s').toBeLessThanOrEqual(14);
+    expect(m.case, 'the kind in its own words, not capitals').toBe('none');
+    expect(Math.abs(m.pillTop - m.valueTop), 'the time beside its kind, not a line of its own').toBeLessThanOrEqual(3);
+    expect(m.h, 'two lines, not three').toBeLessThanOrEqual(60);
+    // A roster upload's tag comes after the time, so where the line wraps it is the tag that moves, never the time.
+    const pdf = await page.locator('.override-card[data-type="shift"]').evaluate(c => {
+        const r = (/** @type {string} */ s) => /** @type {Element} */ (c.querySelector(s)).getBoundingClientRect();
+        return { pill: Math.round(r('.list-type-pill').top), value: Math.round(r('.oc-value').top), tagAfter: r('.source-pill').left > r('.oc-value').left || r('.source-pill').top > r('.oc-value').top };
+    });
+    expect(Math.abs(pdf.pill - pdf.value), 'an uploaded change keeps its time beside its kind').toBeLessThanOrEqual(3);
+    expect(pdf.tagAfter, 'the PDF tag comes after the time').toBe(true);
+});
+
 test('satin pages: the colour register — Settings\' tiles are their status; Trains\' changes lead with theirs', async ({ page }, info) => {
     onPhone(info);
     await seedMemberSession(page, 'G. Miller');

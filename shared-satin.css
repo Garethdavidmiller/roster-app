@@ -609,6 +609,13 @@
     body.satinadmin .btn-edit, body.satinadmin .btn-delete { width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; position: relative; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); }
     body.satinadmin .btn-edit::before, body.satinadmin .btn-delete::before { content: ''; position: absolute; inset: -4px -3px; }
     body.satinadmin .btn-delete.confirming { width: auto; padding: 0 12px; border-radius: var(--radius-pill); background: var(--error-bg); color: var(--error-text); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); }
+    body.satinadmin .override-cards { padding-top: 0; }
+    body.satinadmin .override-card { padding: 6px 6px 6px 12px; min-height: 52px; }
+    body.satinadmin .oc-date { font-size: var(--type-body); }
+    body.satinadmin .oc-detail { gap: 4px 8px; margin-top: 2px; }
+    body.satinadmin .list-type-pill { text-transform: none; font-weight: 600; padding: 1px 7px; }
+    body.satinadmin .oc-value { font-size: var(--type-small); }
+    body.satinadmin .source-pill { order: 2; font-size: var(--type-badge); font-weight: 600; }
     body.satinadmin .list-toolbar { padding: 2px 16px 0; }
     body.satinadmin .overrides-month-filter.fieldpick { flex: none; }
     body.satinadmin .rp-day.rp-from, body.satinadmin .rp-day.rp-to { color: var(--page-accent-ink); font-weight: 700; }
