@@ -393,7 +393,8 @@ it"). Measured in the hand on a 375px phone against today's design: every Satin 
 56px tiles in the thumb's reach beat today's 40px pills at the top — but two things read worse. **The colleague picker**
 (Calendar, Admin) was navy words and a chevron, where today's is a box; it is now the quiet pill — `--surface-sunken`, a
 `--border-mid` hairline, navy words, its chevron inside, still 28px with a 44px reach. **Pay's Earlier and Later** were
-‹ › circles; they are navy pills in words again, side by side under the payslip's line. The month and the week stay
+bare ‹ › circles; full-width navy pills in words read as today's design ("look very dated design"), so they are the
+circles beside the payslip again, each with its word beneath it, small and quiet, part of the button. The month and the week stay
 words and a chevron: they title the sheet, and the arrows either side are a convention everyone reads.
 
 **Scanned at a glance** (owner, 10 Dec 2026: "What can we do to make it easier to scan at a glance", then "Only do A
@@ -401,12 +402,17 @@ and B"). Every page gave every line the same weight — a head, then each sectio
 ▾ — so the eye had nowhere to land. Two rules came of it. **No sentence that says what the head has just said**: Admin's
 Change a Shift lost "Record what actually happened on a day…" under a head that says "Record annual leave, absences
 and shift changes"; Operations' head is "The admin's tools." where it listed the sections named straight under it.
-**A folded section is its name and its state**: on Operations a folded row drops its how-to line (back the moment it
-opens, and always in its ?), and shows where it stands — the latest Huddle, Circular and Newsletter by date (the Huddle
+**A folded section says where it stands**: on Operations a folded row keeps its description (dropping it, for an hour,
+read as a page that had lost them — owner: "Bring them all back and keep the chips") and shows where it stands — the latest Huddle, Circular and Newsletter by date (the Huddle
 green when it is for today), Staff Login Accounts "All set up" or what is outstanding, the reset requests and errors
 their counts. A state is shown only when the page KNOWS it: the dates are this load's read of the server or this page's
 own upload (`operations-status-chips.js`), never the device's older copy, and a section with nothing to read — the
 Weekly Roster, the Annual Leave sheet — shows none.
+
+**All set is one slim line** (owner, 10 Dec 2026: "This 'you're all set' box appears a lot throughout the app and is quite
+thickly padded"). Settings' "You're all set" and Operations' "Nothing needs your attention" wore the to-do box's 12px
+above and below one line. With nothing to list, the all-clear is a band: 7px above and below, 13px words, a 10px corner —
+32px in all. The to-do box keeps its room, because it holds rows to tap.
 
 **Sign-in's two choices — approved by the owner (6 Dec 2026),** and refined the same day: the family's head leads
 with the page's tile (📅, 📝) — the 🔑 it replaced said "sign in" twice — and 🔒 for setting a password. And a page's masthead shows

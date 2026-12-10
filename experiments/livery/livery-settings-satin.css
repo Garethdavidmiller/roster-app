@@ -169,3 +169,9 @@ body.satinsettings .card-header h2 > span[aria-hidden="true"] {
 body.satinsettings .card:has(.card-year-chip[data-tone="ok"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
 body.satinsettings .card:has(.card-year-chip:is([data-tone="action"], [data-tone="blocked"])) .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
 body.satinsettings .card:has(.card-year-chip[data-tone="error"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--error-red); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+/* ALL SET IS ONE SLIM LINE (owner, 10 Dec 2026: "This 'you're all set' box appears a lot throughout the app and is quite
+   thickly padded"). The all-clear wore the to-do list's box — 12px above and below one line, 46px of green for three
+   words. With nothing to list it is a band: 7px above and below, the line's own height between. The to-do box keeps its
+   room, because it holds rows to tap. Operations' "Nothing needs your attention" is the same (livery-ops-satin.css). */
+body.satinsettings .settings-summary[data-tone="all-set"] { padding: 7px 12px; border-radius: 10px; }
+body.satinsettings .settings-summary[data-tone="all-set"] .status-strip-line { font-size: var(--type-label); line-height: 1.4; }

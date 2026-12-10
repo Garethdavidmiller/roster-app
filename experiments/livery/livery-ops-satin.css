@@ -378,13 +378,10 @@ body.satinops .roster-outcome {
    section's head 10px taller than today's ("as tall as today's", e2e/satin-pages.spec.js). */
 body.satinops .card-header h2 > span[aria-hidden="true"] { margin-block: -6px; }
 
-/* ══ A FOLDED SECTION IS ITS NAME AND ITS STATE (owner, 10 Dec 2026: "What can we do to make it easier to scan at a
-   glance", then "Only do A and B"). Every row carried a grey how-to line of one or two lines, the same weight on all
-   twelve, so nothing told the admin where to look. Folded, a row is now its tile, its name and — where the page knows
-   one — its state (operations-status-chips.js); the how-to line comes back the moment the section opens, which is when
-   it is wanted (Password Reset Requests' "confirm with them before resetting" among them), and every one is also in
-   its ? panel. */
-body.satinops .card:not(:has(.card-collapsible-body.open)) .card-header-toggle .hint { display: none; }
+/* ══ A FOLDED SECTION SAYS WHERE IT STANDS (owner, 10 Dec 2026: "Only do A and B"). Where the page knows a section's
+   state, its pill leads the section's line (operations-status-chips.js). Its how-to line stays beside it, folded or open:
+   hidden while folded for an hour on 10 Dec 2026 (v28.66), the page read as missing its descriptions (owner: "Where are
+   the descriptions on each card?" — "Bring them all back and keep the chips"). */
 /* The state's pill: a date is a plain fact (the sunken quiet chip); green is all well — today's Huddle is up, every
    account is set up; orange is something waiting. §3.3's status-pill recipe. */
 body.satinops .card-year-chip.ops-status-chip {
@@ -399,3 +396,7 @@ body.satinops .card-year-chip.ops-status-chip.ops-chip--warn {
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
 }
 body.satinops .card-year-chip.ops-status-chip:empty { display: none; }
+/* "Nothing needs your attention" is one slim line, as Settings' "You're all set" (owner, 10 Dec 2026: "quite thickly
+   padded"; livery-settings-satin.css). */
+body.satinops #attentionStrip[data-tone="all-set"] { padding: 7px 12px; border-radius: 10px; }
+body.satinops #attentionStrip[data-tone="all-set"] .status-strip-line { font-size: var(--type-label); line-height: 1.4; }

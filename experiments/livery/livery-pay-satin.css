@@ -543,24 +543,29 @@ body.satinpay { --row-matched-text: var(--success-text); }
 /* The guide's link is a row like the others: 44px, not 48. */
 body.satinpay .guide-footer-link a { min-height: 44px; }
 
-/* ══ EARLIER AND LATER IN WORDS (owner, 10 Dec 2026, after the in-the-hand check: "I'm worried that Satin has a worse
-   ux when actually using it"). The ‹ › circles either side of the payslip reached 44px but said nothing; today's page
-   says "← Earlier" and "Later →", and someone working out their pay for the first time should not have to guess which
-   way is back. So the two are navy pills in words, side by side under the payslip's line — the title, then how often
-   Chiltern pays (and the pin back to today's), then the two ways to page. The title takes the whole width. */
-body.satinpay .period-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-body.satinpay #periodSelectTrigger { grid-column: 1 / -1; }
+/* ══ EARLIER AND LATER: THE ARROWS, WITH THEIR WORDS (owner, 10 Dec 2026). The ‹ › circles beside the payslip reached
+   44px but said nothing ("I'm worried that Satin has a worse ux when actually using it"), so v28.66 made them navy
+   pills in words across the sheet — which read as today's ("The earlier and later on pay look very dated design").
+   Now both: the circles beside the payslip, as Admin's week and the Calendar's month have them, and under each its
+   word, small and quiet — "Earlier", "Later" — part of the button, so the word is somewhere to tap too. The button's
+   own text stays its spoken name; the words are drawn. */
+body.satinpay .period-controls { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+body.satinpay #periodSelectTrigger { grid-column: 2; }
 body.satinpay #prevBtn, body.satinpay #nextBtn {
-  grid-row: 4; width: 100%; height: 40px; margin-top: 10px; padding: 0 14px; border-radius: var(--radius-pill);
-  color: white; font-size: var(--type-body); font-weight: 600; line-height: 1;
+  grid-row: 2; justify-self: center; width: 40px; height: 40px; margin: 0; padding: 0; border-radius: 50%;
+  color: transparent; font-size: 0;
 }
 body.satinpay #prevBtn { grid-column: 1; }
-body.satinpay #nextBtn { grid-column: 2; }
-body.satinpay #prevBtn::after, body.satinpay #nextBtn::after { content: none; }
-body.satinpay #prevBtn::before, body.satinpay #nextBtn::before { inset: -2px -4px; }
-body.satinpay #prevBtn:disabled, body.satinpay #nextBtn:disabled { color: var(--text-light); }
-/* Every row under them steps down one, so nothing shares a row with them or with each other: the note a link from the
-   Calendar shows, the hours worked, the save line, the way back to the Calendar. */
+body.satinpay #nextBtn { grid-column: 3; }
+body.satinpay #prevBtn::after { content: '‹'; }
+body.satinpay #nextBtn::after { content: '›'; }
+body.satinpay #prevBtn::before, body.satinpay #nextBtn::before {
+  inset: auto; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); padding: 0 4px 2px;
+  color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.2; white-space: nowrap;
+}
+body.satinpay #prevBtn::before { content: 'Earlier'; }
+body.satinpay #nextBtn::before { content: 'Later'; }
+body.satinpay #prevBtn:disabled::before, body.satinpay #nextBtn:disabled::before { color: var(--text-light); }
 body.satinpay .period-link-note { grid-row: 5; }
 body.satinpay .period-meta { grid-row: 6; }
 body.satinpay .save-row { grid-row: 7; }
@@ -590,3 +595,8 @@ body.satinpay #todayPeriodBtn:not(.hidden) {
 }
 body.satinpay #todayPeriodBtn:not(.hidden)::after { content: 'Back to this pay period'; font-size: var(--type-label); }
 body.satinpay #todayPeriodBtn::before { inset: -10px -4px; }
+/* The line under the payslip clears the words under Earlier and Later (above). */
+body.satinpay .period-controls > .sp-sub,
+body.satinpay .period-controls > .sp-sub:not(:has(#todayPeriodBtn:not(.hidden))) { margin-top: 16px; }
+/* The arrow's layer reaches 2px past its 40px circle — 44px to a thumb — since the ::before is its word now. */
+body.satinpay #prevBtn::after, body.satinpay #nextBtn::after { inset: -2px; }
