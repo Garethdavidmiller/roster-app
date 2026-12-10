@@ -350,7 +350,10 @@ describe('a member whose saved changes have not arrived', () => {
             + 'indistinguishable from a week with nothing recorded');
         assert.equal(g.children.length, 0, 'no week panel may be built over an unread slice');
         assert.equal(byId.get('saveBtn').disabled, true, 'saving into an unread week is refused');
-        assert.equal(byId.get('bulkBar').style.display, 'none');
+        // The many-days panel keeps its place while the week loads, so nothing jumps when it arrives (the speed audit,
+        // 10 Dec 2026: a layout shift of 0.55) — but it cannot be used until the week is in.
+        assert.equal(byId.get('bulkBar').style.display, 'block', 'the panel holds its place while the week loads');
+        assert.equal(byId.get('bulkBar').inert, true, 'and is inert: there is no week to act on yet');
     });
 
     test('a FAILED load says so and offers a retry — waiting is not the same as stuck', () => {
@@ -362,6 +365,7 @@ describe('a member whose saved changes have not arrived', () => {
         assert.match(g.innerHTML, /Couldn’t load|Couldn't load/);
         assert.match(g.innerHTML, /role="alert"/, 'a stopped load is an alert, not a status');
         assert.match(g.innerHTML, /↻ Try again/);
+        assert.equal(byId.get('bulkBar').style.display, 'none', 'a stopped load has no week to act on, so no panel');
     });
 
     test('its Retry reads THAT member, never "everybody" again (whole-app check, Nov 2026)', () => {

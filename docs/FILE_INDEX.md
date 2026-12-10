@@ -953,6 +953,7 @@ roster-app/
 │   ├── links-selector.spec.js ← the Links Selector through its real coordinator: the month, the pickers, the address and device memory, Next/Prev/swipe, the day panel, Christmas, and who is refused
 │   ├── link-designer-shortlist.spec.js ← the Link Designer "Keep only the shortlist" row pressed for real
 │   ├── responsive.spec.js  ← desktop geometry at 1024–1440px, no horizontal overflow
+│   ├── iphone-audit.spec.js ← every page on an iPhone SE, 15 and 15 Pro Max, the busiest also in landscape, both designs, the drawer and each page's sheet open: no sideways scroll, no cut-off words, nothing under 24px, no field that makes Safari zoom. Real WebKit in branch CI's mobile-safari lane
 │   ├── axe.spec.js         ← the accessibility gate (axe-core, WCAG A/AA), tagged `@a11y`, BLOCKING inside `npm run test:e2e`; baseline in A11Y_BASELINE.md
 │   ├── csp.spec.js         ← the deployed-CSP proof (`npm run test:csp`): the Hosting emulator serves the real header and any violation fails. Excluded from the smoke run
 │   ├── visual.spec.js ← visual-regression baselines (`npm run test:visual`). **Report-only in branch CI** — run it before merging a CSS change. Its header
@@ -1372,7 +1373,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `satin-calendar.js` — `startSatinCalendar`
 - `satin-common.js` — `RAIL_MIN_WIDTH` · `railWhenWide` · `el` · `hide` · `watch` · `dressSubMasthead` · `stackNameLines` · `chipsIntoHints` · `chipsBesideTitles` · `chipsBesideTitlesOnResize` · `dressShared` · `dressMonthPanels` · `dressCells`
 - `satin-early.js` — none
-- `satin-flag.js` — `SATIN_CALENDAR_KEY` · `satinAllowed` · `satinCalendarOn` · `setSatinCalendar` · `satinWanted` · `isWindows` · `emojiOnWindows` · `NOTO_EMOJI_SUBSETS` · `notoEmojiUrls` · `warmEmojiFont`
+- `satin-flag.js` — `SATIN_CALENDAR_KEY` · `satinAllowed` · `satinCalendarOn` · `setSatinCalendar` · `satinWanted` · `isWindows` · `emojiOnWindows` · `NOTO_EMOJI_SUBSETS` · `notoEmojiUrls` · `warmEmojiFont` · `afterSatinDressed`
 - `satin-page.js` — `dressPageHead` · `SATIN_ADMIN_TIPS` · `startSatinPage` · `SATIN_SELECTOR_TIPS` · `satinTipWords` · `satinSelectorTipWords` · `foldBulkBar`
 - `select-sheet.js` — `readGroups` · `triggerLabel` · `widestOptionLabel` · `shouldOfferSearch` · `searchLabelFor` · `optionMatches` · `filterGroups` · `enhanceSelect` · `openOptionSheet` · `initSelectSheets`
 - `service-worker.js` — none

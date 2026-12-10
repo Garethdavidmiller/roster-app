@@ -2674,3 +2674,64 @@ test('satin pages: Pay\'s share bar gives each part its own colour, never gold, 
     const [r, g, b] = (net?.bar ?? '0,0,0').split(',').map(Number);
     expect(g, 'the take-home is green').toBeGreaterThan(Math.max(r, b));
 });
+
+// ── NOTHING MOVES ONCE IT IS DRAWN (the speed audit, 10 Dec 2026) ─────────────────────────────────────────────
+// Measured on a phone-speed CPU (4×): the Satin Calendar's month and header jumped 0.34–0.52 as Satin re-dressed a month
+// the page had already painted, and Admin's week jumped 0.55 (both designs) when its many-days panel appeared above it.
+// "Poor" is 0.25. The two causes: the dress waited a frame (satin-common.js → watch), and the panel was hidden while
+// the week loaded (admin-week-editor.js). Read as the browser's own layout-shift entries; a phone-speed CPU is needed
+// to see them, and only Chromium can be slowed, so WebKit skips. The Calendar's jump could not be staged here (it needs a
+// phone's network as well as its CPU, experiments/perf/journeys.mjs); its fixes are held by the early-start tests
+// (test/satin-early.test.mjs) and the splash tests below, each mutation-checked.
+const layoutShift = () => { /** @type {any} */ (window).__shift = 0; new PerformanceObserver(l => { for (const e of /** @type {any[]} */ (l.getEntries())) if (!e.hadRecentInput) /** @type {any} */ (window).__shift += e.value; }).observe({ type: 'layout-shift', buffered: true }); };
+/** @param {import('@playwright/test').Page} page */
+const phoneCpu = async (page) => { const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); };
+
+test('the Admin week does not jump when it loads: the many-days panel holds its place, inert, until the week is in', async ({ page, browserName }, info) => {
+    test.skip(browserName !== 'chromium', 'only Chromium can run at a phone\'s speed (see above)');
+    onPhone(info);
+    await seedSession(page, ADMIN);
+    await page.addInitScript(() => { /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, { docsDelayMs: 1500 }); });
+    await page.addInitScript(layoutShift);
+    await phoneCpu(page);
+    await page.goto('/admin.html');
+    await expect(page.locator('#weekGrid [role=status]'), 'premise: the week is still loading').toBeVisible();
+    await expect(page.locator('#bulkBar'), 'the panel is in its place while the week loads').toBeVisible();
+    expect(await page.locator('#bulkBar').evaluate(b => /** @type {HTMLElement} */ (b).inert), 'and cannot be used yet').toBe(true);
+    await expect(page.locator('.day-row').first()).toBeVisible();
+    expect(await page.locator('#bulkBar').evaluate(b => /** @type {HTMLElement} */ (b).inert), 'usable once the week is in').toBe(false);
+    await page.waitForTimeout(800);
+    expect(await page.evaluate(() => /** @type {any} */ (window).__shift), 'the week stays where it was drawn').toBeLessThan(0.1);
+});
+
+// THE CALENDAR'S SPLASH WAITS FOR SATIN'S DRESS, NEVER FOR GOOD (the speed audit, 10 Dec 2026). On a return visit the
+// month was drawn before the dress could run and jumped as it was dressed; the Satin splash, up from the first frame,
+// now stays until the dress is on (satin-flag.js → afterSatinDressed), at most 3s. Staged with the dress held back.
+// Chromium only, as the held-module tests above.
+test('satin pages: the Calendar\'s splash waits for Satin\'s dress, and gives up after 3s', async ({ page, browserName }, info) => {
+    test.skip(browserName !== 'chromium', 'a held module can only be staged on Chromium (see above)');
+    onPhone(info);
+    await seedMemberSession(page, 'C. Francisco-Charles');
+    await switchOn(page);
+    /** @type {() => void} */ let release = () => {};
+    const held = new Promise(r => { release = () => r(undefined); });
+    await page.route('**/satin-calendar.js', async route => { await held; await route.continue(); });
+    await page.goto('/', { waitUntil: 'commit' });
+    await expect(page.locator('.calendar-day[data-detail-shift-value]').first(), 'premise: the month is drawn').toBeAttached();
+    await page.waitForTimeout(600);
+    await expect(page.locator('#splash'), 'the splash stays while the dress is on its way').toBeAttached();
+    release();
+    await expect(page.locator('body')).toHaveAttribute('data-satin-page', 'calendar');
+    await expect(page.locator('#splash'), 'and goes when it is on').toHaveCount(0);
+});
+
+test('satin pages: the Calendar\'s splash never waits more than 3s for a dress that does not come', async ({ page, browserName }, info) => {
+    test.skip(browserName !== 'chromium', 'a held module can only be staged on Chromium (see above)');
+    onPhone(info);
+    await seedMemberSession(page, 'C. Francisco-Charles');
+    await switchOn(page);
+    await page.route('**/satin-calendar.js', () => new Promise(() => {}));   // never comes
+    await page.goto('/', { waitUntil: 'commit' });
+    await expect(page.locator('.calendar-day[data-detail-shift-value]').first()).toBeAttached();
+    await expect(page.locator('#splash'), 'today\'s Calendar, not a splash for ever').toHaveCount(0, { timeout: 4500 });
+});

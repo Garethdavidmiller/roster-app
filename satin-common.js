@@ -43,19 +43,24 @@ export function el(tag, cls, text) {
 export function hide(e) { e.setAttribute('aria-hidden', 'true'); return e; }
 
 /**
- * Re-dress after every change the page makes, once per frame. Every step must be idempotent: it looks for its own mark
- * and leaves a dressed thing alone, so its own changes settle after one more pass.
+ * Re-dress after every change the page makes, BEFORE the browser paints it. Every step must be idempotent: it looks
+ * for its own mark and leaves a dressed thing alone.
+ *
+ * ── NOT ONE FRAME LATER (the speed audit, 10 Dec 2026) ──────────────────────────────────────────────────────
+ *
+ * The dress used to wait for the next animation frame. A page that draws inside a frame of its own — the Calendar
+ * puts its month up that way — was then PAINTED undressed once and re-dressed a frame later, and on a phone the month
+ * and its header jumped (a layout shift of 0.34 on every load). A MutationObserver's callback runs at the microtask
+ * checkpoint after the change, which is before that frame's paint, so the dress now runs there. Its own writes are
+ * taken off the queue (`takeRecords`) rather than answered: they are the dress, already done, and answering them
+ * would run it again for nothing.
  * @param {() => void} dress
  */
 export function watch(dress) {
-    let scheduled = false;
     const run = () => { try { dress(); } catch (err) { console.error('[satin] dress failed:', err); } };
     run();
-    new MutationObserver(() => {
-        if (scheduled) return;
-        scheduled = true;
-        requestAnimationFrame(() => { scheduled = false; run(); });
-    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    const seen = new MutationObserver(() => { run(); seen.takeRecords(); });
+    seen.observe(document.body, { childList: true, subtree: true, characterData: true });
 }
 
 /** A sub-page's masthead: the app's name in two weights, the place in full white and the tool a step back. */
