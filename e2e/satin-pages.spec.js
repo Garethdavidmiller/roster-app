@@ -937,6 +937,37 @@ test('satin pages: Pay — each rate a tile in its chip\'s colour, its words the
     }
 });
 
+// THE COMPACT SEGMENT (owner, 10 Dec 2026: "Do the year buttons need to be this padded? There are a few examples of
+// this around the app"). A choice of one-line words is Team's grade switch: a 32px segment with a 44px reach, so the
+// track reads as a line and the finger's target is unchanged. Pay's tax years were 50px of track, Trains' days 52 and
+// New CEA Link's proposals 58. The icon-over-word choices (Trains' views, the Selector's bar) keep their height.
+test('satin pages: a one-line choice is the compact segment — 32px to see, 44px to touch', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
+    await seedSession(page, CONFIG.ADMIN_NAMES[0]);
+    await page.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1'); });
+    await switchOn(page);
+    for (const [url, sel] of [['/paycalc.html', '#tyTabs button'], ['/trains.html', '.tr-tabs--seg .tr-tab'], ['/newlink.html', '#nlWeeksTabs .nl-tab']]) {
+        await page.goto(url);
+        const first = page.locator(sel).first();
+        await expect(first).toBeVisible();
+        await first.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(400);   // Satin's class lands after load
+        const m = await page.locator(sel).evaluateAll(bs => bs.map(b => {
+            const r = b.getBoundingClientRect(), x = r.left + r.width / 2;
+            const hit = (/** @type {number} */ y) => b.contains(document.elementFromPoint(x, y));
+            const words = document.createRange(); words.selectNodeContents(b);   // its lines: the distinct tops of its text
+            const lines = new Set([...words.getClientRects()].filter(q => q.width).map(q => Math.round(q.top))).size;
+            return { name: b.textContent?.trim(), h: r.height, oneLine: lines === 1, reach: hit(r.top - 6) && hit(r.bottom + 5.5) };
+        }));
+        for (const b of m) {
+            if (b.oneLine) expect(b.h, `${url} "${b.name}": a one-line segment is 32px`).toBeLessThanOrEqual(33);
+            expect(b.reach, `${url} "${b.name}": its reach is 44px, past its own height`).toBe(true);
+        }
+        expect(m.some(b => b.oneLine), `${url}: premise — a one-line segment measured`).toBe(true);
+    }
+});
+
 // THE PAGE'S HEAD (owner, 9 Dec 2026: "There is no actual title saying pay calculator"). Satin's masthead carries only a
 // card page's tile, so each card page's sheet opens on its name: the tile, the name, one quiet line. Admin too, since
 // the owner's "Do your suggestions" (9 Dec 2026). Its sizes are held with every other card page's, below.

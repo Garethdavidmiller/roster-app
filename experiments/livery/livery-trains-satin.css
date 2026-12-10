@@ -219,3 +219,9 @@ body.satintrains .tr-grid-stick {
 @media (min-width: 1024px) {
   body.satintrains .tr-tabs:not(.tr-tabs--seg):not(.tr-tabs--in-card) .tr-tab { min-height: 48px; }
 }
+
+/* THE COMPACT SEGMENT (owner, 10 Dec 2026: "Do the year buttons need to be this padded? There are a few examples of this
+   around the app"). A choice of one-line words is Team's grade switch: a 32px segment, its reach 44px by an invisible
+   ::before, so the finger's target is unchanged and the track is a line, not a block. It grows if larger text wraps. */
+body.satintrains .tr-tabs--seg .tr-tab { min-height: 32px; padding-block: 4px; position: relative; }
+body.satintrains .tr-tabs--seg .tr-tab::before { content: ''; position: absolute; inset: -7px -2px; }
