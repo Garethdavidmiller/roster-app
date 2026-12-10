@@ -253,6 +253,12 @@ function dressDoorHeads(page = document.body.dataset.satinPage ?? 'calendar') {
     const [emoji, kind, name] = PAGE_DOOR[page] ?? PAGE_DOOR.calendar;
     const login = document.getElementById('loginCard');
     if (login && !login.querySelector('.sp-door-head')) door(login, pageTile(emoji, kind), el('h2', 'sp-door-title', 'Sign in'), el('div', 'sp-door-line', name));
+    // THE CALENDAR'S FRONT DOOR SAYS WHAT SIGNING IN GIVES YOU (owner, 10 Dec 2026, approving the line proposed on 6 Dec
+    // after seeing it beside today's): one quiet sentence under the head, for the colleague who has never signed in.
+    // The front door only — a page's own sign-in card is already on the page it names.
+    if (page === 'calendar' && login?.closest('#calendarLock') && !login.querySelector('.sp-door-lead')) {
+        login.querySelector('.sp-door-head')?.after(el('p', 'sp-door-lead', 'Your shifts, rest days and leave for any month, and who you’re on with each day.'));
+    }
     const again = document.querySelector('.cal-lock-card');
     door(again, pageTile('📅', 'calendar'), el('h2', 'sp-door-title', 'Sign in'), again?.querySelector('.login-subtitle') ?? null);
     const pwf = document.getElementById('pwForceContent');

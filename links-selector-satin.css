@@ -136,6 +136,7 @@
     body.satinsel .sp-selbar button.sp-start { --k: var(--border-mid); color: white; margin-right: 4px; }
     body.satinsel .sp-selbar button.sp-start::after { content: ''; position: absolute; right: -4px; top: 12px; bottom: 12px; width: 1px; background: var(--on-navy-hairline); }
     body.satinsel .sp-selbar .selector-view-btn[aria-pressed="true"] { background: var(--on-navy-raised); color: white; }
+    body.satinsel .sp-selbar .selector-view-btn[aria-pressed="true"] { font-weight: 700; }
     body.satinsel .sp-selbar .selector-view-btn[aria-pressed="true"] .btn-ico { background: color-mix(in oklab, var(--k) 48%, var(--primary-blue)); box-shadow: inset 0 0 0 1px color-mix(in oklab, white 55%, var(--k)); }
     body.satinsel .sp-selbar button:focus-visible { outline: var(--focus-outline-light); outline-offset: -2px; }
     body.satinsel .selector-year .calendar-header { margin-bottom: 14px; }

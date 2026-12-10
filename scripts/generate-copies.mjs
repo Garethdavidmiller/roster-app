@@ -309,7 +309,10 @@ export function appModules(read) {
         ...(page.boot ? [page.boot] : []),
         ...[...read(page.file).matchAll(/<script[^>]*\bsrc="\.\/([^"]+\.m?js)"/g)].map(m => m[1]),
     ]);
-    return [...localModuleGraph(read, entries, { dynamic: true })].sort();
+    // A classic script cannot import, so one that ADDS a module to the page names it as `x.src = './y.js'`
+    // (satin-early.js adds satin-boot.js on a Satin device): that module is an entry too, or it is never cached.
+    const added = [...new Set(entries)].flatMap(f => [...read(f).matchAll(/\.src\s*=\s*'\.\/([^']+\.m?js)'/g)].map(m => m[1]));
+    return [...localModuleGraph(read, [...entries, ...added], { dynamic: true })].sort();
 }
 
 /**

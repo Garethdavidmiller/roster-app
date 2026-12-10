@@ -78,6 +78,8 @@ export function syncGridMirror(host) {
     row.className = 'tr-grid-stick-row';
     for (const th of heads.slice(1)) {
         const cell = document.createElement('div');
+        // The column's route (trains-routes.js) goes with it, so the new design colours the copy as it does the head.
+        if (th.dataset.route) cell.dataset.route = th.dataset.route;
         // The head's visible spans, never its button: the mirror is not a control.
         for (const span of th.querySelectorAll('span:not(.sr-only)')) cell.appendChild(span.cloneNode(true));
         row.appendChild(cell);

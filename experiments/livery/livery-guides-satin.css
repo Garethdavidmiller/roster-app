@@ -126,6 +126,8 @@ body.satinguide .chip {
 body.satinguide .chip[aria-current], body.satinguide .chip:active {
   background: color-mix(in oklab, var(--navy) 9%, white); box-shadow: inset 0 0 0 1.5px var(--navy); color: var(--navy);
 }
+/* Never by colour alone (the Satin accessibility pass, 10 Dec 2026): the topic you are at is also bolder. */
+body.satinguide .chip[aria-current] { font-weight: 700; }
 
 /* ── THE SECTIONS: an 18px navy title under a hairline, as every Satin section ──────────────────────── */
 body.satinguide h2 { font-size: 18px; letter-spacing: -0.02em; line-height: 1.25; color: var(--navy); }
@@ -232,3 +234,14 @@ body.satinguide .sb-rest   { background: white; box-shadow: inset 0 0 0 1px var(
    not a `bolder` 900 inside a bold line. */
 body.satinguide :is(.rc-lbl, .rc-layer-lbl, .gotcha-tag, .admins-only, .sb, thead th) { font-size: 11px; }
 body.satinguide :is(strong, b) { font-weight: 700; }
+
+/* ══ REDUCE MOTION, EVERYWHERE SATIN REACHES (the Satin accessibility pass, 10 Dec 2026: with "reduce motion" on, a
+   few of Satin's own transitions still ran — a ✕'s colour, a chevron's turn). One rule rather than a guard on each:
+   every transition and animation finishes at once. 0.01ms, not none, so `transitionend` still fires — overlay.js and
+   the sheets wait for it to finish closing. */
+@media (prefers-reduced-motion: reduce) {
+  body[class*="satin"] *, body[class*="satin"] *::before, body[class*="satin"] *::after {
+    transition-duration: 0.01ms !important; animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important; scroll-behavior: auto !important;
+  }
+}

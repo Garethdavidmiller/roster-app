@@ -339,7 +339,8 @@ roster-app/
 ├── satin-calendar.js       ← the Satin Calendar, loaded by calendar-app.js only when satin-flag.js says so: the body classes that switch on index-satin.css and shared-satin.css, and the moves the design makes to the page's OWN controls (never replacements). Driven by e2e/satin-calendar.spec.js
 ├── satin-common.js         ← what every Satin page shares: the menu, the pop-ups, the sign-in cards, the sub-pages' masthead, and the watcher that keeps them dressed. Driven by e2e/satin-calendar.spec.js and e2e/satin-pages.spec.js
 ├── satin-page.js           ← Satin on Admin, Settings, the Links Selector, New CEA Link, Trains, Pay, Operations and the Link Designer, loaded by each page's coordinator only when satin-flag.js says so: body classes, and the moves made to the page's own controls. Driven by e2e/satin-pages.spec.js
-├── satin-early.js          ← CLASSIC (non-module) script for index.html: puts `satin-early` on <html> BEFORE the first paint, on a device that will wear Satin, so the launch splash is drawn in Satin from its first frame. It must give satin-flag.js's answer: tested by satin-early.test.mjs
+├── satin-early.js          ← CLASSIC (non-module) script, FIRST in the head of index.html and every card page: puts `satin-early` on <html> before the first paint on a device that will wear Satin, and on a card page adds satin-boot.js. It must give satin-flag.js's answer: tested by satin-early.test.mjs
+├── satin-boot.js           ← starts THE NEW DESIGN (Satin) on a card page WITHOUT waiting for the page's own script (added by satin-early.js on a Satin device only)
 ├── huddle.js               ← the Daily Huddle manual upload card on Operations. See also dependency-pin-parity.test.mjs.
 ├── notif-card.js           ← the Settings Notifications card's wiring. Tested by notif-card.test.mjs. See also settings.spec.js.
 ├── notif-card-core.js      ← what that card SAYS for each device and state. Pure; tested by notif-card-core.test.mjs
@@ -454,6 +455,7 @@ roster-app/
 ├── trains-change.js        ← PURE: which December train is "the same train", the time lookup and the page's words by date. Its header. Tested by trains-change.test.mjs
 ├── trains-render.js        ← the Trains page's HTML as strings. Pure; escapes every name. Tested by trains-stations.test.mjs
 ├── trains-render-journey.js ← Find a train's answer as HTML strings. Pure; escapes every name. Tested by trains-journey.test.mjs
+├── trains-routes.js ← which ROUTE a train runs, and which routes call at a station, so the new design can draw each Chiltern route in its own colour, as a line map does (owner, 10 Dec 2026: "Trains needs redesigning in Satin.
 ├── trains-grid-mirror.js   ← the Trains grid's column heads kept in view (a fixed, aria-hidden mirror). Proven by e2e/trains.spec.js
 ├── trains-status.js       ← what a screen reader is told on trains.html: one short line per press. Proven by e2e/trains.spec.js
 ├── overflow-hint.js        ← a "swipe the table" line shown only while its table really scrolls sideways
@@ -846,6 +848,7 @@ roster-app/
 │   ├── trains-questions.test.mjs ← every question in `trains-questions.mjs` (data: one line a typed question and its reading; its header says how to add one) through `parseQuestion`, and each reading answered
 │   ├── trains-questions-generated.test.mjs ← Find a train asked thousands of questions built from parts (seeded, fixed seeds): each read as its parts mean or said unread, unchanged by case, spaces or a trailing "?", the same time for the same words, and kept through a station chip
 │   ├── trains-stations.test.mjs ← the Trains page from a station, and its words
+│   ├── trains-routes.test.mjs ← which route a train runs and which lines call at a station — the new design's route colours
 │   ├── newlink-data.test.mjs ← the new link page says what the pack says (the generator in `--check` mode)
 │   ├── newlink-config.test.mjs ← the new link page's switch held to its gate and audience
 │   ├── newlink-render.test.mjs ← every surface the new link page can show: evenly, not your roster, taught in place
@@ -1365,11 +1368,12 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `roster-review-rows.js` — `reviewRow`
 - `roster-review-states.js` — `CHRISTMAS_NOTE` · `RDW_PREFIX` · `isRdwEncoded` · `stripRdw` · `UNKNOWN_PREFIX` · `isUnknownEncoded` · `stripUnknown` · `computeCellStates` · `guardCopy` · `swapQuestionApplies` · `guardedWriteValue` · `replacedFromState` · `guardedWrites` · `restOverRest` · `collectRosterWrites` · `reviewOutcome` · `outcomeHtml` · `personSummary` · `guardedRowHtml` · `unreadableTagClass` · `carryReviewAnswers`
 - `roster-roles.js` — `roleOn` · `rolesInRange`
+- `satin-boot.js` — `BOOT_PAGES` · `bootPage`
 - `satin-calendar.js` — `startSatinCalendar`
 - `satin-common.js` — `RAIL_MIN_WIDTH` · `railWhenWide` · `el` · `hide` · `watch` · `dressSubMasthead` · `stackNameLines` · `chipsIntoHints` · `chipsBesideTitles` · `chipsBesideTitlesOnResize` · `dressShared` · `dressMonthPanels` · `dressCells`
 - `satin-early.js` — none
 - `satin-flag.js` — `SATIN_CALENDAR_KEY` · `satinAllowed` · `satinCalendarOn` · `setSatinCalendar` · `satinWanted` · `isWindows` · `emojiOnWindows` · `NOTO_EMOJI_SUBSETS` · `notoEmojiUrls` · `warmEmojiFont`
-- `satin-page.js` — `dressPageHead` · `SATIN_ADMIN_TIPS` · `startSatinPage` · `SATIN_SELECTOR_TIPS` · `satinTipWords` · `satinSelectorTipWords`
+- `satin-page.js` — `dressPageHead` · `SATIN_ADMIN_TIPS` · `startSatinPage` · `SATIN_SELECTOR_TIPS` · `satinTipWords` · `satinSelectorTipWords` · `foldBulkBar`
 - `select-sheet.js` — `readGroups` · `triggerLabel` · `widestOptionLabel` · `shouldOfferSearch` · `searchLabelFor` · `optionMatches` · `filterGroups` · `enhanceSelect` · `openOptionSheet` · `initSelectSheets`
 - `service-worker.js` — none
 - `session.js` — `terminalAuthEvent` · `AUTH_KEY` · `SESSION_MS` · `SESSION_VER` · `sessionReady` · `resolveSession` · `getFirebaseIdentity` · `firebaseSessionIsNamed` · `signedInAs` · `getFirebaseAuthError` · `AUTH_RESTORE_TIMEOUT_MS` · `restoreFirstAuthUser` · `primeAuth` · `ensureFirebaseSession` · `isTransientAuthError` · `ensureNamedSession` · `refreshClaimsIfStale` · `getSession` · `saveSession` · `clearSession` · `reconcileExpiredIdentity` · `renewWhenServerVouches` · `renewInstalledSession` · `releasePushForEndingHold` · `ACCESS_DECISION_BUDGET_MS`
@@ -1403,6 +1407,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `trains-question.js` — `NAMED_DAYS` · `DATE_TYPED` · `parseQuestion` · `questionText` · `findStation`
 - `trains-render-journey.js` — `holidayOf` · `NO_TRAINS_CHRISTMAS` · `CHRISTMAS_ANSWER` · `holidayNote` · `DAY_WORDS` · `unreadNote` · `timeHint` · `MARYLEBONE_HINT` · `JOURNEY_HINT` · `journeyHint` · `renderJourney` · `renderChoice` · `renderWhichStation` · `renderNoStation`
 - `trains-render.js` — `DAY_NAMES` · `wholeNameHtml` · `wholeNamesHtml` · `DAYTIME` · `changesTitle` · `HEADLINES_SHOWN` · `partialStopsNote` · `leadWords` · `renderFurtherChanges` · `SIGN_IN_ABOUT` · `chipWordsHtml` · `renderHeadlines` · `endWords` · `renderStation` · `renderGrid` · `renderTotals` · `renderPicks` · `renderLookup` · `renderLastTrains`
+- `trains-routes.js` — `ROUTES` · `trainRoute` · `stationRoutes` · `routeTag` · `routesAt` · `routeTagsHtml`
 - `trains-station-search.js` — `busiestStations` · `matchStations` · `townStations` · `searchOrder`
 - `trains-stations.js` — `boardingTime` · `parseStops` · `stopsKnown` · `callsOf` · `lineOf` · `callingAt` · `endingAt` · `knowableWithoutStops` · `decemberKnown` · `summarise` · `stationView` · `stationTrains` · `stopChanges` · `stationBands` · `stoppingGrid` · `orderStations` · `pairColumns` · `lastTrains`
 - `trains-status.js` — `sayLookup` · `lookupLine` · `announce` · `statusLine` · `matchesLine`

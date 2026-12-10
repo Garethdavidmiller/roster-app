@@ -61,11 +61,20 @@ const PAGE_HEADS = /** @type {Record<string, [string, string, string, string]>} 
 export function dressPageHead(page, into = document.querySelector('main')) {
     const main = into;
     const words = PAGE_HEADS[page];
-    if (!main || !words || main.querySelector(':scope > .sp-page-head')) return;
+    if (!main || !words) return;
     const [emoji, kind, name, fixedLine] = words;
     // A page whose line changes hands it over on <main> (New CEA Link, once a proposal is chosen: newlink-config.js →
-    // pageLine); every other page's line is the fixed one above.
+    // pageLine); every other page's line is the fixed one above. A head already drawn follows it: Satin can draw the
+    // head before the page's own script has said which proposal was chosen (satin-boot.js), and the watcher that calls
+    // this sees the attribute arrive.
     const line = main.getAttribute('data-sp-line') || fixedLine;
+    const drawn = main.querySelector(':scope > .sp-page-head .sp-door-line');
+    if (drawn) {
+        const want = line.replace(/ (\S+)$/, '\u00a0$1');
+        if (drawn.textContent !== want) drawn.textContent = want;   // only on a change: the watch would see its own write
+        return;
+    }
+    if (main.querySelector(':scope > .sp-page-head')) return;
     const tile = hide(el('span', 'sp-ptile', emoji));
     tile.dataset.page = kind;
     const head = el('div', 'sp-door-head sp-page-head');
@@ -291,7 +300,34 @@ function startAdmin() {
         sel.before(mark);
         new IntersectionObserver(([e]) => sel.classList.toggle('is-stuck', !e.isIntersecting && e.boundingClientRect.top < 0)).observe(mark);
     }
+    foldBulkBar();
     watch(() => { dressPageHead('admin'); dressWeekNav(); dressToday(); chipsIntoHints(); dressShared(); });
+}
+
+/**
+ * MANY DAYS AT ONCE FOLDS ON A COMPUTER (owner, 10 Dec 2026, the laptop audit: at 1280×650 the panel filled most of the
+ * first screen and two days of the week showed under it — "Fold on computers"). Its title becomes a button that folds
+ * and opens it, folded when the page opens 1024px wide or more, open on a phone. Satin only: today's design keeps the
+ * open panel, as do its tests. The panel's own controls are untouched — folded, they are only out of sight, and
+ * admin-week-editor.js still shows and hides the whole panel as it always has.
+ * @param {Window} [win]
+ */
+export function foldBulkBar(win = window) {
+    const bar = win.document.getElementById('bulkBar');
+    const label = bar?.querySelector(':scope > .bulk-bar-label');
+    if (!bar || !label || label.tagName === 'BUTTON') return;
+    const btn = win.document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'bulkBarToggle';
+    btn.className = 'bulk-bar-label sp-bulk-toggle';
+    btn.textContent = label.textContent ?? '';
+    label.replaceWith(btn);
+    const set = (/** @type {boolean} */ folded) => {
+        bar.classList.toggle('sp-folded', folded);
+        btn.setAttribute('aria-expanded', String(!folded));
+    };
+    set(!!win.matchMedia?.('(min-width: 1024px)').matches);
+    btn.addEventListener('click', () => set(!bar.classList.contains('sp-folded')));
 }
 
 /**
@@ -338,6 +374,11 @@ function startSelector() {
     /** The page's controls, dressed once, the first pass they are on screen: the sign-in screen comes first. */
     const dressControls = () => {
         if (!controls || controls.hidden || !prev || !next || !start || controls.dataset.satin) return;
+        // Not before the page has drawn its first month. Satin can now start before the page's own script
+        // (satin-boot.js), and the Selector finds its arrows and Start by id as it wires them: taken out of the page
+        // here first, they were not there to be found, and the Selector stopped. It draws the month only once all are
+        // wired (runSelector → render), so a drawn month means they have been.
+        if (!document.getElementById('calendarDisplay')?.childElementCount) return;
         controls.dataset.satin = '1';
         const container = /** @type {HTMLElement} */ (document.querySelector('.container'));
         const note = $('selectorNoteBox'), linkNote = $('selectorLinkNote');

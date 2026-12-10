@@ -80,6 +80,14 @@ body.satinnewlink .nl-name--won {
   background: color-mix(in oklab, var(--primary-blue) 7%, white);
   box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 22%, white);
 }
+/* THE WINNER IS GOOD NEWS, IN GREEN (owner, 10 Dec 2026, asked what colour "chosen" should be once the vote is in:
+   "Green"). The breath of navy above read as greyed out on a phone — a pale cell beside two white ones. Chosen-by-the-
+   vote is an outcome, not a pick the reader made, so it takes the status family (§3.4): New CEA Link's gains and costs'
+   strength (9% in, its edge 34%), the ✓ Chosen pill green to match. The words keep their navy. */
+body.satinnewlink .nl-name--won {
+  background: color-mix(in oklab, var(--green) 9%, white);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--green) 34%, white);
+}
 body.satinnewlink .nl-names > li:has(.nl-name--won) + li { box-shadow: none; }
 /* THE NAMES LINE UP: each in a two-line space, centred in it, so "Balanced V6" on one line sits level with its two-line
    neighbours rather than above them. In em, so larger text keeps it. */
@@ -302,8 +310,8 @@ body.satinnewlink .nl-swatch.nl-d--rest { box-shadow: inset 0 0 0 1px var(--bord
    (§6); today's solid teal is the page's colour, which Satin keeps for the page's tile. ──────────────────────────── */
 body.satinnewlink .nl-name-won {
   margin: 2px 0 0; padding: 1px 8px; border: 0; border-radius: var(--radius-pill);
-  background: color-mix(in oklab, var(--primary-blue) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white);
-  color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700;
+  background: white; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 46%, white);
+  color: var(--success-text); font-size: var(--type-badge); font-weight: 700;
 }
 body.satinnewlink .nl-name-won::before { content: '✓\00a0'; }
 

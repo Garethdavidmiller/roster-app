@@ -5,6 +5,10 @@
   <meta charset="UTF-8">
     <!-- CSP mirrors the firebase.json header so the GitHub Pages mirror (which cannot serve HTTP headers) gets the same policy, and the CSP travels with the HTML through the SW cache. GENERATED: edit the header in firebase.json and run npm run generate:copies, never this line. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/mammoth@1.13.1/; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://firebasestorage.googleapis.com https://europe-west2-myb-roster.cloudfunctions.net https://garethdavidmiller.github.io; img-src 'self' data: https://firebasestorage.googleapis.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+    <!-- Satin's early class (satin-early.js): a CLASSIC, synchronous script, so on a device wearing the new design <html>
+         carries `satin-early` before the first paint, and with `data-satin-wait` naming the page it waits behind Satin's
+         loading sheet (livery-overlays-satin.css → THE LOADING SHEET) instead of showing today's design first. -->
+    <script src="./satin-early.js" data-satin-wait="trains"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="only light">
     <!-- Staff-only app: nothing here has a public audience. Mirrors the X-Robots-Tag header in
@@ -254,6 +258,7 @@
                 <div>
                     <h2><span aria-hidden="true">🚉</span> <span id="trStationTitle" tabindex="-1">Stations</span></h2>
                     <span class="hint" id="trStationHint">Where is the customer going, or coming back from?</span>
+                    <span class="tr-st-lines" id="trStationLines"></span>
                 </div>
                 <div class="card-header-actions">
                     <button type="button" class="btn-card-tips" data-card="stations"
