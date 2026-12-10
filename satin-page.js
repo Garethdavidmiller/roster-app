@@ -355,10 +355,26 @@ function dressToday() {
     txt.replaceWith(el('span', 'sp-today-num', num), ' ' + rest.join(' '));
 }
 
-/** SETTINGS: each folded section's datum on its hint; the page one sheet. */
+/** SETTINGS: each folded section's datum on its hint; the page one sheet; Your data under Your account. */
 function startSettings() {
     document.querySelector('main.app')?.classList.add('sp-sheet');
-    watch(() => { dressPageHead('settings'); chipsIntoHints(); dressShared(); });
+    watch(() => { dressPageHead('settings'); chipsIntoHints(); dressShared(); yourDataUnderAccount(); });
+}
+
+/**
+ * YOUR DATA STANDS UNDER YOUR ACCOUNT (owner, 10 Dec 2026, option A). On a computer Settings is two equal columns
+ * (livery-settings-satin.css); with Your data in the right-hand one, under This device, a set-up account — its
+ * sections folded — had 163px on the left and 344px on the right. Under Your account the two stand 263 / 186. On a
+ * phone the order becomes Your account, Your data, This device: the member's own things, then this phone's. Today's
+ * design keeps its order, so the move is the dress's, not the page's. Moved only when not already there, so a focused
+ * control is never moved under the reader.
+ */
+function yourDataUnderAccount() {
+    const main = document.querySelector('.col-main');
+    const label = document.getElementById('payDataLabel'), card = document.getElementById('payDataCard');
+    if (!main || !label || !card) return;
+    if (label.parentElement === main && label.nextElementSibling === card && main.lastElementChild === card) return;
+    main.append(label, card);
 }
 
 /**

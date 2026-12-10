@@ -146,6 +146,22 @@
   body.satinnav.satinpage.spbar { padding-bottom: 24px; }
   body.satinnav.spbar .sp-bar { position: sticky; bottom: 16px; left: auto; transform: none; align-self: center; margin-top: 16px; }
 }
+/* THE MONTH TAKES THE ROOM A TALL WINDOW GIVES IT (owner, 10 Dec 2026: "On desktop it could fill the page a little
+   better"). Held to 1040px, a 1920 × 1080 monitor left a third of its height empty under the dock. The month is as wide
+   as its tallest form — six weeks — can be and still stand whole with its key and dock on one screen: a six-week month
+   is 308px of head, weekday row, gaps, key and dock beside its six rows of 16 : 10 days, so its width is
+   48 + 7 × 1.6 × (100vh − 308) ÷ 6 = 186.67vh − 527px, and 20px less leaves the page's own foot. Never narrower than
+   1040px (a short window keeps today's month) and never wider than the big monitor's band, 1320px (A BIG MONITOR,
+   below). From 1600 × 1000 the tile is ~180px wide, and its words step up with it — a tile that size with today's
+   words read as a box with a few words in it (owner, 9 Dec 2026). satin-pages.spec.js → "on a big screen the month
+   grows…". */
+@media (min-width: 1024px) and (min-height: 800px) {
+  body.satinnav.satinpage > .container { max-width: clamp(1040px, calc(186.67vh - 547px), 1320px); }
+}
+@media (min-width: 1600px) and (min-height: 1000px) {
+  body.satinnav.satinpage #calendarDisplay :is(.sf-start, .sf-end) { font-size: var(--type-large); }
+  body.satinnav.satinpage #calendarDisplay :is(.sf-kind, .sf-word, .day-number, .sf-glyph, .sf-corner) { font-size: var(--type-body); }
+}
 /* TEAM'S NAMES WHOLE ON A COMPUTER (the laptop audit, 10 Dec 2026). On a phone the names' column is today's 88px and the
    three longest end in "…", so three days fit (owner, 9 Dec 2026; livery-team-satin.css → THREE DAYS). A computer shows
    all seven days with room over: at 1280px each day's column was 117px and the names 95px, so "Colleague …" was cut for
@@ -163,6 +179,15 @@
 @media (min-width: 1024px) and (max-height: 799px) {
   body.satinnav.satinpage #calendarDisplay .calendar-day { aspect-ratio: 2 / 1; min-height: 64px; }
   body.satinnav.satinpage #calendarDisplay .sf-body { margin-top: 4px; }
+}
+/* …AND A SIX-WEEK MONTH THERE (found measuring the big-screen month, 10 Dec 2026). The 2 : 1 days fit a five-week
+   month, which is all the test above asked of them; January 2027 has six weeks, and at 1280 × 650 its key ran 28px
+   under the dock. Under 720px tall a month with a sixth week (the weekday row and 42 days: a 43rd child) takes flatter
+   days, its times at the body's size and set close, so its three lines stay inside a 56px day. */
+@media (min-width: 1024px) and (max-height: 719px) {
+  body.satinnav.satinpage #calendarDisplay .calendar-grid:has(> :nth-child(43)) .calendar-day { aspect-ratio: 9 / 4; min-height: 56px; }
+  body.satinnav.satinpage #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-body { margin-top: 0; }
+  body.satinnav.satinpage #calendarDisplay .calendar-grid:has(> :nth-child(43)) :is(.sf-start, .sf-end) { font-size: var(--type-body); line-height: 1.1; }
 }
 
 /* ═══ A BIG MONITOR — 1600px and up ═════════════════════════════════════════════════════════════════════════════════

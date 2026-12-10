@@ -16,6 +16,9 @@
     /* ── experiments/livery/livery-settings-satin.css ── */
     body.satinsettings main.app { background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 12px 0 6px; box-shadow: var(--shadow-3); }
     body.satinsettings .col-main, body.satinsettings .col-side { gap: 0; }
+    @media (min-width: 1024px) {
+        body.satinsettings main.app { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    }
     body.satinsettings .settings-summary { margin: 12px 16px 4px; padding: 12px 14px; border: 0; border-radius: 14px; gap: 4px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinsettings .settings-summary .status-strip-line { color: var(--text-dark); font-size: var(--type-body); font-weight: 700; letter-spacing: -0.01em; }
     body.satinsettings .settings-summary[data-tone="todo"] { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }

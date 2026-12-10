@@ -25,6 +25,15 @@ body.satinsettings main.app {
   box-shadow: var(--shadow-3);
 }
 body.satinsettings .col-main, body.satinsettings .col-side { gap: 0; }
+/* TWO EQUAL COLUMNS ON A COMPUTER (owner, 10 Dec 2026: "This page needs work on desktop"; option A chosen). Today's
+   design holds the right column to 320–400px (settings.css → Desktop), so at 1920 the account forms ran 1,160px wide
+   while every device line wrapped in four. Equal halves bring each form to a reading width (~600px) and give the device
+   sections room. Your data stands under Your account (satin-page.js → startSettings), so a set-up account — its
+   sections folded — has two even columns (263 / 186px, where it was 163 / 344). satin-pages.spec.js → "Settings in
+   two equal columns…". */
+@media (min-width: 1024px) {
+  body.satinsettings main.app { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
 
 /* ── THE ANSWER AT THE TOP: a tile in its meaning's tint ──────────────────────────────────────────────── */
 /* 12px under the page's head, as every section's first words stand (owner's screenshot, 9 Dec 2026: "the 3 things to
