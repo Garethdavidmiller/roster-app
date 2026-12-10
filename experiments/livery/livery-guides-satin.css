@@ -101,7 +101,7 @@ body.satinguide .sp-gtile {
   background: color-mix(in oklab, var(--navy) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 22%, white);
 }
 body.satinguide .sp-gdoor h1 { color: var(--navy); font-size: 18px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; margin: 0; text-wrap: balance; }
-body.satinguide .sp-gq { color: var(--sg-mid); font-size: 13px; font-weight: 600; line-height: 1.35; margin: 2px 0 0; }
+body.satinguide .sp-gq { color: var(--sg-mid); font-size: 13px; font-weight: 600; line-height: 1.4; margin: 2px 0 0; }
 body.satinguide .sp-gdoor .btn-pdf {
   width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; position: relative;
   background: color-mix(in oklab, var(--navy) 6%, white); color: var(--navy); font-size: 17px; font-weight: 700; box-shadow: none;
@@ -114,7 +114,7 @@ body.satinguide .source-banner {
   margin: 14px 16px 0; padding: 12px 14px; border: 0; border-radius: 14px;
   background: var(--sg-sunken); box-shadow: inset 0 0 0 1px var(--sg-hair);
 }
-body.satinguide .source-banner p { font-size: 13px; line-height: 1.5; }
+body.satinguide .source-banner p { font-size: 13px; line-height: 1.4; }
 body.satinguide .draft-title { color: var(--sg-orange-text); font-size: 14px; letter-spacing: 0; }
 /* The chips: a row of grey chips on the sheet; the one you are at a breath of navy, in navy. */
 body.satinguide .chip-bar { background: var(--sg-surface); border-bottom: 1px solid var(--sg-hair); padding-top: 12px; padding-bottom: 10px; gap: 6px; }

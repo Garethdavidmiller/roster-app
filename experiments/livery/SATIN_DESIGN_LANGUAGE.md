@@ -252,7 +252,7 @@ Inter, the app's only typeface. **Three weights: 400, 600, 700.** Figures that l
 | **14px** / 700 | **a section's title on a card page**, navy — today's card-title size (owner, 9 Dec 2026: "the page header and section headers still look huge compared to what they replaced"; 20/16 then 18/14, mocked beside today's). Bold and navy is what makes it a title over prose's 14/400 |
 | **14px** / 600 | a field group's name (Pay's rates, "Rostered Saturday"); the facts under a heading (Pay's hours worked) |
 | **14px** / 400 | prose — a sheet's or a pop-up's body text, a banner's message (the app's `--type-body`) |
-| **13px** / 400 | a section's opening line on a card page (`.card-explainer`) — today's size for it (settings.css), line 1.55; field notes under a field 12px, line 1.3 |
+| **13px** / 400 | a section's opening line on a card page (`.card-explainer`) — today's size for it (settings.css); field notes under a field 12px |
 | **13px** / 700 | **a heading inside a section** — a box's title (Pay's "From your calendar", Admin's "Apply to multiple days"), a subhead (New CEA Link's proposals, its weeks' captions, "What everyone gains"). Never as big as the section's title above it |
 | 16px / 700 | the menu's own name, beside its tile and the ✕ — measured: at 18 "Marylebone Roster" takes two lines in the 288px menu (8 Dec 2026) |
 | 16px / 700 | the masthead name on a phone under 360px wide where a page's tile shares the masthead (Admin, Settings, the Selector, New CEA Link; a guide from 340px) — at 18 it does not fit; the menu stays the 40px circle and the masthead 56px |
@@ -264,6 +264,13 @@ Inter, the app's only typeface. **Three weights: 400, 600, 700.** Figures that l
 
 Titles carry `letter-spacing: -0.02em` (a section's 14px title, -0.01em). Sentence case everywhere; **shift badge codes
 keep their capitals** (owner).
+
+**One reading rhythm: words that run to a second line run at 1.4** — a section's opening line, a hint, a note, a pop-up's
+body, a list, the page head's line. Headings, buttons, badges and pills keep their own. Operations' descriptions ran at
+1.3 and the other pages' explanations at 1.45–1.6, so one page read tight and the rest loose (owner, 10 Dec 2026:
+"Operations still seems more compact than anything else in satin" — and, asked which way, "meet in the middle"). Rows
+were already one rhythm (12px above a section's title, 9 below) and stay so. `e2e/satin-pages.spec.js` → "one reading
+rhythm" measures every card page's wrapped words.
 
 **Nothing inside a section is bigger than the section's title.** Five headings broke this when sections came down to
 14px (9 Dec 2026); `e2e/satin-pages.spec.js` → "every card page opens the same way" now holds each page's.

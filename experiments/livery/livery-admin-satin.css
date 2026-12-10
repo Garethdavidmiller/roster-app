@@ -811,14 +811,14 @@ body.satinadmin .sp-hintline > .card-year-chip { display: inline-block; }
 body.satinadmin .col-rd-hint {
   background: none; border: 0; border-radius: 0; padding: 8px 0 0; margin-top: 2px;
   border-top: 1px solid color-mix(in oklab, var(--k) 18%, white);
-  color: var(--text-mid); font-size: var(--type-small); line-height: 1.45;
+  color: var(--text-mid); font-size: var(--type-small); line-height: 1.4;
 }
 body.satinadmin .col-rd-hint strong { color: var(--rdw-text); }
 body.satinadmin .col-al-swap {
   background: none; border: 0; border-radius: 0; padding: 8px 0 0; margin-top: 2px; gap: 8px;
   border-top: 1px solid color-mix(in oklab, var(--k) 18%, white);
 }
-body.satinadmin .al-swap-q { color: var(--text-mid); font-size: var(--type-small); line-height: 1.45; }
+body.satinadmin .al-swap-q { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
 body.satinadmin .al-swap-q::before { content: '⚠ '; color: var(--orange-text); }
 body.satinadmin .al-swap-btn {
   min-height: 40px; border: 0; border-radius: var(--radius-pill); position: relative;
@@ -828,7 +828,7 @@ body.satinadmin .al-swap-btn {
 body.satinadmin .al-swap-btn::before { content: ''; position: absolute; inset: -2px 0; }
 body.satinadmin .al-swap-btn[aria-pressed="true"] { background: var(--al); color: white; box-shadow: none; }
 body.satinadmin .sunday-note {
-  flex-basis: 100%; margin-top: 4px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.45;
+  flex-basis: 100%; margin-top: 4px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4;
   background: none; border: 0; padding: 0;
 }
 /* A pill that cannot be chosen today: drawn, not filled — an outline of dashes, its word struck. */
@@ -853,7 +853,7 @@ body.satinadmin .other-flavour-btn::before { content: ''; position: absolute; in
 body.satinadmin .other-flavour-btn[aria-pressed="true"], body.satinadmin .other-flavour-btn.active { background: var(--other); color: white; box-shadow: none; }
 body.satinadmin .other-flavour-spare { --other: var(--purple); --other-text: var(--purple); }
 body.satinadmin .other-rdw-label { color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; min-height: 44px; }
-body.satinadmin .other-opts-hint { color: var(--text-mid); font-size: var(--type-small); line-height: 1.45; }
+body.satinadmin .other-opts-hint { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
 
 /* ── AN ERROR: the row says it in the error's tint and edge, the box at fault wears the error's edge, the
    words the error ink — as every error in the app does. ── */
@@ -891,7 +891,7 @@ body.satinadmin .al-confirm-bar .al-confirm-icon {
   width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: 19px; flex: none;
   background: color-mix(in oklab, var(--orange) 14%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 46%, white);
 }
-body.satinadmin .al-confirm-bar .al-confirm-msg { color: var(--primary-blue); font-size: var(--type-button); line-height: 1.35; margin-bottom: 3px; }
+body.satinadmin .al-confirm-bar .al-confirm-msg { color: var(--primary-blue); font-size: var(--type-button); line-height: 1.4; margin-bottom: 3px; }
 body.satinadmin .al-confirm-bar .al-confirm-sub { color: var(--text-mid); font-size: var(--type-label); margin-bottom: 12px; }
 body.satinadmin .al-confirm-bar .al-confirm-btns { gap: 8px; }
 body.satinadmin .al-confirm-bar .btn-confirm-save,
@@ -985,9 +985,9 @@ body.satinadmin .btn-bulk-delete { min-height: 44px; }
 body.satinadmin .day-row.has-override:not(.active):not(.prefilled-existing) {
   background: white; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--error-red) 45%, white);
 }
-body.satinadmin .other-rdw-warn { color: var(--orange-text); font-size: var(--type-small); font-weight: 600; line-height: 1.45; margin-top: 4px; }
+body.satinadmin .other-rdw-warn { color: var(--orange-text); font-size: var(--type-small); font-weight: 600; line-height: 1.4; margin-top: 4px; }
 body.satinadmin .other-rdw-warn::before { content: '⚠ '; }
-body.satinadmin .al-preview { border-radius: 10px; padding: 10px 14px; font-size: var(--type-label); line-height: 1.5; border: 0; }
+body.satinadmin .al-preview { border-radius: 10px; padding: 10px 14px; font-size: var(--type-label); line-height: 1.4; border: 0; }
 body.satinadmin .al-preview.ready {
   background: color-mix(in oklab, var(--al) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 34%, white); color: var(--al-text);
 }
@@ -1045,7 +1045,7 @@ body.satinadmin .al-banner.al-banner-warning .stat-remaining .stat-val { color: 
 body.satinadmin .al-banner .stat-lbl {
   font-size: var(--type-small); font-weight: 600; line-height: 1.25; color: var(--text-mid); white-space: nowrap; letter-spacing: -0.005em; text-align: center;
 }
-body.satinadmin .al-banner .stat-breakdown:not([hidden]) { display: block; margin-top: 2px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.3; text-align: center; white-space: normal; }
+body.satinadmin .al-banner .stat-breakdown:not([hidden]) { display: block; margin-top: 2px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; text-align: center; white-space: normal; }
 body.satinadmin .al-banner-warning-msg:not([hidden]) { display: table; margin: 8px auto 0; }
 
 
@@ -1099,7 +1099,7 @@ body.satinadmin #change-shift .card-header--row { row-gap: 5px; padding-top: 12p
 body.satinadmin #change-shift .card-header--row { padding-bottom: 2px; }
 body.satinadmin .card-header-toggle .btn-card-tips, body.satinadmin .card-header-toggle .collapse-chevron,
 body.satinadmin #change-shift .card-header--row .btn-card-tips { margin-block: -5px; }
-body.satinadmin .card-header .hint, body.satinadmin .card-header-toggle .sp-hintline { line-height: 1.3; }
+body.satinadmin .card-header .hint, body.satinadmin .card-header-toggle .sp-hintline { line-height: 1.4; }
 /* THE DATUM BESIDE ITS TITLE WHERE IT FITS, as today's has it ("Not saved", "4 days to go", "26/27"). At the start
    of the hint's line it pushed a one-line hint onto two — Settings' Work Email stood 26px taller than today's for it.
    But beside a long title ("Record Annual Leave" and "2026: 32 left") it would wrap the title instead, so it goes up
@@ -1181,3 +1181,16 @@ body:is(.satinsettings, .satinops) .card-header.card-header-toggle h2 > span[ari
    folding section on a card page carried 22px of white above and below its content and a second 16px each side — the
    Daily Huddle's fields stood 30px in from their own title. Padded once, by the folding body, as today's. */
 body.satinadmin .card-collapsible-body > .card-body { padding: 0; }
+
+/* ══ ONE READING RHYTHM (owner, 10 Dec 2026: "Operations still seems more compact than anything else in satin" — and,
+   asked which way, "meet in the middle"). Every card page already opened its rows the same way (12px above a title, 9
+   below); what differed was the LINE SPACING of what is read: Operations' descriptions at 1.3, the other pages'
+   explanations at 1.45–1.6, a page head's line at 1.2. Satin reads at ONE spacing, 1.4, wherever words run to a second
+   line — set in the Satin sources where Satin draws the words, and here for what today's sheets still draw (Trains' and
+   Pay's explainers and notes, a field's hint, the page head's line). Headings, buttons and badges keep their own. */
+body:is(.satinadmin, .satinsel) :is(.sp-door-line, .card-explainer, .card-note, .field-hint, .payslip-note, .roster-card-note,
+  .disclaimer-privacy, .disclaimer-text, .hpp-mode-text, .bp-mode-opt, #setupBannerBody, #setupRestore, #bpRatesLine, .h-sub, .b-lbl) { line-height: 1.4; }
+/* …and every paragraph and list item on a card page's sheet, whatever today's sheet gave it (New CEA Link's gists and
+   lists at 1.5, Pay's notes at 1.45-1.6, inside folds the eye opens later). `main` lends the weight to out-rank a
+   today's `.x li`; a Satin rule naming its own page (body.satinpay …) still has the last word. */
+body.satinadmin main :is(p, li) { line-height: 1.4; }

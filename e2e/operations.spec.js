@@ -60,6 +60,7 @@ test('operations: an open upload card ends as close under its controls as it sta
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
     const fb = page.locator('#huddleFeedback');
+    await page.locator('#huddleChevron').click();   // the Daily Huddle starts folded, as every card does (owner, 10 Dec 2026)
     await expect(page.locator('#huddleUploadBtn')).toBeVisible();
     const gap = () => page.evaluate(() => {
         const btn = /** @type {Element} */ (document.getElementById('huddleUploadBtn')).getBoundingClientRect();
@@ -4653,6 +4654,7 @@ test('operations: the upload and Read roster buttons take the navy ring on the w
     await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { authUser: true, docs: [] }; });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
+    await page.locator('#huddleChevron').click();   // the Daily Huddle starts folded (owner, 10 Dec 2026)
     await expect(page.locator('#huddleUploadBtn')).toBeVisible({ timeout: 10000 });
     const navy = await page.evaluate(() => {
         const el = document.createElement('i'); el.style.color = 'var(--primary-blue)'; document.body.append(el);
