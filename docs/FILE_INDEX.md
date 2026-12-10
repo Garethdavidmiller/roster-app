@@ -1356,7 +1356,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-ytd-card.js` — `ytdHasFigures` · `refreshYtdSrc` · `updateYtdNote` · `wireYtdCard`
 - `pdf-viewer-core.js` — `ZOOM_STEPS` · `MAX_DEVICE_PIXEL_RATIO` · `MAX_CANVAS_PIXELS` · `MAX_FIT_WIDTH` · `zoomAfter` · `zoomLabel` · `pageLayout` · `canOpenOutside` · `isPlainClick` · `classifyFailure` · `FAILURE_TEXT` · `failureAction` · `libraryCanRun` · `unsupportedText` · `PAGE_FAILURE_TEXT` · `pageLabel` · `pagesLabel`
 - `pdf-viewer.js` — `initPdfViewer`
-- `perf-reporter.js` — `markLoginStart` · `clearLoginStart` · `loadFollowedRelease` · `markAwaitingInput` · `markMilestone` · `markPageReady` · `recordPageLatency`
+- `perf-reporter.js` — `markLoginStart` · `clearLoginStart` · `loadFollowedRelease` · `markAwaitingInput` · `markMilestone` · `markPageDrawn` · `markPageReady` · `recordPageLatency`
 - `perf-stats.js` — `bucketDuration` · `perfSampleKey` · `parsePerfSampleKey` · `SPEED_GROUPS` · `summarisePerf` · `PERF_DIMENSIONS` · `summarisePerfBy` · `EARLY_ROSTER` · `summariseEarlyRoster` · `EARLY_ROSTER_FROM` · `shareLabel` · `compactPct` · `earlyRosterShareLabel` · `UPDATE_OPENS` · `UPDATE_OPENS_FROM` · `summariseUpdateOpens` · `CLEAN_TIMINGS_FROM` · `shareMeasuredBefore` · `perfRecordFullness` · `THIN_SAMPLE` · `perfVerdict` · `LOGIN_MAX_MS` · `loginDurationBucket` · `createPerfBatcher`
 - `print-guard.js` — `PRINT_UNAVAILABLE_TEXT` · `OPEN_IN_SAFARI_LABEL` · `printIsBlocked` · `openInSafari` · `printOrExplain` · `explainNoPrint`
 - `role-card.js` — `roleCard`

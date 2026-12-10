@@ -230,7 +230,20 @@ let _readyRequested = false;
  * anyway). The first call wins.
  * @returns {void}
  */
+/**
+ * THE PAGE HAS DRAWN WHAT IT FIRST SHOWS — the moment Satin's loading sheet may lift (shared-satin.css → `html.page-drawn`).
+ * Satin dresses a card page early, before the page's own script has run (satin-early.js), and on a first visit that
+ * script waits behind the Firebase download: the sheet lifted over bare headings at 0.5s and the page filled in at
+ * 1.9s, every section below the first moving down at once (New CEA Link 0.81, Pay 0.23; the speed audit, 10 Dec 2026).
+ * So the sheet waits for THIS: `startPage` (page-start.js) once its decision has drawn the page, the sign-in card or
+ * the refusal, and `markPageReady` for a page that draws without it. Harmless on a page with no sheet.
+ */
+export function markPageDrawn() {
+    try { document.documentElement.classList.add('page-drawn'); } catch { /* no document: a test */ }
+}
+
 export function markPageReady() {
+    markPageDrawn();
     if (_readyRequested) return;
     _readyRequested = true;
     const stamp = () => {

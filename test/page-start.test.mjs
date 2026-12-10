@@ -48,7 +48,10 @@ mock.module('../login-overlay.js', { namedExports: {
 mock.module('../password-force.js', { namedExports: { initPasswordForce: (/** @type {string} */ n) => { log.push(`pwForce:${n}`); return Promise.resolve(false); } } });
 mock.module('../error-reporter.js', { namedExports: { initErrorReporter: () => log.push('errorReporter') } });
 mock.module('../usage-reporter.js', { namedExports: { recordUsage: (/** @type {string} */ p, /** @type {string} */ n) => log.push(`usage:${p}:${n}`) } });
-mock.module('../perf-reporter.js', { namedExports: { recordPageLatency: (/** @type {string} */ p, /** @type {string} */ n) => log.push(`latency:${p}:${n}`) } });
+// markPageDrawn (the moment Satin's loading sheet may lift) is counted apart from `log`, whose order the tests compare.
+let drawnMarks = 0;
+mock.module('../perf-reporter.js', { namedExports: { recordPageLatency: (/** @type {string} */ p, /** @type {string} */ n) => log.push(`latency:${p}:${n}`),
+    markPageDrawn: () => { drawnMarks += 1; } } });
 /** What `startPage` asked of the Pages mirror's strip, one entry per page start. @type {any[]} */
 const mirrorAsks = [];
 mock.module('../mirror-move.js', { namedExports: { showMirrorBanner: (/** @type {any} */ o) => { mirrorAsks.push(o); return null; } } });
@@ -252,4 +255,15 @@ test('every page start offers the Pages mirror its strip first, saying which pag
     startPage(spec({ page: 'paycalc', label: 'Pay Calculator' }));
     startPage(spec());
     assert.deepEqual(mirrorAsks, [{ pay: true }, { pay: false }]);
+});
+
+test('the page is marked drawn once startPage has decided — after the page, the card or the refusal is drawn, never before', async () => {
+    const before = drawnMarks;
+    let drawnWhenRun = -1;
+    startPage(spec());                                         // signed out: the card
+    session = { name: 'A. Member' };
+    startPage(spec({ run: () => { drawnWhenRun = drawnMarks; } })); // allowed: the page
+    assert.equal(drawnWhenRun, before, 'not yet marked while the page is being drawn');
+    await Promise.resolve();
+    assert.equal(drawnMarks, before + 2, 'marked once each start has finished drawing');
 });

@@ -293,6 +293,43 @@ test('satin pages: Settings in two equal columns on a computer, Your data under 
     expect(m.order.slice(-2), 'Your data\'s label and card at the foot of Your account').toEqual(['payDataLabel', 'payDataCard']);
 });
 
+// NOTHING MOVES ONCE A CARD PAGE IS SHOWN (the speed audit, 10 Dec 2026; SATIN_DESIGN_LANGUAGE.md §6.8). Satin dresses a
+// card page early, but on a first visit the page's own script waits behind the Firebase download: the loading sheet
+// lifted over bare headings and the page filled in later, everything under the first section moving down at once
+// (New CEA Link 0.81, Pay 0.23). The sheet now waits until the page has drawn (perf-reporter.js → markPageDrawn, set by
+// page-start.js, and markPageReady once a page's content is drawn). A slow firebase-client.js plays the first visit.
+for (const [url, title] of [['/newlink.html', 'New CEA Link'], ['/paycalc.html', 'Pay']]) {
+    test(`satin pages: ${title} does not move once it is shown, even when its own script arrives late`, async ({ page }, info) => {
+        onPhone(info);
+        await seedMemberSession(page, 'C. Francisco-Charles');
+        await switchOn(page);
+        const { memberSlug } = await import('../paycalc-migrations.js');
+        await page.addInitScript(k => {
+            try { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem(k, '1'); } catch { /* */ }
+            /** @type {any} */ (window).__shift = 0;
+            new PerformanceObserver(l => { for (const e of /** @type {any[]} */ (l.getEntries())) if (!e.hadRecentInput) /** @type {any} */ (window).__shift += e.value; })
+                .observe({ type: 'layout-shift', buffered: true });
+        }, `myb_pc_${memberSlug('C. Francisco-Charles')}_setup`);
+        await page.route('**/firebase-client.js', async r => { await new Promise(f => setTimeout(f, 1200)); await r.continue(); });
+        await page.goto(url);
+        await expect(page.locator('html')).toHaveClass(/page-drawn/, { timeout: 10_000 });
+        await expect(page.locator('main')).toBeVisible();
+        await page.waitForTimeout(800);
+        const shift = await page.evaluate(() => /** @type {any} */ (window).__shift);
+        expect(shift, `${title}: nothing moved once shown (0.8 or 0.2 when the sheet lifted over bare headings)`).toBeLessThan(0.05);
+    });
+}
+
+// …and a page with nothing of its own to draw — a signed-out visitor — is drawn by its sign-in card: page-start.js marks
+// the page drawn once its decision is made, so the card is never held behind the loading sheet until the 3s ends it.
+test('satin pages: signed out, a card page\'s sign-in card shows at once — the loading sheet never holds it', async ({ page }, info) => {
+    onPhone(info);
+    await switchOn(page);
+    await page.goto('/settings.html');
+    await expect(page.locator('#loginCard'), 'the sign-in card is shown well inside the sheet\'s 3s').toBeVisible({ timeout: 1500 });
+    await expect(page.locator('html')).toHaveClass(/page-drawn/);
+});
+
 test('satin pages: on a computer Team\'s names stand whole — the phone\'s "…" is the phone\'s', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s Team');
     await page.setViewportSize({ width: 1280, height: 650 });
@@ -2794,9 +2831,14 @@ test('satin pages: Satin dresses a card page while the page\'s own script is sti
     await page.goto('/trains.html', { waitUntil: 'commit' });
     await expect(page.locator('body'), 'dressed without the page\'s own script').toHaveClass(/satintrains/);
     await expect(page.locator('main > .sp-page-head .sp-door-title')).toHaveText('Trains');
-    // The page itself shows when its own script has checked who is signed in (`auth-ready`), as today's does; what
-    // matters here is that Satin's loading sheet has gone, so nothing waits on the design.
-    expect(await page.evaluate(() => getComputedStyle(document.body, '::before').content), 'the loading sheet has gone').toBe('none');
+    // SINCE v28.77 THE SHEET WAITS FOR THE PAGE, NOT ONLY FOR THE DESIGN (the speed audit, 10 Dec 2026): lifted the moment
+    // Satin dressed, it showed bare headings that the page then filled in, everything below moving down at once. With
+    // the page's own script never coming, nothing is drawn, so the sheet holds — and its own 3s still ends it, so a
+    // script that never arrives never strands anyone (perf-reporter.js → markPageDrawn; "does not move once it is shown").
+    expect(await page.evaluate(() => getComputedStyle(document.body, '::before').content), 'premise: the sheet holds while nothing is drawn').not.toBe('none');
+    await page.waitForFunction(() => getComputedStyle(document.body, '::before').visibility === 'hidden', null, { timeout: 5000 });
+    // The masthead, not <main>: the page itself shows only when its own script has checked who is signed in (`auth-ready`).
+    expect(await page.locator('body > header').first().evaluate(e => getComputedStyle(e).visibility), 'and the sheet has stepped aside after its 3s').toBe('visible');
 });
 
 // MANY DAYS AT ONCE FOLDS ON A COMPUTER (owner, 10 Dec 2026, the laptop audit: "Fold on computers"). At 1280×650 the

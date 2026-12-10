@@ -697,12 +697,17 @@ body:is(.satinpage, .satinadmin) .dp-title { margin-left: 0; }
    under where the masthead lands, the page's tile, its name and two sections as ghosts (a breath of navy, 7%, as the
    Calendar's skeleton), still — a pulse would flicker the whole sheet against the navy. NOTHING IS LOST IF SATIN NEVER COMES: the wait is pure CSS and ends itself after 3s (an
    animation, not a script, so a module that failed to load cannot hold it), and today's page shows. Off, or with
-   storage refused, `satin-early` is never set and none of this applies. */
+   storage refused, `satin-early` is never set and none of this applies.
+   …AND UNTIL THE PAGE HAS DRAWN (the speed audit, 10 Dec 2026). Satin's first class came at 0.5s on a first visit, but
+   the page's own script waits behind the Firebase download: the sheet lifted over bare section headings and the page
+   filled in at 1.9s, everything under the first section moving down at once (New CEA Link 0.81, Pay 0.23). The sheet
+   now waits for both — Satin dressed AND `page-drawn` on <html> (perf-reporter.js → markPageDrawn, which startPage
+   sets once its decision has drawn) — one rule, so the same 3s ends it either way. */
 @keyframes sp-wait-show { to { visibility: visible; } }
 @keyframes sp-wait-hide { to { visibility: hidden; } }
 html.satin-early.satin-wait body:not([class*="satin"]) { background: var(--primary-blue); }
-html.satin-early.satin-wait body:not([class*="satin"]) > * { visibility: hidden; animation: sp-wait-show 0s 3s forwards; }
-html.satin-early.satin-wait body:not([class*="satin"])::before {
+html.satin-early.satin-wait body:not([class*="satin"]) > *, html.satin-early.satin-wait:not(.page-drawn) body > * { visibility: hidden; animation: sp-wait-show 0s 3s forwards; }
+html.satin-early.satin-wait body:not([class*="satin"])::before, html.satin-early.satin-wait:not(.page-drawn) body::before {
   --g: color-mix(in oklab, var(--primary-blue) 7%, var(--surface));
   content: ''; position: fixed; z-index: 0; inset: 72px 3px 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   background-color: var(--surface);
@@ -730,7 +735,7 @@ html.satin-early.satin-wait body:not([class*="satin"])::before {
   animation: sp-wait-hide 0s 3s forwards;
 }
 /* The page's tile: the head's 48px rounded square, a ghost in its place. */
-html.satin-early.satin-wait body:not([class*="satin"])::after {
+html.satin-early.satin-wait body:not([class*="satin"])::after, html.satin-early.satin-wait:not(.page-drawn) body::after {
   content: ''; position: fixed; z-index: 0; left: 19px; top: 90px; width: 48px; height: 48px; border-radius: var(--radius-button);
   background: color-mix(in oklab, var(--primary-blue) 7%, var(--surface)); animation: sp-wait-hide 0s 3s forwards;
 }
