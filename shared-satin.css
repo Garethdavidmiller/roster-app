@@ -900,6 +900,13 @@
         body.satinnav.satinpage.spbar { padding-bottom: 24px; }
         body.satinnav.spbar .sp-bar { position: sticky; bottom: 16px; left: auto; transform: none; align-self: center; margin-top: 16px; }
     }
+    @media (min-width: 1024px) and (min-height: 800px) {
+        body.satinnav.satinpage > .container { max-width: clamp(1040px, calc(186.67vh - 547px), 1320px); }
+    }
+    @media (min-width: 1600px) and (min-height: 1000px) {
+        body.satinnav.satinpage #calendarDisplay .sf-start, body.satinnav.satinpage #calendarDisplay .sf-end { font-size: var(--type-large); }
+        body.satinnav.satinpage #calendarDisplay .sf-kind, body.satinnav.satinpage #calendarDisplay .sf-word, body.satinnav.satinpage #calendarDisplay .day-number, body.satinnav.satinpage #calendarDisplay .sf-glyph, body.satinnav.satinpage #calendarDisplay .sf-corner { font-size: var(--type-body); }
+    }
     @media (min-width: 1024px) {
         body.satinnav.satinteam .team-table th.tv-name-col { max-width: none; }
         body.satinnav.satinteam .team-table tbody th.tv-name-col { font-size: var(--type-body); }
@@ -907,6 +914,11 @@
     @media (min-width: 1024px) and (max-height: 799px) {
         body.satinnav.satinpage #calendarDisplay .calendar-day { aspect-ratio: 2 / 1; min-height: 64px; }
         body.satinnav.satinpage #calendarDisplay .sf-body { margin-top: 4px; }
+    }
+    @media (min-width: 1024px) and (max-height: 719px) {
+        body.satinnav.satinpage #calendarDisplay .calendar-grid:has(> :nth-child(43)) .calendar-day { aspect-ratio: 9 / 4; min-height: 56px; }
+        body.satinnav.satinpage #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-body { margin-top: 0; }
+        body.satinnav.satinpage #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-start, body.satinnav.satinpage #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-end { font-size: var(--type-body); line-height: 1.1; }
     }
     @media (min-width: 1600px) {
         body.sp-rail:has(> #navPanel) { --sub-page-max-width: 1320px; }

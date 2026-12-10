@@ -220,6 +220,21 @@ body.satintrains .tr-grid-stick {
   body.satintrains .tr-tabs:not(.tr-tabs--seg):not(.tr-tabs--in-card) .tr-tab { min-height: 48px; }
 }
 
+/* ══ FIND A TRAIN'S STATIONS FILL THE EMPTY COLUMN (owner, 10 Dec 2026: "The stations could fill the white space on the
+   right and make the card shorter?"). From 1024px the card is two columns, the box on the left and its answer on the
+   right (trains.css → Find a train). Until a question is asked there is no answer, so the right-hand column stood empty
+   while the busiest stations stacked five rows deep under the box (514px of card at 1920). While the answer is empty
+   the box's block is unwrapped and the stations take that column (232px); once there is an answer it takes the column
+   back and the stations return under the box, as before. The order in the page — and so a keyboard's and a screen
+   reader's — is unchanged. satin-pages.spec.js → "Find a train's stations stand beside the box…". */
+@media (min-width: 1024px) {
+  body.satintrains .tr-find:has(> .tr-find-result:empty) { row-gap: 0; grid-template-rows: auto auto 1fr; }
+  body.satintrains .tr-find:has(> .tr-find-result:empty) > .tr-find-ask { display: contents; }
+  body.satintrains .tr-find:has(> .tr-find-result:empty) > .tr-find-ask > :not(.tr-jump) { grid-column: 1; }
+  body.satintrains .tr-find:has(> .tr-find-result:empty) .tr-jump { grid-column: 2; grid-row: 1 / span 3; align-self: start; }
+  body.satintrains .tr-find:has(> .tr-find-result:empty) .tr-jump > .tr-note { margin-top: 0; }
+}
+
 /* THE COMPACT SEGMENT (owner, 10 Dec 2026: "Do the year buttons need to be this padded? There are a few examples of this
    around the app"). A choice of one-line words is Team's grade switch: a 32px segment, its reach 44px by an invisible
    ::before, so the finger's target is unchanged and the track is a line, not a block. It grows if larger text wraps. */

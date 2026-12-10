@@ -159,6 +159,140 @@ test('satin pages: on a short laptop the month, its key and its dock all fit —
     expect(m.clipped, 'every day\'s words inside its tile').toBe(0);
 });
 
+// A SIX-WEEK MONTH ON THE SHORT LAPTOP (found measuring the big-screen month, 10 Dec 2026): the test above asks only
+// December, five weeks; January 2027 has six, and its key ran 28px under the dock (livery-desk-satin.css → …AND A
+// SIX-WEEK MONTH THERE).
+test('satin pages: on a short laptop a six-week month\'s key is above the dock too, every day\'s words inside it', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a computer\'s month');
+    await page.setViewportSize({ width: 1280, height: 650 });
+    await page.clock.setFixedTime(new Date(2027, 0, 10, 9, 0));   // January 2027: six weeks
+    await seedCalendarMember(page, ADMIN);
+    await suppressCalendarNotices(page);
+    await switchOn(page);
+    await page.goto('/');
+    await page.locator('#calendarDisplay .calendar-day .sf-body').first().waitFor({ state: 'attached' });
+    await expect(page.locator('.sp-bar')).toBeVisible();
+    const m = await monthFit(page);
+    expect(m.weeks, 'premise: a six-week month').toBe(6);
+    expect(m.keyBottom, 'the month\'s key above the dock').toBeLessThanOrEqual(m.barTop);
+    expect(m.clipped, 'every day\'s words inside its tile').toBe(0);
+});
+
+// THE MONTH TAKES THE ROOM A TALL WINDOW GIVES IT (owner, 10 Dec 2026: "On desktop it could fill the page a little
+// better"; livery-desk-satin.css). As wide as a six-week month can be with its key and dock on one screen, between
+// today's 1040px and 1320px; on the biggest screens the times a step larger.
+test('satin pages: on a big screen the month grows with the window, and a six-week month still stands whole on one screen', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a computer\'s month');
+    await page.clock.setFixedTime(new Date(2027, 0, 10, 9, 0));   // January 2027: six weeks, the tallest month
+    await seedCalendarMember(page, ADMIN);
+    await suppressCalendarNotices(page);
+    await switchOn(page);
+    for (const [w, h, min, max, time] of [[1920, 1080, 1300, 1320, '18px'], [1600, 900, 1100, 1200, '16px']]) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.goto('/');
+        await page.locator('#calendarDisplay .calendar-day .sf-body').first().waitFor({ state: 'attached' });
+        await expect(page.locator('.sp-bar')).toBeVisible();
+        const m = await monthFit(page);
+        expect(m.weeks, 'premise: a six-week month').toBe(6);
+        expect(m.width, `at ${w} × ${h} the month is wider than 1040px`).toBeGreaterThanOrEqual(min);
+        expect(m.width, 'and no wider than the big monitor\'s band').toBeLessThanOrEqual(max);
+        expect(m.keyBottom, 'its key above the dock').toBeLessThanOrEqual(m.barTop);
+        expect(m.barBottom, 'and the dock on the first screen').toBeLessThanOrEqual(m.vh);
+        expect(m.scrollH, 'nothing to scroll for').toBeLessThanOrEqual(m.vh);
+        expect(m.clipped, 'every day\'s words inside its tile').toBe(0);
+        expect(m.time, `the times at ${time}`).toBe(time);
+    }
+});
+
+/** The month, its key and its dock, measured. @param {import('@playwright/test').Page} page */
+const monthFit = page => page.evaluate(() => {
+    const days = [...document.querySelectorAll('#calendarDisplay .calendar-day')];
+    const real = days.filter(d => !d.classList.contains('other-month'));
+    const clipped = real.map(d => d.querySelector('.sf-body')).filter(b => {
+        const t = b?.closest('.calendar-day')?.getBoundingClientRect(), r = b?.getBoundingClientRect();
+        return t && r && (r.bottom > t.bottom + 0.5 || r.top < t.top - 0.5);
+    }).length;
+    const bar = /** @type {HTMLElement} */ (document.querySelector('.sp-bar')).getBoundingClientRect();
+    const key = /** @type {HTMLElement} */ (document.getElementById('calendarLegend')).getBoundingClientRect();
+    const start = document.querySelector('#calendarDisplay .sf-start');
+    return {
+        weeks: new Set(days.map(d => Math.round(d.getBoundingClientRect().top))).size,
+        width: Math.round(/** @type {HTMLElement} */ (document.querySelector('body > .container')).getBoundingClientRect().width),
+        keyBottom: key.bottom, barTop: bar.top, barBottom: bar.bottom, vh: innerHeight,
+        scrollH: document.documentElement.scrollHeight, clipped, time: start ? getComputedStyle(start).fontSize : '',
+    };
+});
+
+// FIND A TRAIN'S STATIONS FILL THE EMPTY COLUMN (owner, 10 Dec 2026; livery-trains-satin.css): beside the box until a
+// question is asked, under it once the answer needs the column.
+test('satin pages: Find a train\'s stations stand beside the box until there is an answer, then go back under it', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a computer\'s two columns');
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.goto('/trains.html');
+    await expect(page.locator('body')).toHaveClass(/satintrains/);
+    await expect(page.locator('#trJumpPicks .tr-pick').first()).toBeVisible();
+    const at = () => page.evaluate(() => {
+        const r = (/** @type {string} */ s) => /** @type {HTMLElement} */ (document.querySelector(s)).getBoundingClientRect();
+        const input = r('#trLookupInput'), jump = r('#trJump'), card = r('#trLookupCard'), result = r('#trLookupResult');
+        return { inputRight: input.right, inputTop: input.top, inputBottom: input.bottom, jumpLeft: jump.left, jumpTop: jump.top, cardH: card.height, resultLeft: result.left, resultW: result.width };
+    });
+    const before = await at();
+    expect(before.jumpLeft, 'the stations stand to the right of the box').toBeGreaterThan(before.inputRight);
+    expect(before.jumpTop, 'level with it, not under it').toBeLessThan(before.inputBottom);
+    expect(before.cardH, 'so the card is short (514px when they stacked under the box)').toBeLessThan(320);
+    await page.locator('#trLookupInput').fill('Aylesbury, after 17:15');
+    await page.locator('#trLookupInput').press('Enter');
+    await expect(page.locator('#trLookupResult')).not.toBeEmpty();
+    const after = await at();
+    expect(after.resultLeft, 'the answer takes the right-hand column').toBeGreaterThan(after.inputRight);
+    expect(after.jumpTop, 'and the stations go back under the box').toBeGreaterThan(after.inputBottom);
+    expect(after.jumpLeft, 'in the box\'s column').toBeLessThan(after.inputRight);
+});
+
+// THE 26 WEEKS' KEY ACROSS THE CARD ON A COMPUTER (owner, 10 Dec 2026; livery-newlink-satin.css).
+test('satin pages: the 26 weeks\' key is a row across the card on a computer, so the grids start higher', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a computer\'s key; a phone keeps the list');
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await seedSession(page, ADMIN);
+    await switchOn(page);
+    await page.goto('/newlink.html');
+    await expect(page.locator('#nlWeeksKey .nl-key li').first()).toBeVisible();
+    const m = await page.evaluate(() => {
+        const items = [...document.querySelectorAll('#nlWeeksKey .nl-key li')].map(li => Math.round(li.getBoundingClientRect().top));
+        const card = /** @type {HTMLElement} */ (document.getElementById('nlWeeksCard')).getBoundingClientRect();
+        const grid = /** @type {HTMLElement} */ (document.querySelector('#nlWeeksCard .nl-weeks')).getBoundingClientRect();
+        return { rows: new Set(items).size, items: items.length, gridFromTop: grid.top - card.top };
+    });
+    expect(m.items, 'premise: the key has its items').toBeGreaterThanOrEqual(4);
+    expect(m.rows, 'the key is a row (two where the window is narrower than its words), not a line each').toBeLessThanOrEqual(2);
+    expect(m.gridFromTop, 'the first grid starts within 240px of the card\'s top (309px as a list)').toBeLessThanOrEqual(240);
+});
+
+// SETTINGS IN TWO EQUAL COLUMNS (owner, 10 Dec 2026, option A; livery-settings-satin.css, satin-page.js →
+// yourDataUnderAccount): equal halves, Your data under Your account — and today's design keeps its own order.
+test('satin pages: Settings in two equal columns on a computer, Your data under Your account; today\'s design unchanged', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a computer\'s columns');
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/settings.html');
+    await expect(page.locator('#payDataCard')).toBeAttached();
+    expect(await page.evaluate(() => document.getElementById('payDataCard')?.parentElement?.className), 'today\'s design: Your data in the side column').toBe('col-side');
+    await switchOn(page);
+    await page.goto('/settings.html');
+    await expect(page.locator('body')).toHaveClass(/satinsettings/);
+    await expect(page.locator('.col-main > #payDataCard')).toBeAttached();
+    const m = await page.evaluate(() => {
+        const w = (/** @type {string} */ s) => Math.round(/** @type {HTMLElement} */ (document.querySelector(s)).getBoundingClientRect().width);
+        const main = /** @type {HTMLElement} */ (document.querySelector('.col-main'));
+        return { main: w('.col-main'), side: w('.col-side'), order: [...main.children].map(c => c.id).filter(Boolean) };
+    });
+    expect(Math.abs(m.main - m.side), `the columns are equal (${m.main} and ${m.side}px)`).toBeLessThanOrEqual(1);
+    expect(m.order.slice(-2), 'Your data\'s label and card at the foot of Your account').toEqual(['payDataLabel', 'payDataCard']);
+});
+
 test('satin pages: on a computer Team\'s names stand whole — the phone\'s "…" is the phone\'s', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s Team');
     await page.setViewportSize({ width: 1280, height: 650 });

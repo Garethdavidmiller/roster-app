@@ -1249,6 +1249,12 @@ query. Three widths, each answering one fault the desktop report (9 Dec 2026) ph
   landscape tiles (16 : 10), the month at most 1040px wide, what a day is centred in its tile, and the dock follows the
   month instead of waiting at the foot of an empty window.
   A window narrowed under the line gets the drawer back, as a dialog.
+- **A TALL WINDOW GROWS THE MONTH** (v28.76; owner, 10 Dec 2026: "it could fill the page a little better"). Held to
+  1040px, a 1920 × 1080 monitor left a third of its height empty. The month is now as wide as its TALLEST form — six
+  weeks — can be with its key and dock still on one screen (`186.67vh − 547px`, the arithmetic in
+  livery-desk-satin.css), never narrower than 1040px nor wider than 1320px. A tile ~180px wide (from 1600 × 1000) takes
+  its words a step up: a big tile with small words is the "huge box" again. **Size a month for six weeks, always** — a
+  five-week month that fits proves nothing (the short laptop's six-week key sat behind the dock until v28.76).
 - **1600px and up — THE BAND WIDENS** to 1320px, so the sheet stands beside its menu rather than adrift in navy.
 - **A page's head spans the sheet, first.** Two columns (Admin, Settings, Operations, Pay) placed it in column one, or
   at the very bottom of the sheet; the head names the whole page.
@@ -1260,7 +1266,17 @@ query. Three widths, each answering one fault the desktop report (9 Dec 2026) ph
   - **A sign-in is a form's width** — 440px, centred, the width it was drawn at on a phone. A password box never
     runs the width of the room.
   - **The short laptop's month fits with its key and its dock.** Under 800px tall the days are 2 : 1, not 16 : 10;
-    nothing the month is read by stands behind the dock.
+    nothing the month is read by stands behind the dock. Under 720px a SIX-week month's days are flatter still
+    (9 : 4), its times at the body's size, set close.
+- **An empty column is a layout fault, not a margin** (v28.76; owner's photos, 10 Dec 2026). Three pages left half a
+  card blank on a computer, each fixed by putting what was stacked beside, not by widening anything:
+  - **Trains — Find a train**: until a question is asked its answer column is empty, so the busiest stations stand in
+    it; the answer takes it back once there is one (514 → 232px of card at 1920).
+  - **New CEA Link — the 26 weeks' key** is a row across the card from 1024px, not a list a line each.
+  - **Settings — two equal columns**, Your data under Your account (satin-page.js → `yourDataUnderAccount`; today's
+    design keeps its order). The narrow side column was chosen so the short device sections would not read as
+    unfinished beside the forms; equal halves bring the forms to a reading width instead, and a set-up account's
+    folded sections stand even (263 / 186px).
   - **A computer's Team shows names whole.** The phone's "…" is the phone's, kept so three days fit.
   - **What follows the page lines up with the page, not the window.** Beside the rail, Pay's total bar takes the
     sheet's width and centre; anything fixed to the window's foot must do the same.

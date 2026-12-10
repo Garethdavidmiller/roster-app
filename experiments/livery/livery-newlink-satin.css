@@ -267,6 +267,16 @@ body.satinnewlink .nl-back {
 /* The key: each kind's chip, the words quiet. */
 body.satinnewlink .nl-key { margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
 body.satinnewlink .nl-key li { display: flex; align-items: flex-start; gap: 8px; color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
+/* THE 26 WEEKS' KEY ACROSS THE CARD ON A COMPUTER (owner, 10 Dec 2026: "Seems like some unnecessary white space on the
+   right?"). On a phone a list, a line each, suits the width. On a computer that list left most of the card empty beside
+   it and pushed the three grids 96px further down (at 1920). From 1024px the key is a row, wrapping where the window is
+   narrower than its words, and the note under it takes a wider measure. satin-pages.spec.js → "the 26 weeks' key…". */
+@media (min-width: 1024px) {
+  body.satinnewlink #nlWeeksKey .nl-key { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+  body.satinnewlink #nlWeeksKey .nl-key li { align-items: center; }
+  body.satinnewlink #nlWeeksKey .nl-key .nl-swatch { margin-top: 0; }
+  body.satinnewlink #nlWeeksKey .nl-note { max-width: 96ch; margin-top: 10px; }
+}
 body.satinnewlink .nl-swatch { flex: none; width: 16px; height: 16px; margin-top: 1px; border-radius: 4px; }
 /* "A proposal — not your roster": what the grid IS — a breath of navy, as the page's note (never a warning). */
 body.satinnewlink .nl-flag {
