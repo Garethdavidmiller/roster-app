@@ -1619,7 +1619,7 @@ test('satin pages: every pop-up on the Calendar and Pay — the notices too — 
 
 // THE SEASON'S TWO CARDS ARE TODAY'S (owner, 9 Dec 2026: "The seasonal two cards should retain their original look").
 // Satin's notice recipe had laid Christmas and the New Year on paper. Every property that draws them is read with Satin
-// off and on, the card and each part of it, and must match.
+// off and on, the card, each part of it and the backdrop behind it (owner, 10 Dec 2026), and must match.
 test('satin pages: the season\'s two cards are today\'s, part for part', async ({ page }, info) => {
     onPhone(info);
     test.setTimeout(90_000);
@@ -1631,7 +1631,12 @@ test('satin pages: the season\'s two cards are today\'s, part for part', async (
         /** @type {Record<string, string>} */ const out = {};
         for (const id of ['christmasNoticeContent', 'newYearNoticeContent']) {
             const c = /** @type {HTMLElement} */ (document.getElementById(id));
-            /** @type {HTMLElement} */ (c.parentElement).classList.add('visible', 'open');
+            const overlay = /** @type {HTMLElement} */ (c.parentElement);
+            overlay.classList.add('visible', 'open');
+            // The room around the card too: today's dark, blurred backdrop, not Satin's light tint (owner, 10 Dec 2026:
+            // "Keep the dark backdrop for both").
+            const room = getComputedStyle(overlay);
+            for (const p of ['background-color', 'backdrop-filter']) out[`${id} backdrop ${p}`] = room.getPropertyValue(p);
             for (const part of [c, ...c.querySelectorAll('.lb-close, .notice-head, .notice-head > *, .notice-ornament, .notice-main, .notice-body, .notice-greeting')]) {
                 const cs = getComputedStyle(part);
                 const key = `${id} ${part.className || part.tagName}`;

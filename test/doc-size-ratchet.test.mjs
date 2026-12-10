@@ -82,7 +82,7 @@ const CAPS = {
     '.claude/rules/staff-copy.md':           10_000,
     '.claude/skills/al-workbook/SKILL.md':    4_000,
     '.claude/skills/leaver/SKILL.md':         7_000,
-    '.claude/skills/new-notice/SKILL.md':    32_200,   // 9 Dec 2026: the timetable launch notice's row (its countdown's and the old row trimmed first)
+    '.claude/skills/new-notice/SKILL.md':    32_500,   // 10 Dec 2026: the occasion-notice exception to Satin (owner's rule, new content)
     '.claude/skills/new-starter/SKILL.md':   15_000,
     'README.md':                             18_100,   // 2 Dec 2026: the `npm run ratchets:update` line in "The test lanes"
     'docs/A11Y_BASELINE.md':                 16_000,
