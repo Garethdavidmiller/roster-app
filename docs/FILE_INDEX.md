@@ -1368,7 +1368,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `satin-calendar.js` — `startSatinCalendar`
 - `satin-common.js` — `RAIL_MIN_WIDTH` · `railWhenWide` · `el` · `hide` · `watch` · `dressSubMasthead` · `stackNameLines` · `chipsIntoHints` · `chipsBesideTitles` · `chipsBesideTitlesOnResize` · `dressShared` · `dressMonthPanels` · `dressCells`
 - `satin-early.js` — none
-- `satin-flag.js` — `SATIN_CALENDAR_KEY` · `satinAllowed` · `satinCalendarOn` · `setSatinCalendar` · `satinWanted` · `isWindows` · `emojiOnWindows`
+- `satin-flag.js` — `SATIN_CALENDAR_KEY` · `satinAllowed` · `satinCalendarOn` · `setSatinCalendar` · `satinWanted` · `isWindows` · `emojiOnWindows` · `NOTO_EMOJI_SUBSETS` · `notoEmojiUrls` · `warmEmojiFont`
 - `satin-page.js` — `dressPageHead` · `SATIN_ADMIN_TIPS` · `startSatinPage` · `SATIN_SELECTOR_TIPS` · `satinTipWords` · `satinSelectorTipWords`
 - `select-sheet.js` — `readGroups` · `triggerLabel` · `widestOptionLabel` · `shouldOfferSearch` · `searchLabelFor` · `optionMatches` · `filterGroups` · `enhanceSelect` · `openOptionSheet` · `initSelectSheets`
 - `service-worker.js` — none

@@ -11,6 +11,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
 import { CONFIG, teamMembers } from '../roster-data.js';
 
 /** @type {Map<string, string>} */
@@ -20,7 +21,8 @@ globalThis.localStorage = /** @type {any} */ ({
     setItem: (/** @type {string} */ k, /** @type {string} */ v) => { store.set(k, String(v)); },
     removeItem: (/** @type {string} */ k) => { store.delete(k); },
 });
-const { SATIN_CALENDAR_KEY, satinAllowed, satinCalendarOn, setSatinCalendar, satinWanted, isWindows, emojiOnWindows } = await import('../satin-flag.js');
+const { SATIN_CALENDAR_KEY, satinAllowed, satinCalendarOn, setSatinCalendar, satinWanted, isWindows, emojiOnWindows,
+    warmEmojiFont, notoEmojiUrls, NOTO_EMOJI_SUBSETS } = await import('../satin-flag.js');
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 // Somebody on the roster who is not an admin, chosen by property so no name is written here.
@@ -67,10 +69,41 @@ test('Windows, and only Windows, brings its own emoji — asked of the platform 
     assert.equal(isWindows({}), false, 'nothing to ask: not Windows');
     const html = { classList: new Set() };
     const doc = /** @type {any} */ ({ documentElement: { classList: { add: (/** @type {string} */ c) => html.classList.add(c) } } });
-    emojiOnWindows(doc, { userAgent: android });
+    const warmed = [];
+    emojiOnWindows(doc, { userAgent: android }, n => warmed.push(n));
     assert.equal(html.classList.has('sp-win'), false, 'a phone keeps its own maker\'s emoji');
-    emojiOnWindows(doc, { userAgent: win10 });
+    assert.equal(warmed.length, 0, 'and never downloads the set');
+    emojiOnWindows(doc, { userAgent: win10 }, n => warmed.push(n));
     assert.equal(html.classList.has('sp-win'), true, 'Windows takes the app\'s set');
+    assert.equal(warmed.length, 1, 'and fetches it for offline');
+});
+
+// OFFLINE (owner, 10 Dec 2026): the browser fetches a piece of the set only for an emoji a page draws, so a Windows
+// computer warms EVERY piece once the page is idle, and the service worker's font cache keeps them.
+test('on Windows the whole emoji set is fetched once the page is idle, so it draws offline', async () => {
+    const asked = [];
+    let later = /** @type {(() => void) | null} */ (null);
+    warmEmojiFont({ onLine: true }, cb => { later = cb; }, async url => { asked.push(url); });
+    assert.equal(asked.length, 0, 'nothing while the page is still loading');
+    /** @type {() => void} */ (later)();
+    assert.deepEqual(asked, notoEmojiUrls(), 'every piece, once');
+    assert.equal(new Set(asked).size, NOTO_EMOJI_SUBSETS);
+    for (const url of asked) assert.match(url, /\/fonts\/noto-emoji\/noto-emoji-\d\.woff2$/);
+    // Every piece the set's stylesheet names, and a file for each: a piece added or dropped there is a piece offline misses.
+    const css = readFileSync(new URL('../experiments/livery/livery-emoji-satin.css', import.meta.url), 'utf8');
+    const named = [...css.matchAll(/url\('(fonts\/noto-emoji\/noto-emoji-\d+\.woff2)'\)/g)].map(m => m[1]);
+    assert.deepEqual(asked.map(u => u.slice(u.indexOf('fonts/'))), named, 'the same pieces as the @font-face rules, in order');
+    for (const f of named) assert.ok(existsSync(new URL(`../${f}`, import.meta.url)), `${f} is served`);
+    // A failed fetch is the same as not warming: never an unhandled rejection.
+    warmEmojiFont({ onLine: true }, cb => cb(), () => Promise.reject(new Error('offline after all')));
+    await new Promise(r => setTimeout(r, 0));
+});
+
+test('the warm-up asks for nothing offline, or where the person asked to save data', () => {
+    const asked = [];
+    warmEmojiFont({ onLine: false }, cb => cb(), async url => { asked.push(url); });
+    warmEmojiFont({ onLine: true, connection: { saveData: true } }, cb => cb(), async url => { asked.push(url); });
+    assert.equal(asked.length, 0);
 });
 
 test('a value that is not exactly "1" is off', () => {

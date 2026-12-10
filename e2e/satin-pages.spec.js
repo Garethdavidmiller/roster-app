@@ -92,6 +92,99 @@ test('satin pages: a computer wears it, with the menu as a rail beside the page 
     expect(errors).toEqual([]);
 });
 
+// THE LAPTOP AUDIT (owner, 10 Dec 2026: "a thorough laptop/desktop usability and visual audit"). Four faults the short
+// laptop showed, each measured where it was found: livery-desk-satin.css says why each rule is as it is.
+test('satin pages: on a laptop, a sign-in is a form\'s width, centred — Admin\'s and the Calendar\'s front door', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a computer\'s room');
+    await page.setViewportSize({ width: 1280, height: 650 });
+    await switchOn(page);
+    for (const [url, card] of [['/admin.html', '#loginOverlay #loginCard'], ['/', '#calendarLock #loginCard']]) {
+        await page.goto(url);
+        const box = page.locator(card).first();
+        await expect(box).toBeVisible();
+        const b = /** @type {{x:number,width:number}} */ (await box.boundingBox());
+        const room = await page.evaluate(sel => { const e = /** @type {HTMLElement} */ (document.querySelector(sel)).parentElement?.getBoundingClientRect(); return e ? { x: e.x, width: e.width } : null; }, card);
+        expect(b.width, `${url}: a form's width, not the room's (it was 1,274px on Admin)`).toBeLessThanOrEqual(441);
+        expect(room && Math.abs((b.x - room.x) - (room.x + room.width - b.x - b.width)) <= 2, `${url}: centred in its room`).toBe(true);
+    }
+});
+
+test('satin pages: on a short laptop the month, its key and its dock all fit — nothing behind the dock', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a computer\'s month');
+    await page.setViewportSize({ width: 1280, height: 650 });
+    await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));   // December 2026: five weeks
+    await seedCalendarMember(page, ADMIN);
+    await suppressCalendarNotices(page);
+    await switchOn(page);
+    await page.goto('/');
+    await page.locator('#calendarDisplay .calendar-day .sf-body').first().waitFor({ state: 'attached' });
+    await expect(page.locator('.sp-bar')).toBeVisible();
+    const m = await page.evaluate(() => {
+        const days = [...document.querySelectorAll('#calendarDisplay .calendar-day:not(.other-month)')].map(d => d.getBoundingClientRect());
+        const bar = /** @type {HTMLElement} */ (document.querySelector('.sp-bar')).getBoundingClientRect();
+        // A day's words: its time or its word, inside its own tile, not cut by the flatter tile.
+        const clipped = [...document.querySelectorAll('#calendarDisplay .calendar-day:not(.other-month) .sf-body')].filter(b => {
+            const t = /** @type {HTMLElement} */ (b).closest('.calendar-day')?.getBoundingClientRect(), r = b.getBoundingClientRect();
+            return t && (r.bottom > t.bottom + 0.5 || r.top < t.top - 0.5);
+        }).length;
+        const key = /** @type {HTMLElement} */ (document.getElementById('calendarLegend')).getBoundingClientRect();
+        return { lastDay: Math.max(...days.map(d => d.bottom)), keyBottom: key.bottom, barTop: bar.top, barBottom: bar.bottom, vh: innerHeight, clipped };
+    });
+    expect(m.lastDay, 'the last week ends above the dock').toBeLessThanOrEqual(m.barTop);
+    // The key is how the month is read (what Early, Spare, ✂️ mean): at 16 : 10 the dock sat over it.
+    expect(m.keyBottom, 'the month\'s key above the dock, not under it').toBeLessThanOrEqual(m.barTop);
+    expect(m.barBottom, 'and the dock is on the first screen').toBeLessThanOrEqual(m.vh);
+    expect(m.clipped, 'every day\'s words inside its tile').toBe(0);
+});
+
+test('satin pages: on a computer Team\'s names stand whole — the phone\'s "…" is the phone\'s', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a computer\'s Team');
+    await page.setViewportSize({ width: 1280, height: 650 });
+    await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
+    await seedCalendarMember(page, ADMIN);
+    await suppressCalendarNotices(page);
+    await switchOn(page);
+    await page.goto('/');
+    await page.locator('#teamViewBtn').click();
+    await expect(page.locator('.team-table tbody tr').first()).toBeVisible();
+    const cut = await page.locator('.team-table tbody th.tv-name-col').evaluateAll(ths => ths.filter(t => t.scrollWidth > t.clientWidth + 1).map(t => t.textContent?.trim()));
+    expect(cut, 'no name ends in "…" on a computer').toEqual([]);
+});
+
+test('satin pages: beside the rail, Pay\'s total bar stands under the page — never under the menu', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a computer\'s rail');
+    await page.setViewportSize({ width: 1280, height: 650 });
+    await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
+    await seedMemberSession(page, 'G. Miller');
+    await page.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1'); });
+    await switchOn(page);
+    await page.goto('/paycalc.html');
+    await expect(page.locator('body')).toHaveClass(/sp-rail/);
+    await expect(page.locator('#netDisplay')).toContainText('£');
+    await page.mouse.wheel(0, 1600);   // the figure scrolls away; the bar takes its place
+    const bar = page.locator('#stickyTotal');
+    await expect(bar).toBeVisible();
+    const g = await page.evaluate(() => {
+        const b = /** @type {HTMLElement} */ (document.getElementById('stickyTotal')).getBoundingClientRect();
+        const r = /** @type {HTMLElement} */ (document.getElementById('navPanel')).getBoundingClientRect();
+        const sheet = /** @type {HTMLElement} */ (document.querySelector('.app')).getBoundingClientRect();
+        return { barLeft: b.left, barRight: b.right, railRight: r.right, sheetLeft: sheet.left, sheetRight: sheet.right };
+    });
+    expect(g.barLeft, 'clear of the rail (its label read "ake-home")').toBeGreaterThanOrEqual(g.railRight);
+    expect(Math.abs(g.barLeft - g.sheetLeft) <= 2 && Math.abs(g.barRight - g.sheetRight) <= 2, 'the sheet\'s width, under it').toBe(true);
+});
+
+test('satin pages: a short window keeps the phone\'s layout, centred — a laptop at 150% is 853 × 433', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a computer zoomed');
+    await page.setViewportSize({ width: 853, height: 433 });
+    await seedSession(page, ADMIN);
+    await switchOn(page);
+    await page.goto('/admin.html');
+    await expect(page.locator('body')).toHaveClass(/satinadmin/);
+    const g = await page.evaluate(() => { const r = /** @type {HTMLElement} */ (document.querySelector('main.container')).getBoundingClientRect(); return { left: r.left, right: innerWidth - r.right }; });
+    expect(Math.abs(g.left - g.right), `centred (it stood ${Math.round(g.left)}px from the left and ${Math.round(g.right)}px from the right)`).toBeLessThanOrEqual(2);
+});
+
 test('satin pages: a computer narrowed under the rail\'s width gets the drawer back, as a dialog, and wide again the rail', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'the rail is a computer\'s');
     await page.setViewportSize({ width: 1024, height: 768 });

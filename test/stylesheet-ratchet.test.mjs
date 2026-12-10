@@ -173,6 +173,11 @@ const CAPS = {
     // surface is this sheet's alone. A dead-rule sweep found nothing to delete first: every class the sheet styles
     // is emitted, the -- modifiers by template. The block's general argument went to the rules doc, not twice.
     'trains.css':     1000,
+    // NEW at 1000 (10 Dec 2026, at 909), a deliberate entry: the new design's every-page sheet, WRITTEN by
+    // experiments/livery/join-satin.py from the livery-*-satin.css sources, so it is cut there and re-joined, never
+    // here. It crossed 900 with the laptop audit's rules, each on a surface every page draws (the sign-in family's
+    // width, the short laptop's month, Team's names, Pay's total bar beside the rail, centring from 600px).
+    'shared-satin.css': 1000,
 };
 
 describe('an already-large stylesheet may not get larger', () => {
