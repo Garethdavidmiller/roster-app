@@ -834,10 +834,12 @@ as a decision.
 that has not been prepared"). `experiments/livery/popups.spec.mjs` opens every `.lb-overlay` on every Satin page — 76,
 most of them notices a device sees once — and the three document viewers, and reads each the same two ways. It found
 Pay's two notice-style questions still in today's gold and a title cut under its ✕; `e2e/satin-pages.spec.js` → "every
-pop-up on the Calendar and Pay" holds them. **Christmas and the New Year keep today's card** (owner, 9 Dec 2026): every
-Satin notice rule excludes them, and "the season's two cards are today's" compares them with Satin off, part for part.
-**And today's dark, blurred backdrop behind them**, not Satin's light tint (owner, 10 Dec 2026: "Keep the dark backdrop
-for both"); the same test reads the backdrop.
+pop-up on the Calendar and Pay" holds them. **THE ONE EXCEPTION: an occasion notice keeps
+today's design in Satin** (owner, 9 and 10 Dec 2026: "I would like this to remain the occasion app notice design in Satin,
+as an exception. Including dark background"). Christmas and the New Year wear their own card (`.notice-lb-content--christmas`,
+`--newyear`) on today's dark, blurred backdrop, never Satin's paper card or its light tint: every Satin notice rule
+excludes them, and "the season's two cards are today's" compares the card, each part and the backdrop with Satin off. A
+future occasion notice joins the exception the same way — its own modifier class, added to each `:not(…)` and to that test.
 
 **Colour, measured against today's** (§2 standard 8). `experiments/livery/colour-share.mjs` photographs a screen and
 counts the share of its pixels in colour (chroma at least 40, the navy frame excluded), by hue. Run it on today's and

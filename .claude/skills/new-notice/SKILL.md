@@ -316,6 +316,12 @@ replaced notice's key hides the replacement from everyone who closed the origina
 key; do not delete it. (`ytd_2627` run 2, `myb_pc_ytd_notice_2_shown`.) A notice brought back also decides where it opens
 in the page's queue.
 
+### An occasion notice keeps today's design in Satin — the one exception
+
+Christmas and the New Year wear their own card (`.notice-lb-content--christmas`, `--newyear`) on today's dark, blurred
+backdrop, in Satin too (owner, 10 Dec 2026). A new occasion notice copies one, adds its modifier to each `:not(…)` in
+`shared-satin.css`, and joins `e2e/satin-pages.spec.js` → "the season's two cards are today's".
+
 ### Expiring is right for an announcement, and may be wrong for a seasonal prompt
 
 A notice goes INERT the moment `isNoticeExpired` fires (the Status column says so). An inert seasonal prompt means a **new starter or a new device
