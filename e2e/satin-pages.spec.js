@@ -1309,7 +1309,16 @@ test('satin pages: Pay\'s quiet act, field and group label are the ones Trains a
 
     await page.goto('/paycalc.html');
     await expect(page.locator('body')).toHaveClass(/satinpay/);
-    const settle = () => page.waitForTimeout(600);   // Satin's class lands after load; colours transition into it
+    // Satin's class lands after load and colours transition into it. A fixed wait was not enough on CI's WebKit, which
+    // read Pay mid-change (Show more still in today's grey; once an hours box still holding focus, in today's gold): wait
+    // for every finite animation and transition to end, and read each role at rest — nothing focused or under the pointer.
+    const settle = async () => {
+        await page.waitForTimeout(300);
+        await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity));
+        await page.evaluate(() => /** @type {HTMLElement|null} */ (document.activeElement)?.blur?.());
+        await page.mouse.move(0, 0);
+        await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity));
+    };
     await settle();
     const pay = { act: await look(page.locator('#hoursShowMore'), ACT), field: await look(page.locator('#satH'), FIELD),
         label: await look(page.locator('.sec-hd').first(), LABEL) };
