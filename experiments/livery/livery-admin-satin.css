@@ -1278,3 +1278,29 @@ body.satinadmin .al-booked-title { font-size: var(--type-label); font-weight: 70
 body:is(.satinadmin, .satinpage) :is(.field > label:not(.toggle-row), .field-eyebrow, .contact-label, .pt-paste-label, .al-sheet-paste-label):not(.role-card *) {
   color: var(--text-mid); font-size: var(--type-label); font-weight: 600;
 }
+
+/* ══ MANY DAYS AT ONCE FOLDS ON A COMPUTER (owner, 10 Dec 2026, the laptop audit: at 1280×650 "Apply to multiple days at
+   once" filled most of the first screen and two days of the week showed under it — "Fold on computers"). Its title is a
+   button (satin-page.js → foldBulkBar), folded at 1024px and wider when the page opens, open on a phone; one press
+   either way. Folded, it is one 48px row: the title and a ▾, the sunken card's edge kept so it still reads as a part.
+   Satin only: today's design and its tests keep the open panel. ─────────────────────────────────────────────────── */
+body.satinadmin #bulkBar .sp-bulk-toggle {
+  position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
+  min-height: 32px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; text-align: start;
+  font: inherit; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; letter-spacing: normal;
+}
+body.satinadmin #bulkBar .sp-bulk-toggle::before { content: ''; position: absolute; inset: -8px -6px; }   /* the 44px+ reach */
+body.satinadmin #bulkBar .sp-bulk-toggle::after {
+  content: ''; flex: none; width: 0.75em; height: 0.75em; background: var(--caret-chevron) no-repeat center / contain;
+  transform: rotate(180deg); transition: transform var(--dur-fast) var(--ease-standard);
+}
+body.satinadmin #bulkBar.sp-folded .sp-bulk-toggle::after { transform: none; }
+body.satinadmin #bulkBar .sp-bulk-toggle:focus-visible { outline: var(--focus-outline); outline-offset: 4px; border-radius: var(--radius-xs); }
+body.satinadmin #bulkBar.sp-folded > :not(.sp-bulk-toggle) { display: none !important; }
+body.satinadmin #bulkBar.sp-folded { padding-block: 8px; }
+@media (prefers-reduced-motion: reduce) { body.satinadmin #bulkBar .sp-bulk-toggle::after { transition: none; } }
+
+/* ══ A COLLEAGUE'S NAME IS NEVER CUT (the Satin accessibility pass, 10 Dec 2026), as on the Calendar
+   (livery-page-satin.css): the week's name pill's height is a floor, and a name too long for the row wraps inside it. */
+body.satinadmin .sp-sub .fieldpick { height: auto; min-height: 28px; padding-block: 3px; }
+body.satinadmin .sp-sub .fieldpick-face { white-space: normal; overflow: visible; text-overflow: clip; }

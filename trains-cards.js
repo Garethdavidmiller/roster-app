@@ -14,6 +14,7 @@
  * `setHTML`, which skips an unchanged region, so a live region is not announced again for a press that did not change it.
  */
 
+import { routeTagsHtml } from './trains-routes.js';
 import { lsGet, lsSet } from './ls.js';
 import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, LEAF_FALL } from './trains-data.js';
 import { daysUntil, timetablePhase, dateWords, railwayToday, londonNow, serviceMinutes, JOURNEY_PLANNER_URL } from './trains-change.js';
@@ -133,6 +134,8 @@ export function renderLast(state) {
 export function renderStationCard(state) {
     const name = state.station ? STATIONS[state.station] ?? state.station : null;
     setText('trStationTitle', name ?? 'Stations');
+    // The lines that call at the station, in words and their colour (trains-routes.js) — the new design shows them.
+    setHTML(el('trStationLines'), name && state.station ? routeTagsHtml(state.station) : '');
     // The subtitle shows the journey the card is about, the way a departure board does — and the day,
     // which the day tabs cannot say on paper.
     setText('trStationHint', !name ? 'Where is the customer going, or coming back from?'

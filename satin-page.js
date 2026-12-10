@@ -291,7 +291,34 @@ function startAdmin() {
         sel.before(mark);
         new IntersectionObserver(([e]) => sel.classList.toggle('is-stuck', !e.isIntersecting && e.boundingClientRect.top < 0)).observe(mark);
     }
+    foldBulkBar();
     watch(() => { dressPageHead('admin'); dressWeekNav(); dressToday(); chipsIntoHints(); dressShared(); });
+}
+
+/**
+ * MANY DAYS AT ONCE FOLDS ON A COMPUTER (owner, 10 Dec 2026, the laptop audit: at 1280×650 the panel filled most of the
+ * first screen and two days of the week showed under it — "Fold on computers"). Its title becomes a button that folds
+ * and opens it, folded when the page opens 1024px wide or more, open on a phone. Satin only: today's design keeps the
+ * open panel, as do its tests. The panel's own controls are untouched — folded, they are only out of sight, and
+ * admin-week-editor.js still shows and hides the whole panel as it always has.
+ * @param {Window} [win]
+ */
+export function foldBulkBar(win = window) {
+    const bar = win.document.getElementById('bulkBar');
+    const label = bar?.querySelector(':scope > .bulk-bar-label');
+    if (!bar || !label || label.tagName === 'BUTTON') return;
+    const btn = win.document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'bulkBarToggle';
+    btn.className = 'bulk-bar-label sp-bulk-toggle';
+    btn.textContent = label.textContent ?? '';
+    label.replaceWith(btn);
+    const set = (/** @type {boolean} */ folded) => {
+        bar.classList.toggle('sp-folded', folded);
+        btn.setAttribute('aria-expanded', String(!folded));
+    };
+    set(!!win.matchMedia?.('(min-width: 1024px)').matches);
+    btn.addEventListener('click', () => set(!bar.classList.contains('sp-folded')));
 }
 
 /**

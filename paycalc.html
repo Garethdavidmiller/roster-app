@@ -181,6 +181,10 @@
   <!-- END GENERATED module preloads -->
 
   <link rel="manifest" href="./manifest.json">
+    <!-- Satin's early class (satin-early.js): a CLASSIC, synchronous script, so on a device wearing the new design <html>
+         carries `satin-early` before the first paint, and with `data-satin-wait` on it the page waits behind Satin's
+         loading sheet (livery-overlays-satin.css → THE LOADING SHEET) instead of showing today's design first. -->
+    <script src="./satin-early.js" data-satin-wait></script>
 </head>
 <body spellcheck="false">
 
@@ -1228,7 +1232,9 @@
   </div><!-- /.pc-side -->
   <!-- GUIDE FOOTER LINK -->
   <div class="guide-footer-link">
-    <a href="./paycalc-guide.html">📖 Pay Calculator Guide — what each figure means →</a>
+    <!-- The 📖 and the → are pictures, not words: a screen reader read "open book" before the link's name (the Satin
+         accessibility pass, 10 Dec 2026). Hidden from it, the link is said as it reads. -->
+    <a href="./paycalc-guide.html"><span aria-hidden="true">📖 </span>Pay Calculator Guide — what each figure means<span aria-hidden="true"> →</span></a>
   </div>
 
   <!-- ABOUT THESE FIGURES — where they are kept, then how far to trust them (merged v24.32, owner:

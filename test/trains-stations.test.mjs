@@ -448,7 +448,7 @@ describe('the stopping-pattern grid', () => {
         const [col] = stoppingGrid(rows).columns;
         assert.deepEqual([[...col.some].sort(), col.calls.includes('HWY'), col.some.includes('HWY')], [['DGC', 'WRU'], true, false]);
         const html = renderGrid(stoppingGrid(rows), stoppingGrid(rows), 'now', STATIONS);
-        assert.match(html, /<td><span class="tr-dot tr-dot--some" aria-hidden="true"><\/span><span class="sr-only">stops in some hours<\/span><\/td>/);
+        assert.match(html, /<td[^>]*><span class="tr-dot tr-dot--some" aria-hidden="true"><\/span><span class="sr-only">stops in some hours<\/span><\/td>/);
         assert.match(html, /tr-grid-key/, 'the half dot is in the key');
         // A minute that runs in four hours of six says so under its time.
         const part = stoppingGrid([10, 11, 12, 13].map(h => row(`${h}:27`, 'AYS', 'A', '', `AYS${h}55`)));
@@ -717,8 +717,8 @@ describe('the words on screen', () => {
         assert.match(now, /<span class="sr-only">stops<\/span>/);
         const dec = renderGrid(nowG, decG, 'dec', STATIONS);
         // In a CELL, not the key — the key names both whatever the cells hold.
-        assert.match(dec, /<td><span class="tr-dot tr-dot--lost" aria-hidden="true"><\/span><span class="sr-only">no longer stops<\/span><\/td>/);
-        assert.match(dec, /<td><span class="tr-dot tr-dot--new" aria-hidden="true"><\/span><span class="sr-only">new stop<\/span><\/td>/);
+        assert.match(dec, /<td[^>]*><span class="tr-dot tr-dot--lost" aria-hidden="true"><\/span><span class="sr-only">no longer stops<\/span><\/td>/);
+        assert.match(dec, /<td[^>]*><span class="tr-dot tr-dot--new" aria-hidden="true"><\/span><span class="sr-only">new stop<\/span><\/td>/);
         assert.match(dec, /tr-grid-key/);
         const order = [...dec.matchAll(/<th scope="row" class="tr-grid-st">([^<]+)</g)].map(m => m[1]);
         assert.deepEqual(order.slice(1), [STATIONS.GER, STATIONS.HWY, STATIONS.OXF, STATIONS.BCS]);
@@ -967,7 +967,9 @@ describe('the UX pass (v24.92): leads and chips, the two lines, one train at a t
         const rows = new Set([...decG.columns[i].calls, ...(was?.calls ?? [])]);
         assert.equal((one.match(/<tr><th scope="row"/g) ?? []).length, rows.size, 'the stations it stops at, and any it stopped at');
         assert.equal((one.match(/aria-pressed="true"/g) ?? []).length, 1);
-        assert.match(one, /<th scope="col" class="tr-grid-colhead tr-col-on"><button/);
+        assert.match(one, /<th scope="col" class="tr-grid-colhead tr-col-on" data-route="oxford"><button/);
+        // Every column wears its route, from its far end (trains-routes.js): the :02 Birmingham, the :27 via Amersham, the :10 stopping train.
+        assert.deepEqual([...one.matchAll(/class="tr-grid-colhead[^"]*" data-route="([a-z]+)"/g)].map(m => m[1]), ["bham", "oxford", "local", "ayla", "bham", "oxford", "ayla"]);
         // Every head cell carries the class that hands its padding to the button (v24.96): the whole
         // cell is the tap target, not the 28px of text inside it.
         assert.equal((one.match(/<th scope="col" class="tr-grid-colhead/g) ?? []).length, decG.columns.length);
@@ -1093,7 +1095,7 @@ describe('the eight improvements (v24.94): Last trains, the remembered station, 
     test('renderPicks — the remembered station first as "You looked at", once, and never while typing', () => {
         const base = { typed: false, selected: null, stations: STATIONS };
         const html = renderPicks(['HWY', 'BCF', 'GER'], { ...base, last: 'BCF' });
-        assert.match(html, /^<p class="tr-picks-label">You looked at<\/p><button type="button" class="tr-pick" data-station="BCF" aria-pressed="false">Beaconsfield<\/button><p class="tr-picks-label">Busiest stations<\/p>/);
+        assert.match(html, /^<p class="tr-picks-label">You looked at<\/p><button type="button" class="tr-pick" data-station="BCF" aria-pressed="false">Beaconsfield<span class="tr-pick-lines" aria-hidden="true">(?:<i data-route="\w+"><\/i>)+<\/span><\/button><p class="tr-picks-label">Busiest stations<\/p>/);
         assert.equal((html.match(/data-station="BCF"/g) ?? []).length, 1, 'offered once, not twice');
         assert.doesNotMatch(renderPicks(['HWY', 'BCF'], { ...base, typed: true, last: 'BCF' }), /You looked at/);
         assert.doesNotMatch(renderPicks(['HWY'], { ...base, last: 'XXX' }), /You looked at/, 'a code the books do not know is ignored');

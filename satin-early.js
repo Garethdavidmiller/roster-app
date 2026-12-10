@@ -1,6 +1,8 @@
 // @ts-check
-// satin-early.js — CLASSIC (non-module) script for index.html: puts `satin-early` on <html> BEFORE the first paint,
-// on a device that will wear Satin, so the launch splash can be drawn in Satin from its very first frame.
+// satin-early.js — CLASSIC (non-module) script for index.html and every card page: puts `satin-early` on <html> BEFORE
+// the first paint, on a device that will wear Satin, so the launch splash can be drawn in Satin from its very first
+// frame — and, on a card page whose script tag carries `data-satin-wait`, so the page waits behind Satin's loading sheet rather than
+// showing today's design until satin-page.js dresses it (livery-overlays-satin.css → THE LOADING SHEET, 10 Dec 2026).
 //
 // ── WHY IT CANNOT WAIT FOR satin-flag.js ────────────────────────────────────────────────────────────────────
 //
@@ -27,6 +29,11 @@
     try {
         var on = window.localStorage.getItem('myb_satin_calendar') === '1';
         if (on) document.documentElement.classList.add('satin-early');
+        // A card page asks to wait behind Satin's loading sheet by marking THIS script (`data-satin-wait`); the
+        // Calendar does not, because its own splash covers the load. The mark is on the script, not <html>, so every
+        // page's <html> stays `lang="en-GB"` and nothing else (staff-wording-parity.test.mjs).
+        var me = document.currentScript;
+        if (on && me && me.hasAttribute('data-satin-wait')) document.documentElement.classList.add('satin-wait');
     } catch (_e) {
         // Storage refused: today's splash. Never worth an error on a launch screen.
     }

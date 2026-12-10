@@ -13,6 +13,7 @@
  * the hour, journey minutes, first and last train). Colour never carries a meaning alone — every tone has its word.
  */
 
+import { trainRoute, routeTagsHtml, routesAt } from './trains-routes.js';
 import { escapeHtml as esc } from './roster-data.js';
 import { changeLabel, daysLabel, PATTERN_HOURS, compareRoutes, trainsNear, routeName, routeKey, LINES, lineDepth, dateWords, NEAR_WINDOW_MIN, serviceMinutes, holidaysWithin,
     JOURNEY_PLANNER_URL, minsWords, monthWords } from './trains-change.js';
@@ -193,7 +194,8 @@ export function renderHeadlines(items, { showAll, partial }) {
             + `<span class="tr-chip tr-chip--${h.tone === 'more' ? 'new' : h.tone === 'less' ? 'gone' : 'moved'}">${chipWordsHtml(h.chip ?? word[h.tone] ?? '')}</span>`
             + `<span class="tr-head-text"><span class="tr-head-lead">${wholeNamesHtml(h.lead ?? h.text, STATIONS)}</span>`
             + (h.detail ? `<span class="tr-head-detail">${wholeNamesHtml(h.detail, STATIONS)}</span>` : '')
-            + `</span><span class="tr-head-go" aria-hidden="true">›</span></button></li>`).join('')}</ul>`
+            // The station's lines, in words and their colour (trains-routes.js): beside the words, not in them.
+            + `</span>${routeTagsHtml(h.crs)}<span class="tr-head-go" aria-hidden="true">›</span></button></li>`).join('')}</ul>`
         : '<p class="card-explainer tr-lead">No big changes found for this day.</p>';
     // "Show all 10 changes" read as the whole list, when every retimed train is on a station's card instead:
     // say how many more LINES, and where the small changes are. A row is "a change", as the `?` panel calls
@@ -354,7 +356,9 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
         // else carries it (`stationTrains`) — December's.
         const days = daysLabel(s.days);
         const nowT = s.nowAt ?? s.now, decT = s.decAt ?? s.dec;
-        return `<tr class="tr-row tr-row--${chip}"><td>${nowT ? esc(nowT) : none}${s.now && days ? small(days) : ''}${nowT ? end(s.nowTo) : ''}${!leaving && s.nowIn ? small(`in ${s.nowIn}`) : ''}</td>`
+        // The train's route (trains-routes.js), from its far end — this station when it starts or ends here — and its code.
+        const route = trainRoute(s.decTo ?? s.nowTo ?? view.crs, s.via ?? '');
+        return `<tr class="tr-row tr-row--${chip}" data-route="${route}"><td>${nowT ? esc(nowT) : none}${s.now && days ? small(days) : ''}${nowT ? end(s.nowTo) : ''}${!leaving && s.nowIn ? small(`in ${s.nowIn}`) : ''}</td>`
             + `<td>${decT ? esc(decT) : none}${!s.now && days ? small(days) : ''}${decT ? end(s.decTo) : ''}${!leaving && s.decIn ? small(`in ${s.decIn}`) : ''}</td>`
             + `<td><span class="tr-chip tr-chip--${chip}">${esc(changeLabel(s, stations, dir, { started, withTime: false, here: view.crs }) + (quiet ? ' · may be leaf fall' : ''))}</span></td></tr>`;
     }).join('');
@@ -434,9 +438,12 @@ export function renderGrid(nowGrid, decGrid, mode, stations, { focus = null, ban
     const inFocus = (/** @type {string} */ crs) => col === null || !!stopsAt(grid.columns[col], crs)
         || (mode === 'dec' && grid.columns[col].known && !!paired[col] && !!stopsAt(/** @type {any} */ (paired[col]), crs));
     const rowsOrder = orderStations([nowGrid.stations, grid.stations]).filter(s => want.has(s) && inFocus(s));
-    const on = (/** @type {number} */ i) => col === i ? ' class="tr-col-on"' : '';
+    // Each column's route (trains-routes.js), on its head and its cells, so the new design draws its dots in that
+    // route's colour; the head already says the route in words ("via Amersham", or the far end).
+    const routeOf = (/** @type {number} */ i) => ` data-route="${trainRoute(grid.columns[i].end, grid.columns[i].via)}"`;
+    const on = (/** @type {number} */ i) => (col === i ? ' class="tr-col-on"' : '') + routeOf(i);
     const head = '<tr><th scope="col" class="tr-grid-st">Station</th>' + grid.columns.map((c, i) =>
-        `<th scope="col" class="tr-grid-colhead${col === i ? ' tr-col-on' : ''}"><button type="button" class="tr-grid-colbtn" data-col="${i}" aria-pressed="${col === i}">`
+        `<th scope="col" class="tr-grid-colhead${col === i ? ' tr-col-on' : ''}"${routeOf(i)}><button type="button" class="tr-grid-colbtn" data-col="${i}" aria-pressed="${col === i}">`
         + `<span class="tr-grid-min">:${String(c.minute).padStart(2, '0')}</span>`
         + `<span class="tr-grid-end">${esc(SHORT[c.end] ?? stations[c.end] ?? c.end)}</span>`
         // Two Aylesbury columns look alike until the route is named; the dots below agree with it.
@@ -528,7 +535,15 @@ export function renderPicks(offered, { typed, selected, stations, last = null })
     // Nothing to pick, so it says how to find one (Trains audit, 4 Dec 2026): the line under it read "Pick a station
     // above" with nothing above. The short forms are the ones the Tips panel teaches.
     if (!offered.length) return '<p class="card-explainer tr-lead">No station matches that. Check the spelling, or try a short form such as Gerrards X or HWY.</p>';
-    const chip = (/** @type {string} */ crs) => `<button type="button" class="tr-pick" data-station="${esc(crs)}" aria-pressed="${crs === selected}">${esc(stations[crs] ?? crs)}</button>`;
+    // Each station's lines as dots after its name (trains-routes.js; the new design draws them, today's hides them): one
+    // or two lines a dot each, three or more the one "Main line" dot. Hidden from a screen reader — the name is the
+    // answer, and a station's card says its lines in words.
+    const lines = (/** @type {string} */ crs) => {
+        const keys = routesAt(crs);
+        if (!keys.length) return '';
+        return `<span class="tr-pick-lines" aria-hidden="true">${(keys.length > 2 ? ['main'] : keys).map(k => `<i data-route="${k}"></i>`).join('')}</span>`;
+    };
+    const chip = (/** @type {string} */ crs) => `<button type="button" class="tr-pick" data-station="${esc(crs)}" aria-pressed="${crs === selected}">${esc(stations[crs] ?? crs)}${lines(crs)}</button>`;
     // Before anything is typed, the station this device looked at last comes first, under its own label: a
     // member asks about the same station again and again (their commute, the barrier's regulars). Never while
     // typing: the matches are the answer to what was typed. "You looked at", because on a page of train times

@@ -979,3 +979,8 @@ size or colour here would win over shared.css at equal specificity (until v24.93
    placeholder itself. The [hidden] companion keeps `hidden` honest (page-visibility-parity). */
 body:not(.auth-ready) #trainsMain { display: none; }
 #trainsMain[hidden] { display: none; }
+
+/* A train's route, in words and colour, is the new design's (trains-routes.js; livery-trains-satin.css draws it).
+   Today's design says a route where it always has — the grid's "via Amersham", an answer's "via High Wycombe". */
+.tr-route-tags { display: none; }
+.tr-pick-lines { display: none; }   /* a station's line dots: the new design's (trains-satin.css), never today's */

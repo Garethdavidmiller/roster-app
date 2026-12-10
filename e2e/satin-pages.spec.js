@@ -589,12 +589,20 @@ test('satin pages: New CEA Link — every Tab stop shows a focus ring, and axe f
 test('satin pages: New CEA Link — the names stand level, and the stuck tabs keep their track across the sheet', async ({ page }, info) => {
     onPhone(info);
     await page.setViewportSize({ width: 375, height: 812 });
+    await chooseNewLink(page, 'Balanced V6');   // the vote is in: the suite's default is nothing chosen
     await seedMemberSession(page, 'G. Miller');
     await switchOn(page);
     await page.goto('/newlink.html');
     await expect(page.locator('body')).toHaveClass(/satinnewlink/);
     const centres = await page.locator('.nl-name-title').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));
     expect(Math.max(...centres) - Math.min(...centres), `the names' centres: ${centres}`).toBeLessThanOrEqual(1);
+    // The winner is good news, in green (owner, 10 Dec 2026): its cell green above blue and red, the other two paper.
+    const won = page.locator('.nl-name--won');
+    await expect(won, 'premise: the vote is in').toHaveCount(1);
+    const [wr, wg, wb] = ((await fill(won)).match(/\d+/g) ?? []).map(Number);
+    expect(wg, `the winner's cell is green (${wr}, ${wg}, ${wb})`).toBeGreaterThan(Math.max(wr, wb));
+    await expect(won.locator('.nl-name-won')).toHaveText(/Chosen/);
+    for (const other of await page.locator('.nl-name:not(.nl-name--won)').all()) expect(await fill(other), 'the other two stay paper').toBe('none');
     const row = page.locator('#nlWeeksPanel tbody tr').nth(10);
     await row.evaluate(e => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 300));
     const tabs = page.locator('#nlWeeksTabs');
@@ -1010,6 +1018,59 @@ test('satin pages: the colour register — Settings\' tiles are their status; Tr
     const box = await chip.boundingBox();
     expect(Math.round(box?.width ?? 0), 'the status tile is 48px').toBe(48);
     expect(await fill(chip), 'and wears its status').not.toBe('none');
+});
+
+// TRAINS' ROUTES (owner, 10 Dec 2026: "Trains needs a highly designed, polished and cohesive rework with more colour";
+// route colours, "Yes"). A fifth family in the register, on Trains only: each route its own colour (livery-trains-
+// satin.css → THE ROUTES). What it must never do: colour a route with no words beside it (rule 6), give two routes one
+// colour, take a status colour, or reach today's design.
+test('satin pages: the colour register — Trains\' routes: each its own colour, always with its words; today\'s design has none', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/trains.html');
+    await expect(page.locator('.tr-heads .tr-route-tag').first(), 'premise: the tags are in the markup').toBeAttached();
+    await expect(page.locator('.tr-heads .tr-route-tags').first(), 'today\'s design shows no tags').toBeHidden();
+    await switchOn(page);
+    await page.reload();
+    await expect(page.locator('body')).toHaveClass(/satintrains/);
+    // The tags: words first, the colour second — every one says its route, and wears a tint.
+    const tags = page.locator('.tr-heads .tr-route-tag');
+    await expect(tags.first()).toBeVisible();
+    for (const t of await tags.all()) {
+        await expect(t).toHaveText(/^(Birmingham line|Oxford line|via High Wycombe|via Amersham|Stopping trains|Main line)$/);
+        expect(await fill(t), 'a tag wears its route\'s tint').not.toBe('none');
+    }
+    // The grid: each column's dots in its route's colour, and its head names the route in words.
+    await page.locator('.tr-tab[data-view="grid"]').click();
+    const cols = await page.locator('.tr-grid thead th[data-route]').evaluateAll(ths => ths.map(th => ({
+        route: th.getAttribute('data-route') ?? '', words: (th.textContent ?? '').replace(/\s+/g, ' ').trim(),
+        dot: (() => {
+            const i = [...(th.parentElement?.children ?? [])].indexOf(th);
+            const d = th.closest('table')?.querySelector(`tbody tr:not(.tr-grid-band) > :nth-child(${i + 1}) .tr-dot:not(.tr-dot--some):not(.tr-dot--new):not(.tr-dot--lost)`);
+            if (!d) return '';
+            // Through a canvas, as `fill` reads: an engine may report a color-mix() in OKLAB.
+            const cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+            cx.fillStyle = getComputedStyle(d).backgroundColor; cx.fillRect(0, 0, 1, 1);
+            return [...cx.getImageData(0, 0, 1, 1).data].slice(0, 3).join(',');
+        })(),
+    })));
+    expect(cols.length, 'premise: the grid has columns').toBeGreaterThan(2);
+    for (const c of cols) expect(c.words, `a ${c.route} column says where it goes`).toMatch(/:\d\d\s*[A-Za-z]/);
+    const byRoute = new Map(cols.filter(c => c.dot).map(c => [c.route, c.dot]));
+    expect(byRoute.size, 'premise: three routes or more in the grid').toBeGreaterThan(2);
+    expect(new Set(byRoute.values()).size, `one colour per route: ${[...byRoute].join(' · ')}`).toBe(byRoute.size);
+    const token = (/** @type {string} */ v) => page.evaluate(name => {
+        const e = document.createElement('i'); e.style.color = `var(${name})`; document.body.append(e);
+        const cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+        cx.fillStyle = getComputedStyle(e).color; e.remove(); cx.fillRect(0, 0, 1, 1);
+        return [...cx.getImageData(0, 0, 1, 1).data].slice(0, 3).join(',');
+    }, v);
+    const navy = await token('--primary-blue'), green = await token('--green');
+    for (const [route, dot] of byRoute) {
+        expect(dot, `${route}: not today's navy dot`).not.toBe(navy);
+        expect(dot, `${route}: never the good-news green`).not.toBe(green);
+    }
 });
 
 test('satin pages: the colour register — before the new link starts, the Selector shows your days, dashed; today\'s design keeps the date', async ({ page }, info) => {
@@ -2450,4 +2511,83 @@ test('satin pages: New CEA Link\'s head says which proposal was chosen, and from
     // And the sign-in card's first line is the same words (newlink-config.js → pageLine). With nothing chosen — the suite's
     // default — the shortlist's own line is held by newlink.spec.js.
     expect(await page.evaluate(() => import('./newlink-config.js').then(m => m.pageLine())), 'the line comes from the page\'s own words').toBe(decided);
+});
+
+// THE LOADING SHEET ON EVERY CARD PAGE (owner, 9 Dec 2026: "the splash and loading screens need giving the highly
+// designed cohesive satin design"; the 10 Dec check found today's page showed for 1–2.7s first on a slow phone). Held
+// back as a slow phone holds it, Satin's page module arrives late: until it does, the page waits behind Satin's sheet,
+// never today's design — and if it never arrives, today's page shows by itself after 3s.
+test('satin pages: a card page waits behind Satin\'s loading sheet, never today\'s design, and never for good', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    /** @type {() => void} */ let release = () => {};
+    const held = new Promise(r => { release = () => r(undefined); });
+    await page.route('**/satin-page.js', async route => { await held; await route.continue(); });
+    await page.goto('/trains.html');
+    await expect(page.locator('html')).toHaveClass(/\bsatin-early\b/);
+    await expect(page.locator('body'), 'premise: Satin has not dressed it yet').not.toHaveClass(/satin/);
+    const waiting = await page.evaluate(() => ({
+        main: getComputedStyle(/** @type {Element} */ (document.querySelector('main'))).visibility,
+        header: getComputedStyle(/** @type {Element} */ (document.querySelector('header, .app-header'))).visibility,
+        sheet: getComputedStyle(document.body, '::before').backgroundColor,
+    }));
+    expect(waiting.main, 'today\'s page is not shown while Satin is on its way').toBe('hidden');
+    expect(waiting.header, 'nor today\'s header').toBe('hidden');
+    expect(waiting.sheet, 'the sheet about to arrive is drawn').not.toBe('rgba(0, 0, 0, 0)');
+    release();
+    await expect(page.locator('body')).toHaveClass(/satintrains/);
+    await expect(page.locator('main')).toBeVisible();
+    expect(await page.evaluate(() => getComputedStyle(document.body, '::before').content), 'the sheet goes when the page comes').toBe('none');
+
+    // Satin never arrives: today's page shows by itself, from CSS alone, after 3s.
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await page.route('**/satin-page.js', route => route.abort());
+    await page.goto('/trains.html');
+    await expect(page.locator('body')).not.toHaveClass(/satin/);
+    await page.waitForTimeout(3300);
+    expect(await page.locator('main').evaluate(e => getComputedStyle(e).visibility), 'never a blank page').toBe('visible');
+    // Off is the first test in this file: no satin-early, no Satin module, nothing waits.
+});
+
+// MANY DAYS AT ONCE FOLDS ON A COMPUTER (owner, 10 Dec 2026, the laptop audit: "Fold on computers"). At 1280×650 the
+// panel filled most of the first screen and two days showed under it. On a computer it opens folded — its title a button,
+// its steps out of sight, the week in view — and one press opens it; on a phone it is open, as today's.
+test('satin pages: Admin\'s many-days panel opens folded on a computer and open on a phone; its title folds it', async ({ page }, info) => {
+    const phone = isTouchProject(info);
+    await page.setViewportSize(phone ? { width: 390, height: 844 } : { width: 1280, height: 650 });
+    await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.goto('/admin.html');
+    await expect(page.locator('body')).toHaveClass(/satinadmin/);
+    const toggle = page.locator('#bulkBarToggle');
+    await expect(toggle).toHaveText('Apply to multiple days at once');
+    await expect(toggle).toHaveAttribute('aria-expanded', phone ? 'true' : 'false');
+    const apply = page.locator('#bulkApplyBtn');
+    if (phone) await expect(apply).toBeVisible(); else await expect(apply).toBeHidden();
+    if (!phone) {
+        const bar = await page.locator('#bulkBar').boundingBox();
+        expect(Math.round(bar?.height ?? 0), 'folded, one row').toBeLessThanOrEqual(50);
+    }
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', phone ? 'false' : 'true');
+    if (phone) await expect(apply).toBeHidden(); else await expect(apply).toBeVisible();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', phone ? 'true' : 'false');
+});
+
+// THE CALENDAR'S FRONT DOOR SAYS WHAT SIGNING IN GIVES YOU (owner, 10 Dec 2026, "Add it"): one sentence under the head,
+// on the Calendar's front door only; a page's own sign-in card does not repeat it.
+test('satin pages: the Calendar\'s front door says what signing in gives you; a page\'s own sign-in does not', async ({ page }, info) => {
+    onPhone(info);
+    await switchOn(page);
+    await page.goto('/');
+    const lead = page.locator('#calendarLock .sp-door-lead');
+    await expect(lead).toHaveText('Your shifts, rest days and leave for any month, and who you’re on with each day.');
+    await expect(lead).toHaveCount(1);
+    await page.goto('/admin.html');
+    await expect(page.locator('#loginCard .sp-door-head')).toBeVisible();
+    await expect(page.locator('.sp-door-lead')).toHaveCount(0);
 });

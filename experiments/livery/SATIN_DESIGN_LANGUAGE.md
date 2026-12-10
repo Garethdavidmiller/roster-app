@@ -485,6 +485,7 @@ is the cure: **a colour is a meaning, and a meaning has one colour.**
 | **Kinds of day** | §3.2's `--k` per kind; Rest outlined | a shift, a day, or a choice *about* that kind of day (Prefer lates is Late's blue; Work Sundays is RDW's) | the month, Team, the day and leave sheets, Admin's week rows, the leave picker, Saved Changes, the type pills, New CEA Link's weeks and its "What it means if you…" choices, the Selector's month, **the roster review's days (each wears what the roster writes)** |
 | **Status** | green · orange · error red | done, more, new, **money that is yours** — needs doing, fewer, moved — failed, gone, destroys | Settings' and **Operations'** section tiles (from each section's own status), Trains' changes and answers, a guide's verdicts, receipts and errors, Pay's take-home, Holiday Pay Premium and back pay |
 | **Now** | gold | today, this week, the page you are on | today's ring and disc, "This week", You are here |
+| **A route** (Trains only) | Birmingham blue 243° · Oxford teal 192° · Aylesbury via High Wycombe violet 290° · via Amersham plum 326° · stopping trains slate · "Main line" navy — `--route-*`, `livery-trains-satin.css` | the line a train runs on, or the lines that call at a station | the grid's columns (a 3px bar, a 13% head, a 6% stripe, the dots), each answer's train (a dot, its time, the answer's 8% breath) and its stops drawn as the line, the tags under a change and a station's name. **Which route** is `trainRoute` (`trains-routes.js`), from the far end and route code, never typed per train |
 | **A page** | the page's own colour | that page, as a destination or as itself | the menu's tiles, a page's head, a notice's badge, **a page's bar in Operations' Usage** (it counts that page) — **never a meaning inside a page** |
 | **Structure** | navy, a breath of navy, paper | an action; a chosen item; nothing | buttons, chosen rows, the ground |
 
@@ -492,7 +493,10 @@ is the cure: **a colour is a meaning, and a meaning has one colour.**
 
 1. **A repeated thing wears colour only when it has one of these meanings.** With none, it stays paper or a breath of
    navy. A new meaning — a train's route, a proposal's identity — gets a new family agreed with the owner, or no colour:
-   it never borrows one. (8 Dec 2026: routes and proposals take no colour.)
+   it never borrows one. (8 Dec 2026: routes and proposals take no colour. **10 Dec 2026, reversed for routes on Trains
+   only** — "Trains needs a highly designed, polished and cohesive rework with more colour"; asked, "Yes, route colours":
+   the **route** family above. Its hues keep clear of status, gold, navy and Trains' raspberry, so a route never reads
+   as good news, a cost, now or the page. Proposals still take none.)
 2. **One strength for a thing that *is*:** the Tile recipe, 16% fill, 46% edge. The Quiet tint stays for a pill at rest,
    a chip and a receipt. No other strengths, and **no gradients**.
 3. **A state is told by a sign, never by more tint.** A day being changed takes its NEW kind's tile with a **2px edge**
@@ -789,9 +793,10 @@ with the page's tile (📅, 📝) — the 🔑 it replaced said "sign in" twice 
 while signed out, its menu button kept in place but not offered until sign-in — today a page hides its header until
 then (admin.css, `body:not(.auth-ready) .app-header`), so the release that ships Satin's sign-in changes that.
 
-**Words awaiting the owner:** the Calendar's sign-in has no words of its own today (Admin and Pay do). Proposed,
-through the same `about` its `initLoginOverlay` already takes: "Your shifts, rest days and leave for any month, and who
-you’re on with each day." and Admin's footnote, "On a shared screen, sign out from the menu when you finish."
+**The Calendar's front door says what signing in gives you — approved by the owner (10 Dec 2026, "Add it", after a
+prototype beside today's):** "Your shifts, rest days and leave for any month, and who you’re on with each day." — one
+quiet sentence under the door's head (`.sp-door-lead`, satin-common.js → `dressDoorHeads`), on the front door only.
+Still awaiting the owner: Admin's footnote, "On a shared screen, sign out from the menu when you finish."
 
 **The date line a build must supply — approved by the owner (6 Dec 2026).** The Huddle's, the Circular's and the
 Newsletter's quiet line is the issue's date, from the record the viewer already holds; today's viewers do not show it,
@@ -907,7 +912,7 @@ section a few pixels taller for its 18px title (as measured on 8 Dec; titles are
 | Part | Satin |
 |---|---|
 | The tabs once stuck under the header | the strip goes **edge to edge on the sheet's paper** with a hairline beneath, and the sunken track is **drawn behind the tabs** (each tab in its own column), so the track runs the sheet's width rather than shrinking to its first tab |
-| Once the vote is in: the winner | the winner's name in **full navy on a breath of navy with a fine ring**; the other two names step back to quiet ink at 600 — what was chosen leads, nothing is faded |
+| Once the vote is in: the winner | the winner's name in **full navy on green** (the status family, 9% in, its edge 34% — owner, 10 Dec 2026: the breath of navy read as greyed out), its **✓ Chosen** pill green ink on paper; the other two names step back to quiet ink at 600 — what was chosen leads, nothing is faded |
 | The three names | **level**: each title holds two lines' height and centres its words, so a one-line name and a two-line name stand on one line |
 
 **Checked by machine, not by eye** (`e2e/satin-pages.spec.js`): a Tab walk of the open page, the stuck tabs and a file
@@ -928,13 +933,15 @@ and polish the trains page".**
 | The countdown ("5 days to go", "Now running") | the **grey chip** — a plain fact, not good news — leading the overview's hint by the grid. **Never moved into the hint**, as Admin's datum is: `trains-cards.js` rewrites that hint on every redraw and took a moved chip with it |
 | The three views, the day | inside the sheet, **one sunken track each, the chosen one raised paper** with navy words — New CEA Link's track and tiles exactly (14px corner, 4px in and between, the soft navy lift); the views icon (20px) over word (13px), a long word on two balanced lines; raspberry stays the page's tile. Today: raspberry tiles on the navy |
 | Going there / coming back, the grid's Now / From | the same track, 44px, inside their section |
-| What's changing | **one card of rows** (§6.5's pack): a hairline between, the kind a 7px chip in the quiet tint of its meaning (green more, red fewer, orange moved), the lead 15px navy, the › navy. Today: a bordered box each |
+| What's changing | **one card of rows** (§6.5's pack): a hairline between, the kind a 48px status tile (green more, red fewer, orange moved), the lead 15px navy, the › navy; **under the words, the place's route tags** (§3.4's route family: the quiet tint, a 7px dot, the line's words; three or more lines read "Main line"). Today: a bordered box each |
 | Show more, Change station | the **quiet act** (§6.1 "Acts": 44px, 12px corner, a quiet navy tint, navy words) — never a dashed box (dashed is "cannot be chosen") |
-| Find a train's answer | the first train, and "the 17:15" compared, the **note's breath of navy** (5%, edge 13% — what is there, as New CEA Link's and the Selector's notes; 7% is for what you chose) at 14px corners, the time at 24px navy; the next two are rows under hairlines; "Scheduled" a 7px chip |
+| Find a train's answer | the first train **in its route's breath** (8%, edge 30%), its time 24px in the route's ink after the route's dot; the next two are rows under hairlines, each led by its route's dot; "Where it stops" opens **as the line** — a 3px rule in the route's colour through a ring at each station, the station asked about filled (borders, so a forced-colours theme keeps it). "The 17:15" compared keeps the note's breath of navy (5%, edge 13%); "Scheduled" a 7px chip |
 | "Or did you mean", the stations to choose | quiet acts; a station you picked edged in navy with a navy ✓ (chosen in a list) |
 | A station's answer | New CEA Link's gains and costs (9%, edge 34%): **more green, fewer or moved orange** (a cost to weigh), not known grey; no coloured edge |
 | The figures, the trains, the last trains | Admin's **sunken head row**; Train by train a folded white card |
-| Where they stop | the grid's head a sunken row; the chosen column a breath of navy |
+| Where they stop | **each column wears its route**: a 3px bar on its head, the head 13% and its words in the route's ink, a 6% stripe down the column, whole and half dots in the route's colour; new and gone keep their green and red (status), and a forced-colours theme keeps today's CanvasText marks. The chosen column is its stripe at 12%, the head 24% |
+| Trains a day | **four tiles in their status** (9%, edge 34%): the day over its figure, the change in the corner — more green, fewer orange, the same grey |
+| A station | its **route tags** on the header's third row, under the hint |
 | Signed out | the door's head with **🚆 and Trains** |
 
 **The cohesion pass** (owner, 8 Dec 2026: "compare to the design guide and other satin pages"): each part measured
@@ -1073,6 +1080,18 @@ masthead, its 24px corners; the month's two arrow circles and its heading, the n
 letters, and 70px cells 4px apart (3px under 360px). Its ghosts are a breath of navy (7%) in the paper, pulsing as
 today's do. The month lands where the skeleton drew it (`e2e/satin-calendar.spec.js` → "the Satin skeleton is the
 sheet about to arrive").
+
+**Every card page waits behind its sheet, never today's design** (10 Dec 2026: the check found Admin, Pay, Trains,
+Settings, Operations, New CEA Link, the Link Designer and the Links Selector showing today's page for 1–2.7s on a slow
+phone before Satin dressed it). Each loads `satin-early.js` with `data-satin-wait` on its script tag, so `<html>` carries
+`satin-early satin-wait` before the first paint; until Satin's first class reaches `<body>`, the page is hidden behind
+the sheet about to arrive — the navy frame, one paper sheet at 72px, the page's tile, its name and two sections as
+ghosts (7% navy), still. **It can never strand anyone**: the wait is CSS alone and ends itself after 3s, so a module
+that failed to load shows today's page, not a blank one. Pinned by `e2e/satin-pages.spec.js` → "a card page waits
+behind Satin's loading sheet" (each part mutation-checked, the 3s end included).
+
+**Many days at once folds on a computer** (owner, 10 Dec 2026: "Fold on computers"): Admin's panel opens folded at
+1024px and wider — one 48px row, its title a button with a ▾ — and open on a phone; one press either way. Satin only.
 
 ## 7. Size, touch and height
 

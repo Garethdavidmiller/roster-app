@@ -603,3 +603,10 @@ body.spsub .sp-sub .fieldpick {
   padding: 0 10px 0 12px; border: 0; border-radius: var(--radius-pill);
   background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-mid);
 }
+
+/* ══ A COLLEAGUE'S NAME IS NEVER CUT (the Satin accessibility pass, 10 Dec 2026: at Android's largest text the name pill
+   read "Colleague …"). The pill's height was fixed and its face one line with an ellipsis; now its height is a floor and
+   a name too long for the row takes a second line inside the pill. At the normal size every name fits on one line, so
+   nothing moves. */
+body.spsub .sp-sub .fieldpick { height: auto; min-height: 32px; padding-block: 4px; }
+body.spsub .sp-sub .fieldpick .fieldpick-face { white-space: normal; overflow: visible; text-overflow: clip; }

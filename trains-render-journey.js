@@ -12,6 +12,7 @@
  * name whole on a line (`wholeNameHtml`), so each is still written once.
  */
 
+import { trainRoute } from './trains-routes.js';
 import { escapeHtml as esc, isBankHoliday } from './roster-data.js';
 import { JOURNEY_PLANNER_URL, dateWords, serviceMinutes, viaWords, railwayToday } from './trains-change.js';
 import { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, BANK_HOLIDAYS } from './trains-data.js';
@@ -205,10 +206,10 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
                 + list + '</ol></details>'
             : '';
         const line = out ? ` to ${wholeNameHtml(to)}` : ` from ${wholeNameHtml(name)} to ${wholeNameHtml(london)}`;
-        return `<p class="tr-jr-line"><span class="tr-jr-time">${esc(dep)}</span>${line}${route}</p>${arr}${stops}`;
+        return `<p class="tr-jr-line" data-route="${trainRoute(out ? t.to : t.from, t.via)}"><span class="tr-jr-time">${esc(dep)}</span>${line}${route}</p>${arr}${stops}`;
     };
     const first = (/** @type {import('./trains-journey.js').JourneyDay} */ day) =>
-        `<div class="tr-answer tr-jr-first">${train(day.trains[0], day.via, null)}</div>`;
+        `<div class="tr-answer tr-jr-first" data-route="${trainRoute(out ? day.trains[0].to : day.trains[0].from, day.trains[0].via)}">${train(day.trains[0], day.via, null)}</div>`;
     // The station's own card, a press away — what "Jump to a station" did, for the station asked about.
     const card = `<button type="button" class="tr-head tr-head--plain tr-jr-card" data-station="${esc(crs)}"><span class="tr-head-text">`
         + `<span class="tr-head-lead">All trains to and from ${wholeNameHtml(name)}</span></span><span class="tr-head-go" aria-hidden="true">›</span></button>`;

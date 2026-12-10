@@ -225,3 +225,129 @@ body.satintrains .tr-grid-stick {
    ::before, so the finger's target is unchanged and the track is a line, not a block. It grows if larger text wraps. */
 body.satintrains .tr-tabs--seg .tr-tab { min-height: 32px; padding-block: 4px; position: relative; }
 body.satintrains .tr-tabs--seg .tr-tab::before { content: ''; position: absolute; inset: -7px -2px; }
+
+/* ══ THE ROUTES (owner, 10 Dec 2026: "Trains needs a highly designed, polished and cohesive rework with more colour";
+   asked whether routes may take colour, "Yes, route colours"). This reverses 8 Dec's "routes take no colour", on
+   THIS PAGE ONLY: a fifth family in the colour register (§3.4), "a route", the line a train runs on. Which route a
+   train is on is trains-routes.js's (`trainRoute`); the markup carries it as `data-route` on the grid's columns,
+   each answer's train, and the tags that name a station's lines. Each hue keeps clear of the families already
+   spoken for — status green 144° / orange 64° / red 26°, gold 85° (now), raspberry 357° (the door) and navy 251°
+   (the app's ink) — so a route can never be read as good news, a cost, or "this is you". Colour is never the
+   only sign (rule 6): every coloured thing names its route in words beside it — the column's far end and "via",
+   the train's "to Aylesbury, via Amersham", the tag's own word. ─────────────────────────────────────────────── */
+body.satintrains {
+  --route-bham:   oklch(49% 0.135 243deg);   /* Birmingham line — a clear blue, 4 shades lighter than the navy */
+  --route-oxford: oklch(52% 0.095 192deg);   /* Oxford line — teal */
+  --route-aylh:   oklch(47% 0.150 290deg);   /* Aylesbury via High Wycombe — violet */
+  --route-ayla:   oklch(45% 0.140 326deg);   /* Aylesbury via Amersham — plum, the Metropolitan's own colour family */
+  --route-local:  oklch(50% 0.030 250deg);   /* Stopping trains — slate */
+  --route-main:   var(--primary-blue);       /* "Main line": a station on three routes or more */
+}
+body.satintrains :is([data-route="bham"],   .tr-jr-list > li:has(> [data-route="bham"]))   { --r: var(--route-bham); }
+body.satintrains :is([data-route="oxford"], .tr-jr-list > li:has(> [data-route="oxford"])) { --r: var(--route-oxford); }
+body.satintrains :is([data-route="aylh"],   .tr-jr-list > li:has(> [data-route="aylh"]))   { --r: var(--route-aylh); }
+body.satintrains :is([data-route="ayla"],   .tr-jr-list > li:has(> [data-route="ayla"]))   { --r: var(--route-ayla); }
+body.satintrains :is([data-route="local"],  .tr-jr-list > li:has(> [data-route="local"]))  { --r: var(--route-local); }
+body.satintrains [data-route="main"] { --r: var(--route-main); }
+/* A route's words: its colour taken 30% toward black in OKLAB — 7:1 or better on its own 16% tint (measured). */
+body.satintrains :is([data-route], .tr-jr-list > li:has(> [data-route])) { --r-ink: color-mix(in oklab, var(--r) 70%, black); }
+
+/* ── THE TAGS: a station's lines, in a headline and under a station's name. The quiet tint (§3.3: 10% in, 34% edge),
+   the 7px chip corner, its route's dot before its word. ─────────────────────────────────────────────────────── */
+body.satintrains .tr-route-tags { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 6px 0 0; }
+body.satintrains .tr-route-tag {
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 6px; border-radius: 7px;
+  background: color-mix(in oklab, var(--r) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--r) 34%, white);
+  color: var(--r-ink); font-size: var(--type-badge); font-weight: 700; line-height: 1.35; white-space: nowrap;
+}
+body.satintrains .tr-route-tag::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--r); }
+/* In a headline the tags take the text's column, under its words; the status tile and the › keep both rows. */
+body.satintrains .tr-heads .tr-head > .tr-head-text { grid-row: 1; }
+body.satintrains .tr-heads .tr-head > .tr-route-tags { grid-column: 2; grid-row: 2; }
+/* Under a station's name: the header's third row, under the hint. The header's block is unwrapped onto its grid
+   (livery-admin-satin.css → `display: contents`), so placed by nothing the tags took the title's row beside it. */
+body.satintrains .tr-st-lines:not(:empty) { display: block; grid-column: 1 / -1; grid-row: 3; }
+body.satintrains .tr-st-lines .tr-route-tags { margin-top: 5px; }
+
+/* ── WHERE THEY STOP: each column wears its route — a coloured head, a faint stripe down the column, the dots in its
+   colour. The chosen column is the same stripe, stronger. The shapes (whole, half, new, gone) are unchanged; only a
+   whole or half dot takes the route's colour — new and gone keep their green and red, which are status. ───────── */
+body.satintrains .tr-grid thead th[data-route], body.satintrains .tr-grid-stick-row > div[data-route] {
+  background: color-mix(in oklab, var(--r) 13%, white); box-shadow: inset 0 3px 0 var(--r);
+}
+body.satintrains .tr-grid thead th[data-route] :is(.tr-grid-min, .tr-grid-end),
+body.satintrains .tr-grid-stick-row > div[data-route] :is(.tr-grid-min, .tr-grid-end) { color: var(--r-ink); }
+body.satintrains .tr-grid thead th[data-route] .tr-grid-via, body.satintrains .tr-grid-stick-row > div[data-route] .tr-grid-via {
+  color: color-mix(in oklab, var(--r-ink) 75%, white);
+}
+body.satintrains .tr-grid tbody td[data-route] { background: color-mix(in oklab, var(--r) 6%, white); }
+body.satintrains .tr-grid thead th[data-route].tr-col-on { background: color-mix(in oklab, var(--r) 24%, white); box-shadow: inset 0 4px 0 var(--r); }
+body.satintrains .tr-grid tbody td[data-route].tr-col-on { background: color-mix(in oklab, var(--r) 12%, white); }
+/* The band between the main line and the Amersham branch: a quiet label on the sunken grey, as Admin's week label. */
+body.satintrains .tr-grid-band td { background: var(--surface-sunken); }
+@media not (forced-colors: active) {
+  body.satintrains .tr-grid td[data-route] .tr-dot:not(.tr-dot--some, .tr-dot--new, .tr-dot--lost) { background: var(--r); }
+  body.satintrains .tr-grid td[data-route] .tr-dot--some {
+    background: linear-gradient(90deg, var(--r) 50%, white 50%); box-shadow: inset 0 0 0 2px var(--r);
+  }
+}
+
+/* ── FIND A TRAIN: the answer wears its train's route — the note's breath, in the route's colour, the time in its
+   ink. Every train after it leads with its route's dot. ────────────────────────────────────────────────────── */
+body.satintrains .card .tr-jr-first[data-route] {
+  background: color-mix(in oklab, var(--r) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--r) 30%, white);
+}
+body.satintrains .tr-jr-first[data-route] .tr-jr-time, body.satintrains .tr-jr-list > li .tr-jr-time { color: var(--r-ink, var(--primary-blue)); }
+body.satintrains .tr-jr-line[data-route]::before {
+  content: ''; display: inline-block; width: 10px; height: 10px; margin: 0 8px 0 0; border-radius: 50%;
+  background: var(--r); vertical-align: 0.05em;
+}
+body.satintrains .tr-jr-first .tr-jr-line[data-route]::before { width: 12px; height: 12px; vertical-align: 0.15em; }
+body.satintrains .tr-jr-stops > summary { color: var(--r-ink, var(--primary-blue)); }
+/* Where it stops, drawn as its line: a 3px rule in the route's colour through a ring at every station, the station
+   asked about a filled one — the diagram on a station's wall. Borders, not backgrounds, so a forced-colours theme
+   keeps the line and the rings (it repaints borders in its own ink, and drops backgrounds). */
+body.satintrains .tr-jr-stoplist { margin-top: 8px; }
+body.satintrains .tr-jr-stoplist li { position: relative; padding: 4px 0 4px 24px; border-bottom: 0; }
+body.satintrains .tr-jr-stoplist li::before {
+  content: ''; position: absolute; left: 6px; top: 0; bottom: 0; border-left: 3px solid var(--r, var(--primary-blue));
+}
+body.satintrains .tr-jr-stoplist li:first-child::before { top: 50%; }
+body.satintrains .tr-jr-stoplist li:last-child::before { bottom: 50%; }
+body.satintrains .tr-jr-stoplist li::after {
+  content: ''; position: absolute; left: 2px; top: 50%; width: 11px; height: 11px; margin-top: -5.5px; box-sizing: border-box;
+  border: 3px solid var(--r, var(--primary-blue)); border-radius: 50%; background: white;
+}
+body.satintrains .tr-jr-stoplist li.tr-jr-here::after { width: 15px; height: 15px; margin-top: -7.5px; left: 0; border-width: 4px; background: var(--r-ink, var(--primary-blue)); }
+body.satintrains .tr-jr-stoplist li.tr-jr-here { color: var(--r-ink, var(--primary-blue)); }
+body.satintrains .tr-jr-stoplist .tr-near-time { display: inline-block; min-width: 3.1em; }
+
+/* ── TRAINS A DAY: four tiles in their meaning's tint (§3.3 — New CEA Link's gains and costs, 9% in, 34% edge) —
+   more trains green, fewer orange, the same grey. The day over its figure, the change in the corner. ─────────── */
+body.satintrains .tr-totals-days {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-width: none; padding: 0; background: none; border-radius: 0;
+}
+body.satintrains .tr-total {
+  grid-column: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "day delta" "n n";
+  gap: 2px 6px; padding: 10px 12px 12px; border: 0; border-radius: 14px;
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
+}
+body.satintrains .tr-total + .tr-total { border-top: 0; }
+body.satintrains .tr-total:has(.tr-delta--up) { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
+body.satintrains .tr-total:has(.tr-delta--down) { background: color-mix(in oklab, var(--orange) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 34%, white); }
+body.satintrains .tr-total-day { grid-area: day; align-self: center; color: var(--text-dark); font-size: var(--type-label); }
+body.satintrains .tr-total .tr-delta { grid-area: delta; justify-self: end; min-width: 0; background: white; }
+body.satintrains .tr-total-n { grid-area: n; font-size: var(--type-body); }
+body.satintrains .tr-total-n strong { font-size: var(--type-large); letter-spacing: -0.02em; }
+body.satintrains .tr-total-was { min-width: 0; }
+
+/* ── A STATION TO CHOOSE wears its lines: a dot each after its name (three or more, the one navy "Main line" dot), so
+   "Busiest stations" reads as a map key — Banbury blue, Aylesbury violet and plum, High Wycombe navy. The name is the
+   answer; the dots are hidden from a screen reader, and a station's card says its lines in words. ─────────────────── */
+body.satintrains .tr-pick-lines { display: inline-flex; gap: 3px; margin-inline-start: 8px; vertical-align: 0.05em; }
+body.satintrains .tr-pick-lines > i { width: 8px; height: 8px; border-radius: 50%; background: var(--r); }
+/* ── TRAIN BY TRAIN: each row's time after its route's dot, as the answer's trains. ───────────────────────────── */
+body.satintrains .tr-trains tr[data-route] > td:first-child::before {
+  content: ''; display: inline-block; width: 8px; height: 8px; margin-inline-end: 7px; border-radius: 50%;
+  background: var(--r); vertical-align: 0.1em;
+}

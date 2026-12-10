@@ -6,7 +6,7 @@
 //   Anything under docs/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '28.71';
+const APP_VERSION = '28.72';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -459,6 +459,7 @@ const APP_FILES = [
     'trains-question.js',
     'trains-render-journey.js',
     'trains-render.js',
+    'trains-routes.js',
     'trains-station-search.js',
     'trains-stations.js',
     'trains-status.js',

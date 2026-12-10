@@ -178,6 +178,10 @@
     <link rel="stylesheet" href="shared-satin.css">
     <link rel="stylesheet" href="link-designer.css">
     <link rel="stylesheet" href="./link-designer-satin.css">
+    <!-- Satin's early class (satin-early.js): a CLASSIC, synchronous script, so on a device wearing the new design <html>
+         carries `satin-early` before the first paint, and with `data-satin-wait` on it the page waits behind Satin's
+         loading sheet (livery-overlays-satin.css → THE LOADING SHEET) instead of showing today's design first. -->
+    <script src="./satin-early.js" data-satin-wait></script>
 </head>
 <body spellcheck="false">
 
