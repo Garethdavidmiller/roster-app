@@ -43,19 +43,21 @@ test('a document\'s chip is blank until this page has heard its date', () => {
 // THE CIRCULAR'S WEEK (owner, 10 Dec 2026: "The weekly retail circular comes out every Friday so the chip should read
 // green until the following Friday when the next one is due").
 test('the circular is green from its Friday until the next Friday, when the next one is due', () => {
-    assert.equal(circularWeekStart(new Date(2026, 11, 10, 9, 0)), '2026-12-04', 'Thursday: the week began last Friday');
-    assert.equal(circularWeekStart(new Date(2026, 11, 11, 9, 0)), '2026-12-11', 'Friday: a new week');
-    assert.equal(circularWeekStart(new Date(2026, 11, 12, 9, 0)), '2026-12-11', 'Saturday');
-    assert.equal(circularWeekStart(new Date(2026, 11, 17, 23, 30)), '2026-12-11', 'Thursday night, the last of the week');
+    // The instants are built in UTC, which is London in December: CI runs at TZ=America/Los_Angeles, where a local
+    // "23:30 Thursday" is already Friday morning in London — the very day the circular's week turns.
+    assert.equal(circularWeekStart(new Date(Date.UTC(2026, 11, 10, 9, 0))), '2026-12-04', 'Thursday: the week began last Friday');
+    assert.equal(circularWeekStart(new Date(Date.UTC(2026, 11, 11, 9, 0))), '2026-12-11', 'Friday: a new week');
+    assert.equal(circularWeekStart(new Date(Date.UTC(2026, 11, 12, 9, 0))), '2026-12-11', 'Saturday');
+    assert.equal(circularWeekStart(new Date(Date.UTC(2026, 11, 17, 23, 30))), '2026-12-11', 'Thursday night, the last of the week');
     recordDocDate('circular', '2026-12-04');
-    assert.equal(docChip('circular', true, new Date(2026, 11, 4, 8, 0)).tone, 'ok', 'its own Friday');
-    assert.equal(docChip('circular', true, new Date(2026, 11, 10, 23, 0)).tone, 'ok', 'the Thursday after');
-    assert.equal(docChip('circular', true, new Date(2026, 11, 11, 7, 0)).tone, '', 'the next Friday: due, so a plain date');
+    assert.equal(docChip('circular', true, new Date(Date.UTC(2026, 11, 4, 8, 0))).tone, 'ok', 'its own Friday');
+    assert.equal(docChip('circular', true, new Date(Date.UTC(2026, 11, 10, 23, 0))).tone, 'ok', 'the Thursday after');
+    assert.equal(docChip('circular', true, new Date(Date.UTC(2026, 11, 11, 7, 0))).tone, '', 'the next Friday: due, so a plain date');
     recordDocDate('circular', '2026-12-11');
-    assert.equal(docChip('circular', true, new Date(2026, 11, 11, 7, 0)).tone, 'ok', 'until this week\'s is in');
-    assert.equal(docChip('circular', true, new Date(2026, 11, 10, 9, 0)).tone, 'ok', 'uploaded early, for Friday');
+    assert.equal(docChip('circular', true, new Date(Date.UTC(2026, 11, 11, 7, 0))).tone, 'ok', 'until this week\'s is in');
+    assert.equal(docChip('circular', true, new Date(Date.UTC(2026, 11, 10, 9, 0))).tone, 'ok', 'uploaded early, for Friday');
     recordDocDate('circular', '2026-11-27');
-    assert.equal(docChip('circular', true, new Date(2026, 11, 10, 9, 0)).tone, '', 'a fortnight old');
+    assert.equal(docChip('circular', true, new Date(Date.UTC(2026, 11, 10, 9, 0))).tone, '', 'a fortnight old');
 });
 
 test('the Huddle is green for today or later, grey before; the Newsletter is always a plain date', () => {
