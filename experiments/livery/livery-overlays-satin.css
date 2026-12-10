@@ -502,8 +502,9 @@ body:is(.satinpage, .satinadmin) :is(#loginSubmit, #pwfSave, #calLockSubmit) { m
 body:is(.satinpage, .satinadmin) .cal-lock-card > #calLockSubmit { margin-top: 16px; }
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-status.visible { margin: 8px 0 0; color: var(--text-mid); font-size: var(--type-small); }
 /* "Can't get in?" — a second section, as Admin's are: a hairline across the sheet, its title in navy, its act the
-   quiet button. One <button>, drawn as the title and the act. */
-body:is(.satinpage, .satinadmin) #loginCard .login-reset-request {
+   quiet button. One <button>, drawn as the title and the act. :not([hidden]), because once the request is sent the
+   button is hidden, and a display here would outrank the base [hidden] rule and leave it on the card to press again. */
+body:is(.satinpage, .satinadmin) #loginCard .login-reset-request:not([hidden]) {
   display: grid; gap: 8px; width: calc(100% + 32px); margin: 18px -16px 0; padding: 16px 16px 0; box-sizing: border-box;
   border: 0; border-top: 1px solid var(--border-light); border-radius: 0; background: none; text-decoration: none; text-align: left; min-height: 0;
 }

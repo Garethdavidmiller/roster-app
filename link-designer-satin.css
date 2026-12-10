@@ -124,7 +124,8 @@
     body.satinlinks .link-designer-empty-state .link-designer-empty-icon { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: 24px; opacity: 1; background: color-mix(in oklab, var(--purple) 12%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--purple) 40%, white); }
     body.satinlinks .link-designer-empty-state .link-designer-empty-title { color: var(--primary-blue); }
     body.satinlinks #linksEmptyGenerate, body.satinlinks #linksEmptyRetry { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; }
-    body.satinlinks .design-masthead.is-empty .dm-bottom { display: none; }
+    body.satinlinks .design-masthead.is-empty .dm-meta, body.satinlinks .design-masthead.is-empty .dm-save { display: none; }
+    body.satinlinks .design-masthead.is-empty .dm-bottom { justify-content: flex-end; padding-top: 0; }
     body.satinlinks .design-masthead.is-empty { padding-bottom: 0; border-bottom: 0; margin-bottom: 0; }
     body.satinlinks .picker-opt-name { display: inline-block; }
     body.satinlinks .picker-group[aria-label^="Early"] .picker-opt-name, body.satinlinks .picker-group[aria-label^="Late"] .picker-opt-name, body.satinlinks .picker-opt[data-value="RD"] .picker-opt-name, body.satinlinks .picker-opt[data-value="SPARE"] .picker-opt-name { --k: var(--border-mid); --ink: var(--text-dark); padding: 3px 9px; border-radius: 7px; font-weight: 700; font-variant-numeric: tabular-nums; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); }

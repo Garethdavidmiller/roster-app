@@ -328,16 +328,26 @@ for (const [url, title] of [['/newlink.html', 'New CEA Link'], ['/paycalc.html',
             new PerformanceObserver(l => { for (const e of /** @type {any[]} */ (l.getEntries())) if (!e.hadRecentInput) {
                 /** @type {any} */ (window).__shift += e.value;
                 // What moved, so a failure names it (an element, and its top before → after).
-                /** @type {any} */ (window).__moved.push(`${Math.round(e.startTime)}ms ${e.value.toFixed(3)}: ` + (e.sources || []).slice(0, 3).map((/** @type {any} */ x) => `${x.node?.id || x.node?.className || x.node?.nodeName} ${Math.round(x.previousRect.y)}→${Math.round(x.currentRect.y)}`).join(', '));
+                /** @type {any} */ (window).__moved.push(`${Math.round(e.startTime)}ms ${e.value.toFixed(3)}: ` + (e.sources || []).slice(0, 3).map((/** @type {any} */ x) => `${x.node?.id || x.node?.className || x.node?.nodeName} ${Math.round(x.previousRect.y)}→${Math.round(x.currentRect.y)}`).join(', ')
+                    // …and what changed size since the page was drawn, which is what pushed them.
+                    + ' — resized: ' + [...(/** @type {any} */ (window).__heights || new Map())].filter(([el, h]) => el.isConnected && Math.abs(el.getBoundingClientRect().height - h) >= 4)
+                        .slice(-6).map(([el, h]) => `${el.id || el.className || el.nodeName} ${Math.round(h)}→${Math.round(el.getBoundingClientRect().height)}`).join(', '));
             } }).observe({ type: 'layout-shift', buffered: true });
+            // The height of every element in <main> at the moment the page is marked drawn.
+            new MutationObserver((_m, o) => {
+                if (!document.documentElement.classList.contains('page-drawn')) return;
+                o.disconnect();
+                /** @type {any} */ (window).__drawnAt = Math.round(performance.now());
+                /** @type {any} */ (window).__heights = new Map([...document.querySelectorAll('main *')].map(el => [el, el.getBoundingClientRect().height]));
+            }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
         }, `myb_pc_${memberSlug('C. Francisco-Charles')}_setup`);
         await page.route('**/firebase-client.js', async r => { await new Promise(f => setTimeout(f, 1200)); await r.continue(); });
         await page.goto(url);
         await expect(page.locator('html')).toHaveClass(/page-drawn/, { timeout: 10_000 });
         await expect(page.locator('main')).toBeVisible();
         await page.waitForTimeout(800);
-        const { shift, moved } = await page.evaluate(() => ({ shift: /** @type {any} */ (window).__shift, moved: /** @type {any} */ (window).__moved }));
-        expect(shift, `${title}: nothing moved once shown (0.8 or 0.2 when the sheet lifted over bare headings) — ${moved.join(' | ')}`).toBeLessThan(0.05);
+        const { shift, moved, drawnAt } = await page.evaluate(() => ({ shift: /** @type {any} */ (window).__shift, moved: /** @type {any} */ (window).__moved, drawnAt: /** @type {any} */ (window).__drawnAt }));
+        expect(shift, `${title}: nothing moved once shown (0.8 or 0.2 when the sheet lifted over bare headings) — drawn at ${drawnAt}ms; ${moved.join(' | ')}`).toBeLessThan(0.05);
     });
 }
 
