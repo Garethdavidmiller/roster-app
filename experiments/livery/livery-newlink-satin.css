@@ -89,6 +89,12 @@ body.satinnewlink .nl-name--won {
   box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--green) 34%, white);
 }
 body.satinnewlink .nl-names > li:has(.nl-name--won) + li { box-shadow: none; }
+/* THE CELLS TAKE THE CARD'S CORNERS (owner, 10 Dec 2026, a phone screenshot: "The corner is missing to the green box").
+   The card rounds and clips its cells; a square cell's own edge — the winner's green one — was clipped away at the
+   card's corner, and its fill covered the card's edge there, so the corner had no line at all. The outer cells round
+   as the card does, so whichever cell is filled draws its own edge round the corner. */
+body.satinnewlink .nl-names > li:first-child .nl-name { border-top-left-radius: 14px; }
+body.satinnewlink .nl-names > li:last-child .nl-name { border-top-right-radius: 14px; }
 /* THE NAMES LINE UP: each in a two-line space, centred in it, so "Balanced V6" on one line sits level with its two-line
    neighbours rather than above them. In em, so larger text keeps it. */
 body.satinnewlink .nl-name-title { min-height: 2.4em; display: flex; align-items: center; justify-content: center; }
