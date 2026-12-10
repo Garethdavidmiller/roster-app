@@ -23,7 +23,7 @@ body.satinal #alLightboxContent > * { grid-column: 1 / -1; }
 body.satinal #alLightboxClose {
   --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue);
   width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
-  background: color-mix(in oklab, var(--primary-blue) 6%, white); font-size: var(--type-body);
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); font-size: var(--type-body);
 }
 
 /* The heading: the page's tile, the title, the name beneath. */

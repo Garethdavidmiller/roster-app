@@ -16,6 +16,7 @@
 
 import { uploadHuddle, getLatestHuddle } from './firebase-client.js';
 import { initDocUploadCard, isDocxFile } from './doc-upload.js';
+import { noteHuddleUploaded } from './doc-dates.js';
 
 /** Inline-HTML cap for a converted DOCX — the SAME number, and the same `<=` boundary, as
  *  `MAX_HUDDLE_HTML_CHARS` in functions/index.js (upload-cap-parity.test.mjs pins both). */
@@ -83,9 +84,10 @@ async function _convertHuddleDocx(file, { setBtnText }) {
 
 /**
  * Wires the Huddle upload card; its collapse toggle is operations-app.js's, wired with the page's other cards.
- * @param {{ currentUser: string|null }} cfg the signed-in admin, recorded with each upload
+ * @param {{ currentUser: string|null, afterUpload?: () => void }} cfg the signed-in admin, recorded with each upload;
+ *   `afterUpload` once the upload has landed and its date is kept
  */
-export function initHuddleUpload({ currentUser }) {
+export function initHuddleUpload({ currentUser, afterUpload = () => {} }) {
     // Shared upload skeleton (doc-upload.js) with the Huddle's differences: caps the date at TOMORROW (Huddle is sent the evening before — see notifications.md; the cap
     // still blocks a far-future typo shadowing the latest-Huddle query), converts DOCX via the
     // transform above, and passes htmlContent as uploadHuddle's 4th arg.
@@ -95,6 +97,8 @@ export function initHuddleUpload({ currentUser }) {
         uploadFn: uploadHuddle, currentUser,
         successMsg: date => `Huddle uploaded for ${date} — staff can open it from ☰ → Daily Huddle`,
         btnLabel: 'Upload Huddle', logPrefix: 'Huddle',
+        // This device's latest Huddle at once (doc-dates.js), then the page's row says so (operations-status-chips.js).
+        onUploaded: iso => { noteHuddleUploaded(iso); afterUpload(); },
         whereToCheck: '☰ → Daily Huddle',
         // A later Huddle already filed — tomorrow's, sent the evening before — hides this one from staff.
         noun: 'Huddle', newest: getLatestHuddle,

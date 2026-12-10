@@ -102,12 +102,12 @@
     body.satinnewlink .nl-fig .nl-fig-label th { padding: 12px 4px 2px; color: var(--text-dark); font-size: var(--type-label); font-weight: 600; text-align: left; }
     body.satinnewlink .nl-fig .nl-fig-row td { padding: 2px 4px 12px; border-bottom: 1px solid var(--border-light); color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; }
     body.satinnewlink .nl-fig td.nl-today { color: var(--text-mid); font-weight: 400; }
-    body.satinnewlink .nl-fig .nl-best b, body.satinnewlink .nl-best-key { padding: 1px 7px; border: 0; border-radius: var(--radius-pill); white-space: nowrap; background: color-mix(in oklab, var(--green) 12%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white); color: var(--success-text); font-weight: 700; }
+    body.satinnewlink .nl-fig .nl-best b, body.satinnewlink .nl-best-key { padding: 1px 7px; border: 0; border-radius: var(--radius-pill); white-space: nowrap; background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); color: var(--success-text); font-weight: 700; }
     body.satinnewlink .nl-back { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin: 14px 0 0; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
     body.satinnewlink .nl-key { margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
     body.satinnewlink .nl-key li { display: flex; align-items: flex-start; gap: 8px; color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
     body.satinnewlink .nl-swatch { flex: none; width: 16px; height: 16px; margin-top: 1px; border-radius: 4px; }
-    body.satinnewlink .nl-flag { display: inline-flex; align-items: center; margin: 0 0 8px; padding: 0 7px; line-height: 18px; border: 0; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--primary-blue) 6%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); color: var(--primary-blue); font-size: var(--type-small); font-weight: 700; }
+    body.satinnewlink .nl-flag { display: inline-flex; align-items: center; margin: 0 0 8px; padding: 0 7px; line-height: 18px; border: 0; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); color: var(--primary-blue); font-size: var(--type-small); font-weight: 700; }
     body.satinnewlink .nl-flag > [aria-hidden="true"] { display: none; }
     body.satinnewlink .nl-weeks-one { margin-top: 14px; padding: 0; border: 0; border-radius: 0; background: none; }
     body.satinnewlink .nl-weeks-wrap { border: 0; border-radius: 0; padding: 0; background: none; box-shadow: none; }
@@ -140,7 +140,7 @@
     body.satinnewlink .pdf-viewer-meta { grid-column: 1; grid-row: 2; }
     body.satinnewlink .pdf-viewer-zoom { grid-column: 2; grid-row: 2; }
     body.satinnewlink .pdf-viewer-meta { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
-    body.satinnewlink .pdf-viewer-close, body.satinnewlink .pdf-viewer-zoom-btn { position: relative; width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue); }
+    body.satinnewlink .pdf-viewer-close, body.satinnewlink .pdf-viewer-zoom-btn { position: relative; width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
     body.satinnewlink .pdf-viewer-close { font-size: var(--type-body); }
     body.satinnewlink .pdf-viewer-zoom-btn { font-size: var(--type-large); font-weight: 600; }
     body.satinnewlink .pdf-viewer-close::before, body.satinnewlink .pdf-viewer-zoom-btn::before { content: ''; position: absolute; inset: -4px; }

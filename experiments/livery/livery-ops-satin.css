@@ -55,9 +55,11 @@ body.satinops .acct-row-email { border-top: 0; padding-top: 0; }
 /* How each password stands: the one pill — the surname default the warning's orange, their own the good-news green. */
 body.satinops .acct-pw {
   padding: 0 7px; line-height: 18px; border: 0; border-radius: var(--radius-pill); font-size: var(--type-small); font-weight: 700;
-  background: color-mix(in oklab, var(--green) 12%, white); color: var(--success-text);
+  background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); color: var(--success-text);
 }
-body.satinops .acct-pw--warn { background: color-mix(in oklab, var(--orange) 14%, white); color: var(--orange-text); }
+body.satinops .acct-pw--warn { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
+/* "All done": the good-news ink every page writes in, not today's lighter success green (colour pass, 10 Dec 2026). */
+body.satinops .email-count-done { color: var(--success-text); }
 /* The counts over the list: the neutral pill, its figure bold. */
 body.satinops .acct-stat {
   padding: 0 9px; line-height: 26px; border: 0; border-radius: var(--radius-pill);
@@ -67,7 +69,7 @@ body.satinops .acct-email--none { font-style: normal; }
 /* Reset and Set email: small quiet acts, a rounded square's corner (a word, not a circle), reaching 44. */
 body.satinops :is(.btn-acct-reset, .email-set-btn) {
   position: relative; min-height: 30px; padding: 0 12px; border: 0; border-radius: 10px;
-  background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue);
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue);
   font-size: var(--type-label); font-weight: 600; line-height: 30px;
 }
 body.satinops :is(.btn-acct-reset, .email-set-btn)::before { content: ''; position: absolute; inset: -7px -3px; }
@@ -130,7 +132,7 @@ body.satinops .rr-main strong { color: var(--text-dark); }
 body.satinops .rr-when { color: var(--text-mid); }
 body.satinops .btn-rr-clear, body.satinops .roster-skip-all-btn {
   position: relative; min-height: 30px; padding: 0 12px; border: 0; border-radius: 10px;
-  background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue);
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue);
   font-size: var(--type-label); font-weight: 600; line-height: 30px;
 }
 body.satinops :is(.btn-rr-clear, .roster-skip-all-btn)::before { content: ''; position: absolute; inset: -7px -3px; }
@@ -375,3 +377,25 @@ body.satinops .roster-outcome {
 /* The tile overhangs the title row by 6px each way, as Settings' does, rather than set its height: at 28px it made each
    section's head 10px taller than today's ("as tall as today's", e2e/satin-pages.spec.js). */
 body.satinops .card-header h2 > span[aria-hidden="true"] { margin-block: -6px; }
+
+/* ══ A FOLDED SECTION IS ITS NAME AND ITS STATE (owner, 10 Dec 2026: "What can we do to make it easier to scan at a
+   glance", then "Only do A and B"). Every row carried a grey how-to line of one or two lines, the same weight on all
+   twelve, so nothing told the admin where to look. Folded, a row is now its tile, its name and — where the page knows
+   one — its state (operations-status-chips.js); the how-to line comes back the moment the section opens, which is when
+   it is wanted (Password Reset Requests' "confirm with them before resetting" among them), and every one is also in
+   its ? panel. */
+body.satinops .card:not(:has(.card-collapsible-body.open)) .card-header-toggle .hint { display: none; }
+/* The state's pill: a date is a plain fact (the sunken quiet chip); green is all well — today's Huddle is up, every
+   account is set up; orange is something waiting. §3.3's status-pill recipe. */
+body.satinops .card-year-chip.ops-status-chip {
+  color: var(--text-mid); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
+}
+body.satinops .card-year-chip.ops-status-chip.ops-chip--ok {
+  color: var(--success-text); background: color-mix(in oklab, var(--green) 10%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white);
+}
+body.satinops .card-year-chip.ops-status-chip.ops-chip--warn {
+  color: var(--orange-text); background: color-mix(in oklab, var(--orange) 10%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
+}
+body.satinops .card-year-chip.ops-status-chip:empty { display: none; }

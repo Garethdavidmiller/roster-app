@@ -73,7 +73,7 @@
     body.satintrains .tr-route-sum { min-height: 44px; }
     body.satintrains .tr-route-sum::after { color: var(--primary-blue); }
     body.satintrains .tr-grid thead th { background: var(--surface-sunken); }
-    body.satintrains .tr-grid .tr-col-on { background: color-mix(in oklab, var(--primary-blue) 6%, white); }
+    body.satintrains .tr-grid .tr-col-on { background: color-mix(in oklab, var(--primary-blue) 7%, white); }
     body.satintrains #trOverviewCard { border-top: 0; }
     body.satintrains .tr-tabs:not(.tr-tabs--seg):not(.tr-tabs--in-card) .tr-tab { font-size: var(--type-small); }
     body.satintrains .tr-tabs:not(.tr-tabs--in-card), body.satintrains .tr-tabs--in-card { gap: 4px; padding: 4px; border-radius: 14px; }
@@ -99,4 +99,7 @@
     body.satintrains .tr-jr-stops > summary::before { content: ''; position: absolute; inset: -14px -4px; }
     body.satintrains .card .tr-jr-first { padding: 10px 14px 16px; }
     body.satintrains .tr-grid-stick { border-bottom: 0; box-shadow: 0 1px 0 var(--border-light), 0 6px 12px -8px color-mix(in srgb, var(--primary-blue) 25%, transparent); }
+    @media (min-width: 1024px) {
+        body.satintrains .tr-tabs:not(.tr-tabs--seg):not(.tr-tabs--in-card) .tr-tab { min-height: 48px; }
+    }
 }

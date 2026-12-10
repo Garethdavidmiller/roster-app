@@ -116,11 +116,29 @@ Mix in **OKLAB**, never OKLCH: OKLCH swung the tints' hues (salmon, magenta) and
 
 **There is no "on navy" recipe any more** (owner, 8 Dec 2026: "the colour fill in the top right page pills looks muddy on
 each page"). A page's colour mixed 30% into navy came out murky for every page — raspberry plum, gold khaki, indigo ink —
-so a page tile is the Tile recipe wherever it sits, the menu's already was. On the masthead it wears the one gold ring:
-a navy hairline, then 2px of gold (`0 0 0 1px` navy, `0 0 0 3px` gold) — on the pale tile, gold touching the tint lost its
-edge. A guide's tile, which has no page colour, is the paper's breath of navy, as its own head tile.
+so a page tile is the Tile recipe wherever it sits, the menu's already was. A guide's tile, which has no page colour, is
+the paper's breath of navy. **The masthead carries no page tile** (owner, 10 Dec 2026, from a phone: "We have the page icon
+twice here, guessing the top right ones are now superfluous"): every card page and guide opens on its head, the same tile
+a hand below, so the masthead is the Calendar's on every page — the menu (or back), the app's icon and its name. Where you
+are is the menu's current row, and the rail's "You are here" on a computer.
 
 Edges are `box-shadow: inset 0 0 0 1px …`, never `border`, so an edge never changes a box's size.
+
+**The quiet navy has one strength per job** (the colour pass, 10 Dec 2026: the census found 6% and 7% side by side for
+the same job, and status pills in two recipes). `color-mix(in oklab, var(--primary-blue) N%, white)`:
+
+| N | Job |
+|---|---|
+| 4% | a selected row; a neutral box that only frames |
+| 5% | an information box (a page's note, the New CEA Link lead); a navy tile's fill |
+| **7%** | **a quiet act or control circle** — a secondary button, the `?`, the ▾, the ✕, the bell, the guide's PDF. Was 6% on the circles |
+| 8% | a disabled act; a chosen row or column (Team's own row, Compare's chosen column) |
+
+**A status pill** is its tone at **10%** with an edge — green 38%, orange 40% — whatever page it is on (Operations'
+password pills and the Link Designer's were 12–14% with no edge). **A segmented control** is `--surface-sunken` with
+the `--border-light` edge, the chosen segment white with `--shadow-1` (Admin's two sat on navy). **Good news writes in
+`--success-text`**, never today's lighter `--success-green` (Operations' "all done", Pay's ✓). **A guide's words are the
+app's**: `--text` and `--light` are re-pointed with `--mid` (they were the guides' own `#1a1a2e` and `#6b6b6b`).
 
 ### 3.4 The colour register — one meaning per colour, on every page
 
@@ -134,8 +152,8 @@ is the cure: **a colour is a meaning, and a meaning has one colour.**
 |---|---|---|---|
 | **Kinds of day** | §3.2's `--k` per kind; Rest outlined | a shift, a day, or a choice *about* that kind of day (Prefer lates is Late's blue; Work Sundays is RDW's) | the month, Team, the day and leave sheets, Admin's week rows, the leave picker, Saved Changes, the type pills, New CEA Link's weeks and its "What it means if you…" choices, the Selector's month, **the roster review's days (each wears what the roster writes)** |
 | **Status** | green · orange · error red | done, more, new, **money that is yours** — needs doing, fewer, moved — failed, gone, destroys | Settings' and **Operations'** section tiles (from each section's own status), Trains' changes and answers, a guide's verdicts, receipts and errors, Pay's take-home, Holiday Pay Premium and back pay |
-| **Now** | gold | today, this week, the page you are on | today's ring and disc, "This week", You are here, the masthead's ring |
-| **A page** | the page's own colour | that page, as a destination or as itself | the menu's tiles, the masthead's page tile, a notice's badge, **a page's bar in Operations' Usage** (it counts that page) — **never a meaning inside a page** |
+| **Now** | gold | today, this week, the page you are on | today's ring and disc, "This week", You are here |
+| **A page** | the page's own colour | that page, as a destination or as itself | the menu's tiles, a page's head, a notice's badge, **a page's bar in Operations' Usage** (it counts that page) — **never a meaning inside a page** |
 | **Structure** | navy, a breath of navy, paper | an action; a chosen item; nothing | buttons, chosen rows, the ground |
 
 **The rules**
@@ -151,7 +169,7 @@ is the cure: **a colour is a meaning, and a meaning has one colour.**
    "not part of this").
 4. **Solid colour is for a chosen meaning and for actions**, and white words go only on a solid colour that holds 4.5:1
    for them — never on Early's orange or on gold; those take their ink.
-5. **A page's colour stays at the door.** Inside a page, its colour is the masthead tile and nothing else, so a page's
+5. **A page's colour stays at the door.** Inside a page, its colour is its head's tile and nothing else, so a page's
    own content can wear its meanings without competing with the page.
 6. **Colour is never the only sign.** Every coloured thing also says what it is, in its words or its emoji.
 7. **A section is a tile only where it shows a status** (owner, 9 Dec 2026: "Do your suggestions"). Settings and
@@ -228,7 +246,7 @@ foot, its bank holiday included, and is never repeated in the corner. The day sh
 | **48px** | the door's head (sign in) — the whole screen is about that page |
 | **40px** | a card page's head on its sheet (§6.2), a guide's head (since 9 Dec 2026, the card pages' exactly); a pop-up's head (§6.1) — a notice, the leave sheet, a page tile in a pop-up |
 | **36px** | a menu row's tile; a navy action's tile (the leave sheet's Record leave, Leave dates) |
-| **34px** | a page's tile on the navy masthead, ringed in gold where you are |
+| **34px** | the app's icon on the navy masthead |
 | **32px** | a row's icon in a list — the menu's Latest rows, Tips' lessons, About's links, a pack file, the onward rows that join the Links Selector and New CEA Link |
 | **28px** | a section's tile, only where the section shows a status — Settings (§3.4 rule 7) |
 
@@ -255,7 +273,7 @@ Inter, the app's only typeface. **Three weights: 400, 600, 700.** Figures that l
 | **13px** / 400 | a section's opening line on a card page (`.card-explainer`) — today's size for it (settings.css); field notes under a field 12px |
 | **13px** / 700 | **a heading inside a section** — a box's title (Pay's "From your calendar", Admin's "Apply to multiple days"), a subhead (New CEA Link's proposals, its weeks' captions, "What everyone gains"). Never as big as the section's title above it |
 | 16px / 700 | the menu's own name, beside its tile and the ✕ — measured: at 18 "Marylebone Roster" takes two lines in the 288px menu (8 Dec 2026) |
-| 16px / 700 | the masthead name on a phone under 360px wide where a page's tile shares the masthead (Admin, Settings, the Selector, New CEA Link; a guide from 340px) — at 18 it does not fit; the menu stays the 40px circle and the masthead 56px |
+| 16px / 700 | the masthead name on a phone under 360px wide (Admin, Settings, the Selector, New CEA Link; a guide from 340px) — at 18 it did not fit beside the page tile the masthead carried until 10 Dec 2026; the menu stays the 40px circle and the masthead 56px |
 | **13px** / 600 | the quiet line under a heading ("G. Miller · CEA Week 15"), labels |
 | **12px** | hints and notes (the app's card-hint size) |
 | **12px** / 700 | **a pill** — 18px tall, 7px either side, whatever it says (a section's datum, a state, "P40", "✓ Checked · Nov 2026"); its neutral is `--surface-sunken`. One pill on every page (the aesthetic audit, 9 Dec 2026: they were 15, 18, 21 and 24px tall, 11 and 12px, 600 and 700, in two greys) |
@@ -364,11 +382,31 @@ siblings because it has no rules of its own.
 
 | Pop-up | Today | Satin |
 |---|---|---|
-| **Sign in, and its family** — the form, the Calendar's "sign in again", "Set your own password", a page's "not for your login" | four centred cards floating on navy, each repeating the app's 72px icon and name; on a page the header hidden; a field not yet usable a grey box | **a page, not a box**: the masthead stays (on a page, its tile ringed in gold; the menu not offered until signed in, and leaving no gap), and ONE sheet from under it, 3px from the edges with the 24px corner. **The door's head** is what everything ABOUT a page wears: the page's tile in its colour (📅 gold, 📝 Admin), "Sign in" at 20px, the page's name as the quiet line (🔒 for setting a password, a step, not a page). Then the page's own words as prose, the app's fields (one not yet usable is "cannot be chosen": dashed, no fill), the navy act full width; under a hairline across the sheet, "Can't get in?" as a second section with its quiet act; the way back a navy word, full width. Nothing repeats the masthead. "Show" a 7px chip; a refusal the error's tile with ⚠ |
+| **Sign in, and its family** — the form, the Calendar's "sign in again", "Set your own password", a page's "not for your login" | four centred cards floating on navy, each repeating the app's 72px icon and name; on a page the header hidden; a field not yet usable a grey box | **a page, not a box**: the masthead stays (the menu not offered until signed in, and leaving no gap), and ONE sheet from under it, 3px from the edges with the 24px corner. **The door's head** is what everything ABOUT a page wears: the page's tile in its colour (📅 gold, 📝 Admin), "Sign in" at 20px, the page's name as the quiet line (🔒 for setting a password, a step, not a page). Then the page's own words as prose, the app's fields (one not yet usable is "cannot be chosen": dashed, no fill), the navy act full width; under a hairline across the sheet, "Can't get in?" as a second section with its quiet act; the way back a navy word, full width. Nothing repeats the masthead. "Show" a 7px chip; a refusal the error's tile with ⚠ |
 | **The Daily Huddle** | a full-screen navy bar over a white page, navy table heading | a SHEET from the foot over the dimmed page, as every Satin pop-up on a phone — 24px corners on top, a little of the page left showing; a line and a button is a short sheet. Its head: the document's tile, "Daily Huddle", the day it is for as the quiet line, the ✕ circle, a hairline; section titles navy with a hairline above; the table a rounded thing with a sunken heading row; read at today's 15px, and today's table mechanics (it scrolls inside itself, never squeezes, the job column stays put) kept exactly |
 | **The Huddle's other states** | centred line + a button | left, as every pop-up: a line, then the navy act full width; couldn't be read, the error's tile and "Try again" |
 | **The Circular, the Newsletter** | centred white dialog, the title centred | a notice's head: tile, name, the issue's date; the one navy act full width; none yet, a quiet line |
 | **A photo, whole** | white words on a dark ground | on paper: the photo inset 10px with a 14px corner (24 − 10), its credit the quiet line, the ✕ a paper disc over the photo's corner (it must read on any picture) |
+
+**Controls that say what they do** (owner, 10 Dec 2026: "I'm worried that Satin has a worse ux when actually using
+it"). Measured in the hand on a 375px phone against today's design: every Satin control reached 44px, and the page bar's
+56px tiles in the thumb's reach beat today's 40px pills at the top — but two things read worse. **The colleague picker**
+(Calendar, Admin) was navy words and a chevron, where today's is a box; it is now the quiet pill — `--surface-sunken`, a
+`--border-mid` hairline, navy words, its chevron inside, still 28px with a 44px reach. **Pay's Earlier and Later** were
+‹ › circles; they are navy pills in words again, side by side under the payslip's line. The month and the week stay
+words and a chevron: they title the sheet, and the arrows either side are a convention everyone reads.
+
+**Scanned at a glance** (owner, 10 Dec 2026: "What can we do to make it easier to scan at a glance", then "Only do A
+and B"). Every page gave every line the same weight — a head, then each section's icon, title, a grey sentence, ? and
+▾ — so the eye had nowhere to land. Two rules came of it. **No sentence that says what the head has just said**: Admin's
+Change a Shift lost "Record what actually happened on a day…" under a head that says "Record annual leave, absences
+and shift changes"; Operations' head is "The admin's tools." where it listed the sections named straight under it.
+**A folded section is its name and its state**: on Operations a folded row drops its how-to line (back the moment it
+opens, and always in its ?), and shows where it stands — the latest Huddle, Circular and Newsletter by date (the Huddle
+green when it is for today), Staff Login Accounts "All set up" or what is outstanding, the reset requests and errors
+their counts. A state is shown only when the page KNOWS it: the dates are this load's read of the server or this page's
+own upload (`operations-status-chips.js`), never the device's older copy, and a section with nothing to read — the
+Weekly Roster, the Annual Leave sheet — shows none.
 
 **Sign-in's two choices — approved by the owner (6 Dec 2026),** and refined the same day: the family's head leads
 with the page's tile (📅, 📝) — the 🔑 it replaced said "sign in" twice — and 🔒 for setting a password. And a page's masthead shows
@@ -395,12 +433,12 @@ Settings (`livery-settings-satin.css`) is the second card page in Satin, and it 
 loads Admin's file under the same body class, so the masthead, the one sheet, the sections divided by hairlines, the
 folded headers (14px title, the quiet line, the datum as a pill on it, the ? and the open/close as quiet circles), the
 fields and the acts are the same rules, not copies. A build makes those rules every card page's (Pay and Operations
-next). What a page adds is only what it alone has — for Settings: its ⚙️ tile in the masthead; the answer at the top
+next). What a page adds is only what it alone has — for Settings: its ⚙️ tile in its head; the answer at the top
 as a tile in its meaning's tint (orange to finish, green all set) with each thing to finish a 44px row and its ›; the
 three groups as quiet labels on the sheet; its chips in Satin's colours; the install steps numbered in 7px chips.
 
 **A card page opens on its name** (owner, 9 Dec 2026: "There is no actual title saying pay calculator"). Satin's
-masthead carries only the page's tile, so the sheet opens on the door's head (§6.1): the page's tile at 48px, the name at
+masthead carries no page name, so the sheet opens on the door's head (§6.1): the page's tile at 48px, the name at
 20px, one quiet line — the first clause of the page's own sign-in words (`satin-page.js` → `PAGE_HEADS`), a hairline under
 it. Settings, Trains, New CEA Link, Pay — and Admin (owner, 9 Dec 2026, "Do your suggestions": it had kept its name in the
 masthead, approved 6 Dec, and was the one card page that did not open on it; its line is its own "What it does"). It
@@ -429,8 +467,8 @@ each page out both ways.
 
 The guides load no app stylesheet, so Satin reaches them in `livery-guides-satin.css` (body.satinguide, screen only —
 print is untouched): their palette names (`--amber-bg`, `--green-bg`, `--info-bg` …) re-pointed to Satin's meanings and
-mixes, so all five change together; the pinned bar the app's masthead (back a quiet circle, the app's tile and name, the guide's
-tile ringed in gold), the sheet opening on the guide's head (a card page's: 40px tile, 18px title 14px under the masthead; the question it answers, PDF a quiet
+mixes, so all five change together; the pinned bar the app's masthead (back a quiet circle, the app's tile and name — no
+guide tile, its head carries it), the sheet opening on the guide's head (a card page's: 40px tile, 18px title 14px under the masthead; the question it answers, PDF a quiet
 circle) with the page under it one sheet whose 24px corners are drawn under the pinned header; the section chips
 grey, the one you are at a breath of navy (gold is only "now"); section titles 18px under a hairline; cards paper at
 14px; boxes and callouts quiet-tint tiles at 10px. **A card that carried its kind as a coloured left bar takes a tint
@@ -440,8 +478,7 @@ once. The glossary is the shared Tips panel and was already Satin (§6.1).
 ### 6.4 The Links Selector is the Calendar's sister
 
 It draws a proposal in the Calendar's own cells, so it takes the Satin Calendar whole — the sheet, the month heading
-with its arrow circles, the cells, the key, the bar along the foot — with the sub-pages' masthead (🗓️ in the sky
-blue, ringed in gold), Team Week View's tiles for its tables and the shared pop-ups (`livery-selector-satin.css`,
+with its arrow circles, the cells, the key, the bar along the foot — with the sub-pages' masthead, Team Week View's tiles for its tables and the shared pop-ups (`livery-selector-satin.css`,
 `selectorsatin.spec.mjs`, 14 states). **It opens on its name** like a card page (§6.2 — owner, 9 Dec 2026: "Selector
 doesn't even have a heading"): today's names it in the masthead's badge, Satin's masthead carries only the tile, so the
 sheet leads with the head — 🗓️, "Links Selector", "The new CEA link, month by month, as the Calendar shows your
@@ -461,7 +498,7 @@ its dash. Whether it stacks is a container query in em, so at the normal size on
 one line. "Your roster today" keeps its gold ring: gold is now, and your roster today is the now beside the proposals.
 ### 6.5 New CEA Link is a card page
 
-It takes Admin's recipe whole (§6.2) — the masthead with its tile (🔁, the page's teal, ringed in gold), the one sheet,
+It takes Admin's recipe whole (§6.2) — the masthead, the head's tile (🔁, the page's teal), the one sheet,
 the sections under hairlines with their 14px titles and helper keys — and `livery-newlink-satin.css` adds only what it
 alone has (`newlinksatin.spec.mjs`, 14 states, today's beside Satin's). **Approved by the owner, 8 Dec 2026 ("Do your
 suggestions"):**
@@ -505,7 +542,7 @@ and TalkBack are a person's job, on a phone.
 
 ### 6.6 Trains is a card page
 
-Admin's recipe whole (§6.2) — the masthead with its tile (🚆, the page's raspberry, ringed in gold), the one sheet, the
+Admin's recipe whole (§6.2) — the masthead, the head's tile (🚆, the page's raspberry), the one sheet, the
 sections under hairlines with their 14px titles and helper keys — and `livery-trains-satin.css` adds only what Trains
 alone has (`trainssatin.spec.mjs`, 23 states, today's beside Satin's). **Owner, 8 Dec 2026: "highly and cohesively design
 and polish the trains page".**
@@ -563,7 +600,7 @@ part of Operations takes a part another Satin page already has. `operations-sati
 
 | Operations' part | Is Satin's |
 |---|---|
-| its head and masthead tile | every card page's (§6.2): 🔧, its orange, the masthead tile ringed in gold |
+| its head's tile | every card page's (§6.2): 🔧, its orange; none in the masthead |
 | the groups — Publish, Roster & accounts, Monitoring | Settings' quiet labels under a hairline (today's were white words on the navy, invisible on the paper) |
 | Needs attention | Settings' summary: the orange tile, its things to do 44px rows with the count's pill and a ›; all clear the green tile |
 | Upload, Read roster, Check against the app, Save | the navy act; waiting for a file, the resting act (a breath of navy, mid words), as Admin's Save |
@@ -617,7 +654,7 @@ its printout is Satin's too — the one page whose print is (`livery-links-print
 
 | The Link Designer's part | Is Satin's |
 |---|---|
-| its head and masthead tile | every card page's (§6.2): 📐, its purple, ringed in gold |
+| its head's tile | every card page's (§6.2): 📐, its purple; none in the masthead |
 | the design's masthead (which design, whose, saved?) | a line in its section under a hairline — today's was a box inside the section with a gold dashed rule. Its name 14px navy (nothing inside a section is bigger than the section, §5), its status the one pill (saved green, not saved orange, a proposal navy), Save the navy act, ··· and ▾ the helper keys; the person's avatar keeps its colour |
 | the cells | Admin's kind tiles — an early peach, a late blue, a night grey, a spare purple, Rest paper and outlined — 3px apart, radius 7 |
 | the Paint bar | the same kind tiles; the armed brush solid, ringed |

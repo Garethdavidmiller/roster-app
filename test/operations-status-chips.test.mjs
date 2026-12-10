@@ -1,0 +1,131 @@
+// @ts-check
+// @lane hygiene
+/**
+ * operations-status-chips.test.mjs — Operations' folded rows say where each section stands (operations-status-chips.js,
+ * owner, 10 Dec 2026: "Only do A and B"). The rule that matters most: a date chip shows only what THIS load heard from
+ * the server, or what this page has just uploaded — never the device's older copy, never a cache-only answer.
+ * Run: node scripts/run-tests.mjs test/operations-status-chips.test.mjs
+ */
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+
+/** @type {Map<string, string>} */ const store = new Map();
+globalThis.localStorage = /** @type {any} */ ({
+    getItem: (/** @type {string} */ k) => (store.has(k) ? store.get(k) : null),
+    setItem: (/** @type {string} */ k, /** @type {string} */ v) => { store.set(k, String(v)); },
+    removeItem: (/** @type {string} */ k) => { store.delete(k); },
+});
+const { docChip, accountsChip, initStatusChips, DOC_CHIP_IDS, ACCOUNTS_CHIP_ID } = await import('../operations-status-chips.js');
+const { recordDocDate, noteHuddleUploaded, docDate } = await import('../doc-dates.js');
+const { recordLatestNewsletter, noteNewsletterUploaded } = await import('../newsletter-recency.js');
+
+const NOW = new Date(2026, 11, 10, 9, 0);   // Thu 10 Dec 2026, 09:00
+
+beforeEach(() => { store.clear(); recordDocDate('huddle', null); recordDocDate('circular', null); recordLatestNewsletter(null); });
+
+/** A document whose chips record what is painted on them. */
+function fakeDoc() {
+    /** @type {Record<string, { textContent: string, classes: Set<string>, classList: { toggle: (c: string, on: boolean) => void } }>} */
+    const els = {};
+    for (const id of [...Object.values(DOC_CHIP_IDS), ACCOUNTS_CHIP_ID]) {
+        const classes = new Set();
+        els[id] = { textContent: '', classes, classList: { toggle: (c, on) => { if (on) classes.add(c); else classes.delete(c); } } };
+    }
+    return { doc: /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => els[id] ?? null }), els };
+}
+
+test('a document\'s chip is blank until this page has heard its date', () => {
+    recordDocDate('circular', '2026-12-04');   // what the device last heard, from the Calendar
+    assert.deepEqual(docChip('circular', false, NOW), { text: '', tone: '' }, 'the device\'s copy alone says nothing');
+    assert.deepEqual(docChip('circular', true, NOW), { text: 'Fri 4 Dec', tone: '' });
+});
+
+test('the Huddle is green for today or later, grey before; an issue is always a plain date', () => {
+    recordDocDate('huddle', '2026-12-10');
+    assert.deepEqual(docChip('huddle', true, NOW), { text: 'for Thu 10 Dec', tone: 'ok' });
+    recordDocDate('huddle', '2026-12-11');
+    assert.deepEqual(docChip('huddle', true, NOW), { text: 'for Fri 11 Dec', tone: 'ok' }, 'tomorrow\'s, sent the evening before');
+    recordDocDate('huddle', '2026-12-09');
+    assert.deepEqual(docChip('huddle', true, NOW), { text: 'for Wed 9 Dec', tone: '' }, 'yesterday\'s is a fact, not a fault');
+    recordLatestNewsletter('2026-12-10');
+    assert.equal(docChip('newsletter', true, NOW).tone, '', 'only the Huddle turns green');
+});
+
+test('the login accounts\' chip: blank unknown, green when clear, orange with what is outstanding', () => {
+    assert.deepEqual(accountsChip(null), { text: '', tone: '' }, 'no answer is never "All set up"');
+    assert.deepEqual(accountsChip({ setUp: 0, leavers: 0 }), { text: 'All set up', tone: 'ok' });
+    assert.deepEqual(accountsChip({ setUp: 3, leavers: 0 }), { text: '3 not set up', tone: 'warn' });
+    assert.deepEqual(accountsChip({ setUp: 0, leavers: 1 }), { text: '1 leaver active', tone: 'warn' });
+    assert.deepEqual(accountsChip({ setUp: 2, leavers: 2 }), { text: '2 not set up · 2 leavers active', tone: 'warn' });
+});
+
+test('through the entry point: each read paints its chip, and keeps the date as the Calendar would', async () => {
+    const { doc, els } = fakeDoc();
+    const chips = initStatusChips({
+        ready: Promise.resolve(true), doc, now: () => NOW,
+        fetchLatest: {
+            // The flow filed it under today, arriving at 13:00 — tomorrow's Huddle (doc-dates.js huddleForDate).
+            huddle: async () => ({ date: '2026-12-10', uploadedAt: new Date(2026, 11, 10, 13, 0), uploadedBy: 'power-automate', storageUrl: 'x' }),
+            circular: async () => ({ date: '2026-12-04', storageUrl: 'x' }),
+            newsletter: async () => ({ date: '2026-12-01', storageUrl: 'x' }),
+        },
+    });
+    await chips.settled;
+    assert.equal(els[DOC_CHIP_IDS.huddle].textContent, 'for Fri 11 Dec');
+    assert.ok(els[DOC_CHIP_IDS.huddle].classes.has('ops-chip--ok'));
+    assert.equal(els[DOC_CHIP_IDS.circular].textContent, 'Fri 4 Dec');
+    assert.equal(els[DOC_CHIP_IDS.newsletter].textContent, 'Tue 1 Dec');
+    assert.equal(docDate('huddle'), '2026-12-11', 'the ☰ menu on this page hears the same date');
+});
+
+test('a cache-only answer, a failed read and "none uploaded" all leave the chip blank', async () => {
+    recordDocDate('circular', '2026-11-20');   // an old copy on the device
+    const { doc, els } = fakeDoc();
+    const warn = console.warn; console.warn = () => {};
+    try {
+        const chips = initStatusChips({
+            ready: Promise.resolve(true), doc, now: () => NOW,
+            fetchLatest: {
+                huddle: async () => ({ date: '2026-12-10', storageUrl: 'x', fromCache: true }),
+                circular: async () => { throw Object.assign(new Error('offline'), { code: 'unavailable' }); },
+                newsletter: async () => null,
+            },
+        });
+        await chips.settled;
+    } finally { console.warn = warn; }
+    assert.equal(els[DOC_CHIP_IDS.huddle].textContent, '', 'the device\'s cache is not the server');
+    assert.equal(els[DOC_CHIP_IDS.circular].textContent, '', 'a failed read never shows the device\'s older date');
+    assert.equal(els[DOC_CHIP_IDS.newsletter].textContent, '', 'none uploaded: nothing to say');
+});
+
+test('an upload on this page is heard at once, even where the read failed', async () => {
+    const { doc, els } = fakeDoc();
+    const warn = console.warn; console.warn = () => {};
+    let chips;
+    try {
+        chips = initStatusChips({
+            ready: Promise.resolve(true), doc, now: () => NOW,
+            fetchLatest: { huddle: async () => { throw new Error('x'); }, circular: async () => { throw new Error('x'); }, newsletter: async () => { throw new Error('x'); } },
+        });
+        await chips.settled;
+    } finally { console.warn = warn; }
+    noteHuddleUploaded('2026-12-10');
+    chips.uploaded('huddle');
+    assert.equal(els[DOC_CHIP_IDS.huddle].textContent, 'for Thu 10 Dec');
+    noteNewsletterUploaded('2026-12-08');
+    chips.uploaded('newsletter');
+    assert.equal(els[DOC_CHIP_IDS.newsletter].textContent, 'Tue 8 Dec');
+    chips.accounts({ setUp: 0, leavers: 0 });
+    assert.equal(els[ACCOUNTS_CHIP_ID].textContent, 'All set up');
+    chips.accounts(null);
+    assert.equal(els[ACCOUNTS_CHIP_ID].textContent, '', 'a withdrawn audit clears the chip');
+    assert.ok(!els[ACCOUNTS_CHIP_ID].classes.has('ops-chip--ok'));
+});
+
+test('a hand upload of an older Huddle does not replace a later one the device knows', () => {
+    recordDocDate('huddle', '2026-12-11');
+    noteHuddleUploaded('2026-12-09');
+    assert.equal(docDate('huddle'), '2026-12-11');
+    noteHuddleUploaded('2026-12-12');
+    assert.equal(docDate('huddle'), '2026-12-12');
+});

@@ -22,7 +22,7 @@ body.satinonwith .tv-onwith-title {
 body.satinonwith .tv-onwith-title > span[aria-hidden="true"] { display: none; }
 body.satinonwith .tv-onwith-hide {
   width: 36px; height: 36px; margin: 0; padding: 0; border-radius: 50%; display: grid; place-items: center;
-  background: color-mix(in oklab, var(--primary-blue) 6%, white); text-decoration: none;
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); text-decoration: none;
   font-size: 0; color: var(--primary-blue);
 }
 body.satinonwith .tv-onwith-hide::after { content: '✕'; font-size: var(--type-body); font-weight: 600; }

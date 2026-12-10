@@ -10,7 +10,7 @@
    the drawer through its own rules. */
 body.satinnav .nav-panel {
   --nav-surface: var(--surface);
-  --nav-raised: color-mix(in oklab, var(--primary-blue) 6%, white);
+  --nav-raised: color-mix(in oklab, var(--primary-blue) 7%, white);
   --nav-raised-strong: color-mix(in oklab, var(--primary-blue) 11%, white);
   --nav-text: var(--primary-blue);
   --nav-text-muted: var(--text-mid);
@@ -126,7 +126,7 @@ body.satinnav .nav-gs-input { caret-color: var(--primary-blue); }
 body.satinnav .nav-gs-input:focus-visible { outline: var(--focus-outline); outline-offset: 1px; border-color: var(--primary-blue); box-shadow: var(--focus-ring); background-color: white; }
 body.satinnav .nav-gs-status { color: var(--text-mid); font-size: var(--type-small); }
 body.satinnav .nav-gs-result { min-height: 44px; align-items: center; }
-body.satinnav .nav-gs-result > span:first-child { background: color-mix(in oklab, var(--primary-blue) 6%, white); }
+body.satinnav .nav-gs-result > span:first-child { background: color-mix(in oklab, var(--primary-blue) 7%, white); }
 body.satinnav .nav-gs-result .nav-link-title { color: var(--primary-blue); font-weight: 600; }
 body.satinnav .nav-gs-result .nav-link-sub { color: var(--text-mid); }
 

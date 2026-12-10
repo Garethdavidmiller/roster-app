@@ -63,8 +63,8 @@ export const formatDayMonth = d => (usable(d) ? `${d.getDate()} ${MONTH_ABB[d.ge
  * Every caller was re-measured at 320px. A surface that cannot fit it takes a SEPARATELY NAMED short helper
  * with its reason, never a flag here (which would let the short form back by default). The three ("All of
  * them", owner, 22 Nov 2026):
- *   · `shortWeekLabel` (admin-week-editor.js) — Admin's week navigator, "30 Aug–5 Sep" (a year only when not
- *   this one).
+ *   · `shortWeekLabel` (admin-week-editor.js) — Admin's week navigator, "30 Aug–5 Sep 2026": short months, its
+ *   year always (owner, 10 Dec 2026).
  *   · `formatTeamWeekLabel` (calendar-team-week.js) — Team View's week, between its arrows.
  *   · `shortLabel` (date-picker.js) — Operations' date fields beside a file button (owner, 24 Nov 2026).
  * @param {Date} d

@@ -26,8 +26,8 @@
     body.satinlinks .dm-who-name { color: var(--text-dark); font-weight: 700; }
     body.satinlinks .dm-who-role { color: var(--text-mid); }
     body.satinlinks .dm-status { padding: 0 7px; line-height: 18px; border-radius: var(--radius-pill); font-size: var(--type-small); font-weight: 700; }
-    body.satinlinks .dm-status--saved { background: color-mix(in oklab, var(--green) 12%, white); color: var(--success-text); }
-    body.satinlinks .dm-status--dirty, body.satinlinks .dm-status--new { background: color-mix(in oklab, var(--orange) 14%, white); color: var(--orange-text); }
+    body.satinlinks .dm-status--saved { background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); color: var(--success-text); }
+    body.satinlinks .dm-status--dirty, body.satinlinks .dm-status--new { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
     body.satinlinks .dm-status--proposal { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--primary-blue); }
     body.satinlinks .dm-status::before { display: none; }
     body.satinlinks .dm-save { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; opacity: 1; background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; }
@@ -61,8 +61,8 @@
     body.satinlinks .link-designer-save-row { box-shadow: 0 -1px 0 var(--border-light), 0 -6px 12px -8px color-mix(in srgb, var(--primary-blue) 25%, transparent); }
     body.satinlinks .btn-print-design { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
     body.satinlinks .sum-chip { padding: 0 7px; line-height: 18px; border: 0; border-radius: var(--radius-pill); box-shadow: none; background: var(--surface-sunken); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; }
-    body.satinlinks .sum-chip--ok { background: color-mix(in oklab, var(--green) 12%, white); color: var(--success-text); }
-    body.satinlinks .sum-chip--warn { background: color-mix(in oklab, var(--orange) 14%, white); color: var(--orange-text); }
+    body.satinlinks .sum-chip--ok { background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); color: var(--success-text); }
+    body.satinlinks .sum-chip--warn { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
     body.satinlinks .sum-chip--bad { background: var(--error-bg); color: var(--error-text); }
     body.satinlinks .sum-chip strong { color: inherit; }
     body.satinlinks .check-row { border: 0; border-left: 0; border-radius: 14px; padding: 10px 12px; }
@@ -85,7 +85,7 @@
     body.satinlinks .gen-obj-title { color: var(--primary-blue); font-weight: 700; }
     body.satinlinks .gen-obj:has(input:checked) .gen-obj-title { font-weight: 700; }
     body.satinlinks .gen-input-inline, body.satinlinks .gen-objectives input[type="number"] { border: var(--field-border); border-radius: var(--radius-field); }
-    body.satinlinks .btn-set { position: relative; min-height: 36px; padding: 0 12px; border: 0; border-radius: 10px; box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
+    body.satinlinks .btn-set { position: relative; min-height: 36px; padding: 0 12px; border: 0; border-radius: 10px; box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
     body.satinlinks .btn-set::before { content: ''; position: absolute; inset: -4px -2px; }
     body.satinlinks .btn-set--primary { background: var(--primary-blue); color: white; }
     body.satinlinks .btn-set--danger { background: color-mix(in oklab, var(--error-red) 7%, white); color: var(--error-text); }

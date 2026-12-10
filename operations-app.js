@@ -12,7 +12,7 @@
  * Edit here for: page-level session handling, card order, nav wiring.
  */
 
-import { auth } from './firebase-client.js';
+import { auth, getLatestHuddle, getLatestCircular, getLatestNewsletter } from './firebase-client.js';
 import { initErrorLog } from './operations-errors.js';
 import { createAttentionStrip, reportLoginAccounts, withdrawLoginAccounts } from './operations-attention.js';
 import { initUsageCard } from './operations-usage.js';
@@ -40,6 +40,7 @@ import { CARD_TIPS } from './operations-tips.js';
 import { registerServiceWorker, reloadWhenNotBusy } from './sw-register.js';
 import { writesInFlight } from './slow-save.js';
 import { satinWanted } from './satin-flag.js';
+import { initStatusChips } from './operations-status-chips.js';
 
 
 
@@ -112,8 +113,11 @@ export function init() {
         onSignOut:   () => signOutAndLeave({ to: './' }), beforeSignOut: askBeforeSignOut(alSheetUnsaved),
     });
 
-    initHuddleUpload({ currentUser });
-    initDocumentUploadCards({ currentUser });
+    // Each folded section's state on its row, in Satin (operations-status-chips.js): today's headers stay as they are.
+    const chips = satinWanted() ? initStatusChips({ ready: sessionReady,
+        fetchLatest: { huddle: getLatestHuddle, circular: getLatestCircular, newsletter: getLatestNewsletter } }) : null;
+    initHuddleUpload({ currentUser, afterUpload: () => chips?.uploaded('huddle') });
+    initDocumentUploadCards({ currentUser, afterUpload: kind => chips?.uploaded(kind) });
     initDocLinksCard({ auth, askToConfirm: confirmDialog });
     initAlSheetCard();
 
@@ -234,8 +238,8 @@ export function init() {
     // when it ANSWERED (unreported is UNKNOWN, absent reads as nothing to do), and a check that fails
     // after one that answered WITHDRAWS what that one reported.
     const authSetup = initAuthSetup({
-        onAttention: (counts) => reportLoginAccounts(attention, counts),   // operations-attention.js
-        onWithdraw: () => withdrawLoginAccounts(attention),
+        onAttention: (counts) => { reportLoginAccounts(attention, counts); chips?.accounts(counts); },   // operations-attention.js
+        onWithdraw: () => { withdrawLoginAccounts(attention); chips?.accounts(null); },
         onRun: () => accountStatus.then(c => c.refresh()),   // a run can reset somebody: their row must not stay "Own"
     });
 

@@ -154,7 +154,7 @@ body.satinadmin .collapse-chevron {
 }
 /* A collapsed section's one datum: leave's own tint, as the year card's. */
 body.satinadmin .card-year-chip {
-  background: color-mix(in oklab, var(--al) 12%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 40%, white);
+  background: color-mix(in oklab, var(--al) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 40%, white);
   border: 0; color: var(--al-text);
 }
 
@@ -212,7 +212,7 @@ body.satinadmin .bulk-step-num::after { content: '·'; margin-left: 4px; color: 
 /* The quick ticks: one track, three equal segments — Team's grade tabs' shape. */
 body.satinadmin .bulk-select-group {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px;
-  background: color-mix(in oklab, var(--primary-blue) 8%, white); border-radius: 10px;
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border-radius: 10px;   /* every segmented track's (colour pass, 10 Dec 2026) */
 }
 body.satinadmin .btn-bulk-select {
   min-height: 34px; padding: 0 6px; border: 0; border-radius: 7px; background: none; box-shadow: none;
@@ -698,7 +698,7 @@ body.satinadmin .lpill-spare_shift  { --k: var(--purple);  --ink: var(--purple);
 body.satinadmin .oc-actions { gap: 6px; }
 body.satinadmin .btn-edit, body.satinadmin .btn-delete {
   width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; position: relative;
-  display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 6%, white);
+  display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white);
   color: var(--primary-blue); font-size: var(--type-body);
 }
 body.satinadmin .btn-edit::before, body.satinadmin .btn-delete::before { content: ''; position: absolute; inset: -4px -3px; }
@@ -926,7 +926,7 @@ body.satinadmin .btn-bulk-delete {
 body.satinadmin .al-booked-body { padding: 4px 12px 12px; }
 body.satinadmin .al-year-bar {
   display: inline-grid; grid-auto-flow: column; gap: 2px; padding: 3px; margin: 4px 0 8px;
-  background: color-mix(in oklab, var(--primary-blue) 8%, white); border-radius: 10px;
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border-radius: 10px;
 }
 body.satinadmin .al-year-chip {
   min-height: 34px; min-width: 64px; padding: 0 12px; border: 0; border-radius: 7px; background: none; box-shadow: none; position: relative;
@@ -949,7 +949,7 @@ body.satinadmin .al-period-count, body.satinadmin .al-period-free {
 body.satinadmin .al-period-free { background: none; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid); }
 body.satinadmin .btn-period-delete {
   width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; position: relative;
-  display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue);
+  display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue);
 }
 body.satinadmin .btn-period-delete::before { content: ''; position: absolute; inset: -4px; }
 body.satinadmin .btn-period-delete.confirming {
@@ -1194,3 +1194,35 @@ body:is(.satinadmin, .satinsel) :is(.sp-door-line, .card-explainer, .card-note, 
    lists at 1.5, Pay's notes at 1.45-1.6, inside folds the eye opens later). `main` lends the weight to out-rank a
    today's `.x li`; a Satin rule naming its own page (body.satinpay …) still has the last word. */
 body.satinadmin main :is(p, li) { line-height: 1.4; }
+
+/* ══ THE NAME PICKER LOOKS PRESSABLE (owner, 10 Dec 2026, the in-the-hand check): the Calendar's pill — sunken fill,
+   a mid hairline, navy words, the chevron inside — so "whose week" reads as a control, not a caption. */
+body.satinadmin .sp-sub .fieldpick {
+  padding: 0 26px 0 12px; border-radius: var(--radius-pill);
+  background-color: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-mid);
+  background-position: right 11px center;
+}
+
+/* ══ ONE TILE PER PAGE (owner, 10 Dec 2026, from a phone: "We have the page icon twice here, guessing the top right ones
+   are now superfluous"). The masthead's tile at the right said where you are before a card page had a head of its own;
+   since every Satin card page opens on its head (satin-page.js, PAGE_HEADS) — the same tile, with the page's name and
+   what it does — the masthead's was the same picture twice, a hand apart. It is not a control (a span: nothing happens
+   on a tap), so it goes, and the masthead is the Calendar's: the menu, the app's icon and its name. The menu's current
+   row still says where you are; on a computer the rail says "You are here". */
+body.satinmast .app-header .badge-page { display: none; }
+/* The week's chevron is the payslip's and the month's (owner, 10 Dec 2026: "The date reads differently in admin to
+   pay"): navy at full strength, close beside the words — today's admin.css draws it at 55% (grey on Satin's paper) — and
+   the label no longer keeps 20px of empty room after it, which set "6–12 Dec" 10px left of the arrows' centre. */
+body.satinadmin .week-nav-label, body.satinadmin .week-nav-label.is-current-week { padding-right: 0; }
+body.satinadmin .week-nav-label::after { opacity: 1; width: 0.62em; height: 0.62em; margin-left: 6px; vertical-align: 0.02em; }
+/* No sentence that says what the page's head has just said (owner, 10 Dec 2026, "Only do A and B"): Admin's head reads
+   "Record annual leave, absences and shift changes", and Change a Shift's line under it said the same again — "Record
+   what actually happened on a day — a shift change, overtime, leave or an absence". The section keeps its name and ?. */
+body.satinadmin #change-shift > .card-header .hint { display: none; }
+/* ONE LINE BETWEEN THE MULTI-DAY BOX'S STEPS (owner, 10 Dec 2026: "What do you think of the divider between sections on
+   the page"). Today's draws a hairline UNDER each step and Satin drew one ABOVE the second, so steps 1 and 2 were split
+   by two lines 6px apart, and step 2's own line sat against the Apply button. Now one hairline between the steps, 10px
+   either side of it, and none above the button: space parts it, and "3 ·" already says it is the next step. */
+body.satinadmin .bulk-bar .bulk-step { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
+body.satinadmin .bulk-bar .bulk-step + .bulk-step { margin-top: 10px; padding-top: 10px; }
+body.satinadmin .bulk-bar .btn-bulk-apply { margin-top: 12px; }

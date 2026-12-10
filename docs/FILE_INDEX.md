@@ -326,6 +326,7 @@ roster-app/
 ├── operations-al-sheet.js ← the Annual Leave sheet card: a leave file in, each member's records read whole, every difference drawn as text; nothing kept. Driven by e2e/operations.spec.js
 ├── operations-al-save.js ← that card's Save: per-person confirmations, the receipt and the Undo. Driven by e2e/operations.spec.js
 ├── operations-doc-uploads.js ← the Circular and Newsletter upload cards' configuration; the card itself is doc-upload.js
+├── operations-status-chips.js ← Satin: each folded section's state on its row (the documents' latest dates, login accounts)
 ├── operations-tips.js      ← CARD_TIPS for operations.html's `?` panels. Pure data. See also operations.spec.js.
 ├── operations-boot.js      ← two-line bootstrap for operations.html (CSP blocks inline module scripts)
 ├── settings-status.js ← what the Settings cards' states MEAN and which open; runs no reads. **Silence is not success.** Pure; tested by settings-status.test.mjs. See also settings.spec.js.
@@ -619,6 +620,7 @@ roster-app/
 │   ├── operations-attention.test.mjs ← the strip's pure decision, against claiming too little or too much
 │   ├── operations-doc-links.test.mjs ← what Document links says and sends
 │   ├── operations-reset.test.mjs ← every sentence Account status's Reset says, held to what the answer reports
+│   ├── operations-status-chips.test.mjs ← Operations' folded rows: a date only this load heard, the Huddle green for today, the accounts' words
 │   ├── guide-search.test.mjs ← the pure search rules: laundered doubt, an unfindable answer, a doubled one
 │   ├── guide-index-parity.test.mjs ← the generated index is TRUE of the guide pages, and its wiring
 │   ├── override-utils.test.mjs            ← tests for override-utils.js
@@ -1169,7 +1171,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `date-format.js` — `DAY_NAMES` · `DAY_NAMES_FULL` · `MONTH_ABB` · `MONTH_NAMES` · `NO_DATE` · `formatDayMonth` · `formatDayMonthYear` · `formatWeekdayDate` · `printedStamp` · `londonClock` · `formatClock` · `londonDate`
 - `date-picker.js` — `monthCells` · `openDatePicker` · `initDatePickers`
 - `display-mode.js` — `isStandalone` · `isIOS`
-- `doc-dates.js` — `DOC_DATE_KEYS` · `recordDocDate` · `noteCircularUploaded` · `HUDDLE_NEXT_DAY_FROM_HOUR` · `HUDDLE_FLOW_UPLOADER` · `huddleForDate` · `docDate` · `docDateLabel` · `checkLatestCircular`
+- `doc-dates.js` — `DOC_DATE_KEYS` · `recordDocDate` · `noteCircularUploaded` · `noteHuddleUploaded` · `HUDDLE_NEXT_DAY_FROM_HOUR` · `HUDDLE_FLOW_UPLOADER` · `huddleForDate` · `docDate` · `docDateLabel` · `checkLatestCircular`
 - `doc-retention.js` — `pruneOldDocs`
 - `doc-upload.js` — `isPdfFile` · `isDocxFile` · `initDocUploadCard`
 - `document-url.js` — `DOCUMENT_URL_ENDPOINT` · `DOCUMENT_URL_TIMEOUT_MS` · `requestSignedDocumentUrl`
@@ -1285,6 +1287,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `operations-reset.js` — `LOST_PHONE` · `resetQuestion` · `resetFailure` · `resetOutcome`
 - `operations-roster-upload.js` — `normaliseCellValue` · `shiftValueToOverrideType` · `isZeroLengthRange` · `computeCellStates` · `PARSE_ABORT_MS` · `PARSE_EXPECTED_MS` · `parseFailureLine` · `statusFailureLine` · `shiftDisplay` · `manualShiftDisplay` · `_saveOverrideBatches` · `fetchOverridesForWeek` · `initRosterUpload`
 - `operations-speed.js` — `initPageSpeedCard`
+- `operations-status-chips.js` — `DOC_CHIP_IDS` · `ACCOUNTS_CHIP_ID` · `docChip` · `accountsChip` · `initStatusChips`
 - `operations-tips.js` — `NEWSLETTER_CARD` · `CARD_TIPS`
 - `operations-usage.js` — `initUsageCard`
 - `other-day.js` — `isRestShift` · `OTHER_FLAVOURS` · `OTHER_RDW_DEFAULT_MINS` · `isOtherValue` · `parseOtherValue` · `composeOtherValue` · `resolveOtherPay`

@@ -142,16 +142,18 @@ function getSundayOfWeek(dateStr) {
  * Same-month ranges collapse and the en-dash is tight (a few pixels more cut the 📅 at 375px). Across New
  * Year it names the year it STARTS in, "27 Dec 2026–2 Jan" ("…2 Jan 2027" put 27 December in 2027).
  *
- * A WEEK IN THIS YEAR NAMES NO YEAR (owner, 29 Nov 2026): "29 Nov–5 Dec", as a colleague says it. A week in
- * any other year keeps its year, and so does the week across New Year.
- * @param {Date} sunday @param {Date} saturday @param {number} [thisYear] the year it is now
+ * EVERY WEEK NAMES ITS YEAR (owner, 10 Dec 2026: "The year is missing from the admin date picker"): "6–12 Dec 2026",
+ * as Pay's payslip reads "Paid 18 Dec 2026" a hand's width away and the picker it opens reads "December 2026". From
+ * 29 Nov 2026 a week in this year named none ("29 Nov–5 Dec", as a colleague says it); the week across New Year keeps
+ * the year it starts in, as above.
+ * @param {Date} sunday @param {Date} saturday
  */
-export function shortWeekLabel(sunday, saturday, thisYear = new Date().getFullYear()) {
+export function shortWeekLabel(sunday, saturday) {
     // THE RANGE STAYS WHOLE (owner, 29 Nov 2026): no-break spaces and word joiners, so a second line takes the
     // YEAR ("29 Nov–5 Dec" over "2026"), never half a date; across New Year the break is after the dash.
     const whole = (/** @type {string} */ s) => s.replace(/ /g, '\u00a0');
     const to = '\u2060–\u2060';
-    const year = saturday.getFullYear() === thisYear && sunday.getFullYear() === thisYear ? '' : ` ${saturday.getFullYear()}`;
+    const year = ` ${saturday.getFullYear()}`;
     if (sunday.getMonth() === saturday.getMonth()) return `${sunday.getDate()}${to}${whole(formatDayMonth(saturday))}${year}`;
     return sunday.getFullYear() !== saturday.getFullYear()
         ? `${whole(`${formatDayMonth(sunday)} ${sunday.getFullYear()}`)}–${whole(formatDayMonth(saturday))}`
@@ -297,7 +299,7 @@ export function buildWeekGridInto(container, dateStr) {
                 <input type="text" class="time-input day-end" inputmode="numeric" placeholder="HH:MM" maxlength="5" tabindex="-1" aria-label="End time (HH:MM)" aria-describedby="${timeErrId}">
                 <span class="time-note">No time needed</span>
                 <span class="time-hint">24-hour clock · up to 12 hours</span>
-                <span class="time-error-msg" id="${timeErrId}" role="alert">Use HH:MM format (e.g. 07:00)</span>
+                <span class="time-error-msg" id="${timeErrId}" role="alert">That isn’t a time — use 00:00 to 23:59, e.g. 07:00</span>
             </div>
             <div class="col-rd-hint" hidden>${xmasDue ? `The station is closed on ${xmasDay} — use <strong>RDW</strong> if this day was worked`
                 : `On ${who.their} roster this is a rest day — if ${who.they} worked it, choose <strong>RDW</strong> (Rest Day Working)`}</div>

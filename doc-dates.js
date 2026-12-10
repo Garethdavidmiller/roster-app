@@ -63,6 +63,20 @@ export function noteCircularUploaded(issueDate) {
     recordDocDate('circular', issueDate);
 }
 
+/**
+ * This device has just uploaded a Huddle BY HAND (Operations): its own date, the day it is for — a hand upload names its
+ * own day (`huddleForDate`, below) — kept unless the device already knows a later one, the Circular's rule above. Before
+ * this an upload left the date the Calendar last heard, so Operations' row (operations-status-chips.js) and the ☰ menu
+ * on that page named the Huddle before the one just filed.
+ * @param {string} date 'YYYY-MM-DD'
+ */
+export function noteHuddleUploaded(date) {
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    const known = docDate('huddle');
+    if (known && known >= date) return;
+    recordDocDate('huddle', date);
+}
+
 /** 12:00 London time: a Huddle arriving from this hour on is the next day's (owner, 27 Nov 2026). */
 export const HUDDLE_NEXT_DAY_FROM_HOUR = 12;
 

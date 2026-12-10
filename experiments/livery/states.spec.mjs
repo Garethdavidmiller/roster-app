@@ -11,12 +11,15 @@
 //     --trace off experiments/livery/states.spec.mjs --reporter=line
 import { test } from '../../e2e/fixtures.js';
 import { CONFIG } from '../../roster-data.js';
-import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices } from '../../e2e/helpers.js';
+import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, stubPerfReads, stubUsageReads, openRosterReview } from '../../e2e/helpers.js';
 import { deadSpace } from '../../e2e/satin-space.js';
 import { legacyResidue } from '../../e2e/satin-residue.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-const OUT = new URL(process.env.DESK ? './out/states-desk/' : './out/states/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
+// LEGACY=1 photographs the same states in today's design, to set beside Satin's (owner, 10 Dec 2026: "review each satin
+// page in each state against the legacy version to ensure it is an obvious step up"): out/states[-desk]-legacy/.
+const LEGACY = !!process.env.LEGACY;
+const OUT = new URL(`./out/states${process.env.DESK ? '-desk' : ''}${LEGACY ? '-legacy' : ''}/`, import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 const ME = 'G. Miller';
 // DESK=1 walks them on a computer (1366×768, a mouse) — the large-screen layout's own audit (owner, 9 Dec 2026).
@@ -111,6 +114,12 @@ const STATES = {
     'selector-help': async p => { await selector(p); await tap(p, '.sp-sheet .btn-card-tips, #selectorHelpBtn, .selector-help-btn'); },
     // ── New CEA Link ──
     'newlink': newlink,
+    // ── Operations ──
+    'ops': async p => { await seedSession(p, ADMIN); await on(p); await stubPerfReads(p); await stubUsageReads(p); await p.goto('/operations.html'); await p.locator('#rosterUploadCard').waitFor(); await p.waitForTimeout(800); },
+    'ops-all-open': async p => { await seedSession(p, ADMIN); await on(p); await stubPerfReads(p); await stubUsageReads(p); await p.goto('/operations.html'); await p.locator('#rosterUploadCard').waitFor(); await p.waitForTimeout(800);
+        for (const id of await p.locator('.card[id]').evaluateAll(cs => cs.map(c => c.id))) await openCard(p, id); await p.waitForTimeout(800); },
+    'ops-review': async p => { await on(p); await openRosterReview(p); await p.waitForTimeout(800); },
+    'ops-signin': async p => { await on(p); await p.goto('/operations.html'); await p.locator('#loginCard').waitFor(); },
     // ── The guides ──
     'guide-railcard': async p => { await on(p); await p.goto('/railcard-guide.html?from=admin.html'); await p.waitForTimeout(600); },
     'guide-staff': async p => { await on(p); await p.goto('/staff-guide.html'); await p.waitForTimeout(600); },
@@ -122,6 +131,8 @@ for (const [state, open] of Object.entries(STATES)) {
     test(`state ${state}`, async ({ page }) => {
         test.setTimeout(60_000);
         await page.setViewportSize(DESK ? { width: 1366, height: 768 } : { width: 375, height: 812 });
+        // Today's design: the switch can never be set, whichever state's opener sets it.
+        if (LEGACY) await page.addInitScript(() => { const s = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k !== 'myb_satin_calendar') s.call(this, k, v); }; });
         await open(page);
         await page.waitForTimeout(600);
         // From the top: a sticky bar scrolled away from its place leaves that place empty in a whole-page photo.

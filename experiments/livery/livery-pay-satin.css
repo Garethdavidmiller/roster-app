@@ -107,7 +107,7 @@ body.satinpay .period-controls > .sp-sub:not(:has(#todayPeriodBtn:not(.hidden)))
 body.satinpay #todayPeriodBtn:not(.hidden) {
   position: relative; width: 36px; height: 36px; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 50%;
   display: grid; place-items: center; font-size: var(--type-body);
-  background: color-mix(in oklab, var(--primary-blue) 6%, white); box-shadow: none;
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none;
 }
 body.satinpay #todayPeriodBtn::before { content: ''; position: absolute; inset: -4px; }
 /* The payslip itself: the 20px title, navy, with its chevron — the Calendar's month picker. select-sheet.js draws it
@@ -251,7 +251,7 @@ body.satinpay .hhmm-sep { color: var(--text-light); }
 body.satinpay .stepper { border: 0; background: none; box-shadow: none; gap: 6px; align-items: center; }
 body.satinpay .stepper button {
   width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; position: relative;
-  background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700;
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700;
 }
 body.satinpay .stepper button::before { content: ''; position: absolute; inset: -4px; }
 body.satinpay .stepper-val { min-width: 2ch; border: 0; background: none; color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; text-align: center; }
@@ -351,7 +351,12 @@ body.satinpay .ytd-yearso {
   border-top: 1px solid var(--border-light);
 }
 /* The tax year's own section, so its title is a section's 14px (owner, 9 Dec 2026; §5). */
-body.satinpay .yearso-head { color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
+body.satinpay .yearso-head { color: var(--primary-blue); font-size: var(--type-body); font-weight: 700;
+  /* Today's pill FLOATS right: in a computer's narrower column it fell to a line of its own, pushed right and sitting on the
+     hairline under the title (the legacy-vs-Satin pass, 10 Dec 2026). A wrapping row instead: beside the title where it
+     fits, under it at the left where it does not. */
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 8px; row-gap: 6px; }
+body.satinpay .yearso-head .yearso-count { float: none; }
 body.satinpay .yearso-count {
   padding: 0 7px; line-height: 18px; border-radius: var(--radius-pill); font-size: var(--type-small); font-weight: 700;   /* the one pill */
   background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text);
@@ -483,7 +488,7 @@ body.satinpay .content-card:has(.collapsible-body.open) .sp-hintline > .card-yea
 /* Adds to pay / deducts: a control, so a quiet circle beside the amount (today a bordered square). */
 body.satinpay .adj-sign-btn {
   position: relative; width: 36px; height: 36px; border: 0; border-radius: 50%;
-  background: color-mix(in oklab, var(--primary-blue) 6%, white); color: var(--primary-blue); font-size: var(--type-large); font-weight: 700;
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-large); font-weight: 700;
 }
 body.satinpay .adj-sign-btn::before { content: ''; position: absolute; inset: -4px; }
 /* The checks again (§10): Peer Training's circles stand 8px apart and their reach is not clipped; the foot's "More"
@@ -531,3 +536,57 @@ body.satinpay .decimal-conv-result {
 body.satinpay .actuals-status { color: var(--text-mid); }
 body.satinpay .actuals-status:empty { min-height: 0; margin: 0; }
 body.satinpay .actuals-textarea { border: 0; border-radius: var(--radius-field); box-shadow: inset 0 0 0 1px var(--border-light); background: white; }
+
+/* ══ THE COLOUR PASS (owner, 10 Dec 2026: "check across the satin pages for consistency in the use of colour"). A matched
+   line's ✓ wrote in today's lighter success green; every Satin page writes good news in --success-text. */
+body.satinpay { --row-matched-text: var(--success-text); }
+/* The guide's link is a row like the others: 44px, not 48. */
+body.satinpay .guide-footer-link a { min-height: 44px; }
+
+/* ══ EARLIER AND LATER IN WORDS (owner, 10 Dec 2026, after the in-the-hand check: "I'm worried that Satin has a worse
+   ux when actually using it"). The ‹ › circles either side of the payslip reached 44px but said nothing; today's page
+   says "← Earlier" and "Later →", and someone working out their pay for the first time should not have to guess which
+   way is back. So the two are navy pills in words, side by side under the payslip's line — the title, then how often
+   Chiltern pays (and the pin back to today's), then the two ways to page. The title takes the whole width. */
+body.satinpay .period-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+body.satinpay #periodSelectTrigger { grid-column: 1 / -1; }
+body.satinpay #prevBtn, body.satinpay #nextBtn {
+  grid-row: 4; width: 100%; height: 40px; margin-top: 10px; padding: 0 14px; border-radius: var(--radius-pill);
+  color: white; font-size: var(--type-body); font-weight: 600; line-height: 1;
+}
+body.satinpay #prevBtn { grid-column: 1; }
+body.satinpay #nextBtn { grid-column: 2; }
+body.satinpay #prevBtn::after, body.satinpay #nextBtn::after { content: none; }
+body.satinpay #prevBtn::before, body.satinpay #nextBtn::before { inset: -2px -4px; }
+body.satinpay #prevBtn:disabled, body.satinpay #nextBtn:disabled { color: var(--text-light); }
+/* Every row under them steps down one, so nothing shares a row with them or with each other: the note a link from the
+   Calendar shows, the hours worked, the save line, the way back to the Calendar. */
+body.satinpay .period-link-note { grid-row: 5; }
+body.satinpay .period-meta { grid-row: 6; }
+body.satinpay .save-row { grid-row: 7; }
+body.satinpay .roster-view-link { grid-row: 8; }
+/* Paged away from today's payslip, "Chiltern pays every 4 weeks." stretched to the pin's 36px with its words at the top,
+   8px above the pin's centre (measured, 10 Dec 2026). It sits on the pin's centre line. */
+body.satinpay .period-controls > .sp-sub > .period-hint { align-self: center; }
+
+/* ══ THE PAYSLIP SAYS "NOW" AS ADMIN'S WEEK DOES (owner, 10 Dec 2026: "The date reads differently in admin to pay"). The
+   week read "6–12 Dec ▾" with "● This week" beneath it and "📍 Back to this week" once paged away; the payslip read
+   "● Paid 18 Dec 2026 ▾" with the gold dot in the title and a 📍 circle beneath. Now one grammar: the title is only the
+   date and its chevron (satin-page.js takes the ● off the face; the list keeps it), and the line beneath says where you
+   are — "● This pay period", the 7px gold dot of Admin's — or, paged away, "📍 Back to this pay period" in navy words,
+   Admin's own button. The line wraps where both will not fit beside how often Chiltern pays. */
+body.satinpay .period-controls > .sp-sub { flex-wrap: wrap; row-gap: 4px; column-gap: 10px; }
+body.satinpay .period-controls > .sp-sub,
+body.satinpay .period-controls > .sp-sub:not(:has(#todayPeriodBtn:not(.hidden))) { min-height: 0; margin-top: 2px; }
+body.satinpay .period-controls > .sp-sub:not(:has(#todayPeriodBtn:not(.hidden)))::after {
+  content: 'This pay period'; display: inline-flex; align-items: center; padding-left: 11px;
+  background: radial-gradient(circle at 3.5px 50%, var(--accent-gold) 3.5px, transparent 4px) no-repeat;
+  color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4;
+}
+body.satinpay #todayPeriodBtn:not(.hidden) {
+  width: auto; height: auto; min-height: 24px; padding: 0 2px; border-radius: var(--radius-xs);
+  display: inline-flex; align-items: center; gap: 4px; background: none; box-shadow: none;
+  color: var(--primary-blue); font-size: var(--type-small); font-weight: 600;
+}
+body.satinpay #todayPeriodBtn:not(.hidden)::after { content: 'Back to this pay period'; font-size: var(--type-label); }
+body.satinpay #todayPeriodBtn::before { inset: -10px -4px; }
