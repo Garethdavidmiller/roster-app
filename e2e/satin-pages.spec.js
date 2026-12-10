@@ -1245,12 +1245,11 @@ test('satin pages: Pay\'s payslip title and its hours worked each keep to one li
 });
 
 // THE PAYSLIP'S ROW IS THE MONTH'S (owner's screenshot, 9 Dec 2026: "The date, arrows and chiltern pays every 4 weeks
-// look a mess here"). The title was a 44px box with its words at its top while its chevron took the box's centre. Now
-// the words and the chevron share one centre, the 44px reach is invisible, and the line under the payslip starts close
-// beneath it. EARLIER AND LATER ARE WORDS AGAIN (owner, 10 Dec 2026, after the in-the-hand check: the ‹ › circles
-// reached 44px but said nothing): two navy pills side by side under that line, each reaching 44px, and — paged away
-// from today's payslip — the line about how often Chiltern pays on the pin's centre, not 8px above it.
-test('satin pages: Pay\'s payslip and its chevron share one centre, with Earlier and Later in words beneath', async ({ page }, info) => {
+// look a mess here"): the words, the chevron and the arrows share one centre, the 44px reach is invisible, and the line
+// about how often Chiltern pays sits under it. EARLIER AND LATER (owner, 10 Dec 2026): the circles said nothing ("worse
+// ux when actually using it"); navy pills in words across the sheet read as today's ("look very dated design"). So the
+// circles stay beside the payslip and each carries its word beneath it, part of the button.
+test('satin pages: Pay\'s payslip, its chevron and its arrows share one centre; each arrow says Earlier or Later', async ({ page }, info) => {
     if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
     await page.setViewportSize({ width: 375, height: 812 });
     await page.clock.setFixedTime(new Date('2026-12-09T12:52:00Z'));
@@ -1261,39 +1260,30 @@ test('satin pages: Pay\'s payslip and its chevron share one centre, with Earlier
     await expect(page.locator('body')).toHaveClass(/satinpay/);
     await expect(page.locator('#periodSelectTrigger .fieldpick-face')).toHaveText(/Paid/);
     const row = await page.evaluate(() => {
-        const box = (/** @type {string} */ id) => /** @type {Element} */ (document.getElementById(id)).getBoundingClientRect();
+        const mid = (/** @type {Element} */ e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
         const words = document.querySelector('#periodSelectTrigger .fieldpick-face');
-        // The words' own text, not the raised ● beside them.
         const text = [...(/** @type {Element} */ (words)).childNodes].find(t => t.nodeType === 3 && (t.textContent ?? '').trim());
         const range = document.createRange(); range.selectNodeContents(/** @type {Node} */ (text));
         const line = range.getBoundingClientRect();
         const trigger = /** @type {Element} */ (document.getElementById('periodSelectTrigger'));
         const t = trigger.getBoundingClientRect();
-        const hint = /** @type {Element} */ (document.querySelector('.period-hint')).getBoundingClientRect();
-        const reach = (/** @type {string} */ id, /** @type {number} */ h) => h - 2 * parseFloat(getComputedStyle(/** @type {Element} */ (document.getElementById(id)), '::before').top);
-        const prev = box('prevBtn'), next = box('nextBtn');
+        const reach = (/** @type {Element} */ e, /** @type {string} */ pseudo) => e.getBoundingClientRect().height - 2 * parseFloat(getComputedStyle(e, pseudo).top);
+        const prev = /** @type {Element} */ (document.getElementById('prevBtn')), next = /** @type {Element} */ (document.getElementById('nextBtn'));
+        const said = (/** @type {Element} */ e) => { const b = getComputedStyle(e, '::before'); return { word: b.content, size: parseFloat(b.fontSize) }; };
         return {
-            words: line.top + line.height / 2, box: t.top + t.height / 2, gap: hint.top - t.bottom, reach: reach('periodSelectTrigger', t.height),
-            prevTop: prev.top, nextTop: next.top, prevRight: prev.right, nextLeft: next.left, hintBottom: hint.bottom,
-            prevReach: reach('prevBtn', prev.height), nextReach: reach('nextBtn', next.height),
+            words: line.top + line.height / 2, box: mid(trigger), prev: mid(prev), next: mid(next),
+            reach: reach(trigger, '::before'), arrowReach: reach(prev, '::after'),
+            prevSaid: said(prev), nextSaid: said(next),
         };
     });
     expect(Math.abs(row.words - row.box), 'the words sit in their box\'s middle, where its chevron is').toBeLessThanOrEqual(1.5);
-    expect(row.gap, 'the line about how often Chiltern pays starts close under the payslip').toBeLessThanOrEqual(8);
+    expect(Math.abs(row.box - row.prev), 'the title on the arrows\' centre').toBeLessThanOrEqual(1.5);
+    expect(Math.abs(row.box - row.next)).toBeLessThanOrEqual(1.5);
     expect(row.reach, 'the title still reaches 44px').toBeGreaterThanOrEqual(44);
-    await expect(page.locator('#prevBtn'), 'Earlier says so').toHaveText(/Earlier/);
-    await expect(page.locator('#nextBtn'), 'Later says so').toHaveText(/Later/);
-    for (const b of ['#prevBtn', '#nextBtn']) {
-        const size = await page.locator(b).evaluate(e => parseFloat(getComputedStyle(e).fontSize));
-        expect(size, `${b}'s words are drawn, not hidden at no size`).toBeGreaterThanOrEqual(14);
-        const drawn = await page.locator(b).evaluate(e => getComputedStyle(e, '::after').content);
-        expect(['none', 'normal'], `${b}: no old ‹ › drawn over its words`).toContain(drawn);
-    }
-    expect(Math.abs(row.prevTop - row.nextTop), 'Earlier and Later side by side').toBeLessThanOrEqual(1);
-    expect(row.prevRight, 'Earlier on the left of Later').toBeLessThanOrEqual(row.nextLeft);
-    expect(row.prevTop, 'both under the line about how often Chiltern pays').toBeGreaterThan(row.hintBottom);
-    expect(row.prevReach, 'Earlier reaches 44px').toBeGreaterThanOrEqual(44);
-    expect(row.nextReach, 'Later reaches 44px').toBeGreaterThanOrEqual(44);
+    expect(row.arrowReach, 'each arrow reaches 44px').toBeGreaterThanOrEqual(44);
+    expect(row.prevSaid, 'the left arrow says Earlier').toEqual({ word: '"Earlier"', size: expect.any(Number) });
+    expect(row.nextSaid.word, 'the right arrow says Later').toBe('"Later"');
+    expect(row.prevSaid.size, 'its word is read at a glance').toBeGreaterThanOrEqual(11);
     // Nothing in the payslip's block sits on anything else — the note a link from the Calendar shows included, which
     // once shared a row with Earlier and Later, and then with the hours worked.
     const overlaps = await page.evaluate(() => {
@@ -1311,19 +1301,19 @@ test('satin pages: Pay\'s payslip and its chevron share one centre, with Earlier
         return hits;
     });
     expect(overlaps, 'no two rows of the payslip\'s block overlap').toEqual([]);
-    // Paged away from today's: the way back sits between the line and Earlier/Later, and the line keeps its own
+    // Paged away from today's: the way back sits under the line, above the hours worked, and the line keeps its own
     // height — it once stretched to the pin's 36px with its words at the top, 8px above the pin's centre.
     await page.locator('#prevBtn').click();
     await expect(page.locator('#todayPeriodBtn')).toBeVisible();
     const back = await page.evaluate(() => {
         const box = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect();
-        const hint = box('.period-hint'), pin = box('#todayPeriodBtn'), prev = box('#prevBtn');
+        const hint = box('.period-hint'), pin = box('#todayPeriodBtn'), prev = box('.period-meta');
         return { hintHeight: hint.height, lineHeight: parseFloat(getComputedStyle(/** @type {Element} */ (document.querySelector('.period-hint'))).lineHeight),
             pinTop: pin.top, pinBottom: pin.bottom, hintTop: hint.top, prevTop: prev.top };
     });
     expect(back.hintHeight, 'how often Chiltern pays keeps one line\'s height').toBeLessThanOrEqual(back.lineHeight * 1.5);
     expect(back.pinTop, 'the way back is under the payslip\'s line or beside it').toBeGreaterThanOrEqual(back.hintTop - 1);
-    expect(back.pinBottom, '…and above Earlier and Later').toBeLessThanOrEqual(back.prevTop);
+    expect(back.pinBottom, '…and above the hours worked').toBeLessThanOrEqual(back.prevTop);
 });
 
 // NO PAPER WITH NOTHING ON IT (owner, 9 Dec 2026: "We need to be more careful with unnecessary white padding in the app").
@@ -1785,11 +1775,11 @@ test('satin pages: each page shows its tile once — in its head, not the masthe
     }
 });
 
-// A FOLDED OPERATIONS SECTION IS ITS NAME AND ITS STATE (owner, 10 Dec 2026: "Only do A and B"). Folded, a row loses its
-// grey how-to line — back when it opens — and the three documents show the latest date THIS load read from the server
+// A FOLDED OPERATIONS SECTION SAYS WHERE IT STANDS (owner, 10 Dec 2026: "Only do A and B"), and keeps its description
+// ("Bring them all back and keep the chips"): the three documents show the latest date THIS load read from the server
 // (operations-status-chips.js), the Huddle green when it is for today. The page's head is "The admin's tools." alone,
 // and Admin's Change a Shift no longer repeats the head's sentence.
-test('satin pages: a folded Operations row is its name and its state; nothing repeats the head', async ({ page }, info) => {
+test('satin pages: a folded Operations row keeps its description and says where it stands; nothing repeats the head', async ({ page }, info) => {
     if (!isTouchProject(info)) return;
     await page.setViewportSize({ width: 375, height: 812 });
     await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
@@ -1811,11 +1801,12 @@ test('satin pages: a folded Operations row is its name and its state; nothing re
     await expect(page.locator('#circularDateChip')).toHaveText('Fri 4 Dec');
     await expect(page.locator('#circularDateChip'), 'a date is a plain fact').not.toHaveClass(/ops-chip--(ok|warn)/);
     await expect(page.locator('#newsletterDateChip')).toHaveText('Tue 1 Dec');
-    // Folded: no how-to line on any row. Open: it is back — the reset requests' warning included.
-    const shownHints = () => page.locator('#opsMain .card-header-toggle .hint, main .card-header-toggle .hint').evaluateAll(hs => hs.filter(h => h.getClientRects().length > 0).map(h => h.textContent?.trim()));
-    expect(await shownHints(), 'folded rows carry no how-to line').toEqual([]);
-    await page.locator('#resetRequestsToggleHeader').click();
-    await expect(page.locator('#resetRequestsToggleHeader .hint'), 'opened, the warning is there to act on').toContainText('confirm with them before resetting');
+    // Every row keeps its description, folded too (owner, 10 Dec 2026: "Bring them all back and keep the chips") — the
+    // reset requests' warning among them — and a row's pill sits on that line with it.
+    const hidden = await page.locator('main .card-header-toggle .hint').evaluateAll(hs => hs.filter(h => !h.getClientRects().length).map(h => h.textContent?.trim()));
+    expect(hidden, 'no folded row hides its description').toEqual([]);
+    await expect(page.locator('#resetRequestsToggleHeader .hint'), 'the warning, folded').toContainText('confirm with them before resetting');
+    await expect(page.locator('#huddleToggleHeader .hint'), 'the Huddle\'s line beside its date').toBeVisible();
     await expect(page.locator('main > .sp-page-head .sp-door-line')).toHaveText('The admin’s tools.');
     await page.goto('/admin.html');
     await expect(page.locator('main > .sp-page-head .sp-door-line')).toContainText('Record annual leave');
@@ -1891,4 +1882,31 @@ test('satin pages: Admin\'s week names its year, and its multi-day box has one l
     });
     expect(lines.ys.length, 'one line, between steps 1 and 2').toBe(1);
     expect(lines.apply - lines.ys[0], 'no line against the Apply button').toBeGreaterThan(40);
+});
+
+// ALL SET IS ONE SLIM LINE (owner, 10 Dec 2026: "This 'you're all set' box appears a lot throughout the app and is quite
+// thickly padded"). Operations' "Nothing needs your attention" and Settings' "You're all set" wore the to-do box's 12px
+// above and below one line; the all-clear is now a band no taller than 36px.
+test('satin pages: the all-clear band is one slim line', async ({ page }, info) => {
+    if (!isTouchProject(info)) return;
+    await page.setViewportSize({ width: 375, height: 812 });
+    await seedSession(page);
+    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), authUser: true }; });
+    await page.route('https://europe-west2-myb-roster.cloudfunctions.net/getAccountSetupGaps', route => route.fulfill({
+        status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ setUp: [], leavers: [] }),
+    }));
+    await switchOn(page);
+    await page.goto('/operations.html');
+    const strip = page.locator('#attentionStrip[data-tone="all-set"]');
+    await expect(strip).toHaveText('✓ Nothing needs your attention');
+    expect((await strip.boundingBox())?.height ?? 99, 'one slim line').toBeLessThanOrEqual(36);
+    await page.goto('/settings.html');
+    await expect(page.locator('body')).toHaveClass(/satinsettings/);
+    const settingsRule = await page.evaluate(() => {
+        /** @param {CSSRuleList} list @returns {CSSRule[]} */
+        const all = list => [...list].flatMap(r => ('cssRules' in r ? [r, ...all(/** @type {CSSGroupingRule} */ (r).cssRules)] : [r]));
+        return [...document.styleSheets].flatMap(s => { try { return all(s.cssRules); } catch { return []; } })
+            .some(r => r instanceof CSSStyleRule && r.selectorText.includes('.settings-summary[data-tone="all-set"]') && r.style.paddingTop === '7px');
+    });
+    expect(settingsRule, 'Settings\' "You\'re all set" is the same slim band').toBe(true);
 });

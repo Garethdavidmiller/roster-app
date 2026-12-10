@@ -69,6 +69,8 @@
     body.satinsettings .card:has(.card-year-chip[data-tone="ok"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     body.satinsettings .card:has(.card-year-chip:is([data-tone="action"], [data-tone="blocked"])) .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     body.satinsettings .card:has(.card-year-chip[data-tone="error"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--error-red); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    body.satinsettings .settings-summary[data-tone="all-set"] { padding: 7px 12px; border-radius: 10px; }
+    body.satinsettings .settings-summary[data-tone="all-set"] .status-strip-line { font-size: var(--type-label); line-height: 1.4; }
     /* ── `hidden` still hides ── */
     body.satinsettings .btn-contact-remove[hidden], body.satinsettings .install-steps[hidden] { display: none; }
 }
