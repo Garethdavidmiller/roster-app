@@ -603,6 +603,15 @@ test('satin pages: New CEA Link — the names stand level, and the stuck tabs ke
     expect(wg, `the winner's cell is green (${wr}, ${wg}, ${wb})`).toBeGreaterThan(Math.max(wr, wb));
     await expect(won.locator('.nl-name-won')).toHaveText(/Chosen/);
     for (const other of await page.locator('.nl-name:not(.nl-name--won)').all()) expect(await fill(other), 'the other two stay paper').toBe('none');
+    // …and its edge follows the card's corner (owner, 10 Dec 2026: "The corner is missing to the green box"): the
+    // card clips its cells, so a square winner lost its edge, and the card's, at the corner.
+    const corners = await page.evaluate(() => ({
+        card: getComputedStyle(/** @type {Element} */ (document.querySelector('.nl-picks'))).borderTopLeftRadius,
+        first: getComputedStyle(/** @type {Element} */ (document.querySelector('.nl-names > li:first-child .nl-name'))).borderTopLeftRadius,
+        last: getComputedStyle(/** @type {Element} */ (document.querySelector('.nl-names > li:last-child .nl-name'))).borderTopRightRadius,
+    }));
+    expect(corners.first, 'the first cell rounds as the card does').toBe(corners.card);
+    expect(corners.last, 'and the last cell').toBe(corners.card);
     const row = page.locator('#nlWeeksPanel tbody tr').nth(10);
     await row.evaluate(e => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 300));
     const tabs = page.locator('#nlWeeksTabs');
