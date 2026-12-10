@@ -13,15 +13,22 @@
    the one a phone still gets — on its side too: a phone held sideways is under 500px tall, so it keeps its own bar. From
    600px wide (a tablet either way up, every laptop) the room and the dock; from 1200px the rail. */
 
+/* ═══ CENTRED FROM 600px WIDE, WHATEVER THE HEIGHT (the laptop audit, 10 Dec 2026) ═══════════════════════════════════
+   A short window keeps the phone's layout (under 500px tall: a phone on its side, or a laptop zoomed to 150%, which is
+   853 × 433 to the page), and the phone's sheet stops at its 720px cap — so it stood against the LEFT edge with the
+   navy empty to its right. Centring asks only for width; the rest of the room still waits for the height.
+   One step more particular than each page's own sheet rule (livery-settings-satin.css and its siblings), which load
+   after this one and set the phone's `margin: 0 0 16px`. */
+@media (min-width: 600px) {
+  body.satinnav.satinmast .app-header,
+  body.satinnav.satinadmin :is(main.container, main.app),
+  body.satinnav.satinpay .app { margin-inline: auto; }
+}
+
 /* ═══ THE ROOM — 600px wide and 500px tall and up ═══════════════════════════════════════════════════════════════════════════════════════ */
 @media (min-width: 600px) and (min-height: 500px) {
   /* The card pages: the navy is a room, and the sheet stands in the middle of it. Phones keep their 3px frame. */
   body.satinadmin { padding: 16px 24px 32px; }
-  /* One step more particular than each page's own sheet rule (livery-settings-satin.css and its siblings), which load
-     after this one and set the phone's `margin: 0 0 16px`. */
-  body.satinnav.satinmast .app-header,
-  body.satinnav.satinadmin :is(main.container, main.app),
-  body.satinnav.satinpay .app { margin-inline: auto; }
   body.satinnav.satinadmin :is(main.container, main.app) { margin-bottom: 24px; }
   body.satinnav.satinpay .app > main { margin-bottom: 0; }
 
@@ -42,6 +49,13 @@
      padding and the first line's margin stacking into a band of nothing over 30px. */
   body.satinnav.satinlinks #linksEmptyState { padding-top: 0; }
   body.satinnav.satinnewlink #nlWeeksKey .nl-key { margin-top: 0; }
+
+  /* SIGN IN IS A FORM'S WIDTH, NOT THE ROOM'S (the laptop audit, 10 Dec 2026). The phone's sheet runs edge to edge, which
+     on a 1280px laptop made Admin's sign-in a 1,274px sheet with 1,240px fields, and the Calendar's front door 896px — a
+     password box a metre wide. The whole family (livery-overlays-satin.css → SIGN IN IS A PAGE) stands at the width it
+     was drawn at on a phone, 440px with its gutters, centred in the room: the same sheet, the same words, a hand's width. */
+  body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) { max-width: 440px; margin-inline: auto; }
+  body:is(.satinpage, .satinadmin) :is(#loginOverlay, #pwForceOverlay):not(.login-overlay--inline) { justify-content: center; padding-top: 16px; }
 }
 
 
@@ -101,6 +115,15 @@
   body.sp-rail:has(> #navPanel) :is(.app-header, .container > .header) { display: none; }
   body.sp-rail:has(> #navPanel).satinadmin { padding-top: 16px; }
   body.sp-rail:has(> #navPanel).satinpage { padding-top: 16px; }
+
+  /* PAY'S TOTAL BAR STANDS UNDER THE PAGE, NOT THE WINDOW (the laptop audit, 10 Dec 2026). The bar that keeps the take-home
+     figure in view (paycalc-sticky-total.js) is centred on the window (paycalc-panels.css), which with the rail beside the
+     page put its left end under the rail: "Take-home" read "ake-home". The page's centre is the window's, moved right by
+     half the rail and its gaps (padding-left: rail + 40px, padding-right: 24px); the bar takes the sheet's width there. */
+  body.satinpay.sp-rail:has(> #navPanel) #stickyTotal {
+    left: calc(50% + (var(--rail-w) + 16px) / 2);
+    width: min(var(--content-max-width), calc(100vw - var(--rail-w) - 64px));
+  }
 }
 
 /* ═══ THE MONTH ON A COMPUTER — 1024px and up ════════════════════════════════════════════════════════════════════
@@ -122,6 +145,24 @@
   body.satinnav.satinpage #calendarDisplay :is(.sf-glyph, .sf-corner) { top: 7px; right: 8px; font-size: var(--type-small); }
   body.satinnav.satinpage.spbar { padding-bottom: 24px; }
   body.satinnav.spbar .sp-bar { position: sticky; bottom: 16px; left: auto; transform: none; align-self: center; margin-top: 16px; }
+}
+/* TEAM'S NAMES WHOLE ON A COMPUTER (the laptop audit, 10 Dec 2026). On a phone the names' column is today's 88px and the
+   three longest end in "…", so three days fit (owner, 9 Dec 2026; livery-team-satin.css → THREE DAYS). A computer shows
+   all seven days with room over: at 1280px each day's column was 117px and the names 95px, so "Colleague …" was cut for
+   want of 20px it had. From 1024px the column takes its longest name, and the names are the body's size. */
+@media (min-width: 1024px) {
+  body.satinnav.satinteam .team-table th.tv-name-col { max-width: none; }
+  body.satinnav.satinteam .team-table tbody th.tv-name-col { font-size: var(--type-body); }
+}
+
+/* THE SHORT LAPTOP (the laptop audit, 10 Dec 2026): at 1280 × 650 — a 14-inch screen under its browser's bars — the
+   16 : 10 days made a five-week month 84px a week: the last week ended at the dock's top edge, and the month's key —
+   what Early, Spare and ✂️ mean — sat under the dock, which stays in view, until you scrolled. Under 800px tall the days
+   are flatter, 2 : 1, and the space over each day's words goes: the month, its key and its dock all fit on the first
+   screen (satin-pages.spec.js → "on a short laptop the month, its key and its dock all fit"). */
+@media (min-width: 1024px) and (max-height: 799px) {
+  body.satinnav.satinpage #calendarDisplay .calendar-day { aspect-ratio: 2 / 1; min-height: 64px; }
+  body.satinnav.satinpage #calendarDisplay .sf-body { margin-top: 4px; }
 }
 
 /* ═══ A BIG MONITOR — 1600px and up ═════════════════════════════════════════════════════════════════════════════════

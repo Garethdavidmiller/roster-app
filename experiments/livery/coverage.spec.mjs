@@ -14,24 +14,16 @@
 // Phone: 390×844 at 2× (an iPhone 14-sized screen, touch). Desk: 1366×900 at 1×, a mouse. One light theme — the app has
 // no dark one. The clock is fixed per page, as the state photos fix it.
 import { test } from '../../e2e/fixtures.js';
-import { CONFIG } from '../../roster-data.js';
-import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, stubUsageReads, stubPerfReads } from '../../e2e/helpers.js';
+import { on, wait, calendar, admin, settings, pay, trains, ops, selector, newlink, ADMIN, ME } from './openers.mjs';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 
 const DESK = !!process.env.DESK;
 const PHASE = process.env.PHASE || 'before';
 const OUT = new URL(`./out/coverage/${PHASE}/${DESK ? 'desk' : 'phone'}/`, import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
-const ADMIN = CONFIG.ADMIN_NAMES[0];
-const ME = 'G. Miller';
 test.use(DESK ? { isMobile: false, hasTouch: false, deviceScaleFactor: 1, viewport: { width: 1366, height: 900 } }
     : { isMobile: true, hasTouch: true, deviceScaleFactor: 2, viewport: { width: 390, height: 844 } });
 
 /** @typedef {import('@playwright/test').Page} Page */
-const on = (/** @type {Page} */ p) => p.addInitScript(() => {
-    for (const k of ['myb_satin_calendar', 'myb_notif_prompt_done', 'myb_swipe_hint_seen', 'myb_install_prompt_done', 'myb_links_selector_welcome_seen',
-        'myb_links_welcome_seen', 'myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1');
-});
-const wait = (/** @type {Page} */ p, ms = 450) => p.waitForTimeout(ms);
 const tap = async (/** @type {Page} */ p, /** @type {string} */ sel) => { await p.locator(sel).first().click(); await wait(p); };
 /** Show a lightbox as `createLightbox` does (its classes), without its opener — for notices whose dates have passed. */
 const show = (/** @type {Page} */ p, /** @type {string} */ id) => p.evaluate(i => {
@@ -45,26 +37,6 @@ const about = async (/** @type {Page} */ p) => { if (DESK) await tap(p, '#navPan
 const dialog = (/** @type {Page} */ p, /** @type {string} */ fn, /** @type {object} */ opts) =>
     p.evaluate(([f, o]) => { import('./overlay.js').then(m => /** @type {any} */ (m)[/** @type {string} */ (f)](o)); }, /** @type {const} */ ([fn, opts]));
 
-const calendar = async (/** @type {Page} */ p) => { await p.clock.setFixedTime(new Date(2026, 11, 10, 9, 0)); await seedCalendarMember(p, ADMIN); await suppressCalendarNotices(p); await on(p);
-    await p.goto('/'); await p.locator('.calendar-day .sf-body').first().waitFor({ state: 'attached' }); await wait(p, 600); };
-const admin = async (/** @type {Page} */ p) => {
-    await p.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
-    await p.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { docs: [
-        { id: 'a', memberName: 'G. Miller', date: '2026-12-26', type: 'rdw', value: '14:45-22:00', note: '' },
-        { id: 'b', memberName: 'G. Miller', date: '2026-12-19', type: 'shift', value: '06:20-14:50', note: '', source: 'roster_import' },
-        { id: 'c', memberName: 'G. Miller', date: '2026-12-22', type: 'annual_leave', value: 'AL', note: '' }] }); });
-    await seedMemberSession(p, ME); await on(p); await p.goto('/admin.html'); await p.locator('.day-row').first().waitFor(); await wait(p, 600);
-};
-const settings = async (/** @type {Page} */ p) => { await seedMemberSession(p, ME); await on(p); await p.goto('/settings.html'); await p.locator('.sp-page-head').first().waitFor(); await wait(p, 600); };
-const pay = async (/** @type {Page} */ p) => { await p.clock.setFixedTime(new Date(2026, 11, 8, 9, 0)); await seedMemberSession(p, ME); await on(p);
-    await p.goto('/paycalc.html'); await p.locator('#netDisplay').filter({ hasText: '£' }).waitFor(); await wait(p, 600); };
-const trains = async (/** @type {Page} */ p) => { await p.clock.setFixedTime(new Date(2026, 11, 8, 9, 0)); await seedMemberSession(p, ME); await on(p);
-    await p.goto('/trains.html'); await p.locator('#trChanges *').first().waitFor({ state: 'attached' }); await wait(p, 600); };
-const ops = async (/** @type {Page} */ p) => { await p.clock.setFixedTime(new Date(2026, 11, 8, 9, 0)); await seedSession(p, ADMIN); await on(p); await stubPerfReads(p); await stubUsageReads(p);
-    await p.goto('/operations.html'); await p.locator('#rosterUploadCard').waitFor(); await wait(p, 800); };
-const selector = async (/** @type {Page} */ p) => { await p.clock.setFixedTime(new Date('2026-11-27T09:00:00Z')); await seedSession(p, ADMIN); await on(p);
-    await p.goto('/links-selector.html?proposal=LC-26-T10&line=7'); await p.locator('.month-year').waitFor(); await wait(p, 600); };
-const newlink = async (/** @type {Page} */ p) => { await seedMemberSession(p, ME); await on(p); await p.goto('/newlink.html'); await p.locator('.nl-name-title').first().waitFor(); await wait(p, 600); };
 const openSection = (/** @type {Page} */ p, /** @type {string} */ id) => p.evaluate(i => {
     const c = document.getElementById(i); const t = /** @type {HTMLElement|null} */ (c?.querySelector('.card-header-toggle'));
     if (t && t.getAttribute('aria-expanded') !== 'true' && !c?.querySelector('.card-collapsible-body.open, .collapsible-body.open')) t.click();

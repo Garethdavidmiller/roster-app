@@ -1182,10 +1182,39 @@ query. Three widths, each answering one fault the desktop report (9 Dec 2026) ph
 - **A page's head spans the sheet, first.** Two columns (Admin, Settings, Operations, Pay) placed it in column one, or
   at the very bottom of the sheet; the head names the whole page.
 - **A mouse gets hover** — the thing's own colour a shade deeper, never a new one.
+- **The laptop audit's rules (10 Dec 2026)** — each a fault the 1280 × 650 laptop showed, each guarded in
+  `satin-pages.spec.js`:
+  - **Centred from 600px wide, at any height.** A window too short for the room keeps the phone's layout, but its
+    sheet stands in the middle, never against the left edge.
+  - **A sign-in is a form's width** — 440px, centred, the width it was drawn at on a phone. A password box never
+    runs the width of the room.
+  - **The short laptop's month fits with its key and its dock.** Under 800px tall the days are 2 : 1, not 16 : 10;
+    nothing the month is read by stands behind the dock.
+  - **A computer's Team shows names whole.** The phone's "…" is the phone's, kept so three days fit.
+  - **What follows the page lines up with the page, not the window.** Beside the rail, Pay's total bar takes the
+    sheet's width and centre; anything fixed to the window's foot must do the same.
 - **Windows draws the app's emoji in Noto Color Emoji** (`livery-emoji-satin.css`, `html.sp-win`, `emojiOnWindows` in
   satin-flag.js): Segoe UI Emoji's flat outlines looked nothing like a phone's. Cut to the ~200 emoji the app uses, ten
-  files a page loads only as it draws one; OFL, its licence beside the files. A phone keeps its own maker's set.
-- **Check 1024, 1366 and 1920** (`desk.spec.mjs`, `MODE=satin`) and every pop-up at 1366 (`popups.spec.mjs`, `DESK=1`).
+  files; OFL, its licence beside the files. The rules, each one a decision (owner, 10 Dec 2026):
+  - **Asked of the PLATFORM, never the width.** `isWindows` reads `userAgentData.platform`, else the user-agent string.
+    A Mac, an iPhone, a Samsung or a Chromebook keeps its own maker's set at every width; a narrow Windows window
+    still gets Noto. Never a media query for this.
+  - **It works offline.** The browser fetches a piece of the set only when a page draws one of ITS emoji, and the
+    service worker keeps a font only once something has asked for it — so `warmEmojiFont` asks for all ten once the
+    page is idle, Windows only, never while the browser says it is offline or the person asked to save data. A phone
+    never downloads the 208 KB.
+  - **The system's set is the fallback**, in the `@font-face` stack: a piece that has not arrived draws Segoe, never a box.
+  - **A new emoji in the app means a new cut of the set** — the subsetting is by the code points the app uses; one
+    outside it draws in Segoe on Windows, beside Noto ones.
+- **Zoom is a narrower window.** Browser zoom shrinks the CSS width by its factor: a 1280 × 650 laptop at 125% is
+  1024 × 520 to the page, at 150% 853 × 433, at 200% 640 × 325 — under the rail's line and, at 200%, under THE ROOM's
+  500px height, so it gets the phone's bar. Nothing asks for zoom; every band is a width, so zoom is covered by the
+  widths — check them at the zoomed sizes, not only the window's.
+- **The short laptop is the test, not the big monitor.** 1280 × 650 is a 14-inch laptop with its browser's bars: what
+  a page is FOR (the month, the week to change, the pay result, the save) must be on that first screen, and a pop-up's
+  title and acts both in it.
+- **Check 1024, 1366 and 1920** (`desk.spec.mjs`, `MODE=satin`), every pop-up at 1366 (`popups.spec.mjs`, `DESK=1`),
+  and the laptop walk (`laptop-audit.spec.mjs`: four windows, three zooms, the band edges ±1px, real tasks, the keys).
 
 ---
 

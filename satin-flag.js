@@ -70,7 +70,47 @@ export function isWindows(nav = globalThis.navigator) {
  * The class puts the family in front of the system's; the font files download only for an emoji a page draws.
  * @param {Document} [doc]
  * @param {Parameters<typeof isWindows>[0]} [nav]
+ * @param {(nav: any) => void} [warm] what fetches the set for offline (warmEmojiFont; a test passes a recorder)
  */
-export function emojiOnWindows(doc = document, nav = globalThis.navigator) {
-    if (isWindows(nav)) doc.documentElement.classList.add('sp-win');
+export function emojiOnWindows(doc = document, nav = globalThis.navigator, warm = warmEmojiFont) {
+    if (!isWindows(nav)) return;
+    doc.documentElement.classList.add('sp-win');
+    warm(nav);
+}
+
+/** How many pieces the Noto set is cut into (fonts/noto-emoji/noto-emoji-0…9.woff2) — one per @font-face in
+ * livery-emoji-satin.css; satin-flag.test.mjs holds the two equal. */
+export const NOTO_EMOJI_SUBSETS = 10;
+
+/**
+ * The Noto set's ADDRESSES, every piece, resolved against this module (the Pages mirror serves under /roster-app/).
+ * @returns {string[]}
+ */
+export function notoEmojiUrls() {
+    return Array.from({ length: NOTO_EMOJI_SUBSETS }, (_, i) => new URL(`./fonts/noto-emoji/noto-emoji-${i}.woff2`, import.meta.url).href);
+}
+
+/**
+ * Fetch every piece of the Noto set once the page is idle, so it works OFFLINE (owner, 10 Dec 2026: "work offline").
+ * The browser fetches a piece only when a page draws one of ITS emoji, and the service worker keeps a font only once
+ * something has asked for it — so without this, a Windows computer that went offline drew any emoji it had not yet met
+ * in Segoe, the look the set exists to replace. Asking for each piece puts it in the service worker's cache-first font
+ * cache; on a later load the same requests are answered from that cache, without the network.
+ *
+ * Windows only, by the caller: a phone draws its own emoji and never downloads these 208 KB. Skipped where the browser
+ * says it is offline (there is nothing to fetch) or the person asked to save data. Best-effort: a failure is the same
+ * as not warming, and the system's emoji are still the fallback in the @font-face stack.
+ * @param {{ onLine?: boolean, connection?: { saveData?: boolean } }} [nav]
+ * @param {(cb: () => void) => void} [whenIdle]
+ * @param {(url: string) => Promise<unknown>} [get]
+ */
+export function warmEmojiFont(nav = globalThis.navigator, whenIdle = idle, get = url => fetch(url)) {
+    if (nav?.onLine === false || nav?.connection?.saveData) return;
+    whenIdle(() => { for (const url of notoEmojiUrls()) get(url).catch(() => {}); });
+}
+
+/** After the page has settled: requestIdleCallback where there is one (Safari has none), else a few seconds. @param {() => void} cb */
+function idle(cb) {
+    if (typeof globalThis.requestIdleCallback === 'function') globalThis.requestIdleCallback(cb, { timeout: 8000 });
+    else setTimeout(cb, 4000);
 }
