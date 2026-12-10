@@ -551,5 +551,6 @@ function initSatinCard(name) {
             : 'Off on this device: the app looks as it always has.';
     };
     show(satinCalendarOn());
-    box.addEventListener('change', () => { setSatinCalendar(box.checked); show(box.checked); });
+    // What was STORED, not what was ticked: a device that refuses storage keeps today's design, and the card says so.
+    box.addEventListener('change', () => { setSatinCalendar(box.checked); show(satinCalendarOn()); });
 }

@@ -154,6 +154,7 @@ function _ensurePicker() {
                 <span class="dp-month" id="dpMonth" aria-live="polite"></span>
                 <button class="dp-nav-btn" id="dpNext" type="button" aria-label="Next month">›</button>
             </div>
+            <div class="dp-quick" id="dpQuick" hidden></div>
             <div class="dp-grid" id="dpGrid"></div>
         </div>`;
     document.body.appendChild(overlay);
@@ -163,6 +164,7 @@ function _ensurePicker() {
     const titleEl  = /** @type {HTMLElement} */ (overlay.querySelector('#dpTitle'));
     const monthEl  = /** @type {HTMLElement} */ (overlay.querySelector('#dpMonth'));
     const gridEl   = /** @type {HTMLElement} */ (overlay.querySelector('#dpGrid'));
+    const quickEl  = /** @type {HTMLElement} */ (overlay.querySelector('#dpQuick'));
 
     // ── Per-open state ───────────────────────────────────────────────────────────
     /** @type {HTMLInputElement|null} */ let _input = null;
@@ -232,6 +234,31 @@ function _ensurePicker() {
         }
         gridEl.innerHTML = html;
     }
+
+    /**
+     * THE QUICK CHOICES (owner, 10 Dec 2026: "include the date picker" in Satin's picker pass): the day or week most
+     * people want, one tap away — "This week" and "Next week" on a week jump, "Today" and "Yesterday" on a date field.
+     * SATIN ONLY: today's design draws none (the row stays `hidden`), so nothing changes for anybody with the switch off;
+     * read at every open, as Satin's class lands after load. A field whose own rule decides its date opts out with
+     * `data-dp-quick="none"` — the roster's week ending, whose default follows the Thursday release (roster-alignment.js),
+     * so a "This week" there would contradict it. A choice the field cannot take (past its `max`) is disabled, never
+     * hidden, so the pair keeps its shape. Each goes through `_select`, exactly as a tap on its day would.
+     */
+    function _renderQuick() {
+        const satin = document.body.matches('.satinpage, .satinadmin');
+        const kind = !satin || !_input || _input.dataset.dpQuick === 'none' ? '' : (_week ? 'week' : 'day');
+        quickEl.hidden = !kind;
+        if (!kind) { quickEl.replaceChildren(); return; }
+        const from = (/** @type {number} */ days) => { const d = new Date(); d.setDate(d.getDate() + days); return formatISO(d); };
+        /** @type {Array<[string, string]>} */
+        const choices = kind === 'week' ? [['This week', from(0)], ['Next week', from(7)]] : [['Today', from(0)], ['Yesterday', from(-1)]];
+        quickEl.innerHTML = choices.map(([words, iso], i) =>
+            `<button type="button" class="dp-quick-btn${i === 0 ? ' dp-quick-now' : ''}" data-iso="${iso}"${_outOfBounds(iso) ? ' disabled' : ''}>${words}</button>`).join('');
+    }
+    quickEl.addEventListener('click', e => {
+        const btn = /** @type {HTMLButtonElement|null} */ (/** @type {Element} */ (e.target).closest('.dp-quick-btn'));
+        if (btn && !btn.disabled) _select(btn.dataset.iso || '');
+    });
 
     /** @param {number} delta */
     function _moveMonth(delta) {
@@ -321,6 +348,7 @@ function _ensurePicker() {
             _mo = cur.getMonth();
             titleEl.textContent = _pendingTitle || input.getAttribute('aria-label') || 'Choose a date';
             _render();
+            _renderQuick();
         },
         // Focus the grid's one Tab stop — the selected day if visible, else today, else the first day
         // that can be picked (`_render` places it) — else close.

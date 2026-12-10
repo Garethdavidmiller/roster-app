@@ -56,7 +56,7 @@ import { satinWanted } from './satin-flag.js';
 import { isPlainClick } from './pdf-viewer-core.js';
 import { PROPOSALS } from './link-designer-proposals.js';
 import { COLUMNS, GAINS, COSTS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK } from './newlink-data.js';
-import { CLOSES, STARTS, TIMETABLE_STARTS, PACK_BASE, HAVE_YOUR_SAY, CHOSEN, CONTACT, chosenProposal } from './newlink-config.js';
+import { CLOSES, STARTS, TIMETABLE_STARTS, PACK_BASE, HAVE_YOUR_SAY, CHOSEN, CONTACT, chosenProposal, pageLine } from './newlink-config.js';
 import { renderStatus, statusPhase, statusHint, renderList, renderCommon, renderDiffers, renderPersonas, renderPersonaChips,
     renderAllWeeks, renderWeeksKey, renderWeeksTabs, renderPack, aToZ, designName, glanceFile, personaStatus, weeksStatus, weeksTitle } from './newlink-render.js';
 
@@ -79,7 +79,7 @@ const CARDS = ['nlCommon', 'nlDiffer', 'nlMeans', 'nlWeeks', 'nlSay', 'nlPack', 
  */
 const ABOUT = Object.freeze({
     lines: Object.freeze([
-        'The three shortlisted proposals for the new CEA link, to read and compare.',
+        pageLine(),   // follows the vote (newlink-config.js)
         'They are for colleagues on a normal CEA contract, and the managers.',
         'Colleagues on a bilingual contract, CESs and Dispatchers keep their own links.',
     ]),
@@ -90,6 +90,8 @@ export function init() {
     // THE NEW DESIGN ON TRIAL (Satin; satin-flag.js): on a phone whose Settings switch is on, from the first paint, so the
     // sign-in screen wears it too. satin-page.js dresses this page's own markup and never replaces a control; a Satin that
     // fails to start leaves today's page as it is.
+    // The page head's line is the page's own (newlink-config.js → pageLine), handed over so Satin follows the vote too.
+    document.querySelector('main')?.setAttribute('data-sp-line', ABOUT.lines[0]);
     if (satinWanted()) import('./satin-page.js').then(m => m.startSatinPage('newlink')).catch(err => console.error('[satin] could not start:', err));
 
     registerServiceWorker();   // BEFORE the sign-in gate, as Operations/Trains: a signed-out view must still take an update

@@ -63,6 +63,14 @@ const tr = async (page, signedOut = false) => { await page.clock.setFixedTime(ne
     if (!signedOut) await seedMemberSession(page, 'G. Miller'); await switchOn(page); await page.goto('/trains.html');
     if (!signedOut) await page.locator('#trChanges *').first().waitFor({ state: 'attached' }); };
 const trView = (page, v) => page.locator(`.tr-tab[data-view="${v}"]`).click();
+const pay = async page => { await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0)); await seedMemberSession(page, 'G. Miller');
+    await page.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1'); });
+    await switchOn(page); await page.goto('/paycalc.html'); await page.locator('#netDisplay').filter({ hasText: '£' }).waitFor(); };
+const ops = async page => { await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0)); await seedSession(page, ADMIN); await switchOn(page);
+    await page.goto('/operations.html'); await page.locator('#huddleDate').waitFor({ state: 'attached' }); await wait(page, 400); };
+/** Open a folded section by its card's id. */
+const openSection = (page, id) => page.evaluate(i => { const c = document.getElementById(i);
+    /** @type {HTMLElement|null} */ (c?.querySelector('.card-header-toggle, .collapse-chevron') ?? null)?.click(); }, id);
 
 /** @type {Array<[string, (page: import('@playwright/test').Page) => Promise<void>]>} */
 const STATES = [
@@ -118,6 +126,22 @@ const STATES = [
     ['trains-tips', async p => { await tr(p); await p.locator('#trChangesTips').click(); }],
     // A guide
     ['guide', async p => { await switchOn(p); await p.goto('/railcard-guide.html?from=admin.html'); }],
+    // THE COMPONENT CENSUS (owner, 10 Dec 2026: "an accessibility pass … on the satin design only", after the pickers
+    // were found never to have been walked): Pay and Operations, which this survey had never visited, and every pop-up
+    // a page opens only on a tap — the pickers, the date picker on a date field and a week, the tips, the confirm,
+    // the document viewer.
+    ['pay', pay],
+    ['pay-period-picker', async p => { await pay(p); await p.locator('#periodSelectTrigger').click(); }],
+    ['pay-tips', async p => { await pay(p); await p.locator('.btn-card-tips[data-card="hours"]').click(); }],
+    ['pay-settings', async p => { await pay(p); await openSection(p, 'settingsCard'); }],
+    ['pay-breakdown', async p => { await pay(p); await p.locator('.result-card > .bd-btn').click(); }],
+    ['ops', ops],
+    ['ops-tips', async p => { await ops(p); await p.locator('.btn-card-tips[data-card="daily-huddle"]').click(); }],
+    ['ops-date-picker', async p => { await ops(p); await p.evaluate(() => import('./date-picker.js').then(m => m.openDatePicker(/** @type {HTMLInputElement} */ (document.getElementById('huddleDate'))))); }],
+    ['team-week-picker', async p => { await cal(p); await p.locator('#teamViewBtn').click(); await p.waitForSelector('.team-table'); await p.locator('#tvWeekJump').click(); }],
+    ['admin-unsaved-dialog', async p => { await adm(p); await tick(p, '12'); await row(p, '12').locator('.pill-annual_leave').click(); await wait(p, 150);
+        await p.locator('#nextWeekBtn').click(); }],
+    ['calendar-huddle', async p => { await cal(p); await p.evaluate(() => { location.hash = '#huddle'; }); await wait(p, 600); }],
 ];
 
 // ── The measuring, in the page ──────────────────────────────────────────────────────────────────────────

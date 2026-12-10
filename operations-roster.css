@@ -315,6 +315,9 @@
 }
 @media (hover: hover) and (pointer: fine) { .roster-download-pdf:hover { background: var(--bg-faint); } }
 .roster-download-pdf:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+/* The file's name in brackets, as the one line always read (operations-roster-upload.js writes it in parts for Satin). */
+.roster-download-pdf .rdp-file::before { content: '('; }
+.roster-download-pdf .rdp-file::after  { content: ')'; }
 
 /* THE CIRCUIT BREAKER. Louder than the per-row warning on purpose — it is not a caution
    about one row, it is a refusal of the whole read, and the two must not be mistaken for each

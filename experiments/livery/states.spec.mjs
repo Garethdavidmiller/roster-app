@@ -118,7 +118,7 @@ const STATES = {
     'ops': async p => { await seedSession(p, ADMIN); await on(p); await stubPerfReads(p); await stubUsageReads(p); await p.goto('/operations.html'); await p.locator('#rosterUploadCard').waitFor(); await p.waitForTimeout(800); },
     'ops-all-open': async p => { await seedSession(p, ADMIN); await on(p); await stubPerfReads(p); await stubUsageReads(p); await p.goto('/operations.html'); await p.locator('#rosterUploadCard').waitFor(); await p.waitForTimeout(800);
         for (const id of await p.locator('.card[id]').evaluateAll(cs => cs.map(c => c.id))) await openCard(p, id); await p.waitForTimeout(800); },
-    'ops-review': async p => { await on(p); await openRosterReview(p); await p.waitForTimeout(800); },
+    'ops-review': async p => { await seedSession(p, ADMIN); await on(p); await openRosterReview(p); await p.waitForTimeout(800); },   // the helper signs nobody in
     'ops-signin': async p => { await on(p); await p.goto('/operations.html'); await p.locator('#loginCard').waitFor(); },
     // ── The guides ──
     'guide-railcard': async p => { await on(p); await p.goto('/railcard-guide.html?from=admin.html'); await p.waitForTimeout(600); },

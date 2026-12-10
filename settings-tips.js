@@ -84,7 +84,7 @@ export const CARD_TIPS = {
     // A card with no `?` reads as a control that failed to render, and this one needs it: the one place in
     // the app where something does NOT follow your account.
     'satin': {
-        title: 'New design (test)',
+        title: 'New Satin Design (Test)',
         sections: [
             { heading: 'What it is', items: [
                 { icon: '🎨', html: 'A <strong>new design</strong> for the app: each page on one light sheet, the Calendar’s most-used buttons in a bar along the bottom of the screen, and each kind of day in its own colour. It covers every page, the menu, the pop-ups and the guides.' },

@@ -167,4 +167,20 @@
     body.satinops .card-year-chip.ops-status-chip:empty { display: none; }
     body.satinops #attentionStrip[data-tone="all-set"] { padding: 7px 12px; border-radius: 10px; }
     body.satinops #attentionStrip[data-tone="all-set"] .status-strip-line { font-size: var(--type-label); line-height: 1.4; }
+    body.satinops .roster-outcome { background: none; box-shadow: none; padding: 0; display: grid; gap: 6px; }
+    body.satinops .roster-outcome[hidden] { display: none; }
+    body.satinops .roster-outcome .ro-h { margin: 0 0 2px; color: var(--text-mid); font-size: var(--type-small); font-weight: 700; }
+    body.satinops .roster-outcome .ro-line { --k: var(--green); --ink-k: var(--success-text); display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: 8px; align-items: baseline; margin: 0; padding: 9px 12px; border-radius: 10px; background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
+    body.satinops .roster-outcome .ro-line.ro-choice, body.satinops .roster-outcome .ro-line.ro-read { --k: var(--orange); --ink-k: var(--orange-text); }
+    body.satinops .roster-outcome .ro-k { color: var(--ink-k); font-weight: 700; text-align: center; }
+    body.satinops .roster-outcome .ro-hint { margin: 2px 0 0; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
+    body.satinops .roster-download-pdf { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 12px; row-gap: 1px; align-items: center; min-height: 52px; padding: 8px 14px; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinops .roster-download-pdf .rdp-icon { grid-column: 1; grid-row: 1 / span 2; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); font-size: var(--type-medium); }
+    body.satinops .roster-download-pdf .rdp-name { grid-column: 2; grid-row: 1; align-self: end; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; line-height: 1.3; }
+    body.satinops .roster-download-pdf .rdp-file { grid-column: 2; grid-row: 2; align-self: start; min-width: 0; overflow-wrap: anywhere; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.4; }
+    body.satinops .roster-download-pdf .rdp-file::before, body.satinops .roster-download-pdf .rdp-file::after { content: none; }
+    body.satinops .roster-download-pdf::after { content: '↓'; grid-column: 3; grid-row: 1 / span 2; color: var(--primary-blue); font-size: 18px; font-weight: 700; }
+    body.satinops .roster-pick { gap: 12px 4px; }
+    body.satinops .roster-choice-btn { min-height: 32px; padding-block: 4px; }
+    body.satinops .roster-choice-btn::before { inset: -6px -1px; }
 }

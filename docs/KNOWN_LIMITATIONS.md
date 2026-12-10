@@ -35,7 +35,7 @@ durable lesson in the module header or contract that owns it, and any decision i
 
 ## The new design (Satin) is a trial
 
-- **What happens.** Settings → New design (test) turns Satin on for that device (`satin-flag.js`, the key
+- **What happens.** Settings → New Satin Design (Test) turns Satin on for that device (`satin-flag.js`, the key
   `myb_satin_calendar`). Since v28.61 it dresses every app page — the Calendar, Admin, Settings, the Links Selector, New
   CEA Link, Trains, Pay, Operations and the Link Designer (its printout too) — the menu and every pop-up, the sign-in
   screens and the guides — on a phone, and since v28.63 on a tablet or computer too, where the menu stands down the

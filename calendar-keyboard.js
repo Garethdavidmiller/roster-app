@@ -14,6 +14,14 @@
 import { isSwipeCooldown } from './calendar-swipe.js';
 import { paydayForCutoff } from './roster-data.js';
 
+/** The month's arrows, found once and KEPT (the review of 10 Dec 2026). The Satin Calendar moves the real buttons into the
+ *  month panel, and a redraw detaches them until the next frame puts them back (satin-common.js), so a PageDown or ←/→ in
+ *  that frame looked them up, found nothing and was lost. They are written once in index.html and never rebuilt, and a
+ *  click on a button out of the page still reaches its handler. @type {Record<string, HTMLElement|null>} */
+const _monthArrows = {};
+/** @param {'prevMonth'|'nextMonth'} id */
+const monthArrow = id => (_monthArrows[id] ||= document.getElementById(id));   // ||=: a miss before the page is built is asked again
+
 /**
  * Initialise the desktop hover tooltip. No-op on touch/pointer-coarse devices.
  * Creates a single floating #calTooltip div and repositions it on mousemove.
@@ -111,12 +119,12 @@ export function initCalendarKeyboard({ navigateToPaycalc, openDayDetail }) {
         // renderCalendar() (run synchronously by the nav button's click handler) preserves keyboard
         // focus itself now — it restores the roving anchor whenever a day cell was focused at wipe
         // time, covering both this sync change AND the async override-fetch re-render on far paging.
-        document.getElementById('nextMonth')?.click();
+        monthArrow('nextMonth')?.click();
         return;
       case 'PageUp':
         if (!live) return;
         e.preventDefault();
-        document.getElementById('prevMonth')?.click();
+        monthArrow('prevMonth')?.click();
         return;
       case 'Enter':
       case ' ':
@@ -194,8 +202,8 @@ export function initCalendarShortcuts({ getAccessType, isTeamViewMode, isFirstRu
     // Guard: when a calendar day cell has focus, arrow keys move between cells
     // (handled by initCalendarKeyboard). Only navigate months when no cell is focused.
     const onCell = !!document.activeElement?.classList.contains('calendar-day');
-    if (e.key === 'ArrowLeft'  && !onCell) document.getElementById('prevMonth')?.click();
-    if (e.key === 'ArrowRight' && !onCell) document.getElementById('nextMonth')?.click();
+    if (e.key === 'ArrowLeft'  && !onCell) monthArrow('prevMonth')?.click();
+    if (e.key === 'ArrowRight' && !onCell) monthArrow('nextMonth')?.click();
     if (e.key === 't' || e.key === 'T') goToToday();
     // Any open overlay (lightbox / huddle viewer / nav drawer) already returned above, so
     // print is unguarded here.

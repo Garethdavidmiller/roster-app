@@ -35,7 +35,7 @@
  * person — CONTACT, with CONTACT_ROLE — on the owner's instruction (4 Nov 2026); nothing a stranger should not read
  * belongs here.
  */
-import { teamMembers } from './roster-data.js';
+import { teamMembers, MONTH_NAMES } from './roster-data.js';
 import { PROPOSALS, proposalDisplayName } from './link-designer-proposals.js';
 
 /**
@@ -87,6 +87,21 @@ export const CHOSEN = 'Balanced V6';
 /** @type {Phase} Where the page is in its life. 'decided' FOLLOWS from CHOSEN, so the two cannot disagree; the page is open to
  *  the same people in both (auth-policy.js `newlink`). Back to 'preview' would be an edit to this line. */
 export const PHASE = CHOSEN ? 'decided' : 'open';
+
+/**
+ * WHAT THE PAGE IS, IN ONE LINE — the first of its sign-in words (newlink-app.js → ABOUT) and the line under its name in
+ * Satin's page head. It FOLLOWS the vote (owner, 10 Dec 2026: "Doesn't the new cea link title in Satin need updating now
+ * that a proposal has been chosen?"): while the vote is open, the three to read and compare; once CHOSEN names one, that
+ * one as the new link, from the month it starts, with the shortlist still there to read beside it. Spelt from CHOSEN and
+ * STARTS, so it can never name a design or a month the page does not. `chosen` and `starts` are for a test.
+ * @param {string|null} [chosen] @param {string} [starts] 'YYYY-MM'
+ * @returns {string}
+ */
+export function pageLine(chosen = CHOSEN, starts = STARTS) {
+    if (!chosen) return 'The three shortlisted proposals for the new CEA link, to read and compare.';
+    const [year, month] = starts.split('-').map(Number);
+    return `${chosen} is the new CEA link from ${MONTH_NAMES[month - 1]} ${year}. Read it beside the other two on the shortlist.`;
+}
 
 /**
  * The chosen design as a proposal, or null — read by both pages, so they cannot disagree about which one it is (6 Dec

@@ -252,7 +252,7 @@ const MEANING = {
     },
     'shared.css': {
         // The new design's pop-ups and card pages (shared-satin.css), on every page that wears it — see index.css above.
-        'Satin: the row, week, date or filter you picked is a BREATH OF NAVY — a pale tint, never the solid navy of a button that acts; today inside a picked week a GOLD ring, since gold is now': [
+        'Satin: the row, week, date or filter you picked is RAISED PAPER or a pale tint (a navy LINE marks it, never a navy fill — the solid navy of a button that acts); today inside a picked week a GOLD ring, since gold is now': [
             'body.satinpage .picker-opt.is-current', 'body.satinadmin .picker-opt.is-current', 'body.satinpage .dp-week .dp-day.dp-inweek:not(.dp-off)', 'body.satinadmin .dp-week .dp-day.dp-inweek:not(.dp-off)', 'body.satinpage .dp-day.dp-sel', 'body.satinadmin .dp-day.dp-sel', 'body.satinpage .dp-week .dp-day.dp-inweek.dp-sel', 'body.satinadmin .dp-week .dp-day.dp-inweek.dp-sel', 'body.satinpage .dp-week .dp-day.dp-inweek.dp-today', 'body.satinadmin .dp-week .dp-day.dp-inweek.dp-today',
             'body.satinadmin .btn-show-all-overrides[aria-pressed="true"]', 'body.satinadmin .btn-show-all-overrides.active',
             'body.satinadmin .day-row.active .overwrite-badge',

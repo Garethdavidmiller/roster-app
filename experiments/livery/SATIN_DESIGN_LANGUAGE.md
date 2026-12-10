@@ -409,6 +409,19 @@ their counts. A state is shown only when the page KNOWS it: the dates are this l
 own upload (`operations-status-chips.js`), never the device's older copy, and a section with nothing to read — the
 Weekly Roster, the Annual Leave sheet — shows none.
 
+**What you chose is raised paper, in every list and calendar** (the picker pass, owner, 10 Dec 2026: "Plain names, and
+include the date picker"). A picker's chosen row is a white card with a navy edge at 3:1, its name bold and its navy ✓; a date
+picker's chosen week a white band with a navy edge across its row, a chosen day ringed in a 2px navy line — a line, never a
+navy fill, which is a button that acts; today inside the chosen week keeps its gold ring. All of them
+were breaths of navy that read as grey on a phone — Satin's rest-day colour — so what you had picked looked like the
+least of the list. Today in a date picker stays the Calendar's own: the navy disc with gold digits. Rows sit under inset
+hairlines; the search is the app's field with a magnifier. The names stay plain: coloured initials were tried and refused
+— a colour from the letters of a name means nothing, and the initials repeated the name beside them.
+
+**The date picker's quick choices** (same pass): "This week" and "Next week" on a week jump, "Today" and "Yesterday" on a
+date field, the one that is now with its gold dot — Satin only (`date-picker.js → _renderQuick`). A field whose own rule
+picks its date opts out with `data-dp-quick="none"`: the roster's week ending, whose default follows the Thursday release.
+
 **All set is one slim line** (owner, 10 Dec 2026: "This 'you're all set' box appears a lot throughout the app and is quite
 thickly padded"). Settings' "You're all set" and Operations' "Nothing needs your attention" wore the to-do box's 12px
 above and below one line. With nothing to list, the all-clear is a band: 7px above and below, 13px words, a 10px corner —

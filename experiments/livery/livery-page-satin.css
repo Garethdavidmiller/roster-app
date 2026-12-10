@@ -48,7 +48,7 @@ body.satinpage .title-icon {
 body.satinpage .sp-brand { display: flex; flex-direction: column; min-width: 0; }
 body.satinpage .sp-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.satinpage .sp-w1 { color: white; }
-body.satinpage .sp-w2 { color: var(--on-navy-muted); font-weight: 600; margin-left: 0.28em; }
+body.satinpage .sp-w2 { color: var(--on-navy-muted); font-weight: 600; }   /* the gap is the real space between the words */
 /* ── THE SHEET ─────────────────────────────────────────────────────────────────────────────────────── */
 body.satinpage .controls,
 body.satinpage #swipeHint,
