@@ -339,8 +339,9 @@ roster-app/
 ├── satin-calendar.js       ← the Satin Calendar, loaded by calendar-app.js only when satin-flag.js says so: the body classes that switch on index-satin.css and shared-satin.css, and the moves the design makes to the page's OWN controls (never replacements). Driven by e2e/satin-calendar.spec.js
 ├── satin-common.js         ← what every Satin page shares: the menu, the pop-ups, the sign-in cards, the sub-pages' masthead, and the watcher that keeps them dressed. Driven by e2e/satin-calendar.spec.js and e2e/satin-pages.spec.js
 ├── satin-page.js           ← Satin on Admin, Settings, the Links Selector, New CEA Link, Trains, Pay, Operations and the Link Designer, loaded by each page's coordinator only when satin-flag.js says so: body classes, and the moves made to the page's own controls. Driven by e2e/satin-pages.spec.js
-├── satin-early.js          ← CLASSIC (non-module) script, FIRST in the head of index.html and every card page: puts `satin-early` on <html> before the first paint on a device that will wear Satin, and on a card page adds satin-boot.js. It must give satin-flag.js's answer: tested by satin-early.test.mjs
-├── satin-boot.js           ← starts THE NEW DESIGN (Satin) on a card page WITHOUT waiting for the page's own script (added by satin-early.js on a Satin device only)
+├── satin-early.js          ← CLASSIC (non-module) script, FIRST in the head of index.html and every card page: puts `satin-early` on <html> before the first paint on a device that will wear Satin, and adds the page's starter: satin-boot.js on a card page, satin-boot-calendar.js on the Calendar. It must give satin-flag.js's answer: tested by satin-early.test.mjs
+├── satin-boot.js           ← starts THE NEW DESIGN (Satin) on a card page WITHOUT waiting for the page's own script (added by satin-early.js on a Satin device only); it imports satin-page.js statically, never with import()
+├── satin-boot-calendar.js  ← the Calendar's own early start: imports satin-calendar.js statically, so the page is dressed before the instant copy is drawn and the splash lifts on it (added by satin-early.js on a Satin device only)
 ├── huddle.js               ← the Daily Huddle manual upload card on Operations. See also dependency-pin-parity.test.mjs.
 ├── notif-card.js           ← the Settings Notifications card's wiring. Tested by notif-card.test.mjs. See also settings.spec.js.
 ├── notif-card-core.js      ← what that card SAYS for each device and state. Pure; tested by notif-card-core.test.mjs
@@ -1369,6 +1370,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `roster-review-rows.js` — `reviewRow`
 - `roster-review-states.js` — `CHRISTMAS_NOTE` · `RDW_PREFIX` · `isRdwEncoded` · `stripRdw` · `UNKNOWN_PREFIX` · `isUnknownEncoded` · `stripUnknown` · `computeCellStates` · `guardCopy` · `swapQuestionApplies` · `guardedWriteValue` · `replacedFromState` · `guardedWrites` · `restOverRest` · `collectRosterWrites` · `reviewOutcome` · `outcomeHtml` · `personSummary` · `guardedRowHtml` · `unreadableTagClass` · `carryReviewAnswers`
 - `roster-roles.js` — `roleOn` · `rolesInRange`
+- `satin-boot-calendar.js` — none
 - `satin-boot.js` — `BOOT_PAGES` · `bootPage`
 - `satin-calendar.js` — `startSatinCalendar`
 - `satin-common.js` — `RAIL_MIN_WIDTH` · `railWhenWide` · `el` · `hide` · `watch` · `dressSubMasthead` · `stackNameLines` · `chipsIntoHints` · `chipsBesideTitles` · `chipsBesideTitlesOnResize` · `dressShared` · `dressMonthPanels` · `dressCells`

@@ -1,15 +1,20 @@
 // @ts-check
 /**
- * satin-boot.js — starts THE NEW DESIGN (Satin) on a page WITHOUT waiting for the page's own script. Loaded only on a
- * device wearing Satin: satin-early.js adds this module to the page when its own tag names the page
- * (`data-satin-wait="pay"` on a card page, `data-satin-boot="calendar"` on the Calendar), so nobody else downloads it.
+ * satin-boot.js — starts THE NEW DESIGN (Satin) on a card page WITHOUT waiting for the page's own script. Loaded only on
+ * a device wearing Satin: satin-early.js adds this module to the page when its own tag names the page
+ * (`data-satin-wait="pay"`), so nobody else downloads a byte of it.
  *
- * ── THE CALENDAR TOO (the speed audit, 10 Dec 2026) ─────────────────────────────────────────────────────────
+ * TRANSITIONAL: it exists only because Satin is dressed over today's page. When Satin is each page's only design (owner,
+ * 10 Dec 2026: it replaces today's), the page draws itself in Satin and this goes.
  *
- * The Calendar started its dress the same late way, after calendar-app.js: on a phone (4G, 4× CPU) it drew the member's
- * month at 1.3s in today's design and Satin re-dressed it at 1.5–1.7s — the month and its header moved under the
- * reader's thumb (a layout shift of 0.45–0.52, against "poor" at 0.25; none with Satin off). Started here, the month
- * is drawn into an already-dressed page. It does not wait behind a sheet: the Calendar's own splash covers its load.
+ * ── IT IMPORTS ITS DRESS, NEVER `import()`s IT (the speed audit, 10 Dec 2026) ─────────────────────────────────
+ *
+ * For one release (v28.74, unmerged) this module served the Calendar too, so it loaded each page's dress with
+ * `import()`. That cost Pay 0.7 seconds: an `import()` made at the top of the page is answered only after the page's
+ * own script has run, and Pay's runs for about a second on a phone. Satin reached Pay at 1.44s instead of 0.72s, and
+ * Pay's first content, which waits behind the loading sheet, at 1.64s instead of 0.94s (4G, 4× CPU, median of 5).
+ * Imported statically, the dress is part of this module's graph, which runs the moment it has arrived. The Calendar has
+ * its own starter (satin-boot-calendar.js), so neither page downloads the other's dress.
  *
  * ── WHY IT EXISTS (owner, 10 Dec 2026: "Can we fix this?") ──────────────────────────────────────────────────
  *
@@ -24,47 +29,33 @@
  *
  * Exactly what the app's own call does: `startSatinPage(page)`, once the document is parsed (a module added by a script
  * runs as soon as it arrives, which can be before the body exists). The app's call stays as it was — the fallback when
- * this one fails, and the place page-specific words are applied (the Links Selector's Tips) — and each dress's own
- * guard (startSatinPage, startSatinCalendar) makes the second call do nothing. Satin dresses through watchers (satin-common.js → watch), so a page that is
+ * this one fails, and the place page-specific words are applied (the Links Selector's Tips) — and startSatinPage's own
+ * guard makes the second call do nothing. Satin dresses through watchers (satin-common.js → watch), so a page that is
  * dressed before its script has drawn anything is re-dressed as it draws; nothing here reads the app's state.
  *
  * The page name is read from satin-early.js's tag, never a query string: the service worker caches files by name.
  */
 import { satinWanted } from './satin-flag.js';
+import { startSatinPage } from './satin-page.js';
 
-/** The pages that ask for it, by the name their dress knows them by: the Calendar, and the card pages (startSatinPage). */
-export const BOOT_PAGES = /** @type {const} */ (['calendar', 'admin', 'settings', 'selector', 'newlink', 'trains', 'pay', 'ops', 'links']);
+/** The card pages that ask for it, by the name startSatinPage knows them by. */
+export const BOOT_PAGES = /** @type {const} */ (['admin', 'settings', 'selector', 'newlink', 'trains', 'pay', 'ops', 'links']);
 
 /**
- * The page this document names on satin-early.js's tag — `data-satin-wait` on a card page, `data-satin-boot` on the
- * Calendar, whose own splash covers its load — if it is one Satin dresses.
+ * The page this document names on satin-early.js's tag, if it is one Satin dresses.
  * @param {Document} doc
  * @returns {typeof BOOT_PAGES[number] | null}
  */
 export function bootPage(doc) {
-    const tag = doc.querySelector('script[data-satin-wait], script[data-satin-boot]');
-    const name = tag?.getAttribute('data-satin-wait') || tag?.getAttribute('data-satin-boot') || '';
+    const name = doc.querySelector('script[data-satin-wait]')?.getAttribute('data-satin-wait') ?? '';
     return /** @type {readonly string[]} */ (BOOT_PAGES).includes(name) ? /** @type {typeof BOOT_PAGES[number]} */ (name) : null;
 }
-
-/**
- * The page's own dress, loaded: the Calendar's (satin-calendar.js) or a card page's (satin-page.js). Asked for at
- * once, so it downloads while the document is still being read; satin-early.js has already asked for both graphs'
- * files at high priority.
- * @param {typeof BOOT_PAGES[number]} page @returns {Promise<() => void>}
- */
-const dressFor = (page) => page === 'calendar'
-    ? import('./satin-calendar.js').then(m => () => m.startSatinCalendar())
-    : import('./satin-page.js').then(m => () => m.startSatinPage(page));
 
 if (typeof document !== 'undefined') {
     const page = bootPage(document);
     if (page && satinWanted()) {
-        const parsed = document.readyState === 'loading'
-            ? new Promise(r => document.addEventListener('readystatechange', r, { once: true }))
-            : Promise.resolve();
-        Promise.all([dressFor(page), parsed])
-            .then(([start]) => start())
-            .catch(err => console.error('[satin] could not start early:', err));
+        const start = () => { try { startSatinPage(page); } catch (err) { console.error('[satin] could not start early:', err); } };
+        if (document.readyState === 'loading') document.addEventListener('readystatechange', start, { once: true });
+        else start();
     }
 }

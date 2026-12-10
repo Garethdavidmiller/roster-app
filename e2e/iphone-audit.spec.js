@@ -134,6 +134,20 @@ function readSheet([sheet, close]) {
     return out;
 }
 
+/** Wait until `sel` has the same box on three frames running (a slide or a rise has ended), at most 3s.
+ *  @param {import('@playwright/test').Page} page @param {string} sel */
+async function settled(page, sel) {
+    await page.waitForFunction((s) => {
+        const e = document.querySelector(s);
+        if (!e) return false;
+        const r = e.getBoundingClientRect(), k = `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`;
+        const w = /** @type {any} */ (window);
+        w.__settle = w.__settle?.k === k ? { k, n: w.__settle.n + 1 } : { k, n: 0 };
+        return w.__settle.n >= 3;
+    }, sel, { polling: 'raf', timeout: 3000 }).catch(() => {});
+    await page.evaluate(() => { /** @type {any} */ (window).__settle = undefined; });
+}
+
 for (const satin of [false, true]) {
     const design = satin ? 'Satin' : "today's design";
     for (const p of PAGES) {
@@ -158,7 +172,9 @@ for (const satin of [false, true]) {
                 for (const o of [drawer, ...p.opens]) {
                     if (!(await page.locator('#navMenuBtn').isVisible()) && o === drawer) continue;
                     await o.open(page);
-                    await page.waitForTimeout(450);   // the sheet's slide
+                    // Until the sheet has stopped moving, not a fixed time: on CI's WebKit the slide outlasted 450ms, and the
+                    // drawer read as off the screen's side and each sheet's close as below it (10 Dec 2026).
+                    await settled(page, o.sheet);
                     for (const f of await page.evaluate(readSheet, /** @type {[string, string]} */ ([o.sheet, o.close]))) findings.push(`${size.name}, ${o.name}: ${f}`);
                     // Only the opened sheet: the page behind it was read above, and is under the sheet's dimmer now.
                     for (const f of await page.evaluate(readFindings, o.sheet)) findings.push(`${size.name}, ${o.name} open: ${f}`);

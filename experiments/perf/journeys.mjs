@@ -123,6 +123,11 @@ const PROBE = () => {
         if (!b) return;
         if (w.__perf.authReady === null && b.classList.contains('auth-ready')) w.__perf.authReady = performance.now();
         if (w.__perf.satin === null && /\bsatin/.test(b.className)) w.__perf.satin = performance.now();
+        // THE CALENDAR'S INSTANT COPY (calendar-own-copy.js → #calendarSnapshot): when it was drawn and replaced, and the
+        // real month. "Seen" is what is on screen once the splash is gone: the copy only if it was still there.
+        if (w.__perf.snapAt === undefined && document.getElementById('calendarSnapshot')) w.__perf.snapAt = performance.now();
+        if (w.__perf.snapAt !== undefined && w.__perf.snapGone === undefined && !document.getElementById('calendarSnapshot')) w.__perf.snapGone = performance.now();
+        if (w.__perf.monthAt === undefined && document.querySelectorAll('#calendarDisplay .calendar-day:not(.other-month)[data-detail-shift-value]').length >= 28) w.__perf.monthAt = performance.now();
         if (w.__perf.splashGone === undefined && document.readyState !== 'loading' && !document.getElementById('splash')) {
             w.__perf.splashGone = performance.now();
             // The first frame drawn without the splash is the one that REPORTS any change made under it: a shift in
@@ -207,7 +212,7 @@ async function measure(page, key, how = {}) {
             satin: w.__perf?.satin ?? null,
             mark: performance.getEntriesByName('myb-page-ready')[0]?.startTime ?? null,
             cls: w.__perf?.cls ?? 0, splashGone: w.__perf?.splashGone ?? null,
-            seenCls: (w.__perf?.shifts ?? []).filter((/** @type {any} */ x) => w.__perf.splashGone === undefined || x.t >= (w.__perf.splashFrame ?? w.__perf.splashGone + 20)).reduce((/** @type {number} */ a, /** @type {any} */ x) => a + x.v, 0), shifts: w.__perf?.shifts ?? [], trace: w.__perf?.trace ?? [], long: w.__perf?.long ?? 0, longN: w.__perf?.longN ?? 0,
+            snapAt: w.__perf?.snapAt ?? null, snapGone: w.__perf?.snapGone ?? null, monthAt: w.__perf?.monthAt ?? null, seenCls: (w.__perf?.shifts ?? []).filter((/** @type {any} */ x) => w.__perf.splashGone === undefined || x.t >= (w.__perf.splashFrame ?? w.__perf.splashGone + 20)).reduce((/** @type {number} */ a, /** @type {any} */ x) => a + x.v, 0), shifts: w.__perf?.shifts ?? [], trace: w.__perf?.trace ?? [], long: w.__perf?.long ?? 0, longN: w.__perf?.longN ?? 0,
             requests: res.length, bytes: res.reduce((s, e) => s + (e.transferSize || 0), 0),
             fromSW: res.filter(e => e.transferSize === 0 && e.decodedBodySize > 0).length,
             controlled: !!navigator.serviceWorker?.controller,

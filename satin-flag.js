@@ -116,6 +116,8 @@ function idle(cb) {
 }
 
 /**
+ * TRANSITIONAL: the splash waits only because Satin is dressed over today's Calendar; it goes when Satin is its only
+ * design (owner, 10 Dec 2026).
  * Run `fn` once the new design has dressed the page — at once where it is not worn, or already dressed; at most `maxMs`
  * later however it goes, so nothing waits on the design for good.
  *

@@ -1102,14 +1102,25 @@ Links Selector waits for its first month — `startSelector`), and **a page head
 
 **Nothing moves once the page is shown** (the speed audit, 10 Dec 2026). The audit measured every page as it loads and
 found three ways a Satin page jumped under the reader's thumb. Each now has a rule:
-- **The Calendar starts early too.** Its tag says `data-satin-boot="calendar"`: on a Satin device `satin-boot.js` starts
-  the Calendar's dress beside the page's own script, not after it. (`data-satin-boot` starts early without the card
-  pages' wait: the Calendar already has its splash.)
-- **A dress lands in the same frame as what it dresses.** `watch()` (satin-common.js) re-dresses inside the
-  MutationObserver callback, not a frame later: a frame later, the reader sees today's row for one frame and then it
-  moves.
+- **The Calendar starts early too, with its own starter.** Its tag says `data-satin-boot="calendar"`: on a Satin device
+  `satin-boot-calendar.js` starts the Calendar's dress beside the page's own script, not after it, and without the card
+  pages' wait (the Calendar has its splash). **Each kind of page has its own starter, and each imports its dress directly,
+  never with `import()`:** an `import()` is answered only after the page's own script has run. On Pay that put its
+  first content 0.7s later; on the Calendar the splash, waiting for the dress, outlasted the member's instant copy of
+  their month, which was then never seen (0 of 7 return visits). `test/satin-early.test.mjs` holds both.
+- **A dress lands in the same frame as what it dresses, once the page is shown.** After the page has loaded, `watch()`
+  (satin-common.js) re-dresses inside the MutationObserver callback, before the paint: a frame later, the reader sees
+  today's row for one frame and then it moves. While the page is still loading it dresses once a frame instead —
+  behind the splash or the loading sheet nobody sees that frame, and dressing after every small step cost Trains and Pay
+  about 0.15s each.
 - **The splash waits for the dress** (`afterSatinDressed`, satin-flag.js). The Calendar's splash lifts only once Satin
-  has dressed the page, so any change Satin makes happens under it. It never waits more than 3s.
+  has dressed the page, so any change Satin makes happens under it. It never waits more than 3s. **And the dress must
+  be on before the instant copy is drawn**, or the wait hides the copy: with Satin on, the splash lifts at 1.01s on a
+  return visit with the copy showing, against 0.91s in today's design (`e2e/satin-pages.spec.js` → "the Calendar's
+  instant copy is seen on a Satin phone").
+- **All of this is transitional.** The starters, the splash's wait and the dress timing exist only because Satin is
+  dressed over today's design. When Satin is each page's only design (owner, 10 Dec 2026: it replaces today's), the page
+  draws itself in Satin and they go.
 - **A panel holds its place while its data loads.** Hide a panel until its data arrives and everything under it jumps
   down when it does: Admin's many-days panel did that, by its own height (~320px on a phone; a layout shift of 0.55).
   Show it while it waits, but **inert** — on screen, but no tap, Tab or screen reader reaches it — and hide it only when

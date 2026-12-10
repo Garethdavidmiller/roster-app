@@ -318,7 +318,9 @@
     body.satinnav .nav-panel-pill--selector { --k: var(--blue-sky); }
     body.satinnav .nav-panel-pill--settings { --k: var(--indigo); }
     body.satinnav .nav-panel-pill--current { background: color-mix(in oklab, var(--accent-gold) 10%, white); box-shadow: inset 0 0 0 2px var(--accent-gold); }
-    body.satinnav .nav-panel-pill--current::before { content: 'You are here'; font-size: var(--type-badge); font-weight: 600; color: var(--gold-text); right: 12px; }
+    body.satinnav .nav-panel-pill--current::before { content: 'You are here'; font-size: var(--type-badge); font-weight: 600; color: var(--gold-text); position: static; transform: none; order: 1; flex: none; margin-left: -4px; opacity: 1; line-height: 1.2; }
+    body.satinnav .nav-panel-pill.nav-panel-pill--current { padding-right: 6px; }
+    body.satinnav .nav-panel-pill--current > span:not(.sp-ico) { flex: 1; min-width: 0; }
     body.satinnav .nav-panel-section { border-top: 1px solid var(--border-light); margin-top: 12px; padding-top: 10px; }
     body.satinnav .nav-panel-section-heading, body.satinnav .nav-panel-guides-heading { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none; }
     body.satinnav .nav-panel-guides-count { background: var(--nav-raised); color: var(--primary-blue); }

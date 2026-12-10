@@ -49,7 +49,7 @@
             // …and starts Satin now, rather than after the page's own script and all of Firebase (satin-boot.js says
             // why). Added only here, so a device on today's design never fetches it. Pay's head asks for 121 modules
             // up front, and the browser queued Satin's few behind every one of them: fetched at high priority, they
-            // come first. The lists are satin-boot.js's import graph for each kind of page, less what the page
+            // come first. The lists are the starter's graph for each kind of page (its dress included), less what the page
             // preloads already (test/satin-early.test.mjs walks the imports and holds them equal).
             var SATIN_BOOT_GRAPH = ['satin-flag.js', 'ls.js', 'display-mode.js', 'satin-common.js', 'nav-rail.js']
                 .concat(page === 'calendar' ? ['satin-calendar.js'] : ['satin-page.js']);
@@ -62,7 +62,11 @@
             }
             var boot = document.createElement('script');
             boot.type = 'module';
-            boot.src = './satin-boot.js';
+            // Each kind of page has its own starter, so neither downloads the other's dress (satin-boot-calendar.js
+            // says why the two load theirs differently). Written as two plain assignments: generate-copies.mjs reads
+            // `x.src = './y.js'` to cache what this file adds.
+            if (page === 'calendar') boot.src = './satin-boot-calendar.js';
+            else boot.src = './satin-boot.js';
             boot.setAttribute('fetchpriority', 'high');
             document.head.appendChild(boot);
         }
