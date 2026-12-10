@@ -1287,7 +1287,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `operations-reset.js` — `LOST_PHONE` · `resetQuestion` · `resetFailure` · `resetOutcome`
 - `operations-roster-upload.js` — `normaliseCellValue` · `shiftValueToOverrideType` · `isZeroLengthRange` · `computeCellStates` · `PARSE_ABORT_MS` · `PARSE_EXPECTED_MS` · `parseFailureLine` · `statusFailureLine` · `shiftDisplay` · `manualShiftDisplay` · `_saveOverrideBatches` · `fetchOverridesForWeek` · `initRosterUpload`
 - `operations-speed.js` — `initPageSpeedCard`
-- `operations-status-chips.js` — `DOC_CHIP_IDS` · `ACCOUNTS_CHIP_ID` · `docChip` · `accountsChip` · `initStatusChips`
+- `operations-status-chips.js` — `DOC_CHIP_IDS` · `ACCOUNTS_CHIP_ID` · `circularWeekStart` · `docChip` · `accountsChip` · `initStatusChips`
 - `operations-tips.js` — `NEWSLETTER_CARD` · `CARD_TIPS`
 - `operations-usage.js` — `initUsageCard`
 - `other-day.js` — `isRestShift` · `OTHER_FLAVOURS` · `OTHER_RDW_DEFAULT_MINS` · `isOtherValue` · `parseOtherValue` · `composeOtherValue` · `resolveOtherPay`

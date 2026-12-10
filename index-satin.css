@@ -312,7 +312,7 @@
     body.satinday .ddm-chip { background: var(--surface-sunken); outline: 0; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-weight: 700; line-height: 18px; padding-block: 0; }
     body.satinday .ddm-chip.sp-now { background: color-mix(in oklab, var(--accent-gold) 10%, white); box-shadow: inset 0 0 0 1.5px var(--accent-gold); color: var(--gold-text); }
     body.satinday .day-detail-actions { margin-top: 6px; gap: 8px; }
-    body.satinday .day-detail-pay-btn, body.satinday .day-detail-leave-btn, body.satinday .day-detail-team-btn { --ddb: var(--primary-blue); --ddb-hover: var(--primary-blue-dark); --t: var(--blue-sky); justify-content: flex-start; gap: 10px; padding: 0 12px 0 6px; min-height: 48px; color: white; font-size: var(--type-button); font-weight: 600; border-radius: var(--radius-button); }
+    body.satinday .day-detail-pay-btn, body.satinday .day-detail-leave-btn, body.satinday .day-detail-team-btn { --ddb: var(--primary-blue); --ddb-hover: var(--primary-blue-dark); --t: var(--blue-sky); justify-content: flex-start; gap: 10px; padding: 0 12px 0 6px; min-height: 48px; color: white; font-size: var(--type-body); font-weight: 600; border-radius: var(--radius-button); }
     body.satinday .day-detail-pay-btn { --t: var(--green); }
     body.satinday .day-detail-leave-btn { --t: var(--al); }
     body.satinday .day-detail-actions .sp-tile, body.satinday .day-detail-team-btn > span[aria-hidden="true"]:first-child { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; font-size: var(--type-large); flex: none; background: color-mix(in oklab, var(--t) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 46%, white); }
@@ -369,6 +369,8 @@
     body.satinday .day-detail-actions .sp-tile, body.satinday .day-detail-team-btn > span[aria-hidden="true"]:first-child { border-radius: 10px; }
     body.satinday #dayDetailClose { z-index: 2; }
     body.satinday #dayDetailClose:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: 50%; }
+    body.satinday #dayDetailContent { --sheet-pad-x: 20px; padding-inline: 20px; }
+    body.satinday .day-detail-actions > .day-detail-pay-btn, body.satinday .day-detail-actions > .day-detail-leave-btn, body.satinday .day-detail-actions > .day-detail-team-btn { flex: 1 1 100%; }
     /* ── experiments/livery/livery-al-satin.css ── */
     body.satinal #alLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); }
     body.satinal #alLightboxContent { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 8px; align-items: center; text-align: left; }
@@ -395,7 +397,7 @@
     body.satinal .al-lb-carry { color: var(--text-mid); text-align: left; margin: 2px 0 0; font-size: var(--type-small); line-height: 1.4; }
     body.satinal .al-lb-error { color: var(--error-text); text-align: left; }
     body.satinal .al-lb-actions { margin-top: 4px; gap: 8px; flex-wrap: wrap; }
-    body.satinal .al-lb-actions > .al-lb-link { --t: var(--al); flex: 1 1 100%; max-width: none; min-height: 44px; justify-content: flex-start; gap: 10px; padding: 0 12px 0 6px; background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; }
+    body.satinal .al-lb-actions > .al-lb-link { --t: var(--al); flex: 1 1 100%; max-width: none; min-height: 44px; justify-content: flex-start; gap: 10px; padding: 0 12px 0 6px; background: var(--primary-blue); color: white; font-size: var(--type-body); font-weight: 600; }
     body.satinal .al-lb-actions > .al-lb-link.sp-admin { --t: var(--border-mid); }
     body.satinal .al-lb-actions .sp-tile { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); flex: none; background: color-mix(in oklab, var(--t) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 46%, white); }
     body.satinal .al-lb-link:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }

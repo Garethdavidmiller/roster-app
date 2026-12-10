@@ -1270,3 +1270,11 @@ body.satinpay .card-explainer { font-size: var(--type-label); }
 body.satinpay :is(.hpp-mode-text, .bp-mode-text, .bp-mode-opt) { font-size: var(--type-body); }
 body.satinops #acctGradeFilterTrigger .fieldpick-face { font-size: var(--type-body); }
 body.satinadmin .al-booked-title { font-size: var(--type-label); font-weight: 700; }
+
+/* ONE FIELD LABEL (the coverage review, 10 Dec 2026). A field's name was 13px on Pay's settings, 12px over Pay's Year to
+   Date and converter fields, Trains' lookup and Settings' work email, 12/400 over Operations' paste box — and in three
+   greys (45%, 50%, 32%). Now one: the scale's label, 13px / 600, in the mid grey (§5). Above any page's own (its weight
+   is three classes); a check-box's words are not a field's name, and the sign-in card keeps its own head. */
+body:is(.satinadmin, .satinpage) :is(.field > label:not(.toggle-row), .field-eyebrow, .contact-label, .pt-paste-label, .al-sheet-paste-label):not(.role-card *) {
+  color: var(--text-mid); font-size: var(--type-label); font-weight: 600;
+}

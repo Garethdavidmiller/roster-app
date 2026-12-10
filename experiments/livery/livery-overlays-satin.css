@@ -657,3 +657,22 @@ body:is(.satinpage, .satinadmin) .notice-photo-expand:not(:is(.notice-lb-content
    the title (shared-overlays.css) made that 100% PLUS 44px, so a long title ran under the ✕ and was cut ("Payslip
    actuals (this devic"). The grid cell sizes it. */
 body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .lightbox-app-name { width: auto; min-width: 0; }
+
+/* ══ THE COVERAGE REVIEW (owner, 10 Dec 2026: "Treat this as a complete Satin migration review … A page is only fully
+   reviewed once you have also checked what opens, expands or changes"). coverage.spec.mjs opened every pop-up, sheet,
+   picker and dialog on a phone and a computer and measured each (coverage-compare.py); what differed for no reason:
+   · THE ✕ IS THE PANEL'S CORNER, whatever the panel lays its rows out in. About's head and the leave sheet are grids
+     that give every child a full-width column, and a positioned child given a grid column measures from that column,
+     not the panel — their ✕ stood 18–20px further in than every other pop-up's 14px.
+   · ONE SIDE FOR EVERY SHEET, 20px — the date picker's and the leave sheet's; the month jump's was 16 (its handle still
+     spanning 20) and the day sheet's 24 (livery-day-satin.css).
+   · THE MONTH JUMP IS A FORM, so on a computer it takes the form's width (--modal-standard, css-tokens.md → Overlay
+     sizing) where it shrank to its two pickers, 260px — the one pop-up off the three sizes.
+   · EVERY TITLE STARTS AT THE PANEL'S SIDE: the date picker's kept today's 4px step in (24px against the month jump's
+     and every sheet's 20). */
+body:is(.satinpage, .satinadmin) :is(#iconLightboxContent, #alLightboxContent) > .lb-close { grid-area: auto; }   /* About's and the leave sheet's, the two grid panels (their `> *` rules name them by id) */
+body:is(.satinpage, .satinadmin) #monthJumpCard { --sheet-pad-x: 20px; padding-inline: 20px; }
+@media (min-width: 601px) {
+  body:is(.satinpage, .satinadmin) #monthJumpCard { width: min(var(--modal-standard), var(--modal-cap)); }
+}
+body:is(.satinpage, .satinadmin) .dp-title { margin-left: 0; }

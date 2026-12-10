@@ -24,6 +24,9 @@
     body.satinops .huddle-upload-btn:disabled, body.satinops .btn-action.btn-primary:disabled { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); }
     body.satinops .huddle-file-label, body.satinops .btn-action.btn-secondary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
     body.satinops .huddle-file-label:has(+ .visually-hidden-file:focus-visible) { outline: var(--focus-outline); outline-offset: 2px; }
+    body.satinops .huddle-filename.visible { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 10px; align-items: center; margin: 2px 0 12px; padding: 8px 12px 8px 8px; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-dark); font-size: var(--type-body); font-weight: 600; line-height: 1.3; }
+    body.satinops .huddle-filename.visible::before { content: '📄'; content: '📄' / ''; grid-row: 1 / 3; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 14%, white); }
+    body.satinops .huddle-filename.visible::after { content: 'Choose again to change it'; content: 'Choose again to change it' / ''; grid-column: 2; color: var(--text-mid); font-size: var(--type-small); font-weight: 400; }
     body.satinops .acct-status-list { gap: 0; }
     body.satinops .acct-row { gap: 4px; padding: 10px 0; background: none; border: 0; border-top: 1px solid var(--border-light); border-radius: 0; }
     body.satinops .acct-row:first-child { border-top: 0; }

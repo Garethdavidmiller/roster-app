@@ -7,7 +7,10 @@
  * WHAT GETS A CHIP, AND WHERE ITS WORDS COME FROM
  *  - The Daily Huddle, the Weekly Retail Circular and the Marylebone Newsletter: the latest one's date, in the ☰ menu's
  *    own words (`docDateLabel`, doc-dates.js — "for Fri 11 Dec", "Mon 8 Dec"). The Huddle's is GREEN when it is for
- *    today or later, which is the one question the admin opens the page with; every other date is a plain fact, grey.
+ *    today or later, which is the one question the admin opens the page with. The Weekly Retail Circular's is GREEN
+ *    from its Friday until the next Friday, when the next one is due (owner, 10 Dec 2026: "The weekly retail circular
+ *    comes out every Friday so the chip should read green until the following Friday when the next one is due") — so on
+ *    a Friday last week's goes grey until this week's is uploaded. The Newsletter's has no rhythm: a plain fact, grey.
  *  - Staff Login Accounts: the audit's own counts (operations-account-setup.js), the ones the Needs-attention strip
  *    shows — green "All set up", or orange with what is outstanding.
  *  - Password Reset Requests and the Error Log already carry their counts (operations-accounts.js, operations-errors.js).
@@ -40,15 +43,30 @@ const BLANK = Object.freeze({ text: '', tone: '' });
 /** 'YYYY-MM-DD' of a Date's own calendar day. @param {Date} d */
 const isoOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+/** The circular's week: the latest Friday on or before this London day. @param {Date} now @returns {string} */
+export function circularWeekStart(now) {
+    const d = londonDate(now);
+    const f = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 2) % 7));   // Fri → 0 back, Thu → 6
+    return isoOf(f);
+}
+
+/** Is this document's latest the current one? @param {'huddle'|'circular'|'newsletter'} kind @param {Date} now */
+function isCurrent(kind, now) {
+    if (kind === 'huddle') return docDate('huddle') >= isoOf(londonDate(now));
+    if (kind === 'circular') return docDate('circular') >= circularWeekStart(now);
+    return false;
+}
+
 /**
- * A document's chip: blank until this page has heard the date; the Huddle green when it is for today (London) or later.
+ * A document's chip: blank until this page has heard the date; green when it is the current one — the Huddle for today
+ * (London) or later, the circular for this week's Friday or later.
  * @param {'huddle'|'circular'|'newsletter'} kind @param {boolean} heard @param {Date} now @returns {Chip}
  */
 export function docChip(kind, heard, now) {
     if (!heard) return BLANK;
     const text = docDateLabel(kind, now);
     if (!text) return BLANK;
-    return { text, tone: kind === 'huddle' && docDate('huddle') >= isoOf(londonDate(now)) ? 'ok' : '' };
+    return { text, tone: isCurrent(kind, now) ? 'ok' : '' };
 }
 
 /**

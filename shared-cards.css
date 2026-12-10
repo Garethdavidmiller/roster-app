@@ -226,6 +226,11 @@
     color: var(--text-light);
     margin-bottom: 4px;
 }
+/* A LABEL IS ITS OWN LINE, or the 4px above its field never lands: a <label> is inline, and an inline box's bottom
+   margin is ignored, so a form built from the shared parts set its label flush on the field (the Satin coverage review,
+   10 Dec 2026, building SATIN_DESIGN_LANGUAGE.md §0.3's dialog). Settings and Trains had each made theirs a block
+   with a class of their own (`.contact-label`, `.tr-label`); every other label is a flex item, where it changes nothing. */
+label.field-eyebrow { display: block; }
 /* The chevron is the focusable collapse toggle (v17.50 — the header is no longer role="button",
    so it can't nest the Tips button). It needs its own pointer + a visible keyboard focus ring. */
 .collapse-chevron { cursor: pointer; position: relative; touch-action: manipulation; }

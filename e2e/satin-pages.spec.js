@@ -1164,6 +1164,30 @@ test('satin pages: Pay\'s quiet act, field and group label are the ones Trains a
     expect(pay.label, 'a group of Pay\'s rows is labelled as Settings\' groups are').toEqual(await look(page.locator('h2.group-label').first(), LABEL));
 });
 
+// ONE FIELD LABEL (the coverage review, 10 Dec 2026). A field's name was 13px on Pay, 12px over Trains' lookup and
+// Settings' work email, 12/400 over Operations' paste box, in three greys. Read with the page's own words as it ships.
+test('satin pages: a field\'s name is one label on every card page — Pay, Trains, Settings and Operations', async ({ page }, info) => {
+    onPhone(info);
+    await page.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1'); });
+    await seedSession(page, ADMIN);
+    await switchOn(page);
+    const LABEL = ['font-size', 'font-weight', 'color'];
+    /** @type {Record<string, Record<string, string>>} */ const seen = {};
+    for (const [url, body, sel] of /** @type {const} */ ([['/paycalc.html', /satinpay/, 'label[for="taxCode"]'],
+        ['/trains.html', /satintrains/, 'label[for="trLookupInput"]'], ['/settings.html', /satinsettings/, 'label[for="workEmailInput"]'],
+        ['/operations.html', /satinops/, 'label[for="alSheetPaste"]']])) {
+        await page.goto(url);
+        await expect(page.locator('body')).toHaveClass(body);
+        await page.waitForTimeout(600);   // Satin's class lands after load; colours transition into it
+        seen[`${url} ${sel}`] = await page.locator(sel).evaluate((e, ps) => {
+            const cs = getComputedStyle(e); return Object.fromEntries(ps.map(p => [p, cs.getPropertyValue(p)]));
+        }, LABEL);
+    }
+    const [first, ...rest] = Object.entries(seen);
+    expect(first[1], 'the scale\'s label: 13px / 600').toMatchObject({ 'font-size': '13px', 'font-weight': '600' });
+    for (const [where, look] of rest) expect(look, `${where} is ${first[0]}'s label`).toEqual(first[1]);
+});
+
 // SATIN AGAINST TODAY'S (owner, 9 Dec 2026: "Compare every satin page to the legacy page. The new must be an obvious
 // improvement"). The review measured every page both ways; these hold the three places Satin had been worse.
 test('satin pages: a section\'s chip survives the page rewriting its hint — Settings\' work email says Saved', async ({ page }, info) => {
@@ -1614,6 +1638,28 @@ test('satin pages: no paper with nothing on it — every box round its content, 
 // held — the groups' labels were white on the paper, the masthead kept today's Ops pill, the sign-in named the Calendar,
 // the strip's things to do were today's raised pills, and the roster's review said "decide this" in cream, brown, green
 // and grey. Off, the page is today's and no Satin module loads.
+// A CHOSEN FILE IS A ROW (owner, 10 Dec 2026: "the file pickers in operations have never been styled by the app"). The phone's
+// own file chooser is the OS's; the app draws the button and, once a file is chosen, a list row — a 32px tile, the name,
+// a quiet line — where there was a bare grey line. The name is still the only text the page writes, and what is read aloud.
+test('satin pages: Operations — a chosen file is a row with its tile, the name the only words written', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
+    await seedSession(page, ADMIN); await stubPerfReads(page); await stubUsageReads(page);
+    await switchOn(page);
+    await page.goto('/operations.html');
+    await expect(page.locator('body')).toHaveClass(/satinops/);
+    await page.locator('#huddleUploadCard .card-header-toggle').click();
+    await page.setInputFiles('#huddleFileInput', { name: 'Daily Huddle 8 Dec.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
+    const line = page.locator('#huddleFileName');
+    await expect(line).toHaveText('Daily Huddle 8 Dec.pdf');
+    const m = await line.evaluate(e => {
+        const cs = getComputedStyle(e), tile = getComputedStyle(e, '::before');
+        return { display: cs.display, size: cs.fontSize, weight: cs.fontWeight, tileW: tile.width, tileR: tile.borderTopLeftRadius, quiet: getComputedStyle(e, '::after').content };
+    });
+    expect(m, 'the chosen file: a row, its name 14/600, a 32px tile on the 10px corner, a quiet line drawn silently')
+        .toMatchObject({ display: 'grid', size: '14px', weight: '600', tileW: '32px', tileR: '10px', quiet: '"Choose again to change it" / ""' });
+});
+
 test('satin pages: Operations wears it — its head, tile, labels and strip; its review in one decision colour; its controls still act', async ({ page }, info) => {
     onPhone(info);
     const errors = collectFatalErrors(page);
@@ -1853,7 +1899,7 @@ test('satin pages: the Link Designer\'s stuck bar keeps to two rows and its figu
 // two notice-style questions still in today's GOLD act (Satin's act rule named only `.notice-cta`). The season's two
 // cards are exempt by the owner's decision, and have a test of their own below.
 // Every pop-up on the Calendar and Pay is opened here as createLightbox opens it, and must carry none of today's marks.
-test('satin pages: every pop-up on the Calendar and Pay — the notices too — is drawn Satin\'s way', async ({ page }, info) => {
+test('satin pages: every pop-up on the Calendar and Pay — the notices too — is drawn Satin\'s way, its ✕ in the corner', async ({ page }, info) => {
     onPhone(info);
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 375, height: 812 });
@@ -1874,6 +1920,31 @@ test('satin pages: every pop-up on the Calendar and Pay — the notices too — 
             await page.evaluate(i => { const o = /** @type {HTMLElement} */ (document.getElementById(i)); o.classList.add('visible', 'open'); document.body.classList.add('lb-open'); }, id);
             await page.waitForTimeout(250);
             for (const f of await legacyResidue(page)) if (!before.has(`${f.kind} ${f.box}`)) found.push(`${url} #${id}: ${f.kind} ${f.box} — ${f.detail}`);
+            // THE ✕ IS THE PANEL'S CORNER (the coverage review, 10 Dec 2026): 14px in, whatever the panel lays its rows out
+            // in — About's and the leave sheet's grids had put theirs 32 and 34px in.
+            const inset = await page.evaluate(i => {
+                const x = document.querySelector(`#${i} .lb-content > .lb-close`); if (!x || !x.getClientRects().length) return null;
+                return Math.round(/** @type {HTMLElement} */ (x.parentElement).getBoundingClientRect().right - x.getBoundingClientRect().right);
+            }, id);
+            if (inset !== null && Math.abs(inset - 14) > 1) found.push(`${url} #${id}: the ✕ stands ${inset}px in from the panel's side, not 14`);
+            // NO WORDS LIGHTER THAN THEIR PAPER (the coverage review, 10 Dec 2026): Pay's Year to Date notice kept today's
+            // white bold words, by id, on Satin's paper. Every shown word is read against the fill behind it.
+            for (const w of await page.evaluate(i => {
+                const cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+                const rgb = (/** @type {string} */ c) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); return [...cx.getImageData(0, 0, 1, 1).data]; };
+                const lum = (/** @type {number[]} */ [r, g, b]) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+                const panel = document.querySelector(`#${i} .lb-content`); if (!panel || !panel.getClientRects().length) return [];
+                /** @type {string[]} */ const bad = [];
+                for (const el of panel.querySelectorAll('*')) {
+                    // Words, not an emoji: an emoji is drawn in its own colours, whatever the ink says.
+                    if (![...el.childNodes].some(n => n.nodeType === 3 && /[\p{L}\p{N}]/u.test(n.textContent ?? ''))) continue;
+                    if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+                    const ink = rgb(getComputedStyle(el).color); if (ink[3] < 40) continue;
+                    let bg = null; for (let a = /** @type {Element|null} */ (el); a && !bg; a = a.parentElement) { const f = rgb(getComputedStyle(a).backgroundColor); if (f[3] > 200) bg = f; }
+                    if (bg && lum(bg) > 0.8 && lum(ink) > 0.8) bad.push(`"${(el.textContent ?? '').trim().slice(0, 24)}" is light words on light paper`);
+                }
+                return bad;
+            }, id)) found.push(`${url} #${id}: ${w}`);
             await page.evaluate(i => { const o = /** @type {HTMLElement} */ (document.getElementById(i)); o.classList.remove('open', 'visible'); document.body.classList.remove('lb-open'); }, id);
         }
     }
@@ -2040,8 +2111,9 @@ test('satin pages: a folded Operations row keeps its description and says where 
     await expect(page.locator('#huddleDateChip'), 'the Huddle\'s row says which day it is for').toHaveText('for Thu 10 Dec');
     await expect(page.locator('#huddleDateChip'), 'today\'s Huddle is up: green').toHaveClass(/ops-chip--ok/);
     await expect(page.locator('#circularDateChip')).toHaveText('Fri 4 Dec');
-    await expect(page.locator('#circularDateChip'), 'a date is a plain fact').not.toHaveClass(/ops-chip--(ok|warn)/);
+    await expect(page.locator('#circularDateChip'), 'last Friday\'s circular is this week\'s: green until the next Friday').toHaveClass(/ops-chip--ok/);
     await expect(page.locator('#newsletterDateChip')).toHaveText('Tue 1 Dec');
+    await expect(page.locator('#newsletterDateChip'), 'the Newsletter\'s date is a plain fact').not.toHaveClass(/ops-chip--(ok|warn)/);
     // Every row keeps its description, folded too (owner, 10 Dec 2026: "Bring them all back and keep the chips") — the
     // reset requests' warning among them — and a row's pill sits on that line with it.
     const hidden = await page.locator('main .card-header-toggle .hint').evaluateAll(hs => hs.filter(h => !h.getClientRects().length).map(h => h.textContent?.trim()));
