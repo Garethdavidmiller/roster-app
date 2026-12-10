@@ -2514,10 +2514,41 @@ test('satin pages: New CEA Link\'s head says which proposal was chosen, and from
 });
 
 // THE LOADING SHEET ON EVERY CARD PAGE (owner, 9 Dec 2026: "the splash and loading screens need giving the highly
-// designed cohesive satin design"; the 10 Dec check found today's page showed for 1–2.7s first on a slow phone). Held
-// back as a slow phone holds it, Satin's page module arrives late: until it does, the page waits behind Satin's sheet,
-// never today's design — and if it never arrives, today's page shows by itself after 3s.
+// designed cohesive satin design"; the 10 Dec check found today's page showed for 1–2.7s first on a slow phone). Until
+// Satin's first class reaches <body>, the page waits behind Satin's sheet, never today's design — and if Satin never
+// comes, today's page shows by itself after 3s. Staged on every engine by taking Satin's classes off a dressed page:
+// the wait's rule matches again, so its 3s starts again, exactly as on a load where Satin is late.
 test('satin pages: a card page waits behind Satin\'s loading sheet, never today\'s design, and never for good', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.goto('/trains.html');
+    await expect(page.locator('body')).toHaveClass(/satintrains/);
+    await expect(page.locator('html'), 'marked before the first paint: Satin is on, and this page waits').toHaveClass(/\bsatin-early\b.*\bsatin-wait\b|\bsatin-wait\b.*\bsatin-early\b/);
+    const kept = await page.evaluate(() => { const c = document.body.className; document.body.className = c.split(/\s+/).filter(x => !x.includes('satin')).join(' '); return c; });
+    const waiting = await page.evaluate(() => ({
+        main: getComputedStyle(/** @type {Element} */ (document.querySelector('main'))).visibility,
+        header: getComputedStyle(/** @type {Element} */ (document.querySelector('header, .app-header'))).visibility,
+        sheet: getComputedStyle(document.body, '::before').backgroundColor,
+    }));
+    expect(waiting.main, 'today\'s page is not shown while Satin is on its way').toBe('hidden');
+    expect(waiting.header, 'nor today\'s header').toBe('hidden');
+    expect(waiting.sheet, 'the sheet about to arrive is drawn').not.toBe('rgba(0, 0, 0, 0)');
+    // Satin never comes: today's page shows by itself, from CSS alone, after 3s.
+    await page.waitForTimeout(3300);
+    expect(await page.locator('main').evaluate(e => getComputedStyle(e).visibility), 'never a blank page').toBe('visible');
+    // Satin comes: the sheet goes.
+    await page.evaluate(c => { document.body.className = c; }, kept);
+    expect(await page.evaluate(() => getComputedStyle(document.body, '::before').content), 'the sheet goes when the page comes').toBe('none');
+    // Off is the first test in this file: no satin-early, no Satin module, nothing waits.
+});
+
+// …and on a real load where Satin's module is late, held back as a slow phone holds it. Chromium only: on CI's WebKit the
+// held module was applied all the same (10 Dec 2026, cause not established here, where WebKit cannot run), so the
+// premise cannot be staged there; the rule itself is held on every engine by the test above.
+test('satin pages: on a load where Satin is late, the card page waits behind the sheet until it comes', async ({ page, browserName }, info) => {
+    test.skip(browserName !== 'chromium', 'the late module can only be staged on Chromium (see above)');
     onPhone(info);
     await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
     await seedMemberSession(page, 'G. Miller');
@@ -2528,27 +2559,10 @@ test('satin pages: a card page waits behind Satin\'s loading sheet, never today\
     await page.goto('/trains.html');
     await expect(page.locator('html')).toHaveClass(/\bsatin-early\b/);
     await expect(page.locator('body'), 'premise: Satin has not dressed it yet').not.toHaveClass(/satin/);
-    const waiting = await page.evaluate(() => ({
-        main: getComputedStyle(/** @type {Element} */ (document.querySelector('main'))).visibility,
-        header: getComputedStyle(/** @type {Element} */ (document.querySelector('header, .app-header'))).visibility,
-        sheet: getComputedStyle(document.body, '::before').backgroundColor,
-    }));
-    expect(waiting.main, 'today\'s page is not shown while Satin is on its way').toBe('hidden');
-    expect(waiting.header, 'nor today\'s header').toBe('hidden');
-    expect(waiting.sheet, 'the sheet about to arrive is drawn').not.toBe('rgba(0, 0, 0, 0)');
+    expect(await page.locator('main').evaluate(e => getComputedStyle(e).visibility), 'today\'s page waits').toBe('hidden');
     release();
     await expect(page.locator('body')).toHaveClass(/satintrains/);
     await expect(page.locator('main')).toBeVisible();
-    expect(await page.evaluate(() => getComputedStyle(document.body, '::before').content), 'the sheet goes when the page comes').toBe('none');
-
-    // Satin never arrives: today's page shows by itself, from CSS alone, after 3s.
-    await page.unrouteAll({ behavior: 'ignoreErrors' });
-    await page.route('**/satin-page.js', route => route.abort());
-    await page.goto('/trains.html');
-    await expect(page.locator('body')).not.toHaveClass(/satin/);
-    await page.waitForTimeout(3300);
-    expect(await page.locator('main').evaluate(e => getComputedStyle(e).visibility), 'never a blank page').toBe('visible');
-    // Off is the first test in this file: no satin-early, no Satin module, nothing waits.
 });
 
 // MANY DAYS AT ONCE FOLDS ON A COMPUTER (owner, 10 Dec 2026, the laptop audit: "Fold on computers"). At 1280×650 the

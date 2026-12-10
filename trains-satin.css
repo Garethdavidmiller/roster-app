@@ -112,8 +112,8 @@
     body.satintrains [data-route="local"], body.satintrains .tr-jr-list > li:has(> [data-route="local"]) { --r: var(--route-local); }
     body.satintrains [data-route="main"] { --r: var(--route-main); }
     body.satintrains [data-route], body.satintrains .tr-jr-list > li:has(> [data-route]) { --r-ink: color-mix(in oklab, var(--r) 70%, black); }
-    body.satintrains .tr-route-tags { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 6px 0 0; }
-    body.satintrains .tr-route-tag { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 6px; border-radius: 7px; background: color-mix(in oklab, var(--r) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--r) 34%, white); color: var(--r-ink); font-size: var(--type-badge); font-weight: 700; line-height: 1.35; white-space: nowrap; }
+    body.satintrains .tr-route-tags { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 3px 0 0; }
+    body.satintrains .tr-route-tag { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px 1px 6px; border-radius: 7px; background: color-mix(in oklab, var(--r) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--r) 34%, white); color: var(--r-ink); font-size: var(--type-badge); font-weight: 700; line-height: 1.35; white-space: nowrap; }
     body.satintrains .tr-route-tag::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--r); }
     body.satintrains .tr-heads .tr-head > .tr-head-text { grid-row: 1; }
     body.satintrains .tr-heads .tr-head > .tr-route-tags { grid-column: 2; grid-row: 2; }
