@@ -252,4 +252,5 @@
     body.satinpay #todayPeriodBtn::before { inset: -10px -4px; }
     body.satinpay .period-controls > .sp-sub, body.satinpay .period-controls > .sp-sub:not(:has(#todayPeriodBtn:not(.hidden))) { margin-top: 16px; }
     body.satinpay #prevBtn::after, body.satinpay #nextBtn::after { inset: -2px; }
+    body.satinpay .collapsible-body.open { padding-top: 3px !important; }
 }

@@ -266,7 +266,8 @@ Inter, the app's only typeface. **Three weights: 400, 600, 700.** Figures that l
 |---|---|
 | **20px** / 700 | the Calendar's and the Links Selector's heading — the month ("February 2027"); the door's "Sign in" |
 | **18px** / 700 | **a card page's name** ("Settings", "Pay Calculator", "Admin"); a sheet's title, the masthead name; a heading between arrows on a card page (the payslip, Admin's week) |
-| **15px** | names in rows you go down or tap through (a day's name, a saved change's date, the breakdown's lines), buttons |
+| **15px** | names in rows you go down or tap through (a day's name, the menu's rows, the breakdown's lines), buttons |
+| **14px** / 700 | a long name on a row — a saved change's date ("26 December 2026"): at 15 a list of them read a size above the week's rows (owner, 10 Dec 2026: "Large font on this") |
 | **14px** / 700 | **a section's title on a card page**, navy — today's card-title size (owner, 9 Dec 2026: "the page header and section headers still look huge compared to what they replaced"; 20/16 then 18/14, mocked beside today's). Bold and navy is what makes it a title over prose's 14/400 |
 | **14px** / 600 | a field group's name (Pay's rates, "Rostered Saturday"); the facts under a heading (Pay's hours worked) |
 | **14px** / 400 | prose — a sheet's or a pop-up's body text, a banner's message (the app's `--type-body`) |
@@ -289,6 +290,13 @@ body, a list, the page head's line. Headings, buttons, badges and pills keep the
 "Operations still seems more compact than anything else in satin" — and, asked which way, "meet in the middle"). Rows
 were already one rhythm (12px above a section's title, 9 below) and stay so. `e2e/satin-pages.spec.js` → "one reading
 rhythm" measures every card page's wrapped words.
+
+**Nothing under 11px, and three weights only** (the type audit, 10 Dec 2026: Operations' usage notes and Trains' grid
+captions were today's 10px; a bold word inside a bold line was drawn `bolder`, 900). **A control is one size on every
+page** — the main and plain buttons 15px/600, a section's opening line 13px, a choice row 14px — where Pay had its own.
+`e2e/satin-type.js` reads every visible word on a screen; `experiments/livery/type-audit.py` reads every state of every
+page against this table (run the states walk with `FONTS=1`); `e2e/satin-pages.spec.js` → "the type audit" holds the
+card pages to the floor, the weights and the gap below.
 
 **Nothing inside a section is bigger than the section's title.** Five headings broke this when sections came down to
 14px (9 Dec 2026); `e2e/satin-pages.spec.js` → "every card page opens the same way" now holds each page's.
@@ -767,7 +775,7 @@ reason written beside it:
 
 | Between | Space |
 |---|---|
-| a section's title row and its body's first line | 26px (the header's 12 + the body's 12 + 2) — as today's |
+| a section's description and the first thing under it | **12–14px**, on every card page: the heading's own 9–11px and 3px more (owner, 10 Dec 2026: "Shouldn't gaps under section headings be consistent?" — they were 13px on Admin to 33px on New CEA Link). Written once, above every page's own (`livery-admin-satin.css` → ONE GAP); a box or a control counts from its edge, words from their top |
 | one section and the next | a hairline, the title 14px under it |
 | lines that belong together (a heading and its facts, a fact and its act) | 2–12px |
 | a note box and the words around it | its own 10px padding inside the 26 — so a box reads 36px from the hint above it, which is the box, not a gap |

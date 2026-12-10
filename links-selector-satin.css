@@ -146,6 +146,7 @@
     body.satinsel .sel-total .sp-n { font-size: var(--type-large); }
     body.satinsel .sel-total .sp-l { margin-top: 1px; line-height: 1.2; }
     body.satinsel.satinmast .sp-w2 { margin-left: 0; }
+    body.satinsel .week-info { font-size: var(--type-label); }
     /* ── `hidden` still hides ── */
     body.satinsel .selector-link-note[hidden] { display: none; }
 }

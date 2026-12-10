@@ -17,9 +17,10 @@
 import { test, expect, chooseNewLink } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
 import { deadSpace } from './satin-space.js';
+import { typeCensus } from './satin-type.js';
 import { legacyResidue } from './satin-residue.js';
 import { CONFIG } from '../roster-data.js';
-import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview, stubUsageReads, sheetAction, clickDialogConfirm } from './helpers.js';
+import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview, stubUsageReads, stubPerfReads, sheetAction, clickDialogConfirm } from './helpers.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 const KEY = 'myb_satin_calendar';
@@ -745,6 +746,49 @@ test('satin pages: the colour register — Admin\'s days, its pickers and its sa
     const card = page.locator('.override-card[data-type="rdw"]');
     await expect(card).toHaveCount(1);
     expect(await fill(card), 'a saved change wears its kind').not.toBe(WHITE);
+});
+
+// THE TYPE AUDIT (owner, 10 Dec 2026: "Make sure all the fonts are audited across satin to spot issues like the last
+// one", and "Shouldn't gaps under section headings be consistent?"). Every card page with every section open, read by
+// e2e/satin-type.js: no word under the scale's 11px, three weights and no fourth, and under every section's description
+// the one gap (livery-admin-satin.css → ONE GAP) — they were 13px on Admin to 33px on New CEA Link.
+test('satin pages: the type audit — every card page: nothing under 11px, three weights, one gap under every section\'s words', async ({ page }, info) => {
+    onPhone(info);
+    test.setTimeout(90_000);
+    await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
+    await page.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup', 'myb_notif_prompt_done', 'myb_install_prompt_done']) localStorage.setItem(k, '1'); });
+    await switchOn(page);
+    await stubPerfReads(page);
+    await stubUsageReads(page);
+    /** @type {string[]} */
+    const faults = [];
+    for (const [url, who] of [['/settings.html', 'G. Miller'], ['/paycalc.html', 'G. Miller'], ['/trains.html', 'G. Miller'], ['/admin.html', 'G. Miller'], ['/operations.html', ADMIN]]) {
+        await (url === '/operations.html' ? seedSession(page, who) : seedMemberSession(page, who));
+        await page.goto(url);
+        await expect(page.locator('body')).toHaveClass(/satinadmin/);
+        await page.waitForTimeout(1200);
+        // Every section open: a header without a state (Pay's) is shut while its body is.
+        await page.evaluate(() => { for (const c of document.querySelectorAll('.card[id], .content-card[id]')) {
+            const t = /** @type {HTMLElement|null} */ (c.querySelector('.card-header-toggle'));
+            if (t && t.getAttribute('aria-expanded') !== 'true' && !c.querySelector('.card-collapsible-body.open, .collapsible-body.open')) t.click();
+        } });
+        await page.waitForTimeout(900);
+        // Admin with a change staged, so its bar's count is read too (a bold number in a bold line was 900).
+        if (url === '/admin.html') {
+            await page.locator('#day-cb-2026-12-10').check({ force: true });
+            await page.locator('.day-row[data-date="2026-12-10"] .pill-annual_leave').click();
+            await expect(page.locator('#stagedCount')).toBeVisible();
+        }
+        const { text, gaps } = await page.evaluate(typeCensus);
+        for (const r of text) {
+            if (r.size > 0 && r.size < 11) faults.push(`${url} ${r.el} is ${r.size}px: “${r.text}”`);
+            if (![400, 600, 700].includes(r.weight)) faults.push(`${url} ${r.el} is weight ${r.weight}: “${r.text}”`);
+        }
+        for (const g of gaps.filter(x => /hint/.test(x.last))) {
+            if (g.gap < 11 || g.gap > 15) faults.push(`${url} ${g.card}: ${g.gap}px from its description to ${g.first}`);
+        }
+    }
+    expect(faults, 'the guide\'s scale (§5) and the one gap under a section\'s words').toEqual([]);
 });
 
 // Saved Changes at Admin's size (owner, 10 Dec 2026, with a photo: "Large font on this. We changed the rest of the fonts

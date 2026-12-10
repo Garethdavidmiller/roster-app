@@ -52,7 +52,7 @@
     body.satintrains .card .tr-jr-first, body.satintrains .card .tr-answer { margin: 0 0 12px; padding: 12px 14px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 22%, white); }
     body.satintrains .tr-jr-first .tr-jr-time { font-size: var(--type-xl); letter-spacing: -0.02em; color: var(--primary-blue); }
     body.satintrains .tr-jr-time { color: var(--primary-blue); }
-    body.satintrains .tr-jr-ask { color: var(--primary-blue); font-size: var(--type-button); letter-spacing: -0.01em; }
+    body.satintrains .tr-jr-ask { color: var(--primary-blue); font-size: var(--type-body); letter-spacing: -0.01em; }
     body.satintrains .tr-jr-sched { border: 0; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satintrains .tr-jr-stops > summary { min-height: 44px; }
     body.satintrains .tr-head--plain, body.satintrains .tr-heads ~ .tr-head, body.satintrains .tr-find-result .tr-head { border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }

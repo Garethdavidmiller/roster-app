@@ -631,3 +631,6 @@ body.satinpay .period-controls > .sp-sub,
 body.satinpay .period-controls > .sp-sub:not(:has(#todayPeriodBtn:not(.hidden))) { margin-top: 16px; }
 /* The arrow's layer reaches 2px past its 40px circle — 44px to a thumb — since the ::before is its word now. */
 body.satinpay #prevBtn::after, body.satinpay #nextBtn::after { inset: -2px; }
+/* One gap under every section's words (livery-admin-satin.css → ONE GAP): today's open section is padded 8px with
+   !important, so the shared 3px cannot reach it without the same. */
+body.satinpay .collapsible-body.open { padding-top: 3px !important; }

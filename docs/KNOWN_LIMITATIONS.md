@@ -1,6 +1,6 @@
 # KNOWN_LIMITATIONS.md — Intentional constraints and deferred work
 
-*Last updated: December 2026 — v28.60 · Updated every 0.10 version*
+*Last updated: December 2026 — v28.70 · Updated every 0.10 version*
 
 These are documented decisions, not oversights. Read before filing a bug or suggesting a fix.
 
@@ -40,7 +40,9 @@ durable lesson in the module header or contract that owns it, and any decision i
   CEA Link, Trains, Pay, Operations and the Link Designer (its printout too) — the menu and every pop-up, the sign-in
   screens and the guides — on a phone, and since v28.63 on a tablet or computer too, where the menu stands down the
   left as a rail and the Calendar's buttons gather into a dock.
-- **Who notices.** Whoever turned it on. It changes how pages look, never what they show or who may see it.
+- **Who notices.** Whoever turned it on. It changes how pages look, never what they show or who may see it. On every
+  page but the Calendar, today's design shows for a moment before Satin arrives (measured at 1–2.7s on a slowed phone,
+  10 Dec 2026): only the Calendar dresses itself before it draws (`satin-early.js`) and has Satin's own splash.
 - **Workaround.** The same switch turns it off; each page changes the next time it opens.
 - **Planned.** The owner is reviewing it page by page (`experiments/livery/SATIN_DESIGN_LANGUAGE.md` is the design;
   §13 lists what is not designed yet). iPhone Safari's engine runs its tests in CI, but nobody has read it

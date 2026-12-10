@@ -1237,3 +1237,36 @@ body.satinadmin #change-shift > .card-header .hint { display: none; }
 body.satinadmin .bulk-bar .bulk-step { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
 body.satinadmin .bulk-bar .bulk-step + .bulk-step { margin-top: 10px; padding-top: 10px; }
 body.satinadmin .bulk-bar .btn-bulk-apply { margin-top: 12px; }
+
+/* ONE GAP UNDER EVERY SECTION'S WORDS (owner, 10 Dec 2026: "Shouldn't gaps under section headings be consistent?").
+   Measured from a section's description to the first thing under it, every card page: Admin 13px, Pay 17–19, Trains 21,
+   Settings 23, Operations 21–24, New CEA Link 23–33 — each page's body padding and first margin adding its own amount to
+   the 9–11px every heading keeps under its words. Now the heading's own space and 3px more, on every card page: Admin's,
+   the page the owner holds the rest to. Written once, above every page's own (two classes), so no page can add to it.
+   e2e/satin-pages.spec.js → "one gap under every section's words" measures it on each card page. */
+body.satinadmin.satinmast :is(.card-collapsible-body, .collapsible-body.open) { padding-top: 3px; }
+body.satinadmin.satinmast .card-collapsible-body > .card-body { padding-top: 0; }
+body.satinadmin.satinmast :is(.card-collapsible-body, .collapsible-body) > :first-child,
+body.satinadmin.satinmast .card-collapsible-body > .card-body > :first-child { margin-top: 0; }
+/* A section that does not fold opens straight on its words (Trains' overview). */
+body.satinadmin.satinmast :is(.card-header, .card-header-toggle) + .card-explainer { padding-top: 3px; margin-top: 0; }
+
+/* THE TYPE AUDIT (owner, 10 Dec 2026: "Make sure all the fonts are audited across satin to spot issues like the last
+   one"). type-census.mjs read every visible word on every Satin state against §5's scale (type-audit.py), and found:
+   · three weights, not four — a bold word inside a bold line was drawn `bolder`, 900 (Admin's staged count);
+   · nothing under the scale's 11px — Operations' usage notes and Trains' grid captions were today's 10px;
+   · one control, one size — Pay's main buttons were 700 and its plain ones 14px where every page's are 600 and 15px,
+     its section explainers 14px where every page's are 13, its choice rows 16px (bigger than the section's title);
+     Operations' grade filter 16px beside its own 14px roster picker;
+   · nothing inside a section bigger than its title, unless it is a row you tap (§5) — Admin's "Recorded Annual Leave
+     dates" (15px, a box's title: 13/700), Trains' journey question and New CEA Link's names (15px: 14). */
+body:is(.satinadmin, .satinpage) :is(strong, b) { font-weight: 700; }
+body.satinops :is(.usage-note, .usage-origin-installed-count, .speed-note, #usageCard li) { font-size: var(--type-small); }
+body.satintrains :is(.tr-grid-end, .tr-grid-via) { font-size: var(--type-badge); }
+body.satinpay span.note { font-size: var(--type-small); font-weight: 400; }
+body.satinpay .btn-action.btn-primary { font-weight: 600; }
+body.satinpay .btn-action.btn-secondary { font-size: var(--type-button); }
+body.satinpay .card-explainer { font-size: var(--type-label); }
+body.satinpay :is(.hpp-mode-text, .bp-mode-text, .bp-mode-opt) { font-size: var(--type-body); }
+body.satinops #acctGradeFilterTrigger .fieldpick-face { font-size: var(--type-body); }
+body.satinadmin .al-booked-title { font-size: var(--type-label); font-weight: 700; }
