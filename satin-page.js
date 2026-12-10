@@ -366,6 +366,33 @@ function startSettings() {
  * row with its page's tile; the proposal and the week as two labelled rows (today's labels, shown); the arrows beside
  * the month; Start and the four views in the bar. A refusal page has no controls, and only its card is dressed.
  */
+/** The width from which the Selector's controls are a row in the page, not the floating bar. */
+export const SELECTOR_ROW_QUERY = '(min-width: 1024px)';
+
+/**
+ * THE SELECTOR'S CONTROLS IN THE PAGE ON A COMPUTER (owner, 10 Dec 2026: "Do it", approving the prototype). On a phone
+ * Start and the four views are the floating bar, where a thumb is. From 1024px — where the Calendar's month and Admin's
+ * panel take their computer layout (livery-desk-satin.css) — the bar is a row in the sheet, straight under the
+ * proposal and week pickers and above the grid: Start the quiet act on its own, the views one segmented track. Laid
+ * over the grid, the bar covered the week under it (17–23 January at 1366 × 768); in the page, the duties get the
+ * screen to themselves. The same element moves, so every listener, name and state goes with it; the window can be
+ * narrowed or widened, so it moves back.
+ * @param {HTMLElement} bar the bar Satin built (`.sp-selbar`)
+ * @param {HTMLElement} controls the pickers' block, `#selectorControls`
+ * @param {Window} [win]
+ */
+export function placeSelectorBar(bar, controls, win = window) {
+    const wide = win.matchMedia?.(SELECTOR_ROW_QUERY);
+    const place = () => {
+        const inPage = !!wide?.matches;
+        bar.classList.toggle('sp-selbar--inpage', inPage);
+        if (inPage) { if (controls.nextElementSibling !== bar) controls.after(bar); }
+        else if (bar.parentElement !== win.document.body) win.document.body.append(bar);
+    };
+    place();
+    wide?.addEventListener?.('change', place);
+}
+
 function startSelector() {
     const $ = (/** @type {string} */ id) => document.getElementById(id);
     const controls = $('selectorControls');
@@ -406,19 +433,26 @@ function startSelector() {
         start.classList.replace('today-btn', 'sp-start');
         bar.append(start);
         const ICONS = ['📅', '🗓️', '⚖️', '👤'];
+        // The four views are ONE choice, so they are one group ("View"). On a phone the group draws nothing of its own
+        // (`display: contents`): its buttons stand in the bar as before. On a computer it is the segmented track.
+        const group = el('div', 'sp-selviews');
+        group.setAttribute('role', 'group');
+        group.setAttribute('aria-label', 'View');
         views.forEach((b, i) => {
             if (!b) return;
             const word = (b.textContent ?? '').trim();
             const [shown, spoken] = SELECTOR_BAR_WORDS[word] ?? [word, word];
             b.replaceChildren(hide(el('span', 'btn-ico', ICONS[i])), el('span', '', shown));
             if (spoken !== shown) b.setAttribute('aria-label', spoken);
-            bar.append(b);
+            group.append(b);
         });
-        document.body.append(bar);
+        bar.append(group);
         const sheet = el('div', 'sp-sheet');
         container.insertBefore(sheet, note ?? controls);
         for (const part of [note, linkNote, controls, $('calendarDisplay'), $('calendarLegend')]) if (part) sheet.append(part);
         dressPageHead('selector', sheet);
+        // Placed once the sheet holds the pickers: on a computer the bar goes straight under them, inside it.
+        placeSelectorBar(bar, controls);
         document.addEventListener('focusin', e => { lastFocus.el = /** @type {Element} */ (e.target); });
     };
     watch(() => {

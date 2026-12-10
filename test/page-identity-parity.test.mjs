@@ -274,6 +274,9 @@ const MEANING = {
         'Satin: the view you are on, in the NAVY BAR — raised on the bar, its tile in its own colour mixed into the bar\'s navy, as the Calendar\'s bar draws every tile': [
             'body.satinsel .sp-selbar .selector-view-btn[aria-pressed="true"]', 'body.satinsel .sp-selbar .selector-view-btn[aria-pressed="true"] .btn-ico',
         ],
+        'Satin: the view you are on, ON A COMPUTER, where the bar is a row in the page — RAISED PAPER in a sunken track, as the grade tabs (owner, 10 Dec 2026: "Do it")': [
+            'body.satinsel .sp-selbar--inpage .selector-view-btn[aria-pressed="true"]',
+        ],
     },
     'newlink.css': {
         'Satin: the kind of colleague, or the proposal, you picked is RAISED PAPER in a sunken track, as the grade tabs — today\'s solid teal read as "the new link" (owner, 8 Dec 2026)': [

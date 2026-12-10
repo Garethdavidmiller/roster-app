@@ -877,6 +877,16 @@ orange tile.
 its column head; a time too wide for its column stands start over end, as a day in the month does — never broken at
 its dash. Whether it stacks is a container query in em, so at the normal size on a 375px phone every time keeps its
 one line. "Your roster today" keeps its gold ring: gold is now, and your roster today is the now beside the proposals.
+
+**On a computer the bar is a row in the page** (owner, 10 Dec 2026: "Do it", approving the prototype). From 1024px the
+same five controls move out of the floating bar into the sheet, straight under the proposal and week pickers and above
+the grid (`placeSelectorBar`, satin-page.js; back again if the window narrows). Laid over the grid, the bar covered the
+week beneath it; in the page, the duties have the screen to themselves (346px of a 1366 × 768 screen against 310px).
+**"🚩 17 Jan" is the quiet act**, on its own at the left: it jumps, it is not a view. **The four views are the segmented
+track** at the right — Team's grades, Admin's leave years: a sunken track, the chosen one raised white — one group a
+screen reader names "View"; on a computer their tiles go and the words carry them. One row, 40px, the act and the track
+the same height. A phone keeps the floating bar, where the thumb is. Held by `e2e/satin-pages.spec.js` → "on a computer
+the Links Selector's controls are a row under the pickers".
 ### 6.5 New CEA Link is a card page
 
 It takes Admin's recipe whole (§6.2) — the masthead, the head's tile (🔁, the page's teal), the one sheet,
