@@ -318,37 +318,55 @@ function ghost(real, slot) {
 }
 
 /**
+ * One month panel's heading in Satin's shape, with inert copies of the controls (`dressMonthPanels` moves the real ones
+ * into the panel on screen). Leaves a dressed heading alone.
+ * @param {Element} c a `.calendar-container`
+ * @param {{ prev: HTMLElement|null, next: HTMLElement|null, name?: HTMLElement|null }} o
+ */
+function dressHeading(c, o) {
+    const h = c.querySelector(':scope > .calendar-header');
+    if (!h || h.querySelector(':scope > .sp-title')) return;
+    const title = el('div', 'sp-title');
+    const month = h.querySelector(':scope > .month-year') ?? h.querySelector('.yr-title');
+    const weeks = h.querySelector(':scope > .week-info');
+    if (month) title.append(month);
+    if (o.name) {
+        const sub = el('div', 'sp-sub');
+        sub.append(ghost(o.name, 'name'), hide(el('span', 'sp-dot', '·')));
+        if (weeks) sub.append(weeks);
+        title.append(sub);
+    } else if (weeks) {
+        title.append(weeks);
+    }
+    h.querySelector(':scope > .month-display')?.remove();
+    h.prepend(o.prev ? ghost(o.prev, 'prev') : el('span', 'sp-ghost'), title);
+    title.after(o.next ? ghost(o.next, 'next') : el('span', 'sp-ghost'));
+}
+
+/**
  * THE MONTH'S HEADING, on every panel `#calendarDisplay` holds (the Calendar's month, the Links Selector's month, year
  * or table): the arrows either side of the title, and — given a name control — the name and the weeks on the quiet line
  * beneath. A panel is redrawn on every change and a swipe builds the panels either side, so only the panel ON SCREEN
  * gets the REAL controls (moved, with their ids and handlers); a panel waiting beside it gets inert copies. The page's
  * own redraw sets the arrows' first/last state while they are, for that moment, out of the page, so `afterMove` sets it
  * again once they are back, and a control that had the keyboard's focus has it given back.
+ *
+ * THE CALENDAR'S STORED COPY (`#calendarSnapshot`, calendar-own-copy.js) IS DRESSED TOO, with copies only: it is the
+ * month a returning member sees first, drawn before sign-in is confirmed and replaced by the live month a moment later.
+ * Left undressed, a pull-to-refresh on a phone showed it half in Satin — the title broken over two lines with the weeks
+ * written across it, every day without its shift — until the live month arrived (owner, Samsung, 11 Dec 2026).
  * @param {{ prev: HTMLElement|null, next: HTMLElement|null, name?: HTMLElement|null, lastFocus: { el: Element|null },
  *           afterMove?: () => void }} o
  */
 export function dressMonthPanels(o) {
+    const copy = document.getElementById('calendarSnapshot');
+    if (copy) {
+        for (const c of copy.querySelectorAll('.calendar-container')) dressHeading(c, o);
+        stackNameLines(copy);
+    }
     const display = document.getElementById('calendarDisplay');
     if (!display) return;
-    for (const c of display.querySelectorAll(':scope > .calendar-container')) {
-        const h = c.querySelector(':scope > .calendar-header');
-        if (!h || h.querySelector(':scope > .sp-title')) continue;
-        const title = el('div', 'sp-title');
-        const month = h.querySelector(':scope > .month-year') ?? h.querySelector('.yr-title');
-        const weeks = h.querySelector(':scope > .week-info');
-        if (month) title.append(month);
-        if (o.name) {
-            const sub = el('div', 'sp-sub');
-            sub.append(ghost(o.name, 'name'), hide(el('span', 'sp-dot', '·')));
-            if (weeks) sub.append(weeks);
-            title.append(sub);
-        } else if (weeks) {
-            title.append(weeks);
-        }
-        h.querySelector(':scope > .month-display')?.remove();
-        h.prepend(o.prev ? ghost(o.prev, 'prev') : el('span', 'sp-ghost'), title);
-        title.after(o.next ? ghost(o.next, 'next') : el('span', 'sp-ghost'));
-    }
+    for (const c of display.querySelectorAll(':scope > .calendar-container')) dressHeading(c, o);
     const live = /** @type {HTMLElement|null} */ (display.querySelector(':scope > .calendar-container:not(.carousel-panel)'));
     if (!live) return;
     let moved = false;

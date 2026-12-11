@@ -132,7 +132,8 @@ body.satinpage .calendar-header > .sp-title { display: flex; flex-direction: col
 body.satinpage .month-year { line-height: 1.15; }
 body.satinpage .week-info { font-size: var(--type-small); font-weight: 600; color: var(--text-mid); margin: 1px 0 0; }
 body.satinpage .calendar-header button#prevMonth,
-body.satinpage .calendar-header button#nextMonth {
+body.satinpage .calendar-header button#nextMonth,
+body.satinpage .calendar-header > button.sp-ghost:is([data-slot="prev"], [data-slot="next"]) {
   width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 0;
   display: grid; place-items: center;
   background: var(--primary-blue); color: white; box-shadow: var(--shadow-1);
@@ -345,7 +346,8 @@ body.spsub .sp-sub .fieldpick .fieldpick-face::after {
    action), a size down and flat, no longer the heaviest things on the sheet. */
 body.spsub .calendar-header { grid-template-columns: 36px 1fr 36px; }
 body.spsub .calendar-header button#prevMonth,
-body.spsub .calendar-header button#nextMonth { width: 36px; height: 36px; font-size: 20px; box-shadow: none; }
+body.spsub .calendar-header button#nextMonth,
+body.spsub .calendar-header > button.sp-ghost:is([data-slot="prev"], [data-slot="next"]) { width: 36px; height: 36px; font-size: 20px; box-shadow: none; }
 /* The first-visit swipe hint follows the month it explains, above the key. The sheet ENDS with the key:
    stretching its paper down to the bar was tried and dropped (owner) — the navy below is the frame. */
 body.spsub #swipeHint { order: 1; padding: 0 16px 8px; }
@@ -503,7 +505,9 @@ body.satinpage .calendar-container[data-override-state="snapshot"] .calendar-hea
 /* At the first and last month an arrow cannot be pressed: "cannot be chosen" (§6) — the sunken ground and quiet ink,
    never a fade (a fade fails contrast). Both pages mark it with aria-disabled and an inline 40% opacity, never `disabled`
    (calendar-month-nav.js, links-selector-app.js), so a `:disabled` rule never matched. */
-body.satinpage .calendar-header button:is(#prevMonth, #nextMonth)[aria-disabled="true"] {
+/* The inert copies (a month waiting beside a swipe, and the stored copy a returning member sees first: satin-common.js →
+   dressMonthPanels) carry no id, so they are named by their slot, or they drew as today's grey boxes. */
+body.satinpage .calendar-header button:is(#prevMonth, #nextMonth, .sp-ghost[data-slot])[aria-disabled="true"] {
   background: var(--surface-sunken); color: var(--text-light); opacity: 1 !important;
 }
 body.satinpage .calendar-header > .sync-chip.sync-chip-error {
