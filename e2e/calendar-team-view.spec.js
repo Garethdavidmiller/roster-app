@@ -557,6 +557,38 @@ for (const [width, height, taller] of [[360, 695, 0], [360, 695, 55], [390, 844,
     });
 }
 
+// …and where the grade runs on below, the box's foot SAYS so (owner, 11 Dec 2026, a phone's screenshot: "Does the
+// area immediately above the bottom menu panel look a bit strange?"). Once the swipe line has been dismissed for good
+// (`myb_team_scroll_seen`), nothing stands under the box, and a row was sliced flat against the card's rounded foot,
+// the names' white corners outside its curve. The foot fades while names lie below and not at the end, and in Satin
+// the box's corners are the card's curve.
+test('calendar: the Team View box fades its foot while names lie below, and ends on the card\'s curve', async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 790 });
+    await page.addInitScript(k => localStorage.setItem(k, '1'), 'myb_satin_calendar');
+    await seedMemberSession(page, 'G. Miller');
+    await page.addInitScript(() => {
+        for (const k of ['myb_notif_prompt_done', 'myb_install_prompt_done', 'myb_team_scroll_seen']) { try { localStorage.setItem(k, '1'); } catch { /* private mode */ } }
+    });
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await page.locator('#teamViewBtn').click();
+    await expect(page.locator('.team-table tbody tr').nth(15), 'a grade long enough to need scrolling').toBeAttached();
+    const wrap = page.locator('.team-table-wrap');
+    await expect(page.locator('body'), 'premise: Satin is on').toHaveClass(/\bsatinteam\b/);
+    expect(await wrap.evaluate(w => w.scrollHeight > w.clientHeight + 2), 'premise: the grade is taller than its box').toBe(true);
+    const mask = () => wrap.evaluate(w => getComputedStyle(w).maskImage || getComputedStyle(w).webkitMaskImage);
+    await expect.poll(mask, { message: 'names lie below: the foot fades' }).toContain('gradient');
+    await wrap.evaluate(w => { w.scrollTop = w.scrollHeight; });
+    await expect.poll(mask, { message: 'at the end the last row stands whole' }).toBe('none');
+    const g = await page.evaluate(() => {
+        const card = /** @type {Element} */ (document.querySelector('.team-view-container'));
+        const w = /** @type {Element} */ (document.querySelector('.team-table-wrap'));
+        return { card: parseFloat(getComputedStyle(card).borderBottomLeftRadius), wrap: parseFloat(getComputedStyle(w).borderBottomLeftRadius),
+            gap: card.getBoundingClientRect().bottom - w.getBoundingClientRect().bottom };
+    });
+    expect(g.wrap, 'the box\'s corner is the card\'s curve, less the gap between them').toBeCloseTo(g.card - g.gap, 0);
+});
+
 // …and on a laptop the card ends where the month does (laptop polish, 13 Nov 2026). From 1024px the box
 // is capped at the window less what stands round it, written as a constant, and 280px left a 25px navy
 // band under the card at every laptop size, where the month's key and the page's sides have 16px. The

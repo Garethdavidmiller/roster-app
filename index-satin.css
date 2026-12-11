@@ -294,7 +294,7 @@
     body.satinteam .team-view-container { padding-top: 10px; }
     body.satinteam .team-week-center { flex-direction: column; align-items: center; row-gap: 1px; }
     body.satinteam .team-week-text { font-size: 20px; letter-spacing: -0.02em; }
-    body.satinteam .team-view-container { border-radius: var(--radius-panel); margin-bottom: 8px; padding-bottom: 6px; }
+    body.satinteam .team-view-container { --team-foot: 6px; border-radius: var(--radius-panel); margin-bottom: 8px; padding-bottom: var(--team-foot); }
     body.spbar.satinteam { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
     body.satinteam .team-week-center .tv-week-status { align-items: center; line-height: 1.3; }
     body.satinteam .team-week-center .tv-week-status::before { align-self: center; margin-top: 0; vertical-align: middle; }
@@ -305,6 +305,9 @@
     body.satinteam .grade-tab { position: relative; z-index: 1; }
     body.satinteam .grade-tab::before { inset: -7px 0; }
     body.satinteam .team-table-wrap { margin-inline: -10px; }
+    @media (max-width: 1023px) {
+        body.satinteam .team-table-wrap { border-bottom-left-radius: calc(var(--radius-panel) - var(--team-foot)); border-bottom-right-radius: calc(var(--radius-panel) - var(--team-foot)); }
+    }
     body.satinteam .team-table th.tv-name-col { max-width: 88px; }
     body.satinteam .team-table thead th.tv-name-col, body.satinteam .team-table tbody th.tv-name-col { padding-left: 8px; }
     body.satinteam .team-table tbody th.tv-name-col { font-size: var(--type-small); }

@@ -26,6 +26,7 @@ import { lsGet, lsSet } from './ls.js';
 import { TEAM_VIEW } from './storage-keys.js';
 import { lazyImport } from './sw-register.js';
 import { watchOverflowHint } from './overflow-hint.js';
+import { watchScrollFade } from './overlay-panel-scroll.js';
 import { isBeforeMemberStart, parseOtherValue, OTHER_FLAVOURS, isChristmasOrBoxingDay } from './override-utils.js';
 import { isChristmasLeaveDay, resolveDayShift, isUncountedChristmasLeave } from './christmas-leave.js';
 import { worstKnowledge, decideDisplay, forget as forgetOverrideKnowledge } from './calendar-data-state.js';
@@ -88,6 +89,9 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
      *  replaced by every render, and disconnected when the Team view is left.
      *  @type {ResizeObserver|null} */
     let _hintFit = null;
+    /** Stops the week box's "more below" watch (`watchHintFit`), with the same lifetime as `_hintFit`.
+     *  @type {(() => void)|null} */
+    let _stopFade = null;
 
     /** Sunday of the week shown. Re-decided on each open by `weekStartForMonth` (today's week on the current
      *  month, else the month's first week); `restoreTeamView` (a PWA relaunched straight into the grid) keeps
@@ -127,12 +131,21 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
      * (overflow-hint.js has the rule and why). The seven days fit from a 768px screen up, and 844px on
      * its side (measured). `hidden` has a companion rule in index.css, because `.touch-only` sets
      * `display`. Called with nothing to stop watching: the Team view's exit.
+     *
+     * THE BOX ALSO SAYS WHEN MORE NAMES LIE BELOW (owner, 11 Dec 2026, a phone's screenshot: "Does the area
+     * immediately above the bottom menu panel look a bit strange?"). Once the swipe line has been dismissed for
+     * good, nothing stands under the box, so a grade taller than the screen ended in a row sliced flat against
+     * the card's rounded foot, which reads as a fault rather than as "there is more". The shared fade
+     * (overlay-panel-scroll.js → `watchScrollFade`, index-team.css → `.has-more`) fades the foot while names
+     * lie below, and lets the last row stand whole at the end.
      * @param {HTMLElement|null} wrap  the table's scroll box
      * @param {HTMLElement|null} hint
      */
     function watchHintFit(wrap, hint) {
         _hintFit?.disconnect();
         _hintFit = watchOverflowHint(wrap, hint);
+        _stopFade?.();
+        _stopFade = wrap ? watchScrollFade(wrap) : null;
     }
 
     /**
