@@ -371,4 +371,21 @@ body.selector-year-active .selector-marker-key { display: none; }
     /* The counts print as outlined pills, never filled ones. */
     .sel-total { background: none; }
     .legend-color.selector-blank-key { background: none; }
+
+    /* A COMPARISON FLOWS FROM SHEET TO SHEET (an outside review, 11 Dec 2026: Compare all and With my roster printed
+       a blank first sheet in Satin, and in today's design a first sheet holding only the heading). The Calendar's print
+       rules, which this page shares, keep the month whole on one sheet (index-print.css: #calendarDisplay and
+       .calendar-container, break-inside: avoid) — right for a month grid, which fits. A comparison does not, so the
+       browser moved it whole to a second sheet and let it overflow from there. Here it may break between rows: never
+       inside one, a week's heading kept with its first day, and the month's totals, the note under them and the key as one
+       block — so a sheet never holds the key alone (February 2027 did, before). The column heads repeat on each sheet, as a table's head does. Held by e2e/print.spec.js → "the Links
+       Selector's comparisons start on the first sheet". */
+    body.selector-compare-active :is(#calendarDisplay, .calendar-container) {
+        break-inside: auto !important; page-break-inside: auto !important;
+        break-after: auto !important; page-break-after: auto !important;
+    }
+    body.selector-compare-active .cmp-table tr { break-inside: avoid; }
+    body.selector-compare-active .cmp-table tr.cmp-week { break-after: avoid; }
+    body.selector-compare-active .cmp-table tbody.cmp-totals { break-inside: avoid; }
+    body.selector-compare-active :is(.cmp-foot, #calendarLegend) { break-before: avoid; break-inside: avoid; }
 }

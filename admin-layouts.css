@@ -364,6 +364,9 @@
         .print-notice[hidden] { display: none; }
 
         @media print {
+            /* A4, stated (an outside review, 11 Dec 2026): with no size here the browser picks, and on a US-locale build it picks
+               Letter — fip-guide.css measured it. The station's printers hold A4. */
+            @page { size: A4 portrait; }
             /* Admin is an interactive self-service page (Change a Shift, Record Annual
                Leave / Absence, Saved Changes) — nothing here is meaningful on paper, and
                the printable roster lives on the Calendar. Reset the navy body to white,
