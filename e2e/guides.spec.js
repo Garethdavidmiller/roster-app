@@ -262,12 +262,22 @@ test('guides: on a document guide a deep link does not pull back a reader who ha
     await settleFrames(page);
     expect(await page.evaluate(() => Math.round(window.scrollY)), 'the measurement moved a reader who had scrolled').toBe(moved);
 
-    await page.reload();
-    await page.waitForFunction(() => document.fonts.status === 'loaded');
-    await settleFrames(page);
-    const restored = await page.evaluate(() => Math.round(window.scrollY));
-    const back = await underStack(page, 'sg-change-a-shift');
-    expect(back.top, `premise: the reload restored a position inside the band — ${JSON.stringify({ moved, restored, ...back })}`).toBeLessThan(back.stack);
+    // A RELOAD WEBKIT RESTORES, not one it re-jumps. WebKit's reload either restores the reader's own position (the
+    // heading inside the band, where a re-land WOULD move it) or, about one in five on a container and twice running on
+    // CI (11 Dec 2026, on a commit that changed nothing here), jumps to the fragment again — where a re-land leaves the
+    // page where it is, so the guard is not tested at all (measured: with the guard removed, those runs passed). So the
+    // premise stays strict and the reload is tried again, up to four times, for the case the guard can be tested on.
+    let restored = 0;
+    let back = { top: 0, stack: 0, hdr: 0 };
+    for (let attempt = 0; attempt < 4; attempt++) {
+        await page.reload();
+        await page.waitForFunction(() => document.fonts.status === 'loaded');
+        await settleFrames(page);
+        restored = await page.evaluate(() => Math.round(window.scrollY));
+        back = await underStack(page, 'sg-change-a-shift');
+        if (back.top < back.stack) break;
+    }
+    expect(back.top, `premise: a reload restored a position inside the band — ${JSON.stringify({ moved, restored, ...back })}`).toBeLessThan(back.stack);
     await page.evaluate(() => /** @type {any} */ (window).__releaseGuideMeasurement());
     await settleFrames(page);
     expect(await page.evaluate(() => Math.round(window.scrollY)), 'the measurement moved a reloaded page off its restored position').toBe(restored);
