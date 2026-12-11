@@ -556,6 +556,13 @@ test('printing with a lightbox open prints the whole page, and not the lightbox 
         await page.goto(url);
         await page.locator(ready).first().waitFor();
         await page.evaluate(() => document.fonts.ready);
+        // On A4 (v28.97) Trains' page fits one sheet, and a lock that cut the print to one sheet would
+        // then pass unseen. A tall block in the page's own column gives it a second sheet to lose.
+        if (url === '/trains.html') await page.evaluate(() => {
+            const tall = document.createElement('div');
+            tall.style.height = '1400px';
+            document.getElementById('trainsMain')?.append(tall);
+        });
         const closed = sheetCount(await page.pdf({ preferCSSPageSize: true, printBackground: true }));
         expect(closed, `premise: ${url} prints on more than one sheet`).toBeGreaterThan(1);
         await page.evaluate(() => window.scrollTo(0, 600));
