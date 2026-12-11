@@ -151,12 +151,13 @@ def render(items, ind='    '):
 
 
 HEAD = '''/*
- * {name} — THE NEW DESIGN (Satin), {what}. On trial behind each device's own switch (owner, 7 Dec 2026).
+ * {name} — THE NEW DESIGN (Satin), {what}. ON BY DEFAULT for everyone since v28.77; a device turns it off in
+ * Settings → New Satin Design (satin-flag.js: off only where the switch's key reads '0').
  *
- * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on
- * Admin, Settings, the Links Selector, New CEA Link, Trains and Pay, guide-satin.js on the guides), and those load only on a phone whose
- * Settings switch is on (satin-flag.js). For everybody else these rules match nothing. They are parts of the page's
- * own stylesheet so the offline cache holds them and they apply with the page's first paint, not a moment after it.
+ * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on the card
+ * pages and the Links Selector, guide-satin.js on the guides), so on a device that turned Satin off these rules match
+ * nothing. They are parts of the page's own stylesheet so the offline cache holds them and they apply with the page's
+ * first paint, not a moment after it.
  *
  * GENERATED — never edit by hand. experiments/livery/join-satin.py joins the prototype that was photographed and
  * measured there (each section names its file, whose comments keep the reasoning; SATIN_DESIGN_LANGUAGE.md is the
@@ -175,7 +176,15 @@ PRINT = '''
     body.satinpage .sf-corner,
     body.satinpage .calendar-header #prevMonth,
     body.satinpage .calendar-header #nextMonth,
-    body.satinpage .sp-sub > .control-group { display: none !important; }
+    body.satinpage .sp-sub > .control-group,
+    body.satinsel .sp-page-head { display: none !important; }
+}
+'''
+# The card pages' head (satin-page.js → dressPageHead) is added to <main>, so a printout drew it unstyled above the page's
+# own printed heading (the Satin check, 11 Dec 2026). Paper keeps today's print.
+SHARED_PRINT = '''
+@media print {
+    body.satinadmin .sp-page-head { display: none !important; }
 }
 '''
 
@@ -184,7 +193,10 @@ def build(parts, out, what, drop=(), extra='', tail='', hidden=()):
     DROP[:] = list(drop)
     blocks = []
     for p in parts:
-        items = tokens(strip_comments((LIVERY / f'livery-{p}-satin.css').read_text()))
+        # `:not(#sp-x)` is a SPECIFICITY BOOST in a source — an id that matches nothing, so the prototype's `:is()` rule
+        # outranks its neighbour. The served sheet expands `:is()` and needs no boost, so the join takes it out; it used to
+        # DROP every rule carrying it, which silently lost two shared rules (the Satin check, 11 Dec 2026).
+        items = tokens(strip_comments((LIVERY / f'livery-{p}-satin.css').read_text()).replace(':not(#sp-x)', ''))
         body = render(items, '    ')
         if body:
             blocks.append(f'    /* ── experiments/livery/livery-{p}-satin.css ── */\n{body}')
@@ -205,7 +217,7 @@ CARD_PAGES = ['.satinadmin', '.satinsettings', '.satinnewlink', '.satintrains', 
 build(['overlays', 'nav', 'admin', 'desk', 'emoji'], 'shared-satin.css',
       'on every app page: the pop-ups (notices, About, pickers, the document viewers), the menu, the sign-in screens, and '
       'the card pages\' recipe (Admin, Settings, New CEA Link, Trains and Pay)',
-      drop=['.satinguide', '#sp-x', '.sp-docdate'],
+      drop=['.satinguide', '.sp-docdate'], tail=SHARED_PRINT,
       hidden=['body.satinnav .nav-panel-bell', 'body.satinadmin .al-banner', 'body.satinadmin .al-banner .stat-breakdown',
               'body.satinadmin .al-banner-warning-msg', 'body.satinpage .dialog-btn', 'body.satinadmin .dialog-btn', 'body.satinpage .notice-cta', 'body.satinadmin .notice-cta',
               'body.satinpage .notice-actions', 'body.satinadmin .notice-actions',

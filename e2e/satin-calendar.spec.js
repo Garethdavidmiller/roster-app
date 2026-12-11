@@ -14,7 +14,7 @@
  *     rail and the bar as a dock. The tests that measure the phone's layout run on the phone project only.
  * And the switch itself: every signed-in member sees the Settings card, and ticking it is what the Calendar reads.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, withOtherStaff } from './fixtures.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
 import { seedCalendarMember, seedMemberSession, isTouchProject } from './helpers.js';
 
@@ -50,6 +50,22 @@ test('satin: a colleague who turns it on gets it on their phone, as the admin do
     await expect(page.locator('body')).toHaveClass(/satinpage/);
     await expect(page.locator('.sp-bar #todayBtn')).toHaveCount(1);
     expect(await loadedSatin(page), 'satin-calendar.js is loaded for a colleague who chose it').toBe(true);
+});
+
+// AN OTHER STAFF LOGIN CHOOSES WHOSE ROSTER TO READ (the Satin check, 11 Dec 2026): with no roster of their own, the
+// Calendar opens on "choose a name", and Satin's bar hid the picker it was asking them to use. The prompt's page keeps it.
+test('satin: an Other Staff login\'s first visit shows the name picker it asks for', async ({ page }, info) => {
+    onPhone(info);
+    await withOtherStaff(page, 'Q. Example');
+    await seedMemberSession(page, 'Q. Example');
+    await page.addInitScript(() => localStorage.removeItem('myb_roster_selected_member'));
+    await switchOn(page);
+    await page.goto('/');
+    await expect(page.locator('.first-run-prompt')).toBeVisible();
+    await expect(page.locator('body')).toHaveClass(/satinpage/);
+    const picker = page.locator('#teamMemberSelectTrigger, .controls .fieldpick').first();
+    await expect(picker, 'the picker the prompt points at is on screen').toBeVisible();
+    await expect(page.locator('#prevMonth'), 'the month arrows stay hidden: no roster to page through yet').toBeHidden();
 });
 
 test('satin: a colleague who has not turned it on keeps today\'s Calendar', async ({ page }) => {

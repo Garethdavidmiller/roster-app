@@ -1,12 +1,11 @@
 // @ts-check
 /**
- * satin-flag.js — the switch for TRYING the Satin design: on the Calendar first, then on every page that was designed
- * (owner, 7 Dec 2026: "make the rest of the currently designed work live") — Admin, Settings, the Links Selector, the
- * menu and pop-ups every page shares, the sign-in screens and the guides. First the admin's alone (owner, 7 Dec 2026: "a
- * toggle in settings that for now only I will see"), then everybody's (owner, 7 Dec 2026: "put the satin switch button
- * in settings for everyone"). Staff never meet the word "Satin": the card calls it the new design.
+ * satin-flag.js — whether this device wears the Satin design: every app page, the menu and pop-ups they share, the
+ * sign-in screens and the guides. It began as a trial switch in Settings (owner, 7 Dec 2026) and is now ON BY DEFAULT
+ * (below), the switch kept so today's design can be had back. Staff never meet the word "Satin": the card calls it the
+ * new design.
  *
- * Owns: whether this device has the switch on, and who may have it at all.
+ * Owns: whether this device has the design on, and who may have the switch at all.
  *
  * THE SWITCH LIVES ON THE DEVICE, not in the account (owner's choice): one `localStorage` key, read through ls.js, so it
  * needs no Firestore rule, no deploy order and nothing anyone else's device can see.
@@ -50,8 +49,8 @@ export function setSatinCalendar(on) {
 }
 
 /**
- * Should a page wear Satin on this device? The switch on. The person is not asked: the switch can only be turned on by
- * somebody signed in (Settings), and a page's SIGN-IN screen wears the design too, before anybody is.
+ * Should a page wear Satin on this device? Yes unless the switch was turned off. The person is not asked: a page's
+ * SIGN-IN screen wears the design too, before anybody is signed in.
  * @returns {boolean}
  */
 export function satinWanted() {

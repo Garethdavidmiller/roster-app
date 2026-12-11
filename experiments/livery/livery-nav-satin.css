@@ -135,6 +135,8 @@ body.satinnav .nav-panel-head { padding-top: max(15px, env(safe-area-inset-top))
 body.satinnav .nav-gs-input { caret-color: var(--primary-blue); }
 body.satinnav .nav-gs-input:focus-visible { outline: var(--focus-outline); outline-offset: 1px; border-color: var(--primary-blue); box-shadow: var(--focus-ring); background-color: white; }
 body.satinnav .nav-gs-status { color: var(--text-mid); font-size: var(--type-small); }
+/* A result's "⚠ Source conflict" / "⚠ Unconfirmed" flag: today's gold is for the navy drawer (1.6:1 on paper). */
+body.satinnav .nav-gs-flag { color: var(--gold-text); }
 body.satinnav .nav-gs-result { min-height: 44px; align-items: center; }
 body.satinnav .nav-gs-result > span:first-child { background: color-mix(in oklab, var(--primary-blue) 7%, white); }
 body.satinnav .nav-gs-result .nav-link-title { color: var(--primary-blue); font-weight: 600; }

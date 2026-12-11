@@ -1,10 +1,11 @@
 /*
- * newlink-satin.css — THE NEW DESIGN (Satin), on New CEA Link: what only New CEA Link has. On trial behind each device's own switch (owner, 7 Dec 2026).
+ * newlink-satin.css — THE NEW DESIGN (Satin), on New CEA Link: what only New CEA Link has. ON BY DEFAULT for everyone since v28.77; a device turns it off in
+ * Settings → New Satin Design (satin-flag.js: off only where the switch's key reads '0').
  *
- * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on
- * Admin, Settings, the Links Selector, New CEA Link, Trains and Pay, guide-satin.js on the guides), and those load only on a phone whose
- * Settings switch is on (satin-flag.js). For everybody else these rules match nothing. They are parts of the page's
- * own stylesheet so the offline cache holds them and they apply with the page's first paint, not a moment after it.
+ * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on the card
+ * pages and the Links Selector, guide-satin.js on the guides), so on a device that turned Satin off these rules match
+ * nothing. They are parts of the page's own stylesheet so the offline cache holds them and they apply with the page's
+ * first paint, not a moment after it.
  *
  * GENERATED — never edit by hand. experiments/livery/join-satin.py joins the prototype that was photographed and
  * measured there (each section names its file, whose comments keep the reasoning; SATIN_DESIGN_LANGUAGE.md is the
