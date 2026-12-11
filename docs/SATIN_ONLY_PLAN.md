@@ -80,7 +80,7 @@ The way back gets dearer as Satin moves on, so the plan keeps it short for the w
 | After Part 3 | Restore from the tag, page by page | A day or more: every fix made to Satin since the tag is redone or let go |
 
 **So Part 3 waits.** It deletes the dress machinery a reverted page would need, so it is what ends the cheap way back.
-It starts **no sooner than three weeks after the last page (the Calendar) has moved**, and only with no open complaint
+It starts **no sooner than three weeks after the last page (the Calendar) has moved** (owner, 11 December 2026), and only with no open complaint
 about a moved page. Until then, any page's move can be undone by one revert.
 
 ---
@@ -188,7 +188,7 @@ complaint about a moved page):
 | 4 | The page order in Part 2 | As above |
 | 5 | Where legacy's screenshots live | In the repo beside the restore guide: a few MB, kept with the code they show |
 | 6 | The go-ahead for the tag and the archive branch | At Part 1, not before |
-| 7 | How long the settling window runs before Part 3 | Three weeks after the Calendar's move, with no open complaint about a moved page |
+| 7 | How long the settling window runs before Part 3 | **Decided (owner, 11 December 2026): three weeks** after the Calendar's move, with no open complaint about a moved page |
 
 ## Size
 
