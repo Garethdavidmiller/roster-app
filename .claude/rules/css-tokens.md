@@ -246,8 +246,8 @@ month panels. Pinned by `e2e/picker-sheets.spec.js` (each against the day sheet,
 
 ## Spacing — `--space-*` is a card rhythm, NOT a general scale
 
-`shared.css :root` defines `--space-2/3/4/5` (8/12/16/24px). In `shared.css` they name three
-things — the card-body padding, the nav-drawer gaps and the mirror-move banner's margin. `trains.css` has adopted
+`shared.css :root` defines `--space-2/3/4/5` (8/12/16/24px). In `shared.css` they name two
+things — the card-body padding, and the nav-drawer gaps. `trains.css` has adopted
 them widely, and `link-designer.css`, `admin.css` and `paycalc.css` in a
 rule or two, so **changing a `--space-*`
 value moves those pages too**. The app has no general spacing scale.

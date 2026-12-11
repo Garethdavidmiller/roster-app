@@ -3243,3 +3243,47 @@ test('satin pages: the Error Log draws one row a fault — the page\'s tile, the
     expect(fit.row, 'an open stack keeps the row on the screen').toBeLessThanOrEqual(fit.vw);
     expect(fit.widest, 'and nothing in the row reaches past its edge').toBeLessThanOrEqual(fit.row + 0.5);
 });
+
+// THE REPORTS SAY WHERE THEY STAND, FOLDED (v28.81; owner, 11 Dec 2026: "None of the cards in operations have been
+// redesigned in satin"). Usage and App Speed already read at page start, so their folded rows carry a chip as the
+// uploads' do: this month's member-devices, and this month's "Usable" quick share, green when its verdict is good. Each
+// is stubbed alone — the two fixtures patch the same module, and a second route would replace the first.
+test('satin pages: Usage says this month\'s figure on its folded row', async ({ page }) => {
+    await switchOn(page);
+    await stubUsageReads(page);
+    await seedSession(page, ADMIN);
+    await page.goto('/operations.html');
+    await expect(page.locator('body')).toHaveClass(/satinops/);
+    await expect(page.locator('#usageStatusChip')).toHaveText('31 this month');
+    await expect(page.locator('#usageBody')).not.toHaveClass(/\bopen\b/);
+});
+
+test('satin pages: App Speed says this month\'s Usable quick share on its folded row, in its verdict\'s tone', async ({ page }) => {
+    await switchOn(page);
+    await stubPerfReads(page);
+    await seedSession(page, ADMIN);
+    await page.goto('/operations.html');
+    const chip = page.locator('#pageSpeedStatusChip');
+    await expect(chip).toHaveText(/^\d+% quick$/);
+    // The fixture's Usable is under half quick: neither green (good) nor orange (slow) — a plain fact.
+    await expect(chip).not.toHaveClass(/ops-chip--ok|ops-chip--warn/);
+});
+
+test('satin pages: an App Speed month with no Usable timings leaves its chip blank — a chip is never a guess', async ({ page }) => {
+    await switchOn(page);
+    await stubPerfReads(page, { thisMonth: {} });
+    await seedSession(page, ADMIN);
+    await page.goto('/operations.html');
+    await expect(page.locator('#pageSpeedContent')).toContainText('Signing in');
+    await expect(page.locator('#pageSpeedStatusChip')).toHaveText('');
+    await expect(page.locator('#pageSpeedStatusChip')).toBeHidden();
+});
+
+test('today\'s design keeps the reports\' folded rows as they were — no chip', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('myb_satin_calendar', '0'));
+    await stubUsageReads(page);
+    await seedSession(page, ADMIN);
+    await page.goto('/operations.html');
+    await expect(page.locator('#usageContent')).toContainText('this month');
+    await expect(page.locator('#usageStatusChip')).toHaveText('');
+});

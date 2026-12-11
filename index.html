@@ -8,6 +8,9 @@
     <!-- Satin's early class: a CLASSIC, synchronous script, so <html> carries `satin-early` before the splash below is
          first painted on a phone wearing the new design (satin-early.js says why a module would be too late). -->
     <script src="./satin-early.js" data-satin-boot="calendar"></script>
+    <!-- A computer at the GitHub Pages mirror stops here and is told the app has moved (mirror-gate.js); first after
+         satin-early.js, so it runs before any stylesheet or module. -->
+    <script src="./mirror-gate.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="only light">
     <!-- Staff-only app: nothing here has a public audience. Mirrors the X-Robots-Tag header in
@@ -133,8 +136,6 @@
     <link rel="modulepreload" href="./last-error.js">
     <link rel="modulepreload" href="./leave-year.js">
     <link rel="modulepreload" href="./ls.js">
-    <link rel="modulepreload" href="./mirror-move-words.js">
-    <link rel="modulepreload" href="./mirror-move.js">
     <link rel="modulepreload" href="./nav-bell.js">
     <link rel="modulepreload" href="./nav-destinations.js">
     <link rel="modulepreload" href="./nav-drawer-lightboxes.js">

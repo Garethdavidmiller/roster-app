@@ -56,6 +56,25 @@ A list with a search box is a fixed 85svh bottom sheet (`.lb-sheet.picker-sheet-
 keyboard height, not seen on a phone). The option, not taken without the owner: grow the sheet to nearly
 full height while the box has focus on a phone.
 
+## A computer at the Pages mirror is turned away by a script, not a wall (v28.81)
+
+`mirror-gate.js` sends a computer at the mirror to “We’ve moved” (OPERATIONS_REFERENCE.md → "The Pages mirror"). It is
+a courtesy, not access control — nothing at the mirror is secret that the main address protects. **What still opens
+the app there:** a touchscreen laptop whose PRIMARY pointer is coarse (counted as a tablet, by the rule the retired
+line used); a browser with scripts off (which cannot run the app either); and, by design, the Pay Calculator through
+`?keep=pay` for a browser holding figures there, which keeps that door open for as long as those figures sit in it.
+**What would close it:** the mirror's retirement, which removes every page.
+
+## Operations reads both reports on every visit, folded or not (audit, 11 Dec 2026)
+
+Usage and App Speed (`operations-usage.js`, `operations-speed.js`) are read when Operations opens, whichever card the
+admin came for: six Firestore documents and the `getSignInStats` call, one of them the month's speed record — the
+largest document the page reads, and one that grows with every release until it is full (its card says how full).
+Since v28.81 that is also what fills their folded rows' chips. **Tried and backed out (11 Dec 2026):** reading each
+on first open — it works, and it breaks about fifteen e2e tests written to the page reading at once, and loses the
+chips. **What would close it:** a small summary document written beside the speed record, so the chips read that and
+the full record waits for the card to open.
+
 ## The Pages mirror costs every cold load 21% more bytes (measured 5 Sep 2026)
 
 GitHub Pages serves the app's JS/CSS with **gzip** where Firebase Hosting serves **brotli**. Across the

@@ -577,3 +577,216 @@ body.satinops .roster-download-pdf::after { content: '↓'; grid-column: 3; grid
 body.satinops .roster-pick { gap: 12px 4px; }
 body.satinops .roster-choice-btn { min-height: 32px; padding-block: 4px; }
 body.satinops .roster-choice-btn::before { inset: -6px -1px; }
+
+/* ══ THE REPORTS, REDESIGNED (v28.81; owner, 11 Dec 2026: "None of the cards in operations have been redesigned in satin…
+   a highly designed highly polished cohesive satin look… Avoid too much white space"). Usage and App Speed keep every
+   word and heading the owner settled (each is pinned in e2e/operations.spec.js); what changes is how they are drawn:
+   ─ a section heading leads with the page's quiet tile (Settings' section tile at 24px), so the card reads as headed
+     parts rather than bold lines;
+   ─ a FIGURE is a paper tile lifted off the sheet (shadow-1), the Pay result's figure — never a grey box;
+   ─ a speed VERDICT is its meaning's tile with its bar drawn INSIDE its foot, so a moment is one object, not a box and a
+     bar under it; the % in its tone's ink;
+   ─ every list (By page, A closer look, Page popularity, the addresses) is rows under hairlines, each page led by its
+     menu tile (§3.4 "A page"), the counts in tabular navy;
+   ─ the legend is three chips, the timing note an information box, the footers one quiet line. ═══════════════════════ */
+body.satinops :is(#usageContent, #pageSpeedContent) { --rep-gap: 10px; }
+body.satinops .speed-subhead {
+  gap: 8px; margin: 14px 0 8px; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; line-height: 1.25;
+}
+body.satinops .speed-subhead > span[aria-hidden="true"]:first-child {
+  display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 9px; font-size: 14px;
+  background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
+}
+body.satinops .speed-subhead:first-child:not(.speed-subhead--rule) { margin-top: 0; }
+body.satinops .speed-subhead--rule { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-light); }
+/* A moment's own heading (First appears, Code loaded, Usable) is a step down: no tile, the label's size, mid ink. */
+body.satinops .speed-subhead--sub { margin: 12px 0 4px; color: var(--text-dark); font-size: var(--type-label); }
+body.satinops .speed-subhead--sub > span[aria-hidden="true"]:first-child {
+  width: auto; height: auto; border-radius: 0; background: none; box-shadow: none; font-size: var(--type-label);
+}
+body.satinops .speed-subhead--sub.speed-subhead--rule { margin-top: 14px; padding-top: 12px; }
+/* A closer look's block labels: the quiet eyebrow every Satin page uses over a group. */
+body.satinops .speed-dim-label {
+  margin: 14px 0 4px; color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0.02em;
+}
+body.satinops :is(.speed-note, .usage-note, .usage-empty) {
+  color: var(--text-mid); font-size: var(--type-small); line-height: 1.45; margin: 0 0 8px;
+}
+body.satinops :is(.speed-note, .usage-note):last-child { margin-bottom: 0; }
+
+/* THE LEGEND: three chips on the sunken paper — what each colour of bar means, read once at the top. */
+body.satinops .speed-legend { gap: 6px; margin: 0 0 var(--rep-gap); color: var(--text-dark); font-size: var(--type-small); font-weight: 600; }
+body.satinops .speed-legend-item {
+  gap: 6px; padding: 3px 10px 3px 8px; border-radius: var(--radius-pill);
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
+}
+body.satinops .speed-legend-sub { color: var(--text-mid); font-weight: 400; }
+/* "Two ways of timing": an information box (§3.3's 5% navy), not a rule down its left. */
+body.satinops .speed-note--transition {
+  margin: 0 0 var(--rep-gap); padding: 10px 12px; border: 0; border-radius: 12px; color: var(--text-dark);
+  background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
+}
+body.satinops .speed-note--transition strong { color: var(--primary-blue); }
+
+/* A VERDICT is one object: its meaning's tile (§3.3), the quick share large in its tone's ink, the sentence beside it, and
+   the moment's bar inside the tile's foot. The bar is the next sibling in the markup; it is lifted into the tile's
+   bottom padding, inset by the tile's own padding. */
+body.satinops .speed-verdict {
+  --k: var(--text-mid); --ink-k: var(--text-mid);
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 14px;
+  margin: 0; padding: 12px 14px 30px; border: 0; border-radius: 14px;
+  background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 38%, white);
+}
+body.satinops .speed-verdict--good { --k: var(--green); --ink-k: var(--success-text); }
+body.satinops .speed-verdict--ok { --k: var(--orange); --ink-k: var(--orange-text); }
+body.satinops .speed-verdict--bad { --k: var(--error-red); --ink-k: var(--error-text); }
+body.satinops .speed-verdict--none { padding-bottom: 12px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+body.satinops .speed-verdict-num { display: grid; justify-items: center; min-width: 64px; color: var(--ink-k); }
+body.satinops .speed-verdict-figure { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; font-variant-numeric: tabular-nums; }
+body.satinops .speed-verdict-cap { color: var(--ink-k); font-size: var(--type-small); font-weight: 700; }
+body.satinops .speed-verdict-text { color: var(--text-dark); font-size: var(--type-label); font-weight: 600; line-height: 1.35; }
+body.satinops .speed-verdict-sub { margin-top: 3px; color: var(--text-mid); font-size: var(--type-small); font-weight: 400; }
+body.satinops .speed-verdict + .speed-bar--overall {
+  position: relative; z-index: 1; width: calc(100% - 28px); height: 8px; margin: -20px 14px 12px; border: 0;
+  background: color-mix(in oklab, var(--k, var(--text-mid)) 14%, white);
+}
+body.satinops .speed-verdict + .speed-bar--overall + .speed-subhead { margin-top: 12px; }
+
+/* THE BARS: pills on the sunken paper, no outline, a hair of white between the bands. */
+body.satinops .speed-bar { height: 8px; border: 0; background: var(--surface-sunken); }
+body.satinops .speed-seg + .speed-seg { box-shadow: inset 1.5px 0 0 white; }
+
+/* THE ROWS: a hairline between, the label's page led by its menu tile, counts in tabular navy. */
+body.satinops .speed-rows { gap: 0; }
+body.satinops .speed-row { padding: 7px 0; }
+body.satinops .speed-row + .speed-row { border-top: 1px solid color-mix(in oklab, var(--border-light) 70%, white); }
+body.satinops .speed-dual-head { padding: 0 0 4px; }
+body.satinops .speed-dual-head + .speed-row { border-top: 0; }
+body.satinops .speed-dual-label { color: var(--text-mid); font-size: var(--type-micro); font-weight: 700; }
+body.satinops .speed-row-label { color: var(--text-dark); font-size: var(--type-label); font-weight: 600; }
+body.satinops .speed-row-count { color: var(--primary-blue); font-size: var(--type-label); }
+body.satinops .speed-row-sub { color: var(--text-mid); font-size: var(--type-small); }
+body.satinops .speed-row-expl { color: var(--text-mid); font-size: var(--type-micro); }
+
+/* USAGE'S FIGURES: paper tiles lifted off the sheet, the Pay result's figure. Last month's, for context, stays on the
+   sunken paper: it is there to compare with, not to read first. */
+body.satinops .usage-stats { gap: 8px; margin-bottom: var(--rep-gap); }
+body.satinops .usage-stat {
+  padding: 10px 8px 9px; border-radius: 14px; background: white;
+  box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light);
+}
+body.satinops .usage-stat-num { font-size: 26px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+body.satinops .usage-stat-lbl { margin-top: 3px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
+body.satinops .usage-stat--context { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+body.satinops .usage-signin .usage-stats { margin-bottom: 6px; }
+
+/* THE BAR LISTS (Page popularity, the addresses): rows under hairlines; a page's emoji in its menu tile, tinted by the
+   page's own colour (the bar's --k above). A page nobody opened stays listed (owner, v27.33) but quietly. */
+body.satinops .usage-bars { gap: 0; }
+body.satinops .usage-bar-row { min-height: 36px; padding: 3px 0; }
+body.satinops .usage-bar-row + .usage-bar-row { border-top: 1px solid color-mix(in oklab, var(--border-light) 70%, white); }
+body.satinops .usage-bar-label { display: flex; align-items: center; gap: 8px; color: var(--text-dark); font-size: var(--type-label); font-weight: 600; }
+body.satinops .usage-bar-label > span[aria-hidden="true"] {
+  display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 8px; font-size: 13px;
+  background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+}
+body.satinops .usage-bar-track { height: 8px; }
+body.satinops .usage-bar-count { color: var(--primary-blue); font-size: var(--type-label); }
+body.satinops .usage-bar-row:has(.usage-bar-fill[style*="width:0%"]) :is(.usage-bar-label, .usage-bar-count) { color: var(--text-mid); font-weight: 400; }
+body.satinops .usage-bar-row:has(.usage-bar-fill[style*="width:0%"]) .usage-bar-label > span[aria-hidden="true"] { opacity: 0.55; }
+
+/* THE ADDRESSES: the same rows, navy for the installed share on its lighter browser share; the legend two chips; the
+   address key a compact two-column list. */
+body.satinops .usage-origins .usage-bar-row { --k: var(--primary-blue); }
+body.satinops .usage-origin-fill { border-radius: var(--radius-pill); background: color-mix(in oklab, var(--primary-blue) 26%, white); }
+body.satinops .usage-origin-installed { border-radius: var(--radius-pill); background: var(--primary-blue); }
+body.satinops .usage-origin-legend { gap: 6px; margin: 8px 0 6px; }
+body.satinops .usage-origin-legend .speed-legend-item {
+  padding: 3px 10px 3px 8px; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
+  color: var(--text-dark); font-size: var(--type-small); font-weight: 600;
+}
+body.satinops .usage-origin-key { border-radius: var(--radius-pill); }
+body.satinops .usage-origin-key--browser { background: color-mix(in oklab, var(--primary-blue) 26%, white); }
+body.satinops .usage-origin-installed-count { margin: 0 0 6px; color: var(--text-dark); font-size: var(--type-small); }
+body.satinops .usage-origin-addr {
+  display: grid; gap: 2px; margin: 0 0 8px; padding: 8px 10px; border-radius: 10px; list-style: none;
+  background: var(--surface-sunken); color: var(--text-mid); font-size: var(--type-small);
+}
+body.satinops .usage-origin-addr b { color: var(--primary-blue); }
+/* Pass 2: the next moment's heading stands clear of the tile above it — the bar sits 12px inside the tile's foot, so
+   it carries the tile's 14px of air below; an empty reading is one compact line, its dash the size of a word. */
+body.satinops .speed-verdict + .speed-bar--overall { margin-bottom: 26px; }
+body.satinops .speed-verdict + .speed-bar--overall + :is(.speed-subhead, .speed-note) { margin-top: 0; }
+body.satinops .speed-verdict + .speed-bar--overall + .speed-subhead--rule { margin-top: 0; }
+body.satinops .speed-verdict--none { padding: 10px 14px; margin-bottom: 14px; }
+body.satinops .speed-verdict--none .speed-verdict-num { min-width: 24px; font-size: var(--type-body); }
+body.satinops .speed-verdict--none .speed-verdict-text { font-weight: 600; }
+body.satinops .speed-verdict--none + :is(.speed-subhead, .speed-note) { margin-top: 0; }
+
+/* ══ THE UPLOADS, REDESIGNED (v28.81). Each upload is one small form in three steps the admin takes in order — which day
+   (or which grade and week), which file, then the act — so it is drawn as one: the day and the file side by side on the
+   sunken well every Satin field sits in, Choose file a row with its own 📎 tile rather than a grey button, the chosen
+   file's row under them (above), and the navy act across the foot. ═══════════════════════════════════════════════════ */
+body.satinops :is(#huddleUploadCard, #circularUploadCard, #newsletterUploadCard) .card-body > .huddle-row,
+body.satinops #rosterUploadForm > .huddle-row {
+  gap: 8px; padding: 8px; border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
+}
+body.satinops #rosterUploadForm > .huddle-row .huddle-row { gap: 8px; padding: 0; background: none; box-shadow: none; }
+body.satinops .huddle-row .huddle-file-label {
+  flex: 1 1 auto; justify-content: flex-start; gap: 10px; min-height: 44px; padding: 0 14px 0 6px;
+  background: white; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); color: var(--primary-blue);
+}
+body.satinops .huddle-row .huddle-file-label::before {
+  content: '📎'; content: '📎' / ''; display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 10px;
+  font-size: var(--type-body); background: color-mix(in oklab, var(--primary-blue) 5%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 14%, white);
+}
+body.satinops .huddle-row .date-trigger { background: white; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }
+body.satinops :is(#huddleUploadCard, #circularUploadCard, #newsletterUploadCard, #rosterUploadForm) .huddle-filename.visible { margin-top: 8px; }
+body.satinops :is(#huddleUploadCard, #circularUploadCard, #newsletterUploadCard) .huddle-upload-btn,
+body.satinops #rosterParseBtn { margin-top: 8px; width: 100%; }
+/* Pass 2 — the uploads: the day's pill and the grade's picker are paper on the well like the file's row, one edge each
+   (the pill drew its own border under the lift). */
+body.satinops .huddle-row .date-trigger { border: 0; }
+body.satinops #rosterUploadForm > .huddle-row > .fieldpick { border: 0; background-color: white; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }
+
+/* PASSWORD RESET REQUESTS: one list on the decision colour, as "Needs attention" is — a request a row under a hairline,
+   not a box a request (the strip and this card say the same thing in the same shape). */
+body.satinops .rr-list {
+  gap: 0; padding: 2px 12px; border-radius: 14px;
+  background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
+}
+body.satinops .rr-row { padding: 10px 0; border-radius: 0; background: none; box-shadow: none; }
+body.satinops .rr-row + .rr-row { border-top: 1px solid color-mix(in oklab, var(--orange) 26%, white); }
+
+/* ACCOUNT STATUS ON A PHONE: a member is two lines, the name and how their password stands, then their email and the
+   acts — Reset beside Set email, where each keeps its own 44px reach across rather than one under the other (today's
+   stacked the acts a line apart: 94px a member, 54 members). On a computer the one-line row below is unchanged. */
+@media not ((min-width: 1024px) and (pointer: fine)) {
+  body.satinops .acct-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, auto); column-gap: 6px; row-gap: 6px; align-items: center;
+    padding: 9px 0;
+  }
+  body.satinops :is(.acct-row-head, .acct-row-email) { display: contents; }
+  body.satinops .acct-row .acct-name { grid-column: 1; grid-row: 1; }
+  body.satinops .acct-row .acct-pw { grid-column: 2 / -1; grid-row: 1; justify-self: end; }
+  body.satinops .acct-row .acct-email { grid-column: 1; grid-row: 2; min-width: 0; }
+  body.satinops .acct-row .btn-acct-reset { grid-column: 2; grid-row: 2; }
+  body.satinops .acct-row .email-set-btn { grid-column: 3; grid-row: 2; }
+  body.satinops .acct-row .email-set-btn--remove { grid-column: 4; }
+  body.satinops .acct-row :is(.email-set-form, .email-set-error) { grid-column: 1 / -1; }
+}
+
+/* STAFF LOGIN ACCOUNTS: the audit's answer is the section's status, so it is drawn as one — a status line on its tone's
+   quiet tint (§3.3), as the reports' verdicts and Settings' summary are: all set green, something to fix orange, could
+   not check the sunken paper — never bare grey words under a paragraph. */
+body.satinops .auth-gaps { gap: 6px; padding: 10px 12px; border: 0; border-radius: 12px;
+  --k: var(--text-mid); background: color-mix(in oklab, var(--k) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 30%, white); }
+body.satinops .auth-gaps:has(.auth-gap-ok) { --k: var(--green); background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 38%, white); }
+body.satinops .auth-gaps:has(.auth-gap-fix) { --k: var(--orange); background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); }
+/* Could not check is neither answer: the neutral voice today's gives it (operations-accounts.css), on the sunken paper. */
+body.satinops .auth-gaps:has(.auth-gap-unknown) { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+body.satinops .auth-gap-ok { color: var(--success-text); font-size: var(--type-label); }
+body.satinops .auth-gap-unknown { color: var(--text-dark); font-size: var(--type-label); }
+body.satinops .auth-gap-fix { color: var(--orange-text); font-size: var(--type-label); }
+body.satinops .auth-gap-line { border: 0; padding: 0; background: none; color: var(--text-dark); font-size: var(--type-label); }
