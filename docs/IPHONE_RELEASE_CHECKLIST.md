@@ -141,6 +141,23 @@ Install via Share → Add to Home Screen. **Reinstall if the manifest changed th
 - [ ] **The nav drawer's pills are still one per row** and the footer (name, bell, Sign out) still
       fits.
 
+## E · Satin, the default design since v28.77 — what only a phone shows
+
+Satin is drawn over today's design (`docs/SATIN_ONLY_PLAN.md`), so a check here is about the dress arriving in time
+and sitting on the device's own edges. Do these on **B** and **C**; the last line on **D**.
+
+- [ ] **A first visit opens on the loading sheet, then the page whole** — Pay, New CEA Link, Settings: no bare headings
+      and nothing jumping down once it shows. A cold private tab is a first visit.
+- [ ] **The bar at the foot of the Calendar** (Today, Month, AL, Admin, Pay) sits clear of the home indicator in the
+      installed app, and a tap on each acts first time.
+- [ ] **Signed out, on a card page, the sign-in card's grade picker has the focus** — with a hardware keyboard paired,
+      Tab moves from there. (Fixed in v28.77; the tests see it, a person should once.)
+- [ ] **Settings → New Satin Design → off**, then open the Calendar and Pay: both show the previous design, and stay so
+      after closing and reopening the app. Turn it back **on** at the end.
+- [ ] **The emoji are Apple's**, not a downloaded set (that is the Windows station PCs only).
+- [ ] **D, Larger Text:** the guides' header keeps "Marylebone Roster" on screen, and Trains → Stations → Last trains
+      scrolls in its own box rather than running under the card's edge.
+
 ---
 
 ## When something fails
