@@ -192,6 +192,11 @@
             background: var(--surface);
             border-radius: var(--radius-md);   /* as .calendar-error, the other panel drawn in place of the grid */
         }
+        /* The month's empty shape and the card the message sits on are the new design's (livery-page-satin.css → THE
+           MONTH, WITHHELD; calendar-renderer.js → buildGridPlaceholder). Here the ghost is not drawn, and the card adds no
+           box of its own, so the panel is laid out exactly as it was. */
+        .calendar-pending .cp-ghost { display: none; }
+        .calendar-pending .cp-card { display: contents; }
         .calendar-pending-emoji { font-size: 34px; margin-bottom: 6px; }
         .calendar-pending h2 {
             font-size: var(--type-large);

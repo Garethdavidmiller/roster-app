@@ -2004,6 +2004,11 @@ test('satin pages: every card page opens the same way — its name in one place,
 // the legacy design"). Each card page is laid out both ways and every section measured against today's own: Satin's
 // stood 86-105px folded against today's 70-91, and Settings' open sections 26-47px taller. The page's head is the one
 // thing today's has no counterpart for; a section may be a little taller (a 14px line where today's is 13) and no more.
+// TALLER BY DECISION (owner, 11 Dec 2026, approving the Settings prototypes): Notifications names each kind as a chip
+// (📋 Huddle, 📰 Circular…) where today runs one sentence, and on a phone the chips wrap to rows: 80px, 55 past the rule
+// below. It may grow by that and no more; every other section on every page keeps today's height — the password's tile
+// included, once its help lines hugged their fields (the second pass).
+const TALLER_BY_DECISION = { notificationsCard: 60 };
 test('satin pages: every card page\'s sections are as tall as today\'s, give or take a few pixels', async ({ page }, info) => {
     onPhone(info);
     await seedSession(page, CONFIG.ADMIN_NAMES[0]);
@@ -2037,7 +2042,7 @@ test('satin pages: every card page\'s sections are as tall as today\'s, give or 
         await page.evaluate(() => localStorage.setItem('myb_satin_calendar', '0'));   // off is '0'; no key is Satin
         const both = Object.keys(today).filter(id => id in satin && id !== 'change-shift');
         expect(both.length, `${url}: sections measured both ways`).toBeGreaterThan(0);
-        for (const id of both) expect(satin[id], `${url} #${id}: Satin ${satin[id]}px against today's ${today[id]}px`).toBeLessThanOrEqual(Math.round(today[id] * 1.05) + 10);
+        for (const id of both) expect(satin[id], `${url} #${id}: Satin ${satin[id]}px against today's ${today[id]}px`).toBeLessThanOrEqual(Math.round(today[id] * 1.05) + 10 + (TALLER_BY_DECISION[id] ?? 0));
     }
 });
 
@@ -2109,8 +2114,9 @@ test('satin pages: one look — no box sits on a line, every pill is the one pil
                     touching.push(`${e.className || e.tagName}: "${(e.textContent ?? '').trim().slice(0, 30)}"`);
                 // A pill: a rounded-ended tinted label, wider than it is tall (a date's disc is not one).
                 // A bare number is a date's disc, which two digits stretch wider than it is tall (Admin's today, "10").
+                // Settings' notification kinds are NAME TAGS, not data: 28px, an emoji and a name (owner, 11 Dec 2026).
                 if (tinted && b.height > 0 && b.height <= 30 && b.width > b.height + 4 && r >= b.height / 2 - 1 && (e.textContent ?? '').trim()
-                    && !/^\d+$/.test((e.textContent ?? '').trim()))
+                    && !/^\d+$/.test((e.textContent ?? '').trim()) && !e.matches('.notif-kind'))
                     pills.push(`${Math.round(b.height)}px ${cs.fontSize}/${cs.fontWeight}`);
             }
             const q = [...document.querySelectorAll('.btn-card-tips')].filter(vis).map(e => getComputedStyle(e).fontSize);
@@ -3498,5 +3504,36 @@ test('satin pages: on a computer the month\'s arrows and the menu answer the poi
         await el.hover();
         await expect.poll(() => el.evaluate(e => getComputedStyle(e).backgroundColor), `${sel} changes under the pointer`).not.toBe(rest);
         await page.mouse.move(0, 0);
+    }
+});
+
+// ── SETTINGS' SECTIONS INSIDE (owner, 11 Dec 2026: "Turn the prototypes into reality") ───────────────────────────────
+test('satin pages: Settings draws its insides as Satin does — a note tile, one email field, the password on one tile, a chip a notification', async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 851 });
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.goto('/settings.html');
+    await expect(page.locator('body')).toHaveClass(/satinsettings/);
+    await page.evaluate(() => { for (const t of document.querySelectorAll('.card-header-toggle[aria-expanded="false"]')) /** @type {HTMLElement} */ (t).click(); });
+    await expect(page.locator('#notifBody')).toBeVisible();
+    // The explainer is a note tile.
+    expect(await page.locator('#contactBody .card-explainer').evaluate(e => getComputedStyle(e).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
+    // The email box is ONE field: the row wears the edge, the input and the domain none.
+    const row = await page.locator('.contact-email-row').evaluate(r => ({ row: getComputedStyle(r).borderTopWidth, input: getComputedStyle(/** @type {Element} */ (r.querySelector('input'))).borderTopWidth,
+        domainBg: getComputedStyle(/** @type {Element} */ (r.querySelector('.contact-email-domain'))).backgroundColor }));
+    expect(row).toEqual({ row: '2px', input: '0px', domainBg: 'rgba(0, 0, 0, 0)' });
+    // The password's three fields and Show passwords are on one tile; Set password is under it.
+    const tile = page.locator('#pwForm .pw-tile');
+    await expect(tile.locator('input[type="password"]')).toHaveCount(3);
+    await expect(tile.locator('#pwShowAll')).toHaveCount(1);
+    await expect(tile.locator('#pwSaveBtn')).toHaveCount(0);
+    expect(await tile.evaluate(e => getComputedStyle(e).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
+    // A chip a notification kind: its emoji and name drawn, the span's own words still there for a screen reader.
+    const chips = await page.locator('#notifKinds .notif-kind:not([hidden])').evaluateAll(els => els.map(e => ({
+        drawn: getComputedStyle(e, '::before').content, text: (e.textContent ?? '').trim(), h: Math.round(e.getBoundingClientRect().height) })));
+    expect(chips.length).toBeGreaterThanOrEqual(4);
+    for (const c of chips) {
+        expect(c.drawn, `${c.text}: the chip draws its emoji and name`).toContain(c.text.replace(/\s*·$/, ''));
+        expect(c.h, `${c.text}: a chip`).toBe(28);
     }
 });

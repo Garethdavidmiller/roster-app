@@ -144,9 +144,60 @@ body.satinsettings .btn-contact-remove:not([hidden]) {
   display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 8px 0 0;
   background: none; border: 0; color: var(--error-text); font-size: var(--type-body); font-weight: 600; text-decoration: none;
 }
-/* What notifications bring: the lead in navy, the kinds a quiet line. */
-body.satinsettings #notifKinds { color: var(--text-mid); font-size: var(--type-label); }
-body.satinsettings #notifKindsLead { color: var(--primary-blue); font-weight: 600; }
+/* WHAT NOTIFICATIONS BRING: A CHIP EACH (owner, 11 Dec 2026: "Turn the prototypes into reality" — the approval pack's
+   Settings page). The kinds were a run of words and dots; each is now a chip with the emoji the rest of the app gives it
+   (the ☰ menu's documents, Pay's 💷, the Password section's 🔑, Trains' 🚆, Operations' 🙋 and 🐛), so the list can be
+   scanned. The chip's words come from the kind's `data-kind` and its emoji from `data-e` (settings.html); the span's own
+   text — "Daily Huddle ·", punctuated by notif-card.js → punctuateKinds — stays in the page for a screen reader, drawn at
+   nothing, and the chip's words are given an empty alternative so they are not read twice. Taller than the line of words
+   it replaces when the section is open (about 100px with the admin's eight kinds), by the owner's choice: the approval
+   pack named the trade-off. */
+body.satinsettings #notifKinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+body.satinsettings #notifKinds[hidden] { display: none; }
+body.satinsettings #notifKindsLead { flex-basis: 100%; margin: 0 0 2px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
+body.satinsettings #notifKinds .notif-kind:not([hidden]) {
+  display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px 0 7px; border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 14%, white);
+  font-size: 0; white-space: nowrap;
+}
+body.satinsettings #notifKinds .notif-kind::before {
+  content: attr(data-e) "\2002" attr(data-kind); content: attr(data-e) "\2002" attr(data-kind) / "";
+  color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; line-height: 1;
+}
+
+/* THE WORK EMAIL'S EXPLAINER IS A NOTE (the approval pack): a breath-of-navy tile, as notes are on Pay and Operations,
+   not a paragraph loose on the paper. */
+body.satinsettings #contactBody .card-explainer {
+  margin: 0 0 14px; padding: 10px 12px; border-radius: 10px;
+  background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
+  color: var(--text-dark); font-size: var(--type-small);
+}
+/* THE EMAIL BOX IS ONE FIELD (the approval pack): "@chilternrailways.co.uk" sits quietly inside its right end — the row
+   wears the field's fill and edge, the input and the domain none — rather than a second grey box joined on. The input
+   keeps its own focus ring. Under 381px today's design already puts the domain under the field as plain text. */
+@media (min-width: 381px) {
+  body.satinsettings .contact-email-row { border: var(--field-border); border-radius: var(--radius-field); background: var(--field-bg); }
+  body.satinsettings .contact-email-row > .contact-email-input { border: 0; background: transparent; }
+  body.satinsettings .contact-email-row > .contact-email-domain { border: 0; background: none; padding: 0 14px 0 6px; color: var(--text-mid); }
+  body.satinsettings .contact-email-row:has(.contact-email-input:focus-visible) .contact-email-domain { border: 0; box-shadow: none; clip-path: none; }
+}
+/* CHANGING A PASSWORD IS ONE ACT, ON ONE TILE (the approval pack): the three fields, their help lines and Show passwords
+   on a breath of navy, as Pay's Year to Date box; Set password under it. The fields go white on the tile. */
+body.satinsettings #pwForm .pw-tile {
+  display: grid; padding: 12px 12px 6px; margin: 0 0 12px; border-radius: 14px;
+  background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
+}
+body.satinsettings #pwForm .pw-tile .contact-email-input { background-color: white; }
+body.satinsettings #pwForm .pw-tile > .contact-label:first-child { margin-top: 0; }
+body.satinsettings #pwForm .pw-tile :is(.pw-forgot, .pw-help) { margin: 6px 0 0; }
+/* Show passwords is the tile's last line, 8px under Confirm and 12px over the tile's foot. Under a finger its row is 44px
+   (settings.css, pointer: coarse) and that row's own space is the gap, so no margin is added to it — 10px over it left a
+   35px empty band under Confirm (the space check). */
+body.satinsettings #pwForm .pw-tile { padding-bottom: 12px; }
+body.satinsettings #pwForm .pw-tile .pw-show-row { margin: 8px 0 0; }
+@media (pointer: coarse) {
+  body.satinsettings #pwForm .pw-tile .pw-show-row { margin: -4px 0 -12px; }
+}
 /* The state line at 13px and the way to unblock at 12, each today's size (CI, 9 Dec 2026: at 385px, 8px under a Pixel's
    width — a common Android phone, and CI's own page once its scrollbar takes its 8px — the blocked note at 13px / 1.45
    ran a line longer and the section stood 342px against today's 299). */
@@ -189,3 +240,38 @@ body.satinsettings .card:has(.card-year-chip[data-tone="error"]) .card-header h2
    room, because it holds rows to tap. Operations' "Nothing needs your attention" is the same (livery-ops-satin.css). */
 body.satinsettings .settings-summary[data-tone="all-set"] { padding: 7px 12px; border-radius: 10px; }
 body.satinsettings .settings-summary[data-tone="all-set"] .status-strip-line { font-size: var(--type-label); line-height: 1.4; }
+
+/* ══ THE SECOND PASS (owner, 11 Dec 2026: "a second pass over settings ensuring highly designed highly polished cohesive
+   satin design") — each fix below is something the screenshots showed. ═══════════════════════════════════════════════ */
+/* A thing to finish's › stands apart from its words: on a computer it ran straight on ("password›"). */
+body.satinsettings .settings-summary-items a::after { margin-left: 8px; }
+/* ON A COMPUTER THE THINGS TO FINISH ARE PILLS TO TAP, in a row after their count: they ran together with the count and
+   each other in one line of navy words, split by hairlines, so neither the count nor a target stood out. Each is now
+   paper on the orange tile, ringed in its orange — the summary's own tint — 36px tall with its ›. */
+@media (min-width: 1024px) {
+  body.satinsettings .settings-summary[data-tone="todo"] { align-items: center; gap: 8px 16px; padding: 10px 12px 10px 16px; }
+  body.satinsettings .settings-summary[data-tone="todo"] .settings-summary-items { margin: 0; gap: 8px; }
+  body.satinsettings .settings-summary-items li + li { border: 0; }
+  body.satinsettings .settings-summary-items a {
+    min-height: 36px; padding: 0 10px 0 14px; border-radius: var(--radius-pill); font-size: var(--type-label);
+    background: var(--surface); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
+  }
+  body.satinsettings .settings-summary-items a::after { margin-left: 6px; font-size: var(--type-large); }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  body.satinsettings .settings-summary-items a:hover { box-shadow: inset 0 0 0 1.5px var(--orange-text); text-decoration: none; }
+}
+/* A password's help line is ITS field's: it stood 20px under its own field and 12px over the next one's name, so it read
+   as the next field's. Now 6px under its own, and each field's name 16px under the line before it. */
+body.satinsettings #pwForm .pw-tile .contact-email-input { margin: 0; }
+body.satinsettings #pwForm .pw-tile > .contact-label { margin-top: 16px; }
+/* The warning and the tile under it are two things: 10px between them, not 6. */
+body.satinsettings .pw-nudge:not([hidden]) { margin-bottom: 10px; }
+/* The email's "@chilternrailways.co.uk" is the address's own other half, so it is set as the address is — the field's
+   size, regular weight, in the quiet ink — not a 600-weight label at 12px beside a 16px address. */
+@media (min-width: 381px) {
+  body.satinsettings .contact-email-row > .contact-email-domain { font-size: var(--type-body); font-weight: 400; }
+}
+/* The New Satin Design switch is a CONTROL, the section's one decision: its words at a field's size and ink, not a
+   13px grey aside like Show passwords. */
+body.satinsettings #satinBody .pw-show-row { margin: 4px 0 10px; color: var(--text-dark); font-size: var(--type-body); font-weight: 600; }

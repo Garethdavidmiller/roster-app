@@ -416,7 +416,8 @@ describe('the pay reminder is promised only to the grades it is sent to, everywh
         assert.doesNotMatch(line, /timetable/i, `the guide promises a timetable change, which Settings lists only until its reminder is sent: ${line}`);
     });
     test('Settings names the two documents by their whole names', () => {
-        assert.match(settings, /<span class="notif-kind">Weekly Retail Circular ·<\/span> <span class="notif-kind">Marylebone Newsletter ·<\/span>/);
+        // Each kind carries its name for the new design's chip (data-kind, settings.html), and the same whole name as its text.
+        assert.match(settings, /<span class="notif-kind" data-kind="Weekly Retail Circular"[^>]*>Weekly Retail Circular ·<\/span> <span class="notif-kind" data-kind="Marylebone Newsletter"[^>]*>Marylebone Newsletter ·<\/span>/);
     });
 });
 
