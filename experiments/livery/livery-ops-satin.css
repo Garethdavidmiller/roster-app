@@ -354,8 +354,60 @@ body.satinops .roster-download-pdf { border: 0; }
 /* ── THE ANNUAL LEAVE SHEET ──────────────────────────────────────────────────────────────────────────────────── */
 /* The kinds' chips: the one pill. Their colours are the page's (the decision colour above re-points the cream). */
 body.satinops .al-sheet-chip { padding: 0 7px; line-height: 18px; font-size: var(--type-small); }
-body.satinops .al-sheet-summary { border-radius: 14px; box-shadow: inset 0 0 0 1px var(--border-light); }
 body.satinops .al-sheet-person { border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+
+/* ── THE LEAVE SHEET'S ANSWER, IN THE SATIN LANGUAGE (owner, 11 Dec 2026: "Has the Annual Leave Results Card been
+   updated to the highly designed, highly polished cohesive Satin design yet?" — it had Satin's card round today's
+   insides). It takes the roster review's grammar, its neighbour on the page: every line it says is unchanged.
+     · THE SUMMARY is a card — paper edged by a hairline, the year card's 14px — its answer the navy line, and each
+       kind of difference led by its KEY SWATCH (tint, edge) rather than a coloured bullet, so the summary and the
+       chips and days below read as one key;
+     · A HEADING INSIDE THE SECTION is 13/700 navy (§5), not 12/600 grey;
+     · A DAY IS A TILE OF ITS KIND (the review's days, Admin's rows): its tint, its edge, the 10px corner — the 3px
+       stripe down its side was the last rail on the page. A day that agrees is paper; its date the navy of a day's name;
+     · A REST DAY'S TWO ANSWERS, and A PERSON'S CONFIRMATION, are rows you pick: paper edged by a hairline, the app's
+       own radio or tick in them, the navy breath once chosen. (Satin's track was tried: with neither answer chosen,
+       which is how every question starts, the sunken track read as a disabled control);
+     · THE SAVE is a card with the navy act across it, as Check against the app is;
+     · THE NAMES the sheet lacks are chips, each one whole (their commas stay for a screen reader, drawn at no size). */
+body.satinops .al-sheet-summary {
+  gap: 8px; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light);
+}
+body.satinops .al-sheet-overall { color: var(--primary-blue); letter-spacing: -0.01em; }
+body.satinops :is(.al-sheet-totals, .al-sheet-list) { display: flex; flex-direction: column; gap: 4px; padding-left: 0; list-style: none; line-height: 1.4; }
+body.satinops :is(.al-sheet-totals, .al-sheet-list) li { display: grid; grid-template-columns: 12px 1fr; column-gap: 8px; margin: 0; }
+body.satinops .al-sheet-list li::before { content: ''; width: 6px; height: 6px; margin: 0.5em 0 0 3px; border-radius: 50%; background: var(--text-light); box-shadow: none; }
+body.satinops .al-sheet-totals li::before {
+  content: ''; width: 12px; height: 12px; margin-top: 0.2em; border-radius: var(--radius-xs);
+  background: color-mix(in oklab, var(--al-sheet-ink, var(--border-mid)) 16%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al-sheet-ink, var(--border-mid)) 58%, white);
+}
+body.satinops .al-sheet-heading { color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; letter-spacing: -0.01em; }
+body.satinops .al-sheet-subhead { color: var(--primary-blue); font-size: var(--type-label); }
+body.satinops .al-sheet-name { color: var(--primary-blue); }
+body.satinops .al-sheet-days { gap: 6px; }
+body.satinops .al-sheet-day {
+  padding: 9px 12px; border-left: 0; border-radius: 10px;
+  background: color-mix(in oklab, var(--al-sheet-ink, var(--border-mid)) 9%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al-sheet-ink, var(--border-mid)) 40%, white);
+}
+body.satinops .al-sheet-day:is(.al-sheet-day--match, .al-sheet-day--carried) { background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+body.satinops .al-sheet-date { color: var(--primary-blue); }
+body.satinops .al-sheet-answer { display: grid; grid-template-columns: repeat(auto-fit, minmax(15em, 1fr)); gap: 6px; margin-top: 8px; }
+body.satinops :is(.al-sheet-answer label, .al-sheet-confirm) {
+  min-height: 44px; padding: 0 12px; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light);
+}
+body.satinops :is(.al-sheet-answer label, .al-sheet-confirm):has(> input:checked) {
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-weight: 700;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 30%, white);
+}
+body.satinops .al-sheet-confirm { align-self: stretch; }
+body.satinops .al-sheet-save { align-items: stretch; padding: 12px 14px; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+body.satinops .al-sheet-names { display: flex; flex-wrap: wrap; gap: 4px; font-size: 0; }
+body.satinops .al-sheet-names > .al-sheet-whole {
+  padding: 0 7px; line-height: 22px; border-radius: 7px; background: var(--surface-sunken);
+  color: var(--text-dark); font-size: var(--type-small); font-weight: 600;
+}
 
 /* ── THE REPLY UNDER AN ACT: good news the green tile, a refusal the error's (§6) — a note's corner and its edge ─────── */
 body.satinops .huddle-feedback--ok:not(:empty) {

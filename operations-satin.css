@@ -148,8 +148,27 @@
     body.satinops .roster-cancel-btn--primary { background: var(--primary-blue); color: white; }
     body.satinops .roster-download-pdf { border: 0; }
     body.satinops .al-sheet-chip { padding: 0 7px; line-height: 18px; font-size: var(--type-small); }
-    body.satinops .al-sheet-summary { border-radius: 14px; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops .al-sheet-person { border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinops .al-sheet-summary { gap: 8px; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinops .al-sheet-overall { color: var(--primary-blue); letter-spacing: -0.01em; }
+    body.satinops .al-sheet-totals, body.satinops .al-sheet-list { display: flex; flex-direction: column; gap: 4px; padding-left: 0; list-style: none; line-height: 1.4; }
+    body.satinops .al-sheet-totals li, body.satinops .al-sheet-list li { display: grid; grid-template-columns: 12px 1fr; column-gap: 8px; margin: 0; }
+    body.satinops .al-sheet-list li::before { content: ''; width: 6px; height: 6px; margin: 0.5em 0 0 3px; border-radius: 50%; background: var(--text-light); box-shadow: none; }
+    body.satinops .al-sheet-totals li::before { content: ''; width: 12px; height: 12px; margin-top: 0.2em; border-radius: var(--radius-xs); background: color-mix(in oklab, var(--al-sheet-ink, var(--border-mid)) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al-sheet-ink, var(--border-mid)) 58%, white); }
+    body.satinops .al-sheet-heading { color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; letter-spacing: -0.01em; }
+    body.satinops .al-sheet-subhead { color: var(--primary-blue); font-size: var(--type-label); }
+    body.satinops .al-sheet-name { color: var(--primary-blue); }
+    body.satinops .al-sheet-days { gap: 6px; }
+    body.satinops .al-sheet-day { padding: 9px 12px; border-left: 0; border-radius: 10px; background: color-mix(in oklab, var(--al-sheet-ink, var(--border-mid)) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al-sheet-ink, var(--border-mid)) 40%, white); }
+    body.satinops .al-sheet-day.al-sheet-day--match, body.satinops .al-sheet-day.al-sheet-day--carried { background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinops .al-sheet-date { color: var(--primary-blue); }
+    body.satinops .al-sheet-answer { display: grid; grid-template-columns: repeat(auto-fit, minmax(15em, 1fr)); gap: 6px; margin-top: 8px; }
+    body.satinops .al-sheet-answer label, body.satinops .al-sheet-confirm { min-height: 44px; padding: 0 12px; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinops .al-sheet-answer label:has(> input:checked), body.satinops .al-sheet-confirm:has(> input:checked) { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-weight: 700; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 30%, white); }
+    body.satinops .al-sheet-confirm { align-self: stretch; }
+    body.satinops .al-sheet-save { align-items: stretch; padding: 12px 14px; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinops .al-sheet-names { display: flex; flex-wrap: wrap; gap: 4px; font-size: 0; }
+    body.satinops .al-sheet-names > .al-sheet-whole { padding: 0 7px; line-height: 22px; border-radius: 7px; background: var(--surface-sunken); color: var(--text-dark); font-size: var(--type-small); font-weight: 600; }
     body.satinops .huddle-feedback--ok:not(:empty) { border-radius: 14px; background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
     body.satinops .huddle-feedback--err:not(:empty) { border-radius: 14px; background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); }
     body.satinops .huddle-feedback--err:not(:empty):not(:has(> p))::before, body.satinops .huddle-feedback--err > p:first-child::before { content: '⚠ '; content: '⚠ ' / ''; }

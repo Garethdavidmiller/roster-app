@@ -5042,6 +5042,46 @@ test('operations annual leave sheet: each person is checked against their own re
     expect(errors).toEqual([]);
 });
 
+// …and in Satin its insides are Satin's too (owner, 11 Dec 2026: "Has the Annual Leave Results Card been updated to the
+// highly designed, highly polished cohesive Satin design yet?" — it had Satin's card round today's insides). What a
+// reader sees: a day is a TILE of its kind (no stripe down its side), one that agrees is paper; a rest day's answers and
+// a person's confirmation are rows, the navy breath once chosen; the summary's kinds lead with a swatch; the names the
+// sheet lacks are chips, their commas still there for a screen reader. livery-ops-satin.css → THE LEAVE SHEET'S ANSWER.
+test('operations annual leave sheet, in Satin: each day a tile of its kind, the answers rows, the names chips', async ({ page }) => {
+    const fx = await alSheetFixture();
+    await page.addInitScript(() => localStorage.setItem('myb_satin_calendar', '1'));
+    await openAlSheet(page, fx.records);
+    await expect(page.locator('body'), 'premise: Satin is on').toHaveClass(/\bsatinops\b/);
+    await chooseLeaveFile(page, fx.text);
+    await page.locator('#alSheetCheckBtn').click();
+    const result = page.locator('#alSheetResult');
+    await expect(result).toBeVisible();
+    const a = result.locator('.al-sheet-people').nth(0).locator('.al-sheet-person');
+    await a.locator('.al-sheet-person-head').click();
+    /** @param {import('@playwright/test').Locator} l */
+    const look = l => l.evaluate(e => { const c = getComputedStyle(e); return { stripe: c.borderLeftWidth, ground: c.backgroundColor, corner: c.borderTopLeftRadius }; });
+    /** @param {string} d */
+    const day = d => a.locator('.al-sheet-day', { hasText: dayLabel(d) });
+    const missing = await look(day(fx.dates.missing));
+    expect(missing, 'a day the app lacks is a tile: no stripe, its tint, the tile corner')
+        .toEqual({ stripe: '0px', ground: expect.not.stringMatching(/^rgba?\(255, 255, 255|^rgba\(0, 0, 0, 0\)/), corner: '10px' });
+    await a.locator('.al-sheet-more summary').click();
+    expect((await look(day(fx.dates.match))).ground, 'a day that agrees is paper').toBe('rgb(255, 255, 255)');
+
+    const answer = day(fx.dates.restDay).locator('.al-sheet-answer label').first();
+    const before = await look(answer);
+    expect(before, 'an answer is a row: paper, the tile corner').toMatchObject({ ground: 'rgb(255, 255, 255)', corner: '10px' });
+    await answer.click();
+    await expect.poll(async () => (await look(answer)).ground, 'chosen, it takes the navy breath').not.toBe(before.ground);
+
+    expect(await result.locator('.al-sheet-totals li').first().evaluate(li => getComputedStyle(li, '::before').content),
+        'each kind of difference leads with its swatch').not.toBe('none');
+    const chip = result.locator('.al-sheet-names > .al-sheet-whole').first();
+    expect(await chip.evaluate(e => { const c = getComputedStyle(e); return { pad: c.paddingLeft, ground: c.backgroundColor }; }),
+        'each name a chip').toEqual({ pad: '7px', ground: expect.not.stringMatching(/^rgba\(0, 0, 0, 0\)/) });
+    await expect(result.locator('.al-sheet-names'), 'the commas stay, for a screen reader').toContainText(', ');
+});
+
 test('operations annual leave sheet: a hand-edited file is refused by its seal before anything is read', async ({ page }) => {
     const fx = await alSheetFixture();
     await openAlSheet(page, fx.records);
