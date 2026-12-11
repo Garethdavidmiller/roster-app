@@ -223,23 +223,48 @@ export function groupSeenLine(g) {
 }
 
 /**
+ * PURE: is this message a browser refusing to LINK one script to another — the shape of an UPDATE THAT ARRIVED WHILE
+ * THE PAGE WAS LOADING (owner, 11 Dec 2026: "label them as updates mid-load")?
+ *
+ * The service worker takes over an open page the moment a new version installs (service-worker.js: skipWaiting, then
+ * clients.claim), so a page still fetching its scripts can get the old version of one and the new version of another.
+ * When the new one asks the old one for something it does not have yet, the browser refuses to run it, in its own
+ * words: Safari "Importing binding name 'x' is not found." (or "… cannot be resolved by star export entries."), Chrome
+ * "The requested module './y.js' does not provide an export named 'x'", Firefox "import not found: x". The page's own
+ * fallbacks carry it, and the reload that follows an update loads one version throughout (the 28.81 report, 11 Dec 2026).
+ *
+ * The same words would come from a script genuinely asking for something that was never there, but that fails on EVERY
+ * load of the page — the test suite loads every page on every release — so in the field it is the mid-load update. The
+ * record is still written, labelled, so a run of them stays visible.
+ * @param {unknown} message
+ * @returns {boolean}
+ */
+export function isMidLoadUpdateError(message) {
+    const m = String(message ?? '');
+    return /Importing binding name '[^']*' (is not found|cannot be resolved)/.test(m)
+        || /does not provide an export named/.test(m)
+        || /\bimport not found:/.test(m);
+}
+
+/**
  * PURE: the `context` a record carries (v28.79; the rules accept it from v28.78): where and how the page ran — the
  * address as a closed label (`originLabel`, usage-stats.js: web / pages / fb / other), the design, the installed
- * app, and whether the error was caught before the page's sign-in settled (error-reporter.js holds those). Short
- * words a person can read in the Firestore console too; at most 120 characters, the rule's cap.
- * @param {{ address: string, satin: boolean, installed: boolean, early?: boolean }} c
+ * app, whether the error was caught before the page's sign-in settled (error-reporter.js holds those), and whether
+ * it is an update that arrived while the page was loading (`isMidLoadUpdateError`). Short words a person can read in
+ * the Firestore console too; at most 120 characters, the rule's cap.
+ * @param {{ address: string, satin: boolean, installed: boolean, early?: boolean, midLoad?: boolean }} c
  * @returns {string}
  */
-export function errorContext({ address, satin, installed, early = false }) {
+export function errorContext({ address, satin, installed, early = false, midLoad = false }) {
     return [`address: ${address}`, `design: ${satin ? 'Satin' : 'previous'}`, `installed: ${installed ? 'yes' : 'no'}`,
-        ...(early ? ['caught: before sign-in'] : [])].join(' · ').slice(0, 120);
+        ...(early ? ['caught: before sign-in'] : []), ...(midLoad ? ['update: mid-load'] : [])].join(' · ').slice(0, 120);
 }
 
 /**
  * PURE: read `errorContext`'s words back. A record from before v28.79 has none, and anything unrecognised is left
  * out rather than guessed — each field is null when it is not known.
  * @param {unknown} text
- * @returns {{ address: string|null, design: string|null, installed: boolean|null, early: boolean }}
+ * @returns {{ address: string|null, design: string|null, installed: boolean|null, early: boolean, midLoad: boolean }}
  */
 export function parseErrorContext(text) {
     /** @type {Record<string, string>} */
@@ -253,6 +278,7 @@ export function parseErrorContext(text) {
         design: f.design ?? null,
         installed: f.installed === 'yes' ? true : f.installed === 'no' ? false : null,
         early: f.caught === 'before sign-in',
+        midLoad: f.update === 'mid-load',
     };
 }
 

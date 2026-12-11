@@ -236,7 +236,8 @@ body.satinops .error-chip--seen { background: color-mix(in oklab, var(--orange) 
 body.satinops :is(.error-chip--context, .error-chip--diagnostic) {
   background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue);
 }
-body.satinops .error-chip--resolved { background: color-mix(in oklab, var(--green) 12%, white); box-shadow: none; color: var(--success-text); }
+/* Resolved, and an update that arrived mid-load (owner, 11 Dec 2026), are the good news: nothing left to fix. */
+body.satinops :is(.error-chip--resolved, .error-chip--update) { background: color-mix(in oklab, var(--green) 12%, white); box-shadow: none; color: var(--success-text); }
 
 /* Details: Satin's fold — navy words and a chevron that turns, reaching 44 — and inside it each report a line under a
    hairline, then the stack on the sunken paper. */
