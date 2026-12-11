@@ -115,7 +115,7 @@ const CAPS = {
     'docs/PAYCALC_REFERENCE.md':             57_000,   // 29 Nov 2026: lowered, back pay moved to PAYCALC_BACKPAY.md
     'docs/RECOVERY_RUNBOOK.md':              44_000,
     'docs/ROADMAP.md':                       57_000,
-    'docs/SATIN_ONLY_PLAN.md':              18_000,   // 11 Dec 2026: new — from Satin by default to Satin only, three passes; + why legacy is not kept switched off, and the settling window (owner's question); + a fourth pass
+    'docs/SATIN_ONLY_PLAN.md':              20_000,   // 11 Dec 2026: new — from Satin by default to Satin only, three passes; + why legacy is not kept switched off, and the settling window (owner's question); + a fourth and fifth pass
     'docs/SECURITY_RELEASE_PLAN.md':         34_000,
     'docs/timetable-dec26/tooling/README.md': 10_000,
     'docs/VALIDATION_REGISTER.md':           16_000,
