@@ -552,5 +552,5 @@ export function startPrintMast() {
         attributeFilter: ['class', 'data-print-date', 'data-member-name', 'data-print-line'] });
     try { buildPrintMast(); } catch (err) { console.error('[satin] print masthead failed:', err); }
     observe();
-    window.addEventListener('beforeprint', () => { try { buildPrintMast(); } catch { /* the page prints without it */ } });
+    window.addEventListener('beforeprint', () => { try { buildPrintMast(); } catch (err) { console.error('[satin] print masthead failed:', err); } });
 }
