@@ -1022,6 +1022,7 @@ part of Operations takes a part another Satin page already has. `operations-sati
 | the roster review's days | **Admin's week rows**: each day wears the kind the roster writes (an early peach, leave teal, Rest outlined), its chips paper edged in their kind; a decision stays the orange tile, a day set aside sunken |
 | the review's answers | side by side, two to a row as today's — the track's column floor is 10em at the badge's size (at Satin's larger type every pair stacked, and four answers took four rows) |
 | Page popularity's bars | each page's **menu colour** (§3.4, "A page"): it counts that page; a document or guide keeps the navy |
+| the Error Log (v28.79) | **one row a fault**, read like an inbox: the page's tile in its menu colour (as Page popularity), the message as the title in the body's ink — never red, every row is an error — then where and when, who, and chips for what changes the diagnosis (how often, devices, the address, the design, the installed app, start-up); everything else folded under Details. Waiting the warning's tint, resolved the sunken paper, a slow-save diagnostic a breath of navy. One left edge for the words, the chips, the fold and the acts; the row's grid column is `minmax(0, 1fr)` so an open stack scrolls in its own box |
 
 Measured: every state clear of dead space (§7.3), every control reaching 44 (a stack of answers stands 40 with 4
 between, so one reach ends where the next begins), nothing off the lists but the masthead glyph every page shares,

@@ -1572,7 +1572,8 @@ async function stubErrorLog(page, rows, { truncated = false, resolvedTruncated =
 // anything else. The chip and the strip both read "100+" over two real errors, and over a cap holding
 // none the chip was EMPTY while the strip still said "100+" — two voices, two answers. Both are now
 // spelled by attentionBadge from one pair: how many errors were seen, and "+" for entries not loaded.
-const DIAG = (/** @type {string} */ id) => ({ id, message: 'Slow save (diagnostic) — 9s, token 40ms' });
+// Each its own message: the log folds the SAME fault into one row (v28.79), and three slow saves are three readings.
+const DIAG = (/** @type {string} */ id) => ({ id, message: `Slow save (diagnostic) — 9s, token 40ms (${id})` });
 for (const [label, rows, badge] of [
     ['two errors among the diagnostics read "2+", not "100+"', [DIAG('d1'), { id: 'e1', message: 'boom one' }, DIAG('d2'), { id: 'e2', message: 'boom two' }, DIAG('d3')], '2+'],
     ['a cap of diagnostics alone reads "0+" in both voices, not an empty chip under "100+"', [DIAG('d1'), DIAG('d2'), DIAG('d3')], '0+'],
@@ -1718,6 +1719,33 @@ for (const [label, rows, said] of /** @type {const} */ ([
         await expect(page.locator('#errorLogContent [role="status"]').first()).toHaveText(said);
     });
 }
+
+// ── ONE ROW A FAULT (v28.79; owner, 11 Dec 2026) ───────────────────────────────────────────────
+// The same fault on three phones was three rows. It is one, saying how often and by how many, and its Resolve
+// resolves EVERY copy — a Resolve that stamped only the row's first record left two behind, unseen until the
+// next load showed the fault again. Different faults stay apart, and so does a resolved one that came back.
+test('operations error log: the same fault from three people is one row, and its Resolve resolves all three', async ({ page }) => {
+    await stubErrorLog(page, [
+        { id: 'w1', message: "Cannot read properties of undefined (reading 'week')", page: 'admin.html', memberName: 'A. Hared' },
+        { id: 'w2', message: "Cannot read properties of undefined (reading 'week')", page: 'admin.html', memberName: 'G. Miller' },
+        { id: 'other', message: 'a different fault', page: 'admin.html' },
+        { id: 'w3', message: "Cannot read properties of undefined (reading 'week')", page: 'admin.html', memberName: 'unknown' },
+    ]);
+    await holdResolves(page);
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html#error-log');
+    await expect(page.locator('.error-row')).toHaveCount(2);
+    const row = page.locator('.error-row').first();
+    await expect(row).toHaveAttribute('data-page', 'admin');
+    await expect(row.locator('.error-chip--seen')).toHaveText('Seen 3 times · 2 people, 1 unnamed');
+    await expect(row.locator('.error-others')).toHaveText(' and 2 more');
+    await row.locator('.error-resolve-btn').click();
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__E2E.calls.map((/** @type {any} */ c) => c.id)).then(ids => ids.sort()),
+        { message: 'every report of the fault is resolved, not only the row\'s first' }).toEqual(['w1', 'w2', 'w3']);
+    await page.evaluate(() => { for (const c of /** @type {any} */ (window).__E2E.calls) c.res(); });
+    await expect(row).toHaveClass(/error-row--resolved/);
+    await expect(page.locator('.error-resolve-all-btn')).toHaveText('✓ Resolve all shown (1)');
+});
 
 // ── COPY DETAILS CARRIES NO NAME (whole-app check, 17 Nov 2026) ─────────────────────────────────
 // The block is for pasting into a chat outside the app. The row shows whose error it was; the copy has

@@ -75,11 +75,13 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
     /**
      * Write a client-side uncaught error to Firestore.
      * Called by error-reporter.js — fire-and-forget, never throws.
-     * @param {{ memberName: string, page: string, message: string, stack: string, appVersion: string, userAgent: string }} data
+     * @param {{ memberName: string, page: string, message: string, stack: string, appVersion: string, userAgent: string, context?: string }} data
      */
-    function logClientError({ memberName, page, message, stack, appVersion, userAgent }) {
+    function logClientError({ memberName, page, message, stack, appVersion, userAgent, context }) {
         addDoc(collection(db, collections.clientErrors), {
             memberName, page, message, stack, appVersion, userAgent,
+            // Optional (v28.79): left out, not written empty, when the reporter could not say.
+            ...(typeof context === 'string' && context ? { context: context.slice(0, 120) } : {}),
             timestamp: serverTimestamp(),
             resolved:  false,
         }).catch(() => {/* swallow — never throw from an error reporter */});
@@ -102,7 +104,7 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
      * THE RESOLVED READ HAS THE SAME CAP, AND SAYS SO: unordered, past 200 the "recently resolved" rows are
      * 30 of an arbitrary 200 — `resolvedTruncated` tells the card. The prune does not ride on that window: it
      * asks for expired records itself, by `resolvedAt` alone (a single-field range, auto-indexed).
-     * @returns {Promise<{ errors: Array<{id: string, memberName: string, page: string, message: string, stack: string, appVersion: string, userAgent: string, timestamp: import('firebase/firestore').Timestamp, resolved: boolean, resolvedAt?: import('firebase/firestore').Timestamp}>, truncated: boolean, resolvedTruncated: boolean }>}
+     * @returns {Promise<{ errors: Array<{id: string, memberName: string, page: string, message: string, stack: string, appVersion: string, userAgent: string, context?: string, timestamp: import('firebase/firestore').Timestamp, resolved: boolean, resolvedAt?: import('firebase/firestore').Timestamp}>, truncated: boolean, resolvedTruncated: boolean }>}
      */
     async function getClientErrors() {
         const now = Date.now();   // what the card SHOWS — the prune below never reads it

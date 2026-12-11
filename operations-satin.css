@@ -64,11 +64,60 @@
     body.satinops .btn-rr-clear, body.satinops .roster-skip-all-btn { position: relative; min-height: 30px; padding: 0 12px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; line-height: 30px; }
     body.satinops .btn-rr-clear::before, body.satinops .roster-skip-all-btn::before { content: ''; position: absolute; inset: -7px -3px; }
     body.satinops .rr-row .btn-rr-clear { background: white; }
-    body.satinops .error-row { padding: 10px 12px; border: 0; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satinops .error-row:not(.error-row--resolved) { border-left: 0; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
-    body.satinops .error-row--resolved { padding-left: 12px; }
+    body.satinops .error-group-label { margin: 2px 0 8px; color: var(--text-mid); font-size: var(--type-label); font-weight: 700; font-variant-numeric: tabular-nums; }
+    body.satinops .error-group-label--resolved { margin-top: 18px; }
+    body.satinops .error-row { --k: var(--primary-blue); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0 0 10px; padding: 14px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--orange) 6%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 34%, white), var(--shadow-1); }
+    body.satinops .error-row:not(.error-row--resolved) { border-left: 0; }
+    body.satinops .error-row--diagnostic { background: color-mix(in oklab, var(--primary-blue) 3%, white); box-shadow: inset 0 0 0 1px var(--border-light), var(--shadow-1); }
+    body.satinops .error-row--resolved { padding-left: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinops .error-row[data-page="calendar"] { --k: var(--accent-gold); }
+    body.satinops .error-row[data-page="paycalc"] { --k: var(--green); }
+    body.satinops .error-row[data-page="operations"] { --k: var(--orange); }
+    body.satinops .error-row[data-page="trains"] { --k: var(--raspberry); }
+    body.satinops .error-row[data-page="newlink"] { --k: var(--al); }
+    body.satinops .error-row[data-page="selector"] { --k: var(--blue-sky); }
+    body.satinops .error-row[data-page="links"] { --k: var(--purple); }
+    body.satinops .error-row[data-page="settings"] { --k: var(--indigo); }
+    body.satinops .error-row[data-page="other"] { --k: var(--text-mid); }
+    body.satinops .error-summary { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 12px; margin: 0; }
+    body.satinops .error-tile { flex: 0 0 36px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 42%, white); font-size: 18px; line-height: 1; }
+    body.satinops .error-row--diagnostic .error-tile { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); }
+    body.satinops .error-row--resolved .error-tile { background: color-mix(in oklab, var(--green) 12%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 36%, white); color: var(--success-text); font-size: 16px; font-weight: 700; }
+    body.satinops .error-head { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 auto; }
+    body.satinops .error-msg { flex: none; margin: 0; color: var(--text-dark); font-size: var(--type-body); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; word-break: normal; }
+    body.satinops .error-row--resolved .error-msg { color: var(--text-mid); }
+    body.satinops .error-meta { display: block; color: var(--text-mid); font-size: var(--type-small); }
+    body.satinops .error-meta > span + span::before { content: '\00a0· '; color: var(--text-light); }
+    body.satinops .error-page, body.satinops .error-version, body.satinops .error-when { font-family: inherit; font-size: inherit; color: inherit; white-space: normal; }
+    body.satinops .error-page { color: var(--text-dark); font-weight: 600; }
+    body.satinops .error-version { font-variant-numeric: tabular-nums; }
+    body.satinops .error-who { color: var(--text-mid); font-size: var(--type-small); }
+    body.satinops .error-member { color: var(--text-dark); font-size: inherit; font-weight: 600; }
+    body.satinops .error-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding-left: 48px; }
+    body.satinops .error-chip { padding: 0 9px; border-radius: var(--radius-pill); line-height: 22px; white-space: nowrap; background: white; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-dark); font-size: var(--type-small); font-weight: 600; }
+    body.satinops .error-chip--seen { background: color-mix(in oklab, var(--orange) 16%, white); box-shadow: none; color: var(--orange-text); font-weight: 700; }
+    body.satinops .error-chip--context, body.satinops .error-chip--diagnostic { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); }
+    body.satinops .error-chip--resolved { background: color-mix(in oklab, var(--green) 12%, white); box-shadow: none; color: var(--success-text); }
+    body.satinops .error-stack-details { margin: 0; padding-left: 48px; }
+    body.satinops .error-stack-details > summary { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 28px; list-style: none; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
+    body.satinops .error-stack-details > summary::-webkit-details-marker { display: none; }
+    body.satinops .error-stack-details > summary::before { content: '›'; display: inline-block; width: 10px; font-size: 18px; line-height: 1; transition: transform 160ms ease; }
+    body.satinops .error-stack-details[open] > summary::before { transform: rotate(90deg); }
+    body.satinops .error-stack-details > summary::after { content: ''; position: absolute; inset: -8px -6px; }
+    @media (prefers-reduced-motion: reduce) {
+        body.satinops .error-stack-details > summary::before { transition: none; }
+    }
+    body.satinops .error-reports { margin: 6px 0 0; padding: 0; list-style: none; color: var(--text-mid); font-size: var(--type-small); font-variant-numeric: tabular-nums; }
+    body.satinops .error-reports li { padding: 6px 0; }
+    body.satinops .error-reports li + li { border-top: 1px solid var(--border-light); }
+    body.satinops .error-stack { margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); max-width: 100%; overflow-x: auto; color: var(--text-dark); font-size: var(--type-badge); line-height: 1.5; }
+    body.satinops .error-row--resolved .error-stack { background: white; }
+    body.satinops .error-actions { margin: 0; padding-left: 48px; }
     body.satinops .error-actions .btn-action.btn-secondary { width: auto; min-height: 30px; margin: 0; padding: 0 12px; border-radius: 10px; position: relative; background: white; font-size: var(--type-label); line-height: 30px; }
     body.satinops .error-actions .btn-action.btn-secondary::before { content: ''; position: absolute; inset: -7px -3px; }
+    @media (max-width: 359px) {
+        body.satinops .error-chips, body.satinops .error-stack-details, body.satinops .error-actions { padding-left: 0; }
+    }
     body.satinops .note-box.note-box--amber { border: 0; border-radius: 14px; background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--text-dark); }
     body.satinops .roster-person-header { padding: 4px 0; background: none; border-radius: 0; }
     body.satinops .roster-person-name { color: var(--text-dark); font-size: var(--type-body); }

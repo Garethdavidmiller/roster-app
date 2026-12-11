@@ -389,6 +389,21 @@
 .error-version { font-size: var(--type-badge); color: var(--text-light); font-family: monospace; }
 .error-msg     { font-size: var(--type-small); color: var(--error-text); flex: 1 1 100%; word-break: break-word; margin-top: 2px; }
 
+/* ONE ROW A FAULT (v28.79): the row's head is the message with its facts under it, then chips, then Details.
+   Satin draws it fully (livery-ops-satin.css → THE ERROR LOG); today's design keeps it plain — the tile is
+   Satin's alone, the chips small grey pills, the two run headings small labels. */
+.error-tile { display: none; }
+.error-head { display: flex; flex-direction: column; gap: 2px; flex: 1 1 100%; min-width: 0; }
+.error-meta { display: flex; flex-wrap: wrap; gap: 3px 10px; align-items: baseline; }
+.error-who  { font-size: var(--type-small); color: var(--text-mid); }
+.error-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.error-chip {
+    padding: 1px 8px; border-radius: var(--radius-pill); background: var(--surface-sunken);
+    color: var(--text-mid); font-size: var(--type-badge); font-weight: 600;
+}
+.error-group-label { margin: 4px 0 6px; font-size: var(--type-small); font-weight: 700; color: var(--text-mid); }
+.error-reports { margin: 6px 0 0; padding-left: 18px; font-size: var(--type-small); color: var(--text-mid); }
+
 .error-stack-details { margin-bottom: 6px; }
 .error-stack-details summary {
     font-size: var(--type-small);

@@ -173,3 +173,116 @@ export function isDiagnosticEntry(e) {
 export function capUnresolvedErrors(fetchedUnresolved, cap) {
     return { shown: fetchedUnresolved.slice(0, cap), truncated: fetchedUnresolved.length > cap };
 }
+
+/**
+ * PURE: fold the Error Log's ordered entries into groups of the SAME fault (v28.79, owner, 11 Dec 2026).
+ *
+ * One fault on ten phones was ten rows, and the admin read the same message ten times to learn one thing —
+ * and missed the one that mattered beneath them. Entries are the same fault when they share the page, the
+ * message and the resolved state: a resolved fault that comes back is a NEW group, because "it came back" is
+ * the finding. A group keeps the order of its first (newest) entry, which is its representative row, and
+ * carries every id, so resolving the group resolves every copy.
+ *
+ * `people` counts distinct names, and an "unknown" (a session that named nobody) is not a person, so it is
+ * counted apart as `unnamed`; neither is ever a guess.
+ * @template {{ id: string, page?: string, message?: string, resolved?: boolean, memberName?: string }} T
+ * @param {T[]} entries  already ordered (orderClientErrors)
+ * @returns {{ first: T, entries: T[], ids: string[], count: number, people: number, unnamed: number }[]}
+ */
+export function groupClientErrors(entries) {
+    /** @type {Map<string, { first: T, entries: T[], ids: string[], count: number, people: number, unnamed: number, _names: Set<string> }>} */
+    const groups = new Map();
+    for (const e of entries) {
+        const key = JSON.stringify([e.resolved === true, e.page ?? '', e.message ?? '']);
+        let g = groups.get(key);
+        if (!g) { g = { first: e, entries: [], ids: [], count: 0, people: 0, unnamed: 0, _names: new Set() }; groups.set(key, g); }
+        // Both of getClientErrors' reads can return one record (a test harness does): it counts, and resolves, once.
+        if (g.ids.includes(e.id)) continue;
+        g.entries.push(e);
+        g.ids.push(e.id);
+        g.count++;
+        const name = typeof e.memberName === 'string' ? e.memberName : '';
+        if (!name || name === 'unknown') g.unnamed++; else g._names.add(name);
+        g.people = g._names.size;
+    }
+    return [...groups.values()].map(({ _names, ...g }) => g);
+}
+
+/**
+ * PURE: the line a group of more than one entry shows — "Seen 4 times · 3 people" — or '' for one entry.
+ * @param {{ count: number, people: number, unnamed: number }} g
+ */
+export function groupSeenLine(g) {
+    if (g.count < 2) return '';
+    const who = [g.people ? `${g.people} ${g.people === 1 ? 'person' : 'people'}` : '', g.unnamed ? `${g.unnamed} unnamed` : '']
+        .filter(Boolean).join(', ');
+    return `Seen ${g.count} times${who ? ` · ${who}` : ''}`;
+}
+
+/**
+ * PURE: the `context` a record carries (v28.79; the rules accept it from v28.78): where and how the page ran — the
+ * address as a closed label (`originLabel`, usage-stats.js: web / pages / fb / other), the design, the installed
+ * app, and whether the error was caught before the page's sign-in settled (error-reporter.js holds those). Short
+ * words a person can read in the Firestore console too; at most 120 characters, the rule's cap.
+ * @param {{ address: string, satin: boolean, installed: boolean, early?: boolean }} c
+ * @returns {string}
+ */
+export function errorContext({ address, satin, installed, early = false }) {
+    return [`address: ${address}`, `design: ${satin ? 'Satin' : 'previous'}`, `installed: ${installed ? 'yes' : 'no'}`,
+        ...(early ? ['caught: before sign-in'] : [])].join(' · ').slice(0, 120);
+}
+
+/**
+ * PURE: read `errorContext`'s words back. A record from before v28.79 has none, and anything unrecognised is left
+ * out rather than guessed — each field is null when it is not known.
+ * @param {unknown} text
+ * @returns {{ address: string|null, design: string|null, installed: boolean|null, early: boolean }}
+ */
+export function parseErrorContext(text) {
+    /** @type {Record<string, string>} */
+    const f = {};
+    for (const part of String(text ?? '').split(' · ')) {
+        const at = part.indexOf(': ');
+        if (at > 0) f[part.slice(0, at)] = part.slice(at + 2);
+    }
+    return {
+        address: f.address ?? null,
+        design: f.design ?? null,
+        installed: f.installed === 'yes' ? true : f.installed === 'no' ? false : null,
+        early: f.caught === 'before sign-in',
+    };
+}
+
+/**
+ * PURE: the page a record names, as the menu's id (nav-destinations.js → NAV_PAGES), so the Error Log can draw each
+ * fault in its page's colour and emoji. A record names the FILE ('admin.html'); the Calendar is the site's root, so
+ * '' and 'index.html' are it. A file the menu does not list (a guide) is null.
+ * @param {unknown} page
+ * @returns {string|null}
+ */
+export function errorPageId(page) {
+    const file = String(page ?? '').trim().toLowerCase().replace(/^.*\//, '');
+    const MAP = /** @type {Record<string, string>} */ ({
+        '': 'calendar', 'index.html': 'calendar', calendar: 'calendar', 'admin.html': 'admin', 'paycalc.html': 'paycalc',
+        'operations.html': 'operations', 'link-designer.html': 'links', 'trains.html': 'trains', 'newlink.html': 'newlink',
+        'links-selector.html': 'selector', 'settings.html': 'settings',
+    });
+    return MAP[file] ?? null;
+}
+
+/**
+ * PURE: the kind of device a user agent names, in the words a person uses — the row's chip, never a guess past
+ * these. An iPad that reports itself as a Mac cannot be told apart from its user agent alone, so it reads "Mac".
+ * @param {unknown} userAgent
+ * @returns {'iPhone'|'iPad'|'Android'|'Windows'|'Mac'|'Linux'|null}
+ */
+export function deviceLabel(userAgent) {
+    const ua = String(userAgent ?? '');
+    if (/iPhone|iPod/.test(ua)) return 'iPhone';
+    if (/iPad/.test(ua)) return 'iPad';
+    if (/Android/.test(ua)) return 'Android';
+    if (/Windows/.test(ua)) return 'Windows';
+    if (/Macintosh|Mac OS X/.test(ua)) return 'Mac';
+    if (/Linux|CrOS/.test(ua)) return 'Linux';
+    return null;
+}
