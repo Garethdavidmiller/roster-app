@@ -1,7 +1,8 @@
 // @ts-check
 /**
- * nav-latest-doc.js — The drawer's two document rows, the Circular and the Newsletter: one tap opens the
- * latest issue in a new tab, or says in the drawer's info panel why it cannot.
+ * nav-latest-doc.js — The drawer's document rows, the Circular and the Newsletter, and the Daily Huddle when it is a
+ * file: one tap opens the latest issue in a new tab, or says in the drawer's info panel why it cannot. A Huddle the app
+ * converted goes to the Calendar's viewer instead (`_handOverToViewer`).
  *
  * nav-panel.js builds one opener per `initNavPanel` and calls it from its delegated click. What a tap must
  * get right, each argued where it is decided below: the document GATE before the blank tab opens
@@ -15,7 +16,7 @@
 import { isSafeStorageUrl, resolveDocumentOpenUrl, fetchSignedDocumentUrl } from './firebase-client.js';
 import { whenHistorySettled } from './overlay.js';
 import { recordLatestNewsletter } from './newsletter-recency.js';
-import { recordDocDate } from './doc-dates.js';
+import { recordDocDate, recordHuddleForm, huddleForDate } from './doc-dates.js';
 import { isAccessFailure } from './claim-retry.js';
 import { recordOpen } from './usage-reporter.js';
 
@@ -63,7 +64,7 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
      * to the coming-soon lightbox if no document exists or the fetch fails.
      * @param {HTMLElement} triggerEl
      * @param {() => Promise<any>} fetchFn
-     * @param {string} docId - open-counter id ('circular' | 'newsletter'), recorded on the success path
+     * @param {string} docId - open-counter id ('circular' | 'newsletter' | 'huddle'), recorded on the success path
      */
     function _openLatestDoc(triggerEl, fetchFn, docId) {
         if (_docFetching) return;
@@ -82,6 +83,23 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
         triggerEl.setAttribute('aria-busy', 'true');
         const newTab = window.open('', '_blank');
         if (newTab) newTab.opener = null;
+        /** Open the Calendar's in-app viewer for this document instead (the notification tap's route): on the Calendar a
+         *  hash change after the drawer's Back echo; elsewhere a navigation, and the drawer's entry goes with the page. */
+        const _handOverToViewer = () => {
+            if (panel.isConnected === false) {
+                // The drawer the tap came from has been rebuilt: nothing of it is left to hand over from.
+            } else if (isPanelOpen() && _onCalendarPage()) {
+                closePanel();
+                // The hash alone, never `./#…` (24-hour review) — see `_onCalendarPage`.
+                whenHistorySettled(() => { location.hash = docId; });
+            } else {
+                // THROUGH THE DRAWER'S OWN LINK PATH: `location.href` would skip the unsaved-work
+                // question (page-session.js watches `.nav-panel a[href]`); a hidden panel link is asked.
+                const handoff = /** @type {HTMLAnchorElement} */ (panel.querySelector('a[data-doc-handoff]')
+                    ?? panel.appendChild(Object.assign(document.createElement('a'), { className: 'nav-panel-link', hidden: true })));
+                handoff.setAttribute('data-doc-handoff', ''); handoff.href = `./#${docId}`; handoff.click();
+            }
+        };
         // Race the fetch against a timeout: a wedged promise would leave _docFetching stuck true,
         // killing BOTH doc links and orphaning the blank tab. On timeout the .catch closes the tab.
         const timed = new Promise((_res, reject) =>
@@ -104,6 +122,18 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
             // the Calendar's own check and its viewer keep it (review, 22 Nov 2026).
             if (docId === 'newsletter') recordLatestNewsletter(data?.date ?? null);
             if (docId === 'circular') recordDocDate('circular', data?.date ?? null);   // the row's date (doc-dates.js)
+            if (docId === 'huddle') {
+                recordDocDate('huddle', data ? huddleForDate(data.date, data.uploadedAt, data.uploadedBy) : null);
+                recordHuddleForm(data);
+                // A HUDDLE THE APP CONVERTED IS READ IN THE APP, never as a file. The row came here because this device
+                // last heard the latest was a file (nav-panel.js); it has changed since, so the blank tab is closed and
+                // the Calendar's viewer opens it, as the row would have without the shortcut.
+                if (typeof data?.htmlContent === 'string' && data.htmlContent.trim()) {
+                    if (newTab) newTab.close();
+                    _handOverToViewer();
+                    return;
+                }
+            }
             const url = data?.storageUrl;
             const safeUrl = isSafeStorageUrl(url) ? url : null;
             if (safeUrl) {
@@ -130,21 +160,8 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
                     // NO TAB CAME BACK — a popup blocker, or a home-screen app on iOS (iOS audit B5).
                     // Navigating THIS page to the storage url would leave an installed app on a bare PDF with
                     // no way back, so hand over to the Calendar's in-app viewer (calendar-doc-viewer.js, the
-                    // notification tap's route): on the Calendar a hash change after the drawer's Back echo;
-                    // elsewhere a navigation, and the drawer's entry goes with the page.
-                    if (panel.isConnected === false) {
-                        // The drawer the tap came from has been rebuilt: nothing of it is left to hand over from.
-                    } else if (isPanelOpen() && _onCalendarPage()) {
-                        closePanel();
-                        // The hash alone, never `./#…` (24-hour review) — see `_onCalendarPage`.
-                        whenHistorySettled(() => { location.hash = docId; });
-                    } else {
-                        // THROUGH THE DRAWER'S OWN LINK PATH: `location.href` would skip the unsaved-work
-                        // question (page-session.js watches `.nav-panel a[href]`); a hidden panel link is asked.
-                        const handoff = /** @type {HTMLAnchorElement} */ (panel.querySelector('a[data-doc-handoff]')
-                            ?? panel.appendChild(Object.assign(document.createElement('a'), { className: 'nav-panel-link', hidden: true })));
-                        handoff.setAttribute('data-doc-handoff', ''); handoff.href = `./#${docId}`; handoff.click();
-                    }
+                    // notification tap's route).
+                    _handOverToViewer();
                 }
             } else {
                 if (newTab) newTab.close();

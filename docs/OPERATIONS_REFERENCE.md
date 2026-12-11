@@ -212,11 +212,15 @@ route onto its OWN scope** (`registration.scope`) and opens it with `focusedClie
 `STAFF_SITE_URL` (the canonical origin), so only the payload's trailing page and hash are used. **Never
 fall back to the bare origin** — that caused the 16 Jun 2026 notification 404. On load, or on
 `hashchange` if the page is open, `calendar-huddle-viewer.js` runs `_triggerAutoOpen(huddle)`. The
-drawer's **Daily Huddle** link uses the same `#huddle` hash and the same path.
+drawer's **Daily Huddle** link uses the same `#huddle` hash and the same path — **except for a Huddle that opens as a file**
+(a PDF, or a Word document the app could not convert): since v28.85 the drawer opens that in one tap, as it does the
+Circular (owner, 11 Dec 2026), because the drawer tap IS a gesture. It decides on the tap from what this device last
+heard (`huddleOpensAsFile`, doc-dates.js); a read that finds a converted Huddle after all closes the tab and opens the
+viewer (nav-latest-doc.js). A notification tap is unchanged: it always goes through the viewer and its button.
 
 **Two render paths inside `_triggerAutoOpen` — do not unify:**
 
-| `htmlContent` | Behaviour (identical for the drawer link and a notification tap) |
+| `htmlContent` | Behaviour (a notification tap; the drawer's row too, except as above) |
 |---------------|--------------------------------------------------------------------|
 | Present (DOCX converted server-side) | Renders sanitised HTML inline in the viewer overlay |
 | Absent (PDF, or DOCX conversion failed) | Shows an in-overlay "📄 Open Huddle" button (`#huddleOpenFileBtn`); tapping it calls `window.open(url, '_blank', 'noopener')` with the short-lived `getDocumentUrl` URL minted when the button was drawn — or the stored `storageUrl` if none has arrived by the tap, or if the signed one names a different file than this Huddle's `storagePath` |

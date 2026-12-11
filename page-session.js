@@ -40,6 +40,7 @@ import { requirePage } from './auth-policy.js';
 import { getAuthSnapshot } from './auth-state.js';
 import { watchIdentityLoss } from './claim-retry.js';
 import { resetNavPanel } from './nav-panel.js';
+import { huddleOpensAsFile } from './doc-dates.js';
 import { confirmDialog, whenHistorySettled } from './overlay.js';
 import { writesInFlight } from './slow-save.js';
 
@@ -108,6 +109,10 @@ const LEAVING_ZONES = ['.nav-panel', '#iconLightbox'];
  */
 function leavesPage(link) {
     const href = link.getAttribute('href') ?? '';
+    // The drawer's Daily Huddle row, when the latest Huddle is a FILE: it opens in a new tab and this page stays
+    // (nav-panel.js → `huddleOpensAsFile`), so there is no work to lose. Should the read find a Huddle read in the
+    // app after all, the hand-over goes through the drawer's own hidden link, which IS asked about.
+    if (link.classList.contains('nav-panel-link--huddle') && huddleOpensAsFile()) return false;
     return !!href && !href.startsWith('#') && !/^mailto:/i.test(href) && link.target !== '_blank';
 }
 

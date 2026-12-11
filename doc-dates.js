@@ -116,6 +116,34 @@ export function docDate(kind) {
 }
 
 /**
+ * ── WHETHER THE LATEST HUDDLE OPENS AS A FILE (owner, 11 Dec 2026: "Why does the huddle require an extra button when
+ * it is a pdf but the retail circular pops up straight away?") ──────────────────────────────────────────────────────
+ * A Huddle the app could turn into a page (`htmlContent`, a Word document converted) is read IN the Calendar's viewer;
+ * any other — a PDF, or a Word document whose conversion failed — opens as a file, through the viewer's Open button.
+ * The ☰ menu's row opens a FILE Huddle in one tap, as the Circular's does (nav-latest-doc.js), but it must open its tab
+ * ON the tap, before any read could say which kind the latest is. So it asks this: what this device last heard, from
+ * the same three places as the date (the Calendar's listener, Operations' check, the menu's own read). Unknown is not
+ * a file: the row then goes to the viewer, as it always did, and a guess the other way is put right by the read
+ * (nav-latest-doc.js hands an in-app Huddle back to the viewer and closes the tab).
+ */
+export const HUDDLE_FORM_KEY = 'myb_huddle_opens_as';
+
+/**
+ * Keep whether the latest Huddle opens as a file ('file') or in the app ('page'); '' when there is none.
+ * @param {{ htmlContent?: unknown }|null|undefined} huddle the latest Huddle's record, or null when the server says there is none
+ */
+export function recordHuddleForm(huddle) {
+    const value = !huddle ? '' : (typeof huddle.htmlContent === 'string' && huddle.htmlContent.trim() ? 'page' : 'file');
+    _memo.huddleForm = value;
+    lsSet(HUDDLE_FORM_KEY, value);
+}
+
+/** Did this device last hear that the latest Huddle opens as a file? Unknown is no. @returns {boolean} */
+export function huddleOpensAsFile() {
+    return (_memo.huddleForm ?? lsGet(HUDDLE_FORM_KEY) ?? '') === 'file';
+}
+
+/**
  * The menu's words for a date: "for Fri 28 Nov" (a Huddle), "Fri 27 Nov" (an issue), with the year when it is
  * not this year's; '' when this device does not know it.
  * @param {'huddle'|'circular'|'newsletter'} kind @param {Date} [now]

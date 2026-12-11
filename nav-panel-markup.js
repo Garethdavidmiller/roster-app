@@ -51,7 +51,7 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
             ${NAV_INFORMATION.map(link => {
                 if (link.circular)    return `<li><button type="button" class="nav-panel-link nav-panel-link--circular" data-cs-title="${link.label}" data-cs-icon="${link.icon}" data-cs-body="${link.body ?? ''}"><span aria-hidden="true">${link.icon}</span> ${docRowLabel(link.label, 'circular')}</button></li>`;
                 if (link.newsletter)  return `<li${newsletterInMenu() ? '' : ' hidden'}><button type="button" class="nav-panel-link nav-panel-link--newsletter" data-cs-title="${link.label}" data-cs-icon="${link.icon}" data-cs-body="${link.body ?? ''}"><span aria-hidden="true">${link.icon}</span> ${docRowLabel(link.label, 'newsletter')}</button></li>`;
-                if (link.url?.endsWith('#huddle')) return `<li><a href="${link.url}" class="nav-panel-link"><span aria-hidden="true">${link.icon}</span> ${docRowLabel(link.label, 'huddle')}</a></li>`;
+                if (link.url?.endsWith('#huddle')) return `<li><a href="${link.url}" class="nav-panel-link nav-panel-link--huddle" data-cs-title="${link.label}" data-cs-icon="${link.icon}" data-cs-body="${link.body ?? ''}"><span aria-hidden="true">${link.icon}</span> ${docRowLabel(link.label, 'huddle')}</a></li>`;
                 return `<li><a href="${link.url}" class="nav-panel-link"><span aria-hidden="true">${link.icon}</span> ${link.label}</a></li>`;
             }).join('')}
         </ul>`;

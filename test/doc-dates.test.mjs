@@ -124,3 +124,17 @@ test('the menu words the evening Huddle for the day it plans', () => {
     recordDocDate('huddle', huddleForDate('2026-11-27', utc(2026, 11, 27, 19)));
     assert.equal(docDateLabel('huddle', NOW), 'for Sat 28 Nov');
 });
+
+// ── WHETHER THE LATEST HUDDLE OPENS AS A FILE (11 Dec 2026) — the ☰ row opens a file Huddle in one tap ──────────────
+const { recordHuddleForm, huddleOpensAsFile, HUDDLE_FORM_KEY } = await import('../doc-dates.js');
+test('a PDF Huddle opens as a file; a converted one is read in the app; none, or unknown, is not a file', () => {
+    recordHuddleForm({ date: '2026-12-11', storageUrl: 'x', fileType: 'pdf' });
+    assert.equal(huddleOpensAsFile(), true);
+    assert.equal(localStorage.getItem(HUDDLE_FORM_KEY), 'file');
+    recordHuddleForm({ date: '2026-12-11', storageUrl: 'x', fileType: 'docx', htmlContent: '<p>Plan</p>' });
+    assert.equal(huddleOpensAsFile(), false, 'converted: the viewer');
+    recordHuddleForm({ date: '2026-12-11', storageUrl: 'x', fileType: 'docx', htmlContent: '   ' });
+    assert.equal(huddleOpensAsFile(), true, 'a Word Huddle whose conversion left nothing opens as a file, as the viewer does');
+    recordHuddleForm(null);
+    assert.equal(huddleOpensAsFile(), false, 'none: the viewer says so');
+});

@@ -12,7 +12,8 @@
  *   htmlContent present (a DOCX converted to HTML — by ingestHuddle, or in the admin's browser
  *     for a manual upload, huddle.js) → render inline in viewer.
  *   No htmlContent (PDF, or DOCX where conversion failed) → an in-overlay "📄 Open Huddle" button.
- *     The viewer is reached only via the #huddle hash (drawer link and notification tap alike). A
+ *     The viewer is reached only via the #huddle hash (a notification tap; the drawer's row, except for a FILE Huddle,
+ *     which the drawer opens in one tap itself — nav-panel.js → `huddleOpensAsFile`, 11 Dec 2026). A
  *     notification tap carries no user activation, so window.open would be pop-up-blocked, and
  *     location.href to the cross-origin file would break standalone mode; tapping the button IS a
  *     real gesture.
@@ -40,7 +41,7 @@ import {
 import { recordOpen } from './usage-reporter.js';
 import { getSession } from './session.js';
 import { firstColumnMask } from './huddle-table-grid.js';
-import { recordDocDate, huddleForDate } from './doc-dates.js';
+import { recordDocDate, recordHuddleForm, huddleForDate } from './doc-dates.js';
 
 /** A Huddle whose file cannot be opened, in the Circular and Newsletter viewer's words (`unopenableText`,
  *  calendar-doc-viewer.js), so the three documents say it one way. */
@@ -666,6 +667,8 @@ export function initHuddleViewer({ authReady = Promise.resolve(), docAccess = { 
                 // it arrived (`huddleForDate` — only the flow's evening Huddle moves). Only the server may
                 // say there is none.
                 if (huddle) recordDocDate('huddle', huddleForDate(huddle.date, huddle.uploadedAt, huddle.uploadedBy)); else if (!fromCache) recordDocDate('huddle', null);
+                // …and whether it opens as a file, so the ☰ menu's row can open a PDF in one tap (doc-dates.js).
+                if (huddle || !fromCache) recordHuddleForm(huddle);
                 const prevFile = _fileOf(_huddleData);
                 if (!fromCache) {
                     // The server has answered: the wait is over, and a label saying it could not be

@@ -41,9 +41,9 @@
  */
 
 import { releaseDevicePush } from './notif.js';
-import { getLatestCircular, getLatestNewsletter } from './firebase-client.js';
+import { getLatestCircular, getLatestNewsletter, getLatestHuddle } from './firebase-client.js';
 import { newsletterInMenu, DOC_DATES_CHANGED } from './newsletter-recency.js';
-import { docDateLabel } from './doc-dates.js';
+import { docDateLabel, huddleOpensAsFile } from './doc-dates.js';
 import { lockBodyScroll, unlockBodyScroll, suppressNextPop, registerPopInterceptor, whenHistorySettled, watchScrollFade } from './overlay.js';
 import { recordOpen } from './usage-reporter.js';
 import { injectNavPanel } from './nav-panel-markup.js';
@@ -323,7 +323,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         else location.assign(href);
     }
 
-    // The Circular and Newsletter rows open the latest issue in one tap (nav-latest-doc.js).
+    // The Circular and Newsletter rows open the latest issue in one tap, and the Huddle's when it is a file (nav-latest-doc.js).
     const _openLatestDoc = createLatestDocOpener({
         panel, isPanelOpen: () => _panelOpen, closePanel, _closePanelVisualOnly, _openComingSoon, _onCalendarPage,
         canReadDocuments, authReady, _usageId,
@@ -338,6 +338,10 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         if (circular) { _openLatestDoc(circular, getLatestCircular, 'circular'); return; }
         const newsletter = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.nav-panel-link--newsletter'));
         if (newsletter) { _openLatestDoc(newsletter, getLatestNewsletter, 'newsletter'); return; }
+        // THE DAILY HUDDLE, IN ONE TAP WHEN IT IS A FILE (owner, 11 Dec 2026): else the row is the link to the viewer.
+        // Why on the tap, from what the device last heard: doc-dates.js. Locked, the viewer says why it cannot.
+        const huddle = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.nav-panel-link--huddle'));
+        if (huddle && huddleOpensAsFile() && canReadDocuments()) { e.preventDefault(); _openLatestDoc(huddle, getLatestHuddle, 'huddle'); return; }
         // The glossary opens in the page's own ? panel (tips-lightbox.js) once the drawer's popped entry has landed,
         // as About does. Imported at the tap: the page already holds it, and the drawer keeps no dependency on it.
         if (/** @type {Element} */ (e.target).closest('.nav-panel-link--glossary')) {

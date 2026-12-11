@@ -18,7 +18,7 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 const R = new URL('./', REPO_ROOT_URL).href;
 
 mock.module(R + 'firebase-client.js', { namedExports: {
-    getLatestCircular: async () => null, getLatestNewsletter: async () => null, isSafeStorageUrl: () => true,
+    getLatestCircular: async () => null, getLatestNewsletter: async () => null, getLatestHuddle: async () => null, isSafeStorageUrl: () => true,
     resolveDocumentOpenUrl: () => null, fetchSignedDocumentUrl: async () => null, currentUserAfterBoot: async () => ({ uid: 'u' }) } });
 mock.module(R + 'notif.js', { namedExports: { notifSupported: () => false, peekNotifState: async () => 'off-default',
     enableNotifications: async () => 'on', disableNotifications: async () => 'off-default', releaseDevicePush: async () => {}, onPagesMirror: () => false } });

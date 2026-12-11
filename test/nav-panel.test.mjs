@@ -34,6 +34,7 @@ mock.module('../firebase-client.js', {
     namedExports: {
         getLatestCircular:    () => latestCircular(),
         getLatestNewsletter:  async () => null,
+        getLatestHuddle:      async () => null,
         isSafeStorageUrl,   // the real function (see the import note above) — no mirror to keep in sync
         officeViewerUrl,    // the real function — .docx nav links route through it
         resolveDocumentOpenUrl,  // the real rule too: which url a drawer tap actually opens
