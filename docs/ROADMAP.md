@@ -1,6 +1,6 @@
 # Marylebone Roster — Product Roadmap
 
-*Last updated: December 2026 — v28.70 · Updated every 0.10 version*
+*Last updated: December 2026 — v28.80 · Updated every 0.10 version*
 
 **What should we build next, why, and what has to be true before we do it?** That is the only
 question this file answers. Everything that has already been built, removed, tried and reverted, or
@@ -128,17 +128,18 @@ admin's beta, then open to the same audience since v27.28 (`CONFIG.LINKS_SELECTO
   control, lapsed when that was declined); and nobody has said whether other grades cover the 05:55
   first departure and the post-midnight last trains, which would settle whether those ends are gaps.
 
-### The new design (Satin) — on trial behind a per-device switch
-**Status:** Committed — live for anyone who turns it on, on any device (v28.36–v28.63; phones only until v28.63) · **Owner:** the owner, page by page
+### The new design (Satin) — every device's default, the previous design still switchable
+**Status:** Committed — on by default since v28.77 (a switch until then, v28.36–v28.76) · **Owner:** the owner, page by page
 
 Every app page wears it — the Calendar, Admin, Settings, the Links Selector, New CEA Link, Trains, Pay, Operations and
 the Link Designer — with the menu and every pop-up, the sign-in screens and the guides; the welcome email is in its frame.
 Larger screens have their own layout since v28.63 — the menu a rail, the Calendar's buttons a dock, the sheet centred,
 the type a step up, and Windows' emoji drawn in Noto Color Emoji. Its rules are
 `experiments/livery/SATIN_DESIGN_LANGUAGE.md`; the prototype stylesheets there are joined into the served ones by
-`join-satin.py` (never edited by hand). Before it could become everyone's: a screen-reader pass, and real
-people doing real tasks with it. `KNOWN_LIMITATIONS.md` says what a
-member meets meanwhile.
+`join-satin.py` (never edited by hand). Next is **Satin only**: `docs/SATIN_ONLY_PLAN.md` — a safety period
+with the switch, legacy preserved at a tag and proved restorable, then removed page by page, with a three-week
+settling window before the machinery goes (owner, 11 December 2026). Still owed: a screen-reader pass.
+`KNOWN_LIMITATIONS.md` says what a member meets meanwhile.
 
 ### Roster import — let the PDF's own grid decide the day
 **Status:** Committed — phases 1 and 2 shipped, phase 3 not started · **Owner:** Gareth · **Proof:** `experiments/roster-pdf-geometry/` · **Code:** `functions/roster-geometry.js`, `functions/roster-prompt.js` · **Contract:** `.claude/rules/roster-import.md`

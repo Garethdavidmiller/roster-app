@@ -1,6 +1,6 @@
 # KNOWN_LIMITATIONS.md — Intentional constraints and deferred work
 
-*Last updated: December 2026 — v28.70 · Updated every 0.10 version*
+*Last updated: December 2026 — v28.80 · Updated every 0.10 version*
 
 These are documented decisions, not oversights. Read before filing a bug or suggesting a fix.
 
@@ -43,7 +43,8 @@ durable lesson in the module header or contract that owns it, and any decision i
 - **Who notices.** Everybody. It changes how pages look, never what they show or who may see it. Each card page waits
   behind Satin's loading sheet until it is dressed and drawn (`satin-early.js`, `markPageDrawn`), at most 3s.
 - **Workaround.** The same switch turns it off; each page changes the next time it opens.
-- **Planned.** The owner is reviewing it page by page (`experiments/livery/SATIN_DESIGN_LANGUAGE.md` is the design;
+- **Planned.** Satin only, by `docs/SATIN_ONLY_PLAN.md` (the switch stays through a safety period; legacy is kept at
+  a tag). The owner is reviewing it page by page (`experiments/livery/SATIN_DESIGN_LANGUAGE.md` is the design;
   §13 lists what is not designed yet). iPhone Safari's engine runs its tests in CI, but nobody has read it
   through with a screen reader.
   `ROADMAP.md` → The new design.
@@ -1062,6 +1063,11 @@ cross-origin script not on the app's CDN origins. Each rule's reasoning is besid
   as narrowly as possible.
 - **Rule: no filter without a test on BOTH sides** (`error-reporter.test.mjs`): too narrow leaves visible
   noise, too broad silently swallows real errors and the log looks healthy because it is broken.
+- **What the log still cannot see** (v28.80): an error on a page whose sign-in never settles (it is held, then
+  dropped with the page — the rules take no record without an identity); a stylesheet or script that fails to
+  load, and anything the browser's security policy blocks; and Cloud Functions' own errors, which are in Cloud
+  Logging only. Since v28.78 an error thrown while a page loads is held and written once its sign-in settles, and
+  one page load writes at most ten (`error-reporter.js` header).
 
 ## Error handling — the silent catches
 
