@@ -36,7 +36,13 @@
  *
  * The page name is read from satin-early.js's tag, never a query string: the service worker caches files by name.
  */
-import { satinWanted, startWhenParsed } from './satin-flag.js';
+// SATIN-FLAG.JS AS A WHOLE, NEVER BY NAME (three iPhones, 11 Dec 2026). satin-early.js adds this starter late, so on a
+// phone opening an older version as a new one takes over, it can arrive from the NEW version while satin-flag.js was
+// already loaded from the OLD one. A named import the older file lacks stops this module linking at all ("Importing
+// binding name 'startWhenParsed' is not found"); taken whole, a missing helper is simply not there, the starter does
+// nothing, and the page's own call starts the design as it always does. Its own dress (satin-page.js) is named: every
+// version has had it.
+import * as flag from './satin-flag.js';
 import { startSatinPage } from './satin-page.js';
 
 /** The card pages that ask for it, by the name startSatinPage knows them by. */
@@ -54,5 +60,5 @@ export function bootPage(doc) {
 
 if (typeof document !== 'undefined') {
     const page = bootPage(document);
-    if (page && satinWanted()) startWhenParsed(document, () => startSatinPage(page));
+    if (page && flag.satinWanted?.()) flag.startWhenParsed?.(document, () => startSatinPage(page));
 }

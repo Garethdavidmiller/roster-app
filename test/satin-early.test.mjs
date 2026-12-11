@@ -268,7 +268,28 @@ test('a starter runs once the page is parsed, and never on a page being left bef
 test('both starters start through startWhenParsed', () => {
     for (const f of ['satin-boot.js', 'satin-boot-calendar.js']) {
         const src = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-        assert.match(src, /startWhenParsed\(document, /, `${f} starts through startWhenParsed`);
+        assert.match(src, /startWhenParsed\?\.\(document, /, `${f} starts through startWhenParsed`);
         assert.doesNotMatch(src, /readystatechange/, `${f} keeps no readiness logic of its own`);
+    }
+});
+
+// SATIN-FLAG.JS WHOLE, NEVER BY NAME (three iPhones, 11 Dec 2026): the starter is added late, so it can come from a newer
+// version than the satin-flag.js already loaded. Proved by LINKING each starter against a satin-flag.js from before
+// startWhenParsed existed — a named import fails to link exactly as it did on the phones, and this test with it.
+test('each starter links against an older satin-flag.js that lacks a helper, and does nothing rather than throw', async () => {
+    const { mkdtempSync, writeFileSync, copyFileSync, rmSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const { pathToFileURL } = await import('node:url');
+    for (const [starter, dress, exported] of [['satin-boot-calendar.js', 'satin-calendar.js', 'startSatinCalendar'], ['satin-boot.js', 'satin-page.js', 'startSatinPage']]) {
+        const dir = mkdtempSync(join(tmpdir(), 'satin-old-'));
+        try {
+            copyFileSync(new URL(`../${starter}`, import.meta.url), join(dir, starter));
+            // satin-flag.js as it was at v28.81: satinWanted, no startWhenParsed.
+            writeFileSync(join(dir, 'satin-flag.js'), 'export function satinWanted() { return true; }\n');
+            writeFileSync(join(dir, dress), `export function ${exported}() {}\n`);
+            await assert.doesNotReject(import(pathToFileURL(join(dir, starter)).href),
+                `${starter} must still load beside a satin-flag.js without startWhenParsed`);
+        } finally { rmSync(dir, { recursive: true, force: true }); }
     }
 });

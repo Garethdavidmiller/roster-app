@@ -30,7 +30,13 @@
  * Exactly what calendar-app.js's own call does: `startSatinCalendar()`, once the document is parsed (satin-flag.js → startWhenParsed). calendar-app.js
  * still calls it — the fallback if this fails — and its guard makes the second call do nothing.
  */
-import { satinWanted, startWhenParsed } from './satin-flag.js';
+// SATIN-FLAG.JS AS A WHOLE, NEVER BY NAME (three iPhones, 11 Dec 2026). satin-early.js adds this starter late, so on a
+// phone opening an older version as a new one takes over, it can arrive from the NEW version while satin-flag.js was
+// already loaded from the OLD one. A named import the older file lacks stops this module linking at all ("Importing
+// binding name 'startWhenParsed' is not found"); taken whole, a missing helper is simply not there, the starter does
+// nothing, and the page's own call starts the design as it always does. Its own dress (below) is named: every
+// version has had it.
+import * as flag from './satin-flag.js';
 import { startSatinCalendar } from './satin-calendar.js';
 
-if (typeof document !== 'undefined' && satinWanted()) startWhenParsed(document, startSatinCalendar);
+if (typeof document !== 'undefined' && flag.satinWanted?.()) flag.startWhenParsed?.(document, startSatinCalendar);
