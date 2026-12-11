@@ -467,6 +467,14 @@
     </div>
 </div>
 
+<!-- WHAT THIS PAGE PRINTS: it is interactive, so paper gets this note in its place. Hidden on screen; each design's print
+     rules show it (today's: the page's own @media print; Satin's: livery-notice-print.css, under the masthead). -->
+<section class="print-notice" hidden aria-hidden="true">
+    <p class="print-notice-name"><span class="print-notice-ico">📝</span> <span class="print-notice-page">Admin</span></p>
+    <p class="print-notice-what"><strong>This is an interactive page</strong><span class="print-notice-dash">. </span><span class="print-notice-rest">Record annual leave and absence, change shifts and review saved changes.</span></p>
+    <p class="print-notice-act print-notice-act--go">To print your shifts, open the Calendar and print from there.</p>
+</section>
+
 <script type="module" src="./admin-boot.js"></script>
 </body>
 </html>

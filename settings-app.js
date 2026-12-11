@@ -19,6 +19,7 @@ import { getSession, sessionReady, reconcileExpiredIdentity } from './session.js
 import { navGatesFor } from './auth-policy.js';
 import { startPage } from './page-start.js';
 import { initCardCollapse, confirmDialog } from './overlay.js';
+import { refusePrintKey } from './print-notice.js';
 import { summarise, shouldOpen } from './settings-status.js';
 import { CARD_TIPS } from './settings-tips.js';
 import { initPasswordCard, passwordSaving } from './settings-password-card.js';
@@ -184,6 +185,8 @@ export function init() {
     // password overlay") NOW with the session as its barrier — before any card can throw, so the sign-in's
     // one-shot marker is spent as the page opens — and starts the error reporter and the usage and latency
     // counts behind it.
+    // Ctrl+P / ⌘P says what the printed note says, rather than previewing it (print-notice.js).
+    refusePrintKey({ confirmDialog });
     startPage({ page: 'settings', label: 'Settings', run: initAuthorised,
         // Not reachable while the policy admits every named member: a refusal added later fails closed,
         // back to the roster, rather than open.

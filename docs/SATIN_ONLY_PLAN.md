@@ -36,10 +36,10 @@ restyles it and adds what legacy lacks (page heads, the guides' door, chips move
 | Screenshot baselines | 51 (`e2e/visual-baselines/`) | Legacy renders |
 
 **What of legacy stays:** the season's two cards (Christmas and the New Year keep their own look; owner,
-9 December 2026); every page's print rules for WHAT prints and where pages break; and the printed LOOK of the pages Satin's
-paper does not cover (Admin, Operations, Settings, the Links Selector). Satin's paper (v28.84, owner decision 8, revised)
-restyled the printouts of the Calendar, Pay, Trains, New CEA Link, the Link Designer and the guides, whose legacy print
-LOOK rules go with the page's move. Removing legacy means removing what Satin
+9 December 2026); and every page's print rules for WHAT prints and where pages break. Satin's paper (owner decision 8)
+restyles every printout, and the legacy print LOOK rules go with each page's move: the Calendar, Pay, Trains, New CEA
+Link, the Link Designer and the guides from v28.84; the Links Selector, and the note Admin, Operations and Settings print
+under the masthead, from v28.93. Removing legacy means removing what Satin
 replaced, not every legacy rule.
 
 **Dressing added on 11 December 2026** that the page moves must also turn into markup:
@@ -184,10 +184,9 @@ go-ahead at the time** (CLAUDE.md → the development branch convention).
 
 1. **Satin's rules become the page's own.** They move from `experiments/livery/livery-<page>-satin.css` into the
    page's stylesheet, without the `body.satin<page>` prefix but **still inside `@media screen`**, and the legacy rules
-   they replaced are deleted. **Where the page has Satin paper** (the Calendar, Pay, Trains, New CEA Link, the Link
-   Designer, the guides), its `livery-<page>-print.css` rules and the shared masthead (`livery-print-satin.css`) move
+   they replaced are deleted. Every page has Satin paper, so its `livery-<page>-print.css` rules and the shared masthead (`livery-print-satin.css`) move
    into the page's `@media print` the same way, and legacy's print LOOK rules they replaced go; the page's own rules for
-   what prints and where it breaks stay. Elsewhere legacy's print rules are kept whole, and the season's cards always. The served `*-satin.css` files are
+   what prints and where it breaks stay, and the season's cards always. The served `*-satin.css` files are
    re-joined (`join-satin.py`); one left empty loses its `<link>`, and `npm run generate:copies` takes it off the
    service worker's list. Two are shared: `shared-satin.css` (every page, until step 10) and `index-satin.css` (the
    Calendar and the Links Selector, until step 11), so a page moves only its own rules out of them.
@@ -229,7 +228,7 @@ complaint about a moved page):
 | 5 | Where legacy's screenshots live | **Decided (owner, 11 December 2026):** a zip on a GitHub release of the tag — beside the code they show, but not in every copy of the repo (about 33 MB) |
 | 6 | The go-ahead for the tag and the archive branch | **Decided (owner, 11 December 2026):** at Part 1, not before — pushed after a last check of the commit they mark |
 | 7 | How long the settling window runs before Part 3 | **Decided (owner, 11 December 2026): three weeks** after the Calendar's move, with no open complaint about a moved page |
-| 8 | Whether print gets a Satin look | **Done in v28.84 (owner, 11 December 2026):** Satin's paper for six pages ("What of legacy stays", above). It moves with each page in Part 2 (step 1) |
+| 8 | Whether print gets a Satin look | **Done in v28.84 (owner, 11 December 2026):** Satin's paper for six pages; the rest in v28.93 ("What of legacy stays", above). It moves with each page in Part 2 (step 1) |
 | 9 | A bug report names the design it came from (Part 0) | **Done in v28.78**: the email's Design line (`about-lightbox.js`); v28.80 also records it on every logged error |
 
 ## Size

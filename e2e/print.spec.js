@@ -1405,3 +1405,72 @@ test('satin paper: a device on today\'s design prints no masthead @print', async
     expect(await inPrint(page, () => getComputedStyle(/** @type {Element} */ (document.querySelector('.container > .header'))).display),
         'today\'s printed header stays').not.toBe('none');
 });
+
+// ══ THE REST OF THE PAPER (owner, 11 Dec 2026: "design the rest of the printouts … in Satin") ═══════════════════════════
+// Admin, Settings and Operations print a NOTE, not themselves (v18.71), its words in the page's `.print-notice`. Held: in
+// Satin the note prints under the masthead, as a card on one sheet with nothing of the page around it; today's design
+// prints the same words, as it did; Ctrl+P / ⌘P opens them as a dialog instead of a preview (print-notice.js); and the Links
+// Selector's masthead reads its line correctly.
+for (const [file, name] of /** @type {const} */ ([['admin.html', 'Admin'], ['settings.html', 'Settings'], ['operations.html', 'Operations']])) {
+    test(`satin paper: ${name} prints its note under the masthead — one sheet, none of the page @print`, async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
+        await seedSession(page, 'G. Miller');
+        await SATIN_ON(page);
+        await page.goto('/' + file);
+        await expect(page.locator('body')).toHaveClass(/satinadmin/);
+        await expect(page.locator('.print-notice'), 'never on screen').toBeHidden();
+        expect(await readMast(page)).toEqual({ shown: true, tool: '', title: name, sub: '', printed: true });
+        const paper = await inPrint(page, () => {
+            const n = /** @type {Element} */ (document.querySelector('.print-notice'));
+            return { display: getComputedStyle(n).display, mastInside: !!n.querySelector(':scope > .pr-mast'),
+                     main: getComputedStyle(/** @type {Element} */ (document.querySelector('main'))).display,
+                     card: getComputedStyle(n, '::before').borderTopStyle };
+        });
+        expect(paper, 'the note as a card under the masthead, and the page itself nowhere').toEqual({ display: 'grid', mastInside: true, main: 'none', card: 'solid' });
+        await page.evaluate(() => document.fonts.ready);
+        expect(sheetCount(await page.pdf({ preferCSSPageSize: true, printBackground: true })), 'one sheet').toBe(1);
+    });
+}
+
+test('a device on today\'s design prints each note as it did — the same words, centred, no masthead @print', async ({ page }) => {
+    await seedSession(page, 'G. Miller');
+    for (const file of ['admin.html', 'settings.html', 'operations.html']) {
+        await page.goto('/' + file);   // the suite's device: Satin switched off
+        await expect(page.locator('main')).toBeAttached();
+        const seen = await inPrint(page, () => {
+            const n = /** @type {HTMLElement} */ (document.querySelector('.print-notice'));
+            return { display: getComputedStyle(n).display, align: getComputedStyle(n).textAlign, text: n.innerText.replace(/\s+/g, ' ').trim(),
+                     mast: document.querySelectorAll('.pr-mast').length };
+        });
+        expect(seen.display, file).toBe('block');
+        expect(seen.align, file).toBe('center');
+        expect(seen.text, `${file}: the note's words, the page's name first`).toMatch(/^\S+ (Admin|Settings|Operations) This is an interactive page\. [A-Z]/);
+        expect(seen.mast, file).toBe(0);
+    }
+});
+
+test('Ctrl+P on Admin says what the note says, and offers the Calendar, instead of a print preview', async ({ page }) => {
+    await seedSession(page, 'G. Miller');
+    await page.addInitScript(() => { window.__prints = 0; window.print = () => { window.__prints++; }; });
+    await page.goto('/admin.html');
+    await expect(page.locator('main')).toBeVisible();
+    await page.keyboard.press('Control+p');
+    const dialog = page.locator('.dialog-lb-content').filter({ hasText: 'Admin doesn’t print' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText('To print your shifts, open the Calendar and print from there.');
+    await expect(dialog.getByRole('button', { name: 'Open the Calendar' })).toBeVisible();
+    expect(await page.evaluate(() => window.__prints), 'nothing was printed').toBe(0);
+});
+
+test('satin paper: the Links Selector\'s masthead — the Year view\'s line has no stray comma, and Compare all its own title @print', async ({ page }) => {
+    await seedSession(page, 'G. Miller');
+    await SATIN_ON(page);
+    await page.goto('/links-selector.html');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await page.locator('#selectorViewYear').click();
+    await expect.poll(async () => (await readMast(page)).sub).toMatch(/the year \d{4}/);
+    expect((await readMast(page)).sub, 'no stray comma before the year').toMatch(/^[^,]+ · the year \d{4} · /);
+    await page.locator('#selectorViewCompare').click();
+    await expect.poll(async () => (await readMast(page)).title).toBe('Every proposal side by side');
+    expect((await readMast(page)).sub).toMatch(/^starting in week \d/);
+});

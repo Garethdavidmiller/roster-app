@@ -449,6 +449,14 @@
 
 </main>
 
+<!-- WHAT THIS PAGE PRINTS: it is interactive, so paper gets this note in its place. Hidden on screen; each design's print
+     rules show it (today's: the page's own @media print; Satin's: livery-notice-print.css, under the masthead). -->
+<section class="print-notice" hidden aria-hidden="true">
+    <p class="print-notice-name"><span class="print-notice-ico">⚙️</span> <span class="print-notice-page">Settings</span></p>
+    <p class="print-notice-what"><strong>This is an interactive page</strong><span class="print-notice-dash">. </span><span class="print-notice-rest">Your work email, password and notifications, and what is saved on this device.</span></p>
+    <p class="print-notice-act">There is nothing here to print.</p>
+</section>
+
 <script type="module" src="./settings-boot.js"></script>
 </body>
 </html>

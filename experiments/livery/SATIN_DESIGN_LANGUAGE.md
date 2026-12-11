@@ -1113,7 +1113,8 @@ printout LOOKS, never WHAT prints: each page's own print stylesheet still decide
 paper. Every rule is `@media print` under a Satin body class, so a device on today's design prints today's sheet, pixel for
 pixel (all eighteen documents compared). The sources are `livery-print-satin.css` (the masthead, joined into every sheet
 whose page prints with it), `livery-month-print.css`, `livery-pay-print.css`, `livery-trains-print.css`,
-`livery-newlink-print.css` and `livery-guides-print.css`, appended by the join after each sheet's screen block.
+`livery-newlink-print.css`, `livery-guides-print.css`, `livery-selector-print.css` and `livery-notice-print.css`, appended
+by the join after each sheet's screen block; the masthead and the note's paper are joined once, into `shared-satin.css`.
 
 | On paper | Is |
 |---|---|
@@ -1127,11 +1128,14 @@ whose page prints with it), `livery-month-print.css`, `livery-pay-print.css`, `l
 | The pay estimate | a ledger: the take-home in Pay's green tile at 28pt; then every earnings line, Total pay under a navy rule, the deductions (minus signs, error ink), the take-home under a double rule; settings a record; the hours one row each, never split across sheets. Its fullest case printed four sheets and is two |
 | Trains · New CEA Link | sections under a hairline; Trains prints the changes on screen and no unasked Find box; a heading never ends a sheet |
 | The guides | colour only — their sheets are measured to the pixel (the Staff Guide's two): the banner navy words on white over a navy rule, navy heading marks (gold is "now"), table heads navy words over a navy rule with no fill, a tip the navy information box |
+| The Links Selector | the totals in the key's recipe (a figure in its kind's ink, no pill); the year view's names over a navy rule and its days as tiles; the comparison's week heads navy words over a navy rule, its totals figures in their ink. The masthead names the view ("Every proposal side by side", the year) and the context line the rest |
+| Admin · Settings · Operations | they are worked, not read, so they print a NOTE, not the page: under the masthead (the page's name), one card — the page's icon on its accent tile, "This is an interactive page", what the page is for, and, on Admin, where to print your shifts instead. Ctrl+P / ⌘P there opens the same words as a dialog (`print-notice.js`); Admin's offers the Calendar. The browser's own Print menu still prints the note — it cannot be refused |
 | Every edge | a real border (on the guides an inset shadow, which takes no room); every fill forced, so "Background graphics" off prints the same |
 
 Held by `e2e/print.spec.js` → "satin paper" (six tests, each mutation-checked): the masthead and the header it replaces,
 a six-week month on one sheet, Team week one landscape sheet, the ledger's order and two sheets, Trains' controls, the
-Staff Guide's two sheets, and no masthead on today's design.
+Staff Guide's two sheets, and no masthead on today's design; since v28.93 also the Selector's masthead words and each
+note on one sheet, under the masthead, with Ctrl+P answered by the note's words.
 
 ### 6.8 The launch — the splash and the loading skeleton
 

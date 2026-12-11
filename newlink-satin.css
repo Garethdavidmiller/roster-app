@@ -172,53 +172,6 @@
     body.satinnewlink .nl-weeks { min-width: calc(24.4em + 25px); }
 }
 
-/* livery-print-satin.css — the masthead every Satin printout opens with, and the paper's tokens. Joined into the four sheets whose pages
- * print with it: index-satin.css (the Calendar and the Links Selector), paycalc-satin.css, trains-satin.css, newlink-satin.css.
- *
- * SATIN ON PAPER (owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype and its approval pack;
- * experiments/print/ holds the capture spec that drew every sheet before and after). Appended by join-satin.py OUTSIDE the
- * sheet's `@media screen`, as the Link Designer's paper is (livery-links-print.css). Every rule is `@media print` and scoped
- * to a Satin body class, so a device switched to today's design prints today's sheet, pixel for pixel. It changes HOW a
- * printout looks, never WHAT prints: each page's own print stylesheet still decides what is hidden, the breaks and the
- * paper. The conventions are SATIN_DESIGN_LANGUAGE.md §6.12.
- */
-@media print {
-    /* ── The tokens paper uses (from the app's own, so the paper and the screen are one palette) ─────────────────── */
-    :root {
-        --pr-navy: var(--primary-blue, oklch(23.3% 0.068 251.2deg));
-        --pr-ink: var(--text-dark, oklch(32.1% 0 0));
-        --pr-quiet: var(--text-mid, oklch(45% 0 0));
-        --pr-hair: oklch(86% 0 0);          /* a hairline that survives a station laser printer: border-light's 93% did not */
-        --pr-gold: var(--accent-gold, oklch(84.7% 0.1734 92.3deg));
-        --pr-green: var(--green, oklch(48.5% 0.145 144.2deg));
-        --pr-green-ink: var(--success-text, oklch(42.5% 0.1159 144.3deg));
-        --pr-red-ink: var(--error-text);
-    }
-    .pr-mast[hidden] { display: none !important; }
-
-    /* ══ 2 · THE MASTHEAD ════════════════════════════════════════════════════════════════════════════════════════ */
-    body:is(.satinpage, .satinpay, .satintrains, .satinnewlink) .pr-mast {
-        display: grid !important;
-        grid-template-columns: minmax(0, 1fr) auto;
-        column-gap: 12px; row-gap: 1px;
-        align-items: baseline;
-        margin: 0 0 10px; padding: 0 0 6px;
-        border-bottom: 2pt solid var(--pr-navy);
-        break-after: avoid; break-inside: avoid;
-        color: var(--pr-navy);
-        font-family: var(--font-sans, Inter, system-ui, sans-serif);
-        -webkit-print-color-adjust: exact; print-color-adjust: exact;
-    }
-    .pr-mast .pr-kicker { display: flex; align-items: center; gap: 6px; font-size: 8.5pt; font-weight: 700; color: var(--pr-navy); }
-    .pr-mast .pr-kicker img { width: 14px; height: 14px; border-radius: 3px; }
-    .pr-mast .pr-tool { font-weight: 600; color: var(--pr-quiet); }
-    .pr-mast .pr-tool::before { content: "·"; margin-right: 6px; color: var(--pr-quiet); }
-    .pr-mast .pr-printed { font-size: 8pt; color: var(--pr-quiet); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .pr-mast .pr-title { grid-column: 1 / -1; margin-top: 3px; font-size: 18pt; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; color: var(--pr-navy); }
-    .pr-mast .pr-sub { grid-column: 1 / -1; font-size: 10pt; font-weight: 600; color: var(--pr-ink); }
-    .pr-mast [hidden] { display: none !important; }
-}
-
 /* livery-newlink-print.css — New CEA Link on paper (ordinary Print). Joined into newlink-satin.css.
  *
  * SATIN ON PAPER (owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype and its approval pack;
