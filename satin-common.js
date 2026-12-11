@@ -367,6 +367,25 @@ export function dressMonthPanels(o) {
     }
 }
 
+/**
+ * THE DAY SHEET'S KIND, from the day that was tapped (the Satin check, 11 Dec 2026). The sheet's tint must match the cell
+ * it opened from (calendar-al-lightbox.js: "the panel can never colour a shift differently from the cell that was
+ * tapped"), so it reads the cell's own class — the class the app's `getShiftClass` gave it — and only when no cell is
+ * marked open does it fall back to the sheet's words. Guessed from words alone, a Training day on a rest day ("Training —
+ * Rest Day Working") turned RDW pink over a green cell, and a value the app cannot read turned green over a grey one.
+ * One function for the Calendar and the Links Selector, whose copies of the word list had already drifted apart.
+ * @param {Element|null} cell the tapped day (`.dd-open-day`), if any
+ * @param {string} words the sheet's shift words
+ * @returns {string} early, late, night, spare, rdw, al, sick, other, rest or unknown
+ */
+export function dayKindOf(cell, words) {
+    const m = (cell?.className ?? '').match(/\b(early|late|night)-shift\b|\b(spare|rdw|al|sick|other|rest|unknown)-day\b/);
+    if (m) return m[1] ?? m[2];
+    return /Rest Day Working|RDW/i.test(words) ? 'rdw' : /Early/i.test(words) ? 'early' : /Late/i.test(words) ? 'late'
+        : /Night/i.test(words) ? 'night' : /Spare/i.test(words) ? 'spare' : /leave/i.test(words) ? 'al' : /Absent/i.test(words) ? 'sick'
+        : /Rest/i.test(words) ? 'rest' : /Not recognised|Unknown/i.test(words) ? 'unknown' : 'other';
+}
+
 /** The cells: the date and the emoji at the top, the word on one line, the times even beneath; a day before a
  *  proposal starts (the Links Selector's blank days) is left as it is. @param {Element|null} root */
 export function dressCells(root) {
@@ -386,6 +405,13 @@ export function dressCells(root) {
         if (/^\d\d:\d\d-\d\d:\d\d$/.test(t)) {
             const [s, e] = t.split('-');
             body.append(word2('sf-kind', word), word2('sf-start', s), word2('sf-end', e));
+        } else if (t && b.classList.contains('badge-unknown')) {
+            // A VALUE THE APP CANNOT READ STAYS ON SHOW (the Satin check, 11 Dec 2026): it is the only clue a member has to
+            // what was meant — "07:00-1500" is a mistyped time — and Satin had drawn "Unknown" alone. It takes the word's
+            // place: "Unknown" is 50px at 11px and a phone's day is 38–46px, so it never fitted. The corner's ❓ says the
+            // app could not read it, and the cell's name says "Unknown" in words. Broken after its first hyphen, as a time.
+            const cut = t.indexOf('-') + 1;
+            for (const part of cut > 1 && cut < t.length ? [t.slice(0, cut), t.slice(cut)] : [t]) body.append(word2('sf-raw', part));
         } else {
             body.append(word2('sf-word', word));
         }

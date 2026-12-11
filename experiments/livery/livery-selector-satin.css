@@ -140,9 +140,6 @@ body.satinsel .calendar-header button#prevMonth,
 body.satinsel .calendar-header button#nextMonth {
   position: relative; width: 36px; height: 36px; min-width: 0; padding: 0; font-size: 20px; box-shadow: none;
 }
-body.satinsel .calendar-header button:is(#prevMonth, #nextMonth):disabled {
-  background: var(--surface-sunken); color: var(--text-light); opacity: 1;
-}
 body.satinsel .month-year { position: relative; }
 body.satinsel .week-info { margin-top: 1px; }
 body.satinsel .yr-title { font-size: 20px; letter-spacing: -0.02em; line-height: 1.15; color: var(--primary-blue); }
@@ -200,7 +197,7 @@ body.satinsel .yr-open {
 body.satinsel .yr-open::after { content: '›'; color: var(--text-light); font-size: 17px; line-height: 1; }
 body.satinsel .yr-open::before { content: ''; position: absolute; inset: -8px -10px; }
 body.satinsel .yr-grid { border-spacing: 2px; }
-body.satinsel .yr-grid th { color: var(--text-light); font-weight: 600; }
+body.satinsel .yr-grid th { color: var(--text-light); font-size: var(--type-badge); font-weight: 600; }   /* today's 10px; nothing under 11px (§5) */
 body.satinsel .yr-day {
   --k: var(--border-mid);
   height: 21px; border-radius: 7px; color: var(--text-dark); font-size: var(--type-badge);   /* a chip in a list: 7px, 11px (§4.2, §5) */

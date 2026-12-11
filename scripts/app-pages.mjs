@@ -144,11 +144,11 @@ export const pageStylesheets = () => Object.fromEntries(APP_PAGES.map(p => [p.fi
 export const STYLESHEET_PARTS = Object.freeze({
     'shared.css': Object.freeze(['shared.css', 'shared-base.css', 'shared-overlays.css', 'shared-header.css',
         'shared-nav.css', 'shared-login.css', 'shared-cards.css',
-        // The new design on trial (satin-flag.js): inert until a Satin module adds its body classes. Last, so it wins.
+        // The new design (Satin, on by default; satin-flag.js): inert until a Satin module adds its body classes. Last, so it wins.
         'shared-satin.css']),
     'index.css': Object.freeze(['index.css', 'index-layouts.css', 'index-team.css', 'index-print.css',
         'index-panels.css', 'index-viewers.css', 'index-loading.css',
-        // The new design on trial (satin-flag.js): inert until a Satin module adds its body classes. Last, so it wins.
+        // The new design (Satin, on by default; satin-flag.js): inert until a Satin module adds its body classes. Last, so it wins.
         'index-satin.css']),
     'admin.css': Object.freeze(['admin.css', 'admin-bulk.css', 'admin-grid.css', 'admin-saved.css',
         'admin-leave.css', 'admin-layouts.css', 'admin-staged.css']),
@@ -160,7 +160,7 @@ export const STYLESHEET_PARTS = Object.freeze({
         'operations-accounts.css', 'operations-leave.css', 'operations-reports.css']),
     'paycalc.css': Object.freeze(['paycalc.css', 'paycalc-result.css', 'paycalc-hours.css', 'paycalc-layouts.css',
         'paycalc-panels.css', 'paycalc-fields.css',
-        // The new design on trial (satin-flag.js): inert until satin-page.js adds its body classes. Last, so it wins.
+        // The new design (Satin, on by default; satin-flag.js): inert until satin-page.js adds its body classes. Last, so it wins.
         'paycalc-satin.css']),
 });
 

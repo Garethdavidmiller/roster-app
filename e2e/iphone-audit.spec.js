@@ -155,7 +155,7 @@ for (const satin of [false, true]) {
         test(`iPhone audit: ${p.page} in ${design} — no sideways scroll, no cut-off words, nothing too small, no zooming field, every sheet on screen`, async ({ page }, info) => {
             test.setTimeout(120_000);
             if (p.who === ADMIN) await seedSession(page, ADMIN); else await seedMemberSession(page, p.who);
-            await page.addInitScript(([k, on]) => { try { if (on) localStorage.setItem(/** @type {string} */ (k), '1'); else localStorage.removeItem(/** @type {string} */ (k)); for (const f of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_cfc_setup', 'myb_selector_welcome_seen']) localStorage.setItem(f, '1'); } catch { /* */ } }, [SATIN_KEY, satin]);
+            await page.addInitScript(([k, on]) => { try { localStorage.setItem(/** @type {string} */ (k), on ? '1' : '0'); for (const f of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_cfc_setup', 'myb_selector_welcome_seen']) localStorage.setItem(f, '1'); } catch { /* */ } }, [SATIN_KEY, satin]);
             /** @type {string[]} */ const findings = [];
             for (const size of sizes) {
                 await page.setViewportSize({ width: size.width, height: size.height });
@@ -165,7 +165,10 @@ for (const satin of [false, true]) {
                     if (!(await page.locator('tr.tv-my-row').count())) await page.locator('#teamViewBtn').click();
                 }
                 await page.locator(p.drawn).first().waitFor({ state: p.page === 'Trains' ? 'attached' : 'visible', timeout: 20_000 });
+                // Both ways, as a premise: off is the key '0', and an absent key is Satin (satin-flag.js), so a "today's
+                // design" run that only removed the key audited Satin twice under two names.
                 if (satin) await expect(page.locator('body')).toHaveClass(/satin/);
+                else await expect(page.locator('body')).not.toHaveClass(/satin/);
                 await page.waitForTimeout(400);   // fonts and late dressing settle
                 for (const f of await page.evaluate(readFindings, null)) findings.push(`${size.name}: ${f}`);
                 const drawer = { name: 'the drawer', open: async (/** @type {import('@playwright/test').Page} */ pg) => { await pg.locator('#navMenuBtn').click(); }, sheet: '#navPanel', close: '#navPanelClose' };

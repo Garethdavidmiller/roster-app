@@ -1,10 +1,11 @@
 /*
- * paycalc-satin.css — THE NEW DESIGN (Satin), on the Pay Calculator: what only Pay has. On trial behind each device's own switch (owner, 7 Dec 2026).
+ * paycalc-satin.css — THE NEW DESIGN (Satin), on the Pay Calculator: what only Pay has. ON BY DEFAULT for everyone since v28.77; a device turns it off in
+ * Settings → New Satin Design (satin-flag.js: off only where the switch's key reads '0').
  *
- * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on
- * Admin, Settings, the Links Selector, New CEA Link, Trains and Pay, guide-satin.js on the guides), and those load only on a phone whose
- * Settings switch is on (satin-flag.js). For everybody else these rules match nothing. They are parts of the page's
- * own stylesheet so the offline cache holds them and they apply with the page's first paint, not a moment after it.
+ * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on the card
+ * pages and the Links Selector, guide-satin.js on the guides), so on a device that turned Satin off these rules match
+ * nothing. They are parts of the page's own stylesheet so the offline cache holds them and they apply with the page's
+ * first paint, not a moment after it.
  *
  * GENERATED — never edit by hand. experiments/livery/join-satin.py joins the prototype that was photographed and
  * measured there (each section names its file, whose comments keep the reasoning; SATIN_DESIGN_LANGUAGE.md is the
@@ -111,7 +112,7 @@
     body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]) { border: var(--field-border); border-radius: var(--radius-field); background-color: var(--field-bg); box-shadow: none; color: var(--text-dark); font-weight: 400; letter-spacing: normal; font-variant-numeric: tabular-nums; }
     body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]).roster-suggested:not(:focus-visible) { border: var(--field-border); background-color: var(--field-bg); }
     body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"])::placeholder { color: var(--text-light); }
-    body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]):focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
+    body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]):focus-visible { outline: var(--focus-outline); outline-offset: 1px; border-color: var(--primary-blue); background-color: white; box-shadow: var(--focus-ring); }
     body.satinpay .hhmm-lbl { color: var(--text-light); font-size: var(--type-badge); font-weight: 600; letter-spacing: normal; }
     body.satinpay .hhmm-sep { color: var(--text-light); }
     body.satinpay .stepper { border: 0; background: none; box-shadow: none; gap: 6px; align-items: center; }
@@ -152,8 +153,8 @@
     body.satinpay .summary { margin: 10px 0 0; padding: 0; background: none; border: 0; }
     body.satinpay .sum-row { padding: 11px 0; border: 0; border-top: 1px solid var(--border-light); color: var(--text-dark); font-size: var(--type-button); font-variant-numeric: tabular-nums; background: none; }
     body.satinpay .sum-row .val, body.satinpay .sum-row [class*="neg"], body.satinpay .sum-row .val[style] { color: var(--text-dark) !important; font-weight: 600; }
-    body.satinpay .sum-row:last-child { color: var(--primary-blue); font-weight: 700; }
-    body.satinpay .sum-row:last-child .val { color: var(--success-text) !important; font-weight: 700; }
+    body.satinpay .sum-row.sum-net { color: var(--primary-blue); font-weight: 700; }
+    body.satinpay .sum-row.sum-net .val { color: var(--success-text) !important; font-weight: 700; }
     body.satinpay .result-card > .bd-btn { margin: 4px 0 14px; width: 100%; }
     body.satinpay .bd-body { padding: 0; }
     body.satinpay .bp-active-banner, body.satinpay .hpp-active-banner { margin: 10px 0 0; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white); color: var(--success-text); }
@@ -199,6 +200,8 @@
     body.satinpay .roster-day-chip { --k: var(--border-mid); border: 0; border-radius: 7px; padding: 1px 6px; font-size: var(--type-badge); font-weight: 700; background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); color: var(--text-mid); }
     body.satinpay .roster-day-chip.roster-day-chip--sun, body.satinpay .roster-day-chip.roster-day-chip--rdw, body.satinpay .roster-day-chip.roster-day-chip--box { --k: var(--rdw); color: var(--rdw-text); }
     body.satinpay .roster-day-chip.roster-day-chip--ot, body.satinpay .roster-day-chip.roster-day-chip--bhOt { --k: var(--ot); color: var(--ot-text); }
+    body.satinpay .roster-day-chip.roster-day-chip--sat { --k: var(--orange); color: var(--orange-text); }
+    body.satinpay .roster-day-chip.roster-day-chip--bh { --k: var(--al); color: var(--al-text); }
     body.satinpay .roster-day-row { border-top-color: color-mix(in oklab, var(--primary-blue) 13%, white); }
     body.satinpay .roster-days-toggle .disclosure-arrow { margin-left: 4px; }
     body.satinpay .clear-btn.confirming { min-height: 32px; padding: 4px 12px; border: 0; border-radius: var(--radius-pill); text-decoration: none; background: color-mix(in oklab, var(--error-red) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 34%, white); color: var(--error-text); font-weight: 700; }

@@ -1,10 +1,11 @@
 /*
- * operations-satin.css — THE NEW DESIGN (Satin), on Operations: what only Operations has. On trial behind each device's own switch (owner, 7 Dec 2026).
+ * operations-satin.css — THE NEW DESIGN (Satin), on Operations: what only Operations has. ON BY DEFAULT for everyone since v28.77; a device turns it off in
+ * Settings → New Satin Design (satin-flag.js: off only where the switch's key reads '0').
  *
- * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on
- * Admin, Settings, the Links Selector, New CEA Link, Trains and Pay, guide-satin.js on the guides), and those load only on a phone whose
- * Settings switch is on (satin-flag.js). For everybody else these rules match nothing. They are parts of the page's
- * own stylesheet so the offline cache holds them and they apply with the page's first paint, not a moment after it.
+ * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on the card
+ * pages and the Links Selector, guide-satin.js on the guides), so on a device that turned Satin off these rules match
+ * nothing. They are parts of the page's own stylesheet so the offline cache holds them and they apply with the page's
+ * first paint, not a moment after it.
  *
  * GENERATED — never edit by hand. experiments/livery/join-satin.py joins the prototype that was photographed and
  * measured there (each section names its file, whose comments keep the reasoning; SATIN_DESIGN_LANGUAGE.md is the
@@ -142,6 +143,7 @@
     body.satinops .roster-pick { gap: 2px; padding: 3px; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops .roster-choice-btn, body.satinops .roster-choice-btn--skip { min-height: 40px; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
     body.satinops .roster-choice-btn.is-chosen, body.satinops .roster-choice-btn--skip.is-chosen, body.satinops .roster-choice-btn[data-swap].is-chosen { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }
+    body.satinops .roster-blocked .roster-choice-btn.is-chosen, body.satinops .roster-blocked .roster-choice-btn--skip.is-chosen, body.satinops .roster-blocked .roster-choice-btn[data-swap].is-chosen { background: none; box-shadow: none; color: var(--text-mid); font-weight: 600; }
     body.satinops .roster-choice-btn[data-swap].is-chosen { color: var(--al-text); }
     body.satinops .roster-cancel-btn { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
     body.satinops .roster-cancel-btn--primary { background: var(--primary-blue); color: white; }
@@ -151,7 +153,7 @@
     body.satinops .al-sheet-person { border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops .huddle-feedback--ok:not(:empty) { border-radius: 14px; background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
     body.satinops .huddle-feedback--err:not(:empty) { border-radius: 14px; background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); }
-    body.satinops .huddle-feedback--err:not(:empty)::before { content: '⚠ '; }
+    body.satinops .huddle-feedback--err:not(:empty):not(:has(> p))::before, body.satinops .huddle-feedback--err > p:first-child::before { content: '⚠ '; content: '⚠ ' / ''; }
     body.satinops .email-set-form { padding: 10px 12px; border: 0; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops .email-set-input { min-height: 44px; border: var(--field-border); border-radius: var(--radius-field); }
     body.satinops .email-set-save { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--radius-button); background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; }
@@ -176,6 +178,7 @@
     body.satinops .roster-entry-pill[data-entry-type="correction"] { --k: var(--orange); --ink: var(--orange-text); }
     body.satinops .roster-entry-pill[data-entry-type="other"] { --k: var(--other); --ink: var(--other-text); }
     body.satinops .roster-entry-pill.is-on[data-entry-type] { background: var(--k); color: white; box-shadow: none; }
+    body.satinops .roster-entry-pill.is-on[data-entry-type="correction"] { background: var(--orange-deep); }
     body.satinops .roster-entry-swap-btn { min-height: 40px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
     body.satinops .roster-pick { font-size: var(--type-badge); }
     body.satinops .roster-change-row.roster-change-diff:has(.roster-to-val .badge-early) { --k: var(--orange); }

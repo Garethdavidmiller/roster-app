@@ -206,8 +206,11 @@
     background: var(--nav-raised);
   }
   body.satinnav .nav-panel-brand:hover .nav-panel-title { text-decoration: underline; text-underline-offset: 3px; }
-  body.satinnav.spbar .sp-bar button:hover { background: var(--on-navy-raised); color: white; }
-  body.satinpage .calendar-day:not(.other-month):hover {
+  body.satinnav.spbar .sp-bar:not(.sp-selbar--inpage) button:hover { background: var(--on-navy-raised); color: white; }   /* not the Selector's in-page row (paper): white on paper vanished */
+  /* Today keeps its gold ring under a mouse, and stays put (today's own hover lifts and scales it — not on Satin's
+     flat month): the hover below would otherwise replace the ring (the Satin check). */
+  body.satinpage .calendar-day.today:not(.other-month):hover { transform: none; box-shadow: 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold), 0 4px 12px var(--gold-glow); }
+  body.satinpage .calendar-day:not(.other-month):not(.today):hover {
     border-color: color-mix(in oklab, var(--k) 80%, white);
     box-shadow: 0 2px 8px color-mix(in srgb, var(--primary-blue) 14%, transparent);
   }

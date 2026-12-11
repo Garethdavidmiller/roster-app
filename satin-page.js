@@ -1,7 +1,8 @@
 // @ts-check
 /**
- * satin-page.js — THE NEW DESIGN (Satin) on Admin, Settings, the Links Selector, New CEA Link, Trains, Pay and Operations, for whoever has turned it on in
- * Settings, on a phone (satin-flag.js). Each page's coordinator imports it only then; nobody else's page loads it.
+ * satin-page.js — THE NEW DESIGN (Satin) on Admin, Settings, the Links Selector, New CEA Link, Trains, Pay and Operations,
+ * on every device that has not turned it off (satin-flag.js). Each page's coordinator imports it only then; a device
+ * that has turned it off never loads it.
  * The Calendar is satin-calendar.js; the menu, pop-ups and sign-in cards every page shares are satin-common.js.
  *
  * Owns: the body classes that switch each page's Satin rules on (shared-satin.css, and the page's own satin part —
@@ -12,7 +13,7 @@
  * so every id, handler and label is kept; what it adds is `aria-hidden`; it writes no data. Where the design changes
  * WORDS, only words the owner has approved are used (Admin's three Tips lines, 6 Dec 2026).
  */
-import { el, hide, watch, dressShared, dressSubMasthead, chipsIntoHints, chipsBesideTitlesOnResize, railWhenWide, dressMonthPanels, dressCells } from './satin-common.js';
+import { el, hide, watch, dressShared, dressSubMasthead, chipsIntoHints, chipsBesideTitlesOnResize, railWhenWide, dressMonthPanels, dressCells, dayKindOf } from './satin-common.js';
 
 /** Each page's body classes: the shared recipe's, then its own. */
 const BODY = /** @type {Record<string, string[]>} */ ({
@@ -284,6 +285,9 @@ function dressPayPeriodLine() {
     const hint = box?.querySelector('.period-hint');
     const pin = document.getElementById('todayPeriodBtn');
     if (!box || !hint || !pin || hint.parentElement?.classList.contains('sp-sub')) return;
+    // ITS NAME SAYS WHAT IT SHOWS (WCAG 2.5.3, the Satin check of 11 Dec 2026): Satin writes "Back to this pay period" on
+    // the pin (livery-pay-satin.css), where today's design shows 📍 alone and names it "Jump to today's payslip".
+    pin.setAttribute('aria-label', 'Back to this pay period');
     const line = el('div', 'sp-sub');
     hint.before(line);
     line.append(hint, pin);
@@ -340,7 +344,11 @@ function dressWeekNav() {
     if (!nav) return;
     let sub = nav.querySelector(':scope > .sp-sub');
     if (!sub) { sub = el('div', 'sp-sub'); nav.append(sub); }
-    const want = ['fieldMemberTrigger', 'fieldMember', 'thisWeekBtn'].map(id => document.getElementById(id)).filter(e => !!e);
+    // ITS NAME SAYS WHAT IT SHOWS (WCAG 2.5.3, the Satin check of 11 Dec 2026): Satin writes "Back to this week", or
+    // "This week" while it is, where today's design writes "Today" (livery-admin-satin.css); both are in this name.
+    const today = document.getElementById('thisWeekBtn');
+    if (today && today.getAttribute('aria-label') !== 'Back to this week') today.setAttribute('aria-label', 'Back to this week');
+    const want = [document.getElementById('fieldMemberTrigger'), document.getElementById('fieldMember'), today].filter(e => !!e);
     const have = [...sub.children];
     if (want.length !== have.length || want.some((e, i) => e !== have[i])) sub.append(...want);
 }
@@ -539,8 +547,6 @@ function dressTotals() {
 function dressSelectorDaySheet() {
     const sheet = document.getElementById('dayDetailContent');
     if (!sheet) return;
-    const w = document.getElementById('dayDetailShiftWords')?.textContent ?? '';
-    const kind = /Early/i.test(w) ? 'early' : /Late/i.test(w) ? 'late' : /Night/i.test(w) ? 'night' : /Spare/i.test(w) ? 'spare'
-        : /leave/i.test(w) ? 'al' : /Rest/i.test(w) ? 'rest' : 'other';
+    const kind = dayKindOf(document.querySelector('.dd-open-day'), document.getElementById('dayDetailShiftWords')?.textContent ?? '');
     if (sheet.dataset.kind !== kind) sheet.dataset.kind = kind;
 }

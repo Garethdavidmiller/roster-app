@@ -1,10 +1,11 @@
 /*
- * index-satin.css — THE NEW DESIGN (Satin), on the Calendar and the Links Selector: the month, Team Week View, the day and leave sheets, On with you. On trial behind each device's own switch (owner, 7 Dec 2026).
+ * index-satin.css — THE NEW DESIGN (Satin), on the Calendar and the Links Selector: the month, Team Week View, the day and leave sheets, On with you. ON BY DEFAULT for everyone since v28.77; a device turns it off in
+ * Settings → New Satin Design (satin-flag.js: off only where the switch's key reads '0').
  *
- * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on
- * Admin, Settings, the Links Selector, New CEA Link, Trains and Pay, guide-satin.js on the guides), and those load only on a phone whose
- * Settings switch is on (satin-flag.js). For everybody else these rules match nothing. They are parts of the page's
- * own stylesheet so the offline cache holds them and they apply with the page's first paint, not a moment after it.
+ * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on the card
+ * pages and the Links Selector, guide-satin.js on the guides), so on a device that turned Satin off these rules match
+ * nothing. They are parts of the page's own stylesheet so the offline cache holds them and they apply with the page's
+ * first paint, not a moment after it.
  *
  * GENERATED — never edit by hand. experiments/livery/join-satin.py joins the prototype that was photographed and
  * measured there (each section names its file, whose comments keep the reasoning; SATIN_DESIGN_LANGUAGE.md is the
@@ -75,9 +76,11 @@
     body.satinpage .sf-body [data-t]::before { content: attr(data-t); }
     body.satinpage .sf-kind, body.satinpage .sf-word { font-size: var(--type-badge); font-weight: 600; color: var(--ink); margin-bottom: 3px; }
     body.satinpage .sf-start, body.satinpage .sf-end { font-size: var(--type-label); font-weight: 600; color: var(--primary-blue); letter-spacing: -0.015em; }
+    body.satinpage .sf-raw { font-size: var(--type-badge); font-weight: 600; color: var(--ink); letter-spacing: -0.02em; max-width: 100%; overflow-wrap: anywhere; text-align: center; }
     body.satinpage .calendar-day.today { z-index: 2; overflow: visible; box-shadow: 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold), 0 4px 12px var(--gold-glow); }
     body.satinpage .calendar-day.today .day-number { top: 4px; left: 3px; padding: 2px 3px !important; border-radius: var(--radius-pill); background: var(--primary-blue); color: var(--accent-gold); }
     body.satinpage .legend-text { font-size: var(--type-small); font-weight: 600; color: var(--text-mid); }
+    body.satinpage .calendar-snapshot-note, body.satinpage .calendar-stale-note { font-size: var(--type-badge); }
     body.satinpage .legend-color { --k: var(--border-mid); width: 13px; height: 13px; border-radius: 4px; border-width: 1px; background: color-mix(in oklab, var(--k) 16%, white); border-color: color-mix(in oklab, var(--k) 46%, white); }
     body.satinpage .legend-color.early { --k: var(--orange); }
     body.satinpage .legend-color.late { --k: var(--blue-sky); }
@@ -97,7 +100,7 @@
         body.satinpage .day-number { left: 5px; }
     }
     @media (max-width: 370px) {
-        body.satinpage .sf-kind, body.satinpage .sf-word { font-size: var(--type-micro); }
+        body.satinpage .sf-kind, body.satinpage .sf-word { font-size: var(--type-badge); }
         body.satinpage .controls .control-group--actions button:not(.today-btn) { font-size: var(--type-small); }
     }
     body.spbar { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
@@ -110,6 +113,8 @@
     body.spbar .sp-bar button.today-btn { position: relative; justify-self: center; align-self: start; width: 56px; height: 56px; margin-top: -24px; border-radius: 50%; background: var(--accent-gold); color: var(--primary-blue); font-size: var(--type-xl); box-shadow: 0 0 0 5px var(--primary-blue), 0 6px 16px color-mix(in srgb, black 35%, transparent); }
     body.spbar .sp-bar button.today-btn .today-word { display: block; position: absolute; top: calc(100% + 1px); left: 50%; transform: translateX(-50%); margin: 0; color: var(--accent-gold); font-size: var(--type-badge); font-weight: 600; }
     body.spsub .controls { display: none; }
+    body.spsub:has(.first-run-prompt) .controls { display: flex; flex-direction: column; margin-bottom: 8px; border-radius: var(--radius-panel); }
+    body.spsub:has(.first-run-prompt) .controls .control-group:has(#prevMonth), body.spsub:has(.first-run-prompt) .controls .control-group:has(#nextMonth), body.spsub:has(.first-run-prompt) .controls .controls-row + .controls-row { display: none; }
     body.spsub #calendarDisplay { background: none; }
     body.spsub .calendar-container { border-top: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; padding-top: 14px; }
     body.spsub .calendar-header { margin-top: 0; }
@@ -166,6 +171,8 @@
     body.satinpage .header { padding-top: 8px; padding-bottom: 8px; }
     body.satinpage .legend { padding: 10px 14px 12px; }
     body.satinpage .calendar-header > .sync-chip { grid-column: 1 / -1; justify-self: center; margin: 2px 0 0; position: relative; display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border: 0; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; white-space: nowrap; text-decoration: none; }
+    body.satinpage .calendar-container[data-override-state="snapshot"] .calendar-header > .sync-chip { display: none; }
+    body.satinpage .calendar-header button#prevMonth[aria-disabled="true"], body.satinpage .calendar-header button#nextMonth[aria-disabled="true"] { background: var(--surface-sunken); color: var(--text-light); opacity: 1 !important; }
     body.satinpage .calendar-header > .sync-chip.sync-chip-error { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
     body.satinpage .calendar-header > .sync-chip.sync-chip-error::before { content: ''; position: absolute; inset: 0 -4px -20px; }
     body.satinpage .top-prompt { margin: 0; padding: 16px 16px 14px; border: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; background: var(--surface); box-shadow: none; color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; flex-wrap: wrap; gap: 12px 8px; align-items: stretch; }
@@ -481,5 +488,6 @@
     body.satinpage .sf-corner,
     body.satinpage .calendar-header #prevMonth,
     body.satinpage .calendar-header #nextMonth,
-    body.satinpage .sp-sub > .control-group { display: none !important; }
+    body.satinpage .sp-sub > .control-group,
+    body.satinsel .sp-page-head { display: none !important; }
 }

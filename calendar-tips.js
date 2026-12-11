@@ -26,7 +26,7 @@ export const CARD_TIPS = {
                 heading: 'Moving around',
                 items: [
                     { icon: '↔️', html: 'If the week is wider than your screen, swipe or scroll the table sideways to see all 7 days' },
-                    { icon: '📅', html: 'Select <strong>← Prev</strong> or <strong>Next →</strong> to move between weeks' },
+                    { icon: '📅', html: 'Select the <strong>arrows</strong> either side of the dates to move between weeks' },   // both designs: Satin draws ‹ ›, today's ← Prev / Next →
                     { icon: '👥', html: 'Select <strong>CEA</strong>, <strong>CES</strong> or <strong>Dispatcher</strong> to switch grade (CEA: Customer Experience Ambassador · CES: Customer Experience Supervisor)' },
                     { icon: '📍', html: 'Select <strong>📍</strong>, or <strong>↩ Back to this week</strong> under the dates, to return to the current week' },
                 ],
