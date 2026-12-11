@@ -3228,7 +3228,7 @@ test('satin pages: the Calendar\'s splash waits for Satin\'s dress, and gives up
 // server the `import()` is answered in time and both ways pass (mutation-checked, 10 Dec 2026). The cause is held by
 // test/satin-early.test.mjs (each starter imports its dress statically), and the timing by experiments/perf/journeys.mjs
 // on a 4G profile, where the copy was seen on 0 of 7 return visits.
-test('satin pages: the Calendar\'s instant copy is seen on a Satin phone — the splash lifts on it, dressed', async ({ page, browserName }, info) => {
+test('satin pages: the Calendar\'s instant copy is seen on a Satin phone — the splash lifts on it, dressed, heading and days', async ({ page, browserName }, info) => {
     test.skip(browserName !== 'chromium', 'only Chromium can run at a phone\'s speed (see above)');
     onPhone(info);
     const now = new Date();
@@ -3251,6 +3251,19 @@ test('satin pages: the Calendar\'s instant copy is seen on a Satin phone — the
                 t.splash = performance.now();
                 t.copyUp = !!document.getElementById('calendarSnapshot');
                 t.dressed = document.body.dataset.satinPage === 'calendar';
+                // THE COPY ITSELF, not only the page's flag: the flag was set while the copy stayed undressed, its title
+                // broken over two lines and every day without its shift (owner, pull-to-refresh on a Samsung, 11 Dec 2026).
+                // Read as the first frame without the splash is shown: the splash goes in one animation-frame step and
+                // the copy is dressed in another of the same frame, so a task queued now runs once that frame is drawn.
+                setTimeout(() => {
+                    const copy = document.getElementById('calendarSnapshot');
+                    const prev = copy?.querySelector('.calendar-header > .sp-ghost[data-slot="prev"]');
+                    t.heading = !!copy?.querySelector('.calendar-header > .sp-title .sp-sub .week-info');
+                    t.round = prev ? getComputedStyle(prev).borderRadius : 'none';
+                    t.badges = copy?.querySelectorAll('.calendar-day:not(.other-month) .shift-badge').length ?? 0;
+                    t.bodies = copy?.querySelectorAll('.calendar-day:not(.other-month) > .sf-body').length ?? 0;
+                    t.name = copy?.querySelector('.sp-ghost[data-slot="name"] .fieldpick-face')?.textContent ?? '';
+                }, 0);
             }
         }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-satin-page'] });
     }, [ADMIN, month]);
@@ -3258,9 +3271,15 @@ test('satin pages: the Calendar\'s instant copy is seen on a Satin phone — the
     await page.goto('/');
     await expect(page.locator('#calendarSnapshot'), 'premise: the copy is drawn').toBeAttached();
     await expect(page.locator('#splash')).toHaveCount(0);
+    await page.waitForFunction(() => /** @type {any} */ (window).__t.name !== undefined);
     const t = await page.evaluate(() => /** @type {any} */ (window).__t);
     expect(t.copyUp, 'the splash lifts while the copy is still on screen').toBe(true);
     expect(t.dressed, 'and the copy is already in Satin when it does').toBe(true);
+    expect(t.heading, 'its heading in Satin\'s shape: the title, then the name and the weeks beneath').toBe(true);
+    expect(t.round, 'its arrows Satin\'s round buttons, not today\'s grey boxes').toBe('50%');
+    expect(t.badges, 'premise: the copy has days with shifts').toBeGreaterThan(0);
+    expect(t.bodies, 'every day with its shift written in Satin\'s layout').toBe(t.badges);
+    expect(t.name, 'the name is whose month it is, not "Choose your name"').toBe(ADMIN);
     expect(t.splash - t.snap, 'within a frame or two of the copy being drawn').toBeLessThan(250);
 });
 

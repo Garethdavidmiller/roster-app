@@ -100,6 +100,23 @@ function dressMonths() {
     dressMonthPanels({ prev: realPrev, next: realNext, name: realName, lastFocus,
         afterMove: () => { import('./calendar-month-nav.js').then(m => m.updateNavButtonState()).catch(err => console.error('[satin] the month arrows\' state:', err)); } });
     dressCells(document.getElementById('calendarDisplay'));
+    // The stored copy a returning member sees first (#calendarSnapshot): its cells too (dressMonthPanels says why).
+    const copy = document.getElementById('calendarSnapshot');
+    dressCells(copy);
+    nameTheCopy(copy);
+}
+
+/**
+ * The stored copy's name, written into its inert copy of the name picker. The copy is drawn before the picker has its
+ * names, so the picker's copy read "Choose your name" over the member's own month; the month's days carry whose it is.
+ * @param {HTMLElement|null} copy `#calendarSnapshot`
+ */
+function nameTheCopy(copy) {
+    const who = copy?.querySelector('.calendar-day[data-detail-who]')?.getAttribute('data-detail-who');
+    if (!copy || !who) return;
+    for (const face of copy.querySelectorAll('.sp-ghost[data-slot="name"] :is(.fieldpick-face, .fieldpick-sizer)')) {
+        if (face.textContent !== who) face.textContent = who;
+    }
 }
 
 /** Team Week View's arrows: the month's ‹ ›. */
