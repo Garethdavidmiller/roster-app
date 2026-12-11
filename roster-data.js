@@ -6,7 +6,7 @@
 // Cache-Control: no-cache (firebase.json), and the service worker's cache name embeds APP_VERSION.
 
 /** Single source of truth for the app version. Update this on every commit that touches app behaviour. */
-export const APP_VERSION = '28.92';
+export const APP_VERSION = '28.94';
 
 // PERFORMANCE CACHES — at the top, above everything that reads them: a `const` read before its line has run
 // throws (the temporal dead zone) while this module is still loading.

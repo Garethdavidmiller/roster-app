@@ -42,6 +42,7 @@ import { enhanceSelect } from './select-sheet.js';
 import { markLoginStart, clearLoginStart, markAwaitingInput, whenPageDrawn } from './perf-reporter.js';
 
 import { setStatus, speakAfterMount } from './status-text.js';
+import { warmSignInConnections } from './warm-connections.js';
 // Full grade order — Management last. The login lists every grade; per-page ACCESS control
 // (admin-only Operations, designer-only Link Designer) is enforced by the caller after sign-in, not here.
 /** What the card says once a sign-in has been out for 8 seconds (owner's wording, 24 Nov 2026): slow, not
@@ -305,6 +306,10 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
     // Pre-warm Firebase Auth restoration while the user is still picking and typing, so the sign-in click
     // pays only for the network sign-in. Best-effort and side-effect-free (primeAuth in session.js).
     primeAuth();
+    // …and keep the connections to Google open for the tap: the page's own preconnects have usually lapsed
+    // by the time a grade, a name and a password are chosen (warm-connections.js says why).
+    passwordInput.addEventListener('focus', () => warmSignInConnections());
+    nameSelect.addEventListener('change', () => warmSignInConnections());
 
     // MODAL behaviours only. Inline, Escape has nowhere to go (the roster is this page) and a focus
     // trap on a card the drawer sits beside is a cage — see the module header.
