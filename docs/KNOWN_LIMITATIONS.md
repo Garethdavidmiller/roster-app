@@ -1,6 +1,6 @@
 # KNOWN_LIMITATIONS.md — Intentional constraints and deferred work
 
-*Last updated: December 2026 — v28.80 · Updated every 0.10 version*
+*Last updated: December 2026 — v28.90 · Updated every 0.10 version*
 
 These are documented decisions, not oversights. Read before filing a bug or suggesting a fix.
 
@@ -48,6 +48,10 @@ durable lesson in the module header or contract that owns it, and any decision i
   §13 lists what is not designed yet). iPhone Safari's engine runs its tests in CI, but nobody has read it
   through with a screen reader.
   `ROADMAP.md` → The new design.
+- **The browser tests run today's design unless a test asks for Satin** (`e2e/fixtures.js` writes `'0'` for an
+  absent key), the opposite of what staff get. So a fault that needs Satin on passes the suite unseen: the
+  start-up error on the way to "We've moved" did (v28.83, caught only by `npm run test:live`). A test of anything that
+  runs for every device switches Satin on itself. **Closes** when the previous design is removed (`SATIN_ONLY_PLAN.md`).
 
 ## A searchable dropdown shows fewer matches above a phone keyboard — an owner decision (29 Nov 2026)
 
