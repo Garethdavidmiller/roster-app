@@ -174,20 +174,26 @@ test('satin pages: the Links Selector refusing a colleague is dressed, and the d
 });
 
 // THE SELECTOR'S PRINTED HEADING STAYS FIRST (the Satin check, 11 Dec 2026): Satin's sheet moved the month and the key
-// round the print heading, and a printout ended with its own heading.
+// round the print heading, and a printout ended with its own heading. Since Satin's paper (§6.12) the heading is the
+// masthead every Satin printout opens with — the proposal its title — and the Selector's own print line steps aside for it.
 test('satin pages: the Links Selector prints its heading above the month', async ({ page }) => {
     await page.addInitScript(k => localStorage.setItem(k, '1'), SELECTOR_WELCOME_KEY);
     await seedSession(page, ADMIN);
     await switchOn(page);
     await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
     await expect(page.locator('.sp-selbar')).toHaveCount(1);
+    await expect(page.locator('.pr-mast')).toBeAttached();
     await page.emulateMedia({ media: 'print' });
     const r = await page.evaluate(() => {
-        const head = document.getElementById('selectorPrintHead'), month = document.getElementById('calendarDisplay');
-        return head && month ? { head: head.getBoundingClientRect().top, shown: head.checkVisibility(), month: month.getBoundingClientRect().top } : null;
+        const head = document.querySelector('.pr-mast'), month = document.getElementById('calendarDisplay');
+        const old = document.getElementById('selectorPrintHead');
+        return head && month ? { head: head.getBoundingClientRect().top, shown: head.checkVisibility(), month: month.getBoundingClientRect().top,
+            title: head.querySelector('.pr-title')?.textContent ?? '', oldShown: !!old?.checkVisibility() } : null;
     });
     expect(r?.shown, 'premise: the heading prints').toBe(true);
     expect(/** @type {{head:number,month:number}} */ (r).head, 'the heading is above the month').toBeLessThan(/** @type {{head:number,month:number}} */ (r).month);
+    expect(r?.title, 'it names the proposal').toBe('Level Crossing');
+    expect(r?.oldShown, 'the Selector\'s own print line steps aside, so nothing prints twice').toBe(false);
 });
 
 test('satin pages: on a laptop, a sign-in is a form\'s width, centred — Admin\'s and the Calendar\'s front door', async ({ page }, info) => {

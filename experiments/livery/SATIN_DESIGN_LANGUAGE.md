@@ -38,8 +38,8 @@ So: **never edit a served `*-satin.css` by hand**; change the source under `expe
 `python3 -I experiments/livery/join-satin.py`. A screen built from the shared parts is Satin the moment the switch is on,
 and today's design the moment it is off — both must work.
 
-**Themes.** The app has **one theme, light**. There is no dark mode to support, and a printout stays today's (the join
-wraps Satin in `@media screen`). The colour meanings below are therefore one set, used everywhere.
+**Themes.** The app has **one theme, light**. There is no dark mode to support. The screen design is wrapped in
+`@media screen` by the join; paper has its own block, appended after it (§6.12). The colour meanings below are therefore one set, used everywhere.
 
 ### 0.1 Which style do I use?
 
@@ -848,7 +848,7 @@ each page out both ways.
 ### 6.3 The guides: the same values, through their own names
 
 The guides load no app stylesheet, so Satin reaches them in `livery-guides-satin.css` (body.satinguide, screen only —
-print is untouched): their palette names (`--amber-bg`, `--green-bg`, `--info-bg` …) re-pointed to Satin's meanings and
+their paper is recoloured, never re-spaced, §6.12): their palette names (`--amber-bg`, `--green-bg`, `--info-bg` …) re-pointed to Satin's meanings and
 mixes, so all five change together; the pinned bar the app's masthead (back a quiet circle, the app's tile and name — no
 guide tile, its head carries it), the sheet opening on the guide's head (a card page's: 40px tile, 18px title 14px under the masthead; the question it answers, PDF a quiet
 circle) with the page under it one sheet whose 24px corners are drawn under the pinned header; the section chips
@@ -1083,6 +1083,34 @@ its printout is Satin's too — the one page whose print is (`livery-links-print
 Measured: every state (`experiments/livery/ldsatin.spec.mjs`, twenty of them, print among them) clear of today's marks;
 its only empty band is the stuck bar's own slot, which the bar is drawn over at rest. Held by `e2e/satin-pages.spec.js` →
 "the Link Designer wears it" and "the Link Designer's stuck bar keeps to two rows".
+
+### 6.12 Paper — every printout one family
+
+(Owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype — inventory, before-and-after PDFs and
+the family sheet were the approval pack; `experiments/print/capture.spec.mjs` draws them again.) Satin changes how a
+printout LOOKS, never WHAT prints: each page's own print stylesheet still decides what is hidden, where it breaks and the
+paper. Every rule is `@media print` under a Satin body class, so a device on today's design prints today's sheet, pixel for
+pixel (all eighteen documents compared). The sources are `livery-print-satin.css` (the masthead, joined into every sheet
+whose page prints with it), `livery-month-print.css`, `livery-pay-print.css`, `livery-trains-print.css`,
+`livery-newlink-print.css` and `livery-guides-print.css`, appended by the join after each sheet's screen block.
+
+| On paper | Is |
+|---|---|
+| The ground | white paper; nothing from the screen's frame — no navy canvas, rounded cards, shadows, bars, menu, `?`, ▾, "Show more" or empty field |
+| The masthead (every app printout) | `satin-common.js → startPrintMast`: "Marylebone Roster · <tool>" and the printed time; the title (the member, the week, "Pay estimate", the proposal) 18pt navy; the context line (roster weeks, grade, pay period, proposal code) 10pt; a 2pt navy rule. Every word is one the page already stamps for its printout. Built at load and kept current, because AirPrint fires no `beforeprint`. The page's own printed header steps aside for it |
+| A section | 11pt/700 navy over a hairline; no filled bar |
+| A table | navy column heads over a navy rule; hairline rows (86% grey — the 93% border vanished on a laser printer); figures tabular, right-aligned |
+| A kind of day | its tile (14% tint, 58% edge, its ink) AND its written name, so greyscale keeps the meaning; Rest paper, outlined; today the 2.5pt gold ring |
+| The month | the whole A4 sheet: 34mm days (six weeks and the key fit), the times 13pt, start over finish; the member the title, the month heading the grid |
+| Team week | one landscape sheet, rows 6mm; today's column a gold head and gold rules |
+| The pay estimate | a ledger: the take-home in Pay's green tile at 28pt; then every earnings line, Total pay under a navy rule, the deductions (minus signs, error ink), the take-home under a double rule; settings a record; the hours one row each, never split across sheets. Its fullest case printed four sheets and is two |
+| Trains · New CEA Link | sections under a hairline; Trains prints the changes on screen and no unasked Find box; a heading never ends a sheet |
+| The guides | colour only — their sheets are measured to the pixel (the Staff Guide's two): the banner navy words on white over a navy rule, navy heading marks (gold is "now"), table heads navy words over a navy rule with no fill, a tip the navy information box |
+| Every edge | a real border (on the guides an inset shadow, which takes no room); every fill forced, so "Background graphics" off prints the same |
+
+Held by `e2e/print.spec.js` → "satin paper" (six tests, each mutation-checked): the masthead and the header it replaces,
+a six-week month on one sheet, Team week one landscape sheet, the ledger's order and two sheets, Trains' controls, the
+Staff Guide's two sheets, and no masthead on today's design.
 
 ### 6.8 The launch — the splash and the loading skeleton
 
@@ -1504,7 +1532,8 @@ For a whole new screen. A new control on an existing screen needs only §0 (the 
 
 So nobody assumes it is:
 - **Pages:** none left: Operations (§6.9) and the Link Designer (§6.11) were designed on 9 Dec 2026.
-- **Print:** a printout stays today's — except the Link Designer's, whose printout is the design's output sheet (§6.11).
+- **Print, checked by machine only:** Satin's paper (§6.12) was measured as Chromium PDFs; Safari's print and an iPhone's
+  AirPrint have not been tried, nor a real station printer (greyscale was rendered, not printed).
   (Desktop was here until v28.63: §8, Larger screens.)
 - **A computer, checked by machine only:** the large-screen layout (§8) is photographed at 1024, 1366 and 1920 and its
   pop-ups read for residue and dead space (`popups.spec.mjs` with `DESK=1`); nobody has used it on a real Windows PC,

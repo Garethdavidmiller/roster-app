@@ -191,6 +191,18 @@ SHARED_PRINT = '''
 '''
 
 
+# SATIN ON PAPER (owner, 11 Dec 2026): four sheets carry the Satin printout, appended raw after the screen block.
+PAPER = ('\n * …except its paper: the print block at the end is Satin on paper (experiments/livery/livery-*-print*.css; '
+         'SATIN_DESIGN_LANGUAGE.md §6.12),\n * every rule scoped to a Satin body class, so a device on today\'s design prints today\'s sheet.')
+
+
+
+def paper(page):
+    """The masthead every Satin printout opens with (one source, joined into each sheet whose page prints with it), then
+    this page's own paper."""
+    return '\n' + (LIVERY / 'livery-print-satin.css').read_text() + '\n' + (LIVERY / f'livery-{page}-print.css').read_text()
+
+
 def build(parts, out, what, drop=(), extra='', tail='', hidden=()):
     DROP[:] = list(drop)
     blocks = []
@@ -230,16 +242,19 @@ build(['page', 'team', 'day', 'al', 'onwith'], 'index-satin.css',
       drop=CARD_PAGES + ['.satinguide', '.satinsel'],
       extra=' The print block at the end hides what satin-calendar.js and satin-page.js ADDED to the page —\n'
             ' * the bar, the words drawn in each day, the inert copies of the arrows — and the moved arrows and name, as the\n'
-            " * Calendar's own print rules hide them where they normally sit.",
-      tail=PRINT)
+            " * Calendar's own print rules hide them where they normally sit." + PAPER,
+      tail=PRINT + paper('month'))
 build(['settings'], 'settings-satin.css', 'on Settings: what only Settings has',
       drop=['.satinguide', '.satinsel', '.satinops', '.satinlinks'],
       hidden=['body.satinsettings .btn-contact-remove', 'body.satinsettings .install-steps'])
 build(['newlink'], 'newlink-satin.css', 'on New CEA Link: what only New CEA Link has',
+      extra=PAPER, tail=paper('newlink'),
       drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinops', '.satinlinks'])
 build(['trains'], 'trains-satin.css', 'on Trains: what only Trains has',
+      extra=PAPER, tail=paper('trains'),
       drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinnewlink', '.satinops', '.satinlinks'])
 build(['pay'], 'paycalc-satin.css', 'on the Pay Calculator: what only Pay has',
+      extra=PAPER, tail=paper('pay'),
       drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinnewlink', '.satintrains', '.satinops', '.satinlinks'])
 build(['ops'], 'operations-satin.css', 'on Operations: what only Operations has',
       drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinnewlink', '.satintrains', '.satinpay', '.satinlinks'])
@@ -251,4 +266,5 @@ build(['links'], 'link-designer-satin.css', 'on the Link Designer: what only the
 build(['selector'], 'links-selector-satin.css', 'on the Links Selector: what only the Selector has',
       drop=CARD_PAGES + ['.satinguide'], hidden=['body.satinsel .selector-link-note'])
 build(['guides', 'emoji'], 'guide-satin.css', 'on the five guides: their palette re-pointed and the shell as the app\'s',
+      extra=PAPER, tail=(LIVERY / 'livery-guides-print.css').read_text(),
       drop=CARD_PAGES + ['.satinsel', '.satinpage'])

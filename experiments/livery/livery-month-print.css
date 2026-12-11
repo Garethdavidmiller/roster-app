@@ -1,0 +1,160 @@
+/* livery-month-print.css — the month (the Calendar and the Links Selector) and Team week on paper. Joined into
+ * index-satin.css.
+ *
+ * SATIN ON PAPER (owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype and its approval pack;
+ * experiments/print/ holds the capture spec that drew every sheet before and after). Appended by join-satin.py OUTSIDE the
+ * sheet's `@media screen`, as the Link Designer's paper is (livery-links-print.css). Every rule is `@media print` and scoped
+ * to a Satin body class, so a device switched to today's design prints today's sheet, pixel for pixel. It changes HOW a
+ * printout looks, never WHAT prints: each page's own print stylesheet still decides what is hidden, the breaks and the
+ * paper. The conventions are SATIN_DESIGN_LANGUAGE.md §6.12.
+ */
+@media print {
+    /* The page's own printed header steps aside for the masthead (livery-print-satin.css). */
+    body.satinpage .container > .header,
+    body.satinpage .tv-print-header,
+    body.satinsel #selectorPrintHead { display: none !important; }
+    /* ══ THE MONTH — the Calendar and the Links Selector ═════════════════════════════════════════════════════════ */
+    /* @page is one rule for the whole app (index-print.css, 0.5cm); the sheet's breathing room is the body's here. */
+    body.satinpage { padding: 4mm 5mm !important; }
+    body.satinpage .calendar-container {
+        border: 0 !important; border-radius: 0 !important; padding: 0 !important; margin: 0 !important; background: white !important;
+    }
+    body.satinpage .calendar-header { display: flex !important; align-items: baseline; justify-content: flex-start !important; gap: 10px; margin: 0 0 6px !important; padding: 0 !important; border: 0 !important; background: none !important; }
+    body.satinpage .calendar-header .month-year { font-size: 16pt !important; font-weight: 700 !important; letter-spacing: -0.02em; color: var(--pr-navy) !important; text-align: left !important; }
+    body.satinpage .calendar-header .week-info { display: none !important; }      /* it is the masthead's context line */
+    body.satinpage .calendar-header :is(button, #prevMonth, #nextMonth) { display: none !important; }
+
+    body.satinpage .calendar-grid { gap: 3px !important; }
+    body.satinpage .day-header {
+        background: white !important; color: var(--pr-navy) !important;
+        font-size: 8.5pt !important; font-weight: 700 !important;
+        padding: 2px 4px 4px !important; text-align: left !important;
+        border: 0 !important; border-bottom: 1.5pt solid var(--pr-navy) !important; border-radius: 0 !important;
+    }
+
+    /* 5 · A DAY IS ITS TILE. The month has room: today's 60px cells left half the sheet empty, so a cell is 34mm tall,
+       and six weeks (the tallest a month gets) still fit one A4 sheet with the key. */
+    body.satinpage .calendar-day {
+        --k: var(--border-mid); --ink: var(--pr-ink);
+        min-height: 34mm !important;
+        padding: 5px 6px 6px !important;
+        align-items: flex-start !important; justify-content: flex-start !important; gap: 5px !important;
+        background: color-mix(in oklab, var(--k) 14%, white) !important;
+        border: 1px solid color-mix(in oklab, var(--k) 58%, white) !important;
+        border-radius: var(--radius-xs) !important;
+        color: var(--ink) !important;
+        position: relative;
+    }
+    body.satinpage .calendar-day.early-shift { --k: var(--orange);   --ink: var(--orange-text); }
+    body.satinpage .calendar-day.late-shift  { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+    body.satinpage .calendar-day.night-shift { --k: var(--night);    --ink: var(--night); }
+    body.satinpage .calendar-day.spare-day   { --k: var(--purple);   --ink: var(--purple); }
+    body.satinpage .calendar-day.rdw-day     { --k: var(--rdw);      --ink: var(--rdw-text); }
+    body.satinpage .calendar-day.al-day      { --k: var(--al);       --ink: var(--al-text); }
+    body.satinpage .calendar-day.sick-day    { --k: var(--absence);  --ink: var(--absence-text); }
+    body.satinpage .calendar-day.other-day   { --k: var(--other);    --ink: var(--other-text); }
+    /* Rest is paper, outlined (Satin: "outlined grey, no fill"); its written "Rest" carries it. */
+    body.satinpage .calendar-day.rest-day { background: white !important; border-color: var(--border-mid) !important; --ink: var(--pr-quiet); }
+    /* The days either side of the month: room on the grid, nothing to read. */
+    body.satinpage .calendar-day.other-month { opacity: 1 !important; background: white !important; border: 1px dashed var(--pr-hair) !important; }
+    body.satinpage .calendar-day.other-month .day-number { color: oklch(78% 0 0) !important; }
+    /* Today: the gold ring the screen gives it, drawn thick enough to read in greyscale. */
+    body.satinpage .calendar-day.today { border: 2.5pt solid var(--pr-gold) !important; padding: 4px 5px 5px !important; }
+
+    body.satinpage .calendar-day .day-number { font-size: 11pt !important; font-weight: 700 !important; color: var(--pr-navy) !important; line-height: 1 !important; }
+    /* The kind's NAME, in its ink, on no fill: on paper the word is the label and the tile is the colour. */
+    body.satinpage .calendar-day .shift-badge {
+        background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important;
+        color: var(--ink) !important; font-size: 8pt !important; font-weight: 700 !important;
+        letter-spacing: 0.05em; text-transform: uppercase; line-height: 1.1 !important; white-space: nowrap;
+    }
+    body.satinpage .calendar-day .shift-badge > span[aria-hidden] { margin-right: 2px; }
+    /* The times are the point of the sheet: start over finish, 13pt. */
+    body.satinpage .calendar-day .shift-time {
+        font-size: 13pt !important; font-weight: 700 !important; line-height: 1.12 !important;
+        font-variant-numeric: tabular-nums; color: var(--pr-ink) !important; letter-spacing: -0.01em;
+        white-space: normal !important; overflow-wrap: anywhere;
+    }
+
+    /* 7 · THE KEY, with the month: the same tiles, a hairline above, on the same sheet. */
+    body.satinpage .legend {
+        border: 0 !important; border-top: 1px solid var(--pr-hair) !important; border-radius: 0 !important;
+        background: white !important; padding: 6px 0 0 !important; margin: 8px 0 0 !important; text-align: left !important;
+    }
+    body.satinpage .legend-row { justify-content: flex-start !important; gap: 4px 14px !important; flex-wrap: wrap; }
+    body.satinpage .legend-item { font-size: 8.5pt !important; color: var(--pr-ink) !important; gap: 5px !important; }
+    body.satinpage .legend-color {
+        --k: var(--border-mid);
+        width: 12px !important; height: 12px !important; border-radius: 3px !important;
+        background: color-mix(in oklab, var(--k) 14%, white) !important;
+        border: 1px solid color-mix(in oklab, var(--k) 58%, white) !important; box-shadow: none !important;
+    }
+    body.satinpage .legend-color.rest  { background: white !important; border-color: var(--border-mid) !important; }
+    body.satinpage .legend-color.early { --k: var(--orange); }
+    body.satinpage .legend-color.late  { --k: var(--blue-sky); }
+    body.satinpage .legend-color.night { --k: var(--night); }
+    body.satinpage .legend-color.spare { --k: var(--purple); }
+    body.satinpage .legend-color.rdw   { --k: var(--rdw); }
+    body.satinpage .legend-color.al    { --k: var(--al); }
+    body.satinpage .legend-color.sick  { --k: var(--absence); }
+    body.satinpage .legend-color.other { --k: var(--other); }
+    /* The Selector's days before the new link starts: paper, dashed, in the key as on the grid. */
+    body.satinsel .calendar-day.selector-blank { background: white !important; border: 1px dashed var(--border-mid) !important; }
+    body.satinsel .legend-color.selector-blank-key { background: white !important; border: 1px dashed var(--border-mid) !important; }
+    body.satinpage .legend-color.today { background: white !important; border: 2.5px solid var(--pr-gold) !important; }
+}
+
+/* ══ TEAM WEEK — the grade on one landscape sheet ═══════════════════════════════════════════════════════════════════
+   The landscape @page is the app's own (calendar-team-chrome.js); this only draws the table. Navy column heads over a
+   navy rule, hairline rows, each shift its kind's tile with its time in ink; Rest a quiet dash; today a gold column. */
+@media print {
+    body.satinpage.team-view-active { padding: 3mm 5mm !important; }
+    body.satinpage.team-view-active :is(.grade-tabs-row, .team-week-row, .tv-scroll-hint) { display: none !important; }
+    body.satinpage :is(.team-view-container, .team-table-wrap) { box-shadow: none !important; border: 0 !important; border-radius: 0 !important; background: white !important; }
+    body.satinpage .team-table { border-collapse: separate !important; border-spacing: 0 !important; width: 100% !important; font-variant-numeric: tabular-nums; }
+    body.satinpage .team-table thead th {
+        background: white !important; color: var(--pr-navy) !important;
+        font-size: 8pt !important; font-weight: 700 !important;
+        padding: 2px 4px 4px !important; border: 0 !important; border-bottom: 1.5pt solid var(--pr-navy) !important;
+        box-shadow: none !important; text-align: center;
+    }
+    body.satinpage .team-table thead th .tv-day-num { display: block; font-size: 11pt; letter-spacing: 0; text-transform: none; }
+    body.satinpage .team-table thead th.tv-name-col { text-align: left !important; vertical-align: bottom; }
+    /* Today: a gold head and a gold rule either side of its column — gold is "now", on paper as on screen. */
+    body.satinpage .team-table thead th.tv-today-col { background: color-mix(in oklab, var(--pr-gold) 40%, white) !important; border-radius: 4px 4px 0 0; }
+
+    body.satinpage .team-table tbody th.tv-name-col {
+        background: white !important; color: var(--pr-navy) !important; font-size: 8.5pt !important; font-weight: 600 !important;
+        text-align: left !important; padding: 1px 8px 1px 2px !important; border: 0 !important; border-bottom: 0.5pt solid var(--pr-hair) !important;
+        box-shadow: none !important; white-space: nowrap;
+    }
+    body.satinpage .team-table tbody tr.tv-my-row th.tv-name-col { font-weight: 700 !important; }
+    body.satinpage .team-table td.tv-cell {
+        --k: var(--border-mid); --ink: var(--pr-ink);
+        background: white !important; color: var(--pr-ink) !important;
+        font-size: 8.5pt !important; font-weight: 600 !important; text-align: center !important;
+        padding: 1px 3px !important; border: 0 !important; border-bottom: 0.5pt solid var(--pr-hair) !important; box-shadow: none !important;
+        background-clip: padding-box;
+    }
+    /* The tile sits inside its cell, 2px clear of the next, so a week reads as tiles and not as a striped band. */
+    body.satinpage .team-table td.tv-cell:is(.tv-early, .tv-late, .tv-night, .tv-spare, .tv-rdw, .tv-al, .tv-sick, .tv-other) {
+        background: color-mix(in oklab, var(--k) 14%, white) !important;
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 58%, white), inset 0 0 0 2px white !important;
+        color: var(--ink) !important;
+    }
+    body.satinpage .team-table td.tv-early { --k: var(--orange);   --ink: var(--orange-text); }
+    body.satinpage .team-table td.tv-late  { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+    body.satinpage .team-table td.tv-night { --k: var(--night);    --ink: var(--night); }
+    body.satinpage .team-table td.tv-spare { --k: var(--purple);   --ink: var(--purple); }
+    body.satinpage .team-table td.tv-rdw   { --k: var(--rdw);      --ink: var(--rdw-text); }
+    body.satinpage .team-table td.tv-al    { --k: var(--al);       --ink: var(--al-text); }
+    body.satinpage .team-table td.tv-sick  { --k: var(--absence);  --ink: var(--absence-text); }
+    body.satinpage .team-table td.tv-other { --k: var(--other);    --ink: var(--other-text); }
+    body.satinpage .team-table td.tv-rest  { color: oklch(70% 0 0) !important; }
+    /* After the cell rule, which zeroes every edge. */
+    body.satinpage .team-table tbody td.tv-cell.tv-today-col { border-left: 1.5pt solid var(--pr-gold) !important; border-right: 1.5pt solid var(--pr-gold) !important; }
+    body.satinpage .team-table tbody tr:last-child td.tv-cell.tv-today-col { border-bottom: 1.5pt solid var(--pr-gold) !important; }
+    /* Room the sheet has: a row is 6mm, its words 9pt (the largest grade, 26 names, still fits one landscape sheet). */
+    body.satinpage .team-table td.tv-cell { font-size: 9pt !important; padding: 2.5px 3px !important; }
+    body.satinpage .team-table tbody th.tv-name-col { font-size: 9pt !important; padding: 2.5px 8px 2.5px 2px !important; }
+}

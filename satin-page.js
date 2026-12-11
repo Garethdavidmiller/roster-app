@@ -16,7 +16,7 @@
  * and its line, which are read as the page's own); it writes no data. Where the design changes
  * WORDS, only words the owner has approved are used (Admin's three Tips lines, 6 Dec 2026).
  */
-import { el, hide, watch, dressShared, dressSubMasthead, chipsIntoHints, chipsBesideTitlesOnResize, railWhenWide, dressMonthPanels, dressCells, daySheetKind } from './satin-common.js';
+import { el, hide, watch, dressShared, dressSubMasthead, chipsIntoHints, chipsBesideTitlesOnResize, railWhenWide, dressMonthPanels, dressCells, daySheetKind, startPrintMast } from './satin-common.js';
 
 /** Each page's body classes: the shared recipe's, then its own. */
 const BODY = /** @type {Record<string, string[]>} */ ({
@@ -114,6 +114,7 @@ export function startSatinPage(page) {
     dressSubMasthead();
     chipsBesideTitlesOnResize();
     railWhenWide();
+    if (['selector', 'pay', 'trains', 'newlink'].includes(page)) startPrintMast();   // the pages Satin's paper heads
     if (page === 'admin') startAdmin();
     if (page === 'settings') startSettings();
     if (page === 'selector') startSelector();
