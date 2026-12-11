@@ -164,6 +164,9 @@ body {
     margin-top: 10px;
 }
 
+/* The printed note (the page's .print-notice): hidden on screen; each design's print rules show it. */
+.print-notice[hidden] { display: none; }
+
 @media print {
     /* Settings is an interactive-only page — nothing here is meaningful on
        paper. Reset the navy body to white (so the message stays legible even
@@ -178,10 +181,8 @@ body {
     .lb-overlay,
     .nav-panel,
     .nav-panel-overlay { display: none !important; }
-    body::before {
-        content: "⚙ Settings\A\A This is an interactive page — your work email, password and notifications, and what is saved on this device. There is nothing here to print.";
-        white-space: pre-line;
-        display: block;
+    .print-notice {
+        display: block !important;
         max-width: 16cm;
         margin: 4cm auto;
         text-align: center;
@@ -189,6 +190,10 @@ body {
         line-height: 1.7;
         color: var(--text-dark);
     }
+    .print-notice p { display: inline; margin: 0; }
+    .print-notice .print-notice-name { display: block; margin-bottom: 1.7em; }
+    .print-notice strong { font-weight: inherit; }
+    .print-notice .print-notice-act::before { content: " "; }
 }
 
 /* Password card (AUTH_AND_SESSIONS.md → "Chosen passwords") */

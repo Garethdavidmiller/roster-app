@@ -12,6 +12,8 @@
  * design), keeping only what this sheet's pages can show. A change to Satin is made there and joined again.
  *
  * SCREEN ONLY: a printout stays today's.
+ * …except its paper: the print block at the end is Satin on paper (experiments/livery/livery-*-print*.css; SATIN_DESIGN_LANGUAGE.md §6.12),
+ * every rule scoped to a Satin body class, so a device on today's design prints today's sheet.
  */
 @media screen {
     /* ── experiments/livery/livery-overlays-satin.css ── */
@@ -946,4 +948,100 @@
 
 @media print {
     body.satinadmin .sp-page-head { display: none !important; }
+}
+
+/* livery-print-satin.css — the masthead every Satin printout opens with, and the paper's tokens. Joined ONCE, into shared-satin.css,
+ * which every app page loads (it was a copy in each of four sheets until Admin, Settings and Operations printed with it too).
+ *
+ * SATIN ON PAPER (owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype and its approval pack;
+ * experiments/print/ holds the capture spec that drew every sheet before and after). Appended by join-satin.py OUTSIDE the
+ * sheet's `@media screen`, as the Link Designer's paper is (livery-links-print.css). Every rule is `@media print` and scoped
+ * to a Satin body class, so a device switched to today's design prints today's sheet, pixel for pixel. It changes HOW a
+ * printout looks, never WHAT prints: each page's own print stylesheet still decides what is hidden, the breaks and the
+ * paper. The conventions are SATIN_DESIGN_LANGUAGE.md §6.12.
+ */
+@media print {
+    /* ── The tokens paper uses (from the app's own, so the paper and the screen are one palette) ─────────────────── */
+    :root {
+        --pr-navy: var(--primary-blue, oklch(23.3% 0.068 251.2deg));
+        --pr-ink: var(--text-dark, oklch(32.1% 0 0));
+        --pr-quiet: var(--text-mid, oklch(45% 0 0));
+        --pr-hair: oklch(86% 0 0);          /* a hairline that survives a station laser printer: border-light's 93% did not */
+        --pr-gold: var(--accent-gold, oklch(84.7% 0.1734 92.3deg));
+        --pr-green: var(--green, oklch(48.5% 0.145 144.2deg));
+        --pr-green-ink: var(--success-text, oklch(42.5% 0.1159 144.3deg));
+        --pr-red-ink: var(--error-text);
+    }
+    .pr-mast[hidden] { display: none !important; }
+
+    /* ══ 2 · THE MASTHEAD ════════════════════════════════════════════════════════════════════════════════════════ */
+    body:is(.satinpage, .satinadmin) .pr-mast {   /* .satinadmin: every card page; only a page that builds one has one */
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 12px; row-gap: 1px;
+        align-items: baseline;
+        margin: 0 0 10px; padding: 0 0 6px;
+        border-bottom: 2pt solid var(--pr-navy);
+        break-after: avoid; break-inside: avoid;
+        color: var(--pr-navy);
+        font-family: var(--font-sans, Inter, system-ui, sans-serif);
+        -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+    .pr-mast .pr-kicker { display: flex; align-items: center; gap: 6px; font-size: 8.5pt; font-weight: 700; color: var(--pr-navy); }
+    .pr-mast .pr-kicker img { width: 14px; height: 14px; border-radius: 3px; }
+    .pr-mast .pr-tool { font-weight: 600; color: var(--pr-quiet); }
+    .pr-mast .pr-tool::before { content: "·"; margin-right: 6px; color: var(--pr-quiet); }
+    .pr-mast .pr-printed { font-size: 8pt; color: var(--pr-quiet); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .pr-mast .pr-title { grid-column: 1 / -1; margin-top: 3px; font-size: 18pt; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; color: var(--pr-navy); }
+    .pr-mast .pr-sub { grid-column: 1 / -1; font-size: 10pt; font-weight: 600; color: var(--pr-ink); }
+    .pr-mast [hidden] { display: none !important; }
+}
+
+/* livery-notice-print.css — what Admin, Settings and Operations print: a note, in Satin's paper. Joined into
+ * shared-satin.css, with the masthead (livery-print-satin.css), because those three pages load no paper of their own.
+ *
+ * SATIN ON PAPER, THE REST OF IT (owner, 11 Dec 2026: "design the rest of the printouts in highly designed, highly polished
+ * cohesive satin design"). The three are interactive pages and print no content by decision (v18.71: "nothing here is
+ * meaningful on paper"): each prints a note saying so, its words in the page's `.print-notice`. Today's design set them as
+ * one centred paragraph on a blank sheet; here the sheet opens with the masthead every Satin printout has, and the note is
+ * a card — the page's tile, what the page is, and what to do instead (Admin: the Calendar prints your shifts). It changes
+ * how the note looks, never what prints. Scoped to `body.satinadmin`, which only the card pages wear.
+ */
+@media print {
+    body.satinadmin:has(> .print-notice) { padding: 0 !important; margin: 0 !important; background: white !important; }
+    body.satinadmin > .print-notice {
+        display: grid !important; grid-template-columns: 62px minmax(0, 1fr); column-gap: 14px;
+        max-width: none !important; margin: 0 !important; padding: 4mm 5mm !important;
+        text-align: left !important; font-family: var(--font-sans, Inter, system-ui, sans-serif);
+        color: var(--pr-ink); line-height: 1.45 !important;
+        -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+    body.satinadmin > .print-notice > .pr-mast { grid-column: 1 / -1; grid-row: 1; margin-bottom: 14mm !important; }
+    /* The card: drawn behind the note's rows, so the tile, the words and the rule between them share one edge. */
+    body.satinadmin > .print-notice::before {
+        content: ''; grid-column: 1 / -1; grid-row: 2 / 4;
+        border: 1px solid var(--pr-hair); border-radius: var(--radius);
+    }
+    body.satinadmin > .print-notice p { margin: 0 !important; }
+    /* The masthead carries the page's name; the note keeps its tile. */
+    body.satinadmin .print-notice-name { display: contents !important; }
+    body.satinadmin .print-notice-page { display: none !important; }
+    body.satinadmin .print-notice-ico {
+        grid-column: 1; grid-row: 2; align-self: start; justify-self: end;
+        display: grid; place-items: center; width: 44px; height: 44px; margin-top: 18px;
+        border-radius: 11px; font-size: 20pt; line-height: 1;
+        background: color-mix(in oklab, var(--page-accent, var(--pr-navy)) 20%, white);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--page-accent, var(--pr-navy)) 55%, white);
+    }
+    body.satinadmin .print-notice-what { grid-column: 2; grid-row: 2; padding: 18px 22px 14px 0; font-size: 11pt; }
+    body.satinadmin .print-notice-what strong { display: block; margin-bottom: 4px; font-size: 15pt; font-weight: 700; letter-spacing: -0.01em; color: var(--pr-navy); }
+    body.satinadmin .print-notice-dash { display: none; }
+    body.satinadmin .print-notice-rest { display: block; }
+    body.satinadmin .print-notice-act {
+        grid-column: 2; grid-row: 3; margin-right: 22px !important; padding: 12px 0 18px;
+        border-top: 1px solid var(--pr-hair); font-size: 10.5pt; font-weight: 600; color: var(--pr-quiet);
+    }
+    /* Admin's is a way on, not a full stop: the Calendar, in navy, with its tile's emoji. */
+    body.satinadmin .print-notice-act--go { color: var(--pr-navy); }
+    body.satinadmin .print-notice-act--go::before { content: '📅'; margin-right: 8px; }
 }

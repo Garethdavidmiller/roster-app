@@ -223,9 +223,8 @@ PAPER = ('\n * …except its paper: the print block at the end is Satin on paper
 
 
 def paper(page):
-    """The masthead every Satin printout opens with (one source, joined into each sheet whose page prints with it), then
-    this page's own paper."""
-    return '\n' + (LIVERY / 'livery-print-satin.css').read_text() + '\n' + (LIVERY / f'livery-{page}-print.css').read_text()
+    """This page's own paper. The masthead every Satin printout opens with is joined once, into shared-satin.css."""
+    return '\n' + (LIVERY / f'livery-{page}-print.css').read_text()
 
 
 def build(parts, out, what, drop=(), extra='', tail='', hidden=()):
@@ -276,7 +275,8 @@ SHEETS = [
     dict(parts=['overlays', 'nav', 'admin', 'desk', 'emoji'], out='shared-satin.css',
          what='on every app page: the pop-ups (notices, About, pickers, the document viewers), the menu, the sign-in screens, and '
               'the card pages\' recipe (Admin, Settings, New CEA Link, Trains, Pay, Operations and the Link Designer)',
-         drop=['.satinguide', '.sp-docdate'], tail=SHARED_PRINT,
+         drop=['.satinguide', '.sp-docdate'], extra=PAPER,
+         tail=SHARED_PRINT + '\n' + (LIVERY / 'livery-print-satin.css').read_text() + paper('notice'),
          hidden=['body.satinnav .nav-panel-bell', 'body.satinadmin .al-banner', 'body.satinadmin .al-banner .stat-breakdown',
                  'body.satinadmin .al-banner-warning-msg', 'body.satinpage .dialog-btn', 'body.satinadmin .dialog-btn', 'body.satinpage .notice-cta', 'body.satinadmin .notice-cta',
                  'body.satinpage .notice-actions', 'body.satinadmin .notice-actions',
@@ -310,7 +310,8 @@ SHEETS = [
                ' * sheet whose PAPER moves forward with the screen (owner, 9 Dec 2026).',
          tail=(LIVERY / 'livery-links-print.css').read_text()),
     dict(parts=['selector'], out='links-selector-satin.css', what='on the Links Selector: what only the Selector has',
-         drop=CARD_PAGES + ['.satinguide'], hidden=['body.satinsel .selector-link-note']),
+         drop=CARD_PAGES + ['.satinguide'], hidden=['body.satinsel .selector-link-note'],
+         extra=PAPER, tail=paper('selector')),
     dict(parts=['guides', 'emoji'], out='guide-satin.css', what='on the five guides: their palette re-pointed and the shell as the app\'s',
          extra=PAPER, tail=(LIVERY / 'livery-guides-print.css').read_text(),
          drop=CARD_PAGES + ['.satinsel', '.satinpage']),

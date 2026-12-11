@@ -203,3 +203,29 @@ test('new CEA link — ordinary browser Print', async ({ page }) => {
     await page.waitForTimeout(800);
     await save(page, 'newlink-browser-print', { margin: DEFAULT_MARGINS });
 });
+
+// ── The four pages Satin's paper did not cover at first (owner, 11 Dec 2026: "the rest of the printouts") ─────────
+for (const [view, name] of [['selectorViewYear', 'links-selector-year'], ['selectorViewCompare', 'links-selector-compare'], ['selectorViewMine', 'links-selector-mine']]) {
+    test(`links selector — ${name.replace('links-selector-', '')} view (P key)`, async ({ page }) => {
+        await prepDevice(page, { width: 1280, height: 900 });
+        await recordPrints(page);
+        await page.goto('/links-selector.html' + Q);
+        await settle(page, '.calendar-day');
+        const btn = page.locator('#' + view);
+        test.skip(!(await btn.isVisible()), `${view} is not offered to this member`);
+        await btn.click();
+        await page.waitForTimeout(600);
+        await page.locator('body').press('p');
+        await expect.poll(() => page.evaluate(() => window.__prints)).toBeGreaterThan(0);
+        await save(page, name);
+    });
+}
+for (const [file, name] of [['admin.html', 'admin-browser-print'], ['settings.html', 'settings-browser-print'], ['operations.html', 'operations-browser-print']]) {
+    test(`${name} — ordinary browser Print`, async ({ page }) => {
+        await prepDevice(page, { width: 1280, height: 900 });
+        await page.goto('/' + file + Q);
+        await settle(page, 'main, .app, .container');
+        await page.waitForTimeout(1200);
+        await save(page, name);
+    });
+}

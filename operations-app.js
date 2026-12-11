@@ -34,6 +34,7 @@ import { signOutAndLeave, askBeforeSignOut, leaveAfterAsking } from './page-sess
 import { startPage } from './page-start.js';
 import { navGatesFor } from './auth-policy.js';
 import { initCardCollapse, confirmDialog, createLightbox, registerPopInterceptor, suppressNextPop, whenHistorySettled } from './overlay.js';
+import { refusePrintKey } from './print-notice.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { initTipsLightbox } from './tips-lightbox.js';
 import { CARD_TIPS } from './operations-tips.js';
@@ -79,6 +80,8 @@ export function init() {
     // again and is decided afresh — and, for an admin, their own Firebase session re-established and
     // guarded, `sessionReady` fulfilled (operations-account-setup.js and huddle.js await it), the set-password step and
     // the error reporter. Signed in as anybody else: Admin (access control, not a login divert).
+    // Ctrl+P / ⌘P says what the printed note says, rather than previewing it (print-notice.js; idempotent, as init runs again).
+    refusePrintKey({ confirmDialog });
     if (!startPage({ page: 'operations', label: 'Operations', again: init,
         refuse: () => window.location.replace('./admin.html') })) return;
 

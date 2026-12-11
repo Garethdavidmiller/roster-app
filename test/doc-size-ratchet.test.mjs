@@ -94,7 +94,7 @@ const CAPS = {
     'docs/CALENDAR_DATA.md':                 16_000,
     'docs/DATA_MODEL.md':                    59_000,   // 30 Nov 2026: the alAllowances collection and alUploads.allowances
     'docs/DECISIONS.md':                    36_000,   // 1 Dec 2026: lowered, the settled history moved to docs/archive/
-    'docs/FILE_INDEX.md':                   221_000,   // 11 Dec 2026: 1 new module (warm-connections.js) and its test, past the 2 Dec cap of 210,000 (the ONE catalogue: AI_MAP.md's task table, group notes and generated export lines merged in)
+    'docs/FILE_INDEX.md':                   221_000,   // 2 Dec 2026: the ONE catalogue (AI_MAP.md + exports merged; was 124,500 + 89,000). 11 Dec 2026: 2 new modules (print-notice.js, warm-connections.js) with their tests and export lines
     'docs/GUIDE_SOURCES.md':                127_000,
     'docs/IPHONE_RELEASE_CHECKLIST.md':      12_000,
     'docs/KNOWN_LIMITATIONS.md':             84_000,   // 1 Dec 2026: lowered, the settled history moved to docs/archive/

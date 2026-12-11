@@ -501,8 +501,13 @@ export function printDocument(doc = document) {
     const b = doc.body;
     if (b.classList.contains('satinsel')) {   // before the Calendar: the Selector wears .satinpage too
         const { before, printed } = splitPrinted(words(doc.getElementById('selectorPrintChoice')));
-        const m = before.match(/^([^(]+)\(([^)]*)\)\s*·?\s*(.*)$/);
-        return { tool: 'Links Selector', title: m ? m[1].trim() : before, sub: m ? [m[2], m[3]].filter(Boolean).join(' · ') : '', printed };
+        // "Balanced V6 (MB-26-V6 · 1818a1c2), the year 2027 · …": the name, then the reference and the rest. The Year view's
+        // ", the year" printed as ", , the year"; and Compare all names no proposal, so its first phrase is the title and
+        // the rest the line beneath, not one title over two lines (the rest of the paper, 11 Dec 2026).
+        const m = before.match(/^([^(]+)\(([^)]*)\)[\s,·]*(.*)$/);
+        if (m) return { tool: 'Links Selector', title: m[1].trim(), sub: [m[2], m[3]].filter(Boolean).join(' · '), printed };
+        const [title, ...rest] = before.split(' · ');
+        return { tool: 'Links Selector', title: title.trim(), sub: rest.join(' · '), printed };
     }
     if (b.classList.contains('satinpage')) {
         const header = doc.querySelector('.header');
@@ -512,6 +517,12 @@ export function printDocument(doc = document) {
             return { tool: 'Team week', title: parts[2] || 'Team week', sub: parts[1] || '', printed };
         }
         return { tool: 'Roster', title: header?.getAttribute('data-member-name') || 'Calendar', sub: words(doc.querySelector('.week-info-text')), printed };
+    }
+    // Admin, Settings and Operations print a note, not the page (`.print-notice`; livery-notice-print.css): the masthead
+    // names the page, and the note says the rest.
+    const notice = doc.querySelector('body > .print-notice');
+    if (notice && b.classList.contains('satinadmin')) {
+        return { tool: '', title: words(notice.querySelector('.print-notice-page')), sub: '', printed: printedStamp() };
     }
     if (b.classList.contains('satinpay')) {
         const { before, printed } = splitPrinted(doc.querySelector('.app-header')?.getAttribute('data-print-line') || '');
@@ -546,8 +557,8 @@ function buildPrintMast() {
         if (part.textContent !== v) part.textContent = v;
         part.hidden = !v;
     }
-    // First in the sheet's flow: the Calendar's and the Selector's print container, or the body.
-    const host = document.querySelector('body > .container') ?? document.body;
+    // First in the sheet's flow: a page's printed note, else the Calendar's and the Selector's print container, else the body.
+    const host = document.querySelector('body > .print-notice') ?? document.querySelector('body > .container') ?? document.body;
     if (host.firstElementChild !== mast) host.prepend(mast);
 }
 

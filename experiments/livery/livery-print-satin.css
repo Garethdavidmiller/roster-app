@@ -1,5 +1,5 @@
-/* livery-print-satin.css — the masthead every Satin printout opens with, and the paper's tokens. Joined into the four sheets whose pages
- * print with it: index-satin.css (the Calendar and the Links Selector), paycalc-satin.css, trains-satin.css, newlink-satin.css.
+/* livery-print-satin.css — the masthead every Satin printout opens with, and the paper's tokens. Joined ONCE, into shared-satin.css,
+ * which every app page loads (it was a copy in each of four sheets until Admin, Settings and Operations printed with it too).
  *
  * SATIN ON PAPER (owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype and its approval pack;
  * experiments/print/ holds the capture spec that drew every sheet before and after). Appended by join-satin.py OUTSIDE the
@@ -23,7 +23,7 @@
     .pr-mast[hidden] { display: none !important; }
 
     /* ══ 2 · THE MASTHEAD ════════════════════════════════════════════════════════════════════════════════════════ */
-    body:is(.satinpage, .satinpay, .satintrains, .satinnewlink) .pr-mast {
+    body:is(.satinpage, .satinadmin) .pr-mast {   /* .satinadmin: every card page; only a page that builds one has one */
         display: grid !important;
         grid-template-columns: minmax(0, 1fr) auto;
         column-gap: 12px; row-gap: 1px;

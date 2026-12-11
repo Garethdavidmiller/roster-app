@@ -40,6 +40,7 @@ import { lsGet, lsSet, lsDel } from './ls.js';
 import { SELECTED_MEMBER } from './storage-keys.js';
 import { initNavPanel } from './nav-panel.js';
 import { initCardCollapse, createLightbox, confirmDialog, watchScrollFade } from './overlay.js';
+import { refusePrintKey } from './print-notice.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { initTipsLightbox } from './tips-lightbox.js';
 import { CARD_TIPS } from './admin-tips.js';
@@ -947,6 +948,8 @@ export function init() {
     // that path (AUTH_AND_SESSIONS.md → "The login freeze"). 'forbidden' only for an "Other Staff" login
     // (owner, 23 Nov 2026), who has no roster to record leave against. The drawer is wired by
     // initAuthorised() and by the refusal, so it renders once, with the signed-in identity.
+    // Ctrl+P / ⌘P says what the printed note says, rather than previewing it (print-notice.js).
+    refusePrintKey({ confirmDialog });
     startPage({ page: 'admin', label: 'Admin', about: ADMIN_SIGN_IN_ABOUT, refusalKeepsSession: true,
         run: initAuthorised,
         refuse: (_decision, { member }) => refuseThisLogin(member) });
