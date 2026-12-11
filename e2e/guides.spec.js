@@ -1183,7 +1183,7 @@ test('guides: every phone number a guide shows is a link that dials it', async (
 for (const guide of GUIDE_PAGES.map(p => p.file.replace(/\.html$/, ''))) {
     test(`${guide}: names the app's own tab icon, so the browser never falls back to /favicon.ico`, async ({ page }) => {
         await page.goto(`/${guide}.html`);
-        const icon = page.locator('link[rel="icon"][href$="icon-192.png"]');
+        const icon = page.locator('link[rel="icon"][href$="icon-v2-192.png"]');
         await expect(icon).toHaveCount(1);
         const width = await icon.evaluate((link) => new Promise((done) => {
             const img = new Image();

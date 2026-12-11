@@ -28,14 +28,14 @@
     <link rel="manifest" href="manifest.json">
     
     <!-- Apple Touch Icons for iOS -->
-    <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
-    <link rel="apple-touch-icon" sizes="167x167" href="icon-167.png">
-    <link rel="apple-touch-icon" sizes="152x152" href="icon-152.png">
-    <link rel="apple-touch-icon" sizes="120x120" href="icon-120.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png">
+    <link rel="apple-touch-icon" sizes="167x167" href="icon-v2-167.png">
+    <link rel="apple-touch-icon" sizes="152x152" href="icon-v2-152.png">
+    <link rel="apple-touch-icon" sizes="120x120" href="icon-v2-120.png">
     
     <!-- Favicon -->
-    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-    <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-v2-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="icon-v2-512.png">
 
     <!-- Warm the Firebase connections early: the SDK loads from gstatic, data from
          firestore.googleapis.com. preconnect overlaps DNS/TLS with HTML parsing so the
@@ -219,7 +219,7 @@
 <body spellcheck="false">
     <!-- iOS splash screen — shown immediately, removed a frame after the first render -->
     <div id="splash" role="presentation" aria-hidden="true">
-        <img id="splash-icon" src="icon-192.png" alt="" loading="eager">
+        <img id="splash-icon" src="icon-v2-192.png" alt="" loading="eager">
         <div id="splash-title"><span class="splash-w1">Marylebone</span> <span class="splash-w2">Roster</span></div>
         <!-- Indeterminate loading bar: signals "working" vs a genuine hang while the module graph
              loads. If the app is truly stuck, splash-watchdog.js still shows the recovery panel at 20s. -->
@@ -236,7 +236,7 @@
     <div id="iconLightbox" class="lb-overlay" role="dialog" aria-label="About Marylebone Roster" aria-modal="true">
         <div id="iconLightboxContent" class="lb-content">
         <button id="iconLightboxClose" class="lb-close" type="button" aria-label="Close">✕</button>
-            <img src="icon-192.png" id="lightboxAppIcon" alt="Chiltern Railways app icon">
+            <img src="icon-v2-192.png" id="lightboxAppIcon" alt="Chiltern Railways app icon">
             <div class="lightbox-app-name">Marylebone Roster</div>
             <div class="lightbox-version">Version <span id="lightboxVersion"></span></div>
             <div id="lightboxUpdateStatus" class="lightbox-status"></div>
@@ -1166,7 +1166,7 @@
                 <button type="button" class="btn-burger" id="navMenuBtn"
                         aria-label="Open navigation menu" aria-expanded="false">☰</button>
             </div>
-            <h1><img src="icon-192.png" alt="Chiltern Railways" class="title-icon" loading="eager"> Marylebone Roster</h1>
+            <h1><img src="icon-v2-192.png" alt="Chiltern Railways" class="title-icon" loading="eager"> Marylebone Roster</h1>
             <div class="header-right"></div>
         </header>
 

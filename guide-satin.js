@@ -64,7 +64,7 @@ export function startSatinGuide(doc = document, wanted = satinWanted()) {
     back.textContent = '‹';
     const brand = quiet(make('div', 'sp-gbrand'));
     const icon = doc.createElement('img');
-    icon.src = './icon-192.png';
+    icon.src = './icon-v2-192.png';
     icon.alt = '';
     const name = make('span', 'sp-gname');
     name.append(make('span', 'sp-w1', 'Marylebone'), ' ', make('span', 'sp-w2', 'Roster'));   // a real space: two words, spoken and copied

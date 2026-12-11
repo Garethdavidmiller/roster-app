@@ -228,11 +228,11 @@ feature with no TTL.
 
 ## Icon, badge, tag
 
-- **`icon`** — always the app icon (`icon-192.png`), resolved against `registration.scope` (not the
+- **`icon`** — always the app icon (`icon-v2-192.png`), resolved against `registration.scope` (not the
   bare origin — the GitHub Pages sub-path install would 404).
-- **`badge`** — MUST be a **monochrome silhouette** (`icon-badge.png`, white-on-transparent,
+- **`badge`** — MUST be a **monochrome silhouette** (`icon-v2-badge.png`, white-on-transparent,
   ~96×96). Android masks the badge to a single colour in the status bar; feeding it the full-colour
-  app icon produces a muddy blob. **Never use `icon-192.png` as the badge.**
+  app icon produces a muddy blob. **Never use `icon-v2-192.png` as the badge.**
 - **`tag`** — one stable string per feature (table above). Same tag ⇒ a repeat replaces the previous
   one in the Notification Centre instead of stacking. `renotify: true` so a replacement still alerts.
 
