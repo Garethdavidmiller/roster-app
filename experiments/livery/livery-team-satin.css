@@ -135,7 +135,7 @@ body.satinteam .team-view-container { padding-top: 10px; }
    the sheet ends rounded above the bar, as the month's sheet ends above the frame. */
 body.satinteam .team-week-center { flex-direction: column; align-items: center; row-gap: 1px; }
 body.satinteam .team-week-text { font-size: 20px; letter-spacing: -0.02em; }
-body.satinteam .team-view-container { border-radius: var(--radius-panel); margin-bottom: 8px; padding-bottom: 6px; }
+body.satinteam .team-view-container { --team-foot: 6px; border-radius: var(--radius-panel); margin-bottom: 8px; padding-bottom: var(--team-foot); }
 body.spbar.satinteam { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
 body.satinteam .team-week-center .tv-week-status { align-items: center; line-height: 1.3; }
 body.satinteam .team-week-center .tv-week-status::before { align-self: center; margin-top: 0; vertical-align: middle; }
@@ -168,6 +168,14 @@ body.satinteam .grade-tab::before { inset: -7px 0; }
        "M. Laurencin" stay whole; the three longest end in "…" as they do today.
    Satin now needs 357px where today needs 355. */
 body.satinteam .team-table-wrap { margin-inline: -10px; }
+/* …and so it ends on the card's curve: the box runs to the card's sides and stops 6px above its foot, so a
+   square-cornered box put the names' white corners outside the rounded sheet. The card's radius less that foot
+   (`--team-foot`) is the curve inside it (the two touch at the sides). A computer's box has its own, in index-team.css. */
+@media (max-width: 1023px) {
+  body.satinteam .team-table-wrap {
+    border-bottom-left-radius: calc(var(--radius-panel) - var(--team-foot)); border-bottom-right-radius: calc(var(--radius-panel) - var(--team-foot));
+  }
+}
 body.satinteam .team-table th.tv-name-col { max-width: 88px; }
 body.satinteam .team-table :is(thead, tbody) th.tv-name-col { padding-left: 8px; }
 body.satinteam .team-table tbody th.tv-name-col { font-size: var(--type-small); }

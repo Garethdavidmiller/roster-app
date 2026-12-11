@@ -1327,6 +1327,15 @@ test('satin paper: Team week is one landscape sheet headed by its week and grade
     const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: false });
     expect(sheetCount(pdf), 'the whole grade on one sheet').toBe(1);
     expect(await pageBox(page), 'landscape').toEqual({ w: A4_H, h: A4_W });
+    // The screen's "more names below" fade stays on the screen: the class is set there, and on paper it would
+    // fade the sheet's last rows (index-print.css).
+    await expect(page.locator('.team-table-wrap'), 'premise: on screen the grade runs on below its box').toHaveClass(/\bhas-more\b/);
+    // A real print lays the page out with no frame for the watcher to run in, so the class is held on here:
+    // the stylesheet alone must keep it off the paper (emulated, the watcher would take it off by itself).
+    await page.emulateMedia({ media: 'print' });
+    expect(await page.locator('.team-table-wrap').evaluate(w => { w.classList.add('has-more'); return getComputedStyle(w).maskImage; }),
+        'no fade on paper').toBe('none');
+    await page.emulateMedia({ media: null });
 });
 
 test('satin paper: the fullest pay estimate is a ledger on two sheets — earnings, then Total pay, then the take-home @print', async ({ page, browserName }) => {

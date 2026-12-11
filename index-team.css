@@ -429,6 +429,17 @@
                 border-bottom-right-radius: var(--radius-lg);
             }
         }
+        /* MORE NAMES BELOW: the foot fades while the box has more under it (calendar-team-view.js → `watchHintFit`
+           says why), the shared recipe (shared-overlays.css → A SCROLLING PANEL SAYS SO). Not over the box's own
+           focus ring, which a mask would cut. A SCREEN's: on paper every name is there, and a print lays the page
+           out with no frame for the watcher to take the class off, so the fade would print over the last rows
+           (e2e/print.spec.js → "Team week is one landscape sheet"). */
+        @media screen {
+            .team-table-wrap.has-more:not(:focus-visible) {
+                -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+                        mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+            }
+        }
         .team-table {
             border-collapse: collapse;
             width: 100%;
