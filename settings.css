@@ -348,6 +348,9 @@ body {
 
 /* The forgotten-password line, where forgetting it actually stops you, and the new password's rule under
    its field (as the forced overlay's `.login-hint` sits): the same quiet help line under a field. */
+/* The password fields' tile is the new design's (livery-settings-satin.css); here it adds no box. */
+.pw-tile { display: contents; }
+
 .pw-forgot, .pw-help {
     font-size: var(--type-small);
     color: var(--text-mid);

@@ -850,6 +850,22 @@ title row, the hint's line 1.3 — the helper keys and the status tiles overhang
 and field notes at today's sizes (§5). Every section is now within 5% and 10px of today's, held by a test that lays
 each page out both ways.
 
+**Settings' insides** (owner, 11 Dec 2026, approving the prototypes). **Notifications names each
+kind as a chip** — 📋 Huddle, 📰 Circular, 💷 Pay day and the rest, 28px pills drawn from the kind's `data-kind` and
+`data-e`, so the words `notif-card.js` writes stay as they are for a screen reader — where today runs one long sentence.
+**Password holds its fields in one tile**: the three boxes, their notes and Show passwords on a sunken tile, the Save and
+Cancel outside it, as every form's acts are. The work email's address and its `@chilternrailways.co.uk` are **one
+field** from 381px up (one edge, one fill), and the line that explains it is a note tile. On a phone the chips make
+Notifications 80px taller than today's, which the height test allows and no more; the password tile fits today's height (`TALLER_BY_DECISION`,
+`e2e/satin-pages.spec.js`).
+
+**The second pass** (owner, 11 Dec 2026: "highly designed highly polished cohesive"), each from a screenshot: a password's
+help line stands **6px under its own field and 16px over the next one's name** (it stood 20 and 12, so it read as the
+next field's); the email's `@chilternrailways.co.uk` is set in the address's own size and weight, not as a bold label; on
+a computer the **things to finish are pills to tap** — paper ringed in the summary's orange, 36px, each with its › — after
+their count, where they ran together as one line of words split by hairlines; the warning and the password tile stand
+10px apart; and the New Satin Design switch's words are a control's, 14px in full ink.
+
 ### 6.3 The guides: the same values, through their own names
 
 The guides load no app stylesheet, so Satin reaches them in `livery-guides-satin.css` (body.satinguide, screen only —
@@ -1132,6 +1148,14 @@ masthead, its 24px corners; the month's two arrow circles and its heading, the n
 letters, and 70px cells 4px apart (3px under 360px). Its ghosts are a breath of navy (7%) in the paper, pulsing as
 today's do. The month lands where the skeleton drew it (`e2e/satin-calendar.spec.js` → "the Satin skeleton is the
 sheet about to arrive").
+
+**A month the Calendar cannot show yet is drawn, withheld** (owner, 11 Dec 2026, approving the prototypes). While it
+checks the member's access ("Checking…"), or when it could not ("Couldn't check"), the grid is not an empty box: it is
+the month's own shape — the seven day letters and as many 70px tiles as the month has weeks, the days outside the
+month quieter — as ghosts (3.5% navy in a 9% edge), and over its middle a 300px card holding the message, its emoji in a
+48px tile. Checking, a short bar travels along the card's foot; could not, the tiles and the emoji's tile turn the
+sunken grey and "Try again" is the full-width navy act. The ghost is `aria-hidden` and holds no day, so nothing can be
+read or pressed through it (`calendar-renderer.js` → `buildGhostMonth`). Today's design draws none of it.
 
 **Every card page waits behind its sheet, never today's design** (10 Dec 2026: the check found Admin, Pay, Trains,
 Settings, Operations, New CEA Link, the Link Designer and the Links Selector showing today's page for 1–2.7s on a slow

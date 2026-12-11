@@ -637,3 +637,58 @@ body.spsub .sp-sub .fieldpick {
   padding: 0 10px 0 12px; border: 0; border-radius: var(--radius-pill);
   background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-mid);
 }
+
+/* ══ THE MONTH, WITHHELD (owner, 11 Dec 2026: "Turn the prototypes into reality" — the approval pack's first page) ══════
+   While a month's leave, absences and shift changes are being checked, or could not be, the month is not drawn (a day
+   drawn without them could be the wrong shift: CALENDAR_DATA.md 1). Today's panel was a floating emoji and two lines in
+   a sheet cut short, so the page jumped when the month came. Now the month's SHAPE holds its place — its weekday row and
+   an empty tile a day (calendar-renderer.js → buildGhostMonth), sized by the days' own rules (livery-desk-satin.css
+   names `.cp-d` beside `.calendar-day`), with no times, words or numbers — and the message is one card over its middle:
+   the emoji in Satin's tile, the heading in navy, one line under it. A wait shows it is working: a slim bar, a segment
+   travelling along it, still under reduced motion. "Couldn't check" is GREY, not red — the app could not ask; nothing is
+   wrong with anybody's roster (the colour register's rule for a check that could not run, livery-ops-satin.css). */
+body.satinpage .calendar-pending {
+  position: relative; max-width: none; margin: 0; padding: 0; background: none; border-radius: 0; text-align: center;
+}
+body.satinpage .cp-ghost { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+body.satinpage .cp-ghost > .cp-h { height: 18px; display: grid; place-items: center; }
+body.satinpage .cp-ghost > .cp-h::before {
+  content: ''; width: 22px; height: 6px; border-radius: 3px; background: color-mix(in oklab, var(--primary-blue) 8%, var(--surface));
+}
+body.satinpage .cp-ghost > .cp-d {
+  min-height: 70px; border-radius: 10px;
+  background: color-mix(in oklab, var(--primary-blue) 3.5%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 9%, var(--surface));
+}
+body.satinpage .cp-ghost > .cp-d.cp-out { background: none; box-shadow: none; }
+body.satinpage .calendar-pending--failed .cp-ghost > .cp-d:not(.cp-out) { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+@media (max-width: 359px) { body.satinpage .cp-ghost { gap: 3px; } }
+body.satinpage .cp-card {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -46%);
+  width: min(300px, calc(100% - 40px)); box-sizing: border-box; padding: 18px 20px;
+  display: grid; justify-items: center;
+  border-radius: var(--radius-lg); background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border-light), 0 10px 30px color-mix(in srgb, var(--primary-blue) 14%, transparent);
+}
+/* With no ghost (a caller that drew none), the card stands in the flow, centred. */
+body.satinpage .calendar-pending:not(:has(> .cp-ghost)) .cp-card { position: static; transform: none; margin: 24px auto; }
+body.satinpage .calendar-pending .calendar-pending-emoji {
+  width: 48px; height: 48px; margin: 0 0 10px; border-radius: var(--radius-button);
+  display: grid; place-items: center; font-size: var(--type-xl);
+  background: color-mix(in oklab, var(--primary-blue) 6%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 14%, white);
+}
+body.satinpage .calendar-pending--failed .calendar-pending-emoji { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+body.satinpage .calendar-pending h2 { margin: 0 0 4px; color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; letter-spacing: -0.01em; }
+body.satinpage .calendar-pending--failed h2 { color: var(--text-dark); }
+body.satinpage .calendar-pending p { margin: 0; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; text-wrap: balance; }
+@keyframes cp-travel { from { background-position: -60px 0, 0 0; } to { background-position: 120px 0, 0 0; } }
+body.satinpage .calendar-pending:not(.calendar-pending--failed) .cp-card::after {
+  content: ''; width: 120px; height: 4px; margin-top: 14px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--primary-blue) 0 35%, transparent 35% 100%) no-repeat, color-mix(in oklab, var(--primary-blue) 10%, white);
+  animation: cp-travel 1.4s var(--ease-standard) infinite;
+}
+@media (prefers-reduced-motion: reduce) { body.satinpage .cp-card::after { animation: none; background-position: 40px 0, 0 0; } }
+body.satinpage .calendar-pending-retry {
+  width: 100%; min-height: 44px; margin-top: 14px; border-radius: var(--radius-button);
+  background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; box-shadow: none;
+}

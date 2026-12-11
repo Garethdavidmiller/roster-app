@@ -848,7 +848,7 @@
         body.satinpage #loginOverlay:not(.login-overlay--inline), body.satinpage #pwForceOverlay:not(.login-overlay--inline), body.satinadmin #loginOverlay:not(.login-overlay--inline), body.satinadmin #pwForceOverlay:not(.login-overlay--inline) { justify-content: center; padding-top: 16px; }
     }
     @media (min-width: 600px) and (min-height: 900px) {
-        body.satinpage:not(.sp-rail) #calendarDisplay .calendar-day { min-height: max(70px, calc((100dvh - 440px) / 6)); }
+        body.satinpage:not(.sp-rail) #calendarDisplay .calendar-day, body.satinpage:not(.sp-rail) #calendarDisplay .cp-d { min-height: max(70px, calc((100dvh - 440px) / 6)); }
         body.satinpage:not(.sp-rail) #calendarDisplay .calendar-day:not(.other-month) { display: flex; flex-direction: column; justify-content: center; }
         body.satinpage:not(.sp-rail) #calendarDisplay .sf-body { margin-top: 10px; padding-bottom: 0; }
         body.satinpage:not(.sp-rail) #calendarDisplay .sf-start, body.satinpage:not(.sp-rail) #calendarDisplay .sf-end { font-size: var(--type-medium); line-height: 1.2; }
@@ -862,7 +862,7 @@
         body.satinnav.satinpay main > .disclaimer { grid-row: 4; }
         body.satinnav.satinsettings .settings-summary { align-items: center; padding-block: 4px; }
         body.satinnav.satinsettings .settings-summary-items { margin: 0; }
-        body.satinnav.satinsettings .settings-summary-items li + li { border-top: 0; padding-left: 20px; border-left: 1px solid color-mix(in oklab, var(--orange) 26%, white); }
+        body.satinnav.satinsettings .settings-summary-items li + li { border: 0; padding-left: 0; }
         body.satinnav.satinadmin.auth-ready main.container > .col-side { margin-top: 0; }
     }
     @media (min-width: 1200px) {
@@ -879,7 +879,7 @@
         body.satinnav.satinpage > .container { max-width: 1040px; flex: none; }
         body.satinnav.satinpage #calendarDisplay, body.satinnav.satinpage .calendar-container { flex: none; }
         body.satinnav.satinpage #calendarDisplay .calendar-grid { flex: none; grid-auto-rows: auto; }
-        body.satinnav.satinpage #calendarDisplay .calendar-day { aspect-ratio: 16 / 10; min-height: 84px; }
+        body.satinnav.satinpage #calendarDisplay .calendar-day, body.satinnav.satinpage #calendarDisplay .cp-d { aspect-ratio: 16 / 10; min-height: 84px; }
         body.satinnav.satinpage #calendarDisplay .calendar-day:not(.other-month) { display: flex; flex-direction: column; justify-content: center; }
         body.satinnav.satinpage #calendarDisplay .sf-body { margin-top: 10px; padding-bottom: 0; }
         body.satinnav.satinpage #calendarDisplay .sf-start, body.satinnav.satinpage #calendarDisplay .sf-end { font-size: var(--type-medium); line-height: 1.2; }
@@ -903,11 +903,11 @@
         body.satinnav.satinteam .team-table tbody th.tv-name-col { font-size: var(--type-body); }
     }
     @media (min-width: 1024px) and (max-height: 799px) {
-        body.satinnav.satinpage #calendarDisplay .calendar-day { aspect-ratio: 2 / 1; min-height: 64px; }
+        body.satinnav.satinpage #calendarDisplay .calendar-day, body.satinnav.satinpage #calendarDisplay .cp-d { aspect-ratio: 2 / 1; min-height: 64px; }
         body.satinnav.satinpage #calendarDisplay .sf-body { margin-top: 4px; }
     }
     @media (min-width: 1024px) and (max-height: 719px) {
-        body.satinnav.satinpage #calendarDisplay .calendar-grid:has(> :nth-child(43)) .calendar-day { aspect-ratio: 9 / 4; min-height: 56px; }
+        body.satinnav.satinpage #calendarDisplay .calendar-grid:has(> :nth-child(43)) .calendar-day, body.satinnav.satinpage #calendarDisplay .cp-ghost:has(> :nth-child(49)) .cp-d { aspect-ratio: 9 / 4; min-height: 56px; }
         body.satinnav.satinpage #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-body { margin-top: 0; }
         body.satinnav.satinpage #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-start, body.satinnav.satinpage #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-end { font-size: var(--type-body); line-height: 1.1; }
     }

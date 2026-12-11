@@ -494,3 +494,56 @@ for (const width of [375, 320]) test(`satin: the Satin skeleton is the sheet abo
     expect(at(boot.last), 'the week\'s last day').toEqual(at(real.last));
     expect(boot.cell.height, 'a row').toBe(real.cell.height);
 });
+
+// ── THE MONTH, WITHHELD (owner, 11 Dec 2026: "Turn the prototypes into reality") ─────────────────────────────────────
+// While a month is checked, or could not be, Satin draws its EMPTY shape — the weekday row and a tile a day, no shift in
+// any of them — with the message on a card over it, so the page keeps the month's height and nothing jumps when the month
+// comes. Today's design is unchanged: no ghost, the message laid out as before.
+for (const [state, setup] of /** @type {const} */ ([['checking', { docsDelayMs: 60_000 }], ['could not check', { failGetDocs: true }]])) {
+    test(`satin: a month ${state} keeps the month's shape, with no shift in it, and its message on a card`, async ({ page }) => {
+        await page.setViewportSize({ width: 393, height: 851 });
+        await page.clock.setFixedTime(new Date('2026-12-11T09:00:00Z'));
+        await seedCalendarMember(page);
+        await switchOn(page);
+        await page.addInitScript((s) => { window.__E2E = Object.assign(window.__E2E || {}, s); }, setup);
+        await page.goto('/');
+        await expect(page.locator('body')).toHaveClass(/satinpage/);
+        const panel = page.locator('.calendar-pending');
+        await expect(panel).toBeVisible();
+        // December 2026: Tuesday the 1st to Thursday the 31st — two spaces, 31 days, and the five weeks filled out.
+        await expect(panel.locator('.cp-ghost > .cp-h')).toHaveCount(7);
+        await expect(panel.locator('.cp-ghost > .cp-d')).toHaveCount(35);
+        await expect(panel.locator('.cp-ghost > .cp-d:not(.cp-out)')).toHaveCount(31);
+        expect(await panel.locator('.cp-ghost').evaluate(g => g.textContent), 'the ghost holds no word or number').toBe('');
+        await expect(panel.locator('.cp-ghost')).toHaveAttribute('aria-hidden', 'true');
+        await expect(page.locator('.calendar-day'), 'no day is drawn').toHaveCount(0);
+        // The ghost is the month's size: a tile as tall as a day.
+        const tile = await panel.locator('.cp-d').first().boundingBox();
+        expect(tile?.height).toBe(70);
+        // The message is a card over the ghost's middle.
+        const [card, ghost] = await Promise.all([panel.locator('.cp-card').boundingBox(), panel.locator('.cp-ghost').boundingBox()]);
+        expect(Math.abs(((card?.y ?? 0) + (card?.height ?? 0) / 2) - ((ghost?.y ?? 0) + (ghost?.height ?? 0) / 2)), 'the card sits over the middle').toBeLessThan(40);
+        if (state === 'could not check') {
+            // Grey, not red: the app could not ask; nothing is wrong with the roster.
+            const h2 = await panel.locator('h2').evaluate(e => getComputedStyle(e).color);
+            const error = await page.evaluate(() => { const p = document.createElement('p'); p.style.color = 'var(--error-text)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; });
+            expect(h2).not.toBe(error);
+            await expect(panel.locator('.calendar-pending-retry')).toBeVisible();
+        } else {
+            expect(await panel.locator('.cp-card').evaluate(c => getComputedStyle(c, '::after').animationName), 'a wait shows it is working').toBe('cp-travel');
+        }
+    });
+}
+
+test('satin: off, the withheld month is today\'s panel — no ghost, the message laid out as before', async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 851 });
+    await seedCalendarMember(page);
+    await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { docsDelayMs: 60_000 }); });
+    await page.goto('/');
+    const panel = page.locator('.calendar-pending');
+    await expect(panel).toBeVisible();
+    await expect(page.locator('body')).not.toHaveClass(/satinpage/);
+    await expect(panel.locator('.cp-ghost')).toBeHidden();
+    expect(await panel.locator('.cp-card').evaluate(c => getComputedStyle(c).display)).toBe('contents');
+    await expect(panel.locator('h2')).toHaveText('Checking this month');
+});
