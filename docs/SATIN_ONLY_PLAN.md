@@ -9,8 +9,8 @@ demand for legacy to be brought back. This is very unlikely."** Not version-stam
 staff have lived with Satin long enough to say what is wrong with it (Part 0); legacy has been preserved in a form
 somebody can actually bring back, *proved* by bringing back one page (Part 1); and it is taken out one page at a time,
 each release small enough that a fault has one place to look (Part 2). Then, after a settling window in which every
-page's move can still be undone by one revert, the painting-over machinery goes (Part 3). **Nothing in Parts 2 or 3
-starts until Part 1 is done.**
+page's move can still be undone by one revert, the painting-over machinery goes (Part 3). **Part 2 starts only once
+legacy is preserved, and no page after the first moves until the first page's restore has been rehearsed.**
 
 **Words used here.** *Dress*: Satin's code restyling a page that was drawn in legacy, after it is drawn. *PR*: one
 reviewed change, merged on its own and released as one version. *Revert*: a new change that undoes an earlier one;
@@ -34,12 +34,14 @@ restyles it and adds what legacy lacks (page heads, the guides' door, chips move
 | Tests | ~7,500 lines of Satin e2e | The rest of the suite keeps legacy as its default (`e2e/fixtures.js`). Run once on phones with Satin on (10 December 2026): 227 failures, about 218 of them asserting legacy's look and 9 real Satin faults, all fixed in v28.77. Desktop and WebKit were not run that way, so their count is unknown |
 | Screenshot baselines | 56 (`e2e/visual-baselines/`, 6 of them WebKit) | Legacy renders |
 
-**Two parts of legacy stay by decision:** the season's two cards (Christmas and the New Year keep their own look;
-owner, 9 December 2026) and print. Removing legacy means removing what Satin replaced, not every legacy rule.
+**Two parts of legacy stay:** the season's two cards (Christmas and the New Year keep their own look; owner,
+9 December 2026) and print, which Satin never restyled (a printed roster is plain on white in either design; a Satin
+print would be a separate piece of work, owner decision 8). Removing legacy means removing what Satin replaced, not
+every legacy rule.
 
 The dress is the cost of being able to switch. It is why Satin has had timing faults (a title shown once in legacy's
-words, then shortened a frame later) and why the tests have to check each page in both designs. **A Satin-only app draws itself in Satin, and
-the dress goes.** `SATIN_DESIGN_LANGUAGE.md` already marks each piece of it TRANSITIONAL.
+words, then shortened a frame later) and why the tests have to check each page in both designs. **A Satin-only app
+draws itself in Satin, and the dress goes.** `SATIN_DESIGN_LANGUAGE.md` already marks each piece of it TRANSITIONAL.
 
 ---
 
@@ -76,12 +78,17 @@ The way back gets dearer as Satin moves on, so the plan keeps it short for the w
 |---|---|---|
 | Part 0, the safety period | The switch in Settings | Seconds, on the staff member's own phone |
 | A page's move has a fault | Revert that page's PR: the page goes back to Satin drawn over legacy, as today | One PR, minutes, until Part 3 |
-| Staff want legacy back | Revert 2.0 as well: the switch returns, and every page not moved (or moved back) can wear legacy again | A few PRs, an hour or so, until Part 3 |
+| Staff want legacy back | Revert 2.0 as well, and the shared layer's PR (step 10) if it has gone: the switch returns, and every page not moved (or moved back) can wear legacy again | A few PRs, an hour or two, until Part 3 |
 | After Part 3 | Restore from the tag, page by page | A day or more: every fix made to Satin since the tag is redone or let go |
 
 **So Part 3 waits.** It deletes the dress machinery a reverted page would need, so it is what ends the cheap way back.
-It starts **no sooner than three weeks after the last page (the Calendar) has moved** (owner, 11 December 2026), and only with no open complaint
-about a moved page. Until then, any page's move can be undone by one revert.
+It starts **no sooner than three weeks after the last page (the Calendar) has moved** (owner, 11 December 2026), and
+only with no open complaint about a moved page. Until then, any page's move can be undone by one revert.
+
+A revert is clean while no later PR has changed the same files. Steps 10 and 11 change what every page uses, so a page
+reverted after them is proved by its tests, never assumed. **The switch's stored answer is never deleted**
+(`myb_satin_calendar` stays on each phone, unread from 2.0): it is harmless, and if 2.0 is ever reverted, a phone that
+had turned Satin off goes back to legacy without its owner doing anything.
 
 ---
 
@@ -93,8 +100,12 @@ exists to collect.
 - **Length: an owner decision.** Recommended: to at least the **second week of January 2027**, so that it spans the
   new timetable (13 December), Christmas leave and the busiest Calendar weeks, the conditions in which a design gets
   judged. It also keeps removal work out of the Christmas fortnight.
-- **What would stop the move to Satin only:** a colleague turning Satin off *and saying why*. A reason is a fault to fix in
-  Satin, not a vote for legacy. Only a reason Satin cannot answer argues for keeping legacy.
+- **What would stop the move to Satin only:** a colleague turning Satin off *and saying why*, to their manager or
+  through **Report a bug** in the About panel. A reason is a fault to fix in Satin, not a vote for legacy. Only a
+  reason Satin cannot answer argues for keeping legacy.
+- **Recommended now: a bug report says which design it came from.** The report's pre-filled lines
+  (`about-lightbox.js` → `getReportLines`) do not say today, so a fault in Satin and a fault in legacy read the same.
+  One added line; a served change, so a version bump.
 - **Optional, owner decision: count the devices that turn it off.** The app cannot see the switch today (it lives on
   the phone, in `localStorage`). A usage counter needs a new analytics id: the rules first, in their own push, then the
   client (CLAUDE.md → "Workflows"). It counts devices, never names.
@@ -108,16 +119,21 @@ exists to collect.
    name people can browse on GitHub.
 3. **The restore guide, docs/archive/legacy-design/README.md** (not in the tree yet), written while legacy still runs:
    - **What it looked like:** a screenshot of every page and its main states at 375px and 1280px, from the **test
-     fixtures**, never a real member's roster or pay, every colleague's name replaced (`experiments/livery/anonymise.mjs`). The review pack of 11 December
-     2026 photographed Satin's states this way; the same run with `LEGACY=1` photographs legacy's.
+     fixtures**, never a real member's roster or pay, every colleague's name replaced
+     (`experiments/livery/anonymise.mjs`). The review pack of 11 December 2026 photographed Satin's states this way
+     (`experiments/livery/states.spec.mjs`); the same run with `LEGACY=1` photographs legacy's.
    - **How to bring it back:** *a page whose move has a fault*: revert that page's Part 2 PR (it goes back to Satin
-     drawn over legacy); *legacy for staff*: revert 2.0 too, which brings the switch back; *all of it*: revert Part 3,
-     then Part 2's PRs newest first, 2.0 last. The settling window says which of these is cheap at which time.
+     drawn over legacy); *legacy for staff*: revert 2.0 too (and step 10, the shared layer, if it has gone), which brings
+     the switch back; *all of it*: revert Part 3, then Part 2's PRs newest first, 2.0 last. The settling window says which of these is cheap at which time.
    - **What it costs:** every fix made to Satin after the tag is not in legacy; `git log legacy-design-final..main`
      lists them.
    - **Why it went:** this plan, and the safety period's evidence.
-4. **A dry run, once the first page has gone (after 2.1):** on a scratch branch, revert that PR by the guide's own
-   words and run the page's tests. A restore guide nobody has followed is a guess. The scratch branch is then deleted.
+4. **A dry run, once the first page has gone (after 2.1), before 2.2:** on a scratch branch, follow the guide's own
+   words twice: revert 2.1 alone and run the page's tests (the page is dressed Satin again); then revert 2.0 as well,
+   turn the switch off, and look at the page in legacy. A restore guide nobody has followed is a guess. The scratch
+   branch is then deleted.
+5. **Size the test work, before 2.0:** run the desktop and WebKit lanes with Satin on, as the phone lane was on
+   10 December, so each page's PR knows how many legacy-look tests it will rewrite.
 
 The tag and the archive branch are pushed to GitHub outside the working branch, so **each waits for the owner's
 go-ahead at the time** (CLAUDE.md → the development branch convention).
@@ -126,12 +142,13 @@ go-ahead at the time** (CLAUDE.md → the development branch convention).
 
 **2.0 · Retire the switch (one PR).**
 
-- The Settings card goes, and `satinWanted()` answers yes on every real device, whatever the phone had stored.
+- The Settings card goes, and `satinWanted()` (and `satin-early.js`, which asks the same question) answers yes on
+  every real device, whatever the phone had stored. The stored answer stays (the settling window says why).
 - A **test-only seam** (`window.__E2E.legacyDesign`, set by `e2e/fixtures.js` and read by `satin-early.js` and
   `satin-flag.js`) keeps legacy reachable *for the suite alone*. The legacy-look tests then keep guarding legacy until
   each page's own PR deletes them. Without the seam, this PR would have to rewrite every one of them at once.
-- **Words that mention the switch** change with it: the Settings tips, the Team View notice (it has a wording for each design),
-  OPERATIONS_REFERENCE.md and KNOWN_LIMITATIONS.md.
+- **Words that mention the switch** change with it: the Settings tips, the Team View notice (it has a wording for
+  each design), OPERATIONS_REFERENCE.md and KNOWN_LIMITATIONS.md.
 - **Devices that had turned Satin off are switched without asking.** Owner decision: a short one-time notice for those
   devices alone ("The previous design has retired. Tell your manager what you miss."), or nothing.
 
@@ -155,7 +172,10 @@ go-ahead at the time** (CLAUDE.md → the development branch convention).
 
 1. **Satin's rules become the page's own.** They move from `experiments/livery/livery-<page>-satin.css` into the
    page's stylesheet, without the `body.satin<page>` prefix but **still inside `@media screen`**, and the legacy rules
-   they replaced are deleted. Legacy's print rules and the season's cards are kept.
+   they replaced are deleted. Legacy's print rules and the season's cards are kept. The served `*-satin.css` files are
+   re-joined (`join-satin.py`); one left empty loses its `<link>`, and `npm run generate:copies` takes it off the
+   service worker's list. Two are shared: `shared-satin.css` (every page, until step 10) and `index-satin.css` (the
+   Calendar and the Links Selector, until step 11), so a page moves only its own rules out of them.
 2. **What the dress added becomes markup.** Page heads, chips in hints, shortened titles, the door: drawn by the page's
    HTML or render code, and its `watch()` dressing deleted. The timing faults go with it.
 3. **The flag checks go** from the page's app module.
@@ -189,11 +209,13 @@ complaint about a moved page):
 | 5 | Where legacy's screenshots live | In the repo beside the restore guide: a few MB, kept with the code they show |
 | 6 | The go-ahead for the tag and the archive branch | At Part 1, not before |
 | 7 | How long the settling window runs before Part 3 | **Decided (owner, 11 December 2026): three weeks** after the Calendar's move, with no open complaint about a moved page |
+| 8 | Whether print gets a Satin look | Not in this plan: print keeps its current plain look, and a Satin print is its own piece of work if wanted |
 
 ## Size
 
-Part 1: one session. Part 2: twelve PRs (2.0, then the eleven steps above), one or two a day. Part 3: one PR, no
-sooner than three weeks after the last page. On the recommended dates that is the second week of January for 2.0 and
-mid-February at the earliest for Part 3, so legacy stays one revert away into February, and at the tag for good.
+Part 1: one session. Part 2: twelve PRs (2.0, then the eleven steps above): most a day each, Pay, Admin and the
+Calendar several days each. Part 3: one PR, no sooner than three weeks after the last page. On the recommended dates
+that is the second week of January for 2.0, the Calendar in early February, and late February at the earliest for
+Part 3, so legacy stays one revert away until then, and at the tag for good.
 Every step leaves the app working and the suite green, so the work can stop at any point and resume later with
 nothing half-done reaching staff.
