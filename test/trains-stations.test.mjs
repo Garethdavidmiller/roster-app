@@ -1857,14 +1857,14 @@ describe('the lookup and the cards as the words review read them (Nov 2026)', ()
     test('the near lists say in words what the bar marks, and only when a train is marked', () => {
         const differ = look('SX', '10:36');
         assert.match(differ, /tr-near-only/);
-        assert.match(differ, /<p class="card-explainer tr-note">A bar at the left marks a train in only one of the two lists: a new train, one that stops running, or one whose time or destination is different\.<\/p>$/);
+        assert.match(differ, /<p class="card-explainer tr-note">A highlighted train is in only one of the two lists: a new train, one that stops running, or one whose time or destination is different\.<\/p>$/);
         const same = look('SO', '17:16');
-        assert.doesNotMatch(same, /tr-near-only|A bar at the left/);
+        assert.doesNotMatch(same, /tr-near-only|A highlighted train/);
         assert.match(same, /— <strong>the same trains<\/strong> in both timetables:/);
         // Two lists that differ only in a train's days are drawn as two, with nothing marked — and no note.
         const days = look('SX', '17:33', false, [row('17:33', 'BSW', '', 'MFX')], [row('17:33', 'BSW')]);
         assert.match(days, /tr-near-head/);
-        assert.doesNotMatch(days, /tr-near-only|A bar at the left/);
+        assert.doesNotMatch(days, /tr-near-only|A highlighted train/);
     });
 
     test('an empty Last trains cell is "none" to a screen reader, as on a station card', () => {

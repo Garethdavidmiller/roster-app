@@ -726,11 +726,12 @@ export function renderLookup({ at, day, nowRows: allNow, decRows: allDec, starte
                 : `<p class="card-explainer tr-lead">${within}:</p>`)
             + `<div class="tr-near-cols tr-near-cols--one"><div>${list(near.now)}</div></div>`;
     }
-    // The bar is said in words beneath the lists, not only to a screen reader: drawn alone, a navy edge and
-    // bold type meant nothing to a colleague who had not read the `?` panel (words review, Nov 2026).
+    // The mark is said in words beneath the lists, not only to a screen reader: drawn alone, a navy edge and
+    // bold type meant nothing to a colleague who had not read the `?` panel (words review, Nov 2026). "Highlighted",
+    // not "a bar": today's design draws a bar down its left, Satin a shaded tile (11 Dec 2026), and the words are true of both.
     const onlyNow = onlyIn(near.now, near.dec), onlyDec = onlyIn(near.dec, near.now);
     const barNote = onlyNow.size || onlyDec.size
-        ? '<p class="card-explainer tr-note">A bar at the left marks a train in only one of the two lists: a new train, one that stops running, or one whose time or destination is different.</p>'
+        ? '<p class="card-explainer tr-note">A highlighted train is in only one of the two lists: a new train, one that stops running, or one whose time or destination is different.</p>'
         : '';
     return endedNote + answer + noExact
         + `<p class="card-explainer tr-lead">${within}:</p>`

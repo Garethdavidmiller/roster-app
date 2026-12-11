@@ -1665,7 +1665,7 @@ test.describe('trains: the words review', () => {
         await page.locator('#trLookupInput').fill('0931');
         await expect(result.locator('.tr-lead').first()).toHaveText('No weekday train leaves at exactly 09:31 in the current timetable. From 13 December the 09:31 is a new train to Stratford-upon-Avon.');
         await expect(result.locator('.tr-near-only').first()).toBeVisible();
-        await expect(result.locator('.tr-note')).toHaveText('A bar at the left marks a train in only one of the two lists: a new train, one that stops running, or one whose time or destination is different.');
+        await expect(result.locator('.tr-note')).toHaveText('A highlighted train is in only one of the two lists: a new train, one that stops running, or one whose time or destination is different.');
         await page.locator('#trLookupInput').fill('1637');
         await expect(result.locator('.tr-answer')).toContainText('The 16:37 to Stourbridge Junction: 4 mins later (16:41), will end at Birmingham Moor Street.');
     });

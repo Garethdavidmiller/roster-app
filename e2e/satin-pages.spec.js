@@ -2443,7 +2443,8 @@ test('satin pages: nothing on a Satin page is still drawn today\'s way', async (
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     await switchOn(page);
     await stubUsageReads(page);
-    for (const url of ['/admin.html', '/settings.html', '/paycalc.html', '/trains.html', '/newlink.html', '/operations.html', '/staff-guide.html', '/railcard-guide.html']) {
+    for (const url of ['/admin.html', '/settings.html', '/paycalc.html', '/trains.html', '/newlink.html', '/operations.html', '/staff-guide.html',
+        '/railcard-guide.html', '/fip-guide.html', '/paycalc-guide.html']) {
         await page.goto(url);
         await page.waitForTimeout(900);
         // Every section open: each folded section's open/close, which is the one control every card page shares (Pay's
@@ -2452,6 +2453,59 @@ test('satin pages: nothing on a Satin page is still drawn today\'s way', async (
         await page.waitForTimeout(600);
         const found = await legacyResidue(page);
         expect(found.map(f => `${f.kind} ${f.box}`), `${url}: drawn today's way`).toEqual([]);
+    }
+});
+
+// WHAT THE SWEEP FOUND (owner, 11 Dec 2026: "whatever is left in the old design"). The whole browser suite was run in
+// Satin and every test's last screen read by e2e/satin-residue.js; these are the states it found still drawn today's
+// way, which no page shows on a plain load — a failed read's Try again, a tone of note, a locked or opted-out field, the
+// roster review's kinds of Other, a train one timetable lacks, the FIP finder's answers. Each is put on its own page as
+// that page's code draws it, and the same reading must find nothing left of today's on it.
+test('satin pages: the states the sweep found — notes, second acts, locked fields, the kinds of Other — wear Satin', async ({ page }, info) => {
+    onPhone(info);
+    await seedSession(page, ADMIN);
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await switchOn(page);
+    await stubUsageReads(page);
+    /** @type {Array<[string, string]>} each page, and what its code would put on it */
+    const states = [
+        ['/admin.html', `<p id="sweepNoteAmber" class="note-box note-box--amber">Check this first.</p>
+            <p id="sweepNoteError" class="note-box note-box--error">That did not work.</p>
+            <p id="sweepNoteGold" class="note-box note-box--gold">Worth knowing.</p>
+            <button id="sweepRetry" type="button" class="btn-action btn-secondary card-retry-btn">↻ Try again</button>
+            <div id="sweepLeaveYear" class="al-leaveyear"><div class="al-leaveyear-title">Which year’s allowance</div></div>`],
+        ['/operations.html', `<p id="sweepAuth" class="ops-auth-warning note-box note-box--error">Sign in again.</p>
+            <div id="sweepOther" class="roster-entry-other"><div class="roster-entry-flavours">
+            <button id="sweepFlavour" type="button" class="roster-entry-flavour">Training</button>
+            <button id="sweepFlavourOn" type="button" class="roster-entry-flavour is-on">Union</button></div></div>`],
+        ['/paycalc.html', `<div class="field"><input id="sweepLocked" class="bp-rate-locked" readonly value="21.81"></div>
+            <button id="sweepSaveRetry" type="button" class="save-retry">Try again</button>
+            <span id="sweepBlocked" class="hours-save-blocked" style="display:inline">Not saved on this browser</span>`],
+        ['/trains.html', `<ul class="tr-near"><li id="sweepNearOnly" class="tr-near-only">17:07 Birmingham Moor Street</li></ul>`],
+        ['/fip-guide.html', `<p id="sweepNoMatch" class="cf-nomatch">No country card matches.</p>
+            <button id="sweepPrint" type="button" class="btn-print-country">Print this country</button>`],
+    ];
+    for (const [url, html] of states) {
+        await page.goto(url);
+        await expect(page.locator('body')).toHaveClass(/satin/);
+        await page.waitForTimeout(900);
+        await page.evaluate(h => {
+            const box = document.createElement('div');
+            box.innerHTML = h;
+            (document.querySelector('main') ?? document.body).prepend(box);
+            const pension = /** @type {HTMLInputElement | null} */ (document.getElementById('pensionAmt'));
+            // Not in the pension scheme: today's rule names the field by id, so it is the real field, moved into view.
+            if (pension) { pension.disabled = true; box.append(pension); }
+        }, html);
+        const ids = [...html.matchAll(/id="(sweep\w+)"/g)].map(m => m[1]).concat(url === '/paycalc.html' ? ['pensionAmt'] : []);
+        for (const id of ids) await expect(page.locator(`#${id}`), `${url}: premise — #${id} is on screen`).toBeVisible();
+        const found = (await legacyResidue(page)).filter(f => ids.some(id => f.box.includes(`#${id}`)));
+        expect(found.map(f => `${f.kind} ${f.box} — ${f.detail}`), `${url}: drawn today's way`).toEqual([]);
+        // The kinds of Other narrow the answer as Admin's do — a hairline above them, not today's 2px rule down their side,
+        // which is under the reading's 3px stripe and so asked for by name.
+        if (url === '/operations.html') expect(await page.locator('#sweepOther').evaluate(e => {
+            const c = getComputedStyle(e); return [c.borderLeftWidth, c.borderTopWidth];
+        }), 'the kinds of Other: no rule down the side, a hairline above').toEqual(['0px', '1px']);
     }
 });
 

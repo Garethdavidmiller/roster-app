@@ -310,6 +310,8 @@
     body.satinpay #payslipCard .field-eyebrow, body.satinpay #decimalConverterCard .field-eyebrow { margin: 0 0 4px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
     body.satinpay .roster-day-row { font-size: var(--type-small); }
     body.satinpay .roster-day-date { width: 76px; }
+    body.satinpay #pensionAmt:disabled, body.satinpay .field input.bp-rate-locked:not([type="checkbox"]):not([type="radio"]) { background: var(--surface-sunken); }
+    body.satinpay .save-retry, body.satinpay .hours-save-blocked { color: var(--orange-text); }
 }
 
 /* livery-pay-print.css — the pay estimate on paper: a ledger, not a form. Joined into paycalc-satin.css.

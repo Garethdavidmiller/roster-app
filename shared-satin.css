@@ -832,6 +832,13 @@
     body.satinadmin #bulkBar.sp-folded { padding-block: 8px; }
     body.satinadmin .sp-sub .fieldpick { height: auto; min-height: 28px; padding-block: 3px; }
     body.satinadmin .sp-sub .fieldpick-face { white-space: normal; overflow: visible; text-overflow: clip; }
+    body.satinadmin .note-box { --note-tone: var(--primary-blue); --note-wash: 5%; --note-edge: 13%; border: 0; border-radius: 10px; padding: 10px 12px; background: color-mix(in oklab, var(--note-tone) var(--note-wash), white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--note-tone) var(--note-edge), white); color: var(--text-dark); }
+    body.satinadmin .note-box.note-box--gold { --note-tone: var(--primary-blue); }
+    body.satinadmin .note-box.note-box--amber { --note-tone: var(--orange); --note-wash: 10%; --note-edge: 40%; }
+    body.satinadmin .note-box.note-box--error { --note-tone: var(--error-red); --note-wash: 10%; --note-edge: 40%; background: var(--error-bg); }
+    body.satinadmin .btn-action.btn-secondary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
+    body.satinadmin .al-leaveyear { border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinadmin .al-leaveyear-title { color: var(--primary-blue); }
     /* ── experiments/livery/livery-desk-satin.css ── */
     @media (min-width: 600px) {
         body.satinnav.satinmast .app-header, body.satinnav.satinadmin main.container, body.satinnav.satinadmin main.app, body.satinnav.satinpay .app { margin-inline: auto; }
