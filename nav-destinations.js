@@ -69,7 +69,9 @@ export function pageName(page) {
  * @type {ReadonlyArray<{ icon: string, label: string, url?: string, circular?: boolean, newsletter?: boolean, body?: string }>}
  */
 export const NAV_INFORMATION = Object.freeze([
-    { icon: '📋', label: 'Daily Huddle',           url: './#huddle' },
+    // The Huddle is a link to the Calendar's viewer — where a Huddle the app converted is read — and opens a FILE Huddle
+    // (a PDF) in one tap, as the Circular does (nav-panel.js → `huddleOpensAsFile`). `body` is the drawer's word when there is none.
+    { icon: '📋', label: 'Daily Huddle',           url: './#huddle', body: 'No Daily Huddle has been uploaded yet.' },
     // Each document by its whole name, as the in-app viewer says it (calendar-doc-viewer.js `DOCS`).
     { icon: '📰', label: 'Weekly Retail Circular', circular: true, body: 'No Weekly Retail Circular has been uploaded yet — a new one usually arrives on a Friday.' },
     { icon: '🗞️', label: 'Marylebone Newsletter',  newsletter: true, body: 'No Marylebone Newsletter has been uploaded yet.' },

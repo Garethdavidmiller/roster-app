@@ -27,7 +27,7 @@
  * Wired by operations-app.js only when Satin is on: today's design keeps its headers as they are. The reads are handed
  * in, so the module is tested with fakes (operations-status-chips.test.mjs) and through the page (e2e/satin-pages.spec.js).
  */
-import { docDate, docDateLabel, recordDocDate, huddleForDate } from './doc-dates.js';
+import { docDate, docDateLabel, recordDocDate, recordHuddleForm, huddleForDate } from './doc-dates.js';
 import { recordLatestNewsletter } from './newsletter-recency.js';
 import { londonDate } from './date-format.js';
 
@@ -111,7 +111,7 @@ export function initStatusChips({ ready, fetchLatest, doc = document, now = () =
     };
     /** @type {Record<string, (latest: any) => void>} */
     const keep = {
-        huddle:     l => recordDocDate('huddle', l ? huddleForDate(l.date, l.uploadedAt, l.uploadedBy) : null),
+        huddle:     l => { recordDocDate('huddle', l ? huddleForDate(l.date, l.uploadedAt, l.uploadedBy) : null); recordHuddleForm(l); },
         circular:   l => recordDocDate('circular', l?.date ?? null),
         newsletter: l => recordLatestNewsletter(l?.date ?? null),
     };

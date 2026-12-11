@@ -699,3 +699,86 @@ test('huddle: on a wide laptop the plan sits in the app\'s band, its prose at a 
     // edge, 200px left of the plan it names.
     expect(Math.round(g.title.left), 'the title and the plan share one left edge').toBe(Math.round(g.table.left));
 });
+
+// ── THE DAILY HUDDLE IN ONE TAP WHEN IT IS A FILE (owner, 11 Dec 2026: "Why does the huddle require an extra button when
+// it is a pdf but the retail circular pops up straight away?") ───────────────────────────────────────────────────────
+// The ☰ row was a link to the Calendar's viewer, whose PDF Huddle needed "Open Huddle" — a second tap. Now, when this
+// device last heard the latest Huddle is a file, the row opens it as the Circular's does; a Huddle the app converted
+// still goes to the viewer, where it is read in place.
+/** A drawer that records what it opens, as the Circular tests' does. @param {import('@playwright/test').Page} page */
+const recordOpens = (page) => page.addInitScript(() => {
+    /** @type {any} */ (window).__opened = [];
+    window.open = /** @type {any} */ (() => ({ opener: null, closed: false, close() { /** @type {any} */ (window).__opened.push('closed'); },
+        location: { set href(v) { /** @type {any} */ (window).__opened.push(String(v)); } } }));
+});
+
+test('drawer Huddle: a PDF Huddle opens in ONE tap, as the Circular does — no viewer, no Open button', async ({ page }) => {
+    await page.addInitScript((d) => { window.__E2E = { ...(window.__E2E || {}), authUser: true, huddleDoc: d }; },
+        { date: '2026-09-25', storageUrl: HUDDLE_PDF, fileType: 'pdf', storagePath: 'huddles/2026-09-25.pdf' });
+    await recordOpens(page);
+    await page.route('**/getDocumentUrl', route => route.fulfill({ status: 503, body: '' }));   // the stored url, then
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/');
+    await expect(page.locator('#calendarDisplay')).toBeVisible({ timeout: 15_000 });
+    // The Calendar's listener has heard the latest: a file.
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('myb_huddle_opens_as'))).toBe('file');
+    await page.evaluate((u) => { /** @type {any} */ (window).__E2E.docs = [{ id: '2026-09-25', date: '2026-09-25', storageUrl: u, fileType: 'pdf', storagePath: 'huddles/2026-09-25.pdf' }]; }, HUDDLE_PDF);
+    await page.locator('#navMenuBtn').click();
+    await page.locator('#navPanel .nav-panel-link--huddle').click();
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__opened), { timeout: 10_000 }).toEqual([HUDDLE_PDF]);
+    await expect(page.locator('#huddleViewer')).toBeHidden();
+    expect(page.url(), 'the Calendar stays, with no #huddle').not.toContain('#huddle');
+});
+
+test('drawer Huddle: a Huddle the app converted still opens in the viewer — the row is a link to it', async ({ page }) => {
+    await page.addInitScript((d) => { window.__E2E = { ...(window.__E2E || {}), authUser: true, huddleDoc: d }; },
+        { date: '2026-09-25', storageUrl: HUDDLE_PDF.replace('.pdf', '.docx'), fileType: 'docx', storagePath: 'huddles/2026-09-25.docx', htmlContent: '<p>Today’s plan</p>' });
+    await recordOpens(page);
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/');
+    await expect(page.locator('#calendarDisplay')).toBeVisible({ timeout: 15_000 });
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('myb_huddle_opens_as'))).toBe('page');
+    await page.locator('#navMenuBtn').click();
+    await page.locator('#navPanel .nav-panel-link--huddle').click();
+    await expect(page.locator('#huddleViewer')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#huddleViewer')).toContainText('Today’s plan');
+    expect(await page.evaluate(() => /** @type {any} */ (window).__opened), 'no tab was opened').toEqual([]);
+});
+
+test('drawer Huddle: heard as a file, but the latest is now a converted one — the tab closes and the viewer opens', async ({ page }) => {
+    await page.addInitScript((d) => { window.__E2E = { ...(window.__E2E || {}), authUser: true, huddleDoc: d }; },
+        { date: '2026-09-25', storageUrl: HUDDLE_PDF, fileType: 'pdf', storagePath: 'huddles/2026-09-25.pdf' });
+    await recordOpens(page);
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/');
+    await expect(page.locator('#calendarDisplay')).toBeVisible({ timeout: 15_000 });
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('myb_huddle_opens_as'))).toBe('file');
+    // A new, converted Huddle arrives between what the device heard and the tap.
+    await page.evaluate((u) => { /** @type {any} */ (window).__E2E.docs = [{ id: '2026-09-26', date: '2026-09-26', storageUrl: u, fileType: 'docx', storagePath: 'huddles/2026-09-26.docx', htmlContent: '<p>Plan</p>' }]; }, HUDDLE_PDF.replace('.pdf', '.docx'));
+    await page.locator('#navMenuBtn').click();
+    await page.locator('#navPanel .nav-panel-link--huddle').click();
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__opened), { timeout: 10_000 }).toEqual(['closed']);
+    await expect(page.locator('#huddleViewer')).toBeVisible({ timeout: 10_000 });
+    expect(await page.evaluate(() => localStorage.getItem('myb_huddle_opens_as')), 'and the device now knows').toBe('page');
+});
+
+test('drawer Huddle on Admin: a PDF Huddle opens in a new tab without asking about unsaved work — nothing is lost', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-08-27T09:00:00Z'));
+    await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; localStorage.setItem('myb_huddle_opens_as', 'file'); });
+    await recordOpens(page);
+    await page.route('**/getDocumentUrl', route => route.fulfill({ status: 503, body: '' }));
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    const row = page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="shift"]:not([disabled])') }).first();
+    await clickInView(row.locator('.type-pill-btn[data-type="shift"]'));
+    await row.locator('.day-start').fill('06:00');
+    await row.locator('.day-end').fill('14:00');
+    await page.evaluate((u) => { /** @type {any} */ (window).__E2E.docs = [{ id: '2026-09-25', date: '2026-09-25', storageUrl: u, fileType: 'pdf', storagePath: 'huddles/2026-09-25.pdf' }]; }, HUDDLE_PDF);
+    await page.locator('#navMenuBtn').click();
+    await page.locator('#navPanel .nav-panel-link--huddle').click();
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__opened), { timeout: 10_000 }).toEqual([HUDDLE_PDF]);
+    await expect(page.getByText('Your unsaved changes on this page will be lost.', { exact: true })).toHaveCount(0);
+    await expect(page).toHaveURL(/admin\.html/);
+    await expect(row.locator('.day-start')).toHaveValue('06:00');
+});

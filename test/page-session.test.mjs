@@ -630,6 +630,7 @@ describe('leaving by a drawer or About-panel link (askBeforeLeavingByDrawer)', (
     function tapOn({ href, zone = '#iconLightbox', target = '', click = {} }) {
         /** @type {any} */ const link = {
             target,
+            classList: { contains: () => false },   // never the drawer's Daily Huddle row (e2e/calendar-documents.spec.js has it)
             getAttribute: (/** @type {string} */ n) => (n === 'href' ? href : null),
             closest: (/** @type {string} */ sel) => (sel === 'a[href]' ? link : sel === zone ? {} : null),
             click: () => log.push(`follow:${href}`),
@@ -802,7 +803,7 @@ describe('keepDraftWhenHidden — the trigger for unsaved-draft.js', () => {
         listeners = {}; docListeners = {};
         left.askBeforeLeavingByDrawer(() => true);
         left.keepDraftWhenHidden(() => true, slot);
-        /** @type {any} */ const link = { target: '', getAttribute: () => './', closest: (/** @type {string} */ s) => (s === 'a[href]' ? link : s === '.nav-panel' ? {} : null), click() {} };
+        /** @type {any} */ const link = { target: '', classList: { contains: () => false }, getAttribute: () => './', closest: (/** @type {string} */ s) => (s === 'a[href]' ? link : s === '.nav-panel' ? {} : null), click() {} };
         fireDoc('click', { target: { closest: (/** @type {string} */ s) => link.closest(s) }, preventDefault() {}, stopPropagation() {} });
         await new Promise(r => setTimeout(r, 0));
         log = [];
