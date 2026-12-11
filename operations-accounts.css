@@ -406,6 +406,10 @@
 
 .error-stack-details { margin-bottom: 6px; }
 .error-stack-details summary {
+    /* 24px tall at least: the tap-target floor (pages.spec.js), which a line of small text alone misses */
+    display: flex;
+    align-items: center;
+    min-height: 24px;
     font-size: var(--type-small);
     color: var(--text-mid);
     cursor: pointer;
