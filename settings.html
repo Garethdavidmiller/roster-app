@@ -217,6 +217,9 @@
                      (`onWriteConfirmed`), so a password manager is never offered one the account does not have. -->
                 <form id="pwForm" action="#" method="post" novalidate>
                     <input type="text" id="pwUsername" name="username" class="visually-hidden" autocomplete="username" tabindex="-1" aria-hidden="true" readonly>
+                    <!-- ONE TILE FOR THE ONE ACT (11 Dec 2026): the three fields, their help lines and Show passwords together,
+                         the act under it — the new design draws it as a tile (livery-settings-satin.css); today's adds no box. -->
+                    <div class="pw-tile">
                     <label class="field-eyebrow contact-label" for="pwCurrent">Current password</label>
                     <input type="password" id="pwCurrent" class="contact-email-input"
                            autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next">
@@ -244,6 +247,7 @@
                         <input type="checkbox" id="pwShowAll">
                         <span>Show passwords</span>
                     </label>
+                    </div>
 
                     <button type="button" class="btn-action btn-primary" id="pwSaveBtn">Set password</button>
                     <!-- A way back to the settled state once Change password has been pressed (settings review,
@@ -295,7 +299,7 @@
                      a password and tells its owner); Reset requests and the Error Log are sent to the admin
                      alone, so notif-card.js shows them to the admin alone (26 Nov 2026). New link is not
                      listed: nothing sends it since 27 Nov 2026 (.claude/rules/notifications.md → Deep link). -->
-                <p class="card-explainer" id="notifKinds"><span id="notifKindsLead">You’ll get:</span> <span class="notif-kind">Daily Huddle ·</span> <span class="notif-kind">Weekly Retail Circular ·</span> <span class="notif-kind">Marylebone Newsletter ·</span> <span class="notif-kind" id="notifKindPay" hidden>Pay reminder ·</span> <span class="notif-kind">Password reset ·</span> <span class="notif-kind" id="notifKindTimetable">Timetable changes ·</span> <span class="notif-kind" id="notifKindResetRequests" hidden>Reset requests ·</span> <span class="notif-kind" id="notifKindErrorLog" hidden>Error Log</span></p>
+                <p class="card-explainer" id="notifKinds"><span id="notifKindsLead">You’ll get:</span> <span class="notif-kind" data-kind="Daily Huddle" data-e="📋">Daily Huddle ·</span> <span class="notif-kind" data-kind="Weekly Retail Circular" data-e="📰">Weekly Retail Circular ·</span> <span class="notif-kind" data-kind="Marylebone Newsletter" data-e="🗞️">Marylebone Newsletter ·</span> <span class="notif-kind" id="notifKindPay" hidden data-kind="Pay reminder" data-e="💷">Pay reminder ·</span> <span class="notif-kind" data-kind="Password reset" data-e="🔑">Password reset ·</span> <span class="notif-kind" id="notifKindTimetable" data-kind="Timetable changes" data-e="🚆">Timetable changes ·</span> <span class="notif-kind" id="notifKindResetRequests" hidden data-kind="Reset requests" data-e="🙋">Reset requests ·</span> <span class="notif-kind" id="notifKindErrorLog" hidden data-kind="Error Log" data-e="🐛">Error Log</span></p>
                 <!-- ONE live region holds the status AND the blocked steps (26 Nov 2026): the steps were a
                      plain paragraph, so a screen reader heard "To allow them:" and then nothing. -->
                 <div id="notifLive" aria-live="polite">

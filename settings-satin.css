@@ -62,8 +62,27 @@
     body.satinsettings .contact-feedback.ok:not(:empty) { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
     body.satinsettings .contact-feedback.error:not(:empty) { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
     body.satinsettings .btn-contact-remove:not([hidden]) { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 8px 0 0; background: none; border: 0; color: var(--error-text); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
-    body.satinsettings #notifKinds { color: var(--text-mid); font-size: var(--type-label); }
-    body.satinsettings #notifKindsLead { color: var(--primary-blue); font-weight: 600; }
+    body.satinsettings #notifKinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+    body.satinsettings #notifKinds[hidden] { display: none; }
+    body.satinsettings #notifKindsLead { flex-basis: 100%; margin: 0 0 2px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
+    body.satinsettings #notifKinds .notif-kind:not([hidden]) { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px 0 7px; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 14%, white); font-size: 0; white-space: nowrap; }
+    body.satinsettings #notifKinds .notif-kind::before { content: attr(data-e) "\2002" attr(data-kind); content: attr(data-e) "\2002" attr(data-kind) / ""; color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; line-height: 1; }
+    body.satinsettings #contactBody .card-explainer { margin: 0 0 14px; padding: 10px 12px; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); color: var(--text-dark); font-size: var(--type-small); }
+    @media (min-width: 381px) {
+        body.satinsettings .contact-email-row { border: var(--field-border); border-radius: var(--radius-field); background: var(--field-bg); }
+        body.satinsettings .contact-email-row > .contact-email-input { border: 0; background: transparent; }
+        body.satinsettings .contact-email-row > .contact-email-domain { border: 0; background: none; padding: 0 14px 0 6px; color: var(--text-mid); }
+        body.satinsettings .contact-email-row:has(.contact-email-input:focus-visible) .contact-email-domain { border: 0; box-shadow: none; clip-path: none; }
+    }
+    body.satinsettings #pwForm .pw-tile { display: grid; padding: 12px 12px 6px; margin: 0 0 12px; border-radius: 14px; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
+    body.satinsettings #pwForm .pw-tile .contact-email-input { background-color: white; }
+    body.satinsettings #pwForm .pw-tile > .contact-label:first-child { margin-top: 0; }
+    body.satinsettings #pwForm .pw-tile .pw-forgot, body.satinsettings #pwForm .pw-tile .pw-help { margin: 6px 0 0; }
+    body.satinsettings #pwForm .pw-tile { padding-bottom: 12px; }
+    body.satinsettings #pwForm .pw-tile .pw-show-row { margin: 8px 0 0; }
+    @media (pointer: coarse) {
+        body.satinsettings #pwForm .pw-tile .pw-show-row { margin: -4px 0 -12px; }
+    }
     body.satinsettings #notifStatusMsg:not(:empty), body.satinsettings #notifDeniedMsg:not([hidden]) { color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; margin-top: 4px; }
     body.satinsettings #notifDeniedMsg:not([hidden]) { font-size: var(--type-small); }
     body.satinsettings .install-steps:not([hidden]) { list-style: none; counter-reset: step; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; }
@@ -78,6 +97,24 @@
     body.satinsettings .card:has(.card-year-chip[data-tone="error"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--text-mid); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinsettings .settings-summary[data-tone="all-set"] { padding: 7px 12px; border-radius: 10px; }
     body.satinsettings .settings-summary[data-tone="all-set"] .status-strip-line { font-size: var(--type-label); line-height: 1.4; }
+    body.satinsettings .settings-summary-items a::after { margin-left: 8px; }
+    @media (min-width: 1024px) {
+        body.satinsettings .settings-summary[data-tone="todo"] { align-items: center; gap: 8px 16px; padding: 10px 12px 10px 16px; }
+        body.satinsettings .settings-summary[data-tone="todo"] .settings-summary-items { margin: 0; gap: 8px; }
+        body.satinsettings .settings-summary-items li + li { border: 0; }
+        body.satinsettings .settings-summary-items a { min-height: 36px; padding: 0 10px 0 14px; border-radius: var(--radius-pill); font-size: var(--type-label); background: var(--surface); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
+        body.satinsettings .settings-summary-items a::after { margin-left: 6px; font-size: var(--type-large); }
+    }
+    @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+        body.satinsettings .settings-summary-items a:hover { box-shadow: inset 0 0 0 1.5px var(--orange-text); text-decoration: none; }
+    }
+    body.satinsettings #pwForm .pw-tile .contact-email-input { margin: 0; }
+    body.satinsettings #pwForm .pw-tile > .contact-label { margin-top: 16px; }
+    body.satinsettings .pw-nudge:not([hidden]) { margin-bottom: 10px; }
+    @media (min-width: 381px) {
+        body.satinsettings .contact-email-row > .contact-email-domain { font-size: var(--type-body); font-weight: 400; }
+    }
+    body.satinsettings #satinBody .pw-show-row { margin: 4px 0 10px; color: var(--text-dark); font-size: var(--type-body); font-weight: 600; }
     /* ── `hidden` still hides ── */
-    body.satinsettings .btn-contact-remove[hidden], body.satinsettings .install-steps[hidden] { display: none; }
+    body.satinsettings .btn-contact-remove[hidden], body.satinsettings .install-steps[hidden], body.satinsettings #notifKinds .notif-kind[hidden] { display: none; }
 }

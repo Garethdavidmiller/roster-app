@@ -218,11 +218,19 @@ export function getSwipeDirection(/** @type {number} */ startX, /** @type {numbe
  * yet". A cell that might be wrong must not be on screen at all. The copy names what is missing,
  * because a rest day drawn without its overrides looks exactly like a rest day.
  *
+ * THE MONTH'S SHAPE, EMPTY (owner, 11 Dec 2026: "Turn the prototypes into reality"). Under the message sits a ghost of
+ * the month — its weekday row and one empty tile a day, the month's own weeks — with NO times, words or numbers in it:
+ * what the month will look like, never what it holds. The page keeps the month's height while it waits, so nothing
+ * jumps when the month arrives, and the message is a card over the ghost (Satin's look: livery-page-satin.css → THE
+ * MONTH, WITHHELD). Today's design shows neither: the ghost is hidden and the card is `display: contents`
+ * (index-loading.css), so its layout is as before. `aria-hidden`: a screen reader hears the message alone.
+ *
  * @param {'loading'|'unavailable'} display
  * @param {() => void} [onRetry]  omit to draw no button (see buildCalendarContainer's opts)
+ * @param {number} [month] 0–11, for the ghost's shape  @param {number} [year]
  * @returns {HTMLElement}
  */
-function buildGridPlaceholder(display, onRetry) {
+function buildGridPlaceholder(display, onRetry, month, year) {
     const panel = document.createElement('div');
     const failed = display === 'unavailable';
     panel.className = `calendar-pending${failed ? ' calendar-pending--failed' : ''}`;
@@ -231,7 +239,9 @@ function buildGridPlaceholder(display, onRetry) {
     panel.setAttribute('role', failed ? 'alert' : 'status');
     // NEUTRAL WORDS, NOT "YOUR": this panel stands over a colleague's calendar as often as the
     // reader's own. And the failure says WHY the month is held back.
-    panel.innerHTML = failed
+    const card = document.createElement('div');
+    card.className = 'cp-card';
+    card.innerHTML = failed
         ? '<div class="calendar-pending-emoji" aria-hidden="true">⚠️</div>'
           + '<h2>Couldn’t check this month</h2>'
           + '<p>Annual leave, absences and shift changes couldn’t be loaded, so this month isn’t '
@@ -245,9 +255,30 @@ function buildGridPlaceholder(display, onRetry) {
         btn.className = 'calendar-pending-retry';
         btn.textContent = 'Try again';
         btn.addEventListener('click', () => onRetry());
-        panel.appendChild(btn);
+        card.appendChild(btn);
     }
+    if (typeof month === 'number' && typeof year === 'number') panel.appendChild(buildGhostMonth(month, year));
+    panel.appendChild(card);
     return panel;
+}
+
+/**
+ * The month's shape with nothing in it (see `buildGridPlaceholder`): seven weekday marks, then a tile a day from the
+ * Sunday the grid starts on to the Saturday it ends on — the days outside the month are spaces, as the real grid's are.
+ * @param {number} month 0–11 @param {number} year
+ * @returns {HTMLElement}
+ */
+function buildGhostMonth(month, year) {
+    const ghost = document.createElement('div');
+    ghost.className = 'cp-ghost';
+    ghost.setAttribute('aria-hidden', 'true');
+    const lead = new Date(year, month, 1).getDay();
+    const days = new Date(year, month + 1, 0).getDate();
+    const cells = Math.ceil((lead + days) / 7) * 7;
+    let html = '<span class="cp-h"></span>'.repeat(7);
+    for (let i = 0; i < cells; i++) html += `<span class="cp-d${i < lead || i >= lead + days ? ' cp-out' : ''}"></span>`;
+    ghost.innerHTML = html;
+    return ghost;
 }
 
 /** @type {((memberName: string, year: number, month: number) => Map<string, any>|null) | null} */
@@ -378,7 +409,7 @@ export function buildCalendarContainer(month, year, opts = {}) {
         calendarContainer.appendChild(buildGridPlaceholder(_display,
             // Wrapped only when there IS one — an always-defined arrow would make the panel
             // draw a button that calls nothing on the callers that deliberately omit it.
-            onRetryMonth ? () => onRetryMonth(year, month) : undefined));
+            onRetryMonth ? () => onRetryMonth(year, month) : undefined, month, year));
         return calendarContainer;
     }
 

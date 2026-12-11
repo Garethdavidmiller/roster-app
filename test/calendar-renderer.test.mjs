@@ -405,19 +405,22 @@ describe('buildCalendarContainer — withheld grid', () => {
         // The panel stands over a colleague's calendar and the staff PIN's as often as the reader's
         // own, so "your annual leave" told a station PC, or a colleague's reader, it was theirs. And
         // the failure ended "the rota underneath it may be out of date", which does not parse.
+        // The words are on the card over the month's ghost (Satin draws the ghost; today's design lays the card out flat).
+        /** @param {any} panel */
+        const words = panel => panel.querySelectorAll('.cp-card')[0]?.innerHTML ?? '';
         for (const state of ['unknown', 'error']) {
             _resetKnowledge();
             if (state === 'error') noteKnowledge('2026-01', 'error');
             const panel = buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year)
                 .querySelectorAll('.calendar-pending')[0];
             assert.ok(panel, `premise: an ${state} month draws the panel`);
-            assert.doesNotMatch(panel.innerHTML, /\byour\b/i, `the ${state} panel addresses the reader as the member`);
-            assert.match(panel.innerHTML, /annual leave, absences and shift changes/i);
+            assert.doesNotMatch(words(panel), /\byour\b/i, `the ${state} panel addresses the reader as the member`);
+            assert.match(words(panel), /annual leave, absences and shift changes/i);
         }
-        assert.match(buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year).querySelectorAll('.calendar-pending')[0].innerHTML,
+        assert.match(words(buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year).querySelectorAll('.calendar-pending')[0]),
             /without them it could show the wrong shifts/, 'the failure no longer says why the month is held back');
         // …and what to do when Try again keeps failing, with nobody to ask (28 Nov 2026): a broken read is the admin's.
-        assert.match(buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year).querySelectorAll('.calendar-pending')[0].innerHTML,
+        assert.match(words(buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year).querySelectorAll('.calendar-pending')[0]),
             /If it keeps happening, check the signal, or tell the admin\./, 'the failure no longer says what to do if it keeps failing');
     });
 
