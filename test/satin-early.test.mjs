@@ -229,3 +229,46 @@ test('the event markPageDrawn dispatches is the one Satin\'s dress listens for',
 test('Satin\'s dress does not import perf-reporter.js, which would hold it behind the Firebase download', () => {
     assert.doesNotMatch(readFileSync(new URL('../satin-common.js', import.meta.url), 'utf8'), /from '\.\/perf-reporter\.js'/);
 });
+
+// A PAGE BEING LEFT IS NOT DRESSED (the live check, 11 Dec 2026). On a computer at the Pages mirror, mirror-gate.js
+// sends the page to moved.html straight after satin-early.js has added the starter; the abandoned document still
+// reports a change of state, with no body, and dressing it threw a console error on every visit.
+const { startWhenParsed } = await import('../satin-flag.js');
+/** A fake document: what startWhenParsed reads, and the listener it leaves. @param {string} readyState @param {object|null} body */
+function fakeDoc(readyState, body) {
+    /** @type {(() => void)[]} */
+    const listeners = [];
+    return { readyState, body, listeners, addEventListener: (/** @type {string} */ type, /** @type {() => void} */ fn) => { if (type === 'readystatechange') listeners.push(fn); } };
+}
+
+test('a starter runs once the page is parsed, and never on a page being left before it had a body', (t) => {
+    const errors = t.mock.method(console, 'error', () => {});
+    let runs = 0;
+    const start = () => { runs++; };
+
+    const leaving = fakeDoc('loading', null);
+    startWhenParsed(/** @type {any} */ (leaving), start);
+    assert.equal(runs, 0, 'nothing runs while the page is still loading');
+    assert.equal(leaving.listeners.length, 1, 'it waits for the document to change state');
+    leaving.listeners[0]();
+    assert.equal(runs, 0, 'a page left before it had a body is not dressed');
+
+    const staying = fakeDoc('loading', {});
+    startWhenParsed(/** @type {any} */ (staying), start);
+    staying.listeners[0]();
+    assert.equal(runs, 1, 'a parsed page with a body is dressed');
+
+    startWhenParsed(/** @type {any} */ (fakeDoc('interactive', {})), start);
+    assert.equal(runs, 2, 'a page already parsed is dressed at once');
+
+    startWhenParsed(/** @type {any} */ (fakeDoc('complete', {})), () => { throw new Error('boom'); });
+    assert.equal(errors.mock.callCount(), 1, 'a starter that throws is reported, not thrown on');
+});
+
+test('both starters start through startWhenParsed', () => {
+    for (const f of ['satin-boot.js', 'satin-boot-calendar.js']) {
+        const src = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+        assert.match(src, /startWhenParsed\(document, /, `${f} starts through startWhenParsed`);
+        assert.doesNotMatch(src, /readystatechange/, `${f} keeps no readiness logic of its own`);
+    }
+});

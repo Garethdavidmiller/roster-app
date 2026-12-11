@@ -28,14 +28,15 @@
  * ── WHAT IT MAY DO ──────────────────────────────────────────────────────────────────────────────────────────
  *
  * Exactly what the app's own call does: `startSatinPage(page)`, once the document is parsed (a module added by a script
- * runs as soon as it arrives, which can be before the body exists). The app's call stays as it was — the fallback when
+ * runs as soon as it arrives, which can be before the body exists), and never on a page being left before it had a
+ * body (satin-flag.js → startWhenParsed). The app's call stays as it was — the fallback when
  * this one fails, and the place page-specific words are applied (the Links Selector's Tips) — and startSatinPage's own
  * guard makes the second call do nothing. Satin dresses through watchers (satin-common.js → watch), so a page that is
  * dressed before its script has drawn anything is re-dressed as it draws; nothing here reads the app's state.
  *
  * The page name is read from satin-early.js's tag, never a query string: the service worker caches files by name.
  */
-import { satinWanted } from './satin-flag.js';
+import { satinWanted, startWhenParsed } from './satin-flag.js';
 import { startSatinPage } from './satin-page.js';
 
 /** The card pages that ask for it, by the name startSatinPage knows them by. */
@@ -53,9 +54,5 @@ export function bootPage(doc) {
 
 if (typeof document !== 'undefined') {
     const page = bootPage(document);
-    if (page && satinWanted()) {
-        const start = () => { try { startSatinPage(page); } catch (err) { console.error('[satin] could not start early:', err); } };
-        if (document.readyState === 'loading') document.addEventListener('readystatechange', start, { once: true });
-        else start();
-    }
+    if (page && satinWanted()) startWhenParsed(document, () => startSatinPage(page));
 }
