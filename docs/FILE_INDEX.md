@@ -1356,7 +1356,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-ytd-card.js` — `ytdHasFigures` · `refreshYtdSrc` · `updateYtdNote` · `wireYtdCard`
 - `pdf-viewer-core.js` — `ZOOM_STEPS` · `MAX_DEVICE_PIXEL_RATIO` · `MAX_CANVAS_PIXELS` · `MAX_FIT_WIDTH` · `zoomAfter` · `zoomLabel` · `pageLayout` · `canOpenOutside` · `isPlainClick` · `classifyFailure` · `FAILURE_TEXT` · `failureAction` · `libraryCanRun` · `unsupportedText` · `PAGE_FAILURE_TEXT` · `pageLabel` · `pagesLabel`
 - `pdf-viewer.js` — `initPdfViewer`
-- `perf-reporter.js` — `markLoginStart` · `clearLoginStart` · `loadFollowedRelease` · `markAwaitingInput` · `markMilestone` · `markPageDrawn` · `markPageReady` · `recordPageLatency`
+- `perf-reporter.js` — `markLoginStart` · `clearLoginStart` · `loadFollowedRelease` · `markAwaitingInput` · `markMilestone` · `markPageDrawn` · `PAGE_DRAWN_EVENT` · `whenPageDrawn` · `markPageReady` · `recordPageLatency`
 - `perf-stats.js` — `bucketDuration` · `perfSampleKey` · `parsePerfSampleKey` · `SPEED_GROUPS` · `summarisePerf` · `PERF_DIMENSIONS` · `summarisePerfBy` · `EARLY_ROSTER` · `summariseEarlyRoster` · `EARLY_ROSTER_FROM` · `shareLabel` · `compactPct` · `earlyRosterShareLabel` · `UPDATE_OPENS` · `UPDATE_OPENS_FROM` · `summariseUpdateOpens` · `CLEAN_TIMINGS_FROM` · `shareMeasuredBefore` · `perfRecordFullness` · `THIN_SAMPLE` · `perfVerdict` · `LOGIN_MAX_MS` · `loginDurationBucket` · `createPerfBatcher`
 - `print-guard.js` — `PRINT_UNAVAILABLE_TEXT` · `OPEN_IN_SAFARI_LABEL` · `printIsBlocked` · `openInSafari` · `printOrExplain` · `explainNoPrint`
 - `role-card.js` — `roleCard`
@@ -1373,7 +1373,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `satin-boot-calendar.js` — none
 - `satin-boot.js` — `BOOT_PAGES` · `bootPage`
 - `satin-calendar.js` — `startSatinCalendar`
-- `satin-common.js` — `RAIL_MIN_WIDTH` · `railWhenWide` · `el` · `hide` · `watch` · `dressSubMasthead` · `stackNameLines` · `chipsIntoHints` · `chipsBesideTitles` · `chipsBesideTitlesOnResize` · `dressShared` · `dressMonthPanels` · `dressCells`
+- `satin-common.js` — `RAIL_MIN_WIDTH` · `railWhenWide` · `el` · `hide` · `watch` · `PAGE_DRAWN_EVENT` · `dressSubMasthead` · `stackNameLines` · `chipsIntoHints` · `chipsBesideTitles` · `chipsBesideTitlesOnResize` · `dressShared` · `dressMonthPanels` · `dressCells`
 - `satin-early.js` — none
 - `satin-flag.js` — `SATIN_CALENDAR_KEY` · `satinAllowed` · `satinCalendarOn` · `setSatinCalendar` · `satinWanted` · `isWindows` · `emojiOnWindows` · `NOTO_EMOJI_SUBSETS` · `notoEmojiUrls` · `warmEmojiFont` · `afterSatinDressed`
 - `satin-page.js` — `dressPageHead` · `SATIN_ADMIN_TIPS` · `startSatinPage` · `SATIN_SELECTOR_TIPS` · `satinTipWords` · `satinSelectorTipWords` · `foldBulkBar` · `SELECTOR_ROW_QUERY` · `placeSelectorBar`

@@ -330,16 +330,24 @@ for (const [url, title] of [['/newlink.html', 'New CEA Link'], ['/paycalc.html',
                 // What moved, so a failure names it (an element, and its top before → after).
                 /** @type {any} */ (window).__moved.push(`${Math.round(e.startTime)}ms ${e.value.toFixed(3)}: ` + (e.sources || []).slice(0, 3).map((/** @type {any} */ x) => `${x.node?.id || x.node?.className || x.node?.nodeName} ${Math.round(x.previousRect.y)}→${Math.round(x.currentRect.y)}`).join(', ')
                     // …and what changed size since the page was drawn, which is what pushed them.
-                    + ' — resized: ' + [...(/** @type {any} */ (window).__heights || new Map())].filter(([el, h]) => el.isConnected && Math.abs(el.getBoundingClientRect().height - h) >= 4)
-                        .slice(-6).map(([el, h]) => `${el.id || el.className || el.nodeName} ${Math.round(h)}→${Math.round(el.getBoundingClientRect().height)}`).join(', '));
+                    + ' — resized: ' + (() => {
+                        /** @type {Map<Element, number>} */ const was = /** @type {any} */ (window).__heights || new Map();
+                        const grew = (/** @type {Element} */ el) => was.has(el) && Math.abs(el.getBoundingClientRect().height - /** @type {number} */ (was.get(el))) >= 4;
+                        // The innermost elements that changed height (an ancestor of one changes with it), and any that came or went.
+                        const changed = [...was.keys()].filter(el => el.isConnected && grew(el) && ![...el.children].some(grew));
+                        const gone = [...was.keys()].filter(el => !el.isConnected && /** @type {number} */ (was.get(el)) >= 4);
+                        return [...changed.map(el => `${el.id || el.className || el.nodeName} ${Math.round(/** @type {number} */ (was.get(el)))}→${Math.round(el.getBoundingClientRect().height)}`),
+                            ...gone.map(el => `${el.id || el.className || el.nodeName} removed`)].slice(0, 8).join(', ');
+                    })());
             } }).observe({ type: 'layout-shift', buffered: true });
             // The height of every element in <main> at the moment the page is marked drawn.
-            new MutationObserver((_m, o) => {
-                if (!document.documentElement.classList.contains('page-drawn')) return;
-                o.disconnect();
+            // (Polled each frame: an init script runs before the page's own <html> exists.)
+            const watch = () => {
+                if (!document.documentElement?.classList.contains('page-drawn')) { requestAnimationFrame(watch); return; }
                 /** @type {any} */ (window).__drawnAt = Math.round(performance.now());
-                /** @type {any} */ (window).__heights = new Map([...document.querySelectorAll('main *')].map(el => [el, el.getBoundingClientRect().height]));
-            }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+                /** @type {any} */ (window).__heights = new Map([...document.querySelectorAll('body *')].map(el => [el, el.getBoundingClientRect().height]));
+            };
+            requestAnimationFrame(watch);
         }, `myb_pc_${memberSlug('C. Francisco-Charles')}_setup`);
         await page.route('**/firebase-client.js', async r => { await new Promise(f => setTimeout(f, 1200)); await r.continue(); });
         await page.goto(url);
@@ -359,6 +367,109 @@ test('satin pages: signed out, a card page\'s sign-in card shows at once — the
     await page.goto('/settings.html');
     await expect(page.locator('#loginCard'), 'the sign-in card is shown well inside the sheet\'s 3s').toBeVisible({ timeout: 1500 });
     await expect(page.locator('html')).toHaveClass(/page-drawn/);
+});
+
+// ── FOUND WHEN SATIN BECAME THE DEFAULT (10 Dec 2026): the whole phone suite run once with Satin on, and every failure
+// sorted into today's design measured (most) and a real fault in Satin (these). Each is pinned here, in Satin, because
+// the rest of the suite keeps today's design as its default (fixtures.js).
+
+test('satin pages: signed out, the sign-in card\'s first field takes the focus once the sheet lifts', async ({ page }) => {
+    // The card asked for focus while Satin's sheet still held the page at visibility:hidden, and a hidden control takes
+    // none: keyboard sign-in began on <body>. It asks again once the page is drawn (perf-reporter.js → whenPageDrawn).
+    await switchOn(page);
+    await page.goto('/settings.html');
+    await page.locator('#loginGradeTrigger').waitFor();
+    await expect.poll(() => page.evaluate(() => document.activeElement?.id || ''), { message: 'focus is on the grade picker' }).toBe('loginGradeTrigger');
+});
+
+test('satin pages: a Team week that could not be read fits a phone, its message and Try again in view', async ({ page }, info) => {
+    onPhone(info);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
+    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {}; w.__E2E.failGetDocs = true; });
+    await seedCalendarMember(page);
+    await suppressCalendarNotices(page);
+    await switchOn(page);
+    await page.goto('/');
+    await page.locator('#teamViewBtn').click();
+    await expect(page.locator('#tvRetry')).toBeVisible();
+    const geo = await page.evaluate(() => {
+        const wrap = /** @type {HTMLElement} */ (document.querySelector('.team-table-wrap'));
+        const range = document.createRange(); range.selectNodeContents(/** @type {Node} */ (document.querySelector('.tv-pending')));
+        const w = wrap.getBoundingClientRect();
+        return { over: wrap.scrollWidth - wrap.clientWidth, left: Math.min(...[...range.getClientRects()].map(r => r.left)) - w.left };
+    });
+    expect(geo.over, 'the one-line heads held the table wider than the phone').toBeLessThanOrEqual(0);
+    expect(geo.left, 'the message starts off the left edge ("ldn\'t check this week")').toBeGreaterThanOrEqual(0);
+});
+
+test('satin pages: Trains at 320px under 1.3× text — Last trains scrolls in its own frame, and a long station chip wraps', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date('2026-10-21T09:00:00Z'));
+    await seedSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.goto('/trains.html');
+    await page.locator('[data-view="stations"]').click();
+    await page.locator('#trLastChevron').click();
+    await expect(page.locator('#trLast .tr-last tbody tr').first()).toBeVisible();
+    const at1 = await page.evaluate(() => {
+        const t = /** @type {HTMLElement} */ (document.querySelector('#trLast .tr-last')), f = /** @type {HTMLElement} */ (document.getElementById('trLast'));
+        return t.getBoundingClientRect().width - f.getBoundingClientRect().width;
+    });
+    expect(at1, 'at the normal size the table fits its card, its heads wrapping (it ran 24px under the card\'s edge)').toBeLessThanOrEqual(0.5);
+    await scaleText(page, 1.3);
+    const m = await page.evaluate(() => {
+        const card = (/** @type {Element} */ e) => /** @type {HTMLElement} */ (e.closest('.card, .content-card')).getBoundingClientRect().right;
+        const chips = [...document.querySelectorAll('.tr-pick')].filter(c => c.getClientRects().length);
+        return { frame: getComputedStyle(/** @type {Element} */ (document.getElementById('trLast'))).overflowX,
+                 chipsOut: chips.filter(c => c.getBoundingClientRect().right > card(c) + 0.5).map(c => (c.textContent || '').trim()) };
+    });
+    expect(m.frame, 'past what wrapping can do, the table scrolls in its own frame').toBe('auto');
+    expect(m.chipsOut, 'a station chip runs past its card').toEqual([]);
+});
+
+test('satin pages: a guide\'s header keeps the app\'s name on a 320px phone under 1.5× text', async ({ page }, info) => {
+    onPhone(info);
+    await switchOn(page);
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/staff-guide.html');
+    await expect(page.locator('.sp-gname')).toBeVisible();
+    await scaleText(page, 1.5);
+    const right = await page.evaluate(() => Math.max(...[...document.querySelectorAll('.sp-gname, .sp-gname *')].map(e => e.getBoundingClientRect().right)));
+    expect(right, '"Roster" ran past the screen\'s edge').toBeLessThanOrEqual(320);
+});
+
+test('satin pages: New CEA Link at 320px under 1.3× text — the best figure\'s pill stays in its cell', async ({ page }, info) => {
+    onPhone(info);
+    await seedSession(page, ADMIN);
+    await switchOn(page);
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.goto('/newlink.html');
+    await page.locator('[data-persona="all"]').click();
+    await expect(page.locator('#nlPersonaPanel .nl-persona')).toHaveCount(6);
+    await scaleText(page, 1.3);
+    const out = await page.evaluate(() => [...document.querySelectorAll('#nlPersonaPanel .nl-fig .nl-best')].flatMap(td => {
+        const b = /** @type {Element} */ (td.querySelector('b')), c = td.getBoundingClientRect();
+        const range = document.createRange(); range.selectNodeContents(b);   // its words, as newlink.spec.js measures a cell
+        return [...range.getClientRects()].filter(r => r.right > c.right + 0.5 || r.left < c.left - 0.5).map(() => (b.textContent || '').trim());
+    }));
+    expect(out, 'a best figure\'s pill left its cell (13.5px)').toEqual([]);
+});
+
+test('satin pages: paper keeps the page\'s own heading — Satin\'s page head and the guide\'s door do not print', async ({ page, browserName }, info) => {
+    test.skip(browserName !== 'chromium' || isTouchProject(info), 'page.pdf() is desktop Chromium\'s');
+    await switchOn(page);
+    await page.goto('/staff-guide.html');
+    await expect(page.locator('.sp-gdoor')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const pdf = (await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1');
+    expect(Math.max(...[...pdf.matchAll(/\/Count\s+(\d+)/g)].map(m => +m[1])), 'the door pushed the guide onto a third sheet').toBe(2);
+    await seedSession(page, 'G. Miller');
+    await page.goto('/paycalc.html');
+    await expect(page.locator('.sp-door-head').first()).toBeVisible();
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('.sp-door-head').first(), 'the page head printed').toBeHidden();
 });
 
 test('satin pages: on a computer Team\'s names stand whole — the phone\'s "…" is the phone\'s', async ({ page }, info) => {

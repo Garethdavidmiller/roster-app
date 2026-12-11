@@ -209,3 +209,23 @@ test('satin-early.js comes before every stylesheet, preload and script on each p
         assert.equal(first, -1, `${html}: "${src.slice(first, first + 60)}" comes before satin-early.js and delays the first paint`);
     }
 });
+
+// ── THE ONE NAME TWO MODULES SHARE WITHOUT IMPORTING EACH OTHER (10 Dec 2026) ──────────────────────────────────────
+// perf-reporter.js → markPageDrawn dispatches an event on `document` the first time a page is drawn, and Satin's dress
+// (satin-common.js → watch) listens for it to dress once at that moment, before the paint. Satin reads the NAME rather
+// than importing perf-reporter.js, because that module imports firebase-client.js and Satin starts before it arrives.
+// A name changed on one side only is silent: on a slow phone Pay's payslip title showed once in today's words and the
+// page under it moved 24px (CI, 10 Dec 2026).
+const drawnEvent = (/** @type {string} */ file) => {
+    const m = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').match(/export const PAGE_DRAWN_EVENT = '([^']+)';/);
+    assert.ok(m, `${file} no longer declares PAGE_DRAWN_EVENT as one quoted string — update this test`);
+    return m[1];
+};
+
+test('the event markPageDrawn dispatches is the one Satin\'s dress listens for', () => {
+    assert.equal(drawnEvent('satin-common.js'), drawnEvent('perf-reporter.js'));
+});
+
+test('Satin\'s dress does not import perf-reporter.js, which would hold it behind the Firebase download', () => {
+    assert.doesNotMatch(readFileSync(new URL('../satin-common.js', import.meta.url), 'utf8'), /from '\.\/perf-reporter\.js'/);
+});

@@ -39,7 +39,7 @@ import { lsGet, lsSet } from './ls.js';
 import { PW_FORCE_PENDING_PREFIX } from './storage-keys.js';
 import { lockBodyScroll, unlockBodyScroll, trapFocus, createLightbox } from './overlay.js';
 import { enhanceSelect } from './select-sheet.js';
-import { markLoginStart, clearLoginStart, markAwaitingInput } from './perf-reporter.js';
+import { markLoginStart, clearLoginStart, markAwaitingInput, whenPageDrawn } from './perf-reporter.js';
 
 import { setStatus, speakAfterMount } from './status-text.js';
 import { mirrorCardLine } from './mirror-move.js';
@@ -435,7 +435,13 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         // The native selects are 1px and `aria-hidden`; focusing one puts the caret nowhere.
         // `select-sheet.js` names each trigger `<selectId>Trigger`. With the name preset, focus goes straight
         // to the one field the member has to type in.
-        (namePreset ? passwordInput : gradeRestored ? nameTrigger() : gradeTrigger())?.focus();
+        const first = namePreset ? passwordInput : gradeRestored ? nameTrigger() : gradeTrigger();
+        first?.focus();
+        // Under Satin's loading sheet the card is still hidden, and a hidden control takes no focus: ask again once
+        // the page shows (perf-reporter.js → whenPageDrawn), unless the reader has put focus somewhere meanwhile.
+        if (first && document.activeElement !== first) {
+            whenPageDrawn(() => { const at = document.activeElement; if (!at || at === document.body) first.focus(); });
+        }
     }
 
     /**

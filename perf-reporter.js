@@ -239,7 +239,33 @@ let _readyRequested = false;
  * the refusal, and `markPageReady` for a page that draws without it. Harmless on a page with no sheet.
  */
 export function markPageDrawn() {
-    try { document.documentElement.classList.add('page-drawn'); } catch { /* no document: a test */ }
+    /** @type {boolean} */ let first;
+    try {
+        first = !document.documentElement.classList.contains('page-drawn');
+        document.documentElement.classList.add('page-drawn');
+    } catch { return; /* no document: a test */ }
+    for (const fn of _whenDrawn.splice(0)) {
+        try { fn(); } catch (err) { console.error('[perf-reporter] a when-drawn step failed:', err); }
+    }
+    // Satin's dress listens for this rather than importing this module (satin-common.js → PAGE_DRAWN_EVENT, same name).
+    if (first) document.dispatchEvent(new Event(PAGE_DRAWN_EVENT));
+}
+
+/** The event `markPageDrawn` dispatches on `document` the first time (satin-common.js listens for it). */
+export const PAGE_DRAWN_EVENT = 'myb:page-drawn';
+
+/** @type {Array<() => void>} */
+const _whenDrawn = [];
+
+/**
+ * Run `fn` once the page is marked drawn — at once if it already is. FOR WHAT A HIDDEN PAGE CANNOT DO: until then
+ * Satin's sheet holds the page at `visibility: hidden`, and a hidden control cannot take focus, so the sign-in card's
+ * opening focus landed nowhere (found when Satin became the default, 10 Dec 2026). @param {() => void} fn
+ */
+export function whenPageDrawn(fn) {
+    let drawn = true;
+    try { drawn = document.documentElement.classList.contains('page-drawn'); } catch { /* no document: a test */ }
+    if (drawn) fn(); else _whenDrawn.push(fn);
 }
 
 export function markPageReady() {

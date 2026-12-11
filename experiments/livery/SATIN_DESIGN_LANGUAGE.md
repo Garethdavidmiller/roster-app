@@ -1138,6 +1138,10 @@ found three ways a Satin page jumped under the reader's thumb. Each now has a ru
   return visit the first thing seen comes ~0.4s later (New CEA Link 0.32 → 0.83s), the page whole instead of its
   headings; the time it can be used is unchanged. `e2e/satin-pages.spec.js` → "does not move once it is shown" and
   "a card page's sign-in card shows at once".
+  **What a hidden page cannot do** (found when Satin became the default): a control under the sheet takes no focus, so
+  the sign-in card asks again once the page is drawn (`whenPageDrawn`); and once it is drawn the dress runs before the
+  paint, not a frame later (satin-common.js → `watch`), or Pay's payslip title showed once unshortened and moved the
+  page 24px.
 - **All of this is transitional.** The starters, the splash's wait and the dress timing exist only because Satin is
   dressed over today's design. When Satin is each page's only design (owner, 10 Dec 2026: it replaces today's), the page
   draws itself in Satin and they go.

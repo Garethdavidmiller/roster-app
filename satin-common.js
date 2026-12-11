@@ -59,20 +59,32 @@ export function hide(e) { e.setAttribute('aria-hidden', 'true'); return e; }
  * While the document is still loading, it runs once a frame instead. A page draws in many small steps as it starts, and
  * dressing after every one of them cost Trains and Pay about 0.15 seconds each (4G, 4× CPU, median of 5). Nobody sees
  * that frame: until the page has loaded it is behind the Calendar's splash or a card page's loading sheet.
+ *
+ * "SHOWN" IS EITHER (v28.77): a card page's sheet now lifts when the page has DRAWN (perf-reporter.js → markPageDrawn),
+ * which can be before the document has loaded. In that gap a frame's wait was a painted frame — on CI, Pay's payslip
+ * title showed once in today's words ("● Paid 23 October 2026 · P32", two lines) and was shortened a frame later,
+ * moving everything under it 24px. So once the page is drawn the dress runs before the paint, and it runs once at the
+ * moment it is drawn, for whatever changed while the frame's wait was pending.
  * @param {() => void} dress
  */
 export function watch(dress) {
     let scheduled = false;
     const run = () => { try { dress(); } catch (err) { console.error('[satin] dress failed:', err); } };
     run();
+    const shown = () => document.readyState === 'complete' || document.documentElement.classList.contains('page-drawn');
     const seen = new MutationObserver(() => {
-        if (document.readyState === 'complete') { run(); seen.takeRecords(); return; }
+        if (shown()) { run(); seen.takeRecords(); return; }
         if (scheduled) return;
         scheduled = true;
         requestAnimationFrame(() => { scheduled = false; run(); });
     });
     seen.observe(document.body, { childList: true, subtree: true, characterData: true });
+    // perf-reporter.js's event, not its import: that module imports firebase-client.js, and Satin starts before it arrives.
+    if (!shown()) document.addEventListener(PAGE_DRAWN_EVENT, () => { run(); seen.takeRecords(); }, { once: true });
 }
+
+/** perf-reporter.js → markPageDrawn dispatches it on `document`; named in both, held equal by a unit test. */
+export const PAGE_DRAWN_EVENT = 'myb:page-drawn';
 
 /** A sub-page's masthead: the app's name in two weights, the place in full white and the tool a step back. */
 export function dressSubMasthead() {

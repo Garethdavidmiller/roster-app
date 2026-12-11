@@ -166,4 +166,6 @@
     body.satinadmin .nl-gists li:last-child { padding-bottom: 0; }
     body.satinnewlink .nl-tab { min-height: 32px; padding-block: 4px; }
     body.satinnewlink .nl-tab::after { content: ''; position: absolute; inset: -7px -2px; }
+    body.satinnewlink .nl-fig .nl-best b { white-space: normal; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+    body.satinnewlink .nl-weeks { min-width: calc(24.4em + 25px); }
 }
