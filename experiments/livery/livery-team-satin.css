@@ -11,11 +11,10 @@
    Prototype only: the arrows' words are swapped for ‹ › in the DOM, as the month's are. */
 body.satinteam .team-view-container {
   background: var(--surface); border: 0; box-shadow: none; margin: 0;
-  border-radius: var(--radius-panel) var(--radius-panel) 0 0; padding: 12px 10px 8px;
+  padding: 12px 10px 8px;
 }
 
 /* The grades: one segmented control. */
-body.satinteam .grade-tabs-row { margin-bottom: 6px; }
 /* A sunken track of rounded squares, as Pay's tax years and New CEA Link's proposals (the aesthetic audit, 9 Dec 2026:
    Team's alone was a row of pills in a pill — a pill says a state, and these are a choice). */
 body.satinteam .grade-tabs {
@@ -23,7 +22,7 @@ body.satinteam .grade-tabs {
   box-shadow: inset 0 0 0 1px var(--border-light);
 }
 body.satinteam .grade-tab {
-  height: 32px; padding: 0 14px; border: 0; border-radius: 10px;
+  padding: 0 14px; border: 0; border-radius: 10px;
   background: transparent; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; box-shadow: none;   /* 13: a segment, as Admin's quick ticks (the audit of 8 Dec 2026) */
 }
 body.satinteam .grade-tab.active,
@@ -32,8 +31,8 @@ body.satinteam .grade-tab[aria-selected="true"] {
   background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1);
 }
 body.satinteam .btn-card-tips {
-  width: 32px; height: 32px; border: 0; border-radius: 50%;
-  background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue);
+  border: 0; border-radius: 50%;
+  color: var(--primary-blue);
 }
 
 /* The week bar: the month bar's grammar. */
@@ -42,7 +41,6 @@ body.satinteam .tv-week-nav {
   width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center;
   background: var(--primary-blue); color: white; font-size: 20px; font-weight: 600; box-shadow: none;
 }
-body.satinteam .team-week-text { font-size: var(--type-large); letter-spacing: -0.02em; }
 body.satinteam .tv-week-status { font-size: var(--type-small); font-weight: 600; }
 
 /* The table: no navy band, tiles with air between them. */
@@ -50,12 +48,12 @@ body.satinteam .team-table-wrap { border: 0; box-shadow: none; background: none;
 body.satinteam .team-table { border-collapse: separate; border-spacing: 2px; background: none; }
 body.satinteam .team-table thead th {
   background: var(--surface); color: var(--text-light); font-size: var(--type-badge); font-weight: 600;
-  border: 0; padding: 0 2px 4px;
+  border: 0;
 }
 body.satinteam .team-table thead th.tv-name-col { color: var(--text-light); text-align: left; padding-left: 4px; }
 body.satinteam .tv-day-num {
-  display: block; width: fit-content; min-width: 1.7em; margin: 2px auto 0; padding: 1px 5px; border-radius: var(--radius-pill);
-  color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700;
+  width: fit-content; border-radius: var(--radius-pill);
+  color: var(--primary-blue); font-weight: 700;
 }
 /* Today's column: gold (= now). Its date is the month's navy pill; its cells wear a gold edge. */
 body.satinteam .team-table thead .tv-today-col { background: var(--surface); color: var(--gold-text); }
@@ -73,7 +71,7 @@ body.satinteam .team-table tbody td.tv-today-col::after  { right: 0; border-radi
 
 /* Names: quiet, left; yours in navy, bold, on a navy tint. */
 body.satinteam .team-table tbody th.tv-name-col {
-  background: var(--surface); color: var(--text-dark); font-size: var(--type-label); font-weight: 600;
+  background: var(--surface); color: var(--text-dark); font-weight: 600;
   border: 0; border-radius: 0; padding: 0 4px;
   /* The table opens scrolled to today: the days before it sit UNDER this sticky column. Square, and its
      paper spread over the spacing, so none of them shows at its edge. */
@@ -88,10 +86,10 @@ body.satinteam .team-table tr.tv-my-row th.tv-name-col {
 /* A shift: the month's tile, small. */
 body.satinteam .tv-cell {
   --k: var(--border-mid);
-  border: 0; border-radius: var(--radius-xs); padding: 4px 5px;
+  border: 0;
   background: color-mix(in oklab, var(--k) 16%, white);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
-  color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; font-variant-numeric: tabular-nums;
+  color: var(--primary-blue); font-weight: 600;
 }
 body.satinteam .tv-early { --k: var(--orange); }
 body.satinteam .tv-late  { --k: var(--blue-sky); }
@@ -125,15 +123,12 @@ body.satinteam .team-table:has(.tv-pending) thead th { white-space: normal; }
 body.satinteam .tv-day-num { display: inline-block; margin: 0 0 0 3px; font-size: var(--type-label); padding: 0 4px; min-width: 0; }
 body.satinteam .team-table thead .tv-today-col .tv-day-num { padding: 0 5px; }
 body.satinteam .team-week-center {
-  display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 8px; text-align: center;
+  display: flex; flex-wrap: wrap; justify-content: center; column-gap: 8px; text-align: center;
 }
 body.satinteam .team-week-center .tv-week-status { display: inline-flex; margin: 0; }
-body.satinteam .team-week-text { font-size: var(--type-medium); }
 body.satinteam .grade-tab { height: 30px; }
 body.satinteam .grade-tabs-row { padding: 0 4px; margin-bottom: 6px; }
 body.satinteam .team-view-container { padding-top: 10px; }
-body.spbar.satinteam { padding-bottom: calc(67px + env(safe-area-inset-bottom)); }
-body.satinteam .team-view-container { border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
 
 /* ── ONE LANGUAGE (see livery-page-satin.css → "ONE LANGUAGE") ───────────────────────────────────────────
    The week's heading takes the month's structure: the title at 20px, its quiet line ("This week") beneath;

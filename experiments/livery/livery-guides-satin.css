@@ -61,7 +61,7 @@ body.satinguide {
 }
 
 /* ── 2. THE MASTHEAD ─────────────────────────────────────────────────────────────────────────────── */
-body.satinguide .page-header { border-bottom: 0; padding-bottom: 12px; gap: 12px; }
+body.satinguide .page-header { border-bottom: 0; gap: 12px; }
 /* The sheet's corners, drawn UNDER the pinned header: navy outside a 24px curve at each end, so what scrolls
    meets a rounded edge, as a sheet's. Pointer-free: nothing under it is lost to a tap. */
 body.satinguide .page-header::after {
@@ -73,10 +73,10 @@ body.satinguide .page-header::after {
 /* THE MASTHEAD IS THE APP'S (second pass, owner: "the headers to the guides — is that Satin or legacy?" — it was
    today's bar recoloured). Back as a quiet circle; the app's tile and its name in two weights, as on every page. The
    guide's own tile is the door's below, once (owner, 10 Dec 2026: "We have the page icon twice here"). */
-body.satinguide .page-header { min-height: 56px; padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: 10px; }
+body.satinguide .page-header { min-height: 56px; }
 body.satinguide .sp-gbrand { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
 body.satinguide .sp-gbrand img { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12); }
-body.satinguide .sp-gname { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
+body.satinguide .sp-gname { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
 body.satinguide .sp-gname .sp-w2 { color: rgba(255, 255, 255, 0.7); font-weight: 600; }
 body.satinguide .btn-back {
   flex: none; width: 40px; height: 40px; min-width: 0; padding: 0; border-radius: 50%; display: grid; place-items: center;

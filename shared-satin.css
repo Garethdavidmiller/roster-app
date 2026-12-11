@@ -102,13 +102,11 @@
     body.satinpage .tips-lb-glossary > span[aria-hidden="true"], body.satinadmin .tips-lb-glossary > span[aria-hidden="true"] { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); background: color-mix(in oklab, var(--primary-blue) 7%, white); }
     body.satinpage #tipsLbBody strong, body.satinadmin #tipsLbBody strong { color: var(--primary-blue); }
     body.satinpage .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), body.satinadmin .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear) { padding: 0; }
-    body.satinpage .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *), body.satinadmin .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: center; padding: 20px 60px 12px 18px; background: none; border: 0; text-align: left; }
-    body.satinpage .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .sp-ptile, body.satinadmin .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .sp-ptile { grid-row: 1 / span 2; }
+    body.satinpage .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *), body.satinadmin .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { display: grid; column-gap: 12px; align-items: center; background: none; border: 0; text-align: left; }
     body.satinpage .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .notice-badge:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *), body.satinadmin .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .notice-badge:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { display: none; }
-    body.satinpage .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .lightbox-app-name, body.satinadmin .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .lightbox-app-name { grid-column: 2; align-self: end; margin: 0; }
-    body.satinpage .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *), body.satinadmin .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { grid-column: 2; align-self: start; margin: 0; }
+    body.satinpage .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .lightbox-app-name, body.satinadmin .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .lightbox-app-name { margin: 0; }
+    body.satinpage .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *), body.satinadmin .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { margin: 0; }
     body.satinpage .notice-date[data-section]::before, body.satinadmin .notice-date[data-section]::before { content: attr(data-section) ' · '; }
-    body.satinpage .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *):not(:has(.notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *))) > .lightbox-app-name, body.satinadmin .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *):not(:has(.notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *))) > .lightbox-app-name { grid-row: 1 / span 2; align-self: center; }
     body.satinpage .notice-main:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *), body.satinadmin .notice-main:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { padding: 4px 18px 6px; background: none; }
     body.satinpage .notice-body:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *), body.satinadmin .notice-body:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; text-align: left; }
     body.satinpage .notice-body:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) strong, body.satinadmin .notice-body:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) strong { color: var(--primary-blue); }
@@ -132,7 +130,7 @@
     body.satinpage #iconLightboxContent > .lightbox-print-wrap, body.satinadmin #iconLightboxContent > .lightbox-print-wrap { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-light); display: grid; gap: 2px; }
     body.satinpage .lightbox-print-btn, body.satinpage #iconLightboxContent > .lightbox-bug-link, body.satinadmin .lightbox-print-btn, body.satinadmin #iconLightboxContent > .lightbox-bug-link { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 12px 4px 4px; margin: 0; border: 0; border-radius: 10px; width: 100%; box-sizing: border-box; background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-align: left; text-decoration: none; }
     body.satinpage .lightbox-print-btn > span[aria-hidden="true"], body.satinpage #iconLightboxContent > .lightbox-bug-link > span[aria-hidden="true"], body.satinadmin .lightbox-print-btn > span[aria-hidden="true"], body.satinadmin #iconLightboxContent > .lightbox-bug-link > span[aria-hidden="true"] { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); background: color-mix(in oklab, var(--primary-blue) 7%, white); }
-    body.satinpage .lightbox-print-hint, body.satinadmin .lightbox-print-hint { color: var(--text-mid); font-size: var(--type-small); padding-left: 48px; margin-top: -6px; text-align: left; }
+    body.satinpage .lightbox-print-hint, body.satinadmin .lightbox-print-hint { color: var(--text-mid); font-size: var(--type-small); padding-left: 48px; text-align: left; }
     body.satinpage #iconLightboxContent > .lightbox-bug-link, body.satinadmin #iconLightboxContent > .lightbox-bug-link { margin-top: 2px; }
     body.satinpage #iconLightboxContent > .lightbox-print-wrap ~ .lightbox-bug-link:first-of-type, body.satinadmin #iconLightboxContent > .lightbox-print-wrap ~ .lightbox-bug-link:first-of-type, body.satinpage #iconLightboxContent > .lightbox-badge + .lightbox-bug-link, body.satinadmin #iconLightboxContent > .lightbox-badge + .lightbox-bug-link { margin-top: 10px; }
     body.satinpage #navNoticesContent, body.satinadmin #navNoticesContent { padding: 20px 18px 18px; }
@@ -142,7 +140,7 @@
     body.satinpage .nav-notices-empty, body.satinadmin .nav-notices-empty { color: var(--text-mid); font-size: var(--type-label); text-align: left; padding: 4px 0 0; }
     body.satinpage .nav-cs-body, body.satinadmin .nav-cs-body { color: var(--text-dark); }
     body.satinpage .nav-notices-list, body.satinadmin .nav-notices-list { gap: 6px; }
-    body.satinpage .notices-item, body.satinadmin .notices-item { background: white; border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--border-light); padding: 10px 12px; margin: 0 0 6px; }
+    body.satinpage .notices-item, body.satinadmin .notices-item { background: white; border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--border-light); margin: 0 0 6px; }
     body.satinpage .notices-item-section, body.satinadmin .notices-item-section { color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0; text-transform: none; }
     body.satinpage .notices-item-section--pay, body.satinadmin .notices-item-section--pay { color: var(--success-text); }
     body.satinpage .notices-item-section--links, body.satinadmin .notices-item-section--links { color: var(--purple); }
@@ -155,7 +153,7 @@
     body.satinpage .notices-item-section--history, body.satinadmin .notices-item-section--history { color: var(--history); }
     body.satinpage .notices-item-date, body.satinadmin .notices-item-date { color: var(--text-mid); font-size: var(--type-small); }
     body.satinpage .notices-item-title, body.satinadmin .notices-item-title { color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
-    body.satinpage .notices-item-body, body.satinadmin .notices-item-body { color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
+    body.satinpage .notices-item-body, body.satinadmin .notices-item-body { color: var(--text-dark); font-size: var(--type-label); }
     body.satinpage .notices-item-more, body.satinadmin .notices-item-more { min-height: 36px; padding: 0 14px; margin-top: 8px; border: 0; border-radius: var(--radius-button); position: relative; background: var(--primary-blue); color: white; font-size: var(--type-label); font-weight: 600; }
     body.satinpage .notices-item-more::before, body.satinadmin .notices-item-more::before { content: ''; position: absolute; inset: -4px 0; }
     body.satinpage .notices-item-more:focus-visible, body.satinadmin .notices-item-more:focus-visible { outline: var(--focus-outline); }
@@ -183,7 +181,7 @@
     body.satinpage .notices-item, body.satinadmin .notices-item { padding: 8px 12px; }
     body.satinpage .notices-item-body, body.satinadmin .notices-item-body { line-height: 1.4; }
     body.satinpage .nav-notices-intro, body.satinadmin .nav-notices-intro { margin-bottom: 10px; line-height: 1.4; }
-    body.satinpage .notice-photo-expand:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *), body.satinadmin .notice-photo-expand:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { width: 32px; height: 32px; border-radius: 10px; background: color-mix(in srgb, var(--primary-blue) 78%, transparent); color: white; }
+    body.satinpage .notice-photo-expand:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *), body.satinadmin .notice-photo-expand:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { width: 32px; height: 32px; border-radius: 10px; color: white; }
     body.satinpage #tipsLightboxContent.has-more::after, body.satinpage .dialog-lb-content.has-more::after, body.satinadmin #tipsLightboxContent.has-more::after, body.satinadmin .dialog-lb-content.has-more::after { bottom: -18px; margin-top: -50px; height: 50px; }
     body.satinpage #loginOverlay:not(.login-overlay--inline), body.satinpage #pwForceOverlay:not(.login-overlay--inline), body.satinadmin #loginOverlay:not(.login-overlay--inline), body.satinadmin #pwForceOverlay:not(.login-overlay--inline) { top: calc(max(3px, env(safe-area-inset-top)) + 56px); background: var(--primary-blue); padding: 0 max(3px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left)); align-items: flex-start; justify-content: stretch; overflow-y: auto; }
     body.satinpage #loginOverlay.login-overlay--inline, body.satinadmin #loginOverlay.login-overlay--inline { padding: 0; }
@@ -324,7 +322,7 @@
     body.satinnav .nav-panel-version { color: var(--text-light); font-size: var(--type-small); font-weight: 600; }
     body.satinnav .nav-panel-close { width: 36px; height: 36px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--nav-raised); color: var(--primary-blue); font-size: var(--type-body); border: 0; }
     body.satinnav .nav-panel-pills { gap: 2px; }
-    body.satinnav .nav-panel-pill { --k: var(--primary-blue); gap: 12px; padding: 6px 10px 6px 6px; border-radius: var(--radius-button); background: none; color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; box-shadow: none; }
+    body.satinnav .nav-panel-pill { --k: var(--primary-blue); gap: 12px; background: none; color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; box-shadow: none; }
     body.satinnav .nav-panel-pill .sp-ico { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-large); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     body.satinnav .nav-panel-pill--calendar { --k: var(--accent-gold); }
     body.satinnav .nav-panel-pill--admin { --k: var(--primary-blue); }
@@ -339,7 +337,7 @@
     body.satinnav .nav-panel-pill--current::before { content: 'You are here'; font-size: var(--type-badge); font-weight: 600; color: var(--gold-text); position: static; transform: none; order: 1; flex: none; margin-left: -4px; opacity: 1; line-height: 1.2; }
     body.satinnav .nav-panel-pill.nav-panel-pill--current { padding-right: 6px; }
     body.satinnav .nav-panel-pill--current > span:not(.sp-ico) { flex: 1; min-width: 0; }
-    body.satinnav .nav-panel-section { border-top: 1px solid var(--border-light); margin-top: 12px; padding-top: 10px; }
+    body.satinnav .nav-panel-section { border-top: 1px solid var(--border-light); padding-top: 10px; }
     body.satinnav .nav-panel-section-heading, body.satinnav .nav-panel-guides-heading { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none; }
     body.satinnav .nav-panel-guides-count { background: var(--nav-raised); color: var(--primary-blue); }
     body.satinnav .nav-panel-guides-arrow { color: var(--text-light); }
@@ -375,16 +373,16 @@
     body.satinnav .nav-panel-section { margin-top: 0; }
     /* ── experiments/livery/livery-admin-satin.css ── */
     body.satinadmin { background: var(--primary-blue); }
-    body.satinmast .app-header { padding: 12px 16px 14px; gap: 12px; }
+    body.satinmast .app-header { gap: 12px; }
     body.satinmast .btn-burger { width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 0; color: transparent; flex: none; display: grid; place-items: center; background: var(--on-navy-raised); box-shadow: inset 0 0 0 1px var(--on-navy-hairline); }
     body.satinmast .btn-burger::after { content: ''; width: 17px; height: 2px; border-radius: 2px; background: white; box-shadow: 0 -5.5px 0 white, 0 5.5px 0 white; }
-    body.satinmast .app-header-brand { justify-content: flex-start; gap: 10px; min-width: 0; }
-    body.satinmast .app-icon { width: 34px; height: 34px; border-radius: 10px; border: 0; padding: 0; box-shadow: 0 0 0 1px var(--on-navy-hairline), 0 2px 6px color-mix(in srgb, black 35%, transparent); }
+    body.satinmast .app-header-brand { justify-content: flex-start; min-width: 0; }
+    body.satinmast .app-icon { width: 34px; height: 34px; border: 0; }
     body.satinmast .app-header h1 { font-size: var(--type-large); letter-spacing: -0.02em; line-height: 1.1; text-align: left; }
     body.satinmast .sp-w1 { color: white; }
     body.satinmast .sp-w2 { color: var(--on-navy-muted); font-weight: 600; }
-    body.satinadmin #adminBadge { --k: var(--border-mid); padding: 0; gap: 8px; background: none; box-shadow: none; border: 0; border-radius: 0; color: white; font-size: var(--type-label); font-weight: 600; flex-direction: row-reverse; }
-    body.satinadmin #adminBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    body.satinadmin #adminBadge { --k: var(--border-mid); padding: 0; background: none; box-shadow: none; border: 0; border-radius: 0; color: white; font-weight: 600; flex-direction: row-reverse; }
+    body.satinadmin #adminBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 16%, white); }
     body.satinsettings #settingsBadge { --k: var(--page-accent); padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0; }
     body.satinsettings #settingsBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold); }
     body.satinnewlink #newlinkBadge { --k: var(--page-accent); padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0; }
@@ -404,20 +402,20 @@
     body.satinadmin .card-header, body.satinadmin .card-header-toggle { background: none; border-bottom: 0; padding: 16px 16px 6px; }
     body.satinadmin .card-header-toggle { padding-bottom: 16px; }
     body.satinadmin .card-header h2 { font-size: var(--type-body); letter-spacing: -0.01em; line-height: 1.25; color: var(--primary-blue); }
-    body.satinadmin .card-header .hint { color: var(--text-mid); font-size: var(--type-label); margin-top: 2px; }
+    body.satinadmin .card-header .hint { color: var(--text-mid); margin-top: 2px; }
     body.satinadmin .card-body { padding: 4px 16px 18px; }
     body.satinadmin .btn-card-tips { width: 28px; height: 28px; border: 0; border-radius: 50%; font-size: var(--type-body); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-weight: 700; }
-    body.satinadmin .collapse-chevron { width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); }
+    body.satinadmin .collapse-chevron { width: 28px; height: 28px; border-radius: 50%; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; }
     body.satinadmin .card-year-chip { background: color-mix(in oklab, var(--al) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 40%, white); border: 0; color: var(--al-text); }
     body.satinadmin .selectors { margin: 4px 0 12px; }
-    body.satinadmin .week-nav { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; grid-template-rows: auto auto; align-items: center; column-gap: 8px; row-gap: 0; }
+    body.satinadmin .week-nav { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; grid-template-rows: auto auto; align-items: center; column-gap: 8px; }
     body.satinadmin #prevWeekBtn { grid-column: 1; grid-row: 1 / span 2; }
     body.satinadmin #nextWeekBtn { grid-column: 3; grid-row: 1 / span 2; }
     body.satinadmin .week-date-wrap { grid-column: 2; grid-row: 1; justify-self: center; max-width: none; }
     body.satinadmin #thisWeekBtn { grid-column: 2; grid-row: 2; justify-self: center; }
     body.satinadmin #prevWeekBtn, body.satinadmin #nextWeekBtn { width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--primary-blue); color: white; font-size: 20px; line-height: 1; box-shadow: none; position: relative; }
     body.satinadmin #prevWeekBtn::before, body.satinadmin #nextWeekBtn::before { content: ''; position: absolute; inset: -4px; }
-    body.satinadmin .week-nav-label, body.satinadmin .week-nav-label.is-current-week { height: auto; min-height: 30px; padding: 0 20px 0 0; background-color: transparent; border: 0; box-shadow: none; color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; }
+    body.satinadmin .week-nav-label, body.satinadmin .week-nav-label.is-current-week { height: auto; padding: 0 20px 0 0; background-color: transparent; border: 0; box-shadow: none; color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; }
     body.satinadmin #thisWeekBtn { min-height: 24px; height: auto; width: auto; padding: 0 6px; border: 0; border-radius: var(--radius-xs); background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; position: relative; }
     body.satinadmin #thisWeekBtn::before { content: ''; position: absolute; inset: -10px -4px; }
     body.satinadmin #thisWeekBtn > span:first-child { font-size: var(--type-small); }
@@ -426,7 +424,7 @@
     body.satinadmin .week-nav:has(.is-current-week) #thisWeekBtn { color: var(--gold-text); pointer-events: none; }
     body.satinadmin .week-nav:has(.is-current-week) #thisWeekBtn > span:first-child { display: none; }
     body.satinadmin .week-nav:has(.is-current-week) #thisWeekBtn .week-today-word::after { content: 'This week'; }
-    body.satinadmin .bulk-bar { background: var(--surface-sunken); border: 0; border-radius: 14px; padding: 12px 12px 10px; margin-bottom: 14px; gap: 10px; }
+    body.satinadmin .bulk-bar { border: 0; border-radius: 14px; margin-bottom: 14px; gap: 10px; }
     body.satinadmin .bulk-bar-label { color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; border-bottom: 0; padding: 0; margin: 0; }
     body.satinadmin .bulk-step { border-top: 0; padding: 0; margin: 0; gap: 6px; }
     body.satinadmin .bulk-step-label { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; gap: 4px; }
@@ -435,11 +433,11 @@
     body.satinadmin .bulk-select-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border-radius: 10px; }
     body.satinadmin .btn-bulk-select { min-height: 34px; padding: 0 6px; border: 0; border-radius: 7px; background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
     body.satinadmin .btn-bulk-select:active { background: white; }
-    body.satinadmin .btn-bulk-apply { min-height: 44px; border-radius: var(--radius-button); border: 0; background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; opacity: 1; }
+    body.satinadmin .btn-bulk-apply { border-radius: var(--radius-button); border: 0; background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; opacity: 1; }
     body.satinadmin .btn-bulk-apply:disabled { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); box-shadow: none; }
     body.satinadmin .bulk-step-num--on-navy { color: inherit; }
     body.satinadmin .bulk-step-num--on-navy::after { color: inherit; opacity: 1; }
-    body.satinadmin #bulkApplyHint { color: var(--text-mid); font-size: var(--type-small); margin-top: -2px; }
+    body.satinadmin #bulkApplyHint { color: var(--text-mid); font-size: var(--type-small); }
     body.satinadmin .type-pill-btn { --k: var(--border-mid); --ink: var(--text-dark); border: 0; border-radius: var(--radius-pill); color: var(--ink); background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); font-weight: 700; }
     body.satinadmin .type-pill-btn.active { background: var(--k); color: white; box-shadow: none; }
     body.satinadmin .pill-annual_leave { --k: var(--al); --ink: var(--al-text); }
@@ -450,14 +448,14 @@
     body.satinadmin .pill-correction.active { background: var(--orange-deep); }
     body.satinadmin .pill-other { --k: var(--other); --ink: var(--other-text); }
     body.satinadmin .week-panel, body.satinadmin .week-carousel-panel { gap: 6px; }
-    body.satinadmin .week-grid-header { color: var(--text-mid); padding: 0 13px 4px; font-size: var(--type-small); }
+    body.satinadmin .week-grid-header { padding: 0 13px 4px; }
     body.satinadmin .day-row { --k: var(--primary-blue); --row-bar: transparent; padding: 9px 12px; min-height: 52px; border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinadmin .col-day { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 6px; row-gap: 2px; }
     body.satinadmin .col-day .day-name { font-size: var(--type-button); color: var(--primary-blue); }
     body.satinadmin .col-day .day-date { font-size: var(--type-label); color: var(--text-mid); }
     body.satinadmin .day-row.today .col-day .day-date { color: var(--text-mid); }
     body.satinadmin .day-row.today { box-shadow: inset 0 0 0 2px var(--accent-gold); }
-    body.satinadmin .day-today-tag { background: none; padding: 0; margin-left: 2px; color: var(--gold-text); font-size: var(--type-small); font-weight: 700; letter-spacing: 0; }
+    body.satinadmin .day-today-tag { background: none; margin-left: 2px; color: var(--gold-text); font-size: var(--type-small); font-weight: 700; letter-spacing: 0; }
     body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-early) { --k: var(--orange); }
     body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-late) { --k: var(--blue-sky); }
     body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-night) { --k: var(--night); }
@@ -480,10 +478,9 @@
     body.satinadmin .day-row[data-type="correction"] { --k: var(--orange); }
     body.satinadmin .day-row[data-type="other"] { --k: var(--other); }
     body.satinadmin .day-row[data-type="spare_shift"] { --k: var(--purple); }
-    body.satinadmin .day-row.row-error { background: var(--error-bg) !important; box-shadow: inset 0 0 0 1px var(--error-red) !important; }
     body.satinadmin .day-row.active .col-pills, body.satinadmin .day-row.selected .col-pills { border-top: 1px solid color-mix(in oklab, var(--k) 18%, white); padding-top: 8px; margin-top: 2px; }
     body.satinadmin .day-row.active .col-pills::before, body.satinadmin .day-row.selected .col-pills::before, body.satinadmin .day-row.active .col-time::before { color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; }
-    body.satinadmin .day-row .col-base .shift-badge { --k: var(--border-mid); --ink: var(--text-mid); border-radius: 7px; padding: 5px 8px; border: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); font-size: var(--type-small); font-weight: 700; }
+    body.satinadmin .day-row .col-base .shift-badge { --k: var(--border-mid); --ink: var(--text-mid); border-radius: 7px; padding: 5px 8px; border: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); font-size: var(--type-small); }
     body.satinadmin .shift-badge.badge-early { --k: var(--orange); --ink: var(--orange-text); }
     body.satinadmin .shift-badge.badge-late { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
     body.satinadmin .shift-badge.badge-night { --k: var(--night); --ink: var(--night); }
@@ -494,10 +491,9 @@
     body.satinadmin .shift-badge.badge-other { --k: var(--other); --ink: var(--other-text); }
     body.satinadmin .day-row .col-base .shift-badge.badge-rest { background: white; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid); }
     body.satinadmin .day-row .col-base .shift-badge:not(.badge-rest) { background: white; }
-    body.satinadmin .btn-save { min-height: 48px; border-radius: var(--radius-button); border: 0; box-shadow: none; opacity: 1; background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; }
+    body.satinadmin .btn-save { border-radius: var(--radius-button); border: 0; box-shadow: none; opacity: 1; background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; }
     body.satinadmin .btn-save:disabled { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); }
     body.satinadmin .save-hint { color: var(--text-mid); }
-    body.satinadmin .grid-preview { border-radius: 10px; }
     body.satinadmin .staged-bar { border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
     body.satinadmin .staged-save-btn { background: white; color: var(--primary-blue); border: 0; border-radius: var(--radius-button); }
     body.satinadmin .staged-discard-btn { background: var(--on-navy-raised); color: white; border: 0; border-radius: var(--radius-button); }
@@ -505,18 +501,16 @@
     body.satinmast .btn-burger { position: relative; }
     body.satinmast .btn-burger::after { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
     body.satinadmin main.container { padding-top: 0; }
-    body.satinadmin .card-header-toggle { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 8px; row-gap: 8px; align-items: start; }
+    body.satinadmin .card-header-toggle { display: grid; row-gap: 8px; align-items: start; }
     body.satinadmin .card-header-toggle > .card-header-actions { display: contents; }
     body.satinadmin .card-header-toggle > div:first-child { grid-column: 1; grid-row: 1; }
-    body.satinadmin .card-header-toggle .btn-card-tips { grid-column: 2; grid-row: 1; }
-    body.satinadmin .card-header-toggle .collapse-chevron { grid-column: 3; grid-row: 1; }
     body.satinadmin .card-header-toggle .card-year-chip { grid-column: 1; grid-row: 2; justify-self: start; margin: 0; }
     body.satinadmin .bulk-step { margin-top: 6px; }
     body.satinadmin .card-header-toggle > div:first-child { display: block !important; }
     body.satinadmin #prevWeekBtn, body.satinadmin #nextWeekBtn { min-width: 0; }
     body.satinadmin .member-context-bar { display: none; }
     body.satinadmin .week-nav .sp-sub { grid-column: 2; grid-row: 2; justify-self: center; display: flex; align-items: center; gap: 8px; min-width: 0; }
-    body.satinadmin .sp-sub .fieldpick { width: auto; height: 28px; padding: 0 16px 0 2px; border: 0; box-shadow: none; background-color: transparent; background-position: right 0 center; background-size: 0.7em auto; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; }
+    body.satinadmin .sp-sub .fieldpick { width: auto; border: 0; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; }
     body.satinadmin .sp-sub .fieldpick-sizer { display: none; }
     body.satinadmin .sp-sub .fieldpick-face { text-align: left; }
     body.satinadmin .sp-sub #thisWeekBtn { grid-column: auto; grid-row: auto; justify-self: auto; padding: 0; color: var(--text-mid); }
@@ -527,11 +521,10 @@
     body.satinadmin .week-nav { row-gap: 2px; }
     body.satinadmin .sp-today-num { display: inline-block; padding: 0 5px; border-radius: var(--radius-pill); margin-right: 3px; background: var(--primary-blue); color: var(--accent-gold); font-weight: 700; line-height: 1.45; }
     body.satinadmin .day-today-tag { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; padding: 0; }
-    body.satinadmin #adminBadge .badge-glyph { box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold); }
-    body.satinmast .app-header { min-height: 0; padding: 12px 16px 16px; margin-bottom: 0; }
+    body.satinmast .app-header { padding: 12px 16px 16px; margin-bottom: 0; }
     body.satinadmin .bulk-bar { background: white; box-shadow: inset 0 0 0 1px var(--border-light); padding: 14px 14px 12px; }
     body.satinadmin .btn-bulk-apply { width: 100%; justify-content: center; margin-top: 4px; }
-    body.satinadmin .bulk-bar .bulk-step + .bulk-step { border-top: 1px solid var(--border-light); padding-top: 10px; }
+    body.satinadmin .bulk-bar .bulk-step + .bulk-step { border-top: 1px solid var(--border-light); }
     body.satinadmin #bulkApplyHint { text-align: center; }
     body.satinadmin .overwrite-badge, body.satinadmin .day-row.prefilled-existing .overwrite-badge { background: var(--primary-blue); color: white; font-size: var(--type-badge); font-weight: 600; padding: 1px 7px; border-radius: var(--radius-pill); }
     body.satinadmin .day-row.active .overwrite-badge { background: color-mix(in oklab, var(--primary-blue) 12%, white); color: var(--primary-blue); }
@@ -544,26 +537,24 @@
     body.satinadmin #adminBadge .badge-glyph { box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold); }
     @media (max-width: 359px) {
         body.satinmast .app-header { gap: 8px; padding-inline: 12px; }
-        body.satinmast .app-header-brand { gap: 8px; }
         body.satinmast .app-header h1 { font-size: var(--type-medium); }
         body.satinadmin .bulk-type-group .type-pill-btn { padding-inline: 12px; }
     }
     body.satinadmin #overridesToggleHeader .card-year-chip::after { content: ' saved'; }
-    body.satinadmin .sp-sub .fieldpick { height: 28px; align-content: center; line-height: 1.3; }
+    body.satinadmin .sp-sub .fieldpick { align-content: center; line-height: 1.3; }
     body.satinadmin .sp-sub #thisWeekBtn { height: 28px; min-height: 0; line-height: 1.3; }
     body.satinadmin .sp-sub #thisWeekBtn .week-today-word { line-height: 1.3; }
-    body.satinmast .app-icon { box-sizing: content-box; padding: 5px; margin: -5px; border-radius: 15px; box-shadow: none; outline: 1px solid var(--on-navy-hairline); outline-offset: -5px; filter: drop-shadow(0 2px 4px color-mix(in srgb, black 35%, transparent)); }
+    body.satinmast .app-icon { box-sizing: content-box; padding: 5px; border-radius: 15px; box-shadow: none; outline: 1px solid var(--on-navy-hairline); outline-offset: -5px; filter: drop-shadow(0 2px 4px color-mix(in srgb, black 35%, transparent)); }
     body.satinadmin .week-nav-label, body.satinadmin .sp-sub .fieldpick, body.satinadmin .btn-bulk-select { position: relative; }
-    body.satinadmin .week-nav-label::before { content: ''; position: absolute; inset: -8px -4px; }
-    body.satinadmin .sp-sub .fieldpick::before { content: ''; position: absolute; inset: -8px -4px; }
+    body.satinadmin .week-nav-label::before { content: ''; position: absolute; }
+    body.satinadmin .sp-sub .fieldpick::before { content: ''; position: absolute; }
     body.satinadmin .btn-bulk-select::before { content: ''; position: absolute; inset: -5px 0; }
     body.satinadmin .bulk-select-group { overflow: visible; }
-    body.satinadmin .type-pill-btn { min-width: 44px; justify-content: center; }
+    body.satinadmin .type-pill-btn { justify-content: center; }
     body.satinadmin .btn-bulk-apply { min-height: 44px; }
     body.satinadmin .col-time input.time-input { min-height: 44px; }
     body.satinadmin:not(.member-locked) .selectors { position: sticky; top: 0; z-index: 6; margin-inline: -16px; padding: 8px 16px 10px; background: var(--surface); transition: box-shadow var(--dur-fast) var(--ease-standard); }
     body.satinadmin:not(.member-locked) .selectors.is-stuck { box-shadow: 0 1px 0 var(--border-light), 0 6px 12px -8px color-mix(in srgb, var(--primary-blue) 25%, transparent); }
-    body.satinmast .app-icon { margin: -5px 0 -5px -5px; }
     body.satinmast .app-icon:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
     body.satinmast .app-header-brand { gap: 5px; }
     body.satinadmin .week-date-wrap { overflow: visible; }
@@ -581,13 +572,7 @@
     body.satinadmin .card:has(.card-collapsible-body.open) .card-year-chip { display: none; }
     body.satinadmin .card-member-for { background: none; border: 0; box-shadow: none; padding: 0; margin: 0 0 12px; border-radius: 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
     body.satinadmin .card-member-for .cmf-name { color: var(--primary-blue); font-weight: 700; }
-    body.satinadmin .al-banner { background: color-mix(in oklab, var(--al) 10%, white); border: 1px solid color-mix(in oklab, var(--al) 34%, white); border-radius: 14px; padding: 12px 4px 10px; box-shadow: none; margin-bottom: 14px; }
     body.satinadmin .al-banner-icon { display: none; }
-    body.satinadmin .al-banner-numbers { width: 100%; }
-    body.satinadmin .al-banner-divider { background: color-mix(in oklab, var(--al) 26%, white); }
-    body.satinadmin .al-banner .stat-val { font-size: 30px; font-weight: 700; color: var(--primary-blue); letter-spacing: -0.02em; line-height: 1.1; }
-    body.satinadmin .al-banner .stat-remaining .stat-val { color: var(--al-text); }
-    body.satinadmin .al-banner .stat-lbl { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
     body.satinadmin #book-annual-leave { --page-accent: var(--al); --page-accent-ink: white; }
     body.satinadmin #record-sick-days { --page-accent: var(--absence); --page-accent-ink: white; }
     body.satinadmin .rp-chips { gap: 8px; margin-bottom: 12px; }
@@ -618,22 +603,21 @@
     body.satinadmin .rp-today:not(.rp-from):not(.rp-to) { color: var(--accent-gold); font-weight: 700; background: var(--sp-today-disc); }
     body.satinadmin .rp-day.rp-today:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):hover { color: var(--accent-gold); background: var(--sp-today-disc); }
     body.satinadmin .rp-today.rp-in-range:not(.rp-from):not(.rp-to) { color: var(--primary-blue); background: radial-gradient(closest-side, transparent 55%, var(--accent-gold) 57%, var(--accent-gold) 64%, transparent 66%), color-mix(in oklch, var(--page-accent) 20%, white); }
-    body.satinadmin .al-preview { border-radius: 10px; }
     body.satinadmin .al-booked-box { border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); margin-top: 12px; }
-    body.satinadmin .al-booked-header { background: none; min-height: 52px; padding: 4px 8px 4px 14px; }
-    body.satinadmin .al-booked-title { color: var(--primary-blue); font-size: var(--type-button); }
+    body.satinadmin .al-booked-header { background: none; padding: 4px 8px 4px 14px; }
+    body.satinadmin .al-booked-title { color: var(--primary-blue); }
     body.satinadmin .al-booked-box .collapse-chevron { flex: none; }
-    body.satinadmin .list-toolbar { gap: 10px; align-items: center; margin-bottom: 12px; padding: 0; background: none; border: 0; }
+    body.satinadmin .list-toolbar { gap: 10px; align-items: center; margin-bottom: 12px; background: none; border: 0; }
     body.satinadmin .list-count { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; flex-basis: 100%; }
     body.satinadmin .override-selectall { color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; min-height: 44px; }
     body.satinadmin .btn-show-all-overrides { min-height: 32px; padding: 0 14px; border-radius: var(--radius-pill); position: relative; border: 0; background: white; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
     body.satinadmin .btn-show-all-overrides::before { content: ''; position: absolute; inset: -6px 0; }
     body.satinadmin .btn-show-all-overrides[aria-pressed="true"], body.satinadmin .btn-show-all-overrides.active { background: color-mix(in oklab, var(--primary-blue) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 40%, white); font-weight: 700; }
-    body.satinadmin .overrides-month-filter.fieldpick { width: auto; height: 32px; margin-left: auto; padding: 0 16px 0 2px; position: relative; border: 0; box-shadow: none; background-color: transparent; background-position: right 0 center; background-size: 0.62em auto; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; }
+    body.satinadmin .overrides-month-filter.fieldpick { height: 32px; margin-left: auto; padding: 0 16px 0 2px; position: relative; border: 0; box-shadow: none; background-color: transparent; background-position: right 0 center; background-size: 0.62em auto; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; }
     body.satinadmin .overrides-month-filter.fieldpick::before { content: ''; position: absolute; inset: -6px -4px; }
     body.satinadmin .overrides-month-filter .fieldpick-sizer { display: none; }
     body.satinadmin .override-cards { gap: 6px; }
-    body.satinadmin .override-card { border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); padding: 8px 6px 8px 12px; margin: 0; min-height: 60px; align-items: center; }
+    body.satinadmin .override-card { border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); margin: 0; align-items: center; }
     body.satinadmin .override-card[data-type="annual_leave"] { --k: var(--al); }
     body.satinadmin .override-card[data-type="shift"] { --k: var(--ot); }
     body.satinadmin .override-card[data-type="rdw"] { --k: var(--rdw); }
@@ -642,10 +626,10 @@
     body.satinadmin .override-card[data-type="other"] { --k: var(--other); }
     body.satinadmin .override-card[data-type="spare_shift"] { --k: var(--purple); }
     body.satinadmin .override-card[data-type="annual_leave"], body.satinadmin .override-card[data-type="shift"], body.satinadmin .override-card[data-type="rdw"], body.satinadmin .override-card[data-type="sick"], body.satinadmin .override-card[data-type="correction"], body.satinadmin .override-card[data-type="other"], body.satinadmin .override-card[data-type="spare_shift"] { background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
-    body.satinadmin .oc-date { color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; }
-    body.satinadmin .oc-detail { gap: 8px; margin-top: 3px; align-items: center; }
-    body.satinadmin .oc-value { color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; font-variant-numeric: tabular-nums; }
-    body.satinadmin .list-type-pill { --k: var(--border-mid); --ink: var(--text-mid); border-radius: 7px; padding: 2px 7px; border: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); font-size: var(--type-badge); font-weight: 700; }
+    body.satinadmin .oc-date { color: var(--primary-blue); font-weight: 700; }
+    body.satinadmin .oc-detail { align-items: center; }
+    body.satinadmin .oc-value { color: var(--primary-blue); font-weight: 600; font-variant-numeric: tabular-nums; }
+    body.satinadmin .list-type-pill { --k: var(--border-mid); --ink: var(--text-mid); border-radius: 7px; border: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); font-size: var(--type-badge); }
     body.satinadmin .lpill-annual_leave { --k: var(--al); --ink: var(--al-text); }
     body.satinadmin .lpill-shift { --k: var(--ot); --ink: var(--ot-text); }
     body.satinadmin .lpill-rdw { --k: var(--rdw); --ink: var(--rdw-text); }
@@ -653,9 +637,8 @@
     body.satinadmin .lpill-correction { --k: var(--orange); --ink: var(--orange-text); }
     body.satinadmin .lpill-other { --k: var(--other); --ink: var(--other-text); }
     body.satinadmin .lpill-spare_shift { --k: var(--purple); --ink: var(--purple); }
-    body.satinadmin .oc-actions { gap: 6px; }
     body.satinadmin .btn-edit, body.satinadmin .btn-delete { width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; position: relative; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); }
-    body.satinadmin .btn-edit::before, body.satinadmin .btn-delete::before { content: ''; position: absolute; inset: -4px -3px; }
+    body.satinadmin .btn-edit::before, body.satinadmin .btn-delete::before { content: ''; position: absolute; }
     body.satinadmin .btn-delete.confirming { width: auto; padding: 0 12px; border-radius: var(--radius-pill); background: var(--error-bg); color: var(--error-text); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); }
     body.satinadmin .override-cards { padding-top: 0; }
     body.satinadmin .override-card { padding: 6px 6px 6px 12px; min-height: 52px; }
@@ -665,44 +648,32 @@
     body.satinadmin .oc-value { font-size: var(--type-small); }
     body.satinadmin .source-pill { order: 2; font-size: var(--type-badge); font-weight: 600; }
     body.satinadmin .list-toolbar { padding: 2px 16px 0; }
-    body.satinadmin .overrides-month-filter.fieldpick { flex: none; }
     body.satinadmin .rp-day.rp-from, body.satinadmin .rp-day.rp-to { color: var(--page-accent-ink); font-weight: 700; }
     body.satinadmin .btn-card-tips, body.satinadmin .collapse-chevron { position: relative; }
     body.satinadmin .btn-card-tips::before, body.satinadmin .collapse-chevron::before { content: ''; position: absolute; inset: -8px; }
-    body.satinadmin .card-header-toggle { column-gap: 16px; }
     body.satinadmin .oc-actions { gap: 8px; }
     body.satinadmin .btn-edit::before, body.satinadmin .btn-delete::before { inset: -4px; }
     body.satinadmin .card-header-toggle .collapse-chevron { margin: 0; }
     body.satinadmin #alToggleHeader, body.satinadmin #sickToggleHeader, body.satinadmin #overridesToggleHeader { column-gap: 16px; }
     body.satinadmin .overrides-month-filter.fieldpick { width: fit-content; min-width: 0; max-width: none; flex: 0 0 auto; }
     body.satinadmin .collapse-chevron::after { inset: -8px; }
-    body.satinadmin .collapse-chevron::before { content: none; }
     body.satinadmin .type-pill-btn { min-width: 52px; }
     body.satinadmin #prevWeekBtn, body.satinadmin #nextWeekBtn, body.satinadmin .rp-nav-btn { font-weight: 600; }
-    body.satinmast .app-header { padding-top: 6px; padding-bottom: 6px; }
     body.satinadmin .card-header-toggle > div:first-child, body.satinadmin #change-shift .card-header--row > div:first-child { display: contents !important; }
-    body.satinadmin .card-header-toggle, body.satinadmin #change-shift .card-header--row { display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 16px; row-gap: 3px; align-items: center; padding: 14px 16px 14px; }
-    body.satinadmin #change-shift .card-header--row { padding-bottom: 4px; }
+    body.satinadmin .card-header-toggle, body.satinadmin #change-shift .card-header--row { display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 16px; align-items: center; padding: 14px 16px 14px; }
     body.satinadmin #change-shift .card-header--row > .card-header-actions { display: contents; }
     body.satinadmin .card-header-toggle h2, body.satinadmin #change-shift .card-header--row h2 { grid-column: 1; grid-row: 1; margin: 0; }
     body.satinadmin .card-header-toggle .hint, body.satinadmin #change-shift .card-header--row .hint { grid-column: 1 / -1; grid-row: 2; margin: 0; }
     body.satinadmin .card-header-toggle .sp-hintline { grid-column: 1 / -1; grid-row: 2; margin: 0; font-size: var(--type-small); line-height: 1.4; color: var(--text-mid); }
     body.satinadmin .sp-hintline > .hint { display: inline; }
     body.satinadmin #change-shift .card-header--row .btn-card-tips { grid-column: 3; grid-row: 1; }
-    body.satinadmin .card-header-toggle .btn-card-tips { grid-column: 2; grid-row: 1; }
-    body.satinadmin .card-header-toggle .collapse-chevron { grid-column: 3; grid-row: 1; }
-    body.satinadmin .sp-hintline > .card-year-chip { display: inline-flex; vertical-align: 1px; margin: 0 6px 0 0; padding: 0 7px; line-height: 1.55; font-size: var(--type-small); }
+    body.satinadmin .sp-hintline > .card-year-chip { vertical-align: 1px; margin: 0 6px 0 0; padding: 0 7px; line-height: 1.55; font-size: var(--type-small); }
     body.satinadmin .sp-hintline > .card-year-chip[hidden], body.satinadmin .sp-hintline > .card-year-chip:empty { display: none; }
     body.satinadmin .btn-save { min-height: 44px; }
-    body.satinadmin .al-banner { padding: 8px 2px 6px; }
-    body.satinadmin .al-banner .stat-lbl { white-space: nowrap; letter-spacing: -0.01em; }
-    body.satinadmin .al-banner-stat { padding-inline: 0; min-width: 0; }
+    body.satinadmin .al-banner-stat { padding-inline: 0; }
     body.satinadmin .al-booked-header { min-height: 44px; padding-block: 2px; }
     body.satinmast .app-header { padding-top: 8px; padding-bottom: 8px; }
     body.satinmast .app-header { min-height: 56px; box-sizing: border-box; align-items: center; }
-    body.satinadmin .card-header-toggle, body.satinadmin #change-shift .card-header--row { row-gap: 8px; padding-top: 14px; padding-bottom: 12px; }
-    body.satinadmin #change-shift .card-header--row { padding-bottom: 2px; }
-    body.satinadmin .card-header-toggle .btn-card-tips, body.satinadmin .card-header-toggle .collapse-chevron, body.satinadmin #change-shift .card-header--row .btn-card-tips { margin-block: -6px; }
     body.satinadmin .card-header .hint { font-size: var(--type-small); line-height: 1.4; }
     body.satinadmin .sp-hintline > .card-year-chip { display: inline-block; }
     body.satinadmin .col-rd-hint { background: none; border: 0; border-radius: 0; padding: 8px 0 0; margin-top: 2px; border-top: 1px solid color-mix(in oklab, var(--k) 18%, white); color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
@@ -717,8 +688,8 @@
     body.satinadmin .type-pill-btn:disabled { background: none; box-shadow: none; outline: 1px dashed var(--border-mid); outline-offset: -1px; color: var(--text-light); text-decoration: line-through; opacity: 1; }
     body.satinadmin .other-opts { background: none; border: 0; border-radius: 0; padding: 10px 0 0; margin-top: 2px; border-top: 1px solid color-mix(in oklab, var(--k) 18%, white); }
     body.satinadmin .other-flavour-group { gap: 6px; }
-    body.satinadmin .other-flavour-btn { min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--radius-pill); position: relative; background: color-mix(in oklab, var(--other) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--other) 46%, white); color: var(--other-text); font-size: var(--type-label); font-weight: 700; }
-    body.satinadmin .other-flavour-btn::before { content: ''; position: absolute; inset: -4px 0; }
+    body.satinadmin .other-flavour-btn { border: 0; border-radius: var(--radius-pill); position: relative; background: color-mix(in oklab, var(--other) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--other) 46%, white); color: var(--other-text); font-weight: 700; }
+    body.satinadmin .other-flavour-btn::before { content: ''; position: absolute; }
     body.satinadmin .other-flavour-btn[aria-pressed="true"], body.satinadmin .other-flavour-btn.active { background: var(--other); color: white; box-shadow: none; }
     body.satinadmin .other-flavour-spare { --other: var(--purple); --other-text: var(--purple); }
     body.satinadmin .other-rdw-label { color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; min-height: 44px; }
@@ -747,7 +718,7 @@
     body.satinadmin .unsaved-discard-btn, body.satinadmin .unsaved-keep-btn { flex: 1; min-height: 44px; border: 0; border-radius: var(--radius-button); font-size: var(--type-button); font-weight: 600; }
     body.satinadmin .unsaved-discard-btn { background: var(--on-navy-raised); color: white; }
     body.satinadmin .unsaved-keep-btn { background: white; color: var(--primary-blue); order: 2; }
-    body.satinadmin .btn-bulk-delete { min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--radius-button); background: var(--error-red); color: white; font-size: var(--type-label); font-weight: 700; }
+    body.satinadmin .btn-bulk-delete { padding: 0 16px; border: 0; border-radius: var(--radius-button); background: var(--error-red); color: white; font-size: var(--type-label); font-weight: 700; }
     body.satinadmin .al-booked-body { padding: 4px 12px 12px; }
     body.satinadmin .al-year-bar { display: inline-grid; grid-auto-flow: column; gap: 2px; padding: 3px; margin: 4px 0 8px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border-radius: 10px; }
     body.satinadmin .al-year-chip { min-height: 34px; min-width: 64px; padding: 0 12px; border: 0; border-radius: 7px; background: none; box-shadow: none; position: relative; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
@@ -776,12 +747,9 @@
     body.satinadmin .al-preview.ready strong { color: var(--primary-blue); }
     body.satinadmin .sick-preview.ready { background: color-mix(in oklab, var(--absence) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--absence) 34%, white); color: var(--absence-text); }
     body.satinadmin .al-preview.error { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
-    body.satinadmin .al-banner.al-banner-low .stat-remaining .stat-val { color: var(--orange-text); }
-    body.satinadmin .al-banner.al-banner-warning .stat-remaining .stat-val { color: var(--error-text); }
-    body.satinadmin .al-banner-warning-msg:not([hidden]) { display: inline-block; margin: 8px 10px 0; padding: 1px 9px; border-radius: var(--radius-pill); background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); font-size: var(--type-small); font-weight: 600; }
+    body.satinadmin .al-banner-warning-msg:not([hidden]) { padding: 1px 9px; border-radius: var(--radius-pill); background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); font-size: var(--type-small); font-weight: 600; }
     body.satinadmin .hint > .al-left-chip.balance-low { color: var(--orange-text); background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
     body.satinadmin .hint > .al-left-chip.balance-none { color: var(--error-text); background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); }
-    body.satinadmin .al-banner .stat-lbl { font-size: var(--type-badge); }
     body.satinadmin .list-feedback.success:not(:empty), body.satinadmin .list-feedback:not(:empty) { margin: 10px 16px 14px; }
     body.satinmast .app-header-brand { overflow: clip; overflow-clip-margin: 4px; }
     body.satinadmin .al-banner { display: block; padding: 10px 6px; border: 0; border-radius: 14px; margin-bottom: 14px; background: color-mix(in oklab, var(--al) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 30%, white); }

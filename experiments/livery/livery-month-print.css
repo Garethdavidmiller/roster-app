@@ -124,16 +124,16 @@
     body.satinpage .team-table thead th.tv-today-col { background: color-mix(in oklab, var(--pr-gold) 40%, white) !important; border-radius: 4px 4px 0 0; }
 
     body.satinpage .team-table tbody th.tv-name-col {
-        background: white !important; color: var(--pr-navy) !important; font-size: 8.5pt !important; font-weight: 600 !important;
-        text-align: left !important; padding: 1px 8px 1px 2px !important; border: 0 !important; border-bottom: 0.5pt solid var(--pr-hair) !important;
+        background: white !important; color: var(--pr-navy) !important; font-weight: 600 !important;
+        text-align: left !important; border: 0 !important; border-bottom: 0.5pt solid var(--pr-hair) !important;
         box-shadow: none !important; white-space: nowrap;
     }
     body.satinpage .team-table tbody tr.tv-my-row th.tv-name-col { font-weight: 700 !important; }
     body.satinpage .team-table td.tv-cell {
         --k: var(--border-mid); --ink: var(--pr-ink);
         background: white !important; color: var(--pr-ink) !important;
-        font-size: 8.5pt !important; font-weight: 600 !important; text-align: center !important;
-        padding: 1px 3px !important; border: 0 !important; border-bottom: 0.5pt solid var(--pr-hair) !important; box-shadow: none !important;
+        font-weight: 600 !important; text-align: center !important;
+        border: 0 !important; border-bottom: 0.5pt solid var(--pr-hair) !important; box-shadow: none !important;
         background-clip: padding-box;
     }
     /* The tile sits inside its cell, 2px clear of the next, so a week reads as tiles and not as a striped band. */

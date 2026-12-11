@@ -36,12 +36,10 @@ body.satintrains .tr-tabs:not(.tr-tabs--in-card) {
 }
 body.satintrains .tr-tabs .tr-tab {
   min-height: 44px; margin: 0; padding: 6px 4px; border: 0; border-radius: 10px; background: none; box-shadow: none;
-  color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.2;
+  font-size: var(--type-label); font-weight: 600; line-height: 1.2;
 }
-body.satintrains .tr-tabs:not(.tr-tabs--seg):not(.tr-tabs--in-card) .tr-tab { min-height: 54px; }
-body.satintrains .tr-tab-icon { font-size: var(--type-medium); margin-bottom: 2px; }
 body.satintrains .tr-tabs .tr-tab[aria-pressed="true"] {
-  background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light);
+  background: white; color: var(--primary-blue); font-weight: 700;
 }
 body.satintrains .tr-tabs .tr-tab:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
 /* The day: the same track, a step quieter — its label inside it, as today. */
@@ -91,15 +89,11 @@ body.satintrains .tr-tabs .tr-tab { text-wrap-style: balance; }   /* the style o
 /* ── FIND A TRAIN: the answer is a breath of navy (§3 — what it found), the next two rows under hairlines ─────── */
 body.satintrains .card :is(.tr-jr-first, .tr-answer) {   /* (0,3,1): above Admin's .card-explainer, which an answer also is */
   margin: 0 0 12px; padding: 12px 14px; border: 0; border-radius: 14px;
-  background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 22%, white);
 }
 body.satintrains .tr-jr-first .tr-jr-time { font-size: var(--type-xl); letter-spacing: -0.02em; color: var(--primary-blue); }
 body.satintrains .tr-jr-time { color: var(--primary-blue); }
 body.satintrains .tr-jr-ask { color: var(--primary-blue); font-size: var(--type-body); letter-spacing: -0.01em; }   /* the section's title size (the type audit) */
 body.satintrains .tr-jr-sched { border: 0; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--border-light); }
-/* "Where it stops": 44px tall, as today's on a touch screen (it was 32 — the Satin-vs-today review, 9 Dec 2026, found
-   the one target Satin had made smaller than today's). */
-body.satintrains .tr-jr-stops > summary { min-height: 44px; }
 /* A way onward (all trains to and from a station): a row of the card-of-rows recipe, standing alone. */
 body.satintrains .tr-head--plain, body.satintrains .tr-heads ~ .tr-head, body.satintrains .tr-find-result .tr-head {
   border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light);
@@ -112,8 +106,7 @@ body.satintrains .tr-pick {
   box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600;
 }
 body.satintrains .tr-pick[aria-pressed="true"] {
-  background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue);
-  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 22%, white);
+  color: var(--primary-blue);
 }
 body.satintrains .tr-picks-label, body.satintrains .tr-label { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
 
@@ -130,11 +123,10 @@ body.satintrains .tr-tabs--in-card {
 /* The answer: a tile in its meaning's tint (§3), no coloured edge — more trains green, fewer orange (a cost to
    weigh), moved orange, not known grey. The words stay dark. */
 body.satintrains .tr-verdict {
-  margin: 0 0 12px; padding: 12px 14px; border: 0; border-radius: 14px;
+  margin: 0 0 12px; border: 0; border-radius: 14px;
   background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); font-size: var(--type-button);
 }
 body.satintrains .tr-verdict--more { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
-body.satintrains :is(.tr-verdict--less, .tr-verdict--moved) { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
 body.satintrains .tr-verdict-also { color: var(--text-mid); font-size: var(--type-label); }
 /* The figures: Admin's sunken head row; today's two columns, the new timetable's in navy. */
 body.satintrains .tr-st-table thead th, body.satintrains .tr-trains thead th, body.satintrains .tr-last thead th {
@@ -149,12 +141,8 @@ body.satintrains .tr-route-sum::after { color: var(--primary-blue); }
 
 /* ── WHERE THEY STOP: the grid's head a sunken row, the chosen column a breath of navy, never raspberry ──────── */
 body.satintrains .tr-grid thead th { background: var(--surface-sunken); }
-body.satintrains .tr-grid .tr-col-on { background: color-mix(in oklab, var(--primary-blue) 7%, white); }
 /* The first section opens the sheet: no hairline above it (it ran out past the sheet's rounded top corners). */
 body.satintrains #trOverviewCard { border-top: 0; }
-/* The views are icon over word, as the bar's buttons: the word at the bar's 12px, so all three hold one line. */
-body.satintrains .tr-tabs:not(.tr-tabs--seg):not(.tr-tabs--in-card) .tr-tab { font-size: var(--type-small); }
-
 /* ══ COHESION PASS (owner, 8 Dec 2026: "compare to the design guide and other satin pages") ═══════════════════
    Measured against New CEA Link, the closest page, part by part; Trains now takes the same recipe for the same thing. */
 /* The tracks: New CEA Link's — 14px corner, 4px in, 4px between. */

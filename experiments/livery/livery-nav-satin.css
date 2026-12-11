@@ -36,7 +36,7 @@ body.satinnav .nav-panel-close {
 body.satinnav .nav-panel-pills { gap: 2px; }
 body.satinnav .nav-panel-pill {
   --k: var(--primary-blue);
-  gap: 12px; padding: 6px 10px 6px 6px; border-radius: var(--radius-button);
+  gap: 12px;
   background: none; color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; box-shadow: none;
 }
 body.satinnav .nav-panel-pill .sp-ico {
@@ -73,7 +73,7 @@ body.satinnav .nav-panel-pill.nav-panel-pill--current { padding-right: 6px; }
 body.satinnav .nav-panel-pill--current > span:not(.sp-ico) { flex: 1; min-width: 0; }
 
 /* Sections: a small label, a hairline above, rows that are quiet until touched. */
-body.satinnav .nav-panel-section { border-top: 1px solid var(--border-light); margin-top: 12px; padding-top: 10px; }
+body.satinnav .nav-panel-section { border-top: 1px solid var(--border-light); padding-top: 10px; }
 body.satinnav .nav-panel-section-heading,
 body.satinnav .nav-panel-guides-heading { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none; }
 body.satinnav .nav-panel-guides-count { background: var(--nav-raised); color: var(--primary-blue); }

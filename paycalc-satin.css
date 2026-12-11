@@ -25,51 +25,47 @@
     body.satinpay .card-year-chip:not(:empty) { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); }
     body.satinpay .ytd-status-chip:not(:empty) { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
     body.satinpay .ytd-status-chip.ytd-status-chip--live { background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white); color: var(--success-text); }
-    body.satinpay .card-explainer { color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; }
+    body.satinpay .card-explainer { color: var(--text-dark); line-height: 1.4; }
     body.satinpay .setup-banner, body.satinpay .privacy-note-standalone { margin: 10px 16px 12px; padding: 12px 14px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; }
     body.satinpay .setup-banner h2 { margin: 0 0 4px; color: var(--primary-blue); font-size: var(--type-medium); letter-spacing: -0.02em; line-height: 1.25; }
     body.satinpay .setup-banner p { margin: 0; color: var(--text-dark); }
     body.satinpay .setup-banner p + p { margin-top: 6px; }
     body.satinpay .setup-banner a { color: var(--primary-blue); font-weight: 700; }
     body.satinpay .privacy-note-standalone { font-size: var(--type-label); color: var(--text-mid); }
-    body.satinpay .period-controls { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; column-gap: 8px; row-gap: 0; align-items: center; margin: 0; padding: 14px 16px; border: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--border-light); }
+    body.satinpay .period-controls { display: grid; column-gap: 8px; row-gap: 0; align-items: center; margin: 0; padding: 14px 16px; border: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--border-light); }
     body.satinpay .period-controls > * { grid-column: 1 / -1; }
     body.satinpay .ty-tabs { grid-row: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; margin: 0 0 12px; padding: 3px; border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinpay .ty-tab { min-height: 32px; margin: 0; padding: 0 8px; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; font-variant-numeric: tabular-nums; position: relative; }
     body.satinpay .ty-tab::before { content: ''; position: absolute; inset: -7px -1px; }
     body.satinpay .ty-tab.active { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }
     body.satinpay .period-nav { display: contents; }
-    body.satinpay #prevBtn, body.satinpay #nextBtn { grid-row: 2; width: 36px; height: 36px; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 50%; display: grid; place-items: center; overflow: visible; background: var(--primary-blue); color: transparent; font-size: 0; box-shadow: none; position: relative; }
-    body.satinpay #prevBtn { grid-column: 1; }
-    body.satinpay #nextBtn { grid-column: 3; }
-    body.satinpay #prevBtn::after, body.satinpay #nextBtn::after { position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 2px; color: white; font-size: 20px; font-weight: 600; line-height: 1; }
+    body.satinpay #prevBtn, body.satinpay #nextBtn { min-height: 0; border: 0; display: grid; place-items: center; overflow: visible; background: var(--primary-blue); box-shadow: none; position: relative; }
+    body.satinpay #prevBtn::after, body.satinpay #nextBtn::after { position: absolute; display: grid; place-items: center; padding-bottom: 2px; color: white; font-size: 20px; font-weight: 600; line-height: 1; }
     body.satinpay #prevBtn::after { content: '‹'; content: '‹' / ''; }
     body.satinpay #nextBtn::after { content: '›'; content: '›' / ''; }
-    body.satinpay #prevBtn::before, body.satinpay #nextBtn::before { content: ''; position: absolute; inset: -4px; }
+    body.satinpay #prevBtn::before, body.satinpay #nextBtn::before { position: absolute; }
     body.satinpay #prevBtn:disabled, body.satinpay #nextBtn:disabled { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-mid); }
     body.satinpay #prevBtn:disabled::after, body.satinpay #nextBtn:disabled::after { color: var(--text-light); }
     body.satinpay .period-controls > .sp-sub { grid-row: 3; grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; }
     body.satinpay .period-controls > .sp-sub:not(:has(#todayPeriodBtn:not(.hidden))) { min-height: 0; margin-top: 2px; }
-    body.satinpay #todayPeriodBtn:not(.hidden) { position: relative; width: 36px; height: 36px; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 50%; display: grid; place-items: center; font-size: var(--type-body); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; }
-    body.satinpay #todayPeriodBtn::before { content: ''; position: absolute; inset: -4px; }
-    body.satinpay #periodSelectTrigger { grid-column: 2; grid-row: 2; justify-self: center; align-self: center; position: relative; display: inline-flex; align-items: center; width: auto; max-width: 100%; min-height: 0; height: auto; padding: 2px 20px 2px 6px; border: 0; outline: 0; border-radius: var(--radius-button); box-shadow: none; background-color: transparent; background-position: right 2px center; background-size: 0.62em auto; color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; text-align: center; }
+    body.satinpay #todayPeriodBtn:not(.hidden) { position: relative; margin: 0; border: 0; place-items: center; }
+    body.satinpay #todayPeriodBtn::before { content: ''; position: absolute; }
+    body.satinpay #periodSelectTrigger { grid-row: 2; justify-self: center; align-self: center; position: relative; display: inline-flex; align-items: center; width: auto; max-width: 100%; min-height: 0; height: auto; padding: 2px 20px 2px 6px; border: 0; outline: 0; border-radius: var(--radius-button); box-shadow: none; background-color: transparent; background-position: right 2px center; background-size: 0.62em auto; color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; text-align: center; }
     body.satinpay .period-controls > .fieldpick .fieldpick-face { display: block; white-space: normal; text-wrap: balance; line-height: 1.2; }
     body.satinpay .sp-now-dot { display: inline-block; width: 9px; height: 9px; margin: 0 2px 0 1px; vertical-align: middle; position: relative; top: -0.06em; border-radius: 50%; background: var(--accent-gold); box-shadow: 0 0 0 1.5px var(--primary-blue); font-size: inherit; line-height: 1; color: transparent; overflow: hidden; }
     body.satinpay .period-controls > .fieldpick .fieldpick-sizer { display: none; }
     body.satinpay #periodSelectTrigger:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
     body.satinpay #periodSelectTrigger::before { content: ''; position: absolute; inset: -10px -4px; }
     body.satinpay .period-hint { margin: 0; text-align: center; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
-    body.satinpay .period-link-note { grid-row: 4; margin: 8px 0 0; }
-    body.satinpay .period-meta { grid-row: 5; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--border-light); }
+    body.satinpay .period-link-note { margin: 8px 0 0; }
     body.satinpay .pm-range { color: var(--text-dark); font-size: var(--type-body); font-weight: 600; }
     body.satinpay .pm-sub { color: var(--text-mid); font-size: var(--type-label); }
     body.satinpay .period-badge { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border: 0; border-radius: var(--radius-pill); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; padding: 0 7px; line-height: 18px; }
-    body.satinpay .save-row { grid-row: 6; margin: 2px 0 0; }
     body.satinpay .save-status { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
     body.satinpay .save-status.saved { color: var(--success-text); }
     body.satinpay .save-status.corrupt, body.satinpay .save-status.failed { color: var(--orange-text); }
     body.satinpay .clear-btn { color: var(--error-text); font-size: var(--type-label); font-weight: 600; min-height: 30px; }
-    body.satinpay .roster-view-link { grid-row: 7; justify-self: start; margin: 0; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; min-height: 30px; display: inline-flex; align-items: center; }
+    body.satinpay .roster-view-link { color: var(--primary-blue); }
     body.satinpay .roster-card { margin: 4px 0 14px; padding: 12px 14px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
     body.satinpay .roster-card-title { color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; }
     body.satinpay .roster-state-badge { background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white); border: 0; color: var(--success-text); font-size: var(--type-small); font-weight: 700; padding: 0 7px; line-height: 18px; }
@@ -84,7 +80,7 @@
     body.satinpay .roster-card-note { color: var(--text-mid); font-size: var(--type-small); }
     body.satinpay .fill-roster-btn { min-height: 44px; border-radius: var(--radius-button); background: var(--primary-blue); color: white; border: 0; font-size: var(--type-button); font-weight: 600; box-shadow: none; }
     body.satinpay .roster-days-toggle { color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; min-height: 44px; }
-    body.satinpay .sec-hd { margin: 16px 0 8px; padding: 0; border: 0; color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0.02em; }
+    body.satinpay .sec-hd { margin: 16px 0 8px; padding: 0; border: 0; color: var(--text-mid); }
     body.satinpay .hours-row { --k: var(--border-mid); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 4px; align-items: center; margin: 0 0 8px; padding: 12px 14px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--k) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 34%, white); }
     body.satinpay .hours-row:has(.badge-sat) { --k: var(--orange); }
     body.satinpay .hours-row:has(:is(.badge-sun, .badge-rdw, .badge-box)) { --k: var(--rdw); }
@@ -117,10 +113,10 @@
     body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]):focus-visible { outline: var(--focus-outline); outline-offset: 1px; border-color: var(--primary-blue); background-color: white; box-shadow: var(--focus-ring); }
     body.satinpay .hhmm-lbl { color: var(--text-light); font-size: var(--type-badge); font-weight: 600; letter-spacing: normal; }
     body.satinpay .hhmm-sep { color: var(--text-light); }
-    body.satinpay .stepper { border: 0; background: none; box-shadow: none; gap: 6px; align-items: center; }
-    body.satinpay .stepper button { width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; position: relative; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; }
+    body.satinpay .stepper { border: 0; background: none; box-shadow: none; align-items: center; }
+    body.satinpay .stepper button { width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; position: relative; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-weight: 700; }
     body.satinpay .stepper button::before { content: ''; position: absolute; inset: -4px; }
-    body.satinpay .stepper-val { min-width: 2ch; border: 0; background: none; color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; text-align: center; }
+    body.satinpay .stepper-val { min-width: 2ch; border: 0; background: none; color: var(--primary-blue); font-weight: 700; text-align: center; }
     body.satinpay .show-more-btn, body.satinpay .bd-btn, body.satinpay .check-more-btn { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
     body.satinpay .show-more-btn { margin: 12px 0 0; width: 100%; }
     body.satinpay .val-warn { background: none; border: 0; padding: 4px 0 0; color: var(--orange-text); font-size: var(--type-small); font-weight: 600; }
@@ -169,7 +165,7 @@
     body.satinpay .payslip-note { color: var(--text-mid); font-size: var(--type-small); background: none; border: 0; }
     body.satinpay .check-actual { margin: 12px 0 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--border-light); background: none; }
     body.satinpay #stickyTotal { background: var(--primary-blue); border: 0; border-top: 1px solid var(--on-navy-hairline); box-shadow: var(--shadow-up); border-radius: 0; }
-    body.satinpay #stickyTotal .sticky-label { color: var(--on-navy-muted); font-size: var(--type-label); font-weight: 600; }
+    body.satinpay #stickyTotal .sticky-label { color: var(--on-navy-muted); font-weight: 600; }
     body.satinpay #stickyTotal .sticky-amount { color: white; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
     body.satinpay .ytd-yearso { margin: 0; padding: 14px 16px; border: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--border-light); }
     body.satinpay .yearso-head { color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 8px; row-gap: 6px; }
@@ -177,7 +173,7 @@
     body.satinpay .yearso-count { padding: 0 7px; line-height: 18px; border-radius: var(--radius-pill); font-size: var(--type-small); font-weight: 700; background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
     body.satinpay .ytd-yearso button { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
     body.satinpay .guide-footer-link { margin: 0; padding: 0 16px; border-top: 1px solid var(--border-light); background: none; text-align: left; }
-    body.satinpay .guide-footer-link a { display: flex; align-items: center; gap: 8px; min-height: 48px; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; text-decoration: none; opacity: 1; }
+    body.satinpay .guide-footer-link a { display: flex; align-items: center; gap: 8px; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; text-decoration: none; opacity: 1; }
     body.satinpay .guide-footer-link a > span[aria-hidden="true"]:last-child { margin-left: auto; }
     body.satinpay .disclaimer { margin: 0; padding: 12px 16px 8px; border: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--border-light); color: var(--text-mid); font-size: var(--type-small); }
     body.satinpay .disclaimer-toggle { color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
@@ -194,7 +190,7 @@
     body.satinpay .hpp-amount, body.satinpay #hppCardBody > .hpp-result .hpp-amount, body.satinpay #backPayTotal .hpp-amount { font-size: 30px; letter-spacing: -0.02em; line-height: 1.15; color: var(--primary-blue); }
     body.satinpay .hpp-result .hpp-amount:not(:is(#hppCardBody > .hpp-result *, #backPayTotal *)) { font-size: var(--type-xl); }
     body.satinpay .hpp-basis { color: var(--text-mid); }
-    body.satinpay .btn-action.btn-secondary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
+    body.satinpay .btn-action.btn-secondary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-weight: 600; }
     body.satinpay .btn-action.btn-primary { min-height: 44px; border-radius: var(--radius-button); }
     body.satinpay .card-body .sec-hd.first { margin-top: 4px; }
     body.satinpay .pt-inventory li::marker { color: var(--text-light); }
@@ -247,7 +243,7 @@
     body.satinpay #nextBtn { grid-column: 3; }
     body.satinpay #prevBtn::after { content: '‹'; content: '‹' / ''; }
     body.satinpay #nextBtn::after { content: '›'; content: '›' / ''; }
-    body.satinpay #prevBtn::before, body.satinpay #nextBtn::before { inset: auto; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); padding: 0 4px 2px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.2; white-space: nowrap; }
+    body.satinpay #prevBtn::before, body.satinpay #nextBtn::before { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.2; white-space: nowrap; }
     body.satinpay #prevBtn::before { content: 'Earlier'; }
     body.satinpay #nextBtn::before { content: 'Later'; }
     body.satinpay #prevBtn:disabled::before, body.satinpay #nextBtn:disabled::before { color: var(--text-light); }
@@ -257,12 +253,11 @@
     body.satinpay .roster-view-link { grid-row: 8; }
     body.satinpay .period-controls > .sp-sub > .period-hint { align-self: center; }
     body.satinpay .period-controls > .sp-sub { flex-wrap: wrap; row-gap: 4px; column-gap: 10px; }
-    body.satinpay .period-controls > .sp-sub, body.satinpay .period-controls > .sp-sub:not(:has(#todayPeriodBtn:not(.hidden))) { min-height: 0; margin-top: 2px; }
+    body.satinpay .period-controls > .sp-sub, body.satinpay .period-controls > .sp-sub:not(:has(#todayPeriodBtn:not(.hidden))) { min-height: 0; }
     body.satinpay .period-controls > .sp-sub:not(:has(#todayPeriodBtn:not(.hidden)))::after { content: 'This pay period'; display: inline-flex; align-items: center; padding-left: 11px; background: radial-gradient(circle at 3.5px 50%, var(--accent-gold) 3.5px, transparent 4px) no-repeat; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
     body.satinpay #todayPeriodBtn:not(.hidden) { width: auto; height: auto; min-height: 24px; padding: 0 2px; border-radius: var(--radius-xs); display: inline-flex; align-items: center; gap: 4px; background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; }
     body.satinpay #todayPeriodBtn:not(.hidden)::after { content: 'Back to this pay period'; font-size: var(--type-label); }
     body.satinpay #todayPeriodBtn::before { inset: -10px -4px; }
-    body.satinpay .period-controls > .sp-sub, body.satinpay .period-controls > .sp-sub:not(:has(#todayPeriodBtn:not(.hidden))) { margin-top: 16px; }
     body.satinpay #prevBtn::after, body.satinpay #nextBtn::after { inset: -2px; }
     body.satinpay .collapsible-body.open { padding-top: 3px !important; }
     body.satinpay span.note { font-size: var(--type-small); font-weight: 400; }

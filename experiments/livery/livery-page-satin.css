@@ -46,14 +46,12 @@ body.satinpage .header h1 {
   font-size: var(--type-large); letter-spacing: -0.02em; line-height: 1.1;
 }
 body.satinpage .title-icon {
-  width: 34px; height: 34px; border-radius: 9px;
-  box-shadow: 0 0 0 1px var(--on-navy-hairline), 0 2px 6px color-mix(in srgb, black 35%, transparent);
+  width: 34px; height: 34px;
 }
 /* The app's name in two weights: the place in full white, the tool a step back. ONE line: a date line
    under it was tried and dropped (owner, 6 Dec 2026) — today's ring on the month already says it, and the
    gold Today button brings it back from any other month. */
 body.satinpage .sp-brand { display: flex; flex-direction: column; min-width: 0; }
-body.satinpage .sp-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.satinpage .sp-w1 { color: white; }
 body.satinpage .sp-w2 { color: var(--on-navy-muted); font-weight: 600; }   /* the gap is the real space between the words */
 /* ── THE SHEET ─────────────────────────────────────────────────────────────────────────────────────── */
@@ -75,7 +73,6 @@ body.satinpage .calendar-container { padding: 6px 12px 14px; border-top: 1px sol
 body.satinpage .legend {
   border-top: 1px solid var(--border-light);
   border-radius: 0 0 var(--radius-panel) var(--radius-panel);
-  padding: 12px 14px 20px;
 }
 
 /* ── WHO, AND NOW: your name is the page's title; Today is the only gold ─────────────────────────────── */
@@ -132,7 +129,7 @@ body.satinpage .calendar-header {
   gap: 6px; border-bottom: 0; margin: 4px 0 10px; padding: 0;
 }
 body.satinpage .calendar-header > .sp-title { display: flex; flex-direction: column; align-items: center; min-width: 0; }
-body.satinpage .month-year { font-size: 22px; letter-spacing: -0.025em; line-height: 1.15; }
+body.satinpage .month-year { line-height: 1.15; }
 body.satinpage .week-info { font-size: var(--type-small); font-weight: 600; color: var(--text-mid); margin: 1px 0 0; }
 body.satinpage .calendar-header button#prevMonth,
 body.satinpage .calendar-header button#nextMonth {
@@ -154,7 +151,7 @@ body.satinpage .calendar-day {
   /* A working day: a tint strong enough to read as a SHAPE against the paper, and an edge in its colour. */
   background: color-mix(in oklab, var(--k) 16%, white);
   border: 1px solid color-mix(in oklab, var(--k) 46%, white);
-  border-radius: 10px; box-shadow: none; transform: none;
+  box-shadow: none; transform: none;
 }
 body.satinpage .calendar-day.early-shift { --k: var(--orange);   --ink: var(--orange-text); }
 /* Late's word on its tint was 4.63:1 at the bare token; a share of navy takes it clear of AA. */
@@ -203,7 +200,7 @@ body.satinpage .calendar-day.christmas-day:not(.calendar-fetching *):has(.sf-end
 body.satinpage .calendar-day.christmas-day:has(.sf-end, .sf-raw) > .sf-glyph { display: none; }
 /* One line for every kind of day's word, the times even beneath it (owner, 6 Dec 2026). */
 body.satinpage .sf-body {
-  position: absolute; top: 22px; left: 0; right: 0;
+  top: 22px; left: 0; right: 0;
   display: flex; flex-direction: column; align-items: center; line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
@@ -269,7 +266,6 @@ body.satinpage .legend-color.today { background: var(--surface); border: 0; box-
    frame — so the light sheet is held between the masthead and the bar. TODAY is the gold circle in the
    middle, the one spot both a right and a left thumb reach equally (gold = now; a circle = a control).
    The name stays at the top as the page's title: read every time, changed rarely. */
-body.spbar { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
 /* Focus never goes UNDER the bar (WCAG 2.4.11): a Tab onto a day low on the screen scrolls it clear of the bar, and of
    the computer's dock (16px off the foot), not behind it — the full audit found a Links Selector day wholly hidden there,
    9 Dec 2026. */
@@ -279,15 +275,15 @@ body.spbar .controls-row:not(#navRow) { display: none; }
 body.spbar .controls { padding: 14px 16px 6px; gap: 0; }
 body.spbar .sp-bar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 6px 6px calc(8px + env(safe-area-inset-bottom));
   background: var(--primary-blue);
   border-top: 1px solid var(--on-navy-hairline);
   box-shadow: var(--shadow-up);
 }
 body.spbar .sp-bar button {
-  height: 52px; padding: 0; border: 0; border-radius: var(--radius-button); background: none; box-shadow: none;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  padding: 0; border: 0; border-radius: var(--radius-button); background: none; box-shadow: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
   color: var(--on-navy-muted); font-size: var(--type-badge); font-weight: 600; letter-spacing: 0;
 }
 body.spbar .sp-bar .btn-ico { font-size: 21px; line-height: 1; }
@@ -323,7 +319,7 @@ body.spsub .calendar-container {
 }
 body.spsub .calendar-header { margin-top: 0; }
 body.spsub .sp-sub {
-  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 6px;
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 8px;
 }
 body.spsub .sp-sub .week-info { margin: 0; }
 body.spsub .sp-sub .sp-dot { color: var(--border-mid); font-weight: 700; }
@@ -331,11 +327,10 @@ body.spsub .sp-sub .sp-dot { color: var(--border-mid); font-weight: 700; }
    state); navy words; its arrow beside the name, not at the widest name's edge. */
 body.spsub .sp-sub > .control-group { display: flex; }
 body.spsub .sp-sub .fieldpick {
-  width: fit-content !important; max-width: 100%; height: 32px; min-height: 0; margin: 0; padding: 0 11px 0 13px;
+  width: fit-content !important; max-width: 100%; min-height: 0; margin: 0;
   justify-items: start; align-content: center;
-  background: color-mix(in oklab, var(--primary-blue) 7%, white); background-image: none;
-  border: 1px solid color-mix(in oklab, var(--primary-blue) 16%, white); border-radius: var(--radius-pill);
-  box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; line-height: 1.2;
+  background-image: none;
+  line-height: 1.2;
 }
 body.spsub .sp-sub .fieldpick .fieldpick-face { text-align: left; }
 /* Sized to THIS name, not the roster's widest: the widest-name rule (select-sheet.js) keeps a ROW of controls
@@ -366,7 +361,7 @@ body.spsub .sp-bar button.today-btn {
   width: auto; height: 52px; margin: 0; border-radius: var(--radius-button); align-self: end; justify-self: stretch;
   background: none; box-shadow: none; color: var(--accent-gold); font-size: var(--type-badge);
 }
-body.spsub .sp-bar button.today-btn > span[aria-hidden="true"] { font-size: 21px; line-height: 1; }
+body.spsub .sp-bar button.today-btn > span[aria-hidden="true"] { line-height: 1; }
 body.spsub .sp-bar button.today-btn .today-word {
   display: block; position: static; transform: none; margin: 0; color: var(--accent-gold); font-size: var(--type-badge);
 }
@@ -383,7 +378,6 @@ body.spsub .sp-bar button.today-btn .today-word {
 body.satinpage .month-year { font-size: 20px; letter-spacing: -0.02em; }
 /* Your name: a picker like the month's — navy text and its chevron, no chip. */
 body.spsub .sp-sub .fieldpick {
-  height: 30px; padding: 0 2px; background: none; border: 0; border-radius: var(--radius-xs);
   color: var(--primary-blue); font-size: var(--type-label); font-weight: 700;
 }
 body.spsub .sp-sub .week-info { font-size: var(--type-label); }
@@ -396,7 +390,7 @@ body.spbar .sp-bar button.admin-btn { --k: var(--border-mid); }
 body.spbar .sp-bar button.pay-btn   { --k: var(--green); }
 body.spbar .sp-bar .btn-ico,
 body.spbar .sp-bar button.today-btn > span[aria-hidden="true"] {
-  width: 36px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 17px; line-height: 1;
+  width: 36px; height: 30px; display: grid; place-items: center; font-size: 17px; line-height: 1;
   background: color-mix(in oklab, var(--k) 16%, white);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
 }
@@ -443,8 +437,8 @@ body.satinpage .month-year,
 body.spsub .sp-sub .fieldpick { position: relative; }
 body.satinpage .calendar-header button#prevMonth::before,
 body.satinpage .calendar-header button#nextMonth::before { content: ''; position: absolute; inset: -4px; }
-body.satinpage .month-year::before { content: ''; position: absolute; inset: -8px -4px; }
-body.spsub .sp-sub .fieldpick::before { content: ''; position: absolute; inset: -7px -4px; }
+body.satinpage .month-year::before { content: ''; position: absolute; }
+body.spsub .sp-sub .fieldpick::before { content: ''; position: absolute; }
 
 /* ══ LARGER TEXT: the app's name was cut ("Marylebone Ro…") on a 320px phone at 1.3×. It never ellipses
    now: each word holds together and "Roster" takes a second line when the first is full — at the normal
