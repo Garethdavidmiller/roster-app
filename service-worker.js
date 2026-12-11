@@ -475,6 +475,7 @@ const APP_FILES = [
     'upload-commit.js',
     'usage-reporter.js',
     'usage-stats.js',
+    'warm-connections.js',
     'write-gate.js',
 ];
 // END GENERATED app files

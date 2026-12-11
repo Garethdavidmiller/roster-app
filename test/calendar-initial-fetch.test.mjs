@@ -194,7 +194,7 @@ beforeEach(async () => {
 // discarded with the test. Not `--test-force-exit`: through scripts/run-tests.mjs that reported 35
 // or 36 of this file's 52 tests and exited 0.
 
-async function flushAsync(ticks = 3) {
+async function flushAsync(ticks = 8) {
     for (let i = 0; i < ticks; i++) await Promise.resolve();
 }
 
@@ -242,6 +242,16 @@ const BOOT_WINDOWS = [
       months: ['2027-12', '2028-01', '2028-02'], range: ['2027-12-01', '2028-02-29'] },
 ];
 
+/** The boot's server reads for a window: today's month (the middle), then last month, then next.
+ *  @param {string[]} months the three `YYYY-MM` keys @returns {string[][]} */
+function monthReads(months) {
+    const range = (/** @type {string} */ k) => {
+        const [y, m] = k.split('-').map(Number);
+        return [`${k}-01`, `${k}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`];
+    };
+    return [range(months[1]), range(months[0]), range(months[2])];
+}
+
 describe('the boot read asks for exactly the three months it claims', () => {
     for (const { what, today, months, range } of BOOT_WINDOWS) {
         test(`${what}: claims ${months.join(' · ')} and reads ${range.join(' to ')}`, async (t) => {
@@ -256,11 +266,38 @@ describe('the boot read asks for exactly the three months it claims', () => {
                 assert.deepEqual(_addMonthsHistory[0], months, 'the months claimed before the read');
                 await flushAsync();
                 assert.deepEqual(cacheReads, [range], 'phase 1 — the local cache — must read the claimed window');
-                assert.deepEqual(serverReads, [range], 'phase 2 — the server — must read the claimed window');
+                // TODAY'S MONTH FIRST, then the months either side: the same three months, no gap, no overlap.
+                assert.deepEqual(serverReads, monthReads(months), 'phase 2 — the server — reads today\'s month, then its neighbours');
                 for (const key of months) assert.equal(knowledgeOf(key), 'authoritative', `${key} after the read`);
             } finally { resetKnowledge(); }
         });
     }
+
+    // THE POINT OF READING TODAY'S MONTH FIRST (the sign-in audit, 11 Dec 2026): a device with nothing cached
+    // draws today's month the moment its own read lands, while the months either side are still on their way.
+    test('today\'s month is drawn while its neighbours are still loading, and they follow', async (t) => {
+        const { today, months } = BOOT_WINDOWS[0];
+        t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: today });
+        resetKnowledge();
+        /** @type {(() => void)[]} */ const held = [];
+        const todays = monthReads(months)[0];
+        _cacheFetchImpl = () => Promise.resolve(false);
+        _fetchImpl = (/** @type {string} */ from) => from === todays[0] ? Promise.resolve() : new Promise(r => held.push(() => r(undefined)));
+        let renders = 0;
+        try {
+            initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { renders++; } });
+            await flushAsync();
+            assert.equal(knowledgeOf(months[1]), 'authoritative', 'today\'s month is known as soon as its read lands');
+            assert.notEqual(knowledgeOf(months[0]), 'authoritative', 'last month is still on its way');
+            assert.notEqual(knowledgeOf(months[2]), 'authoritative', 'next month is still on its way');
+            assert.equal(renders, 1, 'today\'s month is drawn without waiting for its neighbours');
+            assert.equal(held.length, 2, 'the neighbours were asked for together, not one after the other');
+            held.forEach(release => release());
+            await flushAsync();
+            for (const key of months) assert.equal(knowledgeOf(key), 'authoritative', `${key} once every read has landed`);
+            assert.equal(renders, 2, 'and the page is drawn again with all three');
+        } finally { resetKnowledge(); }
+    });
 
     test('a RETRY reads the same window', async (t) => {
         const { today, range } = BOOT_WINDOWS[1];
@@ -274,7 +311,8 @@ describe('the boot read asks for exactly the three months it claims', () => {
         _fetchImpl = (/** @type {string} */ from, /** @type {string} */ to) => { reads.push([from, to]); return Promise.resolve(); };
         chip._fire('click');
         await flushAsync();
-        assert.deepEqual(reads, [range, range], 'the boot read, then the retry, over the same three months');
+        // The boot read stops at the first refusal (today's month); the retry reads the window whole.
+        assert.deepEqual(reads, [monthReads(BOOT_WINDOWS[1].months)[0], range], 'the boot read, then the retry, over the same three months');
     });
 });
 
@@ -724,8 +762,9 @@ describe('sync-chip state machine', () => {
     test('loading chip removed when fetch resolves after it was shown', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
 
-        let resolveIt;
-        _fetchImpl = () => new Promise(res => { resolveIt = res; });
+        // Every read held: the boot asks for today's month, then the two either side once it lands.
+        /** @type {((v?: any) => void)[]} */ const pending = [];
+        _fetchImpl = () => new Promise(res => { pending.push(res); });
 
         initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
         // Let phase 1 (cache paint) + authReady settle so the SERVER fetch is actually in flight and
@@ -737,8 +776,7 @@ describe('sync-chip state machine', () => {
         const chip = getSyncChip();
         assert.ok(chip, 'chip should be present before resolve');
 
-        resolveIt();
-        await flushAsync();
+        while (pending.length) { pending.splice(0).forEach(release => release()); await flushAsync(); }
 
         assert.equal(chip._removed, true, 'chip should be removed after successful fetch');
     });
@@ -896,7 +934,9 @@ describe('retry', () => {
         initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
         await flushAsync();
         t.mock.timers.tick(10000);
-        _fetchImpl = () => new Promise(() => {});   // the retry never answers
+        // The retry never answers; the original's later reads (the months either side of today's) do.
+        let retryAsked = false;
+        _fetchImpl = () => { if (!retryAsked) { retryAsked = true; return new Promise(() => {}); } return Promise.resolve(); };
         getSyncChip()._fire('click');
         await flushAsync(5);
         resolveOrig();
@@ -1586,8 +1626,9 @@ describe('the owed retry survives having nowhere to show it', () => {
     // A plain success cannot test this: nothing was ever owed, so removing the clear is undetectable.
     test('a success AFTER the failure deadline clears the owed state — no stale error on the next render', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
-        let resolveIt;
-        _fetchImpl = () => new Promise(res => { resolveIt = res; });
+        // Every read held: the boot asks for today's month, then the two either side once it lands.
+        /** @type {((v?: any) => void)[]} */ const pending = [];
+        _fetchImpl = () => new Promise(res => { pending.push(res); });
 
         initInitialFetch({ isTeamViewMode: () => true, renderCalendar: () => {}, renderTeamView: () => {} });
         await flushAsync(6);
@@ -1596,8 +1637,8 @@ describe('the owed retry survives having nowhere to show it', () => {
         t.mock.timers.tick(9200);        // deadline: a retry is now owed, with nowhere to show it
         await flushAsync();
 
-        resolveIt();                     // …and then the slow read actually succeeds
-        await flushAsync(8);
+        // …and then the slow read actually succeeds (today's month, then the two either side)
+        while (pending.length) { pending.splice(0).forEach(release => release()); await flushAsync(8); }
 
         renderHeaderIntoDOM();
         await flushAsync();
