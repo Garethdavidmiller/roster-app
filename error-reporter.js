@@ -54,7 +54,7 @@ import { APP_VERSION } from './roster-data.js';
 import { logClientError, auth } from './firebase-client.js';
 import { lsGet } from './ls.js';
 import { AUTH_KEY } from './session.js';
-import { shouldReport, DIAGNOSTIC_PREFIX, errorContext } from './client-errors.js';
+import { shouldReport, DIAGNOSTIC_PREFIX, errorContext, isMidLoadUpdateError } from './client-errors.js';
 import { originLabel } from './usage-stats.js';
 import { satinWanted } from './satin-flag.js';
 import { SLOW_SAVE_EVENT } from './slow-save.js';
@@ -177,7 +177,8 @@ function _write(message, stack, early = false) {
 
         // Fire-and-forget — no await; logClientError swallows its own write errors.
         let context = '';
-        try { context = errorContext({ address: originLabel(location.hostname), satin: satinWanted(), installed: isStandalone(), early }); }
+        // An update that arrived mid-load is labelled, not dropped (client-errors.js → isMidLoadUpdateError).
+        try { context = errorContext({ address: originLabel(location.hostname), satin: satinWanted(), installed: isStandalone(), early, midLoad: isMidLoadUpdateError(message) }); }
         catch { /* a record without its context is still a record */ }
         logClientError({ memberName, page, message: message.slice(0, 300), stack, appVersion: APP_VERSION, userAgent: navigator.userAgent.slice(0, 150), context });
     } catch {

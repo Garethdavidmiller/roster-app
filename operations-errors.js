@@ -286,6 +286,9 @@ async function initErrorLog(opts = {}) {
             if (ctx.some(c => c.address === 'pages')) chip('GitHub Pages copy', 'context');
             if (ctx.some(c => c.design === 'previous')) chip('Previous design', 'context');
             if (ctx.some(c => c.early)) chip('During start-up', 'context');
+            // A browser refusing to link two scripts: a new version took over while the page was still loading, and the
+            // reload that follows an update cured it (client-errors.js → isMidLoadUpdateError). Said, so it is not chased.
+            if (ctx.some(c => c.midLoad)) chip('Update arrived mid-load', 'update');
             if (err.resolved && err.resolvedAt?.toDate) chip(`Resolved ${_relativeTime(err.resolvedAt.toDate()).split(' · ')[0]}`, 'resolved');
             if (chips.children.length) row.appendChild(chips);
 
