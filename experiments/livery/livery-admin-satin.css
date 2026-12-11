@@ -1269,3 +1269,37 @@ body.satinadmin #bulkBar.sp-folded { padding-block: 8px; }
    "a long name keeps its weeks beside it") and moves the month off the skeleton's place. */
 body.satinadmin .sp-sub .fieldpick { height: auto; min-height: 28px; padding-block: 3px; }
 body.satinadmin .sp-sub .fieldpick-face { white-space: normal; overflow: visible; text-overflow: clip; }
+
+/* ══ WHAT THE SWEEP FOUND (11 Dec 2026: "whatever is left in the old design") ══════════════════════════════════════════
+   The whole browser suite run in Satin, every test's last screen read by e2e/satin-residue.js. These three are drawn on
+   more than one card page, so they are written once, here, for all of them.
+
+   A NOTE is a tile in its meaning (§6.0), never a stripe down its side: a fact a breath of navy, a caution the warning's
+   orange tile, a failure the error's. Today's `.note-box` retones through `--note-tone`; Satin keeps that one hook and
+   draws the tile from it, so a page that names a tone (the Link Designer's overlength line, Operations' sign-in failure)
+   gets its tile with nothing of its own. Gold is "now" in Satin (§3.4), so a gold note is the plain navy one, as Pay's
+   are. A page that already draws its note its own way (Pay, New CEA Link's callout, Settings' nudge) keeps it. */
+body.satinadmin .note-box {
+  --note-tone: var(--primary-blue); --note-wash: 5%; --note-edge: 13%;
+  border: 0; border-radius: 10px; padding: 10px 12px;
+  background: color-mix(in oklab, var(--note-tone) var(--note-wash), white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--note-tone) var(--note-edge), white);
+  color: var(--text-dark);
+}
+body.satinadmin .note-box.note-box--gold  { --note-tone: var(--primary-blue); }
+body.satinadmin .note-box.note-box--amber { --note-tone: var(--orange); --note-wash: 10%; --note-edge: 40%; }
+body.satinadmin .note-box.note-box--error { --note-tone: var(--error-red); --note-wash: 10%; --note-edge: 40%; background: var(--error-bg); }
+
+/* A SECOND ACT is the quiet act on every card page — a breath of navy, navy words, no edge. Pay, Settings and Operations
+   each wrote it for their own; Admin had none, so its one secondary button, ↻ Try again under a failed read (the week
+   grid's and Saved Changes', `retryButtonHtml`), kept today's white box in a grey edge. */
+body.satinadmin .btn-action.btn-secondary {
+  min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none;
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue);
+  font-size: var(--type-button); font-weight: 600;
+}
+
+/* WHICH YEAR'S ALLOWANCE (admin-leave-year.js) is "the same box as the Recorded dates list beneath it" (admin-leave.css
+   says so) — and in Satin that list is paper in an inset hairline, so this is too; its title in navy, as that one's is. */
+body.satinadmin .al-leaveyear { border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+body.satinadmin .al-leaveyear-title { color: var(--primary-blue); }

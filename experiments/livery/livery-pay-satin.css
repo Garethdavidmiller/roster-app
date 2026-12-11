@@ -804,3 +804,14 @@ body.satinpay :is(#payslipCard, #decimalConverterCard) .field-eyebrow {
    12px of a list row (§5); the date keeps its weight, its column a little wider for the larger figures. */
 body.satinpay .roster-day-row { font-size: var(--type-small); }
 body.satinpay .roster-day-date { width: 76px; }
+
+/* ══ WHAT THE SWEEP FOUND (11 Dec 2026: "whatever is left in the old design") ══════════════════════════════════════════
+   The whole browser suite run in Satin, every test's last screen read by e2e/satin-residue.js. "You cannot edit this" is
+   one look, the sunken paper (above) — but two fields outranked it and kept today's flat grey: the pension box when you
+   are not in the scheme (today's rule names it by id) and back pay's confirmed rates (today's at (0,4,1)). And the two
+   "not saved" lines kept today's amber words, where Satin's warning ink is the deep orange, as the status beside them. */
+body.satinpay #pensionAmt:disabled,
+body.satinpay .field input.bp-rate-locked:not([type="checkbox"]):not([type="radio"]) {
+  background: var(--surface-sunken);
+}
+body.satinpay :is(.save-retry, .hours-save-blocked) { color: var(--orange-text); }

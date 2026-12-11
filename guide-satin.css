@@ -91,6 +91,14 @@
         body.satinguide .sb-absent { --k: oklch(49.3% 0 0); --ink: oklch(24.8% 0 0); }
         body.satinguide .sb-other { --k: oklch(46.0% 0.1150 136.0deg); --ink: oklch(41.0% 0.1250 136.0deg); }
         body.satinguide .sb-rest { background: white; box-shadow: inset 0 0 0 1px var(--sg-rest-edge); color: var(--sg-mid); }
+        body.satinguide .cf-popular a, body.satinguide .country-jump a { border: 0; border-radius: 12px; background: var(--sg-sunken); box-shadow: inset 0 0 0 1px var(--sg-hair); }
+        body.satinguide .btn-print-country { min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; box-shadow: none; background: color-mix(in oklab, var(--navy) 7%, white); color: var(--navy); font-weight: 600; }
+        body.satinguide .cf-nomatch { border: 0; border-radius: 10px; background: color-mix(in oklab, var(--navy) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 13%, white); }
+        body.satinguide .pay-item { border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
+        @media (hover: hover) and (pointer: fine) {
+            body.satinguide .cf-popular a:hover, body.satinguide .country-jump a:hover { background: color-mix(in oklab, var(--navy) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 30%, white); }
+            body.satinguide .btn-print-country:hover { background: color-mix(in oklab, var(--navy) 12%, white); }
+        }
     }
     @media screen and (min-width: 900px) {
         body.satinguide .sp-gdoor { padding-inline: max(16px, calc((100% - 728px) / 2)); }

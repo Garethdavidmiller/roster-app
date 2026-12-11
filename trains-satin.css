@@ -172,6 +172,7 @@
     }
     body.satintrains #trLast { overflow-x: auto; }
     body.satintrains .tr-pick { white-space: normal; max-width: 100%; text-align: start; }
+    body.satintrains .tr-near li.tr-near-only { border-left: 0; padding-inline: 8px; border-radius: var(--radius-sm); border-bottom-color: transparent; background: color-mix(in oklab, var(--primary-blue) 7%, white); }
 }
 
 /* livery-trains-print.css — Trains on paper (ordinary Print). Joined into trains-satin.css.

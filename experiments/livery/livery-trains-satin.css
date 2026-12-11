@@ -373,3 +373,12 @@ body.satintrains #trLast { overflow-x: auto; }
 /* A station chip is one line until it cannot be: at body size with its route dots, "Haddenham & Thame Parkway ●●" ran
    26px past the card on a 320px phone at 1.3× text. It wraps inside its own button instead. */
 body.satintrains .tr-pick { white-space: normal; max-width: 100%; text-align: start; }
+
+/* ══ WHAT THE SWEEP FOUND (11 Dec 2026: "whatever is left in the old design") ══════════════════════════════════════════
+   Where the two timetables differ, a train only one of them lists was marked by today's 3px navy bar down its left. In
+   Satin a mark is a tile, never a stripe (§3.4): the row takes a breath of navy, its corners round, and the rule beneath
+   it gives way to the tile's own edge. Its words stay bold, and a screen reader is still told (trains-render.js). */
+body.satintrains .tr-near li.tr-near-only {
+  border-left: 0; padding-inline: 8px; border-radius: var(--radius-sm); border-bottom-color: transparent;
+  background: color-mix(in oklab, var(--primary-blue) 7%, white);
+}

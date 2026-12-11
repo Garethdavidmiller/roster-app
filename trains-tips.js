@@ -163,7 +163,7 @@ export const CARD_TIPS = {
                 items: [
                     { icon: '⌨️', html: 'Type a time the way you would say it: <strong>17:15</strong>, <strong>1715</strong>, <strong>5.15pm</strong> or <strong>515pm</strong> all work. Without am or pm, <strong>515</strong> means 05:15.' },
                     { icon: '💬', html: `If a train leaves at exactly that time on the day chosen, the answer says what happens to it from ${dateWords(CHANGE_DATE)} — and, once the new timetable has started, what it used to be. If no train leaves then but one does in the other timetable, it says what that train is.` },
-                    { icon: '↔️', html: `Underneath, every train leaving Marylebone within ${NEAR_WINDOW_MIN} minutes either side, in both timetables, for the day chosen. Where the two lists differ, a <strong>bar at the left</strong> marks a train in only one of them: a new train, one that stops running, or one whose time or destination is different.` },
+                    { icon: '↔️', html: `Underneath, every train leaving Marylebone within ${NEAR_WINDOW_MIN} minutes either side, in both timetables, for the day chosen. Where the two lists differ, a <strong>highlighted</strong> train is in only one of them: a new train, one that stops running, or one whose time or destination is different.` },
                     { icon: '🖥️', html: 'On a wide screen, the busiest stations under the box open that station’s card.' },
                 ],
             },

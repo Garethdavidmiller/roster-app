@@ -221,6 +221,33 @@ body.satinguide .sb-al     { --k: oklch(52.0% 0.098 182.5deg);  --ink: oklch(43.
 body.satinguide .sb-absent { --k: oklch(49.3% 0 0);             --ink: oklch(24.8% 0 0); }
 body.satinguide .sb-other  { --k: oklch(46.0% 0.1150 136.0deg); --ink: oklch(41.0% 0.1250 136.0deg); }
 body.satinguide .sb-rest   { background: white; box-shadow: inset 0 0 0 1px var(--sg-rest-edge); color: var(--sg-mid); }
+
+/* ══ WHAT THE SWEEP FOUND (11 Dec 2026: "whatever is left in the old design") ══════════════════════════════════════════
+   The whole browser suite run in Satin, every test's last screen read by e2e/satin-residue.js. On the guides, four boxes
+   no Satin rule had named. The FIP guide's country chips — links, so their words stay navy — are the guide chip: the
+   sheet's sunken paper inside its hairline, no CSS edge; a country outside FIP keeps its grey words. Print this country
+   is a second act, so the quiet act. "No country card matches" is a status about where you are: the breath of navy every
+   such note wears. The Pay guide's items are the small box (`.badge-item`). Paper keeps today's (fip-guide.css → print). */
+body.satinguide :is(.cf-popular, .country-jump) a {
+  border: 0; border-radius: 12px; background: var(--sg-sunken); box-shadow: inset 0 0 0 1px var(--sg-hair);
+}
+body.satinguide .btn-print-country {
+  min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; box-shadow: none;
+  background: color-mix(in oklab, var(--navy) 7%, white); color: var(--navy); font-weight: 600;
+}
+body.satinguide .cf-nomatch {
+  border: 0; border-radius: 10px;
+  background: color-mix(in oklab, var(--navy) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 13%, white);
+}
+body.satinguide .pay-item { border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
+/* Under a mouse only, where a hover cannot stick after a tap: a chip takes the breath of navy it wears when it is where
+   you are, and the quiet act deepens — today's navy edge has no edge left to colour. */
+@media (hover: hover) and (pointer: fine) {
+  body.satinguide :is(.cf-popular, .country-jump) a:hover {
+    background: color-mix(in oklab, var(--navy) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 30%, white);
+  }
+  body.satinguide .btn-print-country:hover { background: color-mix(in oklab, var(--navy) 12%, white); }
+}
 }
 
 /* ── A LARGER SCREEN (owner, 9 Dec 2026): the head stands over the column it heads ─────────────────────────────────
