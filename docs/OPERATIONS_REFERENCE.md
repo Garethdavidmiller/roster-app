@@ -1,6 +1,6 @@
 # Operations Reference — Marylebone Roster
 
-*Last updated: December 2026 — v28.70 · Updated every 0.10 version*
+*Last updated: December 2026 — v28.80 · Updated every 0.10 version*
 
 How the app is run day to day: the steps and facts an operator or an editor needs. Referenced from
 `CLAUDE.md`. What changed at which version is in git, not here.
@@ -663,6 +663,15 @@ retirement decision needs).
   they carry them across first with **Move Your Pay Data**.
 
 ---
+
+## The Error Log card — one row a fault (v28.80)
+
+The same page and message are **one row**, saying how often and by how many people ("Seen 3 times · 2 people"),
+with the devices and, from v28.80, where it ran — the GitHub Pages copy, the previous design, the installed app,
+during start-up (the record's `context`). **Resolve on the row resolves every report of it**; a resolved fault
+that comes back is a new row. Details folds each report's time, person, device and version, and the stack. Copy
+details carries the context and how widespread, never a name. The grouping is `groupClientErrors`
+(`client-errors.js`); the card is `operations-errors.js`.
 
 ## The Error Log notification (the admin's phone only)
 
