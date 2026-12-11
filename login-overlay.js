@@ -112,7 +112,7 @@ export function dismissLoginOverlay() {
 function overlayHtml(pageLabel, alternative, about, showBackLink = true) {
     return `
     <div id="loginCard">
-        <img src="icon-192.png" alt="Marylebone Roster">
+        <img src="icon-v2-192.png" alt="Marylebone Roster">
         <div class="login-app-name">Marylebone Roster</div>
         <div class="login-subtitle" id="loginSubtitle">${pageLabel} · Sign in</div>
         ${about ? '<div class="login-about" id="loginAbout"></div>' : ''}

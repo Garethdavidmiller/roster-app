@@ -563,13 +563,13 @@ const IMAGE_ASSETS = [
 ];
 
 const ICON_ASSETS = [
-    "./icon-120.png",
-    "./icon-152.png",
-    "./icon-167.png",
-    "./icon-180.png",
-    "./icon-192.png",
-    "./icon-512.png",
-    "./icon-badge.png",
+    "./icon-v2-120.png",
+    "./icon-v2-152.png",
+    "./icon-v2-167.png",
+    "./icon-v2-180.png",
+    "./icon-v2-192.png",
+    "./icon-v2-512.png",
+    "./icon-v2-badge.png",
 ];
 
 // ============================================
@@ -1016,10 +1016,10 @@ self.addEventListener("push", event => {
             body:    data.body,
             // Without 'icon' iOS shows a globe. Against the scope, not the origin: on the Pages
             // mirror the bare origin is a different, empty site. registration.scope ends in '/'.
-            icon:    `${self.registration.scope}icon-192.png`,
+            icon:    `${self.registration.scope}icon-v2-192.png`,
             // Monochrome white-on-transparent silhouette — Android masks the badge to one colour in
             // the status bar, so the full-colour icon-192 produced a muddy blob (notifications.md).
-            badge:   `${self.registration.scope}icon-badge.png`,
+            badge:   `${self.registration.scope}icon-v2-badge.png`,
             tag,
             renotify: true,           // still vibrates/sounds even if replacing
             data:     { url },

@@ -149,7 +149,7 @@ function showSignInUnavailable() {
     _deps.setWorkspaceHidden(true);
     const panel = mountLockCard({ id: 'calendarSignInUnavailable', labelledBy: 'calLockUnavailableTitle', html: `
         <div class="cal-lock-card">
-            <img src="./icon-192.png" alt="" loading="eager">
+            <img src="./icon-v2-192.png" alt="" loading="eager">
             <div class="login-app-name">Marylebone Roster</div>
             <div class="login-subtitle" id="calLockUnavailableTitle">Calendar · Sign in</div>
             <p class="login-hint" id="calLockUnavailableWhy" role="status"></p>
@@ -184,7 +184,7 @@ export function showMemberPanel(name, why = 'This device needs to sign you in ag
     // The login family's card (`.cal-lock-card`, shared.css), and its primary button's id.
     const panel = mountLockCard({ labelledBy: 'calLockWho', html: `
         <div class="cal-lock-card">
-            <img src="./icon-192.png" alt="" loading="eager">
+            <img src="./icon-v2-192.png" alt="" loading="eager">
             <div class="login-app-name">Marylebone Roster</div>
             <div class="login-subtitle" id="calLockWho">Calendar</div>
             <p class="login-hint" id="calLockWhy" role="status" aria-live="polite"></p>

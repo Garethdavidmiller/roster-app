@@ -253,14 +253,14 @@ test('the push notification names the BADGE asset, the ICON asset, and re-bases 
     assert.ok(icon,  'no `icon:` template literal in the showNotification options');
     assert.ok(badge, 'no `badge:` template literal in the showNotification options');
 
-    assert.ok(badge.includes('icon-badge.png'),
-        `the notification badge must be icon-badge.png, got '${badge}'. Android masks the badge to one `
+    assert.ok(badge.includes('icon-v2-badge.png'),
+        `the notification badge must be icon-v2-badge.png, got '${badge}'. Android masks the badge to one `
         + 'colour in the status bar; the full-colour app icon becomes a muddy blob (notifications.md).');
-    assert.ok(!badge.includes('icon-192'),
-        'the badge is the APP ICON. notifications.md: "Never use icon-192.png as the badge" — it is '
-        + 'masked to a single colour by Android and renders as a blob. Use icon-badge.png.');
-    assert.ok(icon.includes('icon-192.png'),
-        `the notification icon must be the app icon icon-192.png, got '${icon}'`);
+    assert.ok(!/icon-(v2-)?192/.test(badge),
+        'the badge is the APP ICON. notifications.md: "Never use icon-v2-192.png as the badge" — it is '
+        + 'masked to a single colour by Android and renders as a blob. Use icon-v2-badge.png.');
+    assert.ok(icon.includes('icon-v2-192.png'),
+        `the notification icon must be the app icon icon-v2-192.png, got '${icon}'`);
 
     for (const [name, v] of [['icon', icon], ['badge', badge]]) {
         assert.ok(v.startsWith('${self.registration.scope}'),
@@ -286,7 +286,7 @@ test('the push notification names the BADGE asset, the ICON asset, and re-bases 
     assert.ok(warmed.length >= 2,
         `only ${warmed.length} asset arrays found in the warm-up — the fetchInBatches scan has stopped matching`);
     const precache = warmed.map(arrayOf).join('\n');
-    for (const f of ['icon-192.png', 'icon-badge.png']) {
+    for (const f of ['icon-v2-192.png', 'icon-v2-badge.png']) {
         assert.ok(precache.includes(`"./${f}"`) || precache.includes(`'./${f}'`),
             `${f} is used by the push handler and must be precached — it is not in any array the `
             + `post-activation warm-up fetches (${[...new Set(warmed)].join(', ')})`);
@@ -295,8 +295,8 @@ test('the push notification names the BADGE asset, the ICON asset, and re-bases 
     // And they must be two different files on disk. A badge that is a copy of the app icon satisfies
     // every assertion above by NAME while producing the exact blob the rule exists to prevent.
     const bytes = (f) => readFileSync(join(ROOT, f));
-    assert.ok(!bytes('icon-badge.png').equals(bytes('icon-192.png')),
-        'icon-badge.png is byte-identical to icon-192.png — the badge is the app icon under another name');
+    assert.ok(!bytes('icon-v2-badge.png').equals(bytes('icon-v2-192.png')),
+        'icon-v2-badge.png is byte-identical to icon-v2-192.png — the badge is the app icon under another name');
 });
 
 test('firestore.rules staffContact work-email domain matches CONFIG.WORK_EMAIL_DOMAIN', () => {

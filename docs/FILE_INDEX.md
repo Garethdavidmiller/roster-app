@@ -804,6 +804,7 @@ roster-app/
 │   ├── sw-asset-check.test.mjs ← deployment hygiene: the SW asset lists, `APP_VERSION`, roster-members.json, the VAPID key in both places, the docs' stamps
 │   ├── csp-hygiene.test.mjs    ← firebase.json's CSP permits every host the app contacts; its required host list is hand-maintained
 │   ├── hosting-ignore-parity.test.mjs ← **tooling is not part of the served app**: the dot-directories in firebase.json's ignore list
+│   ├── immutable-assets.test.mjs ← **a new picture takes a new name**: every `.png` and `.woff2` (served immutable) held to its bytes in `immutable-assets.json`
 │   ├── csp-meta-parity.test.mjs ← the RULE every page's generated `<meta>` CSP follows: the firebase.json header minus what a meta cannot carry
 │   ├── generated-copies.test.mjs ← everything `npm run generate:copies` writes is committed as it would write it now
 │   ├── file-index-generator.test.mjs ← `npm run generate:file-index` adds and removes module rows and touches nothing else; the real index needs nothing

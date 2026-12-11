@@ -104,7 +104,7 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
             <div class="nav-panel-head">
                 <button type="button" class="nav-panel-brand" id="navPanelBrand"
                         aria-label="Marylebone Roster, Version ${APP_VERSION} — about this app">
-                    <img src="./icon-192.png" alt="" class="nav-panel-icon" loading="eager">
+                    <img src="./icon-v2-192.png" alt="" class="nav-panel-icon" loading="eager">
                     <span class="nav-panel-brand-text">
                         <span class="nav-panel-title">Marylebone Roster</span>
                         <span class="nav-panel-version">Version ${APP_VERSION}</span>

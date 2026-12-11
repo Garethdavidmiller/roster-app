@@ -89,7 +89,7 @@ function _mount() {
     // check: every dismissal path createLightbox provides is one this overlay must not have.
     el.innerHTML = `
         <div id="pwForceContent">
-            <img src="icon-192.png" alt="" aria-hidden="true">
+            <img src="icon-v2-192.png" alt="" aria-hidden="true">
             <div class="login-app-name">Set your own password</div>
             <!-- Conditional on purpose: this opens when the server has no record of the member's own password,
                  and a lost record would otherwise tell somebody with their own password that it is their surname. -->

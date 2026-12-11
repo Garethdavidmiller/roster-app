@@ -536,7 +536,7 @@ function buildPrintMast() {
         hide(mast);   // the page already says every word of it
         const kicker = el('div', 'pr-kicker');
         const icon = /** @type {HTMLImageElement} */ (el('img', 'pr-icon'));
-        icon.src = './icon-192.png';
+        icon.src = './icon-v2-192.png';
         icon.alt = '';
         kicker.append(icon, el('span', 'pr-app', 'Marylebone Roster'), el('span', 'pr-tool'));
         mast.append(kicker, el('div', 'pr-printed'), el('div', 'pr-title'), el('div', 'pr-sub'));
