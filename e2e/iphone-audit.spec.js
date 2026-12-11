@@ -155,7 +155,7 @@ for (const satin of [false, true]) {
         test(`iPhone audit: ${p.page} in ${design} — no sideways scroll, no cut-off words, nothing too small, no zooming field, every sheet on screen`, async ({ page }, info) => {
             test.setTimeout(120_000);
             if (p.who === ADMIN) await seedSession(page, ADMIN); else await seedMemberSession(page, p.who);
-            await page.addInitScript(([k, on]) => { try { localStorage.setItem(/** @type {string} */ (k), on ? '1' : '0'); for (const f of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_cfc_setup', 'myb_selector_welcome_seen']) localStorage.setItem(f, '1'); } catch { /* */ } }, [SATIN_KEY, satin]);
+            await page.addInitScript(([k, on]) => { try { localStorage.setItem(/** @type {string} */ (k), on ? '1' : '0'); for (const f of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_cfranciscocharles_setup', 'myb_links_selector_welcome_seen']) localStorage.setItem(f, '1'); } catch { /* */ } }, [SATIN_KEY, satin]);
             /** @type {string[]} */ const findings = [];
             for (const size of sizes) {
                 await page.setViewportSize({ width: size.width, height: size.height });

@@ -182,7 +182,7 @@ body.satintrains :is(.tr-chip--new, .tr-delta--up) { --k: var(--green); --ink: v
 body.satintrains :is(.tr-chip--gone, .tr-delta--down) { --k: var(--error-red); --ink: var(--error-text); }
 body.satintrains .tr-chip--moved { --k: var(--orange); --ink: var(--orange-text); }
 body.satintrains .tr-chip--rerouted { --k: var(--primary-blue); --ink: var(--primary-blue); }
-body.satintrains .tr-chip--same { background: none; box-shadow: none; }
+body.satintrains .tr-chip--same { background: none; box-shadow: none; padding-inline: 0; --ink: var(--text-light); font-weight: 600; }   /* today's: flush with its column, quiet */
 /* The quiet acts (Show more, Change station, a station to choose): the design language's quiet act (§6.1 "Acts") —
    44px, the 12px corner, a quiet navy tint and no edge, navy words at 14px — as the sign-in's "Ask the admin" and
    every pop-up's "Not now". They had been the sunken grey with an edge, a recipe no other page uses for an act. */
@@ -195,7 +195,7 @@ body.satintrains :is(.tr-more, .tr-change-station, .tr-pick) {
 body.satintrains .tr-pick[aria-pressed="true"] {
   background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 40%, white); font-weight: 700;
 }
-body.satintrains .tr-pick[aria-pressed="true"]::before { content: '✓ '; }
+body.satintrains .tr-pick[aria-pressed="true"]::before { content: '✓ '; content: '✓ ' / ''; }   /* aria-pressed says it */
 
 /* Where they stop: the choice of timetable follows the section's explanation at the section rhythm (12px), not the 12px
    body padding AND a 12px margin of its own — 33px of paper between the words and the track they explain. */

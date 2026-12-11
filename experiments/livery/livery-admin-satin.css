@@ -16,8 +16,7 @@
      · NAVY ACTS: Apply and Save are the navy buttons; the bulk bar's quick ticks are one sunken track.
      · CIRCLES ARE CONTROLS: the arrows, the ? and the section's open/close; no step number is a circle.
    The card emojis stay bare (owner: no tile behind a card emoji); only a PAGE is a tile.
-   Every word is today's. Tokens only. Prototype: the masthead and the week's quiet line are moved in the
-   spec (a build writes them). */
+   Every word is today's. Tokens only. The masthead and the week's quiet line are moved by satin-page.js. */
 
 /* ── THE FRAME ── (the masthead's rules are `body.satinmast`: every sub-page wears them — Admin, Settings and the Links
    Selector, whose header is the same markup — so the three cannot drift; the audit of 8 Dec 2026 found the Selector's
@@ -126,9 +125,6 @@ body.satinadmin .card-header-toggle {
   background: none; border-bottom: 0; padding: 16px 16px 6px;
 }
 body.satinadmin .card-header-toggle { padding-bottom: 16px; }
-/* A section's title is 16px, a clear 4px step under the page's 20px heading (owner, 9 Dec 2026: "C", of today's
-   20 / 18, 22 / 16 and 20 / 16, mocked side by side on Settings, Pay and Admin). At 18 the page's name and its
-   sections were 2px apart and read as equals; 15 is a row's name, so 16 is as small as a section title goes. */
 /* A section's title: 14px, bold and navy (owner, 9 Dec 2026, of today's beside E and F: "Do your suggestions") — the
    size of today's card titles, a step under the page's 18px name, the weight and the colour saying "title" over prose's
    14px/400. Every card page; Settings' section tiles step down with it (livery-settings-satin.css). */
@@ -509,7 +505,7 @@ body.satinadmin .col-time input.time-input { min-height: 44px; }
    let go at the end of Change a Shift. Only where the name can be CHANGED (`body:not(.member-locked)`): a
    member editing their own week cannot be editing anybody else's, and keeps the screen.
    Paper the sheet's full width, so the days pass under it; a hairline beneath it only while it is stuck
-   (`.is-stuck`, set by a one-line observer — the spec's, a build's). */
+   (`.is-stuck`, set by satin-page.js's one-line observer). */
 body.satinadmin:not(.member-locked) .selectors {
   position: sticky; top: 0; z-index: 6;
   margin-inline: -16px; padding: 8px 16px 10px; background: var(--surface);
@@ -601,6 +597,11 @@ body.satinadmin .rp-nav-btn {
   background: var(--primary-blue); color: white; font-size: 20px; line-height: 1; display: grid; place-items: center;
 }
 body.satinadmin .rp-nav-btn::before { content: ''; position: absolute; inset: -4px; }
+/* Under a mouse the navy circle deepens: today's own hover (admin-leave.css, (0,3,0), later in the cascade) painted it
+   --bg-light under the white arrow — 1.06:1, the arrow gone (the Satin check, 11 Dec 2026). */
+@media (hover: hover) and (pointer: fine) {
+  body.satinadmin .rp-nav-btn:hover:not([aria-disabled="true"]) { background: var(--primary-blue-dark); }
+}
 body.satinadmin .rp-nav-btn[aria-disabled="true"] { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-light); opacity: 1; }
 body.satinadmin .rp-label { color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; }
 body.satinadmin .rp-dow { color: var(--text-light); }
@@ -625,7 +626,12 @@ body.satinadmin .rp-day[data-kind="rest"]:not(.rp-from):not(.rp-to):not(.rp-in-r
 body.satinadmin .rp-today::after { content: none; }
 body.satinadmin .rp-today:not(.rp-from):not(.rp-to) {
   color: var(--accent-gold); font-weight: 700;
-  background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%);
+  background: var(--sp-today-disc);
+}
+/* …and keeps it under the pointer: today's hover ((0,7,0), admin-leave.css) repainted the ground and left the gold digits
+   on near-white, 1.5:1 (the Satin check, 11 Dec 2026). */
+body.satinadmin .rp-day.rp-today:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):hover {
+  color: var(--accent-gold); background: var(--sp-today-disc);
 }
 /* Today inside the chosen range: a GOLD RING on the range's tint, as in the week picker — gold is now, and a navy disc
    inside a choice read as a second choice. */
@@ -722,9 +728,8 @@ body.satinadmin .source-pill { order: 2; font-size: var(--type-badge); font-weig
    · the list's controls ran to the card's edge (today's toolbar is a full-width grey band with its own
      padding; the band went, its edge must not) and the month picker stretched, its chevron far from its words;
    · a chosen range's two ends showed navy digits on leave's teal — they take the colour's own ink;
-   · every control circle is 36px, as the arrows, the ✕s and the bell are: the ? and the open/close were 32,
-     the edit and delete circles 6px apart — each now reaches 44 without crossing its neighbour (8px apart,
-     4px of reach each). */
+   · the edit and delete circles were 6px apart — each now reaches 44 without crossing its neighbour (8px apart,
+     4px of reach each). (The ? and the open/close are 28px, by "the quiet act's breath" decision above.) */
 body.satinadmin .list-toolbar { padding: 2px 16px 0; }
 body.satinadmin .overrides-month-filter.fieldpick { flex: none; }
 body.satinadmin .rp-day.rp-from, body.satinadmin .rp-day.rp-to { color: var(--page-accent-ink); font-weight: 700; }
@@ -755,7 +760,7 @@ body.satinadmin #prevWeekBtn, body.satinadmin #nextWeekBtn, body.satinadmin .rp-
    · THE FOLDED SECTIONS were the worst: 104–116px against today's 70–76, each. Two causes: the hint wrapped to
      three lines in the column left beside two 36px circles, and the leave/Saved datum took a line of its own.
      Now the HINT RUNS THE FULL WIDTH under the title and the circles (two lines, not three), and the datum
-     sits AT THE START OF THE HINT'S LINE, as a pill (the spec moves it there; a build writes it there), so
+     sits AT THE START OF THE HINT'S LINE, as a pill (satin-page.js → chipsIntoHints moves it there), so
      it costs no line. Change a Shift's header takes the same layout.
    · SAVE was 48px where every other navy action is 44.
    · THE YEAR'S LEAVE stood 88px against today's 63: "2027 allowance" broke onto a second line under a 30px
@@ -830,7 +835,7 @@ body.satinadmin .col-al-swap {
   border-top: 1px solid color-mix(in oklab, var(--k) 18%, white);
 }
 body.satinadmin .al-swap-q { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
-body.satinadmin .al-swap-q::before { content: '⚠ '; color: var(--orange-text); }
+body.satinadmin .al-swap-q::before { content: '⚠ '; content: '⚠ ' / ''; color: var(--orange-text); }
 body.satinadmin .al-swap-btn {
   min-height: 40px; border: 0; border-radius: var(--radius-pill); position: relative;
   background: color-mix(in oklab, var(--al) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 46%, white);
@@ -871,7 +876,7 @@ body.satinadmin .other-opts-hint { color: var(--text-mid); font-size: var(--type
 body.satinadmin .day-row.row-error { background: var(--error-bg) !important; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--error-red) 60%, white) !important; }
 body.satinadmin .time-input.input-error { box-shadow: inset 0 0 0 1.5px var(--error-red); border-color: var(--error-red) !important; }
 body.satinadmin .time-error-msg { color: var(--error-text); font-size: var(--type-small); font-weight: 600; }
-body.satinadmin .time-error-msg::before { content: '⚠ '; }
+body.satinadmin .time-error-msg::before { content: '⚠ '; content: '⚠ ' / ''; }
 
 /* ── WHAT YOU ARE ABOUT TO DO, AND WHAT YOU DID: the preview a quiet 10px tile on paper; the receipt the same
    tile in good news's green (an error's in its red), its words that colour's ink. ── */
@@ -997,7 +1002,7 @@ body.satinadmin .day-row.has-override:not(.active):not(.prefilled-existing) {
   background: white; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--error-red) 45%, white);
 }
 body.satinadmin .other-rdw-warn { color: var(--orange-text); font-size: var(--type-small); font-weight: 600; line-height: 1.4; margin-top: 4px; }
-body.satinadmin .other-rdw-warn::before { content: '⚠ '; }
+body.satinadmin .other-rdw-warn::before { content: '⚠ '; content: '⚠ ' / ''; }
 body.satinadmin .al-preview { border-radius: 10px; padding: 10px 14px; font-size: var(--type-label); line-height: 1.4; border: 0; }
 body.satinadmin .al-preview.ready {
   background: color-mix(in oklab, var(--al) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 34%, white); color: var(--al-text);
@@ -1298,7 +1303,6 @@ body.satinadmin #bulkBar.sp-folded .sp-bulk-toggle::after { transform: none; }
 body.satinadmin #bulkBar .sp-bulk-toggle:focus-visible { outline: var(--focus-outline); outline-offset: 4px; border-radius: var(--radius-xs); }
 body.satinadmin #bulkBar.sp-folded > :not(.sp-bulk-toggle) { display: none !important; }
 body.satinadmin #bulkBar.sp-folded { padding-block: 8px; }
-@media (prefers-reduced-motion: reduce) { body.satinadmin #bulkBar .sp-bulk-toggle::after { transition: none; } }
 
 /* ══ A COLLEAGUE'S NAME IS NEVER CUT (the Satin accessibility pass, 10 Dec 2026: at Android's largest text the week's name
    pill read "Colleague …"): its height is a floor, and a name too long for the row wraps inside it. Not the Calendar's:

@@ -6,7 +6,7 @@
    This file is only what Settings has and Admin does not:
      · THE PAGE'S TILE in the masthead: ⚙️, ringed in gold — where you are, as Admin's 📝 is.
      · THE ANSWER AT THE TOP ("3 things to finish", "You're all set") is a TILE in its meaning's tint: orange for
-       things to finish (a warning — gold is only "now"), green for all set, the error's for a check that failed,
+       things to finish (a warning — gold is only "now"), green for all set, grey for a check that failed,
        sunken while checking. Each thing to finish is a ROW you can tap, as the menu's rows are, with its ›.
      · THE THREE GROUPS ("Your account", "This device", "Your data") are quiet labels on the sheet, each opening a
        group of sections under a hairline — not white labels on the navy between cards.
@@ -50,15 +50,17 @@ body.satinsettings .settings-summary[data-tone="todo"] {
   background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
 }
 body.satinsettings .settings-summary[data-tone="todo"] .status-strip-line { color: var(--orange-text); }
-body.satinsettings .settings-summary[data-tone="todo"] .status-strip-line::before { content: '⚠ '; }
+body.satinsettings .settings-summary[data-tone="todo"] .status-strip-line::before { content: '⚠ '; content: '⚠ ' / ''; }
 body.satinsettings .settings-summary[data-tone="all-set"] {
   background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white);
 }
 body.satinsettings .settings-summary[data-tone="all-set"] .status-strip-line { color: var(--success-text); }
+/* A check that failed is GREY, as in today's design (owner, 11 Dec 2026: "Grey everywhere"): nothing was learnt, so
+   nothing is coloured as a finding — red is kept for a real fault. The box, the section's tile and its chip agree. */
 body.satinsettings .settings-summary[data-tone="error"] {
-  background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white);
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
 }
-body.satinsettings .settings-summary[data-tone="error"] .status-strip-line { color: var(--error-text); font-size: var(--type-label); font-weight: 600; }
+body.satinsettings .settings-summary[data-tone="error"] .status-strip-line { color: var(--text-dark); font-size: var(--type-label); font-weight: 600; }
 /* Each thing to finish: a row to tap, the menu's — its words in navy, its › at the end, a hairline between. */
 body.satinsettings .settings-summary-items { list-style: none; margin: -6px 0 -12px; padding: 0; }
 body.satinsettings .settings-summary-items li { margin: 0; }
@@ -67,7 +69,7 @@ body.satinsettings .settings-summary-items a {
   display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0;
   color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none;
 }
-body.satinsettings .settings-summary-items a::after { content: '›'; color: var(--orange-text); font-size: 20px; font-weight: 600; line-height: 1; }
+body.satinsettings .settings-summary-items a::after { content: '›'; content: '›' / ''; color: var(--orange-text); font-size: 20px; font-weight: 600; line-height: 1; }
 
 /* ── THE GROUPS: quiet labels on the sheet, each opening its sections under a hairline ───────────────── */
 body.satinsettings .group-label {
@@ -75,6 +77,9 @@ body.satinsettings .group-label {
   color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-transform: none;
 }
 body.satinsettings .col-main > .group-label:first-child { border-top: 0; padding-top: 12px; }
+@media (min-width: 1024px) {   /* two columns: "This device" heads the right one, level with "Your account" */
+  body.satinsettings .col-side > .group-label:first-child { border-top: 0; padding-top: 12px; }
+}
 body.satinsettings .group-label + .card { border-top: 0; }
 /* 12px under the label: the ? and the open/close keep their 44px reach (8px cut it to 41). */
 body.satinsettings .group-label + .card .card-header-toggle { padding-top: 12px; }
@@ -106,10 +111,10 @@ body.satinsettings .card-explainer, body.satinsettings .install-note {
 }
 body.satinsettings .install-note { margin-bottom: 8px; }   /* today's 8 above the Install button */
 body.satinsettings .card-explainer strong { color: var(--primary-blue); }
-body.satinsettings :is(.field-eyebrow, .contact-label) {
-  display: block; margin: 12px 0 4px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none;
+body.satinsettings :is(.field-eyebrow, .contact-label) {   /* colour, size and weight: Admin's ONE FIELD LABEL rule */
+  display: block; margin: 12px 0 4px; letter-spacing: 0; text-transform: none;
 }
-body.satinsettings :is(.pw-help, .pw-forgot, .contact-suffix, .contact-hint) { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
+body.satinsettings :is(.pw-help, .pw-forgot) { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
 body.satinsettings .btn-action {
   display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 12px 0 0; padding: 0 16px;
   border: 0; border-radius: var(--radius-button); box-shadow: none; box-sizing: border-box;
@@ -124,7 +129,7 @@ body.satinsettings .pw-nudge:not([hidden]) {
   background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
   color: var(--text-dark); font-size: var(--type-small); line-height: 1.4;
 }
-body.satinsettings .pw-nudge:not([hidden])::before { content: '⚠ '; color: var(--orange-text); font-weight: 700; }
+body.satinsettings .pw-nudge:not([hidden])::before { content: '⚠ '; content: '⚠ ' / ''; color: var(--orange-text); font-weight: 700; }
 /* What a save says: the green tile; a refusal the error's. */
 body.satinsettings .contact-feedback:not(:empty) { margin: 10px 0 0; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; }
 body.satinsettings .contact-feedback:is(.ok, .error):not(:empty) { padding: 10px 12px; border-radius: 10px; font-weight: 600; }
@@ -177,7 +182,7 @@ body.satinsettings .card-header h2 > span[aria-hidden="true"] {
 }
 body.satinsettings .card:has(.card-year-chip[data-tone="ok"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
 body.satinsettings .card:has(.card-year-chip:is([data-tone="action"], [data-tone="blocked"])) .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
-body.satinsettings .card:has(.card-year-chip[data-tone="error"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--error-red); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+body.satinsettings .card:has(.card-year-chip[data-tone="error"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--text-mid); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }   /* grey: see the summary's note */
 /* ALL SET IS ONE SLIM LINE (owner, 10 Dec 2026: "This 'you're all set' box appears a lot throughout the app and is quite
    thickly padded"). The all-clear wore the to-do list's box — 12px above and below one line, 46px of green for three
    words. With nothing to list it is a band: 7px above and below, the line's own height between. The to-do box keeps its

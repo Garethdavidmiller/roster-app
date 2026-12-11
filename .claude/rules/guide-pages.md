@@ -68,7 +68,7 @@ paths:
 - Guide pages use **no inline `<script>` or `onclick` handlers** — Firebase Hosting CSP
   (`script-src 'self'`) blocks them. All guide JS is in external files, and every guide loads the same
   three: `guide-back.js`, `guide-print.js` and the chip bar's `guide-chips.js` — and, first of them, the new design's
-  `guide-satin.js` (a module that does nothing unless a phone's Settings switch is on; `guide-satin.css` beside the
+  `guide-satin.js` (a module that does nothing where the design is switched off — it is on by default; `guide-satin.css` beside the
   page's own CSS, screen only). The FIP guide alone
   loads a fourth, `fip-guide.js`, AFTER `guide-chips.js`: its country finder, the opening of a country's
   `<details>` on a jump or deep link, and its print preparation. **Every guide has a chip bar and

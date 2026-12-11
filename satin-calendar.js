@@ -14,7 +14,8 @@
  * reads aloud (each addition is `aria-hidden`), and it writes no data.
  *
  * THE MONTH IS REDRAWN ON EVERY CHANGE (calendar-app.js → renderCalendar empties `#calendarDisplay`), and a swipe
- * builds the months either side. So a MutationObserver re-dresses whatever the Calendar draws, once per frame:
+ * builds the months either side. So a MutationObserver re-dresses whatever the Calendar draws, before it is painted
+ * (satin-common.js → watch):
  *   · every month panel gets Satin's heading — the arrows either side of the month, the name and the weeks beneath —
  *     and its cells the Satin layout (the word on one line, the times beneath, the emoji in the corner);
  *   · only the panel ON SCREEN gets the real arrows and the real name picker; a panel waiting either side of a swipe
@@ -25,14 +26,14 @@
  *
  * ── IT IMPORTS NOTHING OF THE CALENDAR'S AT START (the speed audit, 10 Dec 2026) ─────────────────────────────
  *
- * satin-boot.js starts this before calendar-app.js has run, so the month is drawn into a page already dressed.
+ * satin-boot-calendar.js starts this before calendar-app.js has run, so the month is drawn into a page already dressed.
  * That only works if this module can RUN before the Calendar's own: a static import of calendar-month-nav.js brought
  * roster-data.js and the Calendar's state with it, and the dress could not start until the Calendar's largest
  * modules had loaded — on a phone it dressed the month at 1.5s, after the page had drawn it at 1.3s, and the month
  * and its header jumped (a layout shift of 0.48 on every return visit). `updateNavButtonState` is wanted only after
  * the arrows are moved, by which time the Calendar has loaded it, so it is asked for then.
  */
-import { el, hide, watch, dressShared, dressMonthPanels, dressCells, railWhenWide, dayKindOf } from './satin-common.js';
+import { el, hide, watch, dressShared, dressMonthPanels, dressCells, railWhenWide, daySheetKind } from './satin-common.js';
 
 const BODY_CLASSES = ['satinpage', 'spbar', 'spsub', 'satinteam', 'satinday', 'satinal', 'satinnav', 'satinonwith'];
 /** The five buttons the bar holds, Today first (owner: "could just be a pin like now"). */
@@ -108,12 +109,12 @@ function dressTeamArrows() {
     }
 }
 
-/** The day sheet: the tapped day's kind (`dayKindOf`), today and a change marked; each action its tile. */
+/** The day sheet: the tapped day's kind (`daySheetKind`), today and a change marked; each action its tile. */
 function dressDaySheet() {
     const sheet = document.getElementById('dayDetailContent');
     if (!sheet) return;
     const open = document.querySelector('.calendar-day.dd-open-day');
-    const kind = dayKindOf(open, document.getElementById('dayDetailShiftWords')?.textContent ?? '');
+    const kind = daySheetKind(open, document.getElementById('dayDetailShiftWords')?.textContent ?? '');
     if (sheet.dataset.kind !== kind) sheet.dataset.kind = kind;
     sheet.toggleAttribute('data-today', !!open?.classList.contains('today'));
     const change = document.getElementById('dayDetailChange');
@@ -137,12 +138,18 @@ function dressLeaveSheet() {
     }
 }
 
-/** "Who's on with me": each role's count beside it. */
+/**
+ * "Who's on with me": each role's count beside it — the colleagues CONFIRMED on with you, the list the role's heading
+ * names (`aria-labelledby`). A colleague whose times are not recorded is listed under "Also working, times not
+ * recorded" and is not counted (the Satin check, 11 Dec 2026): counted, "CEA 2" stood over "No confirmed overlap".
+ */
 function dressOnWith() {
     for (const g of document.querySelectorAll('.tv-onwith-group')) {
         const r = /** @type {HTMLElement|null} */ (g.querySelector('.tv-onwith-role'));
-        const n = String(g.querySelectorAll('.tv-onwith-row').length);
-        if (r && n !== '0' && r.dataset.count !== n) r.dataset.count = n;
+        if (!r) continue;
+        const n = String(g.querySelectorAll('.tv-onwith-list[aria-labelledby] > .tv-onwith-row').length);
+        if (n === '0') { if ('count' in r.dataset) delete r.dataset.count; }
+        else if (r.dataset.count !== n) r.dataset.count = n;
     }
 }
 

@@ -12,9 +12,10 @@
  *
  * THE RULE THAT KEEPS IT SAFE, as on every Satin page: it MOVES the guide's own back link, title and PDF button, never
  * replaces one, so guide-back.js's rewritten href, guide-print.js's handler and each control's label all survive. What
- * it adds is `aria-hidden`. PRINT keeps the guide's own banner: guide-satin.css is screen-only, and a copy of the title
- * block as authored stays in the header for paper (`.sp-gprint`, guide-shell.css → Print) — the Railcard, Rangers and FIP
- * guides print the header as their title banner, and without it they printed "Marylebone Roster" over a full-size icon.
+ * it adds is `aria-hidden`, but for the door's question line and its landmark, which are read. PRINT keeps the guide's
+ * own banner: guide-satin.css is screen-only, and a copy of the title block as authored stays in the header for paper
+ * (`.sp-gprint`, guide-shell.css → Print) — the Railcard, Rangers and FIP guides print the header as their title
+ * banner, and without it they printed "Marylebone Roster" over a full-size icon.
  */
 import { satinWanted, emojiOnWindows } from './satin-flag.js';
 import { NAV_GUIDES } from './nav-destinations.js';

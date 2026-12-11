@@ -1,19 +1,22 @@
 // @ts-check
 /**
- * satin-page.js — THE NEW DESIGN (Satin) on Admin, Settings, the Links Selector, New CEA Link, Trains, Pay and Operations,
+ * satin-page.js — THE NEW DESIGN (Satin) on Admin, Settings, the Links Selector, New CEA Link, Trains, Pay, Operations and
+ * the Link Designer,
  * on every device that has not turned it off (satin-flag.js). Each page's coordinator imports it only then; a device
  * that has turned it off never loads it.
  * The Calendar is satin-calendar.js; the menu, pop-ups and sign-in cards every page shares are satin-common.js.
  *
- * Owns: the body classes that switch each page's Satin rules on (shared-satin.css, and the page's own satin part —
- * admin-satin.css, settings-satin.css, links-selector-satin.css — all inert until then), and the moves the design
+ * Owns: the body classes that switch each page's Satin rules on (shared-satin.css, which holds Admin's, and the page's
+ * own satin part — settings-, links-selector-, newlink-, trains-, paycalc-, operations- and link-designer-satin.css — all
+ * inert until then), and the moves the design
  * makes to the page's own elements, as the prototype photographed them (experiments/livery/*.spec.mjs).
  *
  * THE RULE THAT KEEPS IT SAFE, as on the Calendar: it MOVES and ANNOTATES the page's real controls, never replaces one,
- * so every id, handler and label is kept; what it adds is `aria-hidden`; it writes no data. Where the design changes
+ * so every id, handler and label is kept; what it adds is `aria-hidden`, but for the page's head (its name, a heading,
+ * and its line, which are read as the page's own); it writes no data. Where the design changes
  * WORDS, only words the owner has approved are used (Admin's three Tips lines, 6 Dec 2026).
  */
-import { el, hide, watch, dressShared, dressSubMasthead, chipsIntoHints, chipsBesideTitlesOnResize, railWhenWide, dressMonthPanels, dressCells, dayKindOf } from './satin-common.js';
+import { el, hide, watch, dressShared, dressSubMasthead, chipsIntoHints, chipsBesideTitlesOnResize, railWhenWide, dressMonthPanels, dressCells, daySheetKind } from './satin-common.js';
 
 /** Each page's body classes: the shared recipe's, then its own. */
 const BODY = /** @type {Record<string, string[]>} */ ({
@@ -66,8 +69,9 @@ export function dressPageHead(page, into = document.querySelector('main')) {
     const [emoji, kind, name, fixedLine] = words;
     // A page whose line changes hands it over on <main> (New CEA Link, once a proposal is chosen: newlink-config.js →
     // pageLine); every other page's line is the fixed one above. A head already drawn follows it: Satin can draw the
-    // head before the page's own script has said which proposal was chosen (satin-boot.js), and the watcher that calls
-    // this sees the attribute arrive.
+    // head before the page's own script has said which proposal was chosen (satin-boot.js). The watcher observes no
+    // attributes: the head follows on the page's next drawing, which comes with the line (newlink-app.js draws as it
+    // sets it).
     const line = main.getAttribute('data-sp-line') || fixedLine;
     const drawn = main.querySelector(':scope > .sp-page-head .sp-door-line');
     if (drawn) {
@@ -186,11 +190,6 @@ function startNewlink() {
 }
 
 /**
- * TRAINS: a card page (trains-satin.css for what only it has). Only the shared dressing here — the countdown chip is
- * NOT moved into its hint, as Admin's datum is: trains-cards.js rewrites that hint's words on every redraw, which would
- * take a moved chip with them, so the stylesheet places it beside the hint instead.
- */
-/**
  * OPERATIONS (owner, 9 Dec 2026: "start satin design work in operations… highly designed. Cohesive. Consistent and
  * polished"): a card page, Admin's recipe (SATIN_DESIGN_LANGUAGE.md §6.2; operations-satin.css for what only it has).
  * Here: the page's head, and each folded section's datum on its hint, as Pay and Settings.
@@ -207,6 +206,11 @@ function startLinks() {
     watch(() => { dressPageHead('links'); dressShared(); });
 }
 
+/**
+ * TRAINS: a card page (trains-satin.css for what only it has). Only the shared dressing here — the countdown chip is
+ * NOT moved into its hint, as Admin's datum is: trains-cards.js rewrites that hint's words on every redraw, which would
+ * take a moved chip with them, so the stylesheet places it beside the hint instead.
+ */
 function startTrains() {
     watch(() => { dressPageHead('trains'); dressShared(); });
 }
@@ -385,11 +389,6 @@ function yourDataUnderAccount() {
     main.append(label, card);
 }
 
-/**
- * THE LINKS SELECTOR (SATIN_DESIGN_LANGUAGE.md §6.4): one sheet between the masthead and a bar; the note's way onward a
- * row with its page's tile; the proposal and the week as two labelled rows (today's labels, shown); the arrows beside
- * the month; Start and the four views in the bar. A refusal page has no controls, and only its card is dressed.
- */
 /** The width from which the Selector's controls are a row in the page, not the floating bar. */
 export const SELECTOR_ROW_QUERY = '(min-width: 1024px)';
 
@@ -417,6 +416,11 @@ export function placeSelectorBar(bar, controls, win = window) {
     wide?.addEventListener?.('change', place);
 }
 
+/**
+ * THE LINKS SELECTOR (SATIN_DESIGN_LANGUAGE.md §6.4): one sheet between the masthead and a bar; the note's way onward a
+ * row with its page's tile; the proposal and the week as two labelled rows (today's labels, shown); the arrows beside
+ * the month; Start and the four views in the bar. A refusal page has no controls, and only its card is dressed.
+ */
 function startSelector() {
     const $ = (/** @type {string} */ id) => document.getElementById(id);
     const controls = $('selectorControls');
@@ -424,7 +428,10 @@ function startSelector() {
     const lastFocus = { el: /** @type {Element|null} */ (null) };
     /** The page's controls, dressed once, the first pass they are on screen: the sign-in screen comes first. */
     const dressControls = () => {
-        if (!controls || controls.hidden || !prev || !next || !start || controls.dataset.satin) return;
+        // `isConnected`: a refusal (links-selector-app.js → showNotForYou) removes the controls after Satin has found them,
+        // and puts its card where the month goes — moved against a node no longer in the page, the dress threw and never
+        // ran again (the Satin check, 11 Dec 2026).
+        if (!controls?.isConnected || controls.hidden || !prev || !next || !start || controls.dataset.satin) return;
         // Not before the page has drawn its first month. Satin can now start before the page's own script
         // (satin-boot.js), and the Selector finds its arrows and Start by id as it wires them: taken out of the page
         // here first, they were not there to be found, and the Selector stopped. It draws the month only once all are
@@ -474,6 +481,12 @@ function startSelector() {
         const sheet = el('div', 'sp-sheet');
         container.insertBefore(sheet, note ?? controls);
         for (const part of [note, linkNote, controls, $('calendarDisplay'), $('calendarLegend')]) if (part) sheet.append(part);
+        // PAPER'S HEADING STAYS FIRST (the Satin check, 11 Dec 2026): the printed "Marylebone Roster — Links Selector"
+        // and the chosen proposal sat after the controls in the page; left where it was, the sheet's move put it after
+        // the month and the key, and a printout ended with its own heading. It goes in first; the screen's head
+        // (dressPageHead, hidden on paper) goes in front of it.
+        const printHead = $('selectorPrintHead');
+        if (printHead) sheet.prepend(printHead);
         dressPageHead('selector', sheet);
         // Placed once the sheet holds the pickers: on a computer the bar goes straight under them, inside it.
         placeSelectorBar(bar, controls);
@@ -543,10 +556,10 @@ function dressTotals() {
     }
 }
 
-/** The day sheet: the day's kind from the sheet's own words. */
+/** The day sheet: the tapped day's kind (daySheetKind: the cell's class, or the sheet's words with no cell open). */
 function dressSelectorDaySheet() {
     const sheet = document.getElementById('dayDetailContent');
     if (!sheet) return;
-    const kind = dayKindOf(document.querySelector('.dd-open-day'), document.getElementById('dayDetailShiftWords')?.textContent ?? '');
+    const kind = daySheetKind(document.querySelector('.dd-open-day'), document.getElementById('dayDetailShiftWords')?.textContent ?? '');
     if (sheet.dataset.kind !== kind) sheet.dataset.kind = kind;
 }

@@ -21,7 +21,7 @@ body.satinday .lb-sheet #dayDetailContent {
   --sheet-ground: var(--surface); --sheet-grab: var(--border-mid);
   background: var(--surface); border: 0; color: var(--text-dark);
   -webkit-backdrop-filter: none; backdrop-filter: none;
-  box-shadow: var(--shadow-3); gap: 10px;
+  box-shadow: var(--shadow-3); gap: 8px;   /* 8, not 10: the height pass below (on a phone this rule out-ranks it) */
 }
 body.satinday #dayDetailContent[data-kind="early"] { --k: var(--orange);   --ink: var(--orange-text); }
 body.satinday #dayDetailContent[data-kind="late"]  { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
@@ -68,7 +68,6 @@ body.satinday .dds-time {
   font-variant-numeric: tabular-nums; line-height: 1.1;
 }
 /* A day with no times (rest, leave, spare): its word leads, at the times' size. */
-body.satinday .dds-time[hidden] ~ .dds-words,
 body.satinday .day-detail-shift:not(:has(.dds-time:not([hidden]))) .dds-words {
   grid-row: 1 / span 2; font-size: 22px; font-weight: 700;
 }
@@ -158,7 +157,7 @@ body.satinday .ddc-by { color: var(--text-mid); }
 /* A changed day's big tile carries a small navy "Changed" tag in its corner, beside the emoji — the
    one-word reason the pair below exists. */
 body.satinday #dayDetailContent[data-changed] .dds-words::after {
-  content: 'Changed'; margin-left: 8px; padding: 1px 7px; border-radius: var(--radius-pill); vertical-align: 1px;
+  content: 'Changed'; content: 'Changed' / ''; margin-left: 8px; padding: 1px 7px; border-radius: var(--radius-pill); vertical-align: 1px;
   background: var(--primary-blue); color: white; font-size: var(--type-badge); font-weight: 600;
 }
 
@@ -177,7 +176,6 @@ body.satinday #dayDetailContent > #dayDetailClose,
 body.satinday #dayDetailContent > #dayDetailGrab { flex: none; }
 body.satinday .day-detail-shift { margin-top: 2px; padding: 10px 14px 12px; gap: 2px 8px; }
 body.satinday .dds-time { font-size: var(--type-xl); }
-body.satinday .dds-time[hidden] ~ .dds-words,
 body.satinday .day-detail-shift:not(:has(.dds-time:not([hidden]))) .dds-words { font-size: 20px; }
 body.satinday .day-detail-actions { margin-top: 2px; }
 body.satinday .day-detail-pay-btn,

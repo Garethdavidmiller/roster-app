@@ -143,6 +143,7 @@
   body.satinnav.satinpage #calendarDisplay .day-number { top: 7px; left: 8px; font-size: var(--type-small); }
   body.satinnav.satinpage #calendarDisplay .calendar-day.today .day-number { top: 5px; left: 6px; }
   body.satinnav.satinpage #calendarDisplay :is(.sf-glyph, .sf-corner) { top: 7px; right: 8px; font-size: var(--type-small); }
+  body.satinnav.satinpage #calendarDisplay .calendar-day.christmas-day:not(.calendar-fetching *):has(.sf-end, .sf-raw)::after { top: 7px !important; right: 8px; font-size: var(--type-small) !important; }
   body.satinnav.satinpage.spbar { padding-bottom: 24px; }
   body.satinnav.spbar .sp-bar { position: sticky; bottom: 16px; left: auto; transform: none; align-self: center; margin-top: 16px; }
 }
@@ -161,6 +162,7 @@
 @media (min-width: 1600px) and (min-height: 1000px) {
   body.satinnav.satinpage #calendarDisplay :is(.sf-start, .sf-end) { font-size: var(--type-large); }
   body.satinnav.satinpage #calendarDisplay :is(.sf-kind, .sf-word, .day-number, .sf-glyph, .sf-corner) { font-size: var(--type-body); }
+  body.satinnav.satinpage #calendarDisplay .calendar-day.christmas-day:not(.calendar-fetching *):has(.sf-end, .sf-raw)::after { font-size: var(--type-body) !important; }
 }
 /* TEAM'S NAMES WHOLE ON A COMPUTER (the laptop audit, 10 Dec 2026). On a phone the names' column is today's 88px and the
    three longest end in "…", so three days fit (owner, 9 Dec 2026; livery-team-satin.css → THREE DAYS). A computer shows
@@ -207,11 +209,13 @@
   }
   body.satinnav .nav-panel-brand:hover .nav-panel-title { text-decoration: underline; text-underline-offset: 3px; }
   body.satinnav.spbar .sp-bar:not(.sp-selbar--inpage) button:hover { background: var(--on-navy-raised); color: white; }   /* not the Selector's in-page row (paper): white on paper vanished */
-  /* Today keeps its gold ring under a mouse, and stays put (today's own hover lifts and scales it — not on Satin's
-     flat month): the hover below would otherwise replace the ring (the Satin check). */
+  /* Today keeps its gold ring under a mouse, and stays put: today's own hover lifts, scales and re-shadows it, and
+     Satin's month is flat (the Satin check). */
   body.satinpage .calendar-day.today:not(.other-month):hover { transform: none; box-shadow: 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold), 0 4px 12px var(--gold-glow); }
-  body.satinpage .calendar-day:not(.other-month):not(.today):hover {
-    border-color: color-mix(in oklab, var(--k) 80%, white);
+  /* A shade DEEPER — towards navy, so a rest day's grey edge darkens too (mixed with white it faded) — and never on a
+     day that does nothing when pressed (the Links Selector's days before the link, `role="img"`). */
+  body.satinpage .calendar-day:not(.other-month):not(.today):not(.selector-blank):hover {
+    border-color: color-mix(in oklab, var(--k) 80%, var(--primary-blue));
     box-shadow: 0 2px 8px color-mix(in srgb, var(--primary-blue) 14%, transparent);
   }
   body.satinnav :is(.card-header-toggle, .content-card .card-header-toggle):hover { background: color-mix(in oklab, var(--primary-blue) 3%, transparent); }

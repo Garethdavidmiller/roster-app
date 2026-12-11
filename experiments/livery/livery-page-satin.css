@@ -162,6 +162,9 @@ body.satinpage .calendar-day.other-day   { --k: var(--other);    --ink: var(--ot
    keeps a day's OUTLINE, a quiet grey edge, so every day in the month is the same shape (owner, 6 Dec 2026:
    "rest days should have an outline like the other days"). */
 body.satinpage .calendar-day.rest-day    { background: transparent; border-color: var(--border-mid); --ink: var(--text-light); }
+/* A value the app cannot read keeps today's quiet grey ground and full edge (the Satin check, 11 Dec 2026): on the
+   default tint it measured 1.01:1 against the page, the one day needing attention fainter than a rest day. */
+body.satinpage .calendar-day.unknown-day { background: var(--bg-faint); border-color: var(--border-mid); }
 body.satinpage .calendar-day.other-month { opacity: 1; background: none; border-color: transparent; }
 /* The neighbouring months' dates: the quietest INK, not a border's grey — at --border-mid they measured 1.5:1, under
    WCAG's 4.5 (today's are 1.4); the Satin-vs-today review, 9 Dec 2026). Light and regular beside this month's navy. */
@@ -176,10 +179,21 @@ body.satinpage .calendar-day.rest-day .day-number { color: var(--text-light); }
 body.satinpage .calendar-day .shift-badge,
 body.satinpage .calendar-day .shift-time,
 body.satinpage .calendar-day::before { display: none; }
-body.satinpage .sf-glyph,
-body.satinpage .sf-corner { position: absolute; top: 5px; right: 5px; font-size: 9px; line-height: 1; }
 /* The corner's day mark (satin-common.js → dressCells: one thing in the corner, the date alone beside it). Unlike the
    shift's emoji it is the only place the cell says it, so it stays on the narrowest phones, where the emoji goes. */
+body.satinpage .sf-glyph,
+body.satinpage .sf-corner { position: absolute; top: 5px; right: 5px; font-size: 9px; line-height: 1; }
+/* A WORKED CHRISTMAS DAY KEEPS ITS TIMES CLEAR OF THE 🎄 (the Satin check, 11 Dec 2026). Today's design gives the tree
+   room at the cell's foot (index-layouts.css, 5 Dec 2026); Satin's cell has no padding, so on a phone the tree sat on
+   "17:00". On a 25 December with lines drawn under its word — a worked day's times, or a value the app cannot read —
+   the tree takes the corner instead: the corner is where the day says what it is, and the shift's emoji it replaces
+   is said by the day's word. The !importants answer today's own (index-layouts.css sizes and places the tree with
+   them from 1024px); livery-desk-satin.css sizes it as the corner from 1024px. Never while the month re-checks: then
+   the cell's ::after is the loading shimmer (index-loading.css), which must still cover the whole day. */
+body.satinpage .calendar-day.christmas-day:not(.calendar-fetching *):has(.sf-end, .sf-raw)::after {
+  top: 5px !important; right: 5px; bottom: auto !important; left: auto; transform: none !important; font-size: 9px !important;
+}
+body.satinpage .calendar-day.christmas-day:has(.sf-end, .sf-raw) > .sf-glyph { display: none; }
 /* One line for every kind of day's word, the times even beneath it (owner, 6 Dec 2026). */
 body.satinpage .sf-body {
   position: absolute; top: 22px; left: 0; right: 0;
@@ -239,7 +253,6 @@ body.satinpage .legend-color.today { background: var(--surface); border: 0; box-
   body.satinpage .day-number { left: 5px; }
 }
 @media (max-width: 370px) {
-  body.satinpage .sf-kind, body.satinpage .sf-word { font-size: var(--type-badge); }   /* never under 11px (§5) */
   body.satinpage .controls .control-group--actions button:not(.today-btn) { font-size: var(--type-small); }
 }
 
@@ -544,9 +557,9 @@ body.satinpage .error-banner.visible {
   color: var(--error-text); font-size: var(--type-label); font-weight: 600; line-height: 1.4;
 }
 
-/* THE BAR'S FOCUS RING IS THE LIGHT ONE (8 Dec 2026, the accessibility audit). Its buttons are still `.controls`
-   buttons, and the Calendar's `.controls button:focus-visible` gives them the navy ring — right on today's white
-   controls, invisible on this navy bar (1:1). The light ring, inside the button, as the Links Selector's bar draws it. */
+/* THE BAR'S FOCUS RING IS THE LIGHT ONE (8 Dec 2026, the accessibility audit). The bar is a `nav` of its own on <body>
+   (satin-calendar.js → buildBar moved the buttons out of `.controls`), and the app's fallback ring is navy — invisible
+   on this navy bar (1:1). The light ring, inside the button, as the Links Selector's bar draws it. */
 body.spbar .sp-bar button:focus-visible { outline: var(--focus-outline-light); outline-offset: -2px; }
 
 /* ══ THE NAME CLOSE UNDER THE MONTH, as Admin's under its week (owner's screenshot, 9 Dec 2026: "There is too much white

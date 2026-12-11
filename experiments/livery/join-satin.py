@@ -6,7 +6,7 @@
 Writes, at the root, one Satin part per stylesheet that a Satin page loads (scripts/app-pages.mjs → STYLESHEET_PARTS),
 so each page carries only the rules it can show:
   · shared-satin.css    (a part of shared.css: every app page) — the pop-ups, the menu, the sign-in screens and the
-                        card pages' recipe (Admin, Settings, New CEA Link and Trains);
+                        card pages' recipe (Admin, Settings, New CEA Link, Trains, Pay, Operations and the Link Designer);
   · index-satin.css     (a part of index.css: the Calendar and the Links Selector) — the month, Team Week View, the day
                         and leave sheets, On with you;
   · settings-satin.css  (a part of settings.css) — what only Settings has;
@@ -14,6 +14,8 @@ so each page carries only the rules it can show:
   · newlink-satin.css   (a part of newlink.css) — what only New CEA Link has;
   · trains-satin.css    (a part of trains.css) — what only Trains has;
   · paycalc-satin.css   (a part of paycalc.css) — what only the Pay Calculator has;
+  · operations-satin.css (a part of operations.css) — what only Operations has;
+  · link-designer-satin.css (a part of the Link Designer's sheet) — what only the Link Designer has, and its paper;
   · guide-satin.css     (beside guide-shell.css on the five guides, which load no app stylesheet).
 The prototype files under experiments/livery/ stay the source — their comments hold the reasoning — so a change to Satin
 is made there and joined again; the served files are never edited by hand.
@@ -32,7 +34,7 @@ from pathlib import Path
 
 LIVERY = Path('experiments/livery')
 DROP = []   # the classes of pages the sheet being joined never reaches (build's `drop`)
-SHEET = re.compile(r'\.lb-sheet\b')
+SHEET = re.compile(r'\.lb-sheet(?![\w-])')   # not .lb-sheet-grab: \b matches before a hyphen
 SHEET_RULES = []
 COLOUR = re.compile(r'(?:^|[;\s])(?:background(?:-color)?|color|border(?:-color)?)\s*:')
 
@@ -130,7 +132,7 @@ def render(items, ind='    '):
                 out.append(f'{ind}{it[1]} {{\n{inner}\n{ind}}}')
             continue
         _, sel, body = it
-        body = body.replace('background-image: var(--sp-search, none);', '').strip()
+        body = body.strip()
         if not body:
             continue
         sels = []
@@ -216,7 +218,7 @@ def build(parts, out, what, drop=(), extra='', tail='', hidden=()):
 CARD_PAGES = ['.satinadmin', '.satinsettings', '.satinnewlink', '.satintrains', '.satinpay', '.satinops', '.satinlinks']
 build(['overlays', 'nav', 'admin', 'desk', 'emoji'], 'shared-satin.css',
       'on every app page: the pop-ups (notices, About, pickers, the document viewers), the menu, the sign-in screens, and '
-      'the card pages\' recipe (Admin, Settings, New CEA Link, Trains and Pay)',
+      'the card pages\' recipe (Admin, Settings, New CEA Link, Trains, Pay, Operations and the Link Designer)',
       drop=['.satinguide', '.sp-docdate'], tail=SHARED_PRINT,
       hidden=['body.satinnav .nav-panel-bell', 'body.satinadmin .al-banner', 'body.satinadmin .al-banner .stat-breakdown',
               'body.satinadmin .al-banner-warning-msg', 'body.satinpage .dialog-btn', 'body.satinadmin .dialog-btn', 'body.satinpage .notice-cta', 'body.satinadmin .notice-cta',
@@ -231,7 +233,7 @@ build(['page', 'team', 'day', 'al', 'onwith'], 'index-satin.css',
             " * Calendar's own print rules hide them where they normally sit.",
       tail=PRINT)
 build(['settings'], 'settings-satin.css', 'on Settings: what only Settings has',
-      drop=['.satinguide', '.satinsel', '.satinops', '.satinlinks', '.contact-suffix', '.contact-hint'],
+      drop=['.satinguide', '.satinsel', '.satinops', '.satinlinks'],
       hidden=['body.satinsettings .btn-contact-remove', 'body.satinsettings .install-steps'])
 build(['newlink'], 'newlink-satin.css', 'on New CEA Link: what only New CEA Link has',
       drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinops', '.satinlinks'])

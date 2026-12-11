@@ -14,7 +14,7 @@
  *     shown, announced as the page's navigation and never hidden from a screen reader — and the burger gives way to it.
  *     The tests that measure the PHONE's layout still run on the phone project only.
  */
-import { test, expect, chooseNewLink, freshBrowser } from './fixtures.js';
+import { test, expect, chooseNewLink, freshBrowser, withOtherStaff } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
 import { deadSpace } from './satin-space.js';
 import { typeCensus } from './satin-type.js';
@@ -133,6 +133,63 @@ test('satin pages: the menu\'s "You are here" never covers the page\'s name — 
     await info.attach('menu-current-row.png', { body: await row.screenshot(), contentType: 'image/png' });
 });
 
+// A BUTTON IS NAMED BY THE WORDS IT SHOWS (WCAG 2.5.3, the Satin check, 11 Dec 2026). Satin writes "Back to this week"
+// on Admin's Today and "Back to this pay period" on Pay's pin, where today's design shows "Today" and 📍 under names
+// of their own; a voice-control user saying what they see matched nothing.
+test('satin pages: Admin\'s and Pay\'s way back to now are named by the words they show', async ({ page }) => {
+    await seedSession(page, ADMIN);
+    await switchOn(page);
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await page.goto('/admin.html');
+    await expect(page.locator('body')).toHaveClass(/satinadmin/);
+    await expect(page.locator('#thisWeekBtn')).toHaveAccessibleName('Back to this week');
+    // …and the name holds the words drawn on it: "This week" on this week, "Back to this week" on another.
+    const adminWords = await page.locator('#thisWeekBtn .week-today-word').evaluate(e => getComputedStyle(e, '::after').content.replace(/^"|"$/g, ''));
+    expect('Back to this week'.toLowerCase(), `the name holds "${adminWords}"`).toContain(adminWords.toLowerCase());
+    await page.goto('/paycalc.html');
+    await expect(page.locator('body')).toHaveClass(/satinpay/);
+    await expect(page.locator('.period-controls > .sp-sub #todayPeriodBtn'), 'premise: Satin moved the pin under the payslip').toHaveCount(1);
+    await expect(page.locator('#todayPeriodBtn')).toHaveAttribute('aria-label', 'Back to this pay period');
+    // The words are drawn only while the pin shows (another payslip): shown for the reading, they are the name's.
+    const payWords = await page.locator('#todayPeriodBtn').evaluate(b => { b.classList.remove('hidden'); return getComputedStyle(b, '::after').content.replace(/^"|"$/g, ''); });
+    expect(payWords, 'premise: the pin draws words').not.toBe('none');
+    expect('Back to this pay period'.toLowerCase(), `the name holds "${payWords}"`).toContain(payWords.toLowerCase());
+});
+
+// THE LINKS SELECTOR, REFUSED (the Satin check, 11 Dec 2026). A colleague the Selector is not for gets its card where the
+// month goes, and the page's controls are removed after Satin has found them; moved against a node no longer in the
+// page, the dress threw and never ran again. Its card wears the door, with no dress failure.
+test('satin pages: the Links Selector refusing a colleague is dressed, and the dress never fails', async ({ page }) => {
+    /** @type {string[]} */ const failed = [];
+    page.on('console', m => { if (/\[satin\] dress failed/.test(m.text())) failed.push(m.text()); });
+    await withOtherStaff(page, 'Q. Example');
+    await seedMemberSession(page, 'Q. Example');
+    await switchOn(page);
+    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await expect(page.locator('body')).toHaveClass(/satinsel/);
+    await expect(page.locator('#calendarDisplay .role-card')).toBeVisible();
+    await expect(page.locator('#calendarDisplay .role-card .sp-door-head')).toHaveCount(1);
+    await page.waitForTimeout(400);
+    expect(failed, 'a dress failure on the refusal').toEqual([]);
+});
+
+// THE SELECTOR'S PRINTED HEADING STAYS FIRST (the Satin check, 11 Dec 2026): Satin's sheet moved the month and the key
+// round the print heading, and a printout ended with its own heading.
+test('satin pages: the Links Selector prints its heading above the month', async ({ page }) => {
+    await page.addInitScript(k => localStorage.setItem(k, '1'), SELECTOR_WELCOME_KEY);
+    await seedSession(page, ADMIN);
+    await switchOn(page);
+    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await expect(page.locator('.sp-selbar')).toHaveCount(1);
+    await page.emulateMedia({ media: 'print' });
+    const r = await page.evaluate(() => {
+        const head = document.getElementById('selectorPrintHead'), month = document.getElementById('calendarDisplay');
+        return head && month ? { head: head.getBoundingClientRect().top, shown: head.checkVisibility(), month: month.getBoundingClientRect().top } : null;
+    });
+    expect(r?.shown, 'premise: the heading prints').toBe(true);
+    expect(/** @type {{head:number,month:number}} */ (r).head, 'the heading is above the month').toBeLessThan(/** @type {{head:number,month:number}} */ (r).month);
+});
+
 test('satin pages: on a laptop, a sign-in is a form\'s width, centred — Admin\'s and the Calendar\'s front door', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s room');
     await page.setViewportSize({ width: 1280, height: 650 });
@@ -141,6 +198,9 @@ test('satin pages: on a laptop, a sign-in is a form\'s width, centred — Admin\
         await page.goto(url);
         const box = page.locator(card).first();
         await expect(box).toBeVisible();
+        // Satin's, not today's (today's card is 340px and centred too, so the measures alone pass either way).
+        await expect(page.locator('body'), `premise: ${url} wears Satin`).toHaveClass(/satin/);
+        await expect(box.locator('.sp-door-head'), `${url}: Satin's door head`).toHaveCount(1);
         const b = /** @type {{x:number,width:number}} */ (await box.boundingBox());
         const room = await page.evaluate(sel => { const e = /** @type {HTMLElement} */ (document.querySelector(sel)).parentElement?.getBoundingClientRect(); return e ? { x: e.x, width: e.width } : null; }, card);
         expect(b.width, `${url}: a form's width, not the room's (it was 1,274px on Admin)`).toBeLessThanOrEqual(441);
@@ -939,7 +999,11 @@ test('satin pages: New CEA Link\'s sign-in names the page, and a pack file opens
     const panel = page.locator('#pdfViewerPanel');
     await expect(panel).toBeVisible();
     await expect(panel, 'a sheet: the 24px corner on top').toHaveCSS('border-top-left-radius', '24px');
-    await expect(page.locator('.pdf-viewer-bar'), 'a paper head, not a navy bar').not.toHaveCSS('background-color', await page.evaluate(() => getComputedStyle(document.querySelector('.app-header') ?? document.body).backgroundColor));
+    // Against navy itself, resolved on this page: Satin's header has no fill of its own (the body's navy shows through),
+    // so comparing with the header's colour compared with transparent, and a navy bar passed.
+    const navy = await page.evaluate(() => { const p = document.createElement('div'); p.style.color = 'var(--primary-blue)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; });
+    expect(navy, 'premise: navy resolved').not.toBe('');
+    await expect(page.locator('.pdf-viewer-bar'), 'a paper head, not a navy bar').not.toHaveCSS('background-color', navy);
     const close = await page.locator('#pdfViewerClose').boundingBox();
     const zoomIn = await page.locator('#pdfViewerZoomIn').boundingBox();
     expect(close && zoomIn && close.y + close.height <= zoomIn.y, 'the ✕ stands above the zoom\'s +, not on it').toBe(true);
@@ -1066,7 +1130,8 @@ test('satin pages: every masthead is 56px with the 40px menu circle — each pag
             }
         }
     }
-    const wrong = found.filter(f => !/: 56px, menu (40×40|none)$/.test(f));
+    // "No menu" is right only signed out: a signed-in page that lost its ☰ is a page you cannot leave.
+    const wrong = found.filter(f => !(/ out \d+: 56px, menu (40×40|none)$/.test(f) || / in \d+: 56px, menu 40×40$/.test(f)));
     expect(wrong, `every masthead 56px, its menu a 40px circle:\n${found.join('\n')}`).toEqual([]);
     // A premise: the signed-out walk really was signed out (no menu offered), or it proves nothing about that state.
     expect(found.filter(f => / out \d+: .*menu none$/.test(f)).length, 'the signed-out Admin offers no menu').toBeGreaterThan(0);
@@ -1557,7 +1622,9 @@ test('satin pages: Pay — off, today\'s; on, the card page: the payslip between
     await page.locator('#rosterDaysToggle').click();
     const sunday = page.locator('.roster-day-chip--sun').first();
     await expect(sunday).toBeVisible();
-    expect(await fill(sunday), 'a calendar Sunday wears the Sunday rate\'s tint').toBe(await fill(page.locator('#badge-sun')));
+    const sunFill = await fill(page.locator('#badge-sun'));
+    expect(sunFill, 'premise: the Sunday rate has a tint at all').not.toBe('none');
+    expect(await fill(sunday), 'a calendar Sunday wears the Sunday rate\'s tint').toBe(sunFill);
     // Earlier and Later still page through the payslips.
     const before = await face.textContent();
     await page.locator('#prevBtn').click();
@@ -1708,7 +1775,7 @@ test('satin pages: every card page opens on its name — Pay, Settings, Trains a
 // it and compared with Pay's: the quiet act (Trains' Show more), the field (Trains' lookup — the app's field, as
 // Admin's times), a group's label (Settings'). A role Pay restyles on its own fails here, by name.
 test('satin pages: Pay\'s quiet act, field and group label are the ones Trains and Settings wear', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
+    onPhone(info);
     await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
@@ -1780,7 +1847,7 @@ test('satin pages: a field\'s name is one label on every card page — Pay, Trai
 // SATIN AGAINST TODAY'S (owner, 9 Dec 2026: "Compare every satin page to the legacy page. The new must be an obvious
 // improvement"). The review measured every page both ways; these hold the three places Satin had been worse.
 test('satin pages: a section\'s chip survives the page rewriting its hint — Settings\' work email says Saved', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
+    onPhone(info);
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => { const e = /** @type {any} */ (globalThis).__E2E || (/** @type {any} */ (globalThis).__E2E = {});
         e.getDocData = { workEmail: 'name@example.co.uk', passwordSetAt: { toMillis: () => Date.parse('2026-08-01') } }; });
@@ -1794,7 +1861,7 @@ test('satin pages: a section\'s chip survives the page rewriting its hint — Se
 });
 
 test('satin pages: no contrast failure on the Calendar\'s month or the Links Selector, where today\'s has them', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;
+    onPhone(info);
     await page.clock.setFixedTime(new Date('2026-12-09T10:00:00Z'));
     await seedCalendarMember(page, CONFIG.ADMIN_NAMES[0]);
     await suppressCalendarNotices(page);
@@ -1815,7 +1882,7 @@ test('satin pages: no contrast failure on the Calendar\'s month or the Links Sel
 });
 
 test('satin pages: Trains\' "Where it stops" is a 44px target, as today\'s is', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;
+    onPhone(info);
     await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
     await seedMemberSession(page, 'G. Miller');
     await switchOn(page);
@@ -1841,7 +1908,7 @@ test('satin pages: Trains\' "Where it stops" is a 44px target, as today\'s is', 
 // the ? and open/close as 28px rings that still reach 44. Before this, every page wore 20px / 16px and filled 36px
 // circles, Trains' line filled 58% of its width, and five headings inside sections out-sized the sections.
 test('satin pages: every card page opens the same way — its name in one place, 18px; 14px sections, nothing inside bigger, ? and ▾ as helper keys', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
+    onPhone(info);
     await seedSession(page, CONFIG.ADMIN_NAMES[0]);
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     await switchOn(page);
@@ -1932,7 +1999,7 @@ test('satin pages: every card page opens the same way — its name in one place,
 // stood 86-105px folded against today's 70-91, and Settings' open sections 26-47px taller. The page's head is the one
 // thing today's has no counterpart for; a section may be a little taller (a 14px line where today's is 13) and no more.
 test('satin pages: every card page\'s sections are as tall as today\'s, give or take a few pixels', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
+    onPhone(info);
     await seedSession(page, CONFIG.ADMIN_NAMES[0]);
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     const read = () => page.evaluate(async () => {
@@ -1973,7 +2040,7 @@ test('satin pages: every card page\'s sections are as tall as today\'s, give or 
 // one page read tight and the rest loose. Wherever words run to a second line on a card page, they run at 1.4. A control
 // (a button, a link, a label) draws its own, and one line shows no spacing at all, so neither is measured.
 test('satin pages: one reading rhythm — every card page\'s words that run to a second line run at 1.4', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;   // the phone, where words wrap most
+    onPhone(info);
     await seedSession(page, ADMIN);
     await page.addInitScript(() => { localStorage.setItem('myb_satin_calendar', '1'); localStorage.setItem('myb_notif_prompt_done', '1'); });
     for (const url of ['/operations.html', '/settings.html', '/trains.html', '/admin.html', '/newlink.html', '/paycalc.html']) {
@@ -2009,7 +2076,7 @@ test('satin pages: one reading rhythm — every card page\'s words that run to a
 // (18px tall, 12px / 700 — they were 15, 18, 21 and 24px, 11 and 12px, 600 and 700, two neutral greys); every ? the
 // same glyph. The census that found them is the method in SATIN_DESIGN_LANGUAGE.md §10.
 test('satin pages: one look — no box sits on a line, every pill is the one pill, every ? the same', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
+    onPhone(info);
     await seedSession(page, CONFIG.ADMIN_NAMES[0]);
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); localStorage.setItem('myb_links_selector_welcome_seen', '1'); });
     await switchOn(page);
@@ -2070,7 +2137,7 @@ test('satin pages: one look — no box sits on a line, every pill is the one pil
 // 352px phone "● Paid 18 December 2026" took two lines between the arrows, and "Hours worked 15 November – 12 December
 // 2026" left "2026" alone on a line. Their months are short, as every Satin heading between arrows has them.
 test('satin pages: Pay\'s payslip title and its hours worked each keep to one line on a phone', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
+    onPhone(info);
     await page.setViewportSize({ width: 352, height: 760 });
     await page.clock.setFixedTime(new Date('2026-12-09T12:52:00Z'));
     await seedMemberSession(page, 'G. Miller');
@@ -2104,7 +2171,7 @@ test('satin pages: Pay\'s payslip title and its hours worked each keep to one li
 // ux when actually using it"); navy pills in words across the sheet read as today's ("look very dated design"). So the
 // circles stay beside the payslip and each carries its word beneath it, part of the button.
 test('satin pages: Pay\'s payslip, its chevron and its arrows share one centre, with no words under the arrows', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
+    onPhone(info);
     await page.setViewportSize({ width: 375, height: 812 });
     await page.clock.setFixedTime(new Date('2026-12-09T12:52:00Z'));
     await seedMemberSession(page, 'G. Miller');
@@ -2178,7 +2245,7 @@ test('satin pages: Pay\'s payslip, its chevron and its arrows share one centre, 
 // it with nothing drawn across it. The states are the ones where today's faults were found: a change being made on
 // Admin, Pay before its first save, the menu, an answer on Trains.
 test('satin pages: no paper with nothing on it — every box round its content, no empty band over 30px', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
+    onPhone(info);
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 375, height: 812 });
     await page.clock.setFixedTime(new Date(2026, 11, 9, 9, 0));
@@ -2306,6 +2373,7 @@ test('satin pages: Operations\' sign-in names the page, and its review says "dec
     await expect(conflict).toHaveCSS('border-left-width', '0px');
     const tint = await conflict.evaluate(r => getComputedStyle(r).backgroundColor);
     const unreadable = await page.locator('.roster-change-unreadable').first().evaluate(r => getComputedStyle(r).backgroundColor);
+    expect(tint, 'premise: the conflict has a tint at all').not.toBe('rgba(0, 0, 0, 0)');
     expect(unreadable, 'a conflict and an unreadable day: one decision colour').toBe(tint);
     expect(warn).not.toBe('');
     // The answer chosen is raised paper on a sunken track, never a green fill — and Skip, chosen, is raised the same.
@@ -2637,7 +2705,7 @@ test('satin pages: a section\'s hint starts where its title\'s words do, pill or
 // today's design draws it as a box — and on the Calendar it is the only way to open a colleague's month. It is a pill:
 // a fill that is not the paper's, an edge, and its 28px line's height, reaching 44.
 test('satin pages: the name picker on the Calendar and Admin is a pill, not words on the paper', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;
+    onPhone(info);
     await page.setViewportSize({ width: 375, height: 812 });
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => { localStorage.setItem('myb_notif_prompt_done', '1'); });
@@ -2665,7 +2733,7 @@ test('satin pages: the name picker on the Calendar and Admin is a pill, not word
 // so the masthead's tile at the right was the same picture twice. On every page: the head's tile is on screen, and no
 // tile in the masthead.
 test('satin pages: each page shows its tile once — in its head, not the masthead as well', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;
+    onPhone(info);
     await page.setViewportSize({ width: 375, height: 812 });
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => { localStorage.setItem('myb_notif_prompt_done', '1'); localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
@@ -2683,7 +2751,7 @@ test('satin pages: each page shows its tile once — in its head, not the masthe
 // (operations-status-chips.js), the Huddle green when it is for today. The page's head is "The admin's tools." alone,
 // and Admin's Change a Shift no longer repeats the head's sentence.
 test('satin pages: a folded Operations row keeps its description and says where it stands; nothing repeats the head', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;
+    onPhone(info);
     await page.setViewportSize({ width: 375, height: 812 });
     await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
     const url = (/** @type {string} */ col, /** @type {string} */ date) => `https://firebasestorage.googleapis.com/v0/b/myb-roster.appspot.com/o/${col}%2F${date}.pdf?alt=media`;
@@ -2720,7 +2788,7 @@ test('satin pages: a folded Operations row keeps its description and says where 
 // An upload on the page is heard at once: the Daily Huddle's row moves to the day just filed (huddle.js → doc-dates.js
 // noteHuddleUploaded → operations-status-chips.js), as the Circular's and the Newsletter's already did for the ☰ menu.
 test('satin pages: uploading a Daily Huddle moves its row to the day just filed', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;
+    onPhone(info);
     await page.setViewportSize({ width: 375, height: 812 });
     await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
     await page.addInitScript((u) => {
@@ -2748,7 +2816,7 @@ for (const [label, body, words, tone] of /** @type {const} */ ([
     ['everyone set up', { setUp: [], leavers: [] }, 'All set up', /ops-chip--ok/],
     ['one without a login', { setUp: ['A. Test'], leavers: [] }, '1 not set up', /ops-chip--warn/],
 ])) test(`satin pages: the login accounts' row says so — ${label}`, async ({ page }, info) => {
-    if (!isTouchProject(info)) return;
+    onPhone(info);
     await page.setViewportSize({ width: 375, height: 812 });
     await seedSession(page);
     await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), authUser: true }; });
@@ -2766,7 +2834,7 @@ for (const [label, body, words, tone] of /** @type {const} */ ([
 // "6–12 Dec" beside Pay's "Paid 18 Dec 2026"; and steps 1 and 2 were parted by two hairlines 6px apart — today's line
 // under each step and Satin's above the second — with step 2's own line against the Apply button.
 test('satin pages: Admin\'s week names its year, and its multi-day box has one line between steps', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;
+    onPhone(info);
     await page.setViewportSize({ width: 375, height: 812 });
     await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
     await seedMemberSession(page, 'G. Miller');
@@ -2792,7 +2860,7 @@ test('satin pages: Admin\'s week names its year, and its multi-day box has one l
 // thickly padded"). Operations' "Nothing needs your attention" and Settings' "You're all set" wore the to-do box's 12px
 // above and below one line; the all-clear is now a band no taller than 36px.
 test('satin pages: the all-clear band is one slim line', async ({ page }, info) => {
-    if (!isTouchProject(info)) return;
+    onPhone(info);
     await page.setViewportSize({ width: 375, height: 812 });
     await seedSession(page);
     await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), authUser: true }; });
@@ -2906,7 +2974,7 @@ test('satin pages: the masthead\'s name is two words, spoken and copied — and 
     await expect(page.locator('.header h1 .sp-name')).toHaveText(/^\s*Marylebone Roster\s*$/);
 });
 
-test('satin pages: the switch on Settings says what was stored — a device that refuses storage stays Off', async ({ page }, info) => {
+test('satin pages: the switch on Settings says what was stored — a write that is refused does not show as made', async ({ page }, info) => {
     onPhone(info);
     await seedSession(page, ADMIN);
     await page.goto('/settings.html');
@@ -2968,7 +3036,7 @@ test('satin pages: a card page waits behind Satin\'s loading sheet, never today\
     // Satin comes: the sheet goes.
     await page.evaluate(c => { document.body.className = c; }, kept);
     expect(await page.evaluate(() => getComputedStyle(document.body, '::before').content), 'the sheet goes when the page comes').toBe('none');
-    // Off is the first test in this file: no satin-early, no Satin module, nothing waits.
+    // Off: no satin-early, no Satin module, nothing waits — held by test/satin-early.test.mjs.
 });
 
 // …and on a real load where Satin's module is late, held back as a slow phone holds it. Chromium only: on CI's WebKit the

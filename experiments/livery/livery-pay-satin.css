@@ -98,8 +98,8 @@ body.satinpay #prevBtn::after, body.satinpay #nextBtn::after {
   position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 2px;
   color: white; font-size: 20px; font-weight: 600; line-height: 1;
 }
-body.satinpay #prevBtn::after { content: '‹'; }
-body.satinpay #nextBtn::after { content: '›'; }
+body.satinpay #prevBtn::after { content: '‹'; content: '‹' / ''; }
+body.satinpay #nextBtn::after { content: '›'; content: '›' / ''; }
 body.satinpay #prevBtn::before, body.satinpay #nextBtn::before { content: ''; position: absolute; inset: -4px; }
 body.satinpay #prevBtn:disabled, body.satinpay #nextBtn:disabled { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-mid); }
 body.satinpay #prevBtn:disabled::after, body.satinpay #nextBtn:disabled::after { color: var(--text-light); }
@@ -361,11 +361,22 @@ body.satinpay .sum-row {
   padding: 11px 0; border: 0; border-top: 1px solid var(--border-light);
   color: var(--text-dark); font-size: var(--type-button); font-variant-numeric: tabular-nums; background: none;
 }
-body.satinpay .sum-row .val, body.satinpay .sum-row [class*="neg"], body.satinpay .sum-row .val[style] { color: var(--text-dark) !important; font-weight: 600; }
+body.satinpay .sum-row .val { color: var(--text-dark) !important; font-weight: 600; }
 /* The take-home row by its own class, never by position: with a confirmed payslip the last row is the calculator's
    estimate, and the green — the money that is yours — went to it (the Satin check). */
 body.satinpay .sum-row.sum-net { color: var(--primary-blue); font-weight: 700; }
 body.satinpay .sum-row.sum-net .val { color: var(--success-text) !important; font-weight: 700; }
+/* Today's breakdown says three more things by its figures' tone, and the plain-ink rule above took them away (the Satin
+   check, 11 Dec 2026): back pay and the Holiday Pay Premium are money that is yours, so green; a loan's "£0.00 — no
+   deduction" is information, so muted; and under a real payslip the calculator's estimate is the quiet small line,
+   never a figure to compare like for like. Total pay's figure keeps the weight of its label. */
+body.satinpay .sum-row:is(.sum-bp, .sum-hpp) .val { color: var(--success-text) !important; font-weight: 700; }
+body.satinpay .sum-row.sum-sl-zero .val { color: var(--text-light) !important; }
+body.satinpay .sum-row.sum-compare { padding: 6px 0; color: var(--text-light); font-size: var(--type-small); }
+body.satinpay .sum-row.sum-compare .val { color: var(--text-light) !important; }
+body.satinpay .sum-row.sum-gross .val { font-weight: 700; }
+/* …and the same two amounts in the full breakdown below take the same green (today's there is the lighter token). */
+body.satinpay .bd-row.bd-extra .b-val { color: var(--success-text); }
 body.satinpay .result-card > .bd-btn { margin: 4px 0 14px; width: 100%; }
 body.satinpay .bd-body { padding: 0; }
 /* Back pay and HPP on this payslip: good news, the green quiet-tint tile. */
@@ -541,7 +552,6 @@ body.satinpay .adj-sign-btn::before { content: ''; position: absolute; inset: -4
 body.satinpay .stepper { gap: 8px; overflow: visible; }
 body.satinpay .stepper button { font-size: var(--type-button); }
 body.satinpay .stepper-val { font-size: var(--type-button); }
-body.satinpay .bd-body .val, body.satinpay .bd-row .val { font-size: var(--type-button); }
 body.satinpay .disclosure-arrow { font-size: var(--type-badge); }
 body.satinpay #disclaimerToggle { display: inline-flex; align-items: center; min-height: 44px; vertical-align: middle; }
 /* The save line wraps when the armed pill needs the room (320px at ×1.3 ran it 11px off the edge): words first, the
@@ -602,8 +612,8 @@ body.satinpay #prevBtn, body.satinpay #nextBtn {
 }
 body.satinpay #prevBtn { grid-column: 1; }
 body.satinpay #nextBtn { grid-column: 3; }
-body.satinpay #prevBtn::after { content: '‹'; }
-body.satinpay #nextBtn::after { content: '›'; }
+body.satinpay #prevBtn::after { content: '‹'; content: '‹' / ''; }
+body.satinpay #nextBtn::after { content: '›'; content: '›' / ''; }
 body.satinpay #prevBtn::before, body.satinpay #nextBtn::before {
   inset: auto; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); padding: 0 4px 2px;
   color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.2; white-space: nowrap;

@@ -1,11 +1,11 @@
 // @ts-check
 // @lane unit
 /**
- * satin-flag.test.mjs — the switch for trying Satin, the new design, on the Calendar (satin-flag.js).
+ * satin-flag.test.mjs — whether this device wears Satin, the new design, on every page and every device (satin-flag.js).
  *
  * Two things can go wrong, and they cost differently:
- *   · SATIN WHERE NOBODY ASKED FOR IT. Anybody signed in may turn it on (owner, 7 Dec 2026: "for everyone"), each for
- *     their own phone — but nobody signed out, and never on a tablet or a computer.
+ *   · THE SWITCH SHOWN TO THE WRONG PERSON. Anybody signed in may have it (owner, 7 Dec 2026: "for everyone"), each for
+ *     their own device; a sign-in screen wears the design before anybody is signed in.
  *   · NOBODY CAN TURN IT OFF. Satin is on by default since v28.77 (owner, 10 Dec 2026: "Turn Satin on by default. Leave
  *     the switch so it can be turned off"), so off is the one thing WRITTEN — '0' — and must outlast every reload.
  */
