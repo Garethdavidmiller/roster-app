@@ -366,3 +366,20 @@ body.satintrains .tr-trains tr[data-route] > td:first-child::before {
   content: ''; display: inline-block; width: 8px; height: 8px; margin-inline-end: 7px; border-radius: 50%;
   background: var(--r); vertical-align: 0.1em;
 }
+
+/* ── LAST TRAINS ON A SMALL PHONE (found when Satin became the default, 10 Dec 2026): today's steps let the heads wrap
+   when the CARD is under 22em, then the names and times under 17em (trains.css). Satin's card is 2px wider at 320px
+   but pads its body 16px a side, so the table had 282px for 322px of content and ran 24px past the card's clipping
+   edge ("What chan…", "1 min late…") while the card read 22.4em, past the first step. The same steps, at the
+   card's width less Satin's padding (32px ≈ 2.3em). */
+@container tr-last (max-width: 24.5em) {
+  body.satintrains .tr-last thead th { white-space: normal; }
+  body.satintrains .tr-last th, body.satintrains .tr-last td { padding-right: 6px; }
+}
+@container tr-last (max-width: 19.5em) { body.satintrains .tr-last tbody th { overflow-wrap: anywhere; } body.satintrains .tr-last td { white-space: normal; } }
+/* …and past what wrapping can do (a 320px phone at 1.3× text and up, where "Haddenham" alone and three times outgrow
+   282px), the table scrolls in its own frame rather than run under the card's clipping edge. Nothing scrolls when it fits. */
+body.satintrains #trLast { overflow-x: auto; }
+/* A station chip is one line until it cannot be: at body size with its route dots, "Haddenham & Thame Parkway ●●" ran
+   26px past the card on a 320px phone at 1.3× text. It wraps inside its own button instead. */
+body.satintrains .tr-pick { white-space: normal; max-width: 100%; text-align: start; }

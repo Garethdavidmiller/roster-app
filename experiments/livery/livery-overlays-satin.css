@@ -502,8 +502,9 @@ body:is(.satinpage, .satinadmin) :is(#loginSubmit, #pwfSave, #calLockSubmit) { m
 body:is(.satinpage, .satinadmin) .cal-lock-card > #calLockSubmit { margin-top: 16px; }
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-status.visible { margin: 8px 0 0; color: var(--text-mid); font-size: var(--type-small); }
 /* "Can't get in?" — a second section, as Admin's are: a hairline across the sheet, its title in navy, its act the
-   quiet button. One <button>, drawn as the title and the act. */
-body:is(.satinpage, .satinadmin) #loginCard .login-reset-request {
+   quiet button. One <button>, drawn as the title and the act. :not([hidden]), because once the request is sent the
+   button is hidden, and a display here would outrank the base [hidden] rule and leave it on the card to press again. */
+body:is(.satinpage, .satinadmin) #loginCard .login-reset-request:not([hidden]) {
   display: grid; gap: 8px; width: calc(100% + 32px); margin: 18px -16px 0; padding: 16px 16px 0; box-sizing: border-box;
   border: 0; border-top: 1px solid var(--border-light); border-radius: 0; background: none; text-decoration: none; text-align: left; min-height: 0;
 }
@@ -697,12 +698,17 @@ body:is(.satinpage, .satinadmin) .dp-title { margin-left: 0; }
    under where the masthead lands, the page's tile, its name and two sections as ghosts (a breath of navy, 7%, as the
    Calendar's skeleton), still — a pulse would flicker the whole sheet against the navy. NOTHING IS LOST IF SATIN NEVER COMES: the wait is pure CSS and ends itself after 3s (an
    animation, not a script, so a module that failed to load cannot hold it), and today's page shows. Off, or with
-   storage refused, `satin-early` is never set and none of this applies. */
+   storage refused, `satin-early` is never set and none of this applies.
+   …AND UNTIL THE PAGE HAS DRAWN (the speed audit, 10 Dec 2026). Satin's first class came at 0.5s on a first visit, but
+   the page's own script waits behind the Firebase download: the sheet lifted over bare section headings and the page
+   filled in at 1.9s, everything under the first section moving down at once (New CEA Link 0.81, Pay 0.23). The sheet
+   now waits for both — Satin dressed AND `page-drawn` on <html> (perf-reporter.js → markPageDrawn, which startPage
+   sets once its decision has drawn) — one rule, so the same 3s ends it either way. */
 @keyframes sp-wait-show { to { visibility: visible; } }
 @keyframes sp-wait-hide { to { visibility: hidden; } }
 html.satin-early.satin-wait body:not([class*="satin"]) { background: var(--primary-blue); }
-html.satin-early.satin-wait body:not([class*="satin"]) > * { visibility: hidden; animation: sp-wait-show 0s 3s forwards; }
-html.satin-early.satin-wait body:not([class*="satin"])::before {
+html.satin-early.satin-wait body:not([class*="satin"]) > *, html.satin-early.satin-wait:not(.page-drawn) body > * { visibility: hidden; animation: sp-wait-show 0s 3s forwards; }
+html.satin-early.satin-wait body:not([class*="satin"])::before, html.satin-early.satin-wait:not(.page-drawn) body::before {
   --g: color-mix(in oklab, var(--primary-blue) 7%, var(--surface));
   content: ''; position: fixed; z-index: 0; inset: 72px 3px 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   background-color: var(--surface);
@@ -730,7 +736,7 @@ html.satin-early.satin-wait body:not([class*="satin"])::before {
   animation: sp-wait-hide 0s 3s forwards;
 }
 /* The page's tile: the head's 48px rounded square, a ghost in its place. */
-html.satin-early.satin-wait body:not([class*="satin"])::after {
+html.satin-early.satin-wait body:not([class*="satin"])::after, html.satin-early.satin-wait:not(.page-drawn) body::after {
   content: ''; position: fixed; z-index: 0; left: 19px; top: 90px; width: 48px; height: 48px; border-radius: var(--radius-button);
   background: color-mix(in oklab, var(--primary-blue) 7%, var(--surface)); animation: sp-wait-hide 0s 3s forwards;
 }

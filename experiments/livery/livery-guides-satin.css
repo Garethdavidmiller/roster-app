@@ -245,3 +245,9 @@ body.satinguide :is(strong, b) { font-weight: 700; }
     animation-iteration-count: 1 !important; scroll-behavior: auto !important;
   }
 }
+
+/* The app's name under large text (found when Satin became the default, 10 Dec 2026): one unbreakable line, it ran
+   "Roster" past a 320px phone's edge at 1.5×. Each word stays whole and the second takes a line of its own, as the
+   card pages' header does (livery-page-satin.css → `.sp-w1, .sp-w2`). */
+body.satinguide .sp-gname { white-space: normal; min-width: 0; line-height: 1.15; }
+body.satinguide .sp-gname :is(.sp-w1, .sp-w2) { display: inline-block; white-space: nowrap; }

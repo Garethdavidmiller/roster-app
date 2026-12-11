@@ -164,4 +164,14 @@
     body.satintrains .tr-pick-lines { display: inline-flex; gap: 3px; margin-inline-start: 8px; vertical-align: 0.05em; }
     body.satintrains .tr-pick-lines > i { width: 8px; height: 8px; border-radius: 50%; background: var(--r); }
     body.satintrains .tr-trains tr[data-route] > td:first-child::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-inline-end: 7px; border-radius: 50%; background: var(--r); vertical-align: 0.1em; }
+    @container tr-last (max-width: 24.5em) {
+        body.satintrains .tr-last thead th { white-space: normal; }
+        body.satintrains .tr-last th, body.satintrains .tr-last td { padding-right: 6px; }
+    }
+    @container tr-last (max-width: 19.5em) {
+        body.satintrains .tr-last tbody th { overflow-wrap: anywhere; }
+        body.satintrains .tr-last td { white-space: normal; }
+    }
+    body.satintrains #trLast { overflow-x: auto; }
+    body.satintrains .tr-pick { white-space: normal; max-width: 100%; text-align: start; }
 }

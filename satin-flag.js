@@ -9,7 +9,13 @@
  * Owns: whether this device has the switch on, and who may have it at all.
  *
  * THE SWITCH LIVES ON THE DEVICE, not in the account (owner's choice): one `localStorage` key, read through ls.js, so it
- * needs no Firestore rule, no deploy order and nothing anyone else's device can see. Off is the absence of the key.
+ * needs no Firestore rule, no deploy order and nothing anyone else's device can see.
+ *
+ * ON BY DEFAULT (owner, 10 Dec 2026: "Turn Satin on by default. Leave the switch so it can be turned off"). Satin
+ * replaces today's design; the switch stays, so anybody who wants today's back can have it while both exist. So OFF is
+ * the one thing written — the key '0' — and anything else is on: no key (every device that never touched the switch,
+ * and every device that had turned it off before this, when off removed the key), '1', or storage that cannot be read.
+ * satin-early.js asks the same question in its own words (test/satin-early.test.mjs holds the two equal).
  *
  * ANYBODY SIGNED IN MAY HAVE IT, each for their own device: Settings shows the card to every signed-in member, and the
  * Calendar asks the same question before it loads anything. It is not a security boundary: Satin changes how the
@@ -19,9 +25,9 @@
  * and measured at a phone's width (owner, 7 Dec 2026: "only apply satin to phones for now") — and now a tablet and a
  * computer too, with a layout of their own from 600px (livery-desk-satin.css: the room, the menu as a rail, the dock).
  */
-import { lsGet, lsSet, lsDel } from './ls.js';
+import { lsGet, lsSet } from './ls.js';
 
-/** The device key. Its value is '1' when the switch is on; off removes it. */
+/** The device key: '0' when the switch is off; '1' or absent when it is on (on is the default). */
 export const SATIN_CALENDAR_KEY = 'myb_satin_calendar';
 
 /**
@@ -33,15 +39,14 @@ export function satinAllowed(name) {
     return !!name;
 }
 
-/** Is the switch on, on this device? @returns {boolean} */
+/** Is the switch on, on this device? On unless it was turned off. @returns {boolean} */
 export function satinCalendarOn() {
-    return lsGet(SATIN_CALENDAR_KEY) === '1';
+    return lsGet(SATIN_CALENDAR_KEY) !== '0';
 }
 
-/** Turn the switch on or off on this device. @param {boolean} on */
+/** Turn the switch on or off on this device: off is written, so it outlasts the default. @param {boolean} on */
 export function setSatinCalendar(on) {
-    if (on) lsSet(SATIN_CALENDAR_KEY, '1');
-    else lsDel(SATIN_CALENDAR_KEY);
+    lsSet(SATIN_CALENDAR_KEY, on ? '1' : '0');
 }
 
 /**

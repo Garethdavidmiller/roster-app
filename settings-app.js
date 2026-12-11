@@ -548,9 +548,10 @@ function initSatinCard(name) {
         box.checked = on;
         if (chip) { chip.textContent = on ? 'On' : 'Off'; chip.dataset.tone = on ? 'ok' : 'plain'; }
         if (note) note.textContent = on ? 'On for this device. Each page changes the next time it opens, this one included.'
-            : 'Off on this device: the app looks as it always has.';
+            : 'Off on this device: the app uses the previous design. Each page changes the next time it opens.';
     };
     show(satinCalendarOn());
-    // What was STORED, not what was ticked: a device that refuses storage keeps today's design, and the card says so.
+    // What was STORED, not what was ticked: a device that refuses storage keeps the default, the new design, and the
+    // card says so.
     box.addEventListener('change', () => { setSatinCalendar(box.checked); show(satinCalendarOn()); });
 }

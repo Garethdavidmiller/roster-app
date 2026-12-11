@@ -230,7 +230,46 @@ let _readyRequested = false;
  * anyway). The first call wins.
  * @returns {void}
  */
+/**
+ * THE PAGE HAS DRAWN WHAT IT FIRST SHOWS — the moment Satin's loading sheet may lift (shared-satin.css → `html.page-drawn`).
+ * Satin dresses a card page early, before the page's own script has run (satin-early.js), and on a first visit that
+ * script waits behind the Firebase download: the sheet lifted over bare headings at 0.5s and the page filled in at
+ * 1.9s, every section below the first moving down at once (New CEA Link 0.81, Pay 0.23; the speed audit, 10 Dec 2026).
+ * So the sheet waits for THIS: `startPage` (page-start.js) once its decision has drawn the page, the sign-in card or
+ * the refusal, and `markPageReady` for a page that draws without it. Harmless on a page with no sheet.
+ */
+export function markPageDrawn() {
+    /** @type {boolean} */ let first;
+    try {
+        first = !document.documentElement.classList.contains('page-drawn');
+        document.documentElement.classList.add('page-drawn');
+    } catch { return; /* no document: a test */ }
+    for (const fn of _whenDrawn.splice(0)) {
+        try { fn(); } catch (err) { console.error('[perf-reporter] a when-drawn step failed:', err); }
+    }
+    // Satin's dress listens for this rather than importing this module (satin-common.js → PAGE_DRAWN_EVENT, same name).
+    if (first) document.dispatchEvent(new Event(PAGE_DRAWN_EVENT));
+}
+
+/** The event `markPageDrawn` dispatches on `document` the first time (satin-common.js listens for it). */
+export const PAGE_DRAWN_EVENT = 'myb:page-drawn';
+
+/** @type {Array<() => void>} */
+const _whenDrawn = [];
+
+/**
+ * Run `fn` once the page is marked drawn — at once if it already is. FOR WHAT A HIDDEN PAGE CANNOT DO: until then
+ * Satin's sheet holds the page at `visibility: hidden`, and a hidden control cannot take focus, so the sign-in card's
+ * opening focus landed nowhere (found when Satin became the default, 10 Dec 2026). @param {() => void} fn
+ */
+export function whenPageDrawn(fn) {
+    let drawn = true;
+    try { drawn = document.documentElement.classList.contains('page-drawn'); } catch { /* no document: a test */ }
+    if (drawn) fn(); else _whenDrawn.push(fn);
+}
+
 export function markPageReady() {
+    markPageDrawn();
     if (_readyRequested) return;
     _readyRequested = true;
     const stamp = () => {

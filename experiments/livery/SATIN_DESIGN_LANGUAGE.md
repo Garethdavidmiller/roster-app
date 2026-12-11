@@ -28,8 +28,9 @@ examples, how to prove the result, and what to do when nothing here fits. Every 
 checked against the repository on 10 December 2026; if one has moved, fix this section in the same change.
 
 **How Satin reaches a page — two layers, one markup.** You write ordinary app markup with the **shared classes** below.
-Today's design draws them from the live stylesheets (`shared.css` and its parts, each page's own CSS). Satin, switched on
-per device (`localStorage` key `myb_satin_calendar`; Settings → the Satin switch), adds body classes (`satinpage` on the
+Today's design draws them from the live stylesheets (`shared.css` and its parts, each page's own CSS). Satin — on by default
+since v28.77, off per device where Settings → New Satin Design turns it off (`localStorage` key `myb_satin_calendar`,
+`'0'` off) — adds body classes (`satinpage` on the
 Calendar and Links Selector, `satinadmin satinmast` plus `satinpay`, `satinsettings`, `satinops`, `satintrains`,
 `satinnewlink` on the card pages; `satinday`, `satinal` for the day and leave sheets) and dresses the same elements from
 `experiments/livery/livery-*-satin.css`, which [`join-satin.py`](join-satin.py) joins into the served `*-satin.css` files.
@@ -1128,6 +1129,19 @@ found three ways a Satin page jumped under the reader's thumb. Each now has a ru
   be on before the instant copy is drawn**, or the wait hides the copy: with Satin on, the splash lifts at 1.01s on a
   return visit with the copy showing, against 0.91s in today's design (`e2e/satin-pages.spec.js` → "the Calendar's
   instant copy is seen on a Satin phone").
+- **A card page's sheet waits until the page has drawn, not only until Satin has dressed it** (v28.77). Satin's first
+  class came at 0.5s on a first visit, but the page's own script waits behind the Firebase download: the sheet lifted
+  over bare section headings and the page filled in at 1.9s, everything below the first section moving down at once
+  (New CEA Link 0.81, Pay 0.23, Settings 0.79). Now the sheet stays until `<html>` carries `page-drawn`
+  (perf-reporter.js → `markPageDrawn`): `startPage` sets it once its decision has drawn the page, the sign-in card or
+  the refusal, and `markPageReady` with a page's content. The same 3s still ends it. **The cost, accepted:** on a
+  return visit the first thing seen comes ~0.4s later (New CEA Link 0.32 → 0.83s), the page whole instead of its
+  headings; the time it can be used is unchanged. `e2e/satin-pages.spec.js` → "does not move once it is shown" and
+  "a card page's sign-in card shows at once".
+  **What a hidden page cannot do** (found when Satin became the default): a control under the sheet takes no focus, so
+  the sign-in card asks again once the page is drawn (`whenPageDrawn`); and once it is drawn the dress runs before the
+  paint, not a frame later (satin-common.js → `watch`), or Pay's payslip title showed once unshortened and moved the
+  page 24px.
 - **All of this is transitional.** The starters, the splash's wait and the dress timing exist only because Satin is
   dressed over today's design. When Satin is each page's only design (owner, 10 Dec 2026: it replaces today's), the page
   draws itself in Satin and they go.

@@ -1,7 +1,7 @@
 /**
  * satin-calendar.spec.js — the switch for trying Satin, the new design, on the Calendar: first the admin's (owner, 7 Dec
  * 2026: "a toggle in settings that for now only I will see"), then everybody's ("put the satin switch button in
- * settings for everyone"). Staff meet it as the "New Satin Design (Test)" (owner, 10 Dec 2026).
+ * settings for everyone"). Staff meet it as the "New Satin Design" (owner, 10 Dec 2026), on by default since v28.77.
  *
  * What it must never do, first:
  *   · OFF, the Calendar is today's — for the admin as for everybody: no Satin class, every button where it was, and the
@@ -176,14 +176,14 @@ test('satin: a printout stays today\'s', async ({ page }, info) => {
     await expect(page.locator('.calendar-day .shift-badge').first()).toBeVisible();
 });
 
-// The card names the design "Satin" since 10 Dec 2026 (owner: "it should say New Satin Design (Test)"), so the
-// working name is now the staff name too, and the test pins that heading rather than its absence.
-test('satin: every signed-in member sees the card, headed "New Satin Design (Test)"', async ({ page }) => {
+// The card names the design "Satin" since 10 Dec 2026 (owner: "it should say New Satin Design (Test)"); "(Test)" went
+// when it became the default (v28.77). The working name is the staff name too, so the test pins that heading.
+test('satin: every signed-in member sees the card, headed "New Satin Design"', async ({ page }) => {
     await seedMemberSession(page, COLLEAGUE);
     await page.goto('/settings.html');
     await expect(page.locator('#settingsSummary')).toBeVisible();
     await expect(page.locator('#satinCard')).toBeVisible();
-    await expect(page.locator('#satinCard h2')).toHaveText(/New Satin Design \(Test\)/);
+    await expect(page.locator('#satinCard h2')).toHaveText(/New Satin Design$/);
 });
 
 test('satin: the Settings card is the switch the Calendar reads, on and off', async ({ page }, info) => {
@@ -203,7 +203,7 @@ test('satin: the Settings card is the switch the Calendar reads, on and off', as
     await page.locator('#satinChevron').click();
     await expect(page.locator('#satinToggle')).toBeChecked();
     await page.locator('#satinToggle').uncheck();
-    expect(await page.evaluate(k => localStorage.getItem(k), KEY)).toBeNull();
+    expect(await page.evaluate(k => localStorage.getItem(k), KEY), 'off is written, so it outlasts the default').toBe('0');
     await expect(page.locator('#satinStatusChip')).toHaveText('Off');
     await openCalendar(page);
     await expect(page.locator('body')).not.toHaveClass(/satinpage/);

@@ -250,6 +250,7 @@
     body.satinteam .tv-scroll-hint { color: var(--text-light); }
     body.satinteam .tv-cell { font-size: var(--type-badge); padding: 3px 4px; line-height: 1.25; }
     body.satinteam .team-table thead th { padding: 0 2px 3px; white-space: nowrap; }
+    body.satinteam .team-table:has(.tv-pending) thead th { white-space: normal; }
     body.satinteam .tv-day-num { display: inline-block; margin: 0 0 0 3px; font-size: var(--type-label); padding: 0 4px; min-width: 0; }
     body.satinteam .team-table thead .tv-today-col .tv-day-num { padding: 0 5px; }
     body.satinteam .team-week-center { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 8px; text-align: center; }

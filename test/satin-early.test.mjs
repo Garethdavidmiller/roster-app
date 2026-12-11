@@ -57,13 +57,16 @@ test('satin-early.js gives satin-flag.js\'s answer on every device, switch on an
     store.clear();
 });
 
-test('storage that throws (a private Safari tab) leaves today\'s splash, and no error', () => {
+test('storage that throws (a private Safari tab) is the default, on — satin-flag.js\'s answer there too — and no error', async () => {
     const refusing = { getItem: () => { throw new Error('SecurityError'); } };
-    assert.equal(runEarly({ coarse: true, w: 390, h: 844, storage: refusing }), false);
+    assert.equal(runEarly({ coarse: true, w: 390, h: 844, storage: refusing }), true, 'satin-early.js: on');
+    const saved = globalThis.localStorage;
+    globalThis.localStorage = /** @type {any} */ (refusing);
+    try { assert.equal(satinWanted(), true, 'satin-flag.js, reading through ls.js: on'); } finally { globalThis.localStorage = saved; }
 });
 
 test('it reads the key satin-flag.js writes', () => {
-    assert.match(SOURCE, new RegExp(`getItem\\('${SATIN_CALENDAR_KEY}'\\) === '1'`), 'the switch\'s key, exactly "1"');
+    assert.match(SOURCE, new RegExp(`getItem\\('${SATIN_CALENDAR_KEY}'\\) !== '0'`), 'the switch\'s key: on unless exactly "0"');
 });
 
 // ── STARTING SATIN BEFORE THE PAGE'S OWN SCRIPT (owner, 10 Dec 2026: "Can we fix this?") ───────────────────────────
@@ -120,10 +123,10 @@ const bootGraph = (kind) => {
 };
 
 test('on a Satin device a page that names itself asks for its own starter and its dress, at high priority; otherwise nothing', () => {
-    store.clear();
+    store.set(SATIN_CALENDAR_KEY, '0');
     assert.equal(runEarlyOnPage('pay').length, 0, 'switch off: a device on today\'s design fetches none of it');
     assert.equal(runEarlyOnPage(null, 'calendar').length, 0, 'switch off: nor on the Calendar');
-    store.set(SATIN_CALENDAR_KEY, '1');
+    store.clear();   // the default: on
     assert.equal(runEarlyOnPage(null).length, 0, 'a tag that names no page starts nothing');
     for (const [wait, boot, kind, html] of /** @type {const} */ ([['pay', null, 'card', 'paycalc.html'], ['trains', null, 'card', 'trains.html'], [null, 'calendar', 'calendar', 'index.html']])) {
         const added = runEarlyOnPage(wait, boot);
@@ -205,4 +208,24 @@ test('satin-early.js comes before every stylesheet, preload and script on each p
         const first = src.slice(0, at).search(/<link\b|<script\b/);
         assert.equal(first, -1, `${html}: "${src.slice(first, first + 60)}" comes before satin-early.js and delays the first paint`);
     }
+});
+
+// ── THE ONE NAME TWO MODULES SHARE WITHOUT IMPORTING EACH OTHER (10 Dec 2026) ──────────────────────────────────────
+// perf-reporter.js → markPageDrawn dispatches an event on `document` the first time a page is drawn, and Satin's dress
+// (satin-common.js → watch) listens for it to dress once at that moment, before the paint. Satin reads the NAME rather
+// than importing perf-reporter.js, because that module imports firebase-client.js and Satin starts before it arrives.
+// A name changed on one side only is silent: on a slow phone Pay's payslip title showed once in today's words and the
+// page under it moved 24px (CI, 10 Dec 2026).
+const drawnEvent = (/** @type {string} */ file) => {
+    const m = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').match(/export const PAGE_DRAWN_EVENT = '([^']+)';/);
+    assert.ok(m, `${file} no longer declares PAGE_DRAWN_EVENT as one quoted string — update this test`);
+    return m[1];
+};
+
+test('the event markPageDrawn dispatches is the one Satin\'s dress listens for', () => {
+    assert.equal(drawnEvent('satin-common.js'), drawnEvent('perf-reporter.js'));
+});
+
+test('Satin\'s dress does not import perf-reporter.js, which would hold it behind the Firebase download', () => {
+    assert.doesNotMatch(readFileSync(new URL('../satin-common.js', import.meta.url), 'utf8'), /from '\.\/perf-reporter\.js'/);
 });

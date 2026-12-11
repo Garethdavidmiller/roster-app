@@ -167,6 +167,16 @@ export function chooseNewLink(page, name) {
 }
 
 export const test = base.extend({
+    // TODAY'S DESIGN IS THE SUITE'S DEFAULT, Satin each test's choice. Since v28.77 Satin is on by default for staff
+    // (satin-flag.js), but most of this suite was written for today's design, which stays selectable in Settings until it
+    // is removed: so a device here starts switched OFF ('0') unless a test switches it on (`switchOn`, or the key set
+    // to '1'). Only an absent key is set, so a test's own choice stands whichever init script runs first; set on the
+    // context, so a page a test opens itself gets it too. A fresh device's default is tested on a context of its own
+    // (satin-pages.spec.js → "a device that never touched the switch wears Satin").
+    context: async ({ context }, use) => {
+        await context.addInitScript(k => { try { if (localStorage.getItem(k) === null) localStorage.setItem(k, '0'); } catch { /* none */ } }, 'myb_satin_calendar');
+        await use(context);
+    },
     // Auto-apply the routes before any test navigates. Registering them inside the
     // `page` fixture guarantees they are in place before the first page.goto().
     page: async ({ page }, use) => {

@@ -239,8 +239,10 @@ body.satinlinks #linksEmptyGenerate, body.satinlinks #linksEmptyRetry {
   min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none;
   background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600;
 }
-/* With no design open, the head has nothing to save or act on: its bottom row (Save, ···) is today's disabled furniture. */
-body.satinlinks .design-masthead.is-empty .dm-bottom { display: none; }
+/* With no design open, the head has nothing to save and nobody to name: Save and the who/status line go. The ··· stays,
+   because New design and Import live in it, and with no design open they are what a designer has left to do. */
+body.satinlinks .design-masthead.is-empty :is(.dm-meta, .dm-save) { display: none; }
+body.satinlinks .design-masthead.is-empty .dm-bottom { justify-content: flex-end; padding-top: 0; }
 body.satinlinks .design-masthead.is-empty { padding-bottom: 0; border-bottom: 0; margin-bottom: 0; }
 
 /* ══ PASS 4 — the states (out/ld/*-satin-375.png) ══════════════════════════════════════════════════════════════════ */

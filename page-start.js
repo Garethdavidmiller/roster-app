@@ -73,7 +73,7 @@ import { initLoginOverlay, dismissLoginOverlay } from './login-overlay.js';
 import { initPasswordForce } from './password-force.js';
 import { initErrorReporter } from './error-reporter.js';
 import { recordUsage } from './usage-reporter.js';
-import { recordPageLatency } from './perf-reporter.js';
+import { recordPageLatency, markPageDrawn } from './perf-reporter.js';
 import { showMirrorBanner } from './mirror-move.js';
 
 /** @typedef {import('./auth-policy.js').AuthDecision} AuthDecision */
@@ -111,6 +111,10 @@ export function startPage(spec) {
     if (!spec.run === !spec.again) throw new TypeError(`[page-start] ${spec.page}: pass exactly one of run and again`);
     reloadIfRestoredForSomeoneElse();                       // 1. before any branch below can return
     showMirrorBanner({ pay: spec.page === 'paycalc' });     // a desktop at the Pages mirror only (mirror-move.js)
+    // Drawn once the decision's own drawing is done — the page (`run`), the card, the refusal, or, for an `again` page,
+    // the caller's start, which carries on synchronously after this returns. A microtask runs after all of it and before
+    // the next frame, so Satin's loading sheet lifts on the page as drawn, never on its bare headings (markPageDrawn).
+    queueMicrotask(markPageDrawn);
     return decideAndRoute(spec, _resuming);
 }
 

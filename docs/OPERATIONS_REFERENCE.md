@@ -1154,14 +1154,12 @@ still runs: the scheduled retention purge (`functions/overtime-purge.js`), which
 
 ---
 
-## "The app looks different" — the new design on trial
+## "The app looks different" — the new design
 
-Settings → **New Satin Design (Test)** turns the new design (Satin) on or off **for that device only** — a phone, a tablet
-or a computer (computers since v28.63, with the menu as a rail down the left). A
-colleague who says the Calendar or Admin suddenly looks different has turned it on there — every app page has it
-since v28.61, so the whole app changes on that device. The same switch turns it off;
-nothing they have recorded changes either way. `KNOWN_LIMITATIONS.md` → The new
-design.
+Since v28.77 the new design (Satin) is **on by default** on every device (owner, 10 Dec 2026). Settings → **New Satin
+Design** turns it off — and back on — **for that device only**: a colleague who would rather have the previous design
+switches it off there, and nothing they have recorded changes either way. A device that had switched it off before
+v28.77 is on again (off used to remove the key; it is now written as `'0'`). `KNOWN_LIMITATIONS.md` → The new design.
 
 ## The Trains page's timetables
 

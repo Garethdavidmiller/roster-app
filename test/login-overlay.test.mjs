@@ -120,7 +120,7 @@ mock.module('../select-sheet.js', { namedExports: { enhanceSelect: (/** @type {a
     paint();
     return paint;
 } } });
-mock.module('../perf-reporter.js', { namedExports: { markLoginStart: () => {}, clearLoginStart: () => {}, recordPageLatency: () => {}, markAwaitingInput: () => {} } });
+mock.module('../perf-reporter.js', { namedExports: { markLoginStart: () => {}, clearLoginStart: () => {}, recordPageLatency: () => {}, markAwaitingInput: () => {}, whenPageDrawn: (/** @type {() => void} */ fn) => fn() } });
 
 const { runNamedSignIn, signInDeps, isAboutLinkAllowed, dismissLoginOverlay, resetRequestFailureLine, initLoginOverlay } = await import('../login-overlay.js');
 const { PW_FORCE_PENDING_PREFIX } = await import('../storage-keys.js');

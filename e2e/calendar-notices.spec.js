@@ -522,6 +522,25 @@ test('in its final week the timetable notice goes first — the install notice, 
     expect(errors).toHaveLength(0);
 });
 
+// THE NEW DESIGN PUTS 👥 TEAM IN THE BAR AT THE FOOT OF THE CALENDAR (owner, 10 Dec 2026: "The who's on with me app notice
+// will need updating for the Satin design"). The notice says where the button is in the design the device wears.
+test('Team View notice: in the new design it points to the bar at the foot of the calendar, and still fits the smallest phone', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.clock.setFixedTime(TIMETABLE_NOTICE_DAY);
+    await seedMemberSession(page);
+    await page.addInitScript(() => { try { localStorage.setItem('myb_satin_calendar', '1'); } catch { /* none */ } });
+    await clearNoticeFlags(page, ['myb_notice_team_view_2026_done']);
+    await page.goto('/');
+    await expect(page.locator('#teamNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
+    await expect(page.locator('#teamNoticeWhereSatin')).toBeVisible();
+    await expect(page.locator('#teamNoticeWhereToday')).toBeHidden();
+    await expect(page.locator('#teamNoticeContent .notice-main')).toContainText('in the bar at the foot of your calendar');
+    await waitForOverlayAtRest(page.locator('#teamNoticeContent'));
+    expect(await page.locator('#teamNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight), 'fits an iPhone SE').toBeLessThanOrEqual(0);
+    await page.locator('#teamNoticeShow').click();
+    await expect(page.locator('body')).toHaveClass(/team-view-active/);
+});
+
 test('Team View notice: its button opens Team Week View, and it fits the smallest phone without scrolling (owner, 27 Nov 2026)', async ({ page }) => {
     // Last in the queue: with every notice before it answered, a member on the roster gets it on 27 November. Its
     // button presses the page's own 👥 Team, and the notice is answered.
@@ -534,6 +553,9 @@ test('Team View notice: its button opens Team Week View, and it fits the smalles
     const notice = page.locator('#teamNoticeLb');
     await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
     await expect(page.locator('#teamNoticeContent .lightbox-app-name')).toHaveText('See who you’re on duty with');
+    // Today's design (the suite's default): the button is above the calendar, and the notice says so.
+    await expect(page.locator('#teamNoticeWhereToday')).toBeVisible();
+    await expect(page.locator('#teamNoticeWhereSatin')).toBeHidden();
     await waitForOverlayAtRest(page.locator('#teamNoticeContent'));   // so the card is measured at rest
     const fit = await page.locator('#teamNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight);
     expect(fit, 'the card scrolls inside itself on an iPhone SE').toBeLessThanOrEqual(0);

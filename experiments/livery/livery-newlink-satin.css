@@ -382,3 +382,13 @@ body.satinadmin .nl-gists li:last-child { padding-bottom: 0; }
    ::before, so the finger's target is unchanged and the track is a line, not a block. It grows if larger text wraps. */
 body.satinnewlink .nl-tab { min-height: 32px; padding-block: 4px; }
 body.satinnewlink .nl-tab::after { content: ''; position: absolute; inset: -7px -2px; }
+
+/* The best figure's pill under large text (found when Satin became the default, 10 Dec 2026): one unbreakable line,
+   "8h 06m" and its padding left a 320px phone's cell by 13.5px at 1.3×. It may wrap between its words, and each
+   line keeps the pill's ends. The key's pill, a single word, stays one line. */
+body.satinnewlink .nl-fig .nl-best b { white-space: normal; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+/* The 26 weeks' floor, in the chips' own type (found when Satin became the default, 10 Dec 2026): today's table stops
+   narrowing at 22.2em of its 11px type and then scrolls in its frame; Satin's times are a step larger (12px), so at
+   360px under 1.3× text the table stopped just short of that floor and "15:45 to 23:55" left its cell by 3.3px. The
+   same floor, scaled to Satin's step (22.2 × 12/11 ≈ 24.4em): at the normal size a 360px phone still fits it whole. */
+body.satinnewlink .nl-weeks { min-width: calc(24.4em + 25px); }
