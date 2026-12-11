@@ -50,7 +50,7 @@
 // line at 03:00. Locally, leave the variable unset and the fallback behaves as before. Before it
 // reports anything, the scheduled run looks a second time, a minute later (6 Nov 2026); why that
 // is a second run of this file and not a retry inside it is live-health.yml's to say.
-import { test, expect } from '@playwright/test';
+import { test, expect, devices } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -66,14 +66,17 @@ const REQUIRE_DIRECT = process.env.LIVE_REQUIRE_DIRECT === '1';
 const FIREBASE = 'https://myb-roster.web.app';
 const PAGES    = 'https://garethdavidmiller.github.io/roster-app';
 
-/** Root + the two deep links the checklist names. A sub-page is where the origins can diverge. */
+/** Root + the two deep links the checklist names. A sub-page is where the origins can diverge.
+ *  The mirror's are opened AS A PHONE (v28.81): a computer there no longer reaches the app — mirror-gate.js sends it
+ *  to "We've moved" — so the app at the mirror is a phone's, and that is how it is checked. The computer's own answer
+ *  has a test of its own below. */
 const TARGETS = [
     { name: 'firebase · root',    url: `${FIREBASE}/` },
     { name: 'firebase · admin',   url: `${FIREBASE}/admin.html` },
     { name: 'firebase · paycalc', url: `${FIREBASE}/paycalc.html` },
-    { name: 'pages · root',       url: `${PAGES}/` },
-    { name: 'pages · admin',      url: `${PAGES}/admin.html` },
-    { name: 'pages · paycalc',    url: `${PAGES}/paycalc.html` },
+    { name: 'pages · root',       url: `${PAGES}/`,             phone: true },
+    { name: 'pages · admin',      url: `${PAGES}/admin.html`,   phone: true },
+    { name: 'pages · paycalc',    url: `${PAGES}/paycalc.html`, phone: true },
 ];
 
 /**
@@ -146,33 +149,55 @@ function curlFetch(url) {
     return { status, headers, body };
 }
 
-for (const target of TARGETS) {
+/** Open a page the way a visitor would — the browser's own socket, or curl's where it cannot reach (the mode).
+ * @param {import('@playwright/test').Page} page @param {string} url @param {string[]} errs */
+async function openLive(page, url, errs) {
+    page.on('console', m => {
+        if (m.type() === 'error' && !isNoise(m.text())) errs.push(m.text().slice(0, 200));
+    });
+    page.on('pageerror', e => errs.push('PAGEERROR ' + String(e).slice(0, 200)));
+    const direct = await canReachDirectly(page);
+    if (REQUIRE_DIRECT) {
+        expect(direct, 'LIVE_REQUIRE_DIRECT is set and the browser could not reach the origin on its '
+            + 'own socket — a relayed run would pass without covering the referrer restriction or a '
+            + 'Firebase round trip, so on a schedule it must fail instead').toBe(true);
+    }
+    if (!direct) {
+        await page.route('**/*', async (route) => {
+            const u = route.request().url();
+            if (!/^https?:/.test(u)) return route.abort();
+            try {
+                const r = curlFetch(u);
+                await route.fulfill({ status: r.status, headers: r.headers, body: r.body });
+            } catch { await route.abort(); }
+        });
+    }
+    const resp = await page.goto(url, { waitUntil: 'load', timeout: 90_000 });
+    return { resp, direct };
+}
+
+// A COMPUTER AT THE MIRROR (v28.81; owner, 11 Dec 2026): never the app — "We've moved", whose button opens the same
+// page at the main address. A mirror that served the app to a computer again, or a moved page whose button pointed
+// anywhere else, fails here.
+test('live: pages · a computer is sent to "We\'ve moved"', async ({ page }) => {
+    /** @type {string[]} */
+    const errs = [];
+    const { resp, direct } = await openLive(page, `${PAGES}/admin.html`, errs);
+    await page.waitForURL(/\/moved\.html\?p=admin\.html$/, { timeout: 30_000 });
+    const go = await page.locator('#mmGo').getAttribute('href');
+    console.log(`  pages · computer: HTTP ${resp?.status()} · mode ${direct ? 'DIRECT' : 'RELAYED'} · landed ${new URL(page.url()).pathname} · button ${go} · console errors ${errs.length}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('We’ve moved');
+    expect(go).toBe('https://myb-roster.web.app/admin.html');
+    expect(errs, 'console errors on the moved page').toEqual([]);
+});
+
+for (const target of TARGETS) test.describe(target.phone ? 'on a phone' : 'on a computer', () => {
+    // Pixel 5 without its defaultBrowserType, which a describe group may not set (it would force a new worker).
+    if (target.phone) { const { defaultBrowserType: _b, ...phone } = devices['Pixel 5']; test.use(phone); }
     test(`live: ${target.name}`, async ({ page }) => {
         /** @type {string[]} */
         const errs = [];
-        page.on('console', m => {
-            if (m.type() === 'error' && !isNoise(m.text())) errs.push(m.text().slice(0, 200));
-        });
-        page.on('pageerror', e => errs.push('PAGEERROR ' + String(e).slice(0, 200)));
-
-        const direct = await canReachDirectly(page);
-        if (REQUIRE_DIRECT) {
-            expect(direct, 'LIVE_REQUIRE_DIRECT is set and the browser could not reach the origin on its '
-                + 'own socket — a relayed run would pass without covering the referrer restriction or a '
-                + 'Firebase round trip, so on a schedule it must fail instead').toBe(true);
-        }
-        if (!direct) {
-            await page.route('**/*', async (route) => {
-                const url = route.request().url();
-                if (!/^https?:/.test(url)) return route.abort();
-                try {
-                    const r = curlFetch(url);
-                    await route.fulfill({ status: r.status, headers: r.headers, body: r.body });
-                } catch { await route.abort(); }
-            });
-        }
-
-        const resp = await page.goto(target.url, { waitUntil: 'load', timeout: 90_000 });
+        const { resp, direct } = await openLive(page, target.url, errs);
         // The app boots asynchronously — the access decision, the SW registration and the first
         // paint all land after `load`. Waiting here is what makes "the splash came down" mean
         // anything; asserting immediately would pass on a site that then hangs.
@@ -205,4 +230,4 @@ for (const target of TARGETS) {
             .toBeVisible();
         expect(errs, `console errors on ${target.url}`).toEqual([]);
     });
-}
+});
