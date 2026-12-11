@@ -1747,6 +1747,24 @@ test('operations error log: the same fault from three people is one row, and its
     await expect(page.locator('.error-resolve-all-btn')).toHaveText('✓ Resolve all shown (1)');
 });
 
+// ── AN UPDATE THAT ARRIVED MID-LOAD SAYS SO (owner, 11 Dec 2026: "label them as updates mid-load") ─────────────────
+// A script that could not link to another is a new version taking over a page still loading; the reporter writes
+// `update: mid-load` in the record's context (client-errors.js → isMidLoadUpdateError) and the row says it in a chip,
+// so nobody chases it. An ordinary fault on the same page carries no such chip.
+test('operations error log: an update that arrived mid-load is labelled as one; an ordinary fault is not', async ({ page }) => {
+    await stubErrorLog(page, [
+        { id: 'm1', message: "Importing binding name 'startWhenParsed' is not found.", page: 'index.html',
+            context: 'address: pages · design: Satin · installed: yes · caught: before sign-in · update: mid-load' },
+        { id: 'o1', message: 'boom', page: 'index.html', context: 'address: web · design: Satin · installed: no' },
+    ]);
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html#error-log');
+    await expect(page.locator('.error-row')).toHaveCount(2);
+    const midLoad = page.locator('.error-row', { hasText: 'Importing binding name' });
+    await expect(midLoad.locator('.error-chip--update')).toHaveText('Update arrived mid-load');
+    await expect(page.locator('.error-row', { hasText: 'boom' }).locator('.error-chip--update')).toHaveCount(0);
+});
+
 // ── COPY DETAILS CARRIES NO NAME (whole-app check, 17 Nov 2026) ─────────────────────────────────
 // The block is for pasting into a chat outside the app. The row shows whose error it was; the copy has
 // the message, page, version, device and time, which are the diagnosis, and not the colleague's name.

@@ -97,7 +97,7 @@
     body.satinops .error-chip { padding: 0 9px; border-radius: var(--radius-pill); line-height: 22px; white-space: nowrap; background: white; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-dark); font-size: var(--type-small); font-weight: 600; }
     body.satinops .error-chip--seen { background: color-mix(in oklab, var(--orange) 16%, white); box-shadow: none; color: var(--orange-text); font-weight: 700; }
     body.satinops .error-chip--context, body.satinops .error-chip--diagnostic { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); }
-    body.satinops .error-chip--resolved { background: color-mix(in oklab, var(--green) 12%, white); box-shadow: none; color: var(--success-text); }
+    body.satinops .error-chip--resolved, body.satinops .error-chip--update { background: color-mix(in oklab, var(--green) 12%, white); box-shadow: none; color: var(--success-text); }
     body.satinops .error-stack-details { margin: 0; padding-left: 48px; }
     body.satinops .error-stack-details > summary { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 28px; list-style: none; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
     body.satinops .error-stack-details > summary::-webkit-details-marker { display: none; }

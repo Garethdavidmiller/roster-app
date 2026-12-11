@@ -9,7 +9,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { groupClientErrors, groupSeenLine, errorContext, parseErrorContext, errorPageId, deviceLabel } from '../client-errors.js';
+import { groupClientErrors, groupSeenLine, errorContext, parseErrorContext, isMidLoadUpdateError, errorPageId, deviceLabel } from '../client-errors.js';
 
 const rec = (/** @type {string} */ id, /** @type {object} */ o = {}) => ({ id, page: 'admin.html', message: 'boom', memberName: 'G. Miller', resolved: false, ...o });
 
@@ -57,12 +57,31 @@ describe('errorContext and parseErrorContext: written, then read back', () => {
         const text = errorContext({ address: 'pages', satin: false, installed: true, early: true });
         assert.equal(text, 'address: pages · design: previous · installed: yes · caught: before sign-in');
         assert.ok(text.length <= 120, 'the rule caps it at 120');
-        assert.deepEqual(parseErrorContext(text), { address: 'pages', design: 'previous', installed: true, early: true });
+        assert.deepEqual(parseErrorContext(text), { address: 'pages', design: 'previous', installed: true, early: true, midLoad: false });
+    });
+    test('an update that arrived mid-load is said, and read back', () => {
+        const text = errorContext({ address: 'pages', satin: true, installed: true, early: true, midLoad: true });
+        assert.equal(text, 'address: pages · design: Satin · installed: yes · caught: before sign-in · update: mid-load');
+        assert.ok(text.length <= 120, 'the rule caps it at 120: the longest context still fits whole');
+        assert.equal(parseErrorContext(text).midLoad, true);
     });
     test('a record with none (before v28.79) is all unknown, never guessed', () => {
-        assert.deepEqual(parseErrorContext(undefined), { address: null, design: null, installed: null, early: false });
-        assert.deepEqual(parseErrorContext('nonsense'), { address: null, design: null, installed: null, early: false });
+        assert.deepEqual(parseErrorContext(undefined), { address: null, design: null, installed: null, early: false, midLoad: false });
+        assert.deepEqual(parseErrorContext('nonsense'), { address: null, design: null, installed: null, early: false, midLoad: false });
     });
+});
+
+describe('isMidLoadUpdateError: the browsers\' words for a script that could not link to another', () => {
+    for (const m of ["Importing binding name 'startWhenParsed' is not found.",
+        "Importing binding name 'default' cannot be resolved by star export entries.",
+        "SyntaxError: The requested module './satin-flag.js' does not provide an export named 'startWhenParsed'",
+        'SyntaxError: import not found: startWhenParsed']) {
+        test(`yes: ${m.slice(0, 50)}`, () => assert.equal(isMidLoadUpdateError(m), true));
+    }
+    for (const m of ["Cannot read properties of undefined (reading 'week')", 'Failed to fetch dynamically imported module', '', null, undefined,
+        'The requested module was not found']) {
+        test(`no: ${String(m).slice(0, 50) || '(empty)'}`, () => assert.equal(isMidLoadUpdateError(m), false));
+    }
 });
 
 describe('errorPageId: a record names a FILE, the menu an id', () => {

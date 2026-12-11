@@ -91,6 +91,24 @@ describe('a real error reaches the Error Log with who, where and which version',
     });
 });
 
+// AN UPDATE THAT ARRIVED MID-LOAD IS LABELLED, NOT DROPPED (owner, 11 Dec 2026: "label them as updates mid-load").
+// Through the real reporter: the browser's own words for a refused link reach the record with `update: mid-load` in its
+// context — the Error Log's chip reads that — and an ordinary fault does not carry it.
+describe('a script that could not link to another is written as an update that arrived mid-load', () => {
+    for (const msg of ["Importing binding name 'startWhenParsed' is not found.",
+        "The requested module './satin-flag.js' does not provide an export named 'startWhenParsed'"]) {
+        test(msg.slice(0, 40), () => {
+            throwError(new SyntaxError(msg));
+            assert.equal(writes.length, 1, 'still written — a run of them stays visible');
+            assert.match(writes[0].context, /update: mid-load/);
+        });
+    }
+    test('an ordinary fault is not labelled', () => {
+        throwError(new Error('boom'));
+        assert.doesNotMatch(writes[0].context, /mid-load/);
+    });
+});
+
 describe('the reporter stays quiet exactly where the filter says, and nowhere else', () => {
     test('the same message twice in a session is ONE record', () => {
         throwError(new Error('a bug that fires on every scroll'));
