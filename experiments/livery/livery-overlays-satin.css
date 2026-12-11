@@ -404,6 +404,19 @@ body:is(.satinpage, .satinadmin) .dialog-lb-content .dialog-btn-confirm.danger:n
    pulled up over its row; App Notices stood 25px taller than today's, its tiles padded more than a list needs. */
 body:is(.satinpage, .satinadmin) .picker-top > .lb-close { z-index: 2; }
 body:is(.satinpage, .satinadmin) .lightbox-print-hint { margin-top: 0; }
+/* PRINT'S HINT IS THE ROW'S SECOND LINE (owner, 11 Dec 2026, from a phone: "Why the white space between print calendar
+   and the lighter words below it?"). It sat under the whole row — under the 32px tile — so a tile's height of white
+   separated "Print this calendar" from what it prints. Now it is the row's second line, under its title and beside the
+   tile, as a menu row with a sub-line reads. The button still spans both lines, so the whole row prints when tapped; the
+   hint lets a tap through to it. The title's line is fixed (6px + the 32px tile) and the hint grows under it, so a hint
+   that wraps (Pay's runs to two lines) pushes the row taller rather than over its title. Only where a hint is shown, so a row without one keeps its height. */
+body:is(.satinpage, .satinadmin) #iconLightboxContent > .lightbox-print-wrap:has(> .lightbox-print-hint:not([hidden])) { grid-template-columns: 48px minmax(0, 1fr); grid-template-rows: 38px auto; gap: 0; }
+body:is(.satinpage, .satinadmin) #iconLightboxContent > .lightbox-print-wrap:has(> .lightbox-print-hint:not([hidden])) > .lightbox-print-btn {
+  grid-column: 1 / -1; grid-row: 1 / span 2; align-self: stretch; height: auto; align-items: flex-start; line-height: 32px; padding-top: 6px; padding-bottom: 0;
+}
+body:is(.satinpage, .satinadmin) #iconLightboxContent > .lightbox-print-wrap > .lightbox-print-hint {
+  grid-column: 2; grid-row: 2; padding: 0 12px 8px 0; margin: 0; line-height: 1.4; pointer-events: none;
+}
 body:is(.satinpage, .satinadmin) .notices-item { padding: 8px 12px; }
 body:is(.satinpage, .satinadmin) .notices-item-body { line-height: 1.4; }
 body:is(.satinpage, .satinadmin) .nav-notices-intro { margin-bottom: 10px; line-height: 1.4; }

@@ -177,6 +177,9 @@
     body.satinpage .dialog-lb-content .dialog-btn-confirm.danger, body.satinadmin .dialog-lb-content .dialog-btn-confirm.danger { background: var(--error-red); color: white; }
     body.satinpage .picker-top > .lb-close, body.satinadmin .picker-top > .lb-close { z-index: 2; }
     body.satinpage .lightbox-print-hint, body.satinadmin .lightbox-print-hint { margin-top: 0; }
+    body.satinpage #iconLightboxContent > .lightbox-print-wrap:has(> .lightbox-print-hint:not([hidden])), body.satinadmin #iconLightboxContent > .lightbox-print-wrap:has(> .lightbox-print-hint:not([hidden])) { grid-template-columns: 48px minmax(0, 1fr); grid-template-rows: 38px auto; gap: 0; }
+    body.satinpage #iconLightboxContent > .lightbox-print-wrap:has(> .lightbox-print-hint:not([hidden])) > .lightbox-print-btn, body.satinadmin #iconLightboxContent > .lightbox-print-wrap:has(> .lightbox-print-hint:not([hidden])) > .lightbox-print-btn { grid-column: 1 / -1; grid-row: 1 / span 2; align-self: stretch; height: auto; align-items: flex-start; line-height: 32px; padding-top: 6px; padding-bottom: 0; }
+    body.satinpage #iconLightboxContent > .lightbox-print-wrap > .lightbox-print-hint, body.satinadmin #iconLightboxContent > .lightbox-print-wrap > .lightbox-print-hint { grid-column: 2; grid-row: 2; padding: 0 12px 8px 0; margin: 0; line-height: 1.4; pointer-events: none; }
     body.satinpage .notices-item, body.satinadmin .notices-item { padding: 8px 12px; }
     body.satinpage .notices-item-body, body.satinadmin .notices-item-body { line-height: 1.4; }
     body.satinpage .nav-notices-intro, body.satinadmin .nav-notices-intro { margin-bottom: 10px; line-height: 1.4; }

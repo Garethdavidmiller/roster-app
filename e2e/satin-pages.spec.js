@@ -3361,3 +3361,44 @@ test('today\'s design keeps the reports\' folded rows as they were — no chip',
     await expect(page.locator('#usageContent')).toContainText('this month');
     await expect(page.locator('#usageStatusChip')).toHaveText('');
 });
+
+// PRINT'S HINT IS THE ROW'S SECOND LINE (owner, 11 Dec 2026, from a phone: "Why the white space between print calendar and the
+// lighter words below it?"): it sat under the whole row, a tile's height below its title. Now it sits straight under the
+// title, beside the tile, and a tap on it still prints. Pay's hint runs to two lines, which push the row taller, never over
+// its title.
+for (const [url, ready] of /** @type {const} */ ([['/index.html', '.calendar-day'], ['/paycalc.html', '#netDisplay']])) {
+    test(`satin pages: About's Print row reads as one item, its hint under its title — ${url}`, async ({ page }) => {
+        await page.setViewportSize({ width: 393, height: 851 });
+        await seedMemberSession(page);
+        await page.addInitScript(() => {
+            window.__E2E = Object.assign(window.__E2E || {}, { authUser: true });
+            for (const k of ['myb_pc_ytd_notice_2_shown', 'myb_pc_hpp_notice_2526_shown', 'myb_pc_ns_migrated', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1');
+        });
+        await switchOn(page);
+        await page.goto(url);
+        await expect(page.locator(ready).first()).toBeVisible();
+        await expect(page.locator('body')).toHaveClass(/satin/);
+        await page.locator('#navMenuBtn').click();
+        await page.locator('#navPanelBrand').click();
+        await expect(page.locator('#lightboxPrintHint')).toBeVisible();
+        await page.waitForTimeout(400);   // the open transition
+        const g = await page.evaluate(() => {
+            const btn = /** @type {HTMLElement} */ (document.getElementById('lightboxPrintBtn'));
+            const hint = /** @type {HTMLElement} */ (document.getElementById('lightboxPrintHint'));
+            const tile = /** @type {HTMLElement} */ (btn.querySelector('span[aria-hidden="true"]'));
+            const range = document.createRange();
+            range.selectNodeContents(btn);
+            const words = [...range.getClientRects()].filter(r => r.left > tile.getBoundingClientRect().right).sort((a, b) => a.top - b.top);
+            const title = words[0], h = hint.getBoundingClientRect(), b = btn.getBoundingClientRect();
+            return { gap: Math.round(h.top - title.bottom), alignedLeft: Math.abs(h.left - title.left) <= 2, insideRow: h.bottom <= b.bottom + 1 };
+        });
+        expect(g.gap, 'the hint sits straight under its title').toBeGreaterThanOrEqual(-1);
+        expect(g.gap, 'not a tile\'s height below it').toBeLessThanOrEqual(8);
+        expect({ alignedLeft: g.alignedLeft, insideRow: g.insideRow }, 'beside the tile, inside the row').toEqual({ alignedLeft: true, insideRow: true });
+        await page.evaluate(() => { /** @type {any} */ (window).__p = 0; window.print = () => { /** @type {any} */ (window).__p++; }; });
+        // A finger on the hint's words, at the screen's coordinates: the hint lets the tap through to the button under it.
+        const hb = /** @type {{x:number,y:number,width:number,height:number}} */ (await page.locator('#lightboxPrintHint').boundingBox());
+        await page.mouse.click(hb.x + hb.width / 2, hb.y + hb.height / 2);
+        await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__p), { message: 'a tap on the hint prints' }).toBe(1);
+    });
+}
