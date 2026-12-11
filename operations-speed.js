@@ -27,6 +27,7 @@
  *     whole reads ">99%", not "100%" (`compactPct`).
  */
 import { sessionReady } from './session.js';
+import { satinWanted } from './satin-flag.js';
 import { withClaimRetry, getPerfStats } from './firebase-client.js';
 import {
     SPEED_GROUPS, perfVerdict, summarisePerfBy, PERF_DIMENSIONS, summariseEarlyRoster, earlyRosterShareLabel,
@@ -457,6 +458,18 @@ async function initPageSpeedCard() {
             if (active === 'thisMonth') body.appendChild(recordLine(samples));
             body.appendChild(footer());
         };
+
+        // The folded row's chip, in Satin: this month's "Usable" quick share — the one figure the card says to read as
+        // how fast the app is — green when its verdict is good, orange when slow, a plain fact between. Nothing when the
+        // month has no Usable timings yet: a chip is never a guess (operations-status-chips.js).
+        const chip = satinWanted() ? document.getElementById('pageSpeedStatusChip') : null;
+        const usable = stats.thisMonth?.ready;
+        if (chip && usable?.total) {
+            const tone = perfVerdict(usable.overall, 'ready').tone;
+            chip.textContent = `${compactPct(usable.overall.pctQuick, usable.overall.quick, usable.total)} quick`;
+            chip.classList.toggle('ops-chip--ok', tone === 'good');
+            chip.classList.toggle('ops-chip--warn', tone === 'bad');
+        }
 
         const toggle = _monthToggle((which) => { active = which === 'this' ? 'thisMonth' : 'lastMonth'; render(); });
 

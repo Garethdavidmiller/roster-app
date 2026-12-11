@@ -736,6 +736,17 @@ before a merge (`ARCHITECTURE.md` → EXC-008; step 1 below).
 v28.58, shown only there), with a link to the main address and the steps to move their pay data. Until it closes,
 everything on this page still holds.
 
+**A computer cannot open the app there (v28.81, owner, 11 Dec 2026).** Every page and guide loads `mirror-gate.js`
+first in its head; at the mirror, in a browser (not the installed app) with a fine pointer, it replaces the page with
+`moved.html` — “We’ve moved”, in the new design, with a button to the SAME page at `myb-roster.web.app` and three steps
+to update a bookmark. It replaced the gold “this is the app’s older address, which will close” line a computer saw
+there since v27.03 (`mirror-move.js`, deleted). **A phone or tablet keeps the app**, installed or not; their move is
+the notice above. **The one way through:** a browser holding Pay Calculator figures at the mirror is told so on
+`moved.html` and offered `paycalc.html?keep=pay` there, to save a backup (💾 Move Your Pay Data) — storage belongs to
+an address, so those figures would otherwise be stranded. At the main address `moved.html` sends anyone straight back
+to the page they asked for. The rules: `mirror-gate.js`'s header; tested by `mirror-gate.test.mjs` and
+`e2e/mirror-gate.spec.js`.
+
 **How it works.** `deploy-mirror.yml` publishes only the commit a SUCCESSFUL "Deploy Firebase Hosting"
 run released — a push to this repository's `main` or a run started here by hand (a fork's look-alike run
 is refused), with the commit on `main`. It checks every precached file is in the site, deploys, proves

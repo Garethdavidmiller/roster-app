@@ -6,7 +6,7 @@
 //   Anything under docs/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '28.80';
+const APP_VERSION = '28.81';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -308,8 +308,8 @@ const APP_FILES = [
     'login-core.js',
     'login-overlay.js',
     'ls.js',
+    'mirror-gate.js',
     'mirror-move-words.js',
-    'mirror-move.js',
     'nav-bell.js',
     'nav-destinations.js',
     'nav-drawer-lightboxes.js',
@@ -488,6 +488,7 @@ const MANAGED_FILES = [
     'guide-satin.js', 'guide-satin.css',
     'staff-guide.css', 'paycalc-guide.css', 'railcard-guide.css', 'rangers-guide.css', 'fip-guide.css', 'guide-doc.css',
     'purify.es.mjs',
+    'moved.html', 'mirror-moved.css',
     ...APP_FILES,
 ];
 
@@ -516,6 +517,9 @@ const SUPPLEMENTARY_ASSETS = [
     "./fip.html",
     "./links.html",
     "./overtime.html",
+    // What a computer at the Pages mirror is sent to instead of the app (mirror-gate.js, v28.81).
+    "./moved.html",
+    "./mirror-moved.css",
     "./legacy-redirect.js",
     "./guide-chips.js",
     "./guide-print.js",
@@ -799,6 +803,7 @@ self.addEventListener("fetch", event => {
             ['guide',          './staff-guide.html',    'The Staff &amp; Admin Guide hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
             ['fip',            './fip-guide.html',      'The FIP Travel Guide hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
             ['links',          './link-designer.html',  'The Link Designer hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
+            ['moved',          './moved.html',          'This page hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
             ['overtime',       './index.html',          'The Calendar hasn’t been saved on this device yet, so it needs a connection to open. Connect to Wi-Fi or mobile data, then tap Try again.'],
         ];
         // Match the page by its exact path segment, not a substring — path.includes('admin') would mis-route

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<!-- Marylebone Roster — what a COMPUTER at the GitHub Pages mirror sees instead of the app (owner, 11 Dec 2026: "block
+     access to the github pages version of the app on desktop with a highly designed satin message saying that the
+     site has moved and to update bookmarks"). Every page sends such a computer here (mirror-gate.js); the same script
+     (mirror-gate.js) points the button at the same page at the main address, shows the Pay Calculator's way
+     through when this browser holds figures here, and sends anyone else back to the app. The words are this file's;
+     the look is mirror-moved.css, in the new design. -->
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+    <!-- CSP mirrors the firebase.json header so the GitHub Pages mirror (which cannot serve HTTP headers) gets the same policy, and the CSP travels with the HTML through the SW cache. GENERATED: edit the header in firebase.json and run npm run generate:copies, never this line. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/mammoth@1.13.1/; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://firebasestorage.googleapis.com https://europe-west2-myb-roster.cloudfunctions.net https://garethdavidmiller.github.io; img-src 'self' data: https://firebasestorage.googleapis.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="only light">
+    <!-- Staff-only app: nothing here has a public audience. Mirrors the X-Robots-Tag header in
+         firebase.json, and is the ONLY noindex signal the GitHub Pages mirror gets (it cannot serve
+         headers). Rationale in robots.txt; enforced by sw-asset-check.test.mjs. -->
+    <meta name="robots" content="noindex, nofollow">
+  <script src="./mirror-gate.js"></script>
+  <title>We’ve moved — Marylebone Roster</title>
+  <link rel="stylesheet" href="./shared.css">
+  <link rel="stylesheet" href="./shared-base.css">
+  <link rel="stylesheet" href="./shared-overlays.css">
+  <link rel="stylesheet" href="./shared-header.css">
+  <link rel="stylesheet" href="./shared-nav.css">
+  <link rel="stylesheet" href="./shared-login.css">
+  <link rel="stylesheet" href="./shared-cards.css">
+  <link rel="stylesheet" href="./shared-satin.css">
+  <link rel="stylesheet" href="./mirror-moved.css">
+</head>
+<body class="mirror-moved-page" spellcheck="false">
+  <main class="mm-card" aria-labelledby="mmTitle">
+    <img class="mm-icon" src="./icon-192.png" alt="" width="56" height="56">
+    <p class="mm-eyebrow">Marylebone Roster</p>
+    <h1 class="mm-title" id="mmTitle">We’ve moved</h1>
+    <p class="mm-lead">This old address no longer opens the app on a computer. It lives here now — the same app, the same sign-in:</p>
+    <p class="mm-address"><span class="mm-address-text">myb-roster.web.app</span></p>
+    <section class="mm-pay" id="mmPay" aria-labelledby="mmPayTitle" hidden>
+      <h2 class="mm-pay-title" id="mmPayTitle">First, move your Pay Calculator figures</h2>
+      <p class="mm-pay-text">This browser has Pay Calculator figures saved at the old address, and they do not move by themselves. Open the Pay Calculator here, choose 💾 Move Your Pay Data to save a backup, then restore it at the new address.</p>
+      <a class="mm-pay-go" href="./paycalc.html?keep=pay#payTransferCard">Open the Pay Calculator here</a>
+    </section>
+    <a class="mm-go" id="mmGo" href="https://myb-roster.web.app/">Open the new address<span class="mm-go-arrow" aria-hidden="true">→</span></a>
+    <h2 class="mm-steps-head">Then update your bookmark</h2>
+    <ol class="mm-steps">
+      <li class="mm-step"><strong class="mm-step-title">Open the new address</strong><span class="mm-step-hint">with the button above.</span></li>
+      <li class="mm-step"><strong class="mm-step-title">Bookmark it</strong><span class="mm-step-hint">Ctrl + D on Windows, ⌘ + D on a Mac.</span></li>
+      <li class="mm-step"><strong class="mm-step-title">Delete the old bookmark</strong><span class="mm-step-hint">the one ending github.io, so it does not bring you back here.</span></li>
+    </ol>
+    <p class="mm-foot">On a phone or tablet nothing changes yet.</p>
+  </main>
+</body>
+</html>

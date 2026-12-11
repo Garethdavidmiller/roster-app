@@ -22,7 +22,7 @@
             }
 
             /* Container gap replaces individual margin-bottoms */
-            .header, #mirrorMoveBanner, .controls, .calendar-container { margin-bottom: 0; }
+            .header, .controls, .calendar-container { margin-bottom: 0; }
             .header, .controls, .legend { flex-shrink: 0; }
 
             /* Controls: one compact row */
@@ -341,7 +341,7 @@
 
             /* Tighten the gaps between the three white cards — saves ~18px of
                navy background showing between header / controls / calendar. */
-            .header, #mirrorMoveBanner, .controls, .calendar-container { margin-bottom: 10px; }
+            .header, .controls, .calendar-container { margin-bottom: 10px; }
 
             /* Narrower calendar side padding gives each cell ~3px more width. */
             .calendar-container { padding: 8px 10px; }
