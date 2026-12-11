@@ -301,6 +301,20 @@
     body.satinpay #payTransferCard .pt-inventory { margin: 4px 0 8px; }
     body.satinpay #noticeYtdContent strong { color: var(--primary-blue); }
     body.satinpay .lightbox-privacy { border-top-color: var(--border-light); color: var(--text-mid); font-size: var(--type-small); text-align: left; }
+    body.satinpay .content-card .card-header h2 > span[aria-hidden="true"] { --k: var(--primary-blue); display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; margin: -6px 8px -6px 0; border-radius: 10px; font-size: var(--type-body); vertical-align: middle; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
+    body.satinpay #payslipCard:has(.ytd-status-chip:not(:empty):not(.ytd-status-chip--live)) .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    body.satinpay #payslipCard:has(.ytd-status-chip--live) .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    body.satinpay .content-card .card-header h2:has(> span[aria-hidden="true"]) { display: flex; align-items: center; column-gap: 0; }
+    body.satinpay #payslipCardBody > .field:has(.field-pair) { margin: 0; padding: 12px 12px 10px; border-radius: 14px 14px 0 0; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 1px 1px 0 0 color-mix(in oklab, var(--primary-blue) 13%, white), inset -1px 0 0 0 color-mix(in oklab, var(--primary-blue) 13%, white); }
+    body.satinpay #payslipCardBody > #ytdSrcField { margin: 0 0 12px; padding: 2px 12px 12px; border-radius: 0 0 14px 14px; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 1px -1px 0 0 color-mix(in oklab, var(--primary-blue) 13%, white), inset -1px 0 0 0 color-mix(in oklab, var(--primary-blue) 13%, white); }
+    body.satinpay #payslipCard:has(.ytd-status-chip--live) #payslipCardBody > .field:has(.field-pair), body.satinpay #payslipCard:has(.ytd-status-chip--live) #payslipCardBody > #ytdSrcField { background: color-mix(in oklab, var(--green) 7%, white); }
+    body.satinpay #payslipCardBody > .field:has(.field-pair) .field-pair { gap: 10px; }
+    body.satinpay #payslipCardBody .field-hint { margin-top: 8px; }
+    body.satinpay #payslipCardBody > .field:has(.field-pair) input:not([type="checkbox"]):not([type="radio"]), body.satinpay #payslipCardBody > .field:has(.field-pair) .pfx { background-color: white; }
+    body.satinpay #payslipCardBody > #ytdSrcField select, body.satinpay #payslipCardBody > #ytdSrcField .fieldpick { background-color: white; }
+    body.satinpay #payslipCard .field-eyebrow, body.satinpay #decimalConverterCard .field-eyebrow { margin: 0 0 4px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
+    body.satinpay .roster-day-row { font-size: var(--type-small); }
+    body.satinpay .roster-day-date { width: 76px; }
 }
 
 /* livery-print-satin.css — the masthead every Satin printout opens with, and the paper's tokens. Joined into the four sheets whose pages

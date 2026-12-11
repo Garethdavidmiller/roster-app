@@ -30,13 +30,28 @@ What the join does, beyond concatenating:
     page's own tokens — page-identity-parity.test.mjs), so About keeps today's badge.
 """
 import re
+import sys
 from pathlib import Path
 
 LIVERY = Path('experiments/livery')
+# The join reads and writes RELATIVE to where it runs — satin-join-fresh.test.mjs runs it in a scratch folder so the
+# served sheets are never touched — so run anywhere else it used to stop on a bare FileNotFoundError. It says why instead.
+if not LIVERY.is_dir():
+    sys.exit('join-satin.py: run it from the repository root — experiments/livery/ is not under ' + str(Path.cwd()))
 DROP = []   # the classes of pages the sheet being joined never reaches (build's `drop`)
 SHEET = re.compile(r'\.lb-sheet(?![\w-])')   # not .lb-sheet-grab: \b matches before a hyphen
 SHEET_RULES = []
 COLOUR = re.compile(r'(?:^|[;\s])(?:background(?:-color)?|color|border(?:-color)?)\s*:')
+
+
+class SourceError(ValueError):
+    """A source the join cannot read: an unclosed `{` or `(`. It used to surface as a bare IndexError with no file named."""
+
+
+def drops(sel):
+    """Does this selector name a page the sheet never reaches? A whole class, never a prefix of a longer one — a bare
+    substring test would also drop `.satinpage-x` for `.satinpage`."""
+    return any(re.search(re.escape(tok) + r'(?![\w-])', sel) for tok in DROP)
 
 
 def strip_comments(t):
@@ -77,6 +92,8 @@ def expand_is(sel):
     start = m.end()
     depth, i = 1, start
     while depth:
+        if i >= len(sel):
+            raise SourceError(f'an unclosed ":is(" in the selector "{sel}"')
         depth += {'(': 1, ')': -1}.get(sel[i], 0)
         i += 1
     inner = sel[start:i - 1]
@@ -98,6 +115,8 @@ def tokens(t):
         prelude = t[i:j].strip()
         depth, k = 1, j + 1
         while depth:
+            if k >= n:
+                raise SourceError(f'an unclosed "{{" after "{prelude[:80]}"')
             depth += {'{': 1, '}': -1}.get(t[k], 0)
             k += 1
         inner = t[j + 1:k - 1]
@@ -113,7 +132,7 @@ def tokens(t):
 
 
 def keep_selector(sel, body):
-    if any(tok in sel for tok in DROP):
+    if drops(sel):
         return None
     if '.lightbox-badge' in sel and COLOUR.search(body):
         return None
@@ -210,8 +229,12 @@ def build(parts, out, what, drop=(), extra='', tail='', hidden=()):
         # `:not(#sp-x)` is a SPECIFICITY BOOST in a source — an id that matches nothing, so the prototype's `:is()` rule
         # outranks its neighbour. The served sheet expands `:is()` and needs no boost, so the join takes it out; it used to
         # DROP every rule carrying it, which silently lost two shared rules (the Satin check, 11 Dec 2026).
-        items = tokens(strip_comments((LIVERY / f'livery-{p}-satin.css').read_text()).replace(':not(#sp-x)', ''))
-        body = render(items, '    ')
+        src = LIVERY / f'livery-{p}-satin.css'
+        try:
+            items = tokens(strip_comments(src.read_text()).replace(':not(#sp-x)', ''))
+            body = render(items, '    ')
+        except SourceError as e:
+            sys.exit(f'join-satin.py: {src}: {e}')
         if body:
             blocks.append(f'    /* ── experiments/livery/livery-{p}-satin.css ── */\n{body}')
     if hidden:
@@ -224,8 +247,21 @@ def build(parts, out, what, drop=(), extra='', tail='', hidden=()):
         SHEET_RULES.clear()
     text = HEAD.format(name=out, what=what, extra=extra) + '@media screen {\n' + '\n'.join(blocks) + '\n}\n' + tail
     Path(out).write_text(text)
-    print(f'{out}: {len(text.splitlines())} lines')
+    n = len(text.splitlines())
+    print(f'{out}: {n} lines')
+    # A served sheet over its cap fails stylesheet-ratchet.test.mjs; say so here, where the growth is made, and warn
+    # while there is still room (shared-satin.css stood at 976 of 1000 on 11 Dec 2026). To stderr: the freshness test
+    # reads stdout's "<sheet>: <n> lines" lines.
+    cap = CAPS.get(out)
+    if cap and n > cap:
+        print(f'  ✗ {out} is {n} lines, over its {cap}-line cap (test/stylesheet-ratchet.test.mjs)', file=sys.stderr)
+    elif cap and n > cap - 40:
+        print(f'  ! {out} is {n} lines, {cap - n} under its {cap}-line cap', file=sys.stderr)
 
+
+# The served sheets' line caps, read from the ratchet that holds them, so the join can warn before the test fails.
+_RATCHET = Path('test/stylesheet-ratchet.test.mjs')
+CAPS = {m[0]: int(m[1]) for m in re.findall(r"'([\w-]+-satin\.css)':\s*(\d+)", _RATCHET.read_text())} if _RATCHET.is_file() else {}
 
 CARD_PAGES = ['.satinadmin', '.satinsettings', '.satinnewlink', '.satintrains', '.satinpay', '.satinops', '.satinlinks']
 build(['overlays', 'nav', 'admin', 'desk', 'emoji'], 'shared-satin.css',

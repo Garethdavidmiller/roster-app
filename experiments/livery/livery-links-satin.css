@@ -322,3 +322,12 @@ body.satinlinks .link-designer-save-status.ok {
   font-size: var(--type-small); font-weight: 600; color: var(--success-text);
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
 }
+
+/* ══ NOTHING UNDER 11px (owner, 11 Dec 2026, from the review: "Some 10px text remains on Pay, Trains and the Link
+   Designer"). The designer's dense marks — the brush chips, the column totals' captions, the cover counts, the coverage
+   heat map's hours and cells, the generator's notes, the author's initials — were today's `--type-micro`, 10px, on a
+   phone (a computer's rail already lifts it to 12px, shared.css). Satin's floor is 11px (§5), so on this page the micro
+   step is 11px: one token, so every mark rises together and none is left behind, and the computer's step still wins
+   (its selector out-ranks this one). Measured at 393px with every section open: the page still does not scroll sideways. */
+body.satinlinks { --type-micro: 11px; }
+body.satinlinks .cov-heat-day { white-space: nowrap; }   /* "Mon–Fri" one word at 11px: the heat map scrolls in its own box */

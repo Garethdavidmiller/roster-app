@@ -3402,3 +3402,101 @@ for (const [url, ready] of /** @type {const} */ ([['/index.html', '.calendar-day
         await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__p), { message: 'a tap on the hint prints' }).toBe(1);
     });
 }
+
+// ── THE REVIEW OF 11 DEC 2026 (owner: "some of the pay cards such as year to date have not been redesigned in satin … Fix
+// any of those issues from a review that should be done") ────────────────────────────────────────────────────────────
+test('satin pages: every Pay section leads with its tile, Year to Date\'s in its status — the third card page so', async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 851 });
+    await seedMemberSession(page, 'C. Francisco-Charles');
+    await switchOn(page);
+    await page.goto('/paycalc.html');
+    await expect(page.locator('body')).toHaveClass(/satinpay/);
+    const tile = (/** @type {string} */ card) => page.locator(`#${card} .card-header h2 > span[aria-hidden="true"]`);
+    for (const card of ['settingsCard', 'hoursCard', 'payslipCard', 'hppCard', 'backPayCard', 'decimalConverterCard', 'payTransferCard']) {
+        const box = await tile(card).boundingBox();
+        expect(box?.width, `${card}'s emoji is a 28px tile`).toBe(28);
+        expect(await tile(card).evaluate(e => getComputedStyle(e).borderRadius), `${card}'s tile corner`).toBe('10px');
+    }
+    // Year to Date's tile says what its chip says: "not in use" the warning's orange, "in use" the good-news green.
+    const navy = await tile('hppCard').evaluate(e => getComputedStyle(e).backgroundColor);
+    await page.locator('#payslipCardToggle').click();
+    await page.locator('#ytdPay').fill('29600');
+    await page.locator('#ytdTax').fill('4100');
+    const src = await page.locator('#ytdSrcSelect option').evaluateAll(o => o.map(x => /** @type {HTMLOptionElement} */ (x).value).filter(Boolean));
+    await page.selectOption('#ytdSrcSelect', src[src.length - 1]);
+    await page.locator('#ytdPay').blur();
+    await expect(page.locator('#ytdStatusChip')).toHaveText(/not in use/);
+    const orange = await tile('payslipCard').evaluate(e => getComputedStyle(e).backgroundColor);
+    expect(orange, 'a status the chip calls "not in use" is not the navy of a section with none').not.toBe(navy);
+    await page.evaluate(() => { const c = /** @type {HTMLElement} */ (document.getElementById('ytdStatusChip')); c.textContent = '✓ in use'; c.classList.add('ytd-status-chip--live'); });
+    const green = await tile('payslipCard').evaluate(e => getComputedStyle(e).backgroundColor);
+    expect(green, '"in use" is a third colour, the good-news green').not.toBe(orange);
+    expect(green).not.toBe(navy);
+    // The two totals and "From which payslip?" are one tile, and its labels the one field label, not a navy heading.
+    const fields = await page.locator('#payslipCardBody > .field').first().evaluate(e => getComputedStyle(e).backgroundColor);
+    expect(fields, 'the payslip\'s Year to Date box is a tile').not.toBe('rgba(0, 0, 0, 0)');
+    await expect(page.locator('#ytdPayLabel')).toHaveCSS('font-size', '13px');
+    await expect(page.locator('#ytdPayLabel')).toHaveCSS('font-weight', '600');
+});
+
+test('satin pages: nothing under 11px on a phone — the Link Designer\'s marks and Pay\'s calendar days', async ({ page }, info) => {
+    onPhone(info);
+    await page.setViewportSize({ width: 393, height: 851 });
+    await seedSession(page, ADMIN);
+    await seedDesigns(page);
+    await switchOn(page);
+    await page.goto('/link-designer.html');
+    await expect(page.locator('body')).toHaveClass(/satinlinks/);
+    await expect(page.locator('.shift-cell-btn').first()).toBeVisible();
+    await page.evaluate(() => { for (const b of document.querySelectorAll('main [aria-expanded="false"]')) if (b.checkVisibility() && !/help|\?/i.test(b.getAttribute('aria-label') || '')) /** @type {HTMLElement} */ (b).click(); });
+    await page.waitForTimeout(600);
+    const small = async () => (await page.evaluate(typeCensus)).text.filter(r => r.size > 0 && r.size < 11).map(r => `${r.size}px ${r.el}: ${r.text}`);
+    expect(await small(), 'the designer\'s chips, captions, cover counts and heat map').toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), 'and the page still does not scroll sideways').toBeLessThanOrEqual(393);
+
+    await seedMemberSession(page, 'C. Francisco-Charles');
+    await page.goto('/paycalc.html');
+    await expect(page.locator('body')).toHaveClass(/satinpay/);
+    const show = page.locator('.roster-days-toggle').first();
+    await expect(show).toBeVisible();
+    await show.click();
+    await expect(page.locator('.roster-day-row').first()).toBeVisible();
+    expect((await small()).filter(s => /roster-day/.test(s)), 'Show days lists each day at a list\'s size').toEqual([]);
+});
+
+test('satin pages: at larger text the Calendar\'s name wraps where every page\'s does, not sooner', async ({ page }, info) => {
+    onPhone(info);
+    await page.setViewportSize({ width: 393, height: 851 });
+    await seedCalendarMember(page, 'C. Francisco-Charles');
+    await suppressCalendarNotices(page);
+    await switchOn(page);
+    await page.goto('/index.html');
+    await expect(page.locator('body')).toHaveClass(/satinpage/);
+    await expect(page.locator('.header .sp-name')).toBeVisible();
+    await scaleText(page, 1.6);
+    // 1.6×: the name fits on one line on the sub-pages; the Calendar kept an empty right-hand box that took 12px of the
+    // name's room, so its name alone broke onto two lines and its header jumped taller.
+    const lines = await page.locator('.header .sp-name').evaluate(e => {
+        const w = [...e.children].map(c => c.getBoundingClientRect().top);
+        return new Set(w.map(Math.round)).size;
+    });
+    expect(lines, 'Marylebone Roster on one line at 1.6×, as on Pay').toBe(1);
+});
+
+test('satin pages: on a computer the month\'s arrows and the menu answer the pointer', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'hover is a mouse\'s');
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await seedCalendarMember(page, 'C. Francisco-Charles');
+    await suppressCalendarNotices(page);
+    await switchOn(page);
+    await page.goto('/index.html');
+    await expect(page.locator('body')).toHaveClass(/satinpage/);
+    for (const sel of ['#nextMonth', '#navMenuBtn']) {
+        const el = page.locator(sel);
+        await expect(el).toBeVisible();
+        const rest = await el.evaluate(e => getComputedStyle(e).backgroundColor);
+        await el.hover();
+        await expect.poll(() => el.evaluate(e => getComputedStyle(e).backgroundColor), `${sel} changes under the pointer`).not.toBe(rest);
+        await page.mouse.move(0, 0);
+    }
+});

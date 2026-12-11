@@ -756,3 +756,60 @@ body.satinpay #noticeYtdContent strong { color: var(--primary-blue); }
    paper it was light grey on white. A note under the panel's hairline, in the quiet grey, at a note's size, starting
    where About's other words do. */
 body.satinpay .lightbox-privacy { border-top-color: var(--border-light); color: var(--text-mid); font-size: var(--type-small); text-align: left; }
+
+/* ══ EVERY SECTION LEADS WITH ITS TILE (owner, 11 Dec 2026: "some of the pay cards such as year to date have not been
+   redesigned in satin and are not cohesive with that design language"). §3.4 rule 7: a section is a tile where it shows a
+   status, and a section that GAINS a status gains the tile. Year to Date shows one — its chip says whether the figures
+   sharpen this payslip — so Pay is the third card page whose sections are tiles (Settings, Operations): Year to Date's in
+   its chip's colour, so the tile and the words never disagree; every other section a breath of navy, so the column reads
+   as one. Pay was the last card page whose sections led with a bare emoji, which is what read as "not redesigned". */
+body.satinpay .content-card .card-header h2 > span[aria-hidden="true"] {
+  --k: var(--primary-blue); display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; margin: -6px 8px -6px 0;
+  border-radius: 10px; font-size: var(--type-body); vertical-align: middle;
+  background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
+}
+body.satinpay #payslipCard:has(.ytd-status-chip:not(:empty):not(.ytd-status-chip--live)) .card-header h2 > span[aria-hidden="true"] {
+  --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+}
+body.satinpay #payslipCard:has(.ytd-status-chip--live) .card-header h2 > span[aria-hidden="true"] {
+  --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+}
+/* The title a flex row, so its words start 8px after the tile (livery-admin-satin.css → ONE EDGE). Its description is NOT
+   indented under the title's words, as Settings' and Operations' are: Pay's descriptions are long, and 36px off the line
+   turned Year to Date's two lines into three on a phone, its folded section 95px against today's 76 ("as tall as today's",
+   e2e/satin-pages.spec.js). The description runs the card's full width under the tile and the title, as it always has. */
+body.satinpay .content-card .card-header h2:has(> span[aria-hidden="true"]) { display: flex; align-items: center; column-gap: 0; }
+
+/* THE PAYSLIP'S YEAR TO DATE BOX, AS ONE TILE. The two totals and "From which payslip?" are one act — copy two figures
+   from ONE payslip and say which — but they were three loose fields on the paper, the totals' labels a navy 15px heading
+   and the payslip's a grey 13px label: two label styles in one section. They sit on one tile now, a breath of navy as the
+   hours section's "From your calendar", the good-news green while the figures are sharpening this payslip (the chip's
+   own word), and every label is the one field label. */
+body.satinpay #payslipCardBody > .field:has(.field-pair) {
+  margin: 0; padding: 12px 12px 10px; border-radius: 14px 14px 0 0;
+  background: color-mix(in oklab, var(--primary-blue) 4%, white);
+  box-shadow: inset 1px 1px 0 0 color-mix(in oklab, var(--primary-blue) 13%, white), inset -1px 0 0 0 color-mix(in oklab, var(--primary-blue) 13%, white);
+}
+body.satinpay #payslipCardBody > #ytdSrcField {
+  margin: 0 0 12px; padding: 2px 12px 12px; border-radius: 0 0 14px 14px;
+  background: color-mix(in oklab, var(--primary-blue) 4%, white);
+  box-shadow: inset 1px -1px 0 0 color-mix(in oklab, var(--primary-blue) 13%, white), inset -1px 0 0 0 color-mix(in oklab, var(--primary-blue) 13%, white);
+}
+body.satinpay #payslipCard:has(.ytd-status-chip--live) #payslipCardBody > :is(.field:has(.field-pair), #ytdSrcField) {
+  background: color-mix(in oklab, var(--green) 7%, white);
+}
+body.satinpay #payslipCardBody > .field:has(.field-pair) .field-pair { gap: 10px; }
+body.satinpay #payslipCardBody .field-hint { margin-top: 8px; }
+body.satinpay #payslipCardBody > .field:has(.field-pair) :is(input:not([type="checkbox"]):not([type="radio"]), .pfx) { background-color: white; }
+body.satinpay #payslipCardBody > #ytdSrcField :is(select, .fieldpick) { background-color: white; }
+/* The one field label (livery-admin-satin.css): 13px, 600, the quiet grey — Year to Date's totals and the converter's
+   two were today's navy 15px headings, the only labels on the page in that voice. */
+body.satinpay :is(#payslipCard, #decimalConverterCard) .field-eyebrow {
+  margin: 0 0 4px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4;   /* a phone wraps "Taxable Pay — Year to Date": the one reading rhythm */
+}
+
+/* THE CALENDAR'S DAYS, AT THE FLOOR (the review, 11 Dec 2026: "Some 10px text remains on Pay"). "Show days" lists each day
+   the calendar found — a list a member reads line by line against their payslip — at today's 10px. A list's words are the
+   12px of a list row (§5); the date keeps its weight, its column a little wider for the larger figures. */
+body.satinpay .roster-day-row { font-size: var(--type-small); }
+body.satinpay .roster-day-date { width: 76px; }

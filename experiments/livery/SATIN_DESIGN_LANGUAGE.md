@@ -509,11 +509,14 @@ is the cure: **a colour is a meaning, and a meaning has one colour.**
 5. **A page's colour stays at the door.** Inside a page, its colour is its head's tile and nothing else, so a page's
    own content can wear its meanings without competing with the page.
 6. **Colour is never the only sign.** Every coloured thing also says what it is, in its words or its emoji.
-7. **A section is a tile only where it shows a status** (owner, 9 Dec 2026: "Do your suggestions"). Settings and
-   Operations are the card pages whose sections say done or to do, so their sections lead with a 28px tile in that
-   status — a section on such a page with no status of its own takes the breath of navy, so the column reads as one;
-   every other card page's section leads with a bare emoji, which a tile would colour with nothing to say. A section
-   that gains a status gains the tile; none gains one for looks.
+7. **A section is a tile only where it shows a status** (owner, 9 Dec 2026: "Do your suggestions"). Settings,
+   Operations and Pay are the card pages whose sections say where they stand, so their sections lead with a 28px tile
+   in that status — a section on such a page with no status of its own takes the breath of navy, so the column reads as
+   one; every other card page's section leads with a bare emoji, which a tile would colour with nothing to say. A section
+   that gains a status gains the tile; none gains one for looks. Pay joined on 11 Dec 2026 (owner: "some of the pay cards
+   such as year to date have not been redesigned in satin"): Year to Date's chip says whether the figures sharpen this
+   payslip, so its tile is the warning's orange ("not in use") or the good-news green ("in use"), and Pay was the last
+   card page whose sections led with a bare emoji. `e2e/satin-pages.spec.js` → "every Pay section leads with its tile".
 8. **Where a thing has a meaning, it shows it** (owner, 9 Dec 2026). Rules 1–7 say what colour may not do. Read alone
    they made the safe answer "no colour", and Operations' first Satin was greyer than today's (0.7% of the screen to
    today's 1.0%; its roster review 2.5% to 4.6%). So, before a screen is done: every repeated thing with a meaning in
@@ -585,7 +588,7 @@ foot, its bank holiday included, and is never repeated in the corner. The day sh
 | **36px** | a menu row's tile; a navy action's tile (the leave sheet's Record leave, Leave dates) |
 | **34px** | the app's icon on the navy masthead |
 | **32px** | a row's icon in a list — the menu's Latest rows, Tips' lessons, About's links, a pack file, the onward rows that join the Links Selector and New CEA Link |
-| **28px** | a section's tile, only where the section shows a status — Settings (§3.4 rule 7) |
+| **28px** | a section's tile, on a page whose sections show a status — Settings, Operations, Pay (§3.4 rule 7) |
 
 **Today's date** is a navy disc behind the gold figure, sized to the figure it holds: 11px in a month's cell, 13px in
 Admin's day row. A marker, not a control — so not a circle size above.
@@ -633,7 +636,9 @@ captions were today's 10px; a bold word inside a bold line was drawn `bolder`, 9
 page** — the main and plain buttons 15px/600, a section's opening line 13px, a choice row 14px — where Pay had its own.
 `e2e/satin-type.js` reads every visible word on a screen; `experiments/livery/type-audit.py` reads every state of every
 page against this table (run the states walk with `FONTS=1`); `e2e/satin-pages.spec.js` → "the type audit" holds the
-card pages to the floor, the weights and the gap below.
+card pages to the floor, the weights and the gap below. The floor holds on a PHONE too, where the dense tools used
+today's `--type-micro` (10px): the Link Designer lifts its micro step to 11px (one token, so every mark rises together)
+and Pay's "Show days" list reads at a list's 12px (11 Dec 2026; "nothing under 11px on a phone").
 
 **Nothing inside a section is bigger than the section's title.** Five headings broke this when sections came down to
 14px (9 Dec 2026); `e2e/satin-pages.spec.js` → "every card page opens the same way" now holds each page's.
@@ -1520,7 +1525,7 @@ For a whole new screen. A new control on an existing screen needs only §0 (the 
 | A date line under the app's name | today's ring on the month already says it |
 | Stretching the sheet down to the bar on a short month | "not a good idea" |
 | A hero figure for Remaining leave | four equal figures, as today |
-| A tile behind a card's emoji | owner decision (live and Satin): only a *page* is a tile — **except** a section that shows a status, whose tile is that status (Settings and Operations; §3.4 rule 7, owner 9 Dec 2026) |
+| A tile behind a card's emoji | owner decision (live and Satin): only a *page* is a tile — **except** a section that shows a status, whose tile is that status (Settings, Operations and Pay; §3.4 rule 7, owner 9 Dec 2026) |
 | An outlined ring for the ? and the open/close | today's mark — it read as legacy on a Satin page (owner, 9 Dec 2026); the helper key is filled (§4.2) |
 | Gold for "ready to save" | gold is now; a changing day takes its new kind's tint |
 | OKLCH colour mixing | it swung hues; OKLAB keeps them |

@@ -76,6 +76,14 @@ describe('ResizeObserver and view transitions', () => {
         assert.equal(reports('Transition was skipped'), false);
         assert.equal(reports('AbortError: Transition was skipped'), false);
     });
+    // Reported live from operations.html on Android Chrome 158, 11 Dec 2026 (v28.79): the same
+    // skip, now with its reason as a second sentence. Only THAT reason is dropped; another second
+    // sentence is something the filter has never seen, and an unknown belongs in the log.
+    test('the skipped rejection with Chrome 158\'s "Navigation aborted" reason is dropped', () => {
+        assert.equal(reports('Transition was skipped. Navigation aborted'), false);
+        assert.equal(reports('AbortError: Transition was skipped. Navigation aborted.'), false);
+        assert.equal(reports('Transition was skipped. Overlay never opened'), true);
+    });
     // The other side of that third rule. `skip` is a word the app's own code could easily use about
     // something real — a skipped save, a skipped roster row — so the match is the whole phrase, and
     // these are the neighbours it must not reach.
