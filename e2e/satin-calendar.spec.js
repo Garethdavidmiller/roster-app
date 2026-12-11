@@ -21,8 +21,9 @@ import { seedCalendarMember, seedMemberSession, isTouchProject } from './helpers
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 const COLLEAGUE = /** @type {string} */ (teamMembers.find(m => !m.hidden && m.role === 'CEA' && !CONFIG.ADMIN_NAMES.includes(m.name))?.name);
 const KEY = 'myb_satin_calendar';
-/** Satin's own tests need a phone (satin-flag.js → isPhone). @param {import('@playwright/test').TestInfo} info */
-const onPhone = info => test.skip(!isTouchProject(info), 'Satin shows on phones only, for now (satin-flag.js)');
+/** The tests that measure the phone's layout run on the phone projects; a computer's is tested on its own.
+ *  @param {import('@playwright/test').TestInfo} info */
+const onPhone = info => test.skip(!isTouchProject(info), 'these measure the phone\'s layout; a computer\'s is tested on its own');
 
 /** @param {import('@playwright/test').Page} page */
 const switchOn = page => page.addInitScript(k => localStorage.setItem(k, '1'), KEY);
@@ -68,7 +69,56 @@ test('satin: an Other Staff login\'s first visit shows the name picker it asks f
     await expect(page.locator('#prevMonth'), 'the month arrows stay hidden: no roster to page through yet').toBeHidden();
 });
 
-test('satin: a colleague who has not turned it on keeps today\'s Calendar', async ({ page }) => {
+// A WORKED CHRISTMAS DAY'S TIMES STAY CLEAR OF THE 🎄 (the Satin check, 11 Dec 2026). Today's design gives the tree room
+// at the cell's foot; Satin's cell has none, so the tree sat on "17:00" on a phone and on a tall computer screen. The
+// tree takes the corner on a worked 25 December (livery-page-satin.css). Measured as the tree's box (placed from its
+// computed `top` and `font-size`: a pseudo-element's own box cannot be read) against the finish time's.
+for (const size of [null, { width: 1440, height: 1000 }]) {
+    test(`satin: a worked Christmas Day's finish time stays clear of the 🎄${size ? ` at ${size.width}×${size.height}` : ''}`, async ({ page }, info) => {
+        if (size) test.skip(isTouchProject(info), 'a tall computer screen'); else onPhone(info);
+        if (size) await page.setViewportSize(size);
+        await page.clock.setFixedTime(new Date('2026-12-10T09:00:00Z'));
+        await seedMemberSession(page, 'G. Miller');
+        await switchOn(page);
+        await page.addInitScript(() => {
+            const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
+            w.__E2E.docs = [{ id: 'x25', memberName: 'G. Miller', date: '2026-12-25', type: 'rdw', value: '09:00-17:00', note: '' }];
+        });
+        await page.goto('/');
+        const cell = page.locator('.calendar-day.christmas-day');
+        await expect(cell.locator('.sf-end')).toHaveAttribute('data-t', '17:00');
+        const r = await cell.evaluate(el => {
+            const after = getComputedStyle(el, '::after');
+            const box = el.getBoundingClientRect();
+            const top = box.top + parseFloat(getComputedStyle(el).borderTopWidth) + parseFloat(after.top);
+            const end = /** @type {HTMLElement} */ (el.querySelector('.sf-end')).getBoundingClientRect();
+            return { content: after.content, treeTop: top, treeBottom: top + parseFloat(after.fontSize), endTop: end.top, endBottom: end.bottom };
+        });
+        expect(r.content, 'premise: the tree is drawn').toContain('🎄');
+        expect(r.treeBottom <= r.endTop || r.treeTop >= r.endBottom, `the tree (${r.treeTop}–${r.treeBottom}) over the finish time (${r.endTop}–${r.endBottom})`).toBe(true);
+    });
+}
+
+// A VALUE THE APP CANNOT READ STAYS ON SHOW (the Satin check, 11 Dec 2026): the cell draws the value itself, broken after
+// its hyphen as a time is, and the day's sheet keeps the cell's grey — never a guess from its words.
+test('satin: a value the app cannot read stays on show in its cell, and its sheet is the cell\'s grey', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date('2026-12-10T09:00:00Z'));
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.addInitScript(() => {
+        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
+        w.__E2E.docs = [{ id: 'x14', memberName: 'G. Miller', date: '2026-12-14', type: 'shift', value: '07:00-1500', note: '' }];
+    });
+    await page.goto('/');
+    const cell = page.locator('.calendar-day.unknown-day');
+    await expect(cell.locator('.sf-raw')).toHaveCount(2);
+    expect(await cell.locator('.sf-raw').evaluateAll(s => s.map(e => e.getAttribute('data-t')))).toEqual(['07:00-', '1500']);
+    await cell.click();
+    await expect(page.locator('#dayDetailContent')).toHaveAttribute('data-kind', 'unknown');
+});
+
+test('satin: a colleague who has turned it off keeps today\'s Calendar', async ({ page }) => {
     await seedMemberSession(page, COLLEAGUE);
     await openCalendar(page);
     await page.waitForTimeout(400);

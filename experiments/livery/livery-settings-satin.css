@@ -50,7 +50,7 @@ body.satinsettings .settings-summary[data-tone="todo"] {
   background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
 }
 body.satinsettings .settings-summary[data-tone="todo"] .status-strip-line { color: var(--orange-text); }
-body.satinsettings .settings-summary[data-tone="todo"] .status-strip-line::before { content: '⚠ '; }
+body.satinsettings .settings-summary[data-tone="todo"] .status-strip-line::before { content: '⚠ '; content: '⚠ ' / ''; }
 body.satinsettings .settings-summary[data-tone="all-set"] {
   background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white);
 }
@@ -67,7 +67,7 @@ body.satinsettings .settings-summary-items a {
   display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0;
   color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none;
 }
-body.satinsettings .settings-summary-items a::after { content: '›'; color: var(--orange-text); font-size: 20px; font-weight: 600; line-height: 1; }
+body.satinsettings .settings-summary-items a::after { content: '›'; content: '›' / ''; color: var(--orange-text); font-size: 20px; font-weight: 600; line-height: 1; }
 
 /* ── THE GROUPS: quiet labels on the sheet, each opening its sections under a hairline ───────────────── */
 body.satinsettings .group-label {
@@ -75,6 +75,9 @@ body.satinsettings .group-label {
   color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-transform: none;
 }
 body.satinsettings .col-main > .group-label:first-child { border-top: 0; padding-top: 12px; }
+@media (min-width: 1024px) {   /* two columns: "This device" heads the right one, level with "Your account" */
+  body.satinsettings .col-side > .group-label:first-child { border-top: 0; padding-top: 12px; }
+}
 body.satinsettings .group-label + .card { border-top: 0; }
 /* 12px under the label: the ? and the open/close keep their 44px reach (8px cut it to 41). */
 body.satinsettings .group-label + .card .card-header-toggle { padding-top: 12px; }
@@ -106,10 +109,10 @@ body.satinsettings .card-explainer, body.satinsettings .install-note {
 }
 body.satinsettings .install-note { margin-bottom: 8px; }   /* today's 8 above the Install button */
 body.satinsettings .card-explainer strong { color: var(--primary-blue); }
-body.satinsettings :is(.field-eyebrow, .contact-label) {
-  display: block; margin: 12px 0 4px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none;
+body.satinsettings :is(.field-eyebrow, .contact-label) {   /* colour, size and weight: Admin's ONE FIELD LABEL rule */
+  display: block; margin: 12px 0 4px; letter-spacing: 0; text-transform: none;
 }
-body.satinsettings :is(.pw-help, .pw-forgot, .contact-suffix, .contact-hint) { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
+body.satinsettings :is(.pw-help, .pw-forgot) { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
 body.satinsettings .btn-action {
   display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 12px 0 0; padding: 0 16px;
   border: 0; border-radius: var(--radius-button); box-shadow: none; box-sizing: border-box;
@@ -124,7 +127,7 @@ body.satinsettings .pw-nudge:not([hidden]) {
   background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
   color: var(--text-dark); font-size: var(--type-small); line-height: 1.4;
 }
-body.satinsettings .pw-nudge:not([hidden])::before { content: '⚠ '; color: var(--orange-text); font-weight: 700; }
+body.satinsettings .pw-nudge:not([hidden])::before { content: '⚠ '; content: '⚠ ' / ''; color: var(--orange-text); font-weight: 700; }
 /* What a save says: the green tile; a refusal the error's. */
 body.satinsettings .contact-feedback:not(:empty) { margin: 10px 0 0; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; }
 body.satinsettings .contact-feedback:is(.ok, .error):not(:empty) { padding: 10px 12px; border-radius: 10px; font-weight: 600; }

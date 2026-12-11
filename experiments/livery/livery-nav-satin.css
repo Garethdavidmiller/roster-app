@@ -6,7 +6,7 @@
      · WHERE YOU ARE in gold (gold = now): the current page's row is ringed, as today's day is;
      · the close button a quiet CIRCLE (a circle = a control), the burger's own shape;
      · the documents and guides as plain rows under small labels, divided by hairlines, not cards.
-   Prototype only. Its scoped tokens (--nav-*) are re-pointed at the light palette, which recolours most of
+   Served to every Satin page (shared-satin.css). Its scoped tokens (--nav-*) are re-pointed at the light palette, which recolours most of
    the drawer through its own rules. */
 body.satinnav .nav-panel {
   --nav-surface: var(--surface);
@@ -137,6 +137,8 @@ body.satinnav .nav-gs-input:focus-visible { outline: var(--focus-outline); outli
 body.satinnav .nav-gs-status { color: var(--text-mid); font-size: var(--type-small); }
 /* A result's "⚠ Source conflict" / "⚠ Unconfirmed" flag: today's gold is for the navy drawer (1.6:1 on paper). */
 body.satinnav .nav-gs-flag { color: var(--gold-text); }
+/* …but "Draft — the source does not say" stays quiet, as today's drawer has it: it is a gap, not a warning. */
+body.satinnav .nav-gs-flag--draft { color: var(--text-mid); }
 body.satinnav .nav-gs-result { min-height: 44px; align-items: center; }
 body.satinnav .nav-gs-result > span:first-child { background: color-mix(in oklab, var(--primary-blue) 7%, white); }
 body.satinnav .nav-gs-result .nav-link-title { color: var(--primary-blue); font-weight: 600; }

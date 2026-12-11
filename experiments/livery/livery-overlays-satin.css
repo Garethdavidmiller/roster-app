@@ -112,7 +112,9 @@ body:is(.satinpage, .satinadmin) .picker-search-input {
   border: var(--field-border); border-radius: var(--radius-field); background-color: var(--field-bg); background-image: none; box-shadow: none;
   padding-left: 40px; color: var(--text-dark); font-weight: 400;
 }
-body:is(.satinpage, .satinadmin) .picker-search-input:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
+body:is(.satinpage, .satinadmin) .picker-search-input:focus-visible {   /* the field recipe's focus: the base's fill and no-shadow out-rank today's */
+  outline: var(--focus-outline); outline-offset: 1px; border-color: var(--primary-blue); background-color: white; box-shadow: var(--focus-ring);
+}
 /* A group's label: "Who's on with me"'s role label — the quiet word and a count pill (the count: data-count). */
 body:is(.satinpage, .satinadmin) .picker-group-label {
   display: flex; align-items: baseline; gap: 6px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; padding: 12px 12px 4px;
@@ -179,6 +181,13 @@ body:is(.satinpage, .satinadmin) .dp-day.dp-today { color: var(--accent-gold); f
   background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%); }
 body:is(.satinpage, .satinadmin) .dp-week .dp-day.dp-inweek.dp-today { color: var(--primary-blue);
   background: radial-gradient(closest-side, transparent 55%, var(--accent-gold) 57%, var(--accent-gold) 64%, transparent 66%), white; }
+/* Today keeps its disc under the pointer, and in a week the pointer or the keyboard is resting on (`dp-hoverweek` comes
+   on `focusin` too): both hovers repaint the ground, and left the gold digits on near-white at 1.4–1.5:1 (the Satin
+   check, 11 Dec 2026). */
+body:is(.satinpage, .satinadmin) .dp-week .dp-day.dp-today.dp-hoverweek:not(.dp-inweek) {
+  background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%), color-mix(in oklab, var(--primary-blue) 5%, white); }
+body:is(.satinpage, .satinadmin) .dp-grid:not(.dp-week) .dp-day.dp-today:not(.dp-off):not(.dp-sel):hover {
+  color: var(--accent-gold); background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%); }
 /* The quick choices (date-picker.js → _renderQuick): the quiet act's pills, the one that is NOW with its gold dot. */
 body:is(.satinpage, .satinadmin) .dp-quick:not([hidden]) { display: flex; justify-content: center; gap: 8px; margin: 2px 0 10px; }
 body:is(.satinpage, .satinadmin) .dp-quick-btn {
@@ -237,6 +246,9 @@ body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christ
 body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .notice-badge:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { display: none; }
 body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .lightbox-app-name { grid-column: 2; align-self: end; margin: 0; }
 body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { grid-column: 2; align-self: start; margin: 0; }
+/* The section's word before the date ("Trains · Posted 9 December 2026"): satin-common.js → dressNotices says why it is
+   an attribute. Read aloud, as the words were when they were text. */
+body:is(.satinpage, .satinadmin) .notice-date[data-section]::before { content: attr(data-section) ' · '; }
 body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *):not(:has(.notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *))) > .lightbox-app-name { grid-row: 1 / span 2; align-self: center; }
 body:is(.satinpage, .satinadmin) .notice-main:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { padding: 4px 18px 6px; background: none; }
 body:is(.satinpage, .satinadmin) .notice-body:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; text-align: left; }
@@ -468,7 +480,7 @@ body:is(.satinpage, .satinadmin) :is(#pwForceContent > .login-subtitle, .role-ca
 body:is(.satinpage, .satinadmin) :is(#pwForceContent > .login-subtitle, .role-card-why, :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-about) { margin-top: 14px; }
 /* Locked, the Calendar's bottom bar goes with the rest of the workspace, as today's buttons do. */
 body.satinpage.calendar-locked .sp-bar { display: none; }
-body:is(.satinpage, .satinadmin) .cal-lock-card > .login-hint { margin: 14px 0 0; color: var(--text-dark); font-size: var(--type-body) !important; font-size: var(--type-label); line-height: 1.4; text-align: left; }
+body:is(.satinpage, .satinadmin) .cal-lock-card > .login-hint { margin: 14px 0 0; color: var(--text-dark); font-size: var(--type-body) !important; line-height: 1.4; text-align: left; }
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-about { padding: 0; background: none; border-radius: 0; }
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-about-line + .login-about-line { margin-top: 6px; }
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-about-link { display: inline-flex; min-height: 32px; align-items: center; color: var(--primary-blue); font-weight: 600; font-size: var(--type-label); }
@@ -499,7 +511,7 @@ body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card
   margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; font-size: var(--type-label); line-height: 1.4;
 }
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-error.visible { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
-body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-error.visible::before { content: '⚠ '; font-weight: 700; }
+body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-error.visible::before { content: '⚠ '; content: '⚠ ' / ''; font-weight: 700; }
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-receipt { margin: 10px 0 0; }
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-receipt--ok { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-receipt--fail { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
@@ -593,7 +605,7 @@ body:is(.satinpage, .satinadmin) #huddleViewerBody .huddle-open-prompt .huddle-e
   padding: 10px 12px; border-radius: 10px; background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white);
   color: var(--error-text); font-size: var(--type-label); font-weight: 600;
 }
-body:is(.satinpage, .satinadmin) #huddleViewerBody .huddle-open-prompt .huddle-error::before { content: '⚠ '; }
+body:is(.satinpage, .satinadmin) #huddleViewerBody .huddle-open-prompt .huddle-error::before { content: '⚠ '; content: '⚠ ' / ''; }
 body:is(.satinpage, .satinadmin) :is(.huddle-open-btn, .doc-open-btn) {
   display: flex; width: 100%; justify-content: center; min-height: 44px; padding: 0 16px; box-sizing: border-box;
   background: var(--primary-blue); color: white; border-radius: var(--radius-button); font-size: var(--type-button); font-weight: 600; box-shadow: none;
@@ -702,8 +714,8 @@ body:is(.satinpage, .satinadmin) .dp-title { margin-left: 0; }
    puts its first class on <body>, the page waits behind the sheet about to arrive — the navy frame, one paper sheet
    under where the masthead lands, the page's tile, its name and two sections as ghosts (a breath of navy, 7%, as the
    Calendar's skeleton), still — a pulse would flicker the whole sheet against the navy. NOTHING IS LOST IF SATIN NEVER COMES: the wait is pure CSS and ends itself after 3s (an
-   animation, not a script, so a module that failed to load cannot hold it), and today's page shows. Off, or with
-   storage refused, `satin-early` is never set and none of this applies.
+   animation, not a script, so a module that failed to load cannot hold it), and today's page shows. Off,
+   `satin-early` is never set and none of this applies (with storage refused it IS set: Satin is the default).
    …AND UNTIL THE PAGE HAS DRAWN (the speed audit, 10 Dec 2026). Satin's first class came at 0.5s on a first visit, but
    the page's own script waits behind the Firebase download: the sheet lifted over bare section headings and the page
    filled in at 1.9s, everything under the first section moving down at once (New CEA Link 0.81, Pay 0.23). The sheet
@@ -753,3 +765,12 @@ body[class*="satin"] .login-field .fieldpick-face { white-space: normal; overflo
 
 /* The Calendar's front door: one quiet sentence under the head, saying what signing in gives you (owner, 10 Dec 2026). */
 body[class*="satin"] .sp-door-lead { margin: 2px 0 6px; color: var(--text-mid); font-size: var(--type-body); line-height: 1.45; text-wrap: pretty; }
+
+/* WINDOWS HIGH CONTRAST (the Satin check, 11 Dec 2026). A forced-colours theme drops box-shadows and repaints fills as
+   Canvas (shared-base.css says so), and Satin draws these acts and fields with a fill and an inset shadow on `border: 0`
+   — out-ranking today's own forced-colours border on the notice's act. So each gets a real edge back, in system
+   colours only (a brand token here defeats the theme). */
+@media (forced-colors: active) {
+  body:is(.satinpage, .satinadmin) :is(.notice-cta, .dialog-btn, #monthJumpConfirm, #monthJumpCancel) { border: 2px solid ButtonText; }
+  body:is(.satinpage, .satinadmin) :is(.dialog-input, .month-jump-selects select, .month-jump-selects .fieldpick) { border: 1px solid CanvasText; }
+}

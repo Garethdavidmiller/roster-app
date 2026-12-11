@@ -1,12 +1,13 @@
 // @ts-check
 /**
  * satin-common.js — what every Satin page shares: the menu, the pop-ups, the sign-in cards, the sub-pages' masthead, and
- * the watcher that keeps them dressed. Used by satin-calendar.js (the Calendar) and satin-page.js (Admin, Settings, the
- * Links Selector); loaded only when satin-flag.js says this device wears the new design.
+ * the watcher that keeps them dressed. Used by satin-calendar.js (the Calendar) and satin-page.js (every other app
+ * page); loaded only when satin-flag.js says this device wears the new design.
  *
  * Owns: the moves and the words-nobody-reads that the shared parts of the design need (shared-satin.css draws them).
  * Like the page modules, it MOVES and ANNOTATES the page's own elements and never replaces one: an id, a handler or a
- * label is never lost, and everything it adds is `aria-hidden`.
+ * label is never lost, and what it adds is `aria-hidden` — but for the sign-in door's heading and its lines, which are
+ * the card's own words and are read.
  */
 import { setNavRail } from './nav-rail.js';
 import { emojiOnWindows } from './satin-flag.js';
@@ -220,8 +221,11 @@ function dressNotices() {
         const tile = hide(el('span', 'sp-ptile', emoji));
         tile.dataset.page = page;
         head.prepend(tile);
-        const date = head.querySelector('.notice-date');
-        if (date) date.textContent = `${words.join(' ')} · ${(date.textContent ?? '').trim()}`;
+        // The section's word leads the date, drawn from an attribute (livery-overlays-satin.css), never written into
+        // the date's text: a notice that rewrites its own date as it opens (the timetable countdown's "Posted …")
+        // replaced the word, and that one notice lost its section (the Satin check, 11 Dec 2026).
+        const date = /** @type {HTMLElement|null} */ (head.querySelector('.notice-date'));
+        if (date && words.length) date.dataset.section = words.join(' ');
     }
     const name = document.querySelector('#iconLightboxContent > .lightbox-app-name');
     if (name && !name.querySelector('.sp-w1')) name.replaceChildren(el('span', 'sp-w1', 'Marylebone'), ' ', el('span', 'sp-w2', 'Roster'));
@@ -378,7 +382,7 @@ export function dressMonthPanels(o) {
  * @param {string} words the sheet's shift words
  * @returns {string} early, late, night, spare, rdw, al, sick, other, rest or unknown
  */
-export function dayKindOf(cell, words) {
+export function daySheetKind(cell, words) {
     const m = (cell?.className ?? '').match(/\b(early|late|night)-shift\b|\b(spare|rdw|al|sick|other|rest|unknown)-day\b/);
     if (m) return m[1] ?? m[2];
     return /Rest Day Working|RDW/i.test(words) ? 'rdw' : /Early/i.test(words) ? 'early' : /Late/i.test(words) ? 'late'

@@ -1,5 +1,5 @@
 /*
- * shared-satin.css — THE NEW DESIGN (Satin), on every app page: the pop-ups (notices, About, pickers, the document viewers), the menu, the sign-in screens, and the card pages' recipe (Admin, Settings, New CEA Link, Trains and Pay). ON BY DEFAULT for everyone since v28.77; a device turns it off in
+ * shared-satin.css — THE NEW DESIGN (Satin), on every app page: the pop-ups (notices, About, pickers, the document viewers), the menu, the sign-in screens, and the card pages' recipe (Admin, Settings, New CEA Link, Trains, Pay, Operations and the Link Designer). ON BY DEFAULT for everyone since v28.77; a device turns it off in
  * Settings → New Satin Design (satin-flag.js: off only where the switch's key reads '0').
  *
  * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on the card
@@ -45,7 +45,7 @@
     body.satinpage .picker-search::before, body.satinadmin .picker-search::before { content: ''; position: absolute; left: 26px; top: calc((100% - 14px) / 2 - 7px); width: 11px; height: 11px; pointer-events: none; border: 2.2px solid var(--text-mid); border-radius: 50%; }
     body.satinpage .picker-search::after, body.satinadmin .picker-search::after { content: ''; position: absolute; left: 37px; top: calc((100% - 14px) / 2 + 5px); width: 6px; height: 2.2px; pointer-events: none; background: var(--text-mid); border-radius: 2px; transform: rotate(45deg); transform-origin: left center; }
     body.satinpage .picker-search-input, body.satinadmin .picker-search-input { border: var(--field-border); border-radius: var(--radius-field); background-color: var(--field-bg); background-image: none; box-shadow: none; padding-left: 40px; color: var(--text-dark); font-weight: 400; }
-    body.satinpage .picker-search-input:focus-visible, body.satinadmin .picker-search-input:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
+    body.satinpage .picker-search-input:focus-visible, body.satinadmin .picker-search-input:focus-visible { outline: var(--focus-outline); outline-offset: 1px; border-color: var(--primary-blue); background-color: white; box-shadow: var(--focus-ring); }
     body.satinpage .picker-group-label, body.satinadmin .picker-group-label { display: flex; align-items: baseline; gap: 6px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; padding: 12px 12px 4px; }
     body.satinpage .picker-group-label[data-count]::after, body.satinadmin .picker-group-label[data-count]::after { content: attr(data-count); padding: 0 6px; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-badge); line-height: 1.6; }
     body.satinpage .picker-opt, body.satinadmin .picker-opt { min-height: 48px; padding: 8px 12px; border-radius: var(--radius-button); position: relative; }
@@ -74,6 +74,8 @@
     body.satinpage .dp-week .dp-day.dp-inweek.dp-sel::before, body.satinadmin .dp-week .dp-day.dp-inweek.dp-sel::before { content: none; }
     body.satinpage .dp-day.dp-today, body.satinadmin .dp-day.dp-today { color: var(--accent-gold); font-weight: 700; background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%); }
     body.satinpage .dp-week .dp-day.dp-inweek.dp-today, body.satinadmin .dp-week .dp-day.dp-inweek.dp-today { color: var(--primary-blue); background: radial-gradient(closest-side, transparent 55%, var(--accent-gold) 57%, var(--accent-gold) 64%, transparent 66%), white; }
+    body.satinpage .dp-week .dp-day.dp-today.dp-hoverweek:not(.dp-inweek), body.satinadmin .dp-week .dp-day.dp-today.dp-hoverweek:not(.dp-inweek) { background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%), color-mix(in oklab, var(--primary-blue) 5%, white); }
+    body.satinpage .dp-grid:not(.dp-week) .dp-day.dp-today:not(.dp-off):not(.dp-sel):hover, body.satinadmin .dp-grid:not(.dp-week) .dp-day.dp-today:not(.dp-off):not(.dp-sel):hover { color: var(--accent-gold); background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%); }
     body.satinpage .dp-quick:not([hidden]), body.satinadmin .dp-quick:not([hidden]) { display: flex; justify-content: center; gap: 8px; margin: 2px 0 10px; }
     body.satinpage .dp-quick-btn, body.satinadmin .dp-quick-btn { min-height: 36px; padding: 0 14px; border: 0; border-radius: var(--radius-pill); position: relative; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font: inherit; font-size: var(--type-label); font-weight: 600; }
     body.satinpage .dp-quick-btn::after, body.satinadmin .dp-quick-btn::after { content: ''; position: absolute; inset: -4px -2px; }
@@ -101,6 +103,7 @@
     body.satinpage .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .notice-badge:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *), body.satinadmin .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .notice-badge:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { display: none; }
     body.satinpage .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .lightbox-app-name, body.satinadmin .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .lightbox-app-name { grid-column: 2; align-self: end; margin: 0; }
     body.satinpage .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *), body.satinadmin .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { grid-column: 2; align-self: start; margin: 0; }
+    body.satinpage .notice-date[data-section]::before, body.satinadmin .notice-date[data-section]::before { content: attr(data-section) ' · '; }
     body.satinpage .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *):not(:has(.notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *))) > .lightbox-app-name, body.satinadmin .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *):not(:has(.notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *))) > .lightbox-app-name { grid-row: 1 / span 2; align-self: center; }
     body.satinpage .notice-main:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *), body.satinadmin .notice-main:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { padding: 4px 18px 6px; background: none; }
     body.satinpage .notice-body:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *), body.satinadmin .notice-body:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; text-align: left; }
@@ -192,7 +195,7 @@
     body.satinpage #pwForceContent > .login-subtitle, body.satinpage .role-card-why, body.satinpage #loginCard .login-about-line, body.satinpage #pwForceContent .login-about-line, body.satinpage .cal-lock-card .login-about-line, body.satinpage .role-card .login-about-line, body.satinadmin #pwForceContent > .login-subtitle, body.satinadmin .role-card-why, body.satinadmin #loginCard .login-about-line, body.satinadmin #pwForceContent .login-about-line, body.satinadmin .cal-lock-card .login-about-line, body.satinadmin .role-card .login-about-line { margin: 0; color: var(--text-dark); font-size: var(--type-body); font-weight: 400; line-height: 1.4; text-align: left; }
     body.satinpage #pwForceContent > .login-subtitle, body.satinpage .role-card-why, body.satinpage #loginCard .login-about, body.satinpage #pwForceContent .login-about, body.satinpage .cal-lock-card .login-about, body.satinpage .role-card .login-about, body.satinadmin #pwForceContent > .login-subtitle, body.satinadmin .role-card-why, body.satinadmin #loginCard .login-about, body.satinadmin #pwForceContent .login-about, body.satinadmin .cal-lock-card .login-about, body.satinadmin .role-card .login-about { margin-top: 14px; }
     body.satinpage.calendar-locked .sp-bar { display: none; }
-    body.satinpage .cal-lock-card > .login-hint, body.satinadmin .cal-lock-card > .login-hint { margin: 14px 0 0; color: var(--text-dark); font-size: var(--type-body) !important; font-size: var(--type-label); line-height: 1.4; text-align: left; }
+    body.satinpage .cal-lock-card > .login-hint, body.satinadmin .cal-lock-card > .login-hint { margin: 14px 0 0; color: var(--text-dark); font-size: var(--type-body) !important; line-height: 1.4; text-align: left; }
     body.satinpage #loginCard .login-about, body.satinpage #pwForceContent .login-about, body.satinpage .cal-lock-card .login-about, body.satinpage .role-card .login-about, body.satinadmin #loginCard .login-about, body.satinadmin #pwForceContent .login-about, body.satinadmin .cal-lock-card .login-about, body.satinadmin .role-card .login-about { padding: 0; background: none; border-radius: 0; }
     body.satinpage #loginCard .login-about-line + .login-about-line, body.satinpage #pwForceContent .login-about-line + .login-about-line, body.satinpage .cal-lock-card .login-about-line + .login-about-line, body.satinpage .role-card .login-about-line + .login-about-line, body.satinadmin #loginCard .login-about-line + .login-about-line, body.satinadmin #pwForceContent .login-about-line + .login-about-line, body.satinadmin .cal-lock-card .login-about-line + .login-about-line, body.satinadmin .role-card .login-about-line + .login-about-line { margin-top: 6px; }
     body.satinpage #loginCard .login-about-link, body.satinpage #pwForceContent .login-about-link, body.satinpage .cal-lock-card .login-about-link, body.satinpage .role-card .login-about-link, body.satinadmin #loginCard .login-about-link, body.satinadmin #pwForceContent .login-about-link, body.satinadmin .cal-lock-card .login-about-link, body.satinadmin .role-card .login-about-link { display: inline-flex; min-height: 32px; align-items: center; color: var(--primary-blue); font-weight: 600; font-size: var(--type-label); }
@@ -209,7 +212,7 @@
     body.satinpage #loginCard .login-pw-toggle::before, body.satinpage #pwForceContent .login-pw-toggle::before, body.satinpage .cal-lock-card .login-pw-toggle::before, body.satinpage .role-card .login-pw-toggle::before, body.satinadmin #loginCard .login-pw-toggle::before, body.satinadmin #pwForceContent .login-pw-toggle::before, body.satinadmin .cal-lock-card .login-pw-toggle::before, body.satinadmin .role-card .login-pw-toggle::before { content: ''; position: absolute; inset: -9px -9px; }
     body.satinpage #loginCard .login-error.visible, body.satinpage #pwForceContent .login-error.visible, body.satinpage .cal-lock-card .login-error.visible, body.satinpage .role-card .login-error.visible, body.satinadmin #loginCard .login-error.visible, body.satinadmin #pwForceContent .login-error.visible, body.satinadmin .cal-lock-card .login-error.visible, body.satinadmin .role-card .login-error.visible, body.satinpage #loginCard .login-receipt:not(:empty), body.satinpage #pwForceContent .login-receipt:not(:empty), body.satinpage .cal-lock-card .login-receipt:not(:empty), body.satinpage .role-card .login-receipt:not(:empty), body.satinadmin #loginCard .login-receipt:not(:empty), body.satinadmin #pwForceContent .login-receipt:not(:empty), body.satinadmin .cal-lock-card .login-receipt:not(:empty), body.satinadmin .role-card .login-receipt:not(:empty) { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; font-size: var(--type-label); line-height: 1.4; }
     body.satinpage #loginCard .login-error.visible, body.satinpage #pwForceContent .login-error.visible, body.satinpage .cal-lock-card .login-error.visible, body.satinpage .role-card .login-error.visible, body.satinadmin #loginCard .login-error.visible, body.satinadmin #pwForceContent .login-error.visible, body.satinadmin .cal-lock-card .login-error.visible, body.satinadmin .role-card .login-error.visible { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
-    body.satinpage #loginCard .login-error.visible::before, body.satinpage #pwForceContent .login-error.visible::before, body.satinpage .cal-lock-card .login-error.visible::before, body.satinpage .role-card .login-error.visible::before, body.satinadmin #loginCard .login-error.visible::before, body.satinadmin #pwForceContent .login-error.visible::before, body.satinadmin .cal-lock-card .login-error.visible::before, body.satinadmin .role-card .login-error.visible::before { content: '⚠ '; font-weight: 700; }
+    body.satinpage #loginCard .login-error.visible::before, body.satinpage #pwForceContent .login-error.visible::before, body.satinpage .cal-lock-card .login-error.visible::before, body.satinpage .role-card .login-error.visible::before, body.satinadmin #loginCard .login-error.visible::before, body.satinadmin #pwForceContent .login-error.visible::before, body.satinadmin .cal-lock-card .login-error.visible::before, body.satinadmin .role-card .login-error.visible::before { content: '⚠ '; content: '⚠ ' / ''; font-weight: 700; }
     body.satinpage #loginCard .login-receipt, body.satinpage #pwForceContent .login-receipt, body.satinpage .cal-lock-card .login-receipt, body.satinpage .role-card .login-receipt, body.satinadmin #loginCard .login-receipt, body.satinadmin #pwForceContent .login-receipt, body.satinadmin .cal-lock-card .login-receipt, body.satinadmin .role-card .login-receipt { margin: 10px 0 0; }
     body.satinpage #loginCard .login-receipt--ok, body.satinpage #pwForceContent .login-receipt--ok, body.satinpage .cal-lock-card .login-receipt--ok, body.satinpage .role-card .login-receipt--ok, body.satinadmin #loginCard .login-receipt--ok, body.satinadmin #pwForceContent .login-receipt--ok, body.satinadmin .cal-lock-card .login-receipt--ok, body.satinadmin .role-card .login-receipt--ok { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
     body.satinpage #loginCard .login-receipt--fail, body.satinpage #pwForceContent .login-receipt--fail, body.satinpage .cal-lock-card .login-receipt--fail, body.satinpage .role-card .login-receipt--fail, body.satinadmin #loginCard .login-receipt--fail, body.satinadmin #pwForceContent .login-receipt--fail, body.satinadmin .cal-lock-card .login-receipt--fail, body.satinadmin .role-card .login-receipt--fail { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
@@ -253,7 +256,7 @@
     body.satinpage #huddleViewerBody .huddle-open-prompt, body.satinadmin #huddleViewerBody .huddle-open-prompt { display: grid; gap: 14px; text-align: left; padding: 18px 0; }
     body.satinpage #huddleViewerBody .huddle-open-prompt p, body.satinadmin #huddleViewerBody .huddle-open-prompt p { margin: 0; font-size: var(--type-button); color: var(--text-dark); }
     body.satinpage #huddleViewerBody .huddle-open-prompt .huddle-error, body.satinadmin #huddleViewerBody .huddle-open-prompt .huddle-error { padding: 10px 12px; border-radius: 10px; background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); font-size: var(--type-label); font-weight: 600; }
-    body.satinpage #huddleViewerBody .huddle-open-prompt .huddle-error::before, body.satinadmin #huddleViewerBody .huddle-open-prompt .huddle-error::before { content: '⚠ '; }
+    body.satinpage #huddleViewerBody .huddle-open-prompt .huddle-error::before, body.satinadmin #huddleViewerBody .huddle-open-prompt .huddle-error::before { content: '⚠ '; content: '⚠ ' / ''; }
     body.satinpage .huddle-open-btn, body.satinpage .doc-open-btn, body.satinadmin .huddle-open-btn, body.satinadmin .doc-open-btn { display: flex; width: 100%; justify-content: center; min-height: 44px; padding: 0 16px; box-sizing: border-box; background: var(--primary-blue); color: white; border-radius: var(--radius-button); font-size: var(--type-button); font-weight: 600; box-shadow: none; }
     body.satinpage #huddleViewerBody .calendar-snapshot-note, body.satinadmin #huddleViewerBody .calendar-snapshot-note, body.satinpage #huddleViewerBody .calendar-stale-note, body.satinadmin #huddleViewerBody .calendar-stale-note { margin: 12px 0 4px; padding: 10px 12px; border-radius: 10px; font-size: var(--type-label); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); color: var(--primary-blue); }
     body.satinpage #docViewer, body.satinadmin #docViewer { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -301,6 +304,10 @@
     body[class*="satin"] .login-field .fieldpick { height: auto; }
     body[class*="satin"] .login-field .fieldpick-face { white-space: normal; overflow: visible; text-overflow: clip; }
     body[class*="satin"] .sp-door-lead { margin: 2px 0 6px; color: var(--text-mid); font-size: var(--type-body); line-height: 1.45; text-wrap: pretty; }
+    @media (forced-colors: active) {
+        body.satinpage .notice-cta, body.satinpage .dialog-btn, body.satinpage #monthJumpConfirm, body.satinpage #monthJumpCancel, body.satinadmin .notice-cta, body.satinadmin .dialog-btn, body.satinadmin #monthJumpConfirm, body.satinadmin #monthJumpCancel { border: 2px solid ButtonText; }
+        body.satinpage .dialog-input, body.satinpage .month-jump-selects select, body.satinpage .month-jump-selects .fieldpick, body.satinadmin .dialog-input, body.satinadmin .month-jump-selects select, body.satinadmin .month-jump-selects .fieldpick { border: 1px solid CanvasText; }
+    }
     /* ── experiments/livery/livery-nav-satin.css ── */
     body.satinnav .nav-panel { --nav-surface: var(--surface); --nav-raised: color-mix(in oklab, var(--primary-blue) 7%, white); --nav-raised-strong: color-mix(in oklab, var(--primary-blue) 11%, white); --nav-text: var(--primary-blue); --nav-text-muted: var(--text-mid); --nav-text-faint: var(--text-light); --nav-border: var(--border-light); border-radius: 0 var(--radius-panel) var(--radius-panel) 0; box-shadow: var(--shadow-3); width: min(288px, 80vw); }
     body.satinnav .nav-panel-overlay { background: color-mix(in srgb, var(--primary-blue) 55%, transparent); }
@@ -351,6 +358,7 @@
     body.satinnav .nav-gs-input:focus-visible { outline: var(--focus-outline); outline-offset: 1px; border-color: var(--primary-blue); box-shadow: var(--focus-ring); background-color: white; }
     body.satinnav .nav-gs-status { color: var(--text-mid); font-size: var(--type-small); }
     body.satinnav .nav-gs-flag { color: var(--gold-text); }
+    body.satinnav .nav-gs-flag--draft { color: var(--text-mid); }
     body.satinnav .nav-gs-result { min-height: 44px; align-items: center; }
     body.satinnav .nav-gs-result > span:first-child { background: color-mix(in oklab, var(--primary-blue) 7%, white); }
     body.satinnav .nav-gs-result .nav-link-title { color: var(--primary-blue); font-weight: 600; }
@@ -582,6 +590,9 @@
     body.satinadmin .rp-nav { margin-bottom: 4px; }
     body.satinadmin .rp-nav-btn { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; position: relative; background: var(--primary-blue); color: white; font-size: 20px; line-height: 1; display: grid; place-items: center; }
     body.satinadmin .rp-nav-btn::before { content: ''; position: absolute; inset: -4px; }
+    @media (hover: hover) and (pointer: fine) {
+        body.satinadmin .rp-nav-btn:hover:not([aria-disabled="true"]) { background: var(--primary-blue-dark); }
+    }
     body.satinadmin .rp-nav-btn[aria-disabled="true"] { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-light); opacity: 1; }
     body.satinadmin .rp-label { color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; }
     body.satinadmin .rp-dow { color: var(--text-light); }
@@ -598,6 +609,7 @@
     body.satinadmin .rp-day[data-kind="rest"]:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-today) { border-radius: 7px; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); }
     body.satinadmin .rp-today::after { content: none; }
     body.satinadmin .rp-today:not(.rp-from):not(.rp-to) { color: var(--accent-gold); font-weight: 700; background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%); }
+    body.satinadmin .rp-day.rp-today:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):hover { color: var(--accent-gold); background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%); }
     body.satinadmin .rp-today.rp-in-range:not(.rp-from):not(.rp-to) { color: var(--primary-blue); background: radial-gradient(closest-side, transparent 55%, var(--accent-gold) 57%, var(--accent-gold) 64%, transparent 66%), color-mix(in oklch, var(--page-accent) 20%, white); }
     body.satinadmin .al-preview { border-radius: 10px; }
     body.satinadmin .al-booked-box { border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); margin-top: 12px; }
@@ -690,7 +702,7 @@
     body.satinadmin .col-rd-hint strong { color: var(--rdw-text); }
     body.satinadmin .col-al-swap { background: none; border: 0; border-radius: 0; padding: 8px 0 0; margin-top: 2px; gap: 8px; border-top: 1px solid color-mix(in oklab, var(--k) 18%, white); }
     body.satinadmin .al-swap-q { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
-    body.satinadmin .al-swap-q::before { content: '⚠ '; color: var(--orange-text); }
+    body.satinadmin .al-swap-q::before { content: '⚠ '; content: '⚠ ' / ''; color: var(--orange-text); }
     body.satinadmin .al-swap-btn { min-height: 40px; border: 0; border-radius: var(--radius-pill); position: relative; background: color-mix(in oklab, var(--al) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 46%, white); color: var(--al-text); font-size: var(--type-label); font-weight: 700; }
     body.satinadmin .al-swap-btn::before { content: ''; position: absolute; inset: -2px 0; }
     body.satinadmin .al-swap-btn[aria-pressed="true"] { background: var(--al); color: white; box-shadow: none; }
@@ -707,7 +719,7 @@
     body.satinadmin .day-row.row-error { background: var(--error-bg) !important; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--error-red) 60%, white) !important; }
     body.satinadmin .time-input.input-error { box-shadow: inset 0 0 0 1.5px var(--error-red); border-color: var(--error-red) !important; }
     body.satinadmin .time-error-msg { color: var(--error-text); font-size: var(--type-small); font-weight: 600; }
-    body.satinadmin .time-error-msg::before { content: '⚠ '; }
+    body.satinadmin .time-error-msg::before { content: '⚠ '; content: '⚠ ' / ''; }
     body.satinadmin .grid-preview { background: white; border: 0; box-shadow: inset 0 0 0 1px var(--border-light); border-radius: 10px; color: var(--text-mid); font-size: var(--type-label); padding: 10px 14px; }
     body.satinadmin .grid-preview strong { color: var(--primary-blue); }
     body.satinadmin .grid-preview-days { color: var(--primary-blue); }
@@ -751,7 +763,7 @@
     body.satinadmin .btn-bulk-delete { min-height: 44px; }
     body.satinadmin .day-row.has-override:not(.active):not(.prefilled-existing) { background: white; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--error-red) 45%, white); }
     body.satinadmin .other-rdw-warn { color: var(--orange-text); font-size: var(--type-small); font-weight: 600; line-height: 1.4; margin-top: 4px; }
-    body.satinadmin .other-rdw-warn::before { content: '⚠ '; }
+    body.satinadmin .other-rdw-warn::before { content: '⚠ '; content: '⚠ ' / ''; }
     body.satinadmin .al-preview { border-radius: 10px; padding: 10px 14px; font-size: var(--type-label); line-height: 1.4; border: 0; }
     body.satinadmin .al-preview.ready { background: color-mix(in oklab, var(--al) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 34%, white); color: var(--al-text); }
     body.satinadmin .al-preview.ready strong { color: var(--primary-blue); }
@@ -841,9 +853,6 @@
     body.satinadmin #bulkBar .sp-bulk-toggle:focus-visible { outline: var(--focus-outline); outline-offset: 4px; border-radius: var(--radius-xs); }
     body.satinadmin #bulkBar.sp-folded > :not(.sp-bulk-toggle) { display: none !important; }
     body.satinadmin #bulkBar.sp-folded { padding-block: 8px; }
-    @media (prefers-reduced-motion: reduce) {
-        body.satinadmin #bulkBar .sp-bulk-toggle::after { transition: none; }
-    }
     body.satinadmin .sp-sub .fieldpick { height: auto; min-height: 28px; padding-block: 3px; }
     body.satinadmin .sp-sub .fieldpick-face { white-space: normal; overflow: visible; text-overflow: clip; }
     /* ── experiments/livery/livery-desk-satin.css ── */
@@ -902,6 +911,7 @@
         body.satinnav.satinpage #calendarDisplay .day-number { top: 7px; left: 8px; font-size: var(--type-small); }
         body.satinnav.satinpage #calendarDisplay .calendar-day.today .day-number { top: 5px; left: 6px; }
         body.satinnav.satinpage #calendarDisplay .sf-glyph, body.satinnav.satinpage #calendarDisplay .sf-corner { top: 7px; right: 8px; font-size: var(--type-small); }
+        body.satinnav.satinpage #calendarDisplay .calendar-day.christmas-day:has(.sf-end)::after { top: 7px !important; right: 8px; font-size: var(--type-small) !important; }
         body.satinnav.satinpage.spbar { padding-bottom: 24px; }
         body.satinnav.spbar .sp-bar { position: sticky; bottom: 16px; left: auto; transform: none; align-self: center; margin-top: 16px; }
     }
@@ -911,6 +921,7 @@
     @media (min-width: 1600px) and (min-height: 1000px) {
         body.satinnav.satinpage #calendarDisplay .sf-start, body.satinnav.satinpage #calendarDisplay .sf-end { font-size: var(--type-large); }
         body.satinnav.satinpage #calendarDisplay .sf-kind, body.satinnav.satinpage #calendarDisplay .sf-word, body.satinnav.satinpage #calendarDisplay .day-number, body.satinnav.satinpage #calendarDisplay .sf-glyph, body.satinnav.satinpage #calendarDisplay .sf-corner { font-size: var(--type-body); }
+        body.satinnav.satinpage #calendarDisplay .calendar-day.christmas-day:has(.sf-end)::after { font-size: var(--type-body) !important; }
     }
     @media (min-width: 1024px) {
         body.satinnav.satinteam .team-table th.tv-name-col { max-width: none; }
@@ -933,7 +944,7 @@
         body.satinnav .nav-panel-brand:hover .nav-panel-title { text-decoration: underline; text-underline-offset: 3px; }
         body.satinnav.spbar .sp-bar:not(.sp-selbar--inpage) button:hover { background: var(--on-navy-raised); color: white; }
         body.satinpage .calendar-day.today:not(.other-month):hover { transform: none; box-shadow: 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold), 0 4px 12px var(--gold-glow); }
-        body.satinpage .calendar-day:not(.other-month):not(.today):hover { border-color: color-mix(in oklab, var(--k) 80%, white); box-shadow: 0 2px 8px color-mix(in srgb, var(--primary-blue) 14%, transparent); }
+        body.satinpage .calendar-day:not(.other-month):not(.today):not(.selector-blank):hover { border-color: color-mix(in oklab, var(--k) 80%, var(--primary-blue)); box-shadow: 0 2px 8px color-mix(in srgb, var(--primary-blue) 14%, transparent); }
         body.satinnav .card-header-toggle:hover, body.satinnav .content-card .card-header-toggle:hover { background: color-mix(in oklab, var(--primary-blue) 3%, transparent); }
     }
     /* ── experiments/livery/livery-emoji-satin.css ── */

@@ -361,11 +361,20 @@ body.satinpay .sum-row {
   padding: 11px 0; border: 0; border-top: 1px solid var(--border-light);
   color: var(--text-dark); font-size: var(--type-button); font-variant-numeric: tabular-nums; background: none;
 }
-body.satinpay .sum-row .val, body.satinpay .sum-row [class*="neg"], body.satinpay .sum-row .val[style] { color: var(--text-dark) !important; font-weight: 600; }
+body.satinpay .sum-row .val { color: var(--text-dark) !important; font-weight: 600; }
 /* The take-home row by its own class, never by position: with a confirmed payslip the last row is the calculator's
    estimate, and the green — the money that is yours — went to it (the Satin check). */
 body.satinpay .sum-row.sum-net { color: var(--primary-blue); font-weight: 700; }
 body.satinpay .sum-row.sum-net .val { color: var(--success-text) !important; font-weight: 700; }
+/* Today's breakdown says three more things by its figures' tone, and the plain-ink rule above took them away (the Satin
+   check, 11 Dec 2026): back pay and the Holiday Pay Premium are money that is yours, so green; a loan's "£0.00 — no
+   deduction" is information, so muted; and under a real payslip the calculator's estimate is the quiet small line,
+   never a figure to compare like for like. Total pay's figure keeps the weight of its label. */
+body.satinpay .sum-row:is(.sum-bp, .sum-hpp) .val { color: var(--success-text) !important; font-weight: 700; }
+body.satinpay .sum-row.sum-sl-zero .val { color: var(--text-light) !important; }
+body.satinpay .sum-row.sum-compare { padding: 6px 0; color: var(--text-light); font-size: var(--type-small); }
+body.satinpay .sum-row.sum-compare .val { color: var(--text-light) !important; }
+body.satinpay .sum-row.sum-gross .val { font-weight: 700; }
 body.satinpay .result-card > .bd-btn { margin: 4px 0 14px; width: 100%; }
 body.satinpay .bd-body { padding: 0; }
 /* Back pay and HPP on this payslip: good news, the green quiet-tint tile. */

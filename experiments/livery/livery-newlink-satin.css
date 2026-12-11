@@ -106,7 +106,7 @@ body.satinnewlink .nl-file {
   border: 0; border-radius: 0; background: none; box-shadow: none; text-decoration: none;
 }
 body.satinnewlink .nl-file::after {
-  content: '›'; grid-column: 3; grid-row: 1 / span 2; align-self: center;
+  content: '›'; content: '›' / ''; grid-column: 3; grid-row: 1 / span 2; align-self: center;
   color: var(--primary-blue); font-size: 20px; font-weight: 600; line-height: 1;
 }
 body.satinnewlink .nl-file-icon {

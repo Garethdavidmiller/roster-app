@@ -249,7 +249,7 @@ body.satinops .error-stack-details > summary {
 }
 body.satinops .error-stack-details > summary::-webkit-details-marker { display: none; }
 body.satinops .error-stack-details > summary::before {
-  content: '›'; display: inline-block; width: 10px; font-size: 18px; line-height: 1; transition: transform 160ms ease;
+  content: '›'; content: '›' / ''; display: inline-block; width: 10px; font-size: 18px; line-height: 1; transition: transform 160ms ease;
 }
 body.satinops .error-stack-details[open] > summary::before { transform: rotate(90deg); }
 body.satinops .error-stack-details > summary::after { content: ''; position: absolute; inset: -8px -6px; }
@@ -533,6 +533,11 @@ body.satinops .card-year-chip.ops-status-chip.ops-chip--warn {
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
 }
 body.satinops .card-year-chip.ops-status-chip:empty { display: none; }
+/* The Error Log's and the password resets' counts are a backlog, red as in today's design (operations-accounts.css):
+   Admin's chip rule, which every card page carries, drew them in leave's teal (the Satin check, 11 Dec 2026). */
+body.satinops .card-year-chip.errorlog-count-chip {
+  color: var(--error-text); background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white);
+}
 /* "Nothing needs your attention" is one slim line, as Settings' "You're all set" (owner, 10 Dec 2026: "quite thickly
    padded"; livery-settings-satin.css). */
 body.satinops #attentionStrip[data-tone="all-set"] { padding: 7px 12px; border-radius: 10px; }
@@ -571,7 +576,7 @@ body.satinops .roster-download-pdf .rdp-name { grid-column: 2; grid-row: 1; alig
 body.satinops .roster-download-pdf .rdp-file { grid-column: 2; grid-row: 2; align-self: start; min-width: 0; overflow-wrap: anywhere;
   color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.4; }
 body.satinops .roster-download-pdf .rdp-file::before, body.satinops .roster-download-pdf .rdp-file::after { content: none; }
-body.satinops .roster-download-pdf::after { content: '↓'; grid-column: 3; grid-row: 1 / span 2; color: var(--primary-blue); font-size: 18px; font-weight: 700; }
+body.satinops .roster-download-pdf::after { content: '↓'; content: '↓' / ''; grid-column: 3; grid-row: 1 / span 2; color: var(--primary-blue); font-size: 18px; font-weight: 700; }
 /* KEEP SAVED / USE NEW ROSTER is a one-line choice, so the compact segment (Pay's years, Trains' days): 32px to see, 44 to
    touch. Stacked — under larger text, or four answers two by two — the rows stand 12px apart so no reach overlaps. */
 body.satinops .roster-pick { gap: 12px 4px; }
@@ -648,7 +653,7 @@ body.satinops .speed-verdict-text { color: var(--text-dark); font-size: var(--ty
 body.satinops .speed-verdict-sub { margin-top: 3px; color: var(--text-mid); font-size: var(--type-small); font-weight: 400; }
 body.satinops .speed-verdict + .speed-bar--overall {
   position: relative; z-index: 1; width: calc(100% - 28px); height: 8px; margin: -20px 14px 12px; border: 0;
-  background: color-mix(in oklab, var(--k, var(--text-mid)) 14%, white);
+  background: color-mix(in oklab, var(--text-mid) 14%, white);   /* grey: --k is the verdict's, a sibling's */
 }
 body.satinops .speed-verdict + .speed-bar--overall + .speed-subhead { margin-top: 12px; }
 
@@ -662,11 +667,11 @@ body.satinops .speed-row { padding: 7px 0; }
 body.satinops .speed-row + .speed-row { border-top: 1px solid color-mix(in oklab, var(--border-light) 70%, white); }
 body.satinops .speed-dual-head { padding: 0 0 4px; }
 body.satinops .speed-dual-head + .speed-row { border-top: 0; }
-body.satinops .speed-dual-label { color: var(--text-mid); font-size: var(--type-micro); font-weight: 700; }
+body.satinops .speed-dual-label { color: var(--text-mid); font-size: var(--type-badge); font-weight: 700; }
 body.satinops .speed-row-label { color: var(--text-dark); font-size: var(--type-label); font-weight: 600; }
 body.satinops .speed-row-count { color: var(--primary-blue); font-size: var(--type-label); }
 body.satinops .speed-row-sub { color: var(--text-mid); font-size: var(--type-small); }
-body.satinops .speed-row-expl { color: var(--text-mid); font-size: var(--type-micro); }
+body.satinops .speed-row-expl { color: var(--text-mid); font-size: var(--type-badge); }
 
 /* USAGE'S FIGURES: paper tiles lifted off the sheet, the Pay result's figure. Last month's, for context, stays on the
    sunken paper: it is there to compare with, not to read first. */
@@ -719,6 +724,10 @@ body.satinops .speed-verdict + .speed-bar--overall { margin-bottom: 26px; }
 body.satinops .speed-verdict + .speed-bar--overall + :is(.speed-subhead, .speed-note) { margin-top: 0; }
 body.satinops .speed-verdict + .speed-bar--overall + .speed-subhead--rule { margin-top: 0; }
 body.satinops .speed-verdict--none { padding: 10px 14px; margin-bottom: 14px; }
+/* …but a reading too thin to judge still has its bar (operations-speed.js: a total draws one), and the bar climbs 20px
+   into the tile: the compact tile keeps the coloured ones' foot for it, or it struck through the verdict's last line
+   (the Satin check, 11 Dec 2026). */
+body.satinops .speed-verdict--none:has(+ .speed-bar--overall) { padding-bottom: 30px; margin-bottom: 0; }
 body.satinops .speed-verdict--none .speed-verdict-num { min-width: 24px; font-size: var(--type-body); }
 body.satinops .speed-verdict--none .speed-verdict-text { font-weight: 600; }
 body.satinops .speed-verdict--none + :is(.speed-subhead, .speed-note) { margin-top: 0; }
@@ -727,7 +736,7 @@ body.satinops .speed-verdict--none + :is(.speed-subhead, .speed-note) { margin-t
    (or which grade and week), which file, then the act — so it is drawn as one: the day and the file side by side on the
    sunken well every Satin field sits in, Choose file a row with its own 📎 tile rather than a grey button, the chosen
    file's row under them (above), and the navy act across the foot. ═══════════════════════════════════════════════════ */
-body.satinops :is(#huddleUploadCard, #circularUploadCard, #newsletterUploadCard) .card-body > .huddle-row,
+body.satinops :is(#huddleUploadCard, #circularUploadCard, #newsletterUploadCard, #alSheetCard) .card-body > .huddle-row,
 body.satinops #rosterUploadForm > .huddle-row {
   gap: 8px; padding: 8px; border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
 }
@@ -749,6 +758,9 @@ body.satinops #rosterParseBtn { margin-top: 8px; width: 100%; }
    (the pill drew its own border under the lift). */
 body.satinops .huddle-row .date-trigger { border: 0; }
 body.satinops #rosterUploadForm > .huddle-row > .fieldpick { border: 0; background-color: white; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }
+/* Focused, each keeps the field's 4px glow under its outline (css-tokens.md): the paper rules above out-rank today's. */
+body.satinops .huddle-row .date-trigger:focus-visible,
+body.satinops #rosterUploadForm > .huddle-row > .fieldpick:focus-visible { box-shadow: var(--shadow-1), var(--focus-ring); }
 
 /* PASSWORD RESET REQUESTS: one list on the decision colour, as "Needs attention" is — a request a row under a hairline,
    not a box a request (the strip and this card say the same thing in the same shape). */
