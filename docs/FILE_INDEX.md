@@ -432,6 +432,7 @@ roster-app/
 ├── client-errors.js        ← the pure RULES of the client error log. **A filter too broad silently swallows real errors.**. One row a fault (`groupClientErrors`) and the words a record's context and device are read in. See also error-reporter.test.mjs, client-errors-group.test.mjs.
 ├── claim-retry.js          ← what a `permission-denied` means: one retry after a token refresh, or a refusal; re-exports the next two. Tested by claim-retry.test.mjs
 ├── write-gate.js           ← a write of unknown outcome stops the next; background writes
+├── warm-connections.js ← open the connections a sign-in is about to use, while the member is still typing.
 ├── own-writes.js           ← the wait for this device's own queued writes
 ├── page-session.js         ← how a signed-in page LEAVES a session and what it does when the session leaves it, including the late-identity reload guard (`lateReloadAllowed`). Its header. Tested by page-session.test.mjs and page-contract-parity.test.mjs
 ├── page-start.js           ← the ONE start-up every card-opening page goes through (`startPage`, the Template Method): the Back guard, the decision at load AND after an in-place sign-in, the refusal, the session step. Its header. Tested by page-start.test.mjs and page-contract-parity.test.mjs
@@ -722,6 +723,7 @@ roster-app/
 │   ├── splash-watchdog.test.mjs ← the splash watchdog's recovery condition, from its real source
 │   ├── satin-day-kind.test.mjs ← the Satin day sheet's tint is the tapped cell's kind (satin-common.js → daySheetKind)
 │   ├── satin-early.test.mjs ← satin-early.js run against a fake page, held to satin-flag.js's answer on every device
+│   ├── warm-connections.test.mjs ← the sign-in form re-opens its connections to Google while the member types
 │   ├── satin-join-fresh.test.mjs ← every served *-satin.css is what experiments/livery/join-satin.py writes from its sources
 │   ├── session.test.mjs        ← session.js: the local session, the sign-in lifecycle and claim refresh (--experimental-test-module-mocks)
 │   ├── login-overlay.test.mjs  ← the sign-in core commits the local session only after auth resolves (--experimental-test-module-mocks)
@@ -1430,6 +1432,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `upload-commit.js` — `resolveUploadCommit`
 - `usage-reporter.js` — `recordUsage` · `recordOpen`
 - `usage-stats.js` — `ROLLING_WINDOW_DAYS` · `DAILY_RETENTION_DAYS` · `monthKey` · `prevMonthKey` · `dayKey` · `shouldCountMonth` · `rollingMove` · `recentDayKeys` · `sumDailyWindow` · `orderPageCounts` · `staleDailyKeys` · `originLabel` · `originKey` · `parseOriginKey` · `summariseOrigins` · `staleOriginKeys`
+- `warm-connections.js` — `SIGN_IN_HOSTS` · `WARM_EVERY_MS` · `warmSignInConnections` · `_resetWarmForTests`
 - `write-gate.js` — `SIGNED_OUT_CODE` · `signedOutLine` · `UNCONFIRMED_CODE` · `UNCONFIRMED_LINE` · `hasUnconfirmedWrite` · `_resetUnconfirmedWrites` · `trackBackgroundWrite` · `backgroundWritesInFlight` · `runGatedWrite` · `unconfirmedWriteLine`
 - `functions/account-lifecycle.js` — `passwordWriteRefused` · `unwrittenResetAnswer` · `elevatedClaimsLost` · `ELEVATED_CLAIMS` · `disabledLeaverUids` · `sweepAgainstPreview`
 - `functions/account-reads.js` — `buildAccountReadEndpoints` · `listAllUsers`

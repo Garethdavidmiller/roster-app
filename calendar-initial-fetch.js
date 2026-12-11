@@ -431,7 +431,21 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
         // answered (test audit, 7 Nov 2026 — it held the suite open ten seconds a run).
         clearTimeout(authWait);
       }
-      await fetchOverridesForRange(startStr, endStr);
+      // TODAY'S MONTH FIRST, the months either side after it (the sign-in audit, 11 Dec 2026). A device with
+      // nothing cached — every typed sign-in, since a sign-out clears the cache — withholds the grid until a
+      // read lands, and the whole team's three months is the largest read the Calendar makes. The month on
+      // screen at boot is today's, so it is read alone and drawn the moment it lands; its neighbours follow
+      // in parallel. ONE attempt still: either read failing takes the catch below, which releases and
+      // records all three (`noteKnowledge` is monotonic, so the month already drawn is not demoted). The
+      // RETRY reads the window whole: it is rare, and a member is already watching it.
+      await fetchOverridesForRange(formatISO(new Date(now.getFullYear(), now.getMonth(), 1)),
+        formatISO(new Date(now.getFullYear(), now.getMonth() + 1, 0)));
+      noteKnowledge([_initialMonthKeys[1]], 'authoritative');
+      if (isTeamViewMode()) renderTeamView(); else renderCalendar();
+      await Promise.all([
+        fetchOverridesForRange(startStr, formatISO(new Date(now.getFullYear(), now.getMonth(), 0))),
+        fetchOverridesForRange(formatISO(new Date(next.getFullYear(), next.getMonth(), 1)), endStr),
+      ]);
       noteKnowledge(_initialMonthKeys, 'authoritative');
       syncResolved = true;
       _dataLoaded  = true;
