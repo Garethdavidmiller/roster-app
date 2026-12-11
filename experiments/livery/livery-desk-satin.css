@@ -219,4 +219,11 @@
     box-shadow: 0 2px 8px color-mix(in srgb, var(--primary-blue) 14%, transparent);
   }
   body.satinnav :is(.card-header-toggle, .content-card .card-header-toggle):hover { background: color-mix(in oklab, var(--primary-blue) 3%, transparent); }
+  /* THE MONTH'S ARROWS AND THE MENU (the review, 11 Dec 2026: "The Calendar's month arrows and menu button have no hover
+     effect"). The arrows are navy discs on the paper: a shade deeper, lifted to the second shadow — the day's own answer.
+     The menu is a glass circle on the navy: its glass a step stronger, as the bar's buttons on the navy answer. */
+  body.satinpage .calendar-header :is(button#prevMonth, button#nextMonth):hover {
+    background: color-mix(in oklab, var(--primary-blue) 84%, black); box-shadow: var(--shadow-2);
+  }
+  body:is(.satinpage, .satinmast) .btn-burger:hover { background: var(--on-navy-raised-strong); }
 }

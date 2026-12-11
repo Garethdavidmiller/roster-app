@@ -12,6 +12,8 @@
  * design), keeping only what this sheet's pages can show. A change to Satin is made there and joined again.
  *
  * SCREEN ONLY: a printout stays today's.
+ * …except its paper: the print block at the end is Satin on paper (experiments/livery/livery-*-print*.css; SATIN_DESIGN_LANGUAGE.md §6.12),
+ * every rule scoped to a Satin body class, so a device on today's design prints today's sheet.
  */
 @media screen {
     /* ── experiments/livery/livery-pay-satin.css ── */
@@ -299,4 +301,198 @@
     body.satinpay #payTransferCard .pt-inventory { margin: 4px 0 8px; }
     body.satinpay #noticeYtdContent strong { color: var(--primary-blue); }
     body.satinpay .lightbox-privacy { border-top-color: var(--border-light); color: var(--text-mid); font-size: var(--type-small); text-align: left; }
+    body.satinpay .content-card .card-header h2 > span[aria-hidden="true"] { --k: var(--primary-blue); display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; margin: -6px 8px -6px 0; border-radius: 10px; font-size: var(--type-body); vertical-align: middle; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
+    body.satinpay #payslipCard:has(.ytd-status-chip:not(:empty):not(.ytd-status-chip--live)) .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    body.satinpay #payslipCard:has(.ytd-status-chip--live) .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    body.satinpay .content-card .card-header h2:has(> span[aria-hidden="true"]) { display: flex; align-items: center; column-gap: 0; }
+    body.satinpay #payslipCardBody > .field:has(.field-pair) { margin: 0; padding: 12px 12px 10px; border-radius: 14px 14px 0 0; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 1px 1px 0 0 color-mix(in oklab, var(--primary-blue) 13%, white), inset -1px 0 0 0 color-mix(in oklab, var(--primary-blue) 13%, white); }
+    body.satinpay #payslipCardBody > #ytdSrcField { margin: 0 0 12px; padding: 2px 12px 12px; border-radius: 0 0 14px 14px; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 1px -1px 0 0 color-mix(in oklab, var(--primary-blue) 13%, white), inset -1px 0 0 0 color-mix(in oklab, var(--primary-blue) 13%, white); }
+    body.satinpay #payslipCard:has(.ytd-status-chip--live) #payslipCardBody > .field:has(.field-pair), body.satinpay #payslipCard:has(.ytd-status-chip--live) #payslipCardBody > #ytdSrcField { background: color-mix(in oklab, var(--green) 7%, white); }
+    body.satinpay #payslipCardBody > .field:has(.field-pair) .field-pair { gap: 10px; }
+    body.satinpay #payslipCardBody .field-hint { margin-top: 8px; }
+    body.satinpay #payslipCardBody > .field:has(.field-pair) input:not([type="checkbox"]):not([type="radio"]), body.satinpay #payslipCardBody > .field:has(.field-pair) .pfx { background-color: white; }
+    body.satinpay #payslipCardBody > #ytdSrcField select, body.satinpay #payslipCardBody > #ytdSrcField .fieldpick { background-color: white; }
+    body.satinpay #payslipCard .field-eyebrow, body.satinpay #decimalConverterCard .field-eyebrow { margin: 0 0 4px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
+    body.satinpay .roster-day-row { font-size: var(--type-small); }
+    body.satinpay .roster-day-date { width: 76px; }
+}
+
+/* livery-print-satin.css — the masthead every Satin printout opens with, and the paper's tokens. Joined into the four sheets whose pages
+ * print with it: index-satin.css (the Calendar and the Links Selector), paycalc-satin.css, trains-satin.css, newlink-satin.css.
+ *
+ * SATIN ON PAPER (owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype and its approval pack;
+ * experiments/print/ holds the capture spec that drew every sheet before and after). Appended by join-satin.py OUTSIDE the
+ * sheet's `@media screen`, as the Link Designer's paper is (livery-links-print.css). Every rule is `@media print` and scoped
+ * to a Satin body class, so a device switched to today's design prints today's sheet, pixel for pixel. It changes HOW a
+ * printout looks, never WHAT prints: each page's own print stylesheet still decides what is hidden, the breaks and the
+ * paper. The conventions are SATIN_DESIGN_LANGUAGE.md §6.12.
+ */
+@media print {
+    /* ── The tokens paper uses (from the app's own, so the paper and the screen are one palette) ─────────────────── */
+    :root {
+        --pr-navy: var(--primary-blue, oklch(23.3% 0.068 251.2deg));
+        --pr-ink: var(--text-dark, oklch(32.1% 0 0));
+        --pr-quiet: var(--text-mid, oklch(45% 0 0));
+        --pr-hair: oklch(86% 0 0);          /* a hairline that survives a station laser printer: border-light's 93% did not */
+        --pr-gold: var(--accent-gold, oklch(84.7% 0.1734 92.3deg));
+        --pr-green: var(--green, oklch(48.5% 0.145 144.2deg));
+        --pr-green-ink: var(--success-text, oklch(42.5% 0.1159 144.3deg));
+        --pr-red-ink: var(--error-text);
+    }
+    .pr-mast[hidden] { display: none !important; }
+
+    /* ══ 2 · THE MASTHEAD ════════════════════════════════════════════════════════════════════════════════════════ */
+    body:is(.satinpage, .satinpay, .satintrains, .satinnewlink) .pr-mast {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 12px; row-gap: 1px;
+        align-items: baseline;
+        margin: 0 0 10px; padding: 0 0 6px;
+        border-bottom: 2pt solid var(--pr-navy);
+        break-after: avoid; break-inside: avoid;
+        color: var(--pr-navy);
+        font-family: var(--font-sans, Inter, system-ui, sans-serif);
+        -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+    .pr-mast .pr-kicker { display: flex; align-items: center; gap: 6px; font-size: 8.5pt; font-weight: 700; color: var(--pr-navy); }
+    .pr-mast .pr-kicker img { width: 14px; height: 14px; border-radius: 3px; }
+    .pr-mast .pr-tool { font-weight: 600; color: var(--pr-quiet); }
+    .pr-mast .pr-tool::before { content: "·"; margin-right: 6px; color: var(--pr-quiet); }
+    .pr-mast .pr-printed { font-size: 8pt; color: var(--pr-quiet); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .pr-mast .pr-title { grid-column: 1 / -1; margin-top: 3px; font-size: 18pt; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; color: var(--pr-navy); }
+    .pr-mast .pr-sub { grid-column: 1 / -1; font-size: 10pt; font-weight: 600; color: var(--pr-ink); }
+    .pr-mast [hidden] { display: none !important; }
+}
+
+/* livery-pay-print.css — the pay estimate on paper: a ledger, not a form. Joined into paycalc-satin.css.
+ *
+ * SATIN ON PAPER (owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype and its approval pack;
+ * experiments/print/ holds the capture spec that drew every sheet before and after). Appended by join-satin.py OUTSIDE the
+ * sheet's `@media screen`, as the Link Designer's paper is (livery-links-print.css). Every rule is `@media print` and scoped
+ * to a Satin body class, so a device switched to today's design prints today's sheet, pixel for pixel. It changes HOW a
+ * printout looks, never WHAT prints: each page's own print stylesheet still decides what is hidden, the breaks and the
+ * paper. The conventions are SATIN_DESIGN_LANGUAGE.md §6.12.
+ */
+/* ══ THE PAY ESTIMATE — a ledger, not a form ════════════════════════════════════════════════════════════════════════
+   paycalc-layouts.css still decides what prints (result → settings → hours → the caveats) and the @page. This makes it a
+   document: the take-home the biggest thing on the sheet, in Pay's green tile; then ONE ledger — every earnings line,
+   under them the Total pay that sums them, the deductions, and the take-home under a double rule, as a payslip is read;
+   the settings as a record; the hours as rows whose figures line up; and no row cut across two sheets. */
+@media print {
+    body.satinpay .app-header { display: none !important; }   /* the masthead (livery-print-satin.css) takes its place */
+    body.satinpay .app { padding: 0 !important; }
+    body.satinpay main { gap: 12px !important; }
+    body.satinpay :is(.result-card, .content-card, .ytd-yearso) {
+        border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: white !important; padding: 0 !important;
+    }
+
+    /* 6 · THE FIGURE THAT IS THE POINT */
+    body.satinpay .result-card { display: flex !important; flex-direction: column !important; }
+    body.satinpay .result-card > .bd-body { display: contents !important; }
+    body.satinpay .result-net {
+        order: 1; display: grid !important; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-items: baseline;
+        text-align: left !important; padding: 9px 14px 10px !important; margin: 0 0 12px !important;
+        background: color-mix(in oklab, var(--pr-green) 9%, white) !important;
+        border: 1px solid color-mix(in oklab, var(--pr-green) 45%, white) !important; border-left: 4pt solid var(--pr-green) !important;
+        border-radius: var(--radius-sm) !important; break-inside: avoid;
+    }
+    body.satinpay .result-net .net-label { grid-column: 1 / -1; font-size: 9pt !important; font-weight: 700 !important; color: var(--pr-green-ink) !important; letter-spacing: 0.02em; text-align: left !important; }
+    body.satinpay .result-net .net-amount { font-size: 28pt !important; font-weight: 700 !important; letter-spacing: -0.02em; line-height: 1.05 !important; color: var(--pr-navy) !important; font-variant-numeric: tabular-nums; }
+    body.satinpay .result-net .net-period { font-size: 11pt !important; font-weight: 600 !important; color: var(--pr-ink) !important; text-align: left !important; }
+    body.satinpay .result-net .prov-chips { grid-column: 1 / -1; justify-content: flex-start !important; margin-top: 4px !important; }
+    body.satinpay .prov-chip { border: 1px solid var(--pr-hair) !important; color: var(--pr-ink) !important; background: white !important; font-size: 8pt !important; }
+
+    /* THE LEDGER: its heading is the screen's own words for it ("Full pay breakdown"), the disclosure arrow dropped. */
+    body.satinpay .result-card > .bd-btn {
+        order: 2; display: block !important; background: none !important; border: 0 !important; box-shadow: none !important;
+        padding: 0 0 3px !important; margin: 0 !important; text-align: left !important; width: 100%;
+        font-size: 11pt !important; font-weight: 700 !important; color: var(--pr-navy) !important;
+        border-bottom: 1pt solid var(--pr-navy) !important; break-after: avoid;
+    }
+    body.satinpay .result-card > .bd-btn .bd-arrow { display: none !important; }
+    body.satinpay #bdRows { order: 3; }
+    body.satinpay .result-card > .summary { order: 4; margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; }
+    body.satinpay #payslipNote, body.satinpay #absenceCaveat { order: 5; }
+    body.satinpay .result-card > :is(.bp-active-banner, .hpp-active-banner, #resultRateNotice) { order: 6; }
+
+    body.satinpay :is(.bd-row, .sum-row) {
+        display: flex !important; justify-content: space-between !important; align-items: baseline; gap: 12px;
+        padding: 3.5px 0 !important; margin: 0 !important; background: none !important;
+        border: 0 !important; border-bottom: 0.5pt solid var(--pr-hair) !important; border-radius: 0 !important;
+        font-size: 9.5pt !important; color: var(--pr-ink) !important; break-inside: avoid;
+    }
+    body.satinpay :is(.bd-row, .sum-row) :is(.b-val, .val) { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; font-weight: 600; color: var(--pr-ink) !important; }
+    body.satinpay .bd-row .b-lbl, body.satinpay .sum-row .lbl { color: var(--pr-ink) !important; font-weight: 400 !important; }
+    /* Total pay closes the earnings above it: the navy rule, bold. */
+    body.satinpay .summary .sum-row:first-child { border-top: 1pt solid var(--pr-navy) !important; font-weight: 700 !important; }
+    body.satinpay .summary .sum-row.sum-gross :is(.lbl, .val) { font-weight: 700 !important; }
+    body.satinpay .summary .sum-row.sum-ded .val { color: var(--pr-red-ink) !important; }
+    /* The take-home closes the sheet's sum: a double rule, in Pay's green ink. */
+    body.satinpay .summary .sum-row.sum-net {
+        border-top: 1pt solid var(--pr-navy) !important; border-bottom: 3px double var(--pr-navy) !important;
+        background: color-mix(in oklab, var(--pr-green) 9%, white) !important; padding: 5px 6px !important; font-size: 11pt !important;
+    }
+    body.satinpay .summary .sum-row.sum-net :is(.lbl, .val) { font-weight: 700 !important; color: var(--pr-green-ink) !important; }
+
+    /* 7 · NOTES — quiet, with a left rule; never a filled box. */
+    body.satinpay :is(#payslipNote, #absenceCaveat, .payslip-note) {
+        background: none !important; border: 0 !important; border-left: 2pt solid var(--pr-hair) !important; border-radius: 0 !important;
+        padding: 1px 0 1px 8px !important; margin: 6px 0 0 !important; font-size: 8.5pt !important; color: var(--pr-quiet) !important; line-height: 1.35;
+    }
+
+    /* 3 · SECTION HEADINGS: 11pt navy over a hairline, no fill, no ? or chevron. */
+    body.satinpay :is(.content-card .card-header, .yearso-head) {
+        background: none !important; border: 0 !important; border-top: 1px solid var(--pr-hair) !important; border-radius: 0 !important;
+        padding: 7px 0 3px !important; margin: 0 !important; box-shadow: none !important; break-after: avoid;
+    }
+    body.satinpay .content-card .card-header h2 { font-size: 11pt !important; font-weight: 700 !important; color: var(--pr-navy) !important; }
+    body.satinpay .content-card .card-header .hint { font-size: 8pt !important; color: var(--pr-quiet) !important; }
+    body.satinpay .content-card .card-header :is(.btn-card-tips, .collapse-chevron, .hours-save-ok, .hours-save-blocked) { display: none !important; }
+    body.satinpay .yearso-head { font-size: 11pt !important; font-weight: 700 !important; color: var(--pr-navy) !important; display: flex !important; justify-content: space-between; }
+    body.satinpay .yearso-count { font-size: 8.5pt !important; font-weight: 600 !important; color: var(--pr-quiet) !important; }
+    body.satinpay .yearso-proj { font-size: 9pt !important; color: var(--pr-ink) !important; padding: 2px 0 0 !important; }
+
+    /* The settings, a record: label over value, two columns, hairline under each pair. */
+    body.satinpay #settingsCard .card-header { display: flex !important; justify-content: space-between; align-items: baseline; }
+    body.satinpay #settingsCard .card-header :is(.pill, [class*="chip"]) { background: none !important; border: 0 !important; box-shadow: none !important; font-size: 8.5pt !important; color: var(--pr-quiet) !important; padding: 0 !important; }
+    body.satinpay #settingsBody { gap: 3px 24px !important; padding: 4px 0 0 !important; }
+    body.satinpay #settingsBody :is(.field-eyebrow, label) { font-size: 8pt !important; color: var(--pr-quiet) !important; font-weight: 600 !important; }
+    body.satinpay #settingsBody :is(input:not([type="checkbox"]):not([type="radio"]), .fieldpick, .fieldpick *) { font-size: 10pt !important; color: var(--pr-ink) !important; }
+
+    /* THE HOURS: one row each — name and rate, the payslip line it becomes, the figure in a right-hand column. */
+    body.satinpay #hoursCard .card-body { padding: 0 !important; }
+    body.satinpay #hoursCard .sec-hd {
+        font-size: 8pt !important; font-weight: 700 !important; color: var(--pr-quiet) !important;
+        background: none !important; border: 0 !important; padding: 8px 0 1px !important; margin: 0 !important; break-after: avoid;
+    }
+    body.satinpay #hoursCard .hours-row {
+        display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(70px, auto); column-gap: 14px; align-items: center;
+        padding: 4px 0 !important; margin: 0 !important; background: none !important; border: 0 !important;
+        border-bottom: 0.5pt solid var(--pr-hair) !important; border-radius: 0 !important; box-shadow: none !important;
+        break-inside: avoid;
+    }
+    body.satinpay #hoursCard .hours-row.hidden { display: none !important; }
+    body.satinpay #hoursCard .h-info { display: block !important; }
+    body.satinpay #hoursCard .h-title { display: inline !important; font-size: 9.5pt !important; font-weight: 700 !important; color: var(--pr-ink) !important; }
+    body.satinpay #hoursCard .rate-badge { display: inline-block !important; margin: 0 0 0 6px !important; vertical-align: 1px; font-size: 7.5pt !important; padding: 0 5px !important;
+        background: white !important; box-shadow: none !important; border: 1px solid var(--pr-hair) !important; }
+    body.satinpay #hoursCard .h-sub { display: block !important; font-size: 8pt !important; line-height: 1.3 !important; color: var(--pr-quiet) !important; margin-top: 1px !important; }
+    body.satinpay #hoursCard .hhmm-wrap { justify-content: flex-end !important; gap: 1px !important; }
+    body.satinpay #hoursCard .hhmm-field { flex-direction: row !important; align-items: baseline; gap: 0 !important; }
+    body.satinpay #hoursCard .hhmm-field input:not([type="checkbox"]):not([type="radio"]) { font-size: 11pt !important; text-align: right !important; font-variant-numeric: tabular-nums; color: var(--pr-ink) !important; }
+    body.satinpay #hoursCard .hhmm-lbl { display: none !important; }
+    body.satinpay #hoursCard :is(.hhmm-field:first-child input)::after { content: "h"; }
+    body.satinpay #hoursCard .hhmm-sep { font-size: 11pt !important; color: var(--pr-ink) !important; }
+    body.satinpay #hoursCard .stepper-val { font-size: 11pt !important; }
+    /* The adjustment prints as its signed amount: the +/− and the £ beside the figure, no box. */
+    body.satinpay #hoursCard .adj-controls { display: flex !important; align-items: baseline; justify-content: flex-end; gap: 2px; }
+    body.satinpay #hoursCard :is(.adj-sign-btn, .pfx--adj, .pfx--adj input:not([type="checkbox"]):not([type="radio"])) { border: 0 !important; background: none !important; box-shadow: none !important; padding: 0 !important; min-width: 0 !important; min-height: 0 !important; width: auto !important; }
+    body.satinpay #hoursCard :is(.adj-sign-btn, .pfx-sym, .pfx--adj input:not([type="checkbox"]):not([type="radio"])) { font-size: 11pt !important; font-weight: 700 !important; color: var(--pr-ink) !important; font-variant-numeric: tabular-nums; }
+    body.satinpay #hoursCard .pfx--adj input:not([type="checkbox"]):not([type="radio"]) { field-sizing: content; text-align: right !important; }
+
+    /* The caveats: the whole disclaimer, an information line under the hours. */
+    body.satinpay .disclaimer {
+        background: none !important; border: 0 !important; border-left: 2pt solid var(--pr-navy) !important; border-radius: 0 !important;
+        padding: 2px 0 2px 9px !important; margin-top: 4px !important; font-size: 8.5pt !important; color: var(--pr-ink) !important; break-inside: avoid;
+    }
 }

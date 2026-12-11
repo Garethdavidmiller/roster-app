@@ -47,7 +47,10 @@ export function shouldReport(message, src, hostname, stack = '') {
     // ANCHORED, NOT A SUBSTRING: Chromium's message is the whole string, bare or behind its error name, and a
     // plain `includes` would also swallow "Transition was skipped by the overlay because it never opened" —
     // an app fault. `skip` is an ordinary word in this app (a skipped save, a skipped roster row).
-    if (/(^|:\s*)Transition was skipped\.?$/.test(message.trim())) return false;
+    // Chrome 158 (Dec 2026) appends the REASON as a second sentence, "Navigation aborted" — the member
+    // tapped on, or went Back, before the animation ran. That one reason is named in full too, so a
+    // different second sentence still reaches the log.
+    if (/(^|:\s*)Transition was skipped\.?(\s+Navigation aborted\.?)?$/.test(message.trim())) return false;
 
     // Chrome emits this as an unhandled rejection when its own background SW-update check fails on a network
     // blip. Suppressed only alongside a recognised network phrase — a genuine SW installation failure is

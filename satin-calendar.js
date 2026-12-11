@@ -33,7 +33,7 @@
  * and its header jumped (a layout shift of 0.48 on every return visit). `updateNavButtonState` is wanted only after
  * the arrows are moved, by which time the Calendar has loaded it, so it is asked for then.
  */
-import { el, hide, watch, dressShared, dressMonthPanels, dressCells, railWhenWide, daySheetKind } from './satin-common.js';
+import { el, hide, watch, dressShared, dressMonthPanels, dressCells, railWhenWide, daySheetKind, startPrintMast } from './satin-common.js';
 
 const BODY_CLASSES = ['satinpage', 'spbar', 'spsub', 'satinteam', 'satinday', 'satinal', 'satinnav', 'satinonwith'];
 /** The five buttons the bar holds, Today first (owner: "could just be a pin like now"). */
@@ -59,6 +59,7 @@ export function startSatinCalendar() {
     dressMasthead();
     buildBar();
     railWhenWide();
+    startPrintMast();
     document.addEventListener('focusin', e => { lastFocus.el = /** @type {Element} */ (e.target); });
     watch(dressAll);
 }

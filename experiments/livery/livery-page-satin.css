@@ -22,6 +22,13 @@ body.satinpage .header {
   margin-bottom: 0; padding: 12px 16px 16px; gap: 12px;
   display: flex; align-items: center;
 }
+/* THE NAME AT LARGE TEXT (the review, 11 Dec 2026: "The page header behaves oddly at large text sizes"). Today's header
+   keeps an empty right-hand box (`.header-right`, which nothing fills) to balance a centred title; Satin's title sits
+   beside the menu, so the empty box only took a 12px gap from the name's line. At Android's larger text the Calendar's
+   "Marylebone Roster" broke onto two lines at a size where every other page's still fitted on one (1.6×: 247px of room
+   for 250px of name), so the header jumped taller on the one page. Without the empty box the name has the same room as
+   on the sub-pages, and wraps at the same size. */
+body.satinpage .header > .header-right:empty { display: none; }
 /* The menu: a drawn mark in a glass circle — the month arrows' shape, on navy. The ☰ character drew at a
    different weight on every platform's font. */
 body.satinpage .btn-burger {

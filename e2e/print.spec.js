@@ -1271,3 +1271,137 @@ test('trains: an in-card choice prints as the one chosen, in dark ink @print', a
     await page.locator('[data-grid="now"]').click();
     expect((await read()).shown, 'the other choice prints in its place').toEqual(['now']);
 });
+
+// ══ SATIN ON PAPER (owner, 11 Dec 2026: the print prototype approved — SATIN_DESIGN_LANGUAGE.md §6.12) ════════════════
+// The suite's device wears today's design (fixtures.js), so these switch Satin ON. What is held: every Satin printout opens
+// with the ONE masthead and its page's own printed header steps aside for it; the sheets still fit the paper they were
+// measured on (a month one A4 sheet, Team week one landscape sheet, the fullest pay estimate two sheets where it printed
+// four); the pay ledger keeps each total with what it sums; a control paper cannot press does not print; and a device on
+// today's design never sees the masthead. experiments/print/capture.spec.mjs draws every sheet as a PDF for review.
+const SATIN_ON = (/** @type {import('@playwright/test').Page} */ page) =>
+    page.addInitScript(() => { try { localStorage.setItem('myb_satin_calendar', '1'); } catch { /* none */ } });
+/** The masthead as printed: shown, and its four parts' words. @param {import('@playwright/test').Page} page */
+const readMast = (page) => inPrint(page, () => {
+    const m = document.querySelector('.pr-mast');
+    const t = (/** @type {string} */ c) => (m?.querySelector('.' + c)?.textContent ?? '').trim();
+    return { shown: !!m && getComputedStyle(m).display !== 'none', tool: t('pr-tool'), title: t('pr-title'), sub: t('pr-sub'),
+             printed: /^Printed \w{3} \d{1,2} \w+ \d{4} · \d\d:\d\d$/.test(t('pr-printed')) };
+});
+
+test('satin paper: a month opens with the masthead — the member, the roster weeks — and fits one A4 sheet @print', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
+    await page.clock.setFixedTime(new Date('2026-08-15T09:00:00Z'));   // six weeks: the tallest month
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await seedSession(page, 'G. Miller');
+    await seedMember(page, 'G. Miller');
+    await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { authUser: true }); });
+    await SATIN_ON(page);
+    await page.goto('/index.html');
+    await expect(page.locator('body')).toHaveClass(/satinpage/);
+    await expect(page.locator('.calendar-day:not(.other-month)').first()).toBeVisible();
+    await expect(page.locator('.pr-mast')).toBeAttached();
+    await expect(page.locator('.pr-mast'), 'never on screen').toBeHidden();
+    const mast = await readMast(page);
+    expect(mast).toEqual({ shown: true, tool: 'Roster', title: 'G. Miller', sub: expect.stringMatching(/Weeks? \d/), printed: true });
+    expect(await inPrint(page, () => getComputedStyle(/** @type {Element} */ (document.querySelector('.container > .header'))).display),
+        'the old printed header steps aside, so nothing is said twice').toBe('none');
+    await page.evaluate(() => document.fonts.ready);
+    expect(sheetCount(await page.pdf({ preferCSSPageSize: true, printBackground: false })), 'six weeks and the key on one sheet').toBe(1);
+});
+
+test('satin paper: Team week is one landscape sheet headed by its week and grade @print', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
+    await page.clock.setFixedTime(new Date('2026-07-15T09:00:00Z'));
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await seedSession(page, 'G. Miller');
+    await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { authUser: true }); });
+    await SATIN_ON(page);
+    await page.goto('/index.html');
+    await expect(page.locator('body')).toHaveClass(/satinpage/);
+    await page.locator('#teamViewBtn').click();
+    await expect(page.locator('.team-week-text').first()).toBeVisible();
+    await expect.poll(async () => (await readMast(page)).tool).toBe('Team week');
+    const mast = await readMast(page);
+    expect({ title: mast.title, sub: mast.sub }, 'the week and the grade, never one member').toEqual({ title: expect.stringMatching(/\d+–\d+ \w+ \d{4}/), sub: 'CEA' });
+    await page.evaluate(() => document.fonts.ready);
+    const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: false });
+    expect(sheetCount(pdf), 'the whole grade on one sheet').toBe(1);
+    expect(await pageBox(page), 'landscape').toEqual({ w: A4_H, h: A4_W });
+});
+
+test('satin paper: the fullest pay estimate is a ledger on two sheets — earnings, then Total pay, then the take-home @print', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
+    await page.clock.setFixedTime(new Date('2026-07-15T09:00:00Z'));
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await seedSession(page, 'G. Miller');
+    await page.addInitScript(() => {
+        for (const k of ['myb_pc_ytd_notice_2_shown', 'myb_pc_hpp_notice_2526_shown', 'myb_pc_ns_migrated', 'myb_pc_gmiller_setup'])
+            localStorage.setItem(k, '1');
+    });
+    await SATIN_ON(page);
+    await page.goto('/paycalc.html');
+    await expect(page.locator('body')).toHaveClass(/satinpay/);
+    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+    // Paid 15 January 2027: Christmas, Boxing Day and the New Year bank holiday — every pay line there is.
+    await page.evaluate(() => { const s = /** @type {HTMLSelectElement} */ (document.getElementById('periodSelect'));
+        s.value = [...s.options].find(o => /15 January 2027/.test(o.textContent ?? ''))?.value ?? s.value; s.dispatchEvent(new Event('change', { bubbles: true })); });
+    if ((await page.locator('#hoursShowMore').getAttribute('aria-expanded')) !== 'true') await page.locator('#hoursShowMore').click();
+    await page.locator('#adjSignBtn').click();
+    for (const [id, v] of [['satH', '16'], ['sunH', '8'], ['bhH', '8'], ['bhOtH', '4'], ['boxH', '8'], ['otH', '6'], ['rdwH', '8'], ['otherAdj', '25.50']]) {
+        const box = page.locator('#' + id);
+        if (await box.isVisible()) { await box.fill(v); await box.blur(); }
+    }
+    await expect(page.locator('#bdRows')).toContainText('Boxing Day Working');
+    const mast = await readMast(page);
+    expect({ shown: mast.shown, title: mast.title, sub: mast.sub }).toEqual({ shown: true, title: 'Pay estimate', sub: expect.stringContaining('Paid 15 January 2027') });
+    const order = await inPrint(page, () => {
+        const top = (/** @type {string} */ s) => /** @type {HTMLElement} */ (document.querySelector(s)).getBoundingClientRect().top;
+        const net = /** @type {HTMLElement} */ (document.querySelector('.summary .sum-net'));
+        return { takeHomeFirst: top('.result-net') < top('#bdRows'), earningsBeforeTotal: top('#bdRows .bd-row:last-child') < top('.summary .sum-row:first-child'),
+                 takeHomeLast: top('.summary .sum-row:last-child') === net.getBoundingClientRect().top,
+                 minusKept: /−£/.test(document.querySelector('#bdRows')?.textContent ?? '') };
+    });
+    expect(order, 'the take-home leads the sheet; every earnings line sits above the Total pay that sums it; the take-home closes the sum; minus signs stay')
+        .toEqual({ takeHomeFirst: true, earningsBeforeTotal: true, takeHomeLast: true, minusKept: true });
+    await page.evaluate(() => document.fonts.ready);
+    expect(sheetCount(await page.pdf({ preferCSSPageSize: true, printBackground: true })), 'two sheets (today\'s printed four)').toBe(2);
+});
+
+test('satin paper: Trains prints no "Show more" and no empty Find box, under the masthead @print', async ({ page }) => {
+    await seedSession(page, 'G. Miller');
+    await SATIN_ON(page);
+    await page.goto('/trains.html');
+    await expect(page.locator('body')).toHaveClass(/satintrains/);
+    await expect(page.locator('.tr-more').first()).toBeVisible();
+    const mast = await readMast(page);
+    expect({ shown: mast.shown, tool: mast.tool, title: mast.title, printed: mast.printed }).toEqual({ shown: true, tool: 'Trains', title: 'Trains', printed: true });
+    const paper = await inPrint(page, () => ({
+        more: getComputedStyle(/** @type {Element} */ (document.querySelector('.tr-more'))).display,
+        find: getComputedStyle(/** @type {Element} */ (document.getElementById('trLookupCard'))).display,
+        stations: getComputedStyle(/** @type {Element} */ (document.getElementById('trStationsCard'))).display,
+    }));
+    expect(paper.more, '"Show 4 more" is a press').toBe('none');
+    expect(paper.find, 'an unasked Find box is a blank form field on paper').toBe('none');
+    expect(paper.stations, 'the Stations card prints whatever its search box holds').not.toBe('none');
+});
+
+test('satin paper: the Staff & Admin Guide still prints on two sheets, its banner navy on white @print', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
+    await SATIN_ON(page);
+    await page.goto('/staff-guide.html');
+    await expect(page.locator('body')).toHaveClass(/satinguide/);
+    const banner = await inPrint(page, () => getComputedStyle(/** @type {Element} */ (document.querySelector('.guide-header'))).backgroundColor);
+    expect(banner, 'white paper, not a navy block').toBe('rgb(255, 255, 255)');
+    await page.evaluate(() => document.fonts.ready);
+    expect(sheetCount(await page.pdf({ preferCSSPageSize: true, printBackground: true })), 'one sheet for the Staff Guide, one for the Admin Guide').toBe(2);
+});
+
+test('satin paper: a device on today\'s design prints no masthead @print', async ({ page }) => {
+    await seedSession(page, 'G. Miller');
+    await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { authUser: true }); });
+    await page.goto('/index.html');   // the suite's device: Satin switched off
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    expect(await page.locator('.pr-mast').count(), 'no Satin module, so no masthead to print').toBe(0);
+    expect(await inPrint(page, () => getComputedStyle(/** @type {Element} */ (document.querySelector('.container > .header'))).display),
+        'today\'s printed header stays').not.toBe('none');
+});

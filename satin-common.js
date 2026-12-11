@@ -437,3 +437,120 @@ export function dressCells(root) {
         c.append(body);
     }
 }
+
+// ═══ SATIN ON PAPER — the printed masthead (owner, 11 Dec 2026: the print prototype approved) ═════════════════════════
+//
+// Every Satin printout opens with ONE block, so a roster, a team week and a pay estimate laid side by side read as papers
+// from the same app (SATIN_DESIGN_LANGUAGE.md §6.12; shared-satin.css draws it, in print only):
+//
+//     MARYLEBONE ROSTER · <the tool>                       Printed Fri 11 December 2026 · 09:00
+//     <whose / what it is>                                  ← the title
+//     <which month, week, period or proposal>               ← the context line
+//
+// IT SAYS NOTHING THE PAGE DOES NOT: every word is read from what the page already stamps for its own printout (the
+// Calendar's `data-member-name` and `data-print-date`, Team View's print header, the Selector's print line, Pay's
+// `data-print-line`) or from the Satin page head. Only Trains and New CEA Link, which printed no time, get one made here.
+//
+// BUILT AT LOAD AND KEPT CURRENT, NEVER ONLY AT `beforeprint`: Safari fires no `beforeprint` for AirPrint (CLAUDE.md, the
+// iOS hazards), so a masthead built only then would be missing from exactly the phones that print that way. It is
+// rebuilt whenever what it reads changes (one rebuild a frame), and again at `beforeprint` where that fires.
+//
+// `hidden` on screen; only the print block shows it, and only under a Satin body class.
+
+/** @param {Element|null|undefined} e */
+const words = (e) => (e?.textContent ?? '').replace(/\s+/g, ' ').trim();
+
+/** "Printed Fri 11 December 2026 · 09:00", the app's own wording for the stamp. @param {Date} [d] */
+export function printedStamp(d = new Date()) {
+    const day = d.toLocaleDateString('en-GB', { weekday: 'short' });
+    const date = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+    return `Printed ${day} ${date} · ${time}`;
+}
+
+/** "…· Printed Wed 15 July 2026 · 09:00" → what comes before, and the stamp. @param {string} s */
+function splitPrinted(s) {
+    const i = s.indexOf('Printed ');
+    return i < 0 ? { before: s, printed: '' } : { before: s.slice(0, i).replace(/[\s·]+$/, ''), printed: s.slice(i) };
+}
+
+/**
+ * What this page's printout is, read from the page. Exported for its unit test.
+ * @param {Document} [doc]
+ * @returns {{ tool: string, title: string, sub: string, printed: string } | null} null where no masthead prints
+ */
+export function printDocument(doc = document) {
+    const b = doc.body;
+    if (b.classList.contains('satinsel')) {   // before the Calendar: the Selector wears .satinpage too
+        const { before, printed } = splitPrinted(words(doc.getElementById('selectorPrintChoice')));
+        const m = before.match(/^([^(]+)\(([^)]*)\)\s*·?\s*(.*)$/);
+        return { tool: 'Links Selector', title: m ? m[1].trim() : before, sub: m ? [m[2], m[3]].filter(Boolean).join(' · ') : '', printed };
+    }
+    if (b.classList.contains('satinpage')) {
+        const header = doc.querySelector('.header');
+        const printed = header?.getAttribute('data-print-date') || printedStamp();
+        if (b.classList.contains('team-view-active')) {
+            const parts = words(doc.querySelector('.tv-print-header')).split('·').map(s => s.trim()).filter(Boolean);
+            return { tool: 'Team week', title: parts[2] || 'Team week', sub: parts[1] || '', printed };
+        }
+        return { tool: 'Roster', title: header?.getAttribute('data-member-name') || 'Calendar', sub: words(doc.querySelector('.week-info-text')), printed };
+    }
+    if (b.classList.contains('satinpay')) {
+        const { before, printed } = splitPrinted(doc.querySelector('.app-header')?.getAttribute('data-print-line') || '');
+        return { tool: 'Pay Calculator', title: 'Pay estimate', sub: before, printed: printed || printedStamp() };
+    }
+    for (const [cls, tool] of /** @type {const} */ ([['satintrains', 'Trains'], ['satinnewlink', 'New CEA Link']])) {
+        if (!b.classList.contains(cls)) continue;
+        const head = doc.querySelector('.sp-page-head');
+        return { tool, title: words(head?.querySelector('.sp-door-title')) || tool, sub: words(head?.querySelector('.sp-door-line')), printed: printedStamp() };
+    }
+    return null;
+}
+
+/** Build the masthead, or bring it up to date. Idempotent. */
+function buildPrintMast() {
+    const doc = printDocument();
+    let mast = /** @type {HTMLElement|null} */ (document.querySelector('.pr-mast'));
+    if (!doc) { mast?.remove(); return; }
+    if (!mast) {
+        mast = el('div', 'pr-mast');
+        mast.hidden = true;
+        hide(mast);   // the page already says every word of it
+        const kicker = el('div', 'pr-kicker');
+        const icon = /** @type {HTMLImageElement} */ (el('img', 'pr-icon'));
+        icon.src = './icon-192.png';
+        icon.alt = '';
+        kicker.append(icon, el('span', 'pr-app', 'Marylebone Roster'), el('span', 'pr-tool'));
+        mast.append(kicker, el('div', 'pr-printed'), el('div', 'pr-title'), el('div', 'pr-sub'));
+    }
+    for (const [cls, v] of /** @type {[string, string][]} */ ([['pr-tool', doc.tool], ['pr-printed', doc.printed], ['pr-title', doc.title], ['pr-sub', doc.sub]])) {
+        const part = /** @type {HTMLElement} */ (mast.querySelector('.' + cls));
+        if (part.textContent !== v) part.textContent = v;
+        part.hidden = !v;
+    }
+    // First in the sheet's flow: the Calendar's and the Selector's print container, or the body.
+    const host = document.querySelector('body > .container') ?? document.body;
+    if (host.firstElementChild !== mast) host.prepend(mast);
+}
+
+/** Start the printed masthead on this page: built now, kept current, and rebuilt at `beforeprint`. */
+export function startPrintMast() {
+    if (document.body.dataset.printMast) return;
+    document.body.dataset.printMast = '1';
+    let queued = false;
+    const seen = new MutationObserver(() => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => {
+            queued = false;
+            seen.disconnect();   // its own writes are not news
+            try { buildPrintMast(); } catch (err) { console.error('[satin] print masthead failed:', err); }
+            observe();
+        });
+    });
+    const observe = () => seen.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true,
+        attributeFilter: ['class', 'data-print-date', 'data-member-name', 'data-print-line'] });
+    try { buildPrintMast(); } catch (err) { console.error('[satin] print masthead failed:', err); }
+    observe();
+    window.addEventListener('beforeprint', () => { try { buildPrintMast(); } catch (err) { console.error('[satin] print masthead failed:', err); } });
+}

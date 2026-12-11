@@ -174,20 +174,26 @@ test('satin pages: the Links Selector refusing a colleague is dressed, and the d
 });
 
 // THE SELECTOR'S PRINTED HEADING STAYS FIRST (the Satin check, 11 Dec 2026): Satin's sheet moved the month and the key
-// round the print heading, and a printout ended with its own heading.
+// round the print heading, and a printout ended with its own heading. Since Satin's paper (§6.12) the heading is the
+// masthead every Satin printout opens with — the proposal its title — and the Selector's own print line steps aside for it.
 test('satin pages: the Links Selector prints its heading above the month', async ({ page }) => {
     await page.addInitScript(k => localStorage.setItem(k, '1'), SELECTOR_WELCOME_KEY);
     await seedSession(page, ADMIN);
     await switchOn(page);
     await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
     await expect(page.locator('.sp-selbar')).toHaveCount(1);
+    await expect(page.locator('.pr-mast')).toBeAttached();
     await page.emulateMedia({ media: 'print' });
     const r = await page.evaluate(() => {
-        const head = document.getElementById('selectorPrintHead'), month = document.getElementById('calendarDisplay');
-        return head && month ? { head: head.getBoundingClientRect().top, shown: head.checkVisibility(), month: month.getBoundingClientRect().top } : null;
+        const head = document.querySelector('.pr-mast'), month = document.getElementById('calendarDisplay');
+        const old = document.getElementById('selectorPrintHead');
+        return head && month ? { head: head.getBoundingClientRect().top, shown: head.checkVisibility(), month: month.getBoundingClientRect().top,
+            title: head.querySelector('.pr-title')?.textContent ?? '', oldShown: !!old?.checkVisibility() } : null;
     });
     expect(r?.shown, 'premise: the heading prints').toBe(true);
     expect(/** @type {{head:number,month:number}} */ (r).head, 'the heading is above the month').toBeLessThan(/** @type {{head:number,month:number}} */ (r).month);
+    expect(r?.title, 'it names the proposal').toBe('Level Crossing');
+    expect(r?.oldShown, 'the Selector\'s own print line steps aside, so nothing prints twice').toBe(false);
 });
 
 test('satin pages: on a laptop, a sign-in is a form\'s width, centred — Admin\'s and the Calendar\'s front door', async ({ page }, info) => {
@@ -3354,4 +3360,143 @@ test('today\'s design keeps the reports\' folded rows as they were — no chip',
     await page.goto('/operations.html');
     await expect(page.locator('#usageContent')).toContainText('this month');
     await expect(page.locator('#usageStatusChip')).toHaveText('');
+});
+
+// PRINT'S HINT IS THE ROW'S SECOND LINE (owner, 11 Dec 2026, from a phone: "Why the white space between print calendar and the
+// lighter words below it?"): it sat under the whole row, a tile's height below its title. Now it sits straight under the
+// title, beside the tile, and a tap on it still prints. Pay's hint runs to two lines, which push the row taller, never over
+// its title.
+for (const [url, ready] of /** @type {const} */ ([['/index.html', '.calendar-day'], ['/paycalc.html', '#netDisplay']])) {
+    test(`satin pages: About's Print row reads as one item, its hint under its title — ${url}`, async ({ page }) => {
+        await page.setViewportSize({ width: 393, height: 851 });
+        await seedMemberSession(page);
+        await page.addInitScript(() => {
+            window.__E2E = Object.assign(window.__E2E || {}, { authUser: true });
+            for (const k of ['myb_pc_ytd_notice_2_shown', 'myb_pc_hpp_notice_2526_shown', 'myb_pc_ns_migrated', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1');
+        });
+        await switchOn(page);
+        await page.goto(url);
+        await expect(page.locator(ready).first()).toBeVisible();
+        await expect(page.locator('body')).toHaveClass(/satin/);
+        await page.locator('#navMenuBtn').click();
+        await page.locator('#navPanelBrand').click();
+        await expect(page.locator('#lightboxPrintHint')).toBeVisible();
+        await page.waitForTimeout(400);   // the open transition
+        const g = await page.evaluate(() => {
+            const btn = /** @type {HTMLElement} */ (document.getElementById('lightboxPrintBtn'));
+            const hint = /** @type {HTMLElement} */ (document.getElementById('lightboxPrintHint'));
+            const tile = /** @type {HTMLElement} */ (btn.querySelector('span[aria-hidden="true"]'));
+            const range = document.createRange();
+            range.selectNodeContents(btn);
+            const words = [...range.getClientRects()].filter(r => r.left > tile.getBoundingClientRect().right).sort((a, b) => a.top - b.top);
+            const title = words[0], h = hint.getBoundingClientRect(), b = btn.getBoundingClientRect();
+            return { gap: Math.round(h.top - title.bottom), alignedLeft: Math.abs(h.left - title.left) <= 2, insideRow: h.bottom <= b.bottom + 1 };
+        });
+        expect(g.gap, 'the hint sits straight under its title').toBeGreaterThanOrEqual(-1);
+        expect(g.gap, 'not a tile\'s height below it').toBeLessThanOrEqual(8);
+        expect({ alignedLeft: g.alignedLeft, insideRow: g.insideRow }, 'beside the tile, inside the row').toEqual({ alignedLeft: true, insideRow: true });
+        await page.evaluate(() => { /** @type {any} */ (window).__p = 0; window.print = () => { /** @type {any} */ (window).__p++; }; });
+        // A finger on the hint's words, at the screen's coordinates: the hint lets the tap through to the button under it.
+        const hb = /** @type {{x:number,y:number,width:number,height:number}} */ (await page.locator('#lightboxPrintHint').boundingBox());
+        await page.mouse.click(hb.x + hb.width / 2, hb.y + hb.height / 2);
+        await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__p), { message: 'a tap on the hint prints' }).toBe(1);
+    });
+}
+
+// ── THE REVIEW OF 11 DEC 2026 (owner: "some of the pay cards such as year to date have not been redesigned in satin … Fix
+// any of those issues from a review that should be done") ────────────────────────────────────────────────────────────
+test('satin pages: every Pay section leads with its tile, Year to Date\'s in its status — the third card page so', async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 851 });
+    await seedMemberSession(page, 'C. Francisco-Charles');
+    await switchOn(page);
+    await page.goto('/paycalc.html');
+    await expect(page.locator('body')).toHaveClass(/satinpay/);
+    const tile = (/** @type {string} */ card) => page.locator(`#${card} .card-header h2 > span[aria-hidden="true"]`);
+    for (const card of ['settingsCard', 'hoursCard', 'payslipCard', 'hppCard', 'backPayCard', 'decimalConverterCard', 'payTransferCard']) {
+        const box = await tile(card).boundingBox();
+        expect(box?.width, `${card}'s emoji is a 28px tile`).toBe(28);
+        expect(await tile(card).evaluate(e => getComputedStyle(e).borderRadius), `${card}'s tile corner`).toBe('10px');
+    }
+    // Year to Date's tile says what its chip says: "not in use" the warning's orange, "in use" the good-news green.
+    const navy = await tile('hppCard').evaluate(e => getComputedStyle(e).backgroundColor);
+    await page.locator('#payslipCardToggle').click();
+    await page.locator('#ytdPay').fill('29600');
+    await page.locator('#ytdTax').fill('4100');
+    const src = await page.locator('#ytdSrcSelect option').evaluateAll(o => o.map(x => /** @type {HTMLOptionElement} */ (x).value).filter(Boolean));
+    await page.selectOption('#ytdSrcSelect', src[src.length - 1]);
+    await page.locator('#ytdPay').blur();
+    await expect(page.locator('#ytdStatusChip')).toHaveText(/not in use/);
+    const orange = await tile('payslipCard').evaluate(e => getComputedStyle(e).backgroundColor);
+    expect(orange, 'a status the chip calls "not in use" is not the navy of a section with none').not.toBe(navy);
+    await page.evaluate(() => { const c = /** @type {HTMLElement} */ (document.getElementById('ytdStatusChip')); c.textContent = '✓ in use'; c.classList.add('ytd-status-chip--live'); });
+    const green = await tile('payslipCard').evaluate(e => getComputedStyle(e).backgroundColor);
+    expect(green, '"in use" is a third colour, the good-news green').not.toBe(orange);
+    expect(green).not.toBe(navy);
+    // The two totals and "From which payslip?" are one tile, and its labels the one field label, not a navy heading.
+    const fields = await page.locator('#payslipCardBody > .field').first().evaluate(e => getComputedStyle(e).backgroundColor);
+    expect(fields, 'the payslip\'s Year to Date box is a tile').not.toBe('rgba(0, 0, 0, 0)');
+    await expect(page.locator('#ytdPayLabel')).toHaveCSS('font-size', '13px');
+    await expect(page.locator('#ytdPayLabel')).toHaveCSS('font-weight', '600');
+});
+
+test('satin pages: nothing under 11px on a phone — the Link Designer\'s marks and Pay\'s calendar days', async ({ page }, info) => {
+    onPhone(info);
+    await page.setViewportSize({ width: 393, height: 851 });
+    await seedSession(page, ADMIN);
+    await seedDesigns(page);
+    await switchOn(page);
+    await page.goto('/link-designer.html');
+    await expect(page.locator('body')).toHaveClass(/satinlinks/);
+    await expect(page.locator('.shift-cell-btn').first()).toBeVisible();
+    await page.evaluate(() => { for (const b of document.querySelectorAll('main [aria-expanded="false"]')) if (b.checkVisibility() && !/help|\?/i.test(b.getAttribute('aria-label') || '')) /** @type {HTMLElement} */ (b).click(); });
+    await page.waitForTimeout(600);
+    const small = async () => (await page.evaluate(typeCensus)).text.filter(r => r.size > 0 && r.size < 11).map(r => `${r.size}px ${r.el}: ${r.text}`);
+    expect(await small(), 'the designer\'s chips, captions, cover counts and heat map').toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), 'and the page still does not scroll sideways').toBeLessThanOrEqual(393);
+
+    await seedMemberSession(page, 'C. Francisco-Charles');
+    await page.goto('/paycalc.html');
+    await expect(page.locator('body')).toHaveClass(/satinpay/);
+    const show = page.locator('.roster-days-toggle').first();
+    await expect(show).toBeVisible();
+    await show.click();
+    await expect(page.locator('.roster-day-row').first()).toBeVisible();
+    expect((await small()).filter(s => /roster-day/.test(s)), 'Show days lists each day at a list\'s size').toEqual([]);
+});
+
+test('satin pages: at larger text the Calendar\'s name wraps where every page\'s does, not sooner', async ({ page }, info) => {
+    onPhone(info);
+    await page.setViewportSize({ width: 393, height: 851 });
+    await seedCalendarMember(page, 'C. Francisco-Charles');
+    await suppressCalendarNotices(page);
+    await switchOn(page);
+    await page.goto('/index.html');
+    await expect(page.locator('body')).toHaveClass(/satinpage/);
+    await expect(page.locator('.header .sp-name')).toBeVisible();
+    await scaleText(page, 1.6);
+    // 1.6×: the name fits on one line on the sub-pages; the Calendar kept an empty right-hand box that took 12px of the
+    // name's room, so its name alone broke onto two lines and its header jumped taller.
+    const lines = await page.locator('.header .sp-name').evaluate(e => {
+        const w = [...e.children].map(c => c.getBoundingClientRect().top);
+        return new Set(w.map(Math.round)).size;
+    });
+    expect(lines, 'Marylebone Roster on one line at 1.6×, as on Pay').toBe(1);
+});
+
+test('satin pages: on a computer the month\'s arrows and the menu answer the pointer', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'hover is a mouse\'s');
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await seedCalendarMember(page, 'C. Francisco-Charles');
+    await suppressCalendarNotices(page);
+    await switchOn(page);
+    await page.goto('/index.html');
+    await expect(page.locator('body')).toHaveClass(/satinpage/);
+    for (const sel of ['#nextMonth', '#navMenuBtn']) {
+        const el = page.locator(sel);
+        await expect(el).toBeVisible();
+        const rest = await el.evaluate(e => getComputedStyle(e).backgroundColor);
+        await el.hover();
+        await expect.poll(() => el.evaluate(e => getComputedStyle(e).backgroundColor), `${sel} changes under the pointer`).not.toBe(rest);
+        await page.mouse.move(0, 0);
+    }
 });

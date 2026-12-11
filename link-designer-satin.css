@@ -169,6 +169,8 @@
     }
     body.satinlinks .link-designer-save-meta:has(.link-designer-save-status:not(:empty)) { flex-basis: 100%; }
     body.satinlinks .link-designer-save-status.ok { font-size: var(--type-small); font-weight: 600; color: var(--success-text); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+    body.satinlinks { --type-micro: 11px; }
+    body.satinlinks .cov-heat-day { white-space: nowrap; }
 }
 
 /* ══ THE LINK DESIGNER'S PRINTED SHEET, IN SATIN (owner, 9 Dec 2026: "Presumably we will need to update the style of the
