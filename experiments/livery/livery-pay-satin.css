@@ -98,8 +98,8 @@ body.satinpay #prevBtn::after, body.satinpay #nextBtn::after {
   position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 2px;
   color: white; font-size: 20px; font-weight: 600; line-height: 1;
 }
-body.satinpay #prevBtn::after { content: '‹'; }
-body.satinpay #nextBtn::after { content: '›'; }
+body.satinpay #prevBtn::after { content: '‹'; content: '‹' / ''; }
+body.satinpay #nextBtn::after { content: '›'; content: '›' / ''; }
 body.satinpay #prevBtn::before, body.satinpay #nextBtn::before { content: ''; position: absolute; inset: -4px; }
 body.satinpay #prevBtn:disabled, body.satinpay #nextBtn:disabled { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-mid); }
 body.satinpay #prevBtn:disabled::after, body.satinpay #nextBtn:disabled::after { color: var(--text-light); }
@@ -375,6 +375,8 @@ body.satinpay .sum-row.sum-sl-zero .val { color: var(--text-light) !important; }
 body.satinpay .sum-row.sum-compare { padding: 6px 0; color: var(--text-light); font-size: var(--type-small); }
 body.satinpay .sum-row.sum-compare .val { color: var(--text-light) !important; }
 body.satinpay .sum-row.sum-gross .val { font-weight: 700; }
+/* …and the same two amounts in the full breakdown below take the same green (today's there is the lighter token). */
+body.satinpay .bd-row.bd-extra .b-val { color: var(--success-text); }
 body.satinpay .result-card > .bd-btn { margin: 4px 0 14px; width: 100%; }
 body.satinpay .bd-body { padding: 0; }
 /* Back pay and HPP on this payslip: good news, the green quiet-tint tile. */
@@ -550,7 +552,6 @@ body.satinpay .adj-sign-btn::before { content: ''; position: absolute; inset: -4
 body.satinpay .stepper { gap: 8px; overflow: visible; }
 body.satinpay .stepper button { font-size: var(--type-button); }
 body.satinpay .stepper-val { font-size: var(--type-button); }
-body.satinpay .bd-body .val, body.satinpay .bd-row .val { font-size: var(--type-button); }
 body.satinpay .disclosure-arrow { font-size: var(--type-badge); }
 body.satinpay #disclaimerToggle { display: inline-flex; align-items: center; min-height: 44px; vertical-align: middle; }
 /* The save line wraps when the armed pill needs the room (320px at ×1.3 ran it 11px off the edge): words first, the
@@ -611,8 +612,8 @@ body.satinpay #prevBtn, body.satinpay #nextBtn {
 }
 body.satinpay #prevBtn { grid-column: 1; }
 body.satinpay #nextBtn { grid-column: 3; }
-body.satinpay #prevBtn::after { content: '‹'; }
-body.satinpay #nextBtn::after { content: '›'; }
+body.satinpay #prevBtn::after { content: '‹'; content: '‹' / ''; }
+body.satinpay #nextBtn::after { content: '›'; content: '›' / ''; }
 body.satinpay #prevBtn::before, body.satinpay #nextBtn::before {
   inset: auto; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); padding: 0 4px 2px;
   color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.2; white-space: nowrap;

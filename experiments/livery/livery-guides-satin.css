@@ -159,12 +159,12 @@ body.satinguide .gotcha--wide { background: white; border-radius: 14px; box-shad
 
 /* ── BOXES AND CALLOUTS: quiet-tint tiles at 10px — the meaning in the tint, no bar ───────────────── */
 body.satinguide :is(.box, .weekend-note, .rc-chiltern, .quick, .rr-chiltern, .gotcha:has(> .gotcha-title), .info,
-  .rc-correction, .rc-transition, .rc-unsourced, .fip-unresolved) {
+  .rc-correction, .rc-unsourced, .fip-unresolved) {
   --t: var(--navy);
   border: 0; border-radius: 10px; background: color-mix(in oklab, var(--t) 7%, white);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 26%, white);
 }
-body.satinguide :is(.box-yellow, .rc-chiltern, .rr-chiltern, .gotcha:has(> .gotcha-title), .rc-transition) {
+body.satinguide :is(.box-yellow, .rc-chiltern, .rr-chiltern, .gotcha:has(> .gotcha-title)) {
   --t: var(--sg-orange); background: color-mix(in oklab, var(--t) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 40%, white);
 }
 body.satinguide :is(.box-red, .rr-chiltern.rr-unresolved, .rc-correction, .fip-unresolved) {

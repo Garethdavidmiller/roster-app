@@ -483,7 +483,9 @@ body.satinops :is(#resetRequestsCard:has(#resetRequestsCountChip:not(:empty)), #
 body.satinops:has(.attn-item[href="#reset-requests"] .attn-count--unchecked) #resetRequestsCard .card-header h2 > span[aria-hidden="true"],
 body.satinops:has(.attn-item[href="#error-log"] .attn-count--unchecked) #errorLogCard .card-header h2 > span[aria-hidden="true"],
 body.satinops #authSetupCard:has(.auth-gap-unknown) .card-header h2 > span[aria-hidden="true"] {
-  --k: var(--error-red); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+  /* GREY, as the strip's pill and the status box are (owner, 11 Dec 2026: "Grey everywhere"): a check that could not
+     run learnt nothing, so it is not coloured as a fault. */
+  --k: var(--text-mid); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
 }
 
 /* PAGE POPULARITY IN EACH PAGE'S COLOUR: a bar is the page it counts, drawn in the colour the drawer gives that page
@@ -533,10 +535,17 @@ body.satinops .card-year-chip.ops-status-chip.ops-chip--warn {
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
 }
 body.satinops .card-year-chip.ops-status-chip:empty { display: none; }
-/* The Error Log's and the password resets' counts are a backlog, red as in today's design (operations-accounts.css):
-   Admin's chip rule, which every card page carries, drew them in leave's teal (the Satin check, 11 Dec 2026). */
+/* The Error Log's and the password resets' counts are something WAITING, so the decision's orange (§3.4; the strip's
+   pill and the section's tile say the same, and red here means a check that failed): Admin's chip rule, which every card
+   page carries, drew them in leave's teal (the Satin check, 11 Dec 2026). */
 body.satinops .card-year-chip.errorlog-count-chip {
-  color: var(--error-text); background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white);
+  color: var(--orange-text); background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
+}
+/* Nothing under 11px (§5): the "(few)" under a thin By-page bar was today's 10px. */
+body.satinops .speed-cell-few { font-size: var(--type-badge); }
+/* Windows High Contrast: the upload rows' day, grade and file draw their edges with box-shadows the theme drops. */
+@media (forced-colors: active) {
+  body.satinops .huddle-row :is(.date-trigger, .fieldpick, .huddle-file-label) { border: 1px solid ButtonText; }
 }
 /* "Nothing needs your attention" is one slim line, as Settings' "You're all set" (owner, 10 Dec 2026: "quite thickly
    padded"; livery-settings-satin.css). */

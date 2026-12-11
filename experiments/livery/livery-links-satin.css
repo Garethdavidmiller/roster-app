@@ -59,7 +59,6 @@ body.satinlinks .brush-chip {
 }
 body.satinlinks .brush-chip.type-early { --k: var(--orange);   --ink: var(--orange-text); }
 body.satinlinks .brush-chip.type-late  { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
-body.satinlinks .brush-chip.type-night { --k: var(--night);    --ink: var(--night); }
 body.satinlinks .brush-chip.type-spare { --k: var(--purple);   --ink: var(--purple); }
 body.satinlinks .brush-chip.type-rd    { background: white; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid); }
 body.satinlinks .brush-chip--custom    { background: transparent; box-shadow: none; outline: 1px dashed var(--border-mid); outline-offset: -1px; color: var(--text-mid); font-style: normal; }
@@ -82,6 +81,8 @@ body.satinlinks .shift-cell-btn {
   background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
   color: var(--ink);
 }
+/* On a computer the grid's times keep today's 12px (link-designer.css): the badge size above out-ranked it. */
+@media (min-width: 1024px) and (pointer: fine) { body.satinlinks .shift-cell-btn { font-size: var(--type-small); } }
 body.satinlinks .shift-cell-btn.type-early { --k: var(--orange);   --ink: var(--orange-text); }
 body.satinlinks .shift-cell-btn.type-late  { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
 body.satinlinks .shift-cell-btn.type-night { --k: var(--night);    --ink: var(--night); }
@@ -277,7 +278,7 @@ body.satinlinks .link-designer-empty-actions > .btn-text-link {
 
 /* ── Compare: the picker a white tile of choices (the chosen design the page's purple, the others quiet keys), the
    summary the navy breath with its figures navy, the analysis open under a hairline, and each grid's name a tile in its
-   own colour — design A navy, design B the late blue — where today's was an underlined label. ─────────────────────── */
+   own colour — design A navy, design B the coverage chart's orange (--cov-late) — where today's was an underlined label. ─────────────────────── */
 body.satinlinks .compare-picker-row { background: white; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--border-light); padding: 10px 12px; gap: 6px; }
 body.satinlinks .compare-label { color: var(--primary-blue); font-weight: 700; }
 body.satinlinks .design-chips--compare .design-chip { border: 0; background: color-mix(in srgb, var(--primary-blue) 7%, white); color: var(--primary-blue); }

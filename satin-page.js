@@ -428,7 +428,10 @@ function startSelector() {
     const lastFocus = { el: /** @type {Element|null} */ (null) };
     /** The page's controls, dressed once, the first pass they are on screen: the sign-in screen comes first. */
     const dressControls = () => {
-        if (!controls || controls.hidden || !prev || !next || !start || controls.dataset.satin) return;
+        // `isConnected`: a refusal (links-selector-app.js → showNotForYou) removes the controls after Satin has found them,
+        // and puts its card where the month goes — moved against a node no longer in the page, the dress threw and never
+        // ran again (the Satin check, 11 Dec 2026).
+        if (!controls?.isConnected || controls.hidden || !prev || !next || !start || controls.dataset.satin) return;
         // Not before the page has drawn its first month. Satin can now start before the page's own script
         // (satin-boot.js), and the Selector finds its arrows and Start by id as it wires them: taken out of the page
         // here first, they were not there to be found, and the Selector stopped. It draws the month only once all are
@@ -553,7 +556,7 @@ function dressTotals() {
     }
 }
 
-/** The day sheet: the day's kind from the sheet's own words. */
+/** The day sheet: the tapped day's kind (daySheetKind: the cell's class, or the sheet's words with no cell open). */
 function dressSelectorDaySheet() {
     const sheet = document.getElementById('dayDetailContent');
     if (!sheet) return;

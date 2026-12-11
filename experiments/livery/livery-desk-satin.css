@@ -143,7 +143,7 @@
   body.satinnav.satinpage #calendarDisplay .day-number { top: 7px; left: 8px; font-size: var(--type-small); }
   body.satinnav.satinpage #calendarDisplay .calendar-day.today .day-number { top: 5px; left: 6px; }
   body.satinnav.satinpage #calendarDisplay :is(.sf-glyph, .sf-corner) { top: 7px; right: 8px; font-size: var(--type-small); }
-  body.satinnav.satinpage #calendarDisplay .calendar-day.christmas-day:has(.sf-end)::after { top: 7px !important; right: 8px; font-size: var(--type-small) !important; }
+  body.satinnav.satinpage #calendarDisplay .calendar-day.christmas-day:not(.calendar-fetching *):has(.sf-end, .sf-raw)::after { top: 7px !important; right: 8px; font-size: var(--type-small) !important; }
   body.satinnav.satinpage.spbar { padding-bottom: 24px; }
   body.satinnav.spbar .sp-bar { position: sticky; bottom: 16px; left: auto; transform: none; align-self: center; margin-top: 16px; }
 }
@@ -162,7 +162,7 @@
 @media (min-width: 1600px) and (min-height: 1000px) {
   body.satinnav.satinpage #calendarDisplay :is(.sf-start, .sf-end) { font-size: var(--type-large); }
   body.satinnav.satinpage #calendarDisplay :is(.sf-kind, .sf-word, .day-number, .sf-glyph, .sf-corner) { font-size: var(--type-body); }
-  body.satinnav.satinpage #calendarDisplay .calendar-day.christmas-day:has(.sf-end)::after { font-size: var(--type-body) !important; }
+  body.satinnav.satinpage #calendarDisplay .calendar-day.christmas-day:not(.calendar-fetching *):has(.sf-end, .sf-raw)::after { font-size: var(--type-body) !important; }
 }
 /* TEAM'S NAMES WHOLE ON A COMPUTER (the laptop audit, 10 Dec 2026). On a phone the names' column is today's 88px and the
    three longest end in "…", so three days fit (owner, 9 Dec 2026; livery-team-satin.css → THREE DAYS). A computer shows

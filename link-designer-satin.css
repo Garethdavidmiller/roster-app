@@ -38,7 +38,6 @@
     body.satinlinks .brush-chip { --k: var(--border-mid); --ink: var(--text-dark); border: 0; border-radius: 10px; filter: none; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); font-weight: 700; }
     body.satinlinks .brush-chip.type-early { --k: var(--orange); --ink: var(--orange-text); }
     body.satinlinks .brush-chip.type-late { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
-    body.satinlinks .brush-chip.type-night { --k: var(--night); --ink: var(--night); }
     body.satinlinks .brush-chip.type-spare { --k: var(--purple); --ink: var(--purple); }
     body.satinlinks .brush-chip.type-rd { background: white; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid); }
     body.satinlinks .brush-chip--custom { background: transparent; box-shadow: none; outline: 1px dashed var(--border-mid); outline-offset: -1px; color: var(--text-mid); font-style: normal; }
@@ -53,6 +52,9 @@
     body.satinlinks .link-designer-grid .pos-num { color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; }
     body.satinlinks .link-designer-grid .shift-cell { height: 40px; }
     body.satinlinks .shift-cell-btn { --k: var(--border-mid); --ink: var(--text-dark); border-radius: 7px; font-size: var(--type-badge); font-weight: 700; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); }
+    @media (min-width: 1024px) and (pointer: fine) {
+        body.satinlinks .shift-cell-btn { font-size: var(--type-small); }
+    }
     body.satinlinks .shift-cell-btn.type-early { --k: var(--orange); --ink: var(--orange-text); }
     body.satinlinks .shift-cell-btn.type-late { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
     body.satinlinks .shift-cell-btn.type-night { --k: var(--night); --ink: var(--night); }

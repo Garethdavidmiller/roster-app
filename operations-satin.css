@@ -201,7 +201,7 @@
     body.satinops .card-header h2 > span[aria-hidden="true"] { --k: var(--primary-blue); display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 8px; border-radius: 10px; font-size: var(--type-body); vertical-align: middle; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
     body.satinops #resetRequestsCard:has(.email-count-done) .card-header h2 > span[aria-hidden="true"], body.satinops #errorLogCard:has(.email-count-done) .card-header h2 > span[aria-hidden="true"], body.satinops #authSetupCard:has(.auth-gap-ok) .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     body.satinops #resetRequestsCard:has(#resetRequestsCountChip:not(:empty)) .card-header h2 > span[aria-hidden="true"], body.satinops #errorLogCard:has(#errorLogCountChip:not(:empty)) .card-header h2 > span[aria-hidden="true"], body.satinops #authSetupCard:has(.auth-gap-fix) .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
-    body.satinops:has(.attn-item[href="#reset-requests"] .attn-count--unchecked) #resetRequestsCard .card-header h2 > span[aria-hidden="true"], body.satinops:has(.attn-item[href="#error-log"] .attn-count--unchecked) #errorLogCard .card-header h2 > span[aria-hidden="true"], body.satinops #authSetupCard:has(.auth-gap-unknown) .card-header h2 > span[aria-hidden="true"] { --k: var(--error-red); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    body.satinops:has(.attn-item[href="#reset-requests"] .attn-count--unchecked) #resetRequestsCard .card-header h2 > span[aria-hidden="true"], body.satinops:has(.attn-item[href="#error-log"] .attn-count--unchecked) #errorLogCard .card-header h2 > span[aria-hidden="true"], body.satinops #authSetupCard:has(.auth-gap-unknown) .card-header h2 > span[aria-hidden="true"] { --k: var(--text-mid); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops .usage-bar-track { border: 0; background: var(--surface-sunken); }
     body.satinops .usage-bar-row { --k: var(--primary-blue); }
     body.satinops .usage-bar-row[data-page="calendar"] { --k: var(--accent-gold); }
@@ -220,7 +220,11 @@
     body.satinops .card-year-chip.ops-status-chip.ops-chip--ok { color: var(--success-text); background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); }
     body.satinops .card-year-chip.ops-status-chip.ops-chip--warn { color: var(--orange-text); background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
     body.satinops .card-year-chip.ops-status-chip:empty { display: none; }
-    body.satinops .card-year-chip.errorlog-count-chip { color: var(--error-text); background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); }
+    body.satinops .card-year-chip.errorlog-count-chip { color: var(--orange-text); background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
+    body.satinops .speed-cell-few { font-size: var(--type-badge); }
+    @media (forced-colors: active) {
+        body.satinops .huddle-row .date-trigger, body.satinops .huddle-row .fieldpick, body.satinops .huddle-row .huddle-file-label { border: 1px solid ButtonText; }
+    }
     body.satinops #attentionStrip[data-tone="all-set"] { padding: 7px 12px; border-radius: 10px; }
     body.satinops #attentionStrip[data-tone="all-set"] .status-strip-line { font-size: var(--type-label); line-height: 1.4; }
     body.satinops .roster-outcome { background: none; box-shadow: none; padding: 0; display: grid; gap: 6px; }

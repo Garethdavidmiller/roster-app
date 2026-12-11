@@ -143,18 +143,24 @@ body:is(.satinpage, .satinadmin) .picker-opt.is-current .picker-opt-name { font-
 body:is(.satinpage, .satinadmin) .picker-opt-tick { color: var(--primary-blue); }
 
 /* ════ A MONTH TO PICK FROM (the week picker, any date picker) ═════════════════════════════════════════════════ */
+/* Today's mark in every picker — the navy disc gold digits sit on — and the hovered week's band: named once, as five
+   rules draw them (the week and date pickers here, the range picker in livery-admin-satin.css). */
+body:is(.satinpage, .satinadmin) { --sp-today-disc: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%); --sp-dp-band: color-mix(in oklab, var(--primary-blue) 5%, white); }
 body:is(.satinpage, .satinadmin) .dp-nav { margin: 6px 0 4px; }
 body:is(.satinpage, .satinadmin) .dp-nav-btn {
   width: 36px; height: 36px; position: relative; background: var(--primary-blue); color: white;
   font-size: 20px; font-weight: 600; border-radius: 50%;
 }
 body:is(.satinpage, .satinadmin) .dp-nav-btn::before { content: ''; position: absolute; inset: -4px; }
+@media (hover: hover) and (pointer: fine) {   /* a shade deeper under a mouse, as the range picker's arrows */
+  body:is(.satinpage, .satinadmin) .dp-nav-btn:hover:not(:disabled) { background: var(--primary-blue-dark); }
+}
 body:is(.satinpage, .satinadmin) .dp-month { color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; }
 body:is(.satinpage, .satinadmin) .dp-dow { color: var(--text-light); }
 body:is(.satinpage, .satinadmin) .dp-day { color: var(--primary-blue); font-weight: 600; font-variant-numeric: tabular-nums; }
 body:is(.satinpage, .satinadmin) .dp-day.dp-off { color: var(--border-mid); }
 body:is(.satinpage, .satinadmin) .dp-day.dp-today::after { content: none; }
-body:is(.satinpage, .satinadmin) .dp-week .dp-day.dp-hoverweek:not(.dp-off) { background: color-mix(in oklab, var(--primary-blue) 5%, white); }
+body:is(.satinpage, .satinadmin) .dp-week .dp-day.dp-hoverweek:not(.dp-off) { background: var(--sp-dp-band); }
 /* WHAT YOU CHOSE IS RAISED PAPER, as in every Satin list (the picker pass, owner, 10 Dec 2026). The chosen week is a white
    band with a navy edge across its row; a chosen day a white disc ringed in navy. Both were breaths of navy that read as
    GREY — Satin's rest-day colour — so what you picked looked like the least of the month. Today is the Calendar's own:
@@ -178,16 +184,16 @@ body:is(.satinpage, .satinadmin) .dp-week .dp-day.dp-inweek.dp-sel::before { con
 /* Today: the Calendar's own mark, the navy disc with gold digits. Inside a chosen week it is a GOLD RING on the white band
    instead — gold is now, and a solid disc on a choice would read as a button (the decision of 9 Dec 2026, kept). */
 body:is(.satinpage, .satinadmin) .dp-day.dp-today { color: var(--accent-gold); font-weight: 700;
-  background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%); }
+  background: var(--sp-today-disc); }
 body:is(.satinpage, .satinadmin) .dp-week .dp-day.dp-inweek.dp-today { color: var(--primary-blue);
   background: radial-gradient(closest-side, transparent 55%, var(--accent-gold) 57%, var(--accent-gold) 64%, transparent 66%), white; }
 /* Today keeps its disc under the pointer, and in a week the pointer or the keyboard is resting on (`dp-hoverweek` comes
    on `focusin` too): both hovers repaint the ground, and left the gold digits on near-white at 1.4–1.5:1 (the Satin
    check, 11 Dec 2026). */
 body:is(.satinpage, .satinadmin) .dp-week .dp-day.dp-today.dp-hoverweek:not(.dp-inweek) {
-  background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%), color-mix(in oklab, var(--primary-blue) 5%, white); }
+  background: var(--sp-today-disc), var(--sp-dp-band); }
 body:is(.satinpage, .satinadmin) .dp-grid:not(.dp-week) .dp-day.dp-today:not(.dp-off):not(.dp-sel):hover {
-  color: var(--accent-gold); background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%); }
+  color: var(--accent-gold); background: var(--sp-today-disc); }
 /* The quick choices (date-picker.js → _renderQuick): the quiet act's pills, the one that is NOW with its gold dot. */
 body:is(.satinpage, .satinadmin) .dp-quick:not([hidden]) { display: flex; justify-content: center; gap: 8px; margin: 2px 0 10px; }
 body:is(.satinpage, .satinadmin) .dp-quick-btn {
@@ -205,7 +211,7 @@ body:is(.satinpage, .satinadmin) .dp-quick-btn:focus-visible { outline: var(--fo
 body:is(.satinpage, .satinadmin) #monthJumpCard { padding: 18px 16px max(16px, env(safe-area-inset-bottom)); }
 body:is(.satinpage, .satinadmin) #monthJumpCard > h2 { margin: 2px 0 14px; }
 body:is(.satinpage, .satinadmin) .month-jump-selects { gap: 8px; }
-body:is(.satinpage, .satinadmin) .month-jump-selects :is(select, .fieldpick) {
+body:is(.satinpage, .satinadmin) .month-jump-selects select {   /* native by decision (select-sheet-parity.test.mjs) */
   min-height: 48px; border: 0; border-radius: 10px; background-color: white; box-shadow: inset 0 0 0 1px var(--border-light);
   color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; text-align: left; padding-left: 14px;
 }
@@ -771,6 +777,6 @@ body[class*="satin"] .sp-door-lead { margin: 2px 0 6px; color: var(--text-mid); 
    — out-ranking today's own forced-colours border on the notice's act. So each gets a real edge back, in system
    colours only (a brand token here defeats the theme). */
 @media (forced-colors: active) {
-  body:is(.satinpage, .satinadmin) :is(.notice-cta, .dialog-btn, #monthJumpConfirm, #monthJumpCancel) { border: 2px solid ButtonText; }
-  body:is(.satinpage, .satinadmin) :is(.dialog-input, .month-jump-selects select, .month-jump-selects .fieldpick) { border: 1px solid CanvasText; }
+  body:is(.satinpage, .satinadmin) :is(.notice-cta, .dialog-btn, .btn-action, #monthJumpConfirm, #monthJumpCancel) { border: 2px solid ButtonText; }
+  body:is(.satinpage, .satinadmin) :is(.dialog-input, .month-jump-selects select) { border: 1px solid CanvasText; }
 }

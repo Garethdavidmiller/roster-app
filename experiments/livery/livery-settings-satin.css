@@ -6,7 +6,7 @@
    This file is only what Settings has and Admin does not:
      · THE PAGE'S TILE in the masthead: ⚙️, ringed in gold — where you are, as Admin's 📝 is.
      · THE ANSWER AT THE TOP ("3 things to finish", "You're all set") is a TILE in its meaning's tint: orange for
-       things to finish (a warning — gold is only "now"), green for all set, the error's for a check that failed,
+       things to finish (a warning — gold is only "now"), green for all set, grey for a check that failed,
        sunken while checking. Each thing to finish is a ROW you can tap, as the menu's rows are, with its ›.
      · THE THREE GROUPS ("Your account", "This device", "Your data") are quiet labels on the sheet, each opening a
        group of sections under a hairline — not white labels on the navy between cards.
@@ -55,10 +55,12 @@ body.satinsettings .settings-summary[data-tone="all-set"] {
   background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white);
 }
 body.satinsettings .settings-summary[data-tone="all-set"] .status-strip-line { color: var(--success-text); }
+/* A check that failed is GREY, as in today's design (owner, 11 Dec 2026: "Grey everywhere"): nothing was learnt, so
+   nothing is coloured as a finding — red is kept for a real fault. The box, the section's tile and its chip agree. */
 body.satinsettings .settings-summary[data-tone="error"] {
-  background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white);
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
 }
-body.satinsettings .settings-summary[data-tone="error"] .status-strip-line { color: var(--error-text); font-size: var(--type-label); font-weight: 600; }
+body.satinsettings .settings-summary[data-tone="error"] .status-strip-line { color: var(--text-dark); font-size: var(--type-label); font-weight: 600; }
 /* Each thing to finish: a row to tap, the menu's — its words in navy, its › at the end, a hairline between. */
 body.satinsettings .settings-summary-items { list-style: none; margin: -6px 0 -12px; padding: 0; }
 body.satinsettings .settings-summary-items li { margin: 0; }
@@ -180,7 +182,7 @@ body.satinsettings .card-header h2 > span[aria-hidden="true"] {
 }
 body.satinsettings .card:has(.card-year-chip[data-tone="ok"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
 body.satinsettings .card:has(.card-year-chip:is([data-tone="action"], [data-tone="blocked"])) .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
-body.satinsettings .card:has(.card-year-chip[data-tone="error"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--error-red); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+body.satinsettings .card:has(.card-year-chip[data-tone="error"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--text-mid); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }   /* grey: see the summary's note */
 /* ALL SET IS ONE SLIM LINE (owner, 10 Dec 2026: "This 'you're all set' box appears a lot throughout the app and is quite
    thickly padded"). The all-clear wore the to-do list's box — 12px above and below one line, 46px of green for three
    words. With nothing to list it is a band: 7px above and below, the line's own height between. The to-do box keeps its

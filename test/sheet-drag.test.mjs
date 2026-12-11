@@ -229,7 +229,8 @@ describe('every sheet is shaped, has its handle, and is wired', () => {
             for (const m of css.matchAll(/@media([^{]*)\{/g)) {
                 let depth = 1, i = /** @type {number} */ (m.index) + m[0].length;
                 for (; i < css.length && depth; i++) depth += css[i] === '{' ? 1 : css[i] === '}' ? -1 : 0;
-                if (!/\.lb-sheet\b/.test(css.slice(/** @type {number} */ (m.index), i))) continue;
+                // `.lb-sheet` itself, not `.lb-sheet-grab` (a `\b` matches before the hyphen), as join-satin.py reads it.
+                if (!/\.lb-sheet(?![\w-])/.test(css.slice(/** @type {number} */ (m.index), i))) continue;
                 queries.push({ f, width: /max-width:\s*(\d+)px/.exec(m[1])?.[1] ?? 'none', head: m[1].trim() });
             }
         }

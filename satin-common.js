@@ -423,7 +423,8 @@ export function dressCells(root) {
         // the same position", and Christmas Day's tree was drawn twice). The date stands alone at the top left; the top
         // right holds what the day IS or PAYS when it is something you would otherwise miss — a bank holiday ⭐, Easter
         // 🐣, payday 💷, cut-off ✂️ — and otherwise the shift's emoji, which the day's word already says. Christmas Day's
-        // mark is the tree at the foot of the day (index.css), its bank holiday included, so it is not repeated here.
+        // mark is the tree (index.css), its bank holiday included, so it is not repeated here: at the day's foot, or in
+        // this corner on a 25 December with times drawn under its word (livery-page-satin.css says why).
         // The day sheet still lists every marker (calendar-renderer.js → dayMarkers).
         /** @type {{ icon?: string, label?: string }[]} */
         let found = [];

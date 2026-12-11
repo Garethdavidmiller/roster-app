@@ -626,12 +626,12 @@ body.satinadmin .rp-day[data-kind="rest"]:not(.rp-from):not(.rp-to):not(.rp-in-r
 body.satinadmin .rp-today::after { content: none; }
 body.satinadmin .rp-today:not(.rp-from):not(.rp-to) {
   color: var(--accent-gold); font-weight: 700;
-  background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%);
+  background: var(--sp-today-disc);
 }
 /* …and keeps it under the pointer: today's hover ((0,7,0), admin-leave.css) repainted the ground and left the gold digits
    on near-white, 1.5:1 (the Satin check, 11 Dec 2026). */
 body.satinadmin .rp-day.rp-today:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):hover {
-  color: var(--accent-gold); background: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%);
+  color: var(--accent-gold); background: var(--sp-today-disc);
 }
 /* Today inside the chosen range: a GOLD RING on the range's tint, as in the week picker — gold is now, and a navy disc
    inside a choice read as a second choice. */
@@ -729,7 +729,7 @@ body.satinadmin .source-pill { order: 2; font-size: var(--type-badge); font-weig
      padding; the band went, its edge must not) and the month picker stretched, its chevron far from its words;
    · a chosen range's two ends showed navy digits on leave's teal — they take the colour's own ink;
    · the edit and delete circles were 6px apart — each now reaches 44 without crossing its neighbour (8px apart,
-     4px of reach each). (The ? and the open/close are 28px, by the decision above, line 140.) */
+     4px of reach each). (The ? and the open/close are 28px, by "the quiet act's breath" decision above.) */
 body.satinadmin .list-toolbar { padding: 2px 16px 0; }
 body.satinadmin .overrides-month-filter.fieldpick { flex: none; }
 body.satinadmin .rp-day.rp-from, body.satinadmin .rp-day.rp-to { color: var(--page-accent-ink); font-weight: 700; }

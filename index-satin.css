@@ -73,8 +73,8 @@
     body.satinpage .calendar-day.rest-day .day-number { color: var(--text-light); }
     body.satinpage .calendar-day .shift-badge, body.satinpage .calendar-day .shift-time, body.satinpage .calendar-day::before { display: none; }
     body.satinpage .sf-glyph, body.satinpage .sf-corner { position: absolute; top: 5px; right: 5px; font-size: 9px; line-height: 1; }
-    body.satinpage .calendar-day.christmas-day:has(.sf-end)::after { top: 5px !important; right: 5px; bottom: auto !important; left: auto; transform: none !important; font-size: 9px !important; }
-    body.satinpage .calendar-day.christmas-day:has(.sf-end) > .sf-glyph { display: none; }
+    body.satinpage .calendar-day.christmas-day:not(.calendar-fetching *):has(.sf-end, .sf-raw)::after { top: 5px !important; right: 5px; bottom: auto !important; left: auto; transform: none !important; font-size: 9px !important; }
+    body.satinpage .calendar-day.christmas-day:has(.sf-end, .sf-raw) > .sf-glyph { display: none; }
     body.satinpage .sf-body { position: absolute; top: 22px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.1; font-variant-numeric: tabular-nums; }
     body.satinpage .sf-body [data-t]::before { content: attr(data-t); }
     body.satinpage .sf-kind, body.satinpage .sf-word { font-size: var(--type-badge); font-weight: 600; color: var(--ink); margin-bottom: 3px; }
@@ -282,7 +282,6 @@
     body.satinteam .grade-tabs { overflow: visible; }
     body.satinteam .grade-tab { position: relative; z-index: 1; }
     body.satinteam .grade-tab::before { inset: -7px 0; }
-    body.satinteam .team-table th.tv-name-col { max-width: 8em; }
     body.satinteam .team-table-wrap { margin-inline: -10px; }
     body.satinteam .team-table th.tv-name-col { max-width: 88px; }
     body.satinteam .team-table thead th.tv-name-col, body.satinteam .team-table tbody th.tv-name-col { padding-left: 8px; }
@@ -428,7 +427,7 @@
     body.satinal #alLightboxClose::before { content: ''; position: absolute; inset: -4px -4px -9px; }
     body.satinal #alLightboxClose { width: 36px; height: 36px; min-width: 0; min-height: 0; }
     body.satinal .al-lb-yearbtn { font-size: 20px; line-height: 1; display: grid; place-items: center; padding: 0; }
-    body.satinal .al-lb-actions .sp-tile { width: 36px; height: 36px; border-radius: 10px; font-size: var(--type-large); }
+    body.satinal .al-lb-actions .sp-tile { width: 32px; height: 32px; border-radius: 10px; font-size: var(--type-medium); }
     body.satinal #alLightboxClose { z-index: 2; }
     body.satinal #alLightboxClose:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: 50%; }
     /* ── experiments/livery/livery-onwith-satin.css ── */
@@ -450,7 +449,6 @@
     body.satinonwith .tv-onwith-shift.tv-rdw { --k: var(--rdw); --ink: var(--rdw-text); }
     body.satinonwith .tv-onwith-shift.tv-other { --k: var(--other); --ink: var(--other-text); }
     body.satinonwith .tv-onwith-day { color: var(--ink); margin-right: 2px; }
-    body.satinonwith .tv-onwith-roles { counter-reset: none; }
     body.satinonwith .tv-onwith-group { padding-top: 14px; }
     body.satinonwith .tv-onwith-role { display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
     body.satinonwith .tv-onwith-role[data-count]::after { content: attr(data-count); content: attr(data-count) / ''; padding: 0 6px; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-badge); line-height: 1.6; }

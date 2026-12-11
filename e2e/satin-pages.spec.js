@@ -14,7 +14,7 @@
  *     shown, announced as the page's navigation and never hidden from a screen reader — and the burger gives way to it.
  *     The tests that measure the PHONE's layout still run on the phone project only.
  */
-import { test, expect, chooseNewLink, freshBrowser } from './fixtures.js';
+import { test, expect, chooseNewLink, freshBrowser, withOtherStaff } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
 import { deadSpace } from './satin-space.js';
 import { typeCensus } from './satin-type.js';
@@ -143,10 +143,51 @@ test('satin pages: Admin\'s and Pay\'s way back to now are named by the words th
     await page.goto('/admin.html');
     await expect(page.locator('body')).toHaveClass(/satinadmin/);
     await expect(page.locator('#thisWeekBtn')).toHaveAccessibleName('Back to this week');
+    // …and the name holds the words drawn on it: "This week" on this week, "Back to this week" on another.
+    const adminWords = await page.locator('#thisWeekBtn .week-today-word').evaluate(e => getComputedStyle(e, '::after').content.replace(/^"|"$/g, ''));
+    expect('Back to this week'.toLowerCase(), `the name holds "${adminWords}"`).toContain(adminWords.toLowerCase());
     await page.goto('/paycalc.html');
     await expect(page.locator('body')).toHaveClass(/satinpay/);
     await expect(page.locator('.period-controls > .sp-sub #todayPeriodBtn'), 'premise: Satin moved the pin under the payslip').toHaveCount(1);
     await expect(page.locator('#todayPeriodBtn')).toHaveAttribute('aria-label', 'Back to this pay period');
+    // The words are drawn only while the pin shows (another payslip): shown for the reading, they are the name's.
+    const payWords = await page.locator('#todayPeriodBtn').evaluate(b => { b.classList.remove('hidden'); return getComputedStyle(b, '::after').content.replace(/^"|"$/g, ''); });
+    expect(payWords, 'premise: the pin draws words').not.toBe('none');
+    expect('Back to this pay period'.toLowerCase(), `the name holds "${payWords}"`).toContain(payWords.toLowerCase());
+});
+
+// THE LINKS SELECTOR, REFUSED (the Satin check, 11 Dec 2026). A colleague the Selector is not for gets its card where the
+// month goes, and the page's controls are removed after Satin has found them; moved against a node no longer in the
+// page, the dress threw and never ran again. Its card wears the door, with no dress failure.
+test('satin pages: the Links Selector refusing a colleague is dressed, and the dress never fails', async ({ page }) => {
+    /** @type {string[]} */ const failed = [];
+    page.on('console', m => { if (/\[satin\] dress failed/.test(m.text())) failed.push(m.text()); });
+    await withOtherStaff(page, 'Q. Example');
+    await seedMemberSession(page, 'Q. Example');
+    await switchOn(page);
+    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await expect(page.locator('body')).toHaveClass(/satinsel/);
+    await expect(page.locator('#calendarDisplay .role-card')).toBeVisible();
+    await expect(page.locator('#calendarDisplay .role-card .sp-door-head')).toHaveCount(1);
+    await page.waitForTimeout(400);
+    expect(failed, 'a dress failure on the refusal').toEqual([]);
+});
+
+// THE SELECTOR'S PRINTED HEADING STAYS FIRST (the Satin check, 11 Dec 2026): Satin's sheet moved the month and the key
+// round the print heading, and a printout ended with its own heading.
+test('satin pages: the Links Selector prints its heading above the month', async ({ page }) => {
+    await page.addInitScript(k => localStorage.setItem(k, '1'), SELECTOR_WELCOME_KEY);
+    await seedSession(page, ADMIN);
+    await switchOn(page);
+    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await expect(page.locator('.sp-selbar')).toHaveCount(1);
+    await page.emulateMedia({ media: 'print' });
+    const r = await page.evaluate(() => {
+        const head = document.getElementById('selectorPrintHead'), month = document.getElementById('calendarDisplay');
+        return head && month ? { head: head.getBoundingClientRect().top, shown: head.checkVisibility(), month: month.getBoundingClientRect().top } : null;
+    });
+    expect(r?.shown, 'premise: the heading prints').toBe(true);
+    expect(/** @type {{head:number,month:number}} */ (r).head, 'the heading is above the month').toBeLessThan(/** @type {{head:number,month:number}} */ (r).month);
 });
 
 test('satin pages: on a laptop, a sign-in is a form\'s width, centred — Admin\'s and the Calendar\'s front door', async ({ page }, info) => {

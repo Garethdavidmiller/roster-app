@@ -182,7 +182,7 @@ body.satintrains :is(.tr-chip--new, .tr-delta--up) { --k: var(--green); --ink: v
 body.satintrains :is(.tr-chip--gone, .tr-delta--down) { --k: var(--error-red); --ink: var(--error-text); }
 body.satintrains .tr-chip--moved { --k: var(--orange); --ink: var(--orange-text); }
 body.satintrains .tr-chip--rerouted { --k: var(--primary-blue); --ink: var(--primary-blue); }
-body.satintrains .tr-chip--same { background: none; box-shadow: none; padding-inline: 0; --ink: var(--text-light); }   /* today's: flush with its column, quiet */
+body.satintrains .tr-chip--same { background: none; box-shadow: none; padding-inline: 0; --ink: var(--text-light); font-weight: 600; }   /* today's: flush with its column, quiet */
 /* The quiet acts (Show more, Change station, a station to choose): the design language's quiet act (§6.1 "Acts") —
    44px, the 12px corner, a quiet navy tint and no edge, navy words at 14px — as the sign-in's "Ask the admin" and
    every pop-up's "Not now". They had been the sunken grey with an edge, a recipe no other page uses for an act. */

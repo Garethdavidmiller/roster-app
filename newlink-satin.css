@@ -31,7 +31,7 @@
     body.satinnewlink .nl-name { width: 100%; min-height: 64px; margin: 0; padding: 10px 6px; border: 0; border-radius: 0; box-shadow: none; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
     body.satinnewlink .nl-name-title { color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; text-align: center; text-wrap: balance; }
     body.satinnewlink .nl-name-go { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
-    body.satinnewlink .nl-name-go::after { content: '\00a0›'; color: var(--primary-blue); }
+    body.satinnewlink .nl-name-go::after { content: '\00a0›'; content: '\00a0›' / ''; color: var(--primary-blue); }
     body.satinnewlink .nl-name:focus-visible { outline: var(--focus-outline); outline-offset: -3px; }
     body.satinnewlink .nl-names:has(.nl-name--won) .nl-name:not(.nl-name--won) .nl-name-title { color: var(--text-mid); font-weight: 600; }
     body.satinnewlink .nl-name--won { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 22%, white); }
@@ -139,7 +139,7 @@
         body.satinnewlink .nl-weeks { border-spacing: 2px; }
     }
     body.satinnewlink .nl-name-won { margin: 2px 0 0; padding: 1px 8px; border: 0; border-radius: var(--radius-pill); background: white; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 46%, white); color: var(--success-text); font-size: var(--type-badge); font-weight: 700; }
-    body.satinnewlink .nl-name-won::before { content: '✓\00a0'; }
+    body.satinnewlink .nl-name-won::before { content: '✓\00a0'; content: '✓\00a0' / ''; }
     body.satinnewlink .pdf-viewer { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); padding-top: max(24px, calc(env(safe-area-inset-top) + 12px)); }
     body.satinnewlink .pdf-viewer-panel { background: var(--surface); border-radius: var(--radius-panel) var(--radius-panel) 0 0; overflow: clip; box-shadow: var(--shadow-3); }
     body.satinnewlink .pdf-viewer-bar { padding: 16px max(16px, env(safe-area-inset-right)) 12px max(18px, env(safe-area-inset-left)); background: var(--surface); color: var(--primary-blue); border-bottom: 1px solid var(--border-light); row-gap: 8px; }

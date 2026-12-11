@@ -179,19 +179,21 @@ body.satinpage .calendar-day.rest-day .day-number { color: var(--text-light); }
 body.satinpage .calendar-day .shift-badge,
 body.satinpage .calendar-day .shift-time,
 body.satinpage .calendar-day::before { display: none; }
+/* The corner's day mark (satin-common.js → dressCells: one thing in the corner, the date alone beside it). Unlike the
+   shift's emoji it is the only place the cell says it, so it stays on the narrowest phones, where the emoji goes. */
 body.satinpage .sf-glyph,
 body.satinpage .sf-corner { position: absolute; top: 5px; right: 5px; font-size: 9px; line-height: 1; }
 /* A WORKED CHRISTMAS DAY KEEPS ITS TIMES CLEAR OF THE 🎄 (the Satin check, 11 Dec 2026). Today's design gives the tree
    room at the cell's foot (index-layouts.css, 5 Dec 2026); Satin's cell has no padding, so on a phone the tree sat on
-   "17:00". On a worked 25 December the tree takes the corner instead — the corner is where the day says what it is,
-   and the shift's emoji it replaces is said by the day's word. The !importants answer today's own (index-layouts.css
-   sizes and places the tree with them from 1024px); livery-desk-satin.css sizes it as the corner from 1024px. */
-body.satinpage .calendar-day.christmas-day:has(.sf-end)::after {
+   "17:00". On a 25 December with lines drawn under its word — a worked day's times, or a value the app cannot read —
+   the tree takes the corner instead: the corner is where the day says what it is, and the shift's emoji it replaces
+   is said by the day's word. The !importants answer today's own (index-layouts.css sizes and places the tree with
+   them from 1024px); livery-desk-satin.css sizes it as the corner from 1024px. Never while the month re-checks: then
+   the cell's ::after is the loading shimmer (index-loading.css), which must still cover the whole day. */
+body.satinpage .calendar-day.christmas-day:not(.calendar-fetching *):has(.sf-end, .sf-raw)::after {
   top: 5px !important; right: 5px; bottom: auto !important; left: auto; transform: none !important; font-size: 9px !important;
 }
-body.satinpage .calendar-day.christmas-day:has(.sf-end) > .sf-glyph { display: none; }
-/* The corner's day mark (satin-common.js → dressCells: one thing in the corner, the date alone beside it). Unlike the
-   shift's emoji it is the only place the cell says it, so it stays on the narrowest phones, where the emoji goes. */
+body.satinpage .calendar-day.christmas-day:has(.sf-end, .sf-raw) > .sf-glyph { display: none; }
 /* One line for every kind of day's word, the times even beneath it (owner, 6 Dec 2026). */
 body.satinpage .sf-body {
   position: absolute; top: 22px; left: 0; right: 0;
