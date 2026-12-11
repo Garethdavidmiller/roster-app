@@ -3,8 +3,8 @@
 // opens; this walks what a page becomes — signed out, a section open, a picker, a sheet, an answer, an error, empty and
 // full — because the faults the owner kept finding were in the states nobody had photographed side by side.
 //
-// For each state it writes out/states/<page>-<state>.png (the whole page, 375px; gitignored: the photos show
-// colleagues' names) and prints its dead space (e2e/satin-space.js): every box padded past the guide, or unbalanced,
+// For each state it writes out/states/<page>-<state>.png (the whole page, 375px; gitignored, and every colleague's
+// name replaced, anonymise.mjs) and prints its dead space (e2e/satin-space.js): every box padded past the guide, or unbalanced,
 // and every empty band over 30px. Run one page with -g "<page>".
 //
 //   LIVERY_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --config=experiments/livery/playwright.config.mjs \
@@ -15,6 +15,7 @@ import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNot
 import { deadSpace } from '../../e2e/satin-space.js';
 import { legacyResidue } from '../../e2e/satin-residue.js';
 import { typeCensus } from '../../e2e/satin-type.js';
+import { anonymise } from './anonymise.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 // LEGACY=1 photographs the same states in today's design, to set beside Satin's (owner, 10 Dec 2026: "review each satin
@@ -139,6 +140,7 @@ for (const [state, open] of Object.entries(STATES)) {
         // From the top: a sticky bar scrolled away from its place leaves that place empty in a whole-page photo.
         await page.evaluate(() => scrollTo(0, 0));
         await page.waitForTimeout(200);
+        await anonymise(page);
         await page.screenshot({ path: `${OUT}${state}.png`, fullPage: true });
         const found = await deadSpace(page);
         writeFileSync(`${OUT}${state}.json`, JSON.stringify(found, null, 1));
@@ -180,6 +182,7 @@ for (const [name, open] of Object.entries(STUCK)) for (const mode of ['satin', '
         if (mode === 'today') await page.addInitScript(() => { const s = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k !== 'myb_satin_calendar') s.call(this, k, v); }; });
         await open(page);
         await page.waitForTimeout(700);
+        await anonymise(page);
         await page.screenshot({ path: `${OUT}stuck-${name}-${mode}.png` });
     });
 }

@@ -96,7 +96,7 @@ const CAPS = {
     'docs/DECISIONS.md':                    36_000,   // 1 Dec 2026: lowered, the settled history moved to docs/archive/
     'docs/FILE_INDEX.md':                   210_000,   // 2 Dec 2026: the ONE catalogue — AI_MAP.md's task table, group notes and generated export lines merged in (the two caps were 124,500 + 89,000)
     'docs/GUIDE_SOURCES.md':                127_000,
-    'docs/IPHONE_RELEASE_CHECKLIST.md':      13_000,   // 11 Dec 2026: E, the Satin checks only a phone can do (Satin the default since v28.77)
+    'docs/IPHONE_RELEASE_CHECKLIST.md':      12_000,
     'docs/KNOWN_LIMITATIONS.md':             84_000,   // 1 Dec 2026: lowered, the settled history moved to docs/archive/
     'docs/LATENCY.md':                       3_000,   // 1 Dec 2026: lowered, the settled history moved to docs/archive/
     'docs/links-26/30-days-off/README.md':     23_000,
@@ -115,7 +115,7 @@ const CAPS = {
     'docs/PAYCALC_REFERENCE.md':             57_000,   // 29 Nov 2026: lowered, back pay moved to PAYCALC_BACKPAY.md
     'docs/RECOVERY_RUNBOOK.md':              44_000,
     'docs/ROADMAP.md':                       57_000,
-    'docs/SATIN_ONLY_PLAN.md':              10_000,   // 11 Dec 2026: new — from Satin by default to Satin only
+    'docs/SATIN_ONLY_PLAN.md':              12_000,   // 11 Dec 2026: new — from Satin by default to Satin only, three passes
     'docs/SECURITY_RELEASE_PLAN.md':         34_000,
     'docs/timetable-dec26/tooling/README.md': 10_000,
     'docs/VALIDATION_REGISTER.md':           16_000,
