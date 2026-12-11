@@ -8,8 +8,9 @@ demand for legacy to be brought back. This is very unlikely."** Not version-stam
 **In one paragraph.** Satin is painted over legacy today, so removing legacy is safe only once three things are true:
 staff have lived with Satin long enough to say what is wrong with it (Part 0); legacy has been preserved in a form
 somebody can actually bring back, *proved* by bringing back one page (Part 1); and it is taken out one page at a time,
-each release small enough that a fault has one place to look (Part 2). Then the painting-over machinery goes (Part 3).
-**Nothing in Parts 2 or 3 starts until Part 1 is done.**
+each release small enough that a fault has one place to look (Part 2). Then, after a settling window in which every
+page's move can still be undone by one revert, the painting-over machinery goes (Part 3). **Nothing in Parts 2 or 3
+starts until Part 1 is done.**
 
 **Words used here.** *Dress*: Satin's code restyling a page that was drawn in legacy, after it is drawn. *PR*: one
 reviewed change, merged on its own and released as one version. *Revert*: a new change that undoes an earlier one;
@@ -42,6 +43,48 @@ the dress goes.** `SATIN_DESIGN_LANGUAGE.md` already marks each piece of it TRAN
 
 ---
 
+## Why legacy is not kept in the code, switched off
+
+*The owner's question, 11 December 2026: would it be better to keep legacy's code but disconnected, so that it neither
+slows Satin nor is drawn first, for a few weeks until Satin settles?*
+
+**The aim is right, and the plan meets it this way:** legacy is kept whole, and working, at the tag and the archive
+branch (Part 1); it is taken out of what phones load one page at a time (Part 2); and each page's way back stays one
+revert for weeks after it moves (the settling window, below).
+
+**What legacy costs Satin today.** Every page still downloads legacy's stylesheets and draws legacy's markup, and only
+then is dressed. Staff do not see legacy first: a card page waits behind Satin's loading sheet until the dress has run
+(`satin-early.js`, `satin-wait`). But they see Satin later than they would if the page drew it directly, and the watcher
+re-dresses after every change the page makes. A page loses that cost on the day its Part 2 PR ships.
+
+**Why legacy cannot just be unplugged and left in the code:**
+
+- **Satin stands on it.** Satin's rules are written as changes to legacy's: every size, gap and layout rule Satin does
+  not restate is still legacy's. Unplug legacy's stylesheet and the Satin page falls apart with it. Making Satin stand
+  alone on a page *is* that page's Part 2 PR; there is no cheaper switch.
+- **An unplugged copy stops working.** Nothing would test it, and the markup it styles changes with every Satin fix,
+  so within weeks it would no longer fit the pages, and the "quick" restore would fail on the day it was needed.
+- **The repo's checks would trip on it.** The service worker's file list, the file index and the colour checks would
+  either send dead files to every phone or need exemptions.
+- **The tag already is that copy**: exact, working, with the switch, and kept for good.
+
+## The settling window: a short way back while Satin settles
+
+The way back gets dearer as Satin moves on, so the plan keeps it short for the weeks that matter:
+
+| When | The way back | What it takes |
+|---|---|---|
+| Part 0, the safety period | The switch in Settings | Seconds, on the staff member's own phone |
+| A page's move has a fault | Revert that page's PR: the page goes back to Satin drawn over legacy, as today | One PR, minutes, until Part 3 |
+| Staff want legacy back | Revert 2.0 as well: the switch returns, and every page not moved (or moved back) can wear legacy again | A few PRs, an hour or so, until Part 3 |
+| After Part 3 | Restore from the tag, page by page | A day or more: every fix made to Satin since the tag is redone or let go |
+
+**So Part 3 waits.** It deletes the dress machinery a reverted page would need, so it is what ends the cheap way back.
+It starts **no sooner than three weeks after the last page (the Calendar) has moved**, and only with no open complaint
+about a moved page. Until then, any page's move can be undone by one revert.
+
+---
+
 ## Part 0 — the safety period (now)
 
 Satin is the default and the switch stays. Staff who dislike it can turn it off, and that is the evidence this period
@@ -67,7 +110,9 @@ exists to collect.
    - **What it looked like:** a screenshot of every page and its main states at 375px and 1280px, from the **test
      fixtures**, never a real member's roster or pay, every colleague's name replaced (`experiments/livery/anonymise.mjs`). The review pack of 11 December
      2026 photographed Satin's states this way; the same run with `LEGACY=1` photographs legacy's.
-   - **How to bring it back:** *one page*: revert that page's Part 2 PR; *all of it*: revert Part 3, then Part 2's PRs newest first, 2.0 last.
+   - **How to bring it back:** *a page whose move has a fault*: revert that page's Part 2 PR (it goes back to Satin
+     drawn over legacy); *legacy for staff*: revert 2.0 too, which brings the switch back; *all of it*: revert Part 3,
+     then Part 2's PRs newest first, 2.0 last. The settling window says which of these is cheap at which time.
    - **What it costs:** every fix made to Satin after the tag is not in legacy; `git log legacy-design-final..main`
      lists them.
    - **Why it went:** this plan, and the safety period's evidence.
@@ -122,7 +167,8 @@ go-ahead at the time** (CLAUDE.md → the development branch convention).
 
 ## Part 3 — remove the machinery
 
-Once every page draws itself:
+Once every page draws itself, **and the settling window has run** (three weeks after the Calendar's move, no open
+complaint about a moved page):
 
 - Delete the 8 Satin modules, the `body.satin*` classes, the test seam, `join-satin.py` and the 10 generated files.
 - Archive `experiments/livery/` (its prototypes and probes) under `docs/archive/`.
@@ -142,9 +188,12 @@ Once every page draws itself:
 | 4 | The page order in Part 2 | As above |
 | 5 | Where legacy's screenshots live | In the repo beside the restore guide: a few MB, kept with the code they show |
 | 6 | The go-ahead for the tag and the archive branch | At Part 1, not before |
+| 7 | How long the settling window runs before Part 3 | Three weeks after the Calendar's move, with no open complaint about a moved page |
 
 ## Size
 
-Part 1: one session. Part 2: twelve PRs (2.0, then the eleven steps above), one or two a day. Part 3: one PR.
+Part 1: one session. Part 2: twelve PRs (2.0, then the eleven steps above), one or two a day. Part 3: one PR, no
+sooner than three weeks after the last page. On the recommended dates that is the second week of January for 2.0 and
+mid-February at the earliest for Part 3, so legacy stays one revert away into February, and at the tag for good.
 Every step leaves the app working and the suite green, so the work can stop at any point and resume later with
 nothing half-done reaching staff.
