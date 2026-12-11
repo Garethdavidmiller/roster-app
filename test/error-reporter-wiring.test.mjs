@@ -44,7 +44,7 @@ if (typeof globalThis.navigator === 'undefined') {
     Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'node-test' }, configurable: true });
 }
 
-const { initErrorReporter } = await import('../error-reporter.js');
+const { initErrorReporter, _resetReporterForTest } = await import('../error-reporter.js');
 initErrorReporter();
 
 const OWN = 'https://myb-roster.web.app/admin-app.js';
@@ -52,6 +52,10 @@ const OWN = 'https://myb-roster.web.app/admin-app.js';
 const throwError = (/** @type {Error} */ error, filename = OWN) => listeners.error({ error, message: error.message, filename });
 
 beforeEach(() => {
+    // Each test is a fresh page load: one load may write only MAX_ERRORS_PER_LOAD records, and this file
+    // writes more than that in all (error-reporter-startup.test.mjs pins the ceiling itself).
+    _resetReporterForTest();
+    initErrorReporter();
     writes.length = 0;
     authBlob = JSON.stringify({ name: 'G. Miller' });
 });

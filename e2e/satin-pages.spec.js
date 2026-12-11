@@ -457,6 +457,25 @@ test('satin pages: New CEA Link at 320px under 1.3× text — the best figure\'s
     expect(out, 'a best figure\'s pill left its cell (13.5px)').toEqual([]);
 });
 
+test('satin pages: Pay\'s guide link keeps a gap after its 📖 and before its →', async ({ page }, info) => {
+    // A flex row drops the spaces inside its emoji's and arrow's spans: the review pack of 11 Dec 2026 showed
+    // "📖Pay Calculator Guide — what each figure means→", the three touching.
+    onPhone(info);
+    await seedSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.goto('/paycalc.html');
+    const link = page.locator('.guide-footer-link a');
+    await expect(link).toBeVisible();
+    const g = await link.evaluate(a => {
+        const [emoji, arrow] = [a.firstElementChild, a.lastElementChild].map(e => /** @type {Element} */ (e).getBoundingClientRect());
+        const t = [...a.childNodes].find(n => n.nodeType === 3 && /\S/.test(n.textContent ?? ''));
+        const r = document.createRange(); r.selectNodeContents(/** @type {Node} */ (t)); const words = r.getBoundingClientRect();
+        return { before: words.left - emoji.right, after: arrow.left - words.right };
+    });
+    expect(g.before, 'the 📖 touches the words').toBeGreaterThanOrEqual(6);
+    expect(g.after, 'the → touches the words').toBeGreaterThanOrEqual(6);
+});
+
 test('satin pages: paper keeps the page\'s own heading — Satin\'s page head and the guide\'s door do not print', async ({ page, browserName }, info) => {
     test.skip(browserName !== 'chromium' || isTouchProject(info), 'page.pdf() is desktop Chromium\'s');
     await switchOn(page);

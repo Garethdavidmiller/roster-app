@@ -230,7 +230,11 @@ message      Error message string — capped at 300 chars
 stack        Stack trace string — capped at 800 chars
 appVersion   APP_VERSION string at time of capture
 userAgent    navigator.userAgent — capped at 150 chars
-timestamp    Firestore server timestamp (when the error occurred) — the rules require `== request.time`
+context      OPTIONAL (v28.78) — where and how the page ran: address label, design, installed app, and whether
+             it was caught before the page's sign-in settled (≤ 120 chars). Accepted by the rules one release
+             before the client writes it; a record without it (an older client) still passes
+timestamp    Firestore server timestamp (when the RECORD was written; an error caught before sign-in settled is
+             written when it does) — the rules require `== request.time`
 resolved     boolean — false on create (the rules require it); set to true by admin to dismiss
 resolvedAt   Firestore server timestamp — set when an admin resolves; retention is measured from this, not from `timestamp`
 ```

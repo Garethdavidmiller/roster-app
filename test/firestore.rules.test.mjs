@@ -1561,6 +1561,20 @@ describe('clientErrors', () => {
         );
     });
 
+    // `context` (v28.78) is accepted a release before the client writes it, and is optional: a record
+    // from an older client, without it, must still pass (the test above), or every phone not yet
+    // updated would lose its reports the moment the rules deploy.
+    test('auth can create a report that says where it ran (context)', async () => {
+        await assertSucceeds(addDoc(collection(memberDb(), 'clientErrors'), {
+            ...VALID_ERROR(), context: 'address: pages · design: Satin · installed: yes · caught: before sign-in',
+        }));
+    });
+
+    test('auth cannot create with context over 120 chars, or not a string', async () => {
+        await assertFails(addDoc(collection(memberDb(), 'clientErrors'), { ...VALID_ERROR(), context: 'c'.repeat(121) }));
+        await assertFails(addDoc(collection(memberDb(), 'clientErrors'), { ...VALID_ERROR(), context: { address: 'pages' } }));
+    });
+
     test('auth cannot create with extra field (hasOnly violation)', async () => {
         await assertFails(
             addDoc(collection(memberDb(), 'clientErrors'), {

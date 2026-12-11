@@ -6,7 +6,7 @@
 //   Anything under docs/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '28.77';
+const APP_VERSION = '28.78';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -251,6 +251,7 @@ const APP_FILES = [
     'huddle-table-grid.js',
     'huddle.js',
     'install-prompt.js',
+    'last-error.js',
     'leave-year.js',
     'link-designer-action-words.js',
     'link-designer-adjacency.js',
