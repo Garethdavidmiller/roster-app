@@ -27,14 +27,10 @@
  *
  * ── WHAT IT MAY DO ──────────────────────────────────────────────────────────────────────────────────────────
  *
- * Exactly what calendar-app.js's own call does: `startSatinCalendar()`, once the document is parsed. calendar-app.js
+ * Exactly what calendar-app.js's own call does: `startSatinCalendar()`, once the document is parsed (satin-flag.js → startWhenParsed). calendar-app.js
  * still calls it — the fallback if this fails — and its guard makes the second call do nothing.
  */
-import { satinWanted } from './satin-flag.js';
+import { satinWanted, startWhenParsed } from './satin-flag.js';
 import { startSatinCalendar } from './satin-calendar.js';
 
-if (typeof document !== 'undefined' && satinWanted()) {
-    const start = () => { try { startSatinCalendar(); } catch (err) { console.error('[satin] could not start early:', err); } };
-    if (document.readyState === 'loading') document.addEventListener('readystatechange', start, { once: true });
-    else start();
-}
+if (typeof document !== 'undefined' && satinWanted()) startWhenParsed(document, startSatinCalendar);

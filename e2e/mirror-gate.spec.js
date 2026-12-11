@@ -26,6 +26,24 @@ test.describe('a computer at the Pages mirror', () => {
         expect(axe.violations.map(v => v.id)).toEqual([]);
     });
 
+    // THE NEW DESIGN ON, as on every device that never touched the switch (the fixture turns it off). satin-early.js adds
+    // Satin's starter just before mirror-gate.js leaves, and the abandoned page reports a change of state with no body:
+    // dressing it threw a console error on every visit (the live check, 11 Dec 2026; satin-flag.js → startWhenParsed).
+    test('with the new design on, the Calendar and a card page leave for “We’ve moved” with no console error', async ({ page }) => {
+        /** @type {string[]} */
+        const errs = [];
+        page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+        page.on('pageerror', e => errs.push(String(e)));
+        await page.addInitScript(() => localStorage.setItem('myb_satin_calendar', '1'));
+        await asMirrorGate(page);
+        for (const [path, asked] of [['/admin.html', 'admin\\.html'], ['/', '']]) {
+            await page.goto(path);
+            await page.waitForURL(new RegExp(`/moved\\.html\\?p=${asked}$`));
+            await expect(page.getByRole('heading', { level: 1 })).toHaveText('We’ve moved');
+        }
+        expect(errs, 'console errors on the way to “We’ve moved”').toEqual([]);
+    });
+
     test('Back does not return to the page that was replaced', async ({ page }) => {
         await page.goto('/moved.html?p=settings.html');   // not the mirror: sent straight back to Settings
         await page.waitForURL(/\/settings\.html$/);

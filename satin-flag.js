@@ -58,6 +58,25 @@ export function satinWanted() {
 }
 
 /**
+ * Run a starter once the document is parsed (satin-boot.js and satin-boot-calendar.js, each added by satin-early.js
+ * before the body exists), and NOT on a page that is being left before it had a body: on a computer at the Pages
+ * mirror, mirror-gate.js sends the page to moved.html straight after satin-early.js has added the starter, and the
+ * abandoned document still reports a change of state, with no body to dress. Dressing it threw, a console error on
+ * every such visit (the live check, 11 Dec 2026). Nothing is lost by skipping it: the page is going, and on any page
+ * that stays the app's own call still starts Satin. A starter that throws is reported and left to that call.
+ * @param {Pick<Document, 'readyState' | 'body' | 'addEventListener'>} doc
+ * @param {() => void} start
+ */
+export function startWhenParsed(doc, start) {
+    const run = () => {
+        if (!doc.body) return;
+        try { start(); } catch (err) { console.error('[satin] could not start early:', err); }
+    };
+    if (doc.readyState === 'loading') doc.addEventListener('readystatechange', run, { once: true });
+    else run();
+}
+
+/**
  * Is this a Windows computer? Its own emoji (Segoe UI Emoji) are flat outlines beside the rounded, shaded ones every
  * phone draws, so the new design brings its own set there (livery-emoji-satin.css). Asked of the browser's own platform
  * where it says one, else of its user-agent string — both name Windows plainly; nothing else does.
