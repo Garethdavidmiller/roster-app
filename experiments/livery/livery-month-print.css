@@ -20,7 +20,8 @@
         border: 0 !important; border-radius: 0 !important; padding: 0 !important; margin: 0 !important; background: white !important;
     }
     body.satinpage .calendar-header { display: flex !important; align-items: baseline; justify-content: flex-start !important; gap: 10px; margin: 0 0 6px !important; padding: 0 !important; border: 0 !important; background: none !important; }
-    body.satinpage .calendar-header .month-year { font-size: 16pt !important; font-weight: 700 !important; letter-spacing: -0.02em; color: var(--pr-navy) !important; text-align: left !important; }
+    /* Its left edge on the masthead's: the screen's 6px of padding indented the month under the name. */
+    body.satinpage .calendar-header .month-year { padding-left: 0 !important; margin-left: 0 !important; font-size: 16pt !important; font-weight: 700 !important; letter-spacing: -0.02em; color: var(--pr-navy) !important; text-align: left !important; }
     body.satinpage .calendar-header .week-info { display: none !important; }      /* it is the masthead's context line */
     body.satinpage .calendar-header :is(button, #prevMonth, #nextMonth) { display: none !important; }
 

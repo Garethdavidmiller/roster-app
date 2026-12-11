@@ -114,7 +114,7 @@ export function startSatinPage(page) {
     dressSubMasthead();
     chipsBesideTitlesOnResize();
     railWhenWide();
-    if (['selector', 'pay', 'trains', 'newlink'].includes(page)) startPrintMast();   // the pages Satin's paper heads
+    if (['selector', 'pay', 'trains', 'newlink', 'admin', 'settings', 'ops'].includes(page)) startPrintMast();   // the pages Satin's paper heads
     if (page === 'admin') startAdmin();
     if (page === 'settings') startSettings();
     if (page === 'selector') startSelector();

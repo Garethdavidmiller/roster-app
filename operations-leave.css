@@ -160,6 +160,9 @@
 .al-sheet-save { padding: 12px 14px; background-color: var(--surface-sunken); border-radius: var(--radius-sm); }
 .al-sheet-save-intro, .al-sheet-last p { font-size: var(--type-label); color: var(--text-dark); }
 
+/* The printed note (the page's .print-notice): hidden on screen; each design's print rules show it. */
+.print-notice[hidden] { display: none; }
+
 @media print {
     /* Operations is an interactive-only page — nothing here is meaningful on
        paper. Reset the navy body to white, hide every interactive surface, and
@@ -173,10 +176,8 @@
     .lb-overlay,
     .nav-panel,
     .nav-panel-overlay { display: none !important; }
-    body::before {
-        content: "🔧 Operations\A\A This is an interactive page — uploads, staff accounts and the app’s own reports. There is nothing here to print.";
-        white-space: pre-line;
-        display: block;
+    .print-notice {
+        display: block !important;
         max-width: 16cm;
         margin: 4cm auto;
         text-align: center;
@@ -184,4 +185,8 @@
         line-height: 1.7;
         color: var(--text-dark);
     }
+    .print-notice p { display: inline; margin: 0; }
+    .print-notice .print-notice-name { display: block; margin-bottom: 1.7em; }
+    .print-notice strong { font-weight: inherit; }
+    .print-notice .print-notice-act::before { content: " "; }
 }

@@ -308,7 +308,8 @@ roster-app/
 ├── admin-confirm-bar.js ← the over-allowance question's bar on admin.html: whose question it is, what Save anyway does, asking it again. Its header. Tested by admin-confirm-bar.test.mjs
 ├── two-tap.js ← the two-tap destructive control (arm, then confirm), shared by Admin's lists and Operations. Its header. Tested by two-tap.test.mjs
 ├── feedback-line.js ← a feedback line's one fade, cancelled by every later write to it. Tested by two-tap.test.mjs
-├── print-guard.js      ← whether `window.print()` can do anything here (it does nothing in an iOS home-screen app); every print control goes through `printOrExplain`. Tested by print-guard.test.mjs. See also print.spec.js.
+├── print-guard.js      ← can `window.print()` work here (not in an iOS home-screen app); every print control uses `printOrExplain`. Tested by print-guard.test.mjs
+├── print-notice.js     ← Ctrl+P where a page prints a note: the note, as a dialog. Tested by print-notice.test.mjs
 ├── clock-input.js      ← the rules of a TEXT clock box, shared by every page with one, and each box's memory of whether its digits are an EDIT. Tested by clock-input.test.mjs
 ├── override-utils.js   ← override, member-start and shift helpers, including `resolveEffectiveShift` (the override→display ladder); re-exports other-day.js. See also coordinator-ratchet.test.mjs.
 ├── other-day.js        ← the Other-day value grammar (`OTHER_FLAVOURS`, parse/compose) and how one pays (`resolveOtherPay`); `isRestShift`. Pure; tested by override-utils.test.mjs. See also firestore-contract-parity.test.mjs.
@@ -629,6 +630,7 @@ roster-app/
 │   ├── guide-index-parity.test.mjs ← the generated index is TRUE of the guide pages, and its wiring
 │   ├── override-utils.test.mjs            ← tests for override-utils.js
 │   ├── print-guard.test.mjs               ← print-guard.js on every home-screen launch on an iPhone or iPad
+│   ├── print-notice.test.mjs              ← print-notice.js
 │   ├── clock-input.test.mjs               ← the clock-box guard and shaper
 │   ├── roster-data.test.mjs    ← tests for roster-data.js
 │   ├── paycalc.test.mjs        ← tests for paycalc-calc.js
@@ -1364,6 +1366,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `perf-reporter.js` — `markLoginStart` · `clearLoginStart` · `loadFollowedRelease` · `markAwaitingInput` · `markMilestone` · `markPageDrawn` · `PAGE_DRAWN_EVENT` · `whenPageDrawn` · `markPageReady` · `recordPageLatency`
 - `perf-stats.js` — `bucketDuration` · `perfSampleKey` · `parsePerfSampleKey` · `SPEED_GROUPS` · `summarisePerf` · `PERF_DIMENSIONS` · `summarisePerfBy` · `EARLY_ROSTER` · `summariseEarlyRoster` · `EARLY_ROSTER_FROM` · `shareLabel` · `compactPct` · `earlyRosterShareLabel` · `UPDATE_OPENS` · `UPDATE_OPENS_FROM` · `summariseUpdateOpens` · `CLEAN_TIMINGS_FROM` · `shareMeasuredBefore` · `perfRecordFullness` · `THIN_SAMPLE` · `perfVerdict` · `LOGIN_MAX_MS` · `loginDurationBucket` · `createPerfBatcher`
 - `print-guard.js` — `PRINT_UNAVAILABLE_TEXT` · `OPEN_IN_SAFARI_LABEL` · `printIsBlocked` · `openInSafari` · `printOrExplain` · `explainNoPrint`
+- `print-notice.js` — `isPrintKey` · `noticeWords` · `refusePrintKey`
 - `role-card.js` — `roleCard`
 - `roster-alignment.js` — `defaultWeekEnding` · `detectShiftedRow` · `ALIGNMENT_BLOCK_THRESHOLD` · `assessRosterAlignment` · `geometryCopy` · `driftCopy` · `stopCopy`
 - `roster-cell-rules.js` — `RDW_PREFIX` · `isRdwEncoded` · `stripRdw` · `UNKNOWN_PREFIX` · `isUnknownEncoded` · `stripUnknown` · `normaliseCellValue` · `shiftValueToOverrideType` · `isZeroLengthRange`

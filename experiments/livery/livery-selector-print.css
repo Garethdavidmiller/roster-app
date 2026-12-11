@@ -1,0 +1,86 @@
+/* livery-selector-print.css — the Links Selector on paper: its totals, the Year view and the two tables. Joined into
+ * links-selector-satin.css, after index-satin.css, whose month and Team week paper (livery-month-print.css) the Selector
+ * already wears.
+ *
+ * SATIN ON PAPER, THE REST OF IT (owner, 11 Dec 2026: "design the rest of the printouts in highly designed, highly polished
+ * cohesive satin design"). The month printed in Satin from the first approval; what still printed in today's dress was the
+ * screen's ringed count pills, the grey week bands and filled totals of the two tables, and the Year view's heavy tiles.
+ * Each now takes a recipe the paper already has — the key's swatch and word, Team week's section rule, the month's tile —
+ * so a Selector sheet laid beside a roster reads as the same paper. Every rule is `@media print` and scoped to
+ * `body.satinsel`; it changes how a sheet looks, never what prints (links-selector.css still decides that).
+ */
+@media print {
+    /* ══ THE TOTALS — the key's recipe: a kind's emoji, its count in its ink, its word; no pill, no ring ══════════════ */
+    body.satinsel .sel-totals {
+        border: 0 !important; border-top: 1px solid var(--pr-hair) !important; border-radius: 0 !important;
+        background: white !important; box-shadow: none !important;
+        margin: 8px 0 0 !important; padding: 6px 0 0 !important; text-align: left !important;
+        break-inside: avoid;
+    }
+    body.satinsel .sel-totals-head { margin: 0 0 4px !important; font-size: 8.5pt !important; color: var(--pr-quiet) !important; text-align: left !important; }
+    body.satinsel .sel-totals-head strong { color: var(--pr-navy); }
+    body.satinsel .sel-totals-list { display: flex !important; flex-wrap: wrap; justify-content: flex-start !important; gap: 3px 16px !important; margin: 0 !important; padding: 0 !important; }
+    body.satinsel .sel-total {
+        --ink: var(--pr-ink);
+        display: inline-flex !important; align-items: baseline; gap: 4px;
+        background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important;
+        padding: 0 !important; min-height: 0 !important;
+        font-size: 9pt !important; color: var(--pr-ink) !important;
+    }
+    body.satinsel .sel-total .sel-total-ico { font-size: 8.5pt; }
+    body.satinsel .sel-total .sp-n { font-size: 11pt; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+    body.satinsel .sel-total .sp-l { color: var(--pr-ink); }
+    body.satinsel .sel-total--early { --ink: var(--orange-text); }
+    body.satinsel .sel-total--late  { --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+    body.satinsel .sel-total--spare { --ink: var(--purple); }
+    body.satinsel .sel-total--sunday { --ink: var(--rdw-text); }
+    body.satinsel .sel-total--rest,
+    body.satinsel .sel-total--weekendsOff { --ink: var(--pr-navy); }
+
+    /* ══ THE YEAR — twelve small months, each day the month's tile in miniature ═══════════════════════════════════ */
+    body.satinsel .selector-year { border: 0 !important; background: white !important; padding: 0 !important; }
+    body.satinsel .yr-name { margin: 0 0 3px !important; padding: 0 0 2px !important; border-bottom: 1pt solid var(--pr-navy) !important; }
+    body.satinsel .yr-name .yr-open {
+        padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important;
+        font-size: 10pt !important; font-weight: 700 !important; color: var(--pr-navy) !important; text-decoration: none !important;
+    }
+    body.satinsel .yr-grid thead th { font-size: 6.5pt !important; font-weight: 700 !important; color: var(--pr-quiet) !important; background: none !important; }
+    body.satinsel .yr-day {
+        --k: var(--border-mid); --ink: var(--pr-ink);
+        background: color-mix(in oklab, var(--k) 14%, white) !important;
+        box-shadow: none !important; border: 1px solid color-mix(in oklab, var(--k) 58%, white) !important;
+        border-radius: 3px !important; color: var(--ink) !important;
+        font-size: 7.5pt !important; font-weight: 700 !important; font-variant-numeric: tabular-nums;
+    }
+    body.satinsel .yr-day.tv-early { --k: var(--orange);   --ink: var(--orange-text); }
+    body.satinsel .yr-day.tv-late  { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+    body.satinsel .yr-day.tv-night { --k: var(--night);    --ink: var(--night); }
+    body.satinsel .yr-day.tv-spare { --k: var(--purple);   --ink: var(--purple); }
+    body.satinsel .yr-day.tv-rest  { background: white !important; border-color: var(--border-mid) !important; color: var(--pr-quiet) !important; font-weight: 600 !important; }
+    body.satinsel .yr-day.yr-blank { background: white !important; border: 1px dashed var(--pr-hair) !important; color: oklch(70% 0 0) !important; font-weight: 600 !important; }
+    body.satinsel .yr-day.today { border: 1.5pt solid var(--pr-gold) !important; }
+
+    /* ══ COMPARE ALL AND WITH MY ROSTER — Team week's table, with its weeks as ruled sections ══════════════════════ */
+    body.satinsel .cmp-wrap { border: 0 !important; box-shadow: none !important; background: white !important; }
+    body.satinsel .cmp-table tr.cmp-week > th {
+        background: white !important; box-shadow: none !important;
+        padding: 9px 2px 2px !important; border: 0 !important; border-bottom: 1pt solid var(--pr-navy) !important;
+        color: var(--pr-navy) !important; font-size: 8.5pt !important; font-weight: 700 !important; text-align: left !important;
+    }
+    body.satinsel .cmp-table th.cmp-day { font-variant-numeric: tabular-nums; }
+    body.satinsel .cmp-table .cmp-wd { color: var(--pr-quiet); font-weight: 600; }
+    body.satinsel .cmp-table .cmp-dn { color: var(--pr-navy); font-weight: 700; }
+    body.satinsel .cmp-table tr.cmp-before > * {
+        background: white !important; box-shadow: none !important; color: var(--pr-quiet) !important;
+        font-weight: 600 !important; border-bottom: 0.5pt solid var(--pr-hair) !important;
+    }
+    body.satinsel .cmp-table td.cmp-blank { border: 1px dashed var(--pr-hair) !important; border-radius: 3px; }
+    /* The totals: a figure in its kind's ink on the paper, beside the kind's name — a tile is a day, and a total is not. */
+    body.satinsel .cmp-table tr.cmp-total-row > td.cmp-total-n {
+        background: white !important; box-shadow: none !important;
+        color: var(--ink) !important; font-size: 10.5pt !important; font-weight: 700 !important; font-variant-numeric: tabular-nums;
+    }
+    body.satinsel .cmp-table tr.cmp-total-row > td.cmp-total-n.tv-rest { color: var(--pr-navy) !important; }
+    body.satinsel .cmp-table tr.cmp-total-row > th.cmp-total-name { font-weight: 600 !important; color: var(--pr-ink) !important; }
+    body.satinsel .cmp-foot { margin: 6px 0 0 !important; font-size: 8.5pt !important; line-height: 1.4; color: var(--pr-quiet) !important; }
+}
