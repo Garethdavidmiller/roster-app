@@ -100,16 +100,16 @@ had turned Satin off goes back to legacy without its owner doing anything.
 Satin is the default and the switch stays. Staff who dislike it can turn it off, and that is the evidence this period
 exists to collect.
 
-- **Length: an owner decision.** Recommended: to at least the **second week of January 2027**, so that it spans the
+- **Length: decided (owner, 11 December 2026):** to at least the **second week of January 2027**, so that it spans the
   new timetable (13 December), Christmas leave and the busiest Calendar weeks, the conditions in which a design gets
   judged. It also keeps removal work out of the Christmas fortnight.
 - **What would stop the move to Satin only:** a colleague turning Satin off *and saying why*, to their manager or
   through **Report a bug** in the About panel. A reason is a fault to fix in Satin, not a vote for legacy. Only a
   reason Satin cannot answer argues for keeping legacy.
-- **Recommended now: a bug report says which design it came from.** The report's pre-filled lines
+- **Done (v28.78): a bug report says which design it came from.** The report's pre-filled lines
   (`about-lightbox.js` → `getReportLines`) do not say today, so a fault in Satin and a fault in legacy read the same.
   One added line; a served change, so a version bump.
-- **Optional, owner decision: count the devices that turn it off.** The app cannot see the switch today (it lives on
+- **Not now (owner, 11 December 2026): count the devices that turn it off** — only if doubt remains at the end. The app cannot see the switch today (it lives on
   the phone, in `localStorage`). A usage counter needs a new analytics id: the rules first, in their own push, then the
   client (CLAUDE.md → "Workflows"). It counts devices, never names.
 
@@ -156,8 +156,8 @@ go-ahead at the time** (CLAUDE.md → the development branch convention).
   each page's own PR deletes them. Without the seam, this PR would have to rewrite every one of them at once.
 - **Words that mention the switch** change with it: the Settings tips, the Team View notice (it has a wording for
   each design), OPERATIONS_REFERENCE.md and KNOWN_LIMITATIONS.md.
-- **Devices that had turned Satin off are switched without asking.** Owner decision: a short one-time notice for those
-  devices alone ("The previous design has retired. Tell your manager what you miss."), or nothing.
+- **Devices that had turned Satin off are switched without asking, and without a notice** (owner, 11 December 2026:
+  decision 3 — the one-line notice was offered and declined).
 
 **2.1 onwards · One PR per page**, smallest and least used first, so the method is proven where a mistake costs least:
 
@@ -209,15 +209,15 @@ complaint about a moved page):
 
 | # | Decision | Recommendation |
 |---|---|---|
-| 1 | How long the safety period runs, and what ends it | The second week of January 2027 at the earliest, *and* no open Satin complaint without a fix |
-| 2 | Whether to count devices that turn Satin off | Only if doubt remains at the end of the period |
-| 3 | A notice for devices that had turned Satin off, at 2.0 | Yes, one line, those devices only |
-| 4 | The page order in Part 2 | As above |
-| 5 | Where legacy's screenshots live | A zip on a GitHub release of the tag: beside the code they show, but not in every copy of the repo (about 33 MB) |
-| 6 | The go-ahead for the tag and the archive branch | At Part 1, not before |
+| 1 | How long the safety period runs, and what ends it | **Decided (owner, 11 December 2026):** the second week of January 2027 at the earliest, *and* no open Satin complaint without a fix |
+| 2 | Whether to count devices that turn Satin off | **Decided (owner, 11 December 2026):** not now — only if doubt remains at the end of the period |
+| 3 | A notice for devices that had turned Satin off, at 2.0 | **Decided (owner, 11 December 2026): no notice** — those devices are switched silently |
+| 4 | The page order in Part 2 | **Decided (owner, 11 December 2026):** as above, the Calendar last |
+| 5 | Where legacy's screenshots live | **Decided (owner, 11 December 2026):** a zip on a GitHub release of the tag — beside the code they show, but not in every copy of the repo (about 33 MB) |
+| 6 | The go-ahead for the tag and the archive branch | **Decided (owner, 11 December 2026):** at Part 1, not before — pushed after a last check of the commit they mark |
 | 7 | How long the settling window runs before Part 3 | **Decided (owner, 11 December 2026): three weeks** after the Calendar's move, with no open complaint about a moved page |
-| 8 | Whether print gets a Satin look | Not in this plan: print keeps its current plain look, and a Satin print is its own piece of work if wanted |
-| 9 | A bug report names the design it came from (Part 0) | Yes, now, so the safety period's reports can be told apart |
+| 8 | Whether print gets a Satin look | **Decided (owner, 11 December 2026):** not in this plan — print keeps its current plain look; a Satin print is its own piece of work if wanted |
+| 9 | A bug report names the design it came from (Part 0) | **Done in v28.78**: the email's Design line (`about-lightbox.js`); v28.80 also records it on every logged error |
 
 ## Size
 
