@@ -942,6 +942,9 @@ size or colour here would win over shared.css at equal specificity (until v24.93
 }
 
 @media print {
+    /* A4, stated (an outside review, 11 Dec 2026): with no size here the browser picks, and on a US-locale build it picks
+       Letter — fip-guide.css measured it. The station's printers hold A4. */
+    @page { size: A4 portrait; }
     .tr-view[hidden] { display: none !important; }
     .tr-dot { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
     body { background: white; padding: 0; color: black; }

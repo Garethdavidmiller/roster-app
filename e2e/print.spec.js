@@ -1483,3 +1483,68 @@ test('satin paper: the Links Selector\'s masthead — the Year view\'s line has 
     await expect.poll(async () => (await readMast(page)).title).toBe('Every proposal side by side');
     expect((await readMast(page)).sub).toMatch(/^starting in week \d/);
 });
+
+// ── THE LINKS SELECTOR'S COMPARISONS START ON THE FIRST SHEET (an outside review, 11 Dec 2026) ─────────────────────
+// Compare all and With my roster printed a blank first sheet in Satin, and in today's design a first sheet holding only
+// the heading: the Calendar's print rules keep its month whole on one sheet, and a comparison is taller than one, so the
+// browser moved it whole to the second (links-selector.css → A COMPARISON FLOWS FROM SHEET TO SHEET). February 2027 is
+// the month the review found printing the key alone on a third sheet. The sheets are READ, with the PDF.js the project
+// already carries: the first holds the title and the first day, every date and the month's totals survive, every
+// continuation sheet opens with the column heads, and no sheet holds the key alone.
+/** Each sheet's words, in order. @param {Buffer} pdf @returns {Promise<string[]>} */
+async function sheetWords(pdf) {
+    const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const doc = await getDocument({ data: new Uint8Array(pdf), isEvalSupported: false }).promise;
+    /** @type {string[]} */
+    const sheets = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+        const text = await (await doc.getPage(i)).getTextContent();
+        sheets.push(text.items.map(t => ('str' in t ? t.str : '')).join(' ').replace(/\s+/g, ' ').trim());
+    }
+    return sheets;
+}
+for (const satin of [true, false]) for (const [view, title] of /** @type {const} */ ([['Compare', 'Every proposal side by side'], ['Mine', 'Your roster today beside']])) {
+    test(`the Links Selector's ${view === 'Compare' ? 'Compare all' : 'With my roster'} prints from the first sheet, February 2027, ${satin ? 'Satin' : 'today\'s design'} @print`, async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await seedSession(page, 'G. Miller');
+        await page.addInitScript(v => localStorage.setItem('myb_satin_calendar', v), satin ? '1' : '0');
+        await page.goto('/links-selector.html');
+        await expect(page.locator('.calendar-day').first()).toBeVisible();
+        // The review's choice: Balanced V6, starting in week 5 — set as the page reads it, on its own selects.
+        for (const [id, value] of [['selectorProposal', 'proposal:MB-26-V6'], ['selectorLine', '5']]) {
+            await page.evaluate(([i, v]) => { const s = /** @type {HTMLSelectElement} */ (document.getElementById(i)); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }, [id, value]);
+        }
+        const head = page.locator('.month-year').first();
+        for (let i = 0; i < 24 && !(await head.textContent() || '').includes('February 2027'); i++) await page.locator('#nextMonth').click();
+        await expect(head).toContainText('February 2027');
+        const btn = page.locator(`#selectorView${view}`);
+        test.skip(!(await btn.isVisible()), 'this view is not offered to the member');
+        await btn.click();
+        await expect(page.locator('.cmp-table')).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        const sheets = await sheetWords(await page.pdf({ preferCSSPageSize: true, printBackground: true }));
+        expect(sheets[0], 'the first sheet holds the title').toContain(title);
+        expect(sheets[0], 'and the first day').toMatch(/\bMon 1\b/);
+        const all = sheets.join(' ');
+        for (let d = 1; d <= 28; d++) expect(all, `1–28 February, each printed: ${d}`).toMatch(new RegExp(`\\b(Sun|Mon|Tue|Wed|Thu|Fri|Sat) ${d}\\b`));
+        expect(all, 'the month\'s totals').toContain('February in total');
+        // PDF.js gives a sheet's words in the order they were drawn, not read, so a sheet is asked to CARRY the heads.
+        const heads = view === 'Compare' ? ['Day', 'Balanced V6', 'Level Crossing', 'Middle Ground'] : ['Day', 'Your roster today', 'Balanced V6'];
+        sheets.slice(1).forEach((s, i) => { for (const h of heads) expect(s, `sheet ${i + 2} carries the column heads: ${h}`).toContain(h); });
+        if (sheets.length > 1) expect(sheets[sheets.length - 1], 'the key never stands alone: the totals come with it').toContain('in total');
+    });
+}
+
+// A4 everywhere a page prints (the same review): Trains and the three pages that print a note stated no paper size, so
+// the browser chose — Letter, on the reviewer's. Every other printout already states A4.
+for (const file of ['trains.html', 'admin.html', 'settings.html', 'operations.html']) {
+    test(`${file} prints on A4 @print`, async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await seedSession(page, 'G. Miller');
+        await page.goto('/' + file);
+        await page.waitForLoadState('load');
+        expect(await pageBox(page), 'A4 portrait').toEqual({ w: A4_W, h: A4_H });
+    });
+}
