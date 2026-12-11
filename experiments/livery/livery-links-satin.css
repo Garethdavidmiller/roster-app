@@ -63,6 +63,7 @@ body.satinlinks .brush-chip.type-night { --k: var(--night);    --ink: var(--nigh
 body.satinlinks .brush-chip.type-spare { --k: var(--purple);   --ink: var(--purple); }
 body.satinlinks .brush-chip.type-rd    { background: white; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid); }
 body.satinlinks .brush-chip--custom    { background: transparent; box-shadow: none; outline: 1px dashed var(--border-mid); outline-offset: -1px; color: var(--text-mid); font-style: normal; }
+body.satinlinks .brush-chip--custom:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }   /* its dashed outline outranked the focus ring */
 body.satinlinks :is(.brush-chip--active, .brush-chip[aria-pressed="true"]) { background: var(--k); color: white; box-shadow: 0 0 0 2px white, 0 0 0 4px var(--k); }
 body.satinlinks :is(.brush-chip--active, .brush-chip[aria-pressed="true"]).type-early { color: var(--primary-blue); }
 body.satinlinks :is(.brush-chip--active, .brush-chip[aria-pressed="true"]).type-rd { --k: var(--text-mid); background: var(--text-mid); }

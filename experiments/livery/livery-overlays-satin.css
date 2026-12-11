@@ -158,7 +158,7 @@ body:is(.satinpage, .satinadmin) .dp-week .dp-day.dp-hoverweek:not(.dp-off) { ba
    GREY — Satin's rest-day colour — so what you picked looked like the least of the month. Today is the Calendar's own:
    the solid navy disc with gold digits, inside a chosen week as well — gold is now, and no CHOICE is ever solid navy. */
 body:is(.satinpage, .satinadmin) .dp-week .dp-day.dp-inweek:not(.dp-off) {
-  --dp-edge: color-mix(in oklab, var(--primary-blue) 34%, white);
+  --dp-edge: color-mix(in oklab, var(--primary-blue) 58%, white);   /* 3:1 (WCAG 1.4.11): the band is the chosen week's only mark — the picker row's edge */
   background: white; box-shadow: inset 0 1.5px 0 var(--dp-edge), inset 0 -1.5px 0 var(--dp-edge);
 }
 body:is(.satinpage, .satinadmin) .dp-week .dp-day.dp-wk-first.dp-inweek:not(.dp-off) { box-shadow: inset 0 1.5px 0 var(--dp-edge), inset 0 -1.5px 0 var(--dp-edge), inset 1.5px 0 0 var(--dp-edge); }
@@ -328,7 +328,9 @@ body:is(.satinpage, .satinadmin) .nav-notices-list { gap: 6px; }
 body:is(.satinpage, .satinadmin) .notices-item {
   background: white; border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--border-light); padding: 10px 12px; margin: 0 0 6px;
 }
-body:is(.satinpage, .satinadmin) .notices-item-section { font-size: var(--type-small); font-weight: 700; letter-spacing: 0; text-transform: none; }
+/* A base ink for every section: one with no SECTION_MODS colour ("General") kept today's white-on-navy ink, invisible on
+   Satin's white tile (the Satin check, 11 Dec 2026). The modifiers below still win, by order. */
+body:is(.satinpage, .satinadmin) .notices-item-section { color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0; text-transform: none; }
 body:is(.satinpage, .satinadmin) .notices-item-section--pay      { color: var(--success-text); }
 body:is(.satinpage, .satinadmin) .notices-item-section--links    { color: var(--purple); }
 body:is(.satinpage, .satinadmin) .notices-item-section--settings { color: var(--indigo); }
@@ -356,6 +358,9 @@ body:is(.satinpage, .satinadmin) .dialog-actions .dialog-btn { flex: 1; }
 body:is(.satinpage, .satinadmin) .dialog-input {
   border: 0; border-radius: var(--radius-field); background-color: white; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue);
 }
+/* Its focus: the field's own (css-tokens.md → every field carries --focus-ring). The edge above outranked today's focus
+   ring while today's `outline: none` still applied, so a focused field looked unfocused (the Satin check). */
+body:is(.satinpage, .satinadmin) .dialog-input:focus-visible { outline: var(--focus-outline); outline-offset: 1px; box-shadow: var(--focus-ring); }
 
 /* ══ SEAMS, FIRST RENDER OF THE NOTICES AND THE QUESTION ═════════════════════════════════════════════════════
    · A notice's title, squeezed between its tile and the ✕, broke into three short lines. The head is two rows

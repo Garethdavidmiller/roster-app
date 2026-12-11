@@ -1,10 +1,11 @@
 /*
- * links-selector-satin.css — THE NEW DESIGN (Satin), on the Links Selector: what only the Selector has. On trial behind each device's own switch (owner, 7 Dec 2026).
+ * links-selector-satin.css — THE NEW DESIGN (Satin), on the Links Selector: what only the Selector has. ON BY DEFAULT for everyone since v28.77; a device turns it off in
+ * Settings → New Satin Design (satin-flag.js: off only where the switch's key reads '0').
  *
- * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on
- * Admin, Settings, the Links Selector, New CEA Link, Trains and Pay, guide-satin.js on the guides), and those load only on a phone whose
- * Settings switch is on (satin-flag.js). For everybody else these rules match nothing. They are parts of the page's
- * own stylesheet so the offline cache holds them and they apply with the page's first paint, not a moment after it.
+ * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on the card
+ * pages and the Links Selector, guide-satin.js on the guides), so on a device that turned Satin off these rules match
+ * nothing. They are parts of the page's own stylesheet so the offline cache holds them and they apply with the page's
+ * first paint, not a moment after it.
  *
  * GENERATED — never edit by hand. experiments/livery/join-satin.py joins the prototype that was photographed and
  * measured there (each section names its file, whose comments keep the reasoning; SATIN_DESIGN_LANGUAGE.md is the
@@ -55,7 +56,6 @@
     body.satinsel .calendar-header { grid-template-columns: 36px 1fr 36px; margin: 0 0 10px; }
     body.satinsel .calendar-header > .sp-title { display: flex; flex-direction: column; align-items: center; min-width: 0; }
     body.satinsel .calendar-header button#prevMonth, body.satinsel .calendar-header button#nextMonth { position: relative; width: 36px; height: 36px; min-width: 0; padding: 0; font-size: 20px; box-shadow: none; }
-    body.satinsel .calendar-header button#prevMonth:disabled, body.satinsel .calendar-header button#nextMonth:disabled { background: var(--surface-sunken); color: var(--text-light); opacity: 1; }
     body.satinsel .month-year { position: relative; }
     body.satinsel .week-info { margin-top: 1px; }
     body.satinsel .yr-title { font-size: 20px; letter-spacing: -0.02em; line-height: 1.15; color: var(--primary-blue); }
@@ -94,7 +94,7 @@
     body.satinsel .yr-open::after { content: '›'; color: var(--text-light); font-size: 17px; line-height: 1; }
     body.satinsel .yr-open::before { content: ''; position: absolute; inset: -8px -10px; }
     body.satinsel .yr-grid { border-spacing: 2px; }
-    body.satinsel .yr-grid th { color: var(--text-light); font-weight: 600; }
+    body.satinsel .yr-grid th { color: var(--text-light); font-size: var(--type-badge); font-weight: 600; }
     body.satinsel .yr-day { --k: var(--border-mid); height: 21px; border-radius: 7px; color: var(--text-dark); font-size: var(--type-badge); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     body.satinsel .yr-day.tv-early { --k: var(--orange); }
     body.satinsel .yr-day.tv-late { --k: var(--blue-sky); }

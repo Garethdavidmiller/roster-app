@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * guide-satin.js — THE NEW DESIGN (Satin) on the five guides, for a phone whose Settings switch is on (satin-flag.js).
- * Loaded as a module by every guide page, first among its scripts; on any other device it does nothing at all.
+ * guide-satin.js — THE NEW DESIGN (Satin) on the five guides, on every device that has not turned it off (satin-flag.js).
+ * Loaded as a module by every guide page, first among its scripts; where the design is off it does nothing at all.
  *
  * Owns: the `satinguide` body class that switches guide-satin.css on (its rules re-point guide-shell.css's own
  * colour names, and match nothing without the class), and the masthead and door the design gives a guide, as the
@@ -12,7 +12,9 @@
  *
  * THE RULE THAT KEEPS IT SAFE, as on every Satin page: it MOVES the guide's own back link, title and PDF button, never
  * replaces one, so guide-back.js's rewritten href, guide-print.js's handler and each control's label all survive. What
- * it adds is `aria-hidden`. Print is untouched: guide-satin.css is screen-only and the moved title still prints.
+ * it adds is `aria-hidden`. PRINT keeps the guide's own banner: guide-satin.css is screen-only, and a copy of the title
+ * block as authored stays in the header for paper (`.sp-gprint`, guide-shell.css → Print) — the Railcard, Rangers and FIP
+ * guides print the header as their title banner, and without it they printed "Marylebone Roster" over a full-size icon.
  */
 import { satinWanted, emojiOnWindows } from './satin-flag.js';
 import { NAV_GUIDES } from './nav-destinations.js';
@@ -32,6 +34,15 @@ export function startSatinGuide(doc = document, wanted = satinWanted()) {
     doc.body.classList.add('satinguide');
     emojiOnWindows(doc);
     if (!hdr || !back || !h1 || !pdf) return true;   // the colours alone; a guide without this shape keeps its header
+
+    // PAPER KEEPS THE GUIDE'S OWN BANNER (the Satin check, 11 Dec 2026): copied before the title moves, with its emoji and
+    // its sub-line, ids removed and hidden from screen readers; guide-shell.css shows it in print only, where it takes
+    // the masthead's place.
+    const titleBlock = h1.parentElement && h1.parentElement !== hdr ? h1.parentElement : h1;
+    const printCopy = /** @type {HTMLElement} */ (titleBlock.cloneNode(true));
+    printCopy.classList.add('sp-gprint');
+    printCopy.setAttribute('aria-hidden', 'true');
+    for (const e of [printCopy, ...printCopy.querySelectorAll('[id]')]) e.removeAttribute('id');
 
     const file = (doc.location?.pathname ?? '').split('/').pop() ?? '';
     const guide = NAV_GUIDES.find(g => g.url === `./${file}`);
@@ -60,7 +71,7 @@ export function startSatinGuide(doc = document, wanted = satinWanted()) {
     // No tile of the guide's own at the right (owner, 10 Dec 2026: "We have the page icon twice here, guessing the top
     // right ones are now superfluous"): the door below opens on the guide's tile, so the masthead's was the same picture
     // twice. The masthead is every page's: back, the app's icon and name.
-    hdr.replaceChildren(back, brand);
+    hdr.replaceChildren(back, brand, printCopy);
 
     // A NAMED SECTION, by the guide's own title (the audit of 8 Dec 2026): moved out of the header, the title sat in no
     // landmark at all, so a screen reader moving by landmark skipped the guide's name. It cannot go into <main> — the

@@ -718,6 +718,7 @@ roster-app/
 │   ├── sw-lifecycle.test.mjs ← the worker's install and activate steps
 │   ├── splash-watchdog.test.mjs ← the splash watchdog's recovery condition, from its real source
 │   ├── satin-early.test.mjs ← satin-early.js run against a fake page, held to satin-flag.js's answer on every device
+│   ├── satin-join-fresh.test.mjs ← every served *-satin.css is what experiments/livery/join-satin.py writes from its sources
 │   ├── session.test.mjs        ← session.js: the local session, the sign-in lifecycle and claim refresh (--experimental-test-module-mocks)
 │   ├── login-overlay.test.mjs  ← the sign-in core commits the local session only after auth resolves (--experimental-test-module-mocks)
 │   ├── auth-state-core.test.mjs ← the pure identity state machine
@@ -1373,7 +1374,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `satin-boot-calendar.js` — none
 - `satin-boot.js` — `BOOT_PAGES` · `bootPage`
 - `satin-calendar.js` — `startSatinCalendar`
-- `satin-common.js` — `RAIL_MIN_WIDTH` · `railWhenWide` · `el` · `hide` · `watch` · `PAGE_DRAWN_EVENT` · `dressSubMasthead` · `stackNameLines` · `chipsIntoHints` · `chipsBesideTitles` · `chipsBesideTitlesOnResize` · `dressShared` · `dressMonthPanels` · `dressCells`
+- `satin-common.js` — `RAIL_MIN_WIDTH` · `railWhenWide` · `el` · `hide` · `watch` · `PAGE_DRAWN_EVENT` · `dressSubMasthead` · `stackNameLines` · `chipsIntoHints` · `chipsBesideTitles` · `chipsBesideTitlesOnResize` · `dressShared` · `dressMonthPanels` · `dayKindOf` · `dressCells`
 - `satin-early.js` — none
 - `satin-flag.js` — `SATIN_CALENDAR_KEY` · `satinAllowed` · `satinCalendarOn` · `setSatinCalendar` · `satinWanted` · `isWindows` · `emojiOnWindows` · `NOTO_EMOJI_SUBSETS` · `notoEmojiUrls` · `warmEmojiFont` · `afterSatinDressed`
 - `satin-page.js` — `dressPageHead` · `SATIN_ADMIN_TIPS` · `startSatinPage` · `SATIN_SELECTOR_TIPS` · `satinTipWords` · `satinSelectorTipWords` · `foldBulkBar` · `SELECTOR_ROW_QUERY` · `placeSelectorBar`

@@ -234,6 +234,10 @@ body.satinops .roster-choice-btn, body.satinops .roster-choice-btn--skip {
 body.satinops :is(.roster-choice-btn, .roster-choice-btn--skip, .roster-choice-btn[data-swap]).is-chosen {
   background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light);
 }
+/* A READ REFUSED AS A WHOLE saves nothing, so its chosen answer must not look like a live decision (operations-roster.css:
+   "a solid 'Keep saved' on a read that will not be saved reads as a live decision") — Satin's raised answer outranked
+   today's neutral one (the Satin check). */
+body.satinops .roster-blocked :is(.roster-choice-btn, .roster-choice-btn--skip, .roster-choice-btn[data-swap]).is-chosen { background: none; box-shadow: none; color: var(--text-mid); font-weight: 600; }
 body.satinops .roster-choice-btn[data-swap].is-chosen { color: var(--al-text); }
 /* Save and Upload a different file: the navy act and the quiet act. */
 body.satinops .roster-cancel-btn {
@@ -256,7 +260,9 @@ body.satinops .huddle-feedback--ok:not(:empty) {
 body.satinops .huddle-feedback--err:not(:empty) {
   border-radius: 14px; background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white);
 }
-body.satinops .huddle-feedback--err:not(:empty)::before { content: '⚠ '; }
+/* The ⚠ leads the message's first line — inside its first paragraph when the reply has several, not on a line of its
+   own above them — and is not read aloud (the words already say it failed). */
+body.satinops .huddle-feedback--err:not(:empty):not(:has(> p))::before, body.satinops .huddle-feedback--err > p:first-child::before { content: '⚠ '; content: '⚠ ' / ''; }
 
 /* ── A WORK EMAIL, BEING SET: the app's field and the navy act, at their own heights ────────────────────────────── */
 body.satinops .email-set-form { padding: 10px 12px; border: 0; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--border-light); }
@@ -314,6 +320,8 @@ body.satinops .roster-entry-pill[data-entry-type="sick"]         { --k: var(--ab
 body.satinops .roster-entry-pill[data-entry-type="correction"]   { --k: var(--orange);  --ink: var(--orange-text); }
 body.satinops .roster-entry-pill[data-entry-type="other"]        { --k: var(--other);   --ink: var(--other-text); }
 body.satinops .roster-entry-pill.is-on[data-entry-type] { background: var(--k); color: white; box-shadow: none; }
+/* White words on the bright orange are 2.2:1: a chosen Correction is the deep orange, as Admin's is (5.3:1). */
+body.satinops .roster-entry-pill.is-on[data-entry-type="correction"] { background: var(--orange-deep); }
 body.satinops .roster-entry-swap-btn {
   min-height: 40px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue);
 }

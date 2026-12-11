@@ -55,6 +55,8 @@ body.satintrains .tr-view > .card:first-child { border-top: 1px solid var(--bord
 body.satintrains .tr-heads {
   gap: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); overflow: hidden;
 }
+/* The list clips what is outside it, so a row's focus ring is drawn inside the row (as New CEA Link's rows). */
+body.satintrains .tr-heads .tr-head:focus-visible { outline-offset: -3px; }
 body.satintrains .tr-head {
   margin: 0; padding: 12px 14px; border: 0; border-radius: 0; background: none; box-shadow: none; min-height: 44px;
 }
@@ -293,7 +295,7 @@ body.satintrains .tr-grid thead th[data-route], body.satintrains .tr-grid-stick-
 body.satintrains .tr-grid thead th[data-route] :is(.tr-grid-min, .tr-grid-end),
 body.satintrains .tr-grid-stick-row > div[data-route] :is(.tr-grid-min, .tr-grid-end) { color: var(--r-ink); }
 body.satintrains .tr-grid thead th[data-route] .tr-grid-via, body.satintrains .tr-grid-stick-row > div[data-route] .tr-grid-via {
-  color: color-mix(in oklab, var(--r-ink) 75%, white);
+  color: var(--r-ink);   /* the route's own ink: mixed lighter it fell to 3.8:1 on a chosen column (the Satin check) */
 }
 body.satintrains .tr-grid tbody td[data-route] { background: color-mix(in oklab, var(--r) 6%, white); }
 body.satintrains .tr-grid thead th[data-route].tr-col-on { background: color-mix(in oklab, var(--r) 24%, white); box-shadow: inset 0 4px 0 var(--r); }

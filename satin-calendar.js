@@ -1,8 +1,8 @@
 // @ts-check
 /**
- * satin-calendar.js — THE SATIN CALENDAR, the new design on trial (owner, 7 Dec 2026). Loaded by calendar-app.js ONLY
- * when satin-flag.js says this person has the Settings switch on, on this device, and it is a phone; nobody else's
- * Calendar imports it, so everyone else's page is exactly as before.
+ * satin-calendar.js — THE SATIN CALENDAR (owner, 7 Dec 2026; on by default since 10 Dec 2026). Loaded by calendar-app.js
+ * unless satin-flag.js says this device has turned the design off; a device that has turned it off never imports it,
+ * so its page is today's, exactly.
  *
  * Owns: the body classes that switch Satin's rules on (index-satin.css, a part of index.css, and shared-satin.css for
  * the menu and the pop-ups — inert until then) and the moves the design makes to the Calendar's own elements (the
@@ -32,7 +32,7 @@
  * and its header jumped (a layout shift of 0.48 on every return visit). `updateNavButtonState` is wanted only after
  * the arrows are moved, by which time the Calendar has loaded it, so it is asked for then.
  */
-import { el, hide, watch, dressShared, dressMonthPanels, dressCells, railWhenWide } from './satin-common.js';
+import { el, hide, watch, dressShared, dressMonthPanels, dressCells, railWhenWide, dayKindOf } from './satin-common.js';
 
 const BODY_CLASSES = ['satinpage', 'spbar', 'spsub', 'satinteam', 'satinday', 'satinal', 'satinnav', 'satinonwith'];
 /** The five buttons the bar holds, Today first (owner: "could just be a pin like now"). */
@@ -108,16 +108,13 @@ function dressTeamArrows() {
     }
 }
 
-/** The day sheet: the day's kind from the sheet's own words, today and a change marked; each action its tile. */
+/** The day sheet: the tapped day's kind (`dayKindOf`), today and a change marked; each action its tile. */
 function dressDaySheet() {
     const sheet = document.getElementById('dayDetailContent');
     if (!sheet) return;
-    const w = document.getElementById('dayDetailShiftWords')?.textContent ?? '';
-    const kind = /Rest Day Working|RDW/i.test(w) ? 'rdw' : /Early/i.test(w) ? 'early' : /Late/i.test(w) ? 'late'
-        : /Night/i.test(w) ? 'night' : /Spare/i.test(w) ? 'spare' : /leave/i.test(w) ? 'al' : /Absent/i.test(w) ? 'sick'
-        : /Rest/i.test(w) ? 'rest' : 'other';
-    if (sheet.dataset.kind !== kind) sheet.dataset.kind = kind;
     const open = document.querySelector('.calendar-day.dd-open-day');
+    const kind = dayKindOf(open, document.getElementById('dayDetailShiftWords')?.textContent ?? '');
+    if (sheet.dataset.kind !== kind) sheet.dataset.kind = kind;
     sheet.toggleAttribute('data-today', !!open?.classList.contains('today'));
     const change = document.getElementById('dayDetailChange');
     sheet.toggleAttribute('data-changed', !!change && !change.hidden);

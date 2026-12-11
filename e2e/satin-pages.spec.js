@@ -465,6 +465,19 @@ test('satin pages: paper keeps the page\'s own heading — Satin\'s page head an
     await page.evaluate(() => document.fonts.ready);
     const pdf = (await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1');
     expect(Math.max(...[...pdf.matchAll(/\/Count\s+(\d+)/g)].map(m => +m[1])), 'the door pushed the guide onto a third sheet').toBe(2);
+    // The guides that print their header as the title banner (guide-shell.css → Print) print the guide's title, not the
+    // app's name over a full-size icon (the Satin check, 11 Dec 2026): the door moved the title out, so a copy stays.
+    await page.goto('/railcard-guide.html');
+    await expect(page.locator('.sp-gdoor')).toBeVisible();
+    await page.emulateMedia({ media: 'print' });
+    const banner = await page.evaluate(() => {
+        const h = /** @type {HTMLElement|null} */ (document.querySelector('.page-header'));
+        return { text: h?.innerText ?? '', icons: [...(h?.querySelectorAll('img') ?? [])].filter(i => i.checkVisibility()).length };
+    });
+    expect(banner.text, 'the printed banner names the guide').toMatch(/Railcard/);
+    expect(banner.text, 'the printed banner is not the app\'s name').not.toMatch(/Marylebone Roster/);
+    expect(banner.icons, 'no app icon on the printed banner').toBe(0);
+    await page.emulateMedia({ media: 'screen' });
     await seedSession(page, 'G. Miller');
     await page.goto('/paycalc.html');
     await expect(page.locator('.sp-door-head').first()).toBeVisible();
@@ -934,7 +947,8 @@ test('satin pages: New CEA Link — every Tab stop shows a focus ring, and axe f
             const el = /** @type {HTMLElement|null} */ (document.activeElement);
             if (!el || el === document.body || !el.closest('main')) return null;
             const cs = getComputedStyle(el);
-            const ring = (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2) || /\d+px\s+\d+px\s+0px\s+[1-9]/.test(cs.boxShadow) || /0px 0px 0px [2-9]px/.test(cs.boxShadow);
+            // A ring is 2px or more: Satin's resting edge is a 1px inset hairline, which is not a focus indicator.
+            const ring = (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2) || /-?\d+px -?\d+px 0px ([2-9]|\d\d)px/.test(cs.boxShadow);
             const id = el.id || `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}:${(el.textContent ?? '').trim().slice(0, 20)}`;
             // The control itself is marked, not its words: the one-page sheet is linked twice, in the same words.
             const again = el.dataset.walked === '1';
@@ -1922,12 +1936,13 @@ test('satin pages: every card page\'s sections are as tall as today\'s, give or 
     };
     for (const url of ['/admin.html', '/settings.html', '/trains.html', '/paycalc.html', '/newlink.html', '/operations.html']) {
         await page.goto(url);
+        await expect(page.locator('body'), `premise: ${url} is today's design`).not.toHaveClass(/satin/);
         const today = await measure();
         await page.evaluate(() => localStorage.setItem('myb_satin_calendar', '1'));
         await page.reload();
         await expect(page.locator('body')).toHaveClass(/satinadmin/);
         const satin = await measure();
-        await page.evaluate(() => localStorage.removeItem('myb_satin_calendar'));
+        await page.evaluate(() => localStorage.setItem('myb_satin_calendar', '0'));   // off is '0'; no key is Satin
         const both = Object.keys(today).filter(id => id in satin && id !== 'change-shift');
         expect(both.length, `${url}: sections measured both ways`).toBeGreaterThan(0);
         for (const id of both) expect(satin[id], `${url} #${id}: Satin ${satin[id]}px against today's ${today[id]}px`).toBeLessThanOrEqual(Math.round(today[id] * 1.05) + 10);
@@ -2538,6 +2553,7 @@ test('satin pages: the season\'s two cards are today\'s, part for part', async (
         return out;
     }, PROPS);
     await page.goto('/');
+    await expect(page.locator('body'), 'premise: the first read is today\'s design').not.toHaveClass(/satin/);
     await page.waitForTimeout(1500);
     const today = await read();
     await switchOn(page);

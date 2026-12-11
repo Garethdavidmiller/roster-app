@@ -1,10 +1,11 @@
 /*
- * link-designer-satin.css — THE NEW DESIGN (Satin), on the Link Designer: what only the Link Designer has. On trial behind each device's own switch (owner, 7 Dec 2026).
+ * link-designer-satin.css — THE NEW DESIGN (Satin), on the Link Designer: what only the Link Designer has. ON BY DEFAULT for everyone since v28.77; a device turns it off in
+ * Settings → New Satin Design (satin-flag.js: off only where the switch's key reads '0').
  *
- * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on
- * Admin, Settings, the Links Selector, New CEA Link, Trains and Pay, guide-satin.js on the guides), and those load only on a phone whose
- * Settings switch is on (satin-flag.js). For everybody else these rules match nothing. They are parts of the page's
- * own stylesheet so the offline cache holds them and they apply with the page's first paint, not a moment after it.
+ * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on the card
+ * pages and the Links Selector, guide-satin.js on the guides), so on a device that turned Satin off these rules match
+ * nothing. They are parts of the page's own stylesheet so the offline cache holds them and they apply with the page's
+ * first paint, not a moment after it.
  *
  * GENERATED — never edit by hand. experiments/livery/join-satin.py joins the prototype that was photographed and
  * measured there (each section names its file, whose comments keep the reasoning; SATIN_DESIGN_LANGUAGE.md is the
@@ -41,6 +42,7 @@
     body.satinlinks .brush-chip.type-spare { --k: var(--purple); --ink: var(--purple); }
     body.satinlinks .brush-chip.type-rd { background: white; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid); }
     body.satinlinks .brush-chip--custom { background: transparent; box-shadow: none; outline: 1px dashed var(--border-mid); outline-offset: -1px; color: var(--text-mid); font-style: normal; }
+    body.satinlinks .brush-chip--custom:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     body.satinlinks .brush-chip--active, body.satinlinks .brush-chip[aria-pressed="true"] { background: var(--k); color: white; box-shadow: 0 0 0 2px white, 0 0 0 4px var(--k); }
     body.satinlinks .brush-chip--active.type-early, body.satinlinks .brush-chip[aria-pressed="true"].type-early { color: var(--primary-blue); }
     body.satinlinks .brush-chip--active.type-rd, body.satinlinks .brush-chip[aria-pressed="true"].type-rd { --k: var(--text-mid); background: var(--text-mid); }

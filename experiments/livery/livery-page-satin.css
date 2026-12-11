@@ -192,6 +192,8 @@ body.satinpage .sf-kind,
 body.satinpage .sf-word { font-size: var(--type-badge); font-weight: 600; color: var(--ink); margin-bottom: 3px; }
 body.satinpage .sf-start,
 body.satinpage .sf-end  { font-size: var(--type-label); font-weight: 600; color: var(--primary-blue); letter-spacing: -0.015em; }
+/* A value the app cannot read, in the word's place (satin-common.js → dressCells): the day's ink, kept inside its cell. */
+body.satinpage .sf-raw  { font-size: var(--type-badge); font-weight: 600; color: var(--ink); letter-spacing: -0.02em; max-width: 100%; overflow-wrap: anywhere; text-align: center; }
 
 /* GOLD = now: today keeps its own tint inside a gold ring no wider than the gap, the date a navy pill. */
 body.satinpage .calendar-day.today {
@@ -208,6 +210,8 @@ body.satinpage .calendar-day.today .day-number {
 
 /* ── THE KEY: the same tints, small, as the last line of the sheet ─────────────────────────────────────── */
 body.satinpage .legend-text { font-size: var(--type-small); font-weight: 600; color: var(--text-mid); }
+/* The loading notes ("Your saved copy…", "Not up to date") are today's 10px: nothing in Satin is under 11px (§5). */
+body.satinpage :is(.calendar-snapshot-note, .calendar-stale-note) { font-size: var(--type-badge); }
 body.satinpage .legend-color {
   --k: var(--border-mid);
   width: 13px; height: 13px; border-radius: 4px; border-width: 1px;
@@ -235,7 +239,7 @@ body.satinpage .legend-color.today { background: var(--surface); border: 0; box-
   body.satinpage .day-number { left: 5px; }
 }
 @media (max-width: 370px) {
-  body.satinpage .sf-kind, body.satinpage .sf-word { font-size: var(--type-micro); }
+  body.satinpage .sf-kind, body.satinpage .sf-word { font-size: var(--type-badge); }   /* never under 11px (§5) */
   body.satinpage .controls .control-group--actions button:not(.today-btn) { font-size: var(--type-small); }
 }
 
@@ -286,6 +290,13 @@ body.spbar .sp-bar button.today-btn .today-word {
    under the month, in its subtitle — "G. Miller ▾ · CEA Weeks 14–18". The masthead stays the app's name.
    The sheet opens on the month. */
 body.spsub .controls { display: none; }
+/* FIRST RUN (a login with no roster of its own — Other Staff, a hidden manager: `isFirstRun`, calendar-app.js). The
+   prompt says "Pick a colleague from the list above", but the name picker only moves into the month's heading once a
+   month is drawn, and there is no month until a name is picked — so with the controls hidden the page was a dead end
+   (the Satin check, 11 Dec 2026). While the prompt is up the controls show: the name picker alone, as the page's
+   title (the arrows and the old action row have no month to act on). */
+body.spsub:has(.first-run-prompt) .controls { display: flex; flex-direction: column; margin-bottom: 8px; border-radius: var(--radius-panel); }
+body.spsub:has(.first-run-prompt) .controls :is(.control-group:has(#prevMonth), .control-group:has(#nextMonth), .controls-row + .controls-row) { display: none; }
 body.spsub #calendarDisplay { background: none; }
 body.spsub .calendar-container {
   border-top: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; padding-top: 14px;
@@ -471,6 +482,15 @@ body.satinpage .calendar-header > .sync-chip {
   display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border: 0; border-radius: var(--radius-pill);
   background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white);
   color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; white-space: nowrap; text-decoration: none;
+}
+/* ONE MESSAGE AT A TIME (calendar.md → sync chip): while the member's own saved copy is drawn, its note says so and the
+   chip stays away — today's hiding rule was outranked by the display above (the Satin check, 11 Dec 2026). */
+body.satinpage .calendar-container[data-override-state="snapshot"] .calendar-header > .sync-chip { display: none; }
+/* At the first and last month an arrow cannot be pressed: "cannot be chosen" (§6) — the sunken ground and quiet ink,
+   never a fade (a fade fails contrast). Both pages mark it with aria-disabled and an inline 40% opacity, never `disabled`
+   (calendar-month-nav.js, links-selector-app.js), so a `:disabled` rule never matched. */
+body.satinpage .calendar-header button:is(#prevMonth, #nextMonth)[aria-disabled="true"] {
+  background: var(--surface-sunken); color: var(--text-light); opacity: 1 !important;
 }
 body.satinpage .calendar-header > .sync-chip.sync-chip-error {
   background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text);

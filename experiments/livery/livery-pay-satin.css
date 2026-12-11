@@ -270,7 +270,9 @@ body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]) {
 }
 body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]).roster-suggested:not(:focus-visible) { border: var(--field-border); background-color: var(--field-bg); }
 body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"])::placeholder { color: var(--text-light); }
-body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]):focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
+/* Focused, the app's field (css-tokens.md: white, the navy edge and --focus-ring): the resting rule above outranks
+   today's focus rule, so without these a focused box kept its sunken fill and grey edge (the Satin check). */
+body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]):focus-visible { outline: var(--focus-outline); outline-offset: 1px; border-color: var(--primary-blue); background-color: white; box-shadow: var(--focus-ring); }
 body.satinpay .hhmm-lbl { color: var(--text-light); font-size: var(--type-badge); font-weight: 600; letter-spacing: normal; }
 body.satinpay .hhmm-sep { color: var(--text-light); }
 /* Peer Training's count: the circles are controls — quiet circles either side of the figure. */
@@ -360,8 +362,10 @@ body.satinpay .sum-row {
   color: var(--text-dark); font-size: var(--type-button); font-variant-numeric: tabular-nums; background: none;
 }
 body.satinpay .sum-row .val, body.satinpay .sum-row [class*="neg"], body.satinpay .sum-row .val[style] { color: var(--text-dark) !important; font-weight: 600; }
-body.satinpay .sum-row:last-child { color: var(--primary-blue); font-weight: 700; }
-body.satinpay .sum-row:last-child .val { color: var(--success-text) !important; font-weight: 700; }
+/* The take-home row by its own class, never by position: with a confirmed payslip the last row is the calculator's
+   estimate, and the green — the money that is yours — went to it (the Satin check). */
+body.satinpay .sum-row.sum-net { color: var(--primary-blue); font-weight: 700; }
+body.satinpay .sum-row.sum-net .val { color: var(--success-text) !important; font-weight: 700; }
 body.satinpay .result-card > .bd-btn { margin: 4px 0 14px; width: 100%; }
 body.satinpay .bd-body { padding: 0; }
 /* Back pay and HPP on this payslip: good news, the green quiet-tint tile. */
@@ -480,8 +484,9 @@ body.satinpay #stickyTotal .sticky-amount { flex: none; }
 body.satinpay #stickyTotal .sticky-label { font-size: var(--type-small); }
 
 /* ── THE STATES (the review of every state, 9 Dec 2026) ─────────────────────────────────────────────────────────── */
-/* The calendar's days: each its kind as a rate is — a 7px chip in the quiet tint of its kind, grey where it has none.
-   Today solid orange for a Saturday and solid blue for a Sunday: Early's and Late's colours, borrowed. */
+/* The calendar's days: each the colour of its RATE BADGE beside it (owner, 3 Dec 2026: "A day chip wears its pay
+   line's colour"; and 9 Dec: a Saturday orange, a bank holiday teal — grey reads as a rest day) — a 7px chip in that
+   quiet tint. */
 body.satinpay .roster-day-chip {
   --k: var(--border-mid);
   border: 0; border-radius: 7px; padding: 1px 6px; font-size: var(--type-badge); font-weight: 700;
@@ -490,6 +495,8 @@ body.satinpay .roster-day-chip {
 }
 body.satinpay .roster-day-chip:is(.roster-day-chip--sun, .roster-day-chip--rdw, .roster-day-chip--box) { --k: var(--rdw); color: var(--rdw-text); }
 body.satinpay .roster-day-chip:is(.roster-day-chip--ot, .roster-day-chip--bhOt) { --k: var(--ot); color: var(--ot-text); }
+body.satinpay .roster-day-chip.roster-day-chip--sat { --k: var(--orange); color: var(--orange-text); }
+body.satinpay .roster-day-chip.roster-day-chip--bh { --k: var(--al); color: var(--al-text); }
 body.satinpay .roster-day-row { border-top-color: color-mix(in oklab, var(--primary-blue) 13%, white); }
 body.satinpay .roster-days-toggle .disclosure-arrow { margin-left: 4px; }
 
