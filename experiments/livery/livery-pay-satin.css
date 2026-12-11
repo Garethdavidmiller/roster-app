@@ -408,9 +408,12 @@ body.satinpay .ytd-yearso button {
 /* ── THE FOOT: the guide a row; the privacy and estimate notes quiet lines under a hairline ─────────────────────── */
 body.satinpay .guide-footer-link { margin: 0; padding: 0 16px; border-top: 1px solid var(--border-light); background: none; text-align: left; }
 body.satinpay .guide-footer-link a {
-  display: flex; align-items: center; min-height: 48px; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600;
+  display: flex; align-items: center; gap: 8px; min-height: 48px; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600;
   text-decoration: none; opacity: 1;
 }
+/* A flex row drops the spaces inside its emoji's and arrow's spans ("📖Pay Calculator Guide…means→", the review pack of
+   11 Dec 2026): the gap stands in for them, and the → goes to the row's end, as every other row's chevron. */
+body.satinpay .guide-footer-link a > span[aria-hidden="true"]:last-child { margin-left: auto; }
 body.satinpay .disclaimer {
   margin: 0; padding: 12px 16px 8px; border: 0; border-radius: 0; background: none; box-shadow: none;
   border-top: 1px solid var(--border-light); color: var(--text-mid); font-size: var(--type-small);

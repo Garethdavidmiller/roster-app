@@ -17,10 +17,11 @@ rules_version = '2';
 //
 // Whenever a rule changes, re-read the file against its comments, collection by collection, and
 // restamp the line below with the release that carries the change.
-// Last swept 4 Dec 2026 (on v28.19), against every change since the 1 Dec sweep: v28.03 made a carried
-// Link Designer save pair cover no new content (`patterns` and `window` unmoved), and v28.16 removed
-// `overtimeWindows` and the `overtime` page id with the archived Overtime page. This release changes
-// only this comment.
+// Last swept 11 Dec 2026 (on v28.78), for its one change: `clientErrors` accepts an optional `context`.
+// That block was re-read against its comments; the rest of the file was last read whole on 4 Dec 2026
+// (v28.19), against every change since the 1 Dec sweep: v28.03 made a carried Link Designer save pair
+// cover no new content (`patterns` and `window` unmoved), and v28.16 removed `overtimeWindows` and the
+// `overtime` page id with the archived Overtime page.
 // (This file is NOT covered by the 0.10 doc-stamp sweep — update this line by hand when rules change.
 // firestore-contract-parity.test.mjs refuses a sweep line older than any version the file cites, so
 // label a change with its version and the check can see it. The rules' history is `git log -- firestore.rules`.)
@@ -736,12 +737,19 @@ service cloud.firestore {
       // in error-reporter.js). memberName is NOT bound to a token claim: a report is
       // diagnostics, not an act on anybody's record, and binding it would refuse the
       // report a page makes while its member's identity is still settling.
+      // `context` (v28.78, OPTIONAL): where and how the page was running — the address (the Pages mirror
+      // fails differently), the design, the installed app, and whether the error was caught before the
+      // page's sign-in settled. Accepted here a release BEFORE any client writes it, because the rules
+      // and the client deploy in parallel (CLAUDE.md → Workflows); optional, so an older client's
+      // record without it still passes.
       allow create: if
         request.auth != null && isKnownIdentity() &&
         request.resource.data.keys().hasOnly([
           'memberName', 'page', 'message', 'stack',
-          'appVersion', 'userAgent', 'timestamp', 'resolved'
+          'appVersion', 'userAgent', 'timestamp', 'resolved', 'context'
         ]) &&
+        (!('context' in request.resource.data) ||
+          (request.resource.data.context is string && request.resource.data.context.size() <= 120)) &&
         request.resource.data.memberName is string &&
         request.resource.data.memberName.size() <= 100 &&
         request.resource.data.page is string &&

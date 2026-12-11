@@ -251,6 +251,7 @@ const APP_FILES = [
     'huddle-table-grid.js',
     'huddle.js',
     'install-prompt.js',
+    'last-error.js',
     'leave-year.js',
     'link-designer-action-words.js',
     'link-designer-adjacency.js',

@@ -375,6 +375,36 @@ test('about: a bug report from a desktop browser says it was not the installed a
     expect(body).toContain('Browser: Mozilla/5.0 (Windows NT 10.0');
 });
 
+// FIVE LINES THE ADMIN CANNOT ASK FOR AFTERWARDS (v28.78, owner, 11 Dec 2026): the address (about half of
+// staff are still on the Pages mirror), the design, whether the phone was online, the screen, and the last
+// error the page caught — the line that matches the email to its Error Log entry (last-error.js).
+test('about: a bug report says which address, design and screen, and quotes the last error the page caught', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedMember(page);
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    const bodyNow = async () => {
+        await page.locator('.title-icon').first().click();
+        await expect(page.locator('#iconLightbox')).toHaveClass(/open/);
+        const body = await page.locator('#bugReportLink').evaluate(a =>
+            new URL(/** @type {HTMLAnchorElement} */ (a).href).searchParams.get('body') || '');
+        await page.locator('#iconLightboxClose').click();
+        await expect(page.locator('#iconLightbox')).not.toHaveClass(/open/);
+        return body;
+    };
+    const before = await bodyNow();
+    expect(before).toContain(`Address: ${new URL(page.url()).host}\n`);
+    expect(before).toMatch(/\nDesign: (Satin|previous \(Satin turned off\))\n/);
+    expect(before).toContain('Online: yes\n');
+    expect(before).toContain('Screen: 390 × 844\n');
+    expect(before, 'a page with no error says so, which is a finding too').toContain('Last error on this page: none\n');
+
+    // A real uncaught throw, the way a fault on the page arrives.
+    await page.evaluate(() => { setTimeout(() => { throw new Error('probe: the week grid lost its rows'); }, 0); });
+    await expect.poll(async () => (await bodyNow()).match(/Last error on this page: (.*)\n/)?.[1] ?? '')
+        .toMatch(/^probe: the week grid lost its rows \(at \d\d:\d\d\)$/);
+});
+
 // THE BUG REPORT SAYS WHO SENT IT (18 Nov 2026). Its "User:" line named the member whose calendar was on
 // screen — a colleague's as often as not — where every other page names the signed-in member. It names
 // the reporter now, and the calendar shown is a line of its own. Names are read
