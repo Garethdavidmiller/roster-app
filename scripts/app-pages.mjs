@@ -124,8 +124,20 @@ export const REDIRECT_PAGES = Object.freeze([
     { file: 'overtime.html', kind: 'redirect', to: './' },
 ]);
 
-/** Every served HTML file, all three kinds. @returns {string[]} */
-export const servedFiles = () => [...APP_PAGES, ...GUIDE_PAGES, ...REDIRECT_PAGES].map(p => p.file);
+/** @typedef {{ file: string, kind: 'notice' }} NoticePage */
+
+/**
+ * Pages that are a MESSAGE, not the app: no drawer, no sign-in, no module — a classic script and two stylesheets.
+ * `moved.html` is what a computer at the GitHub Pages mirror is sent to instead of any page (mirror-gate.js; owner,
+ * 11 Dec 2026). Being one is a decision, like a redirect.
+ * @type {ReadonlyArray<NoticePage>}
+ */
+export const NOTICE_PAGES = Object.freeze([
+    { file: 'moved.html', kind: 'notice' },
+]);
+
+/** Every served HTML file, all four kinds. @returns {string[]} */
+export const servedFiles = () => [...APP_PAGES, ...GUIDE_PAGES, ...REDIRECT_PAGES, ...NOTICE_PAGES].map(p => p.file);
 
 /** The app pages built from cards — every app page but the calendar. @returns {string[]} */
 export const cardPageFiles = () => APP_PAGES.filter(p => p.cards).map(p => p.file);

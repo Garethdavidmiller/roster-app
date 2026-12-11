@@ -102,7 +102,6 @@ mock.module('../firebase-client.js', { namedExports: {
 // A RECORDER: a failure that clears ANOTHER member's session releases this device's push record (audit A1).
 let releases = 0;
 mock.module('../notif.js', { namedExports: { releaseDevicePush: async () => { releases++; } } });
-mock.module('../mirror-move.js', { namedExports: { mirrorCardLine: () => null } });
 const { store } = installMemoryStorage();
 let unlocks = 0;   // scroll-lock releases — see dismissLoginOverlay below
 mock.module('../overlay.js', { namedExports: { lockBodyScroll: () => {}, unlockBodyScroll: () => { unlocks++; }, trapFocus: () => {}, createLightbox: () => ({ open() {}, close() {} }) } });

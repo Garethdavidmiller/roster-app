@@ -54,7 +54,9 @@ import { APP_VERSION } from './roster-data.js';
 import { logClientError, auth } from './firebase-client.js';
 import { lsGet } from './ls.js';
 import { AUTH_KEY } from './session.js';
-import { shouldReport, DIAGNOSTIC_PREFIX } from './client-errors.js';
+import { shouldReport, DIAGNOSTIC_PREFIX, errorContext } from './client-errors.js';
+import { originLabel } from './usage-stats.js';
+import { satinWanted } from './satin-flag.js';
 import { SLOW_SAVE_EVENT } from './slow-save.js';
 import { isStandalone } from './display-mode.js';
 import { noteLastError } from './last-error.js';
@@ -71,7 +73,8 @@ let _limitNoted = false;
 
 /** Started by initErrorReporter: until then errors are held, not written. */
 let _started = false;
-/** @type {{ err: unknown, src: string }[]} Errors caught before initErrorReporter, oldest first. */
+/** @type {{ err: unknown, src: string }[]} Errors caught before initErrorReporter, oldest first — each written
+ *  with `caught: before sign-in` in its context, so the log can tell a start-up fault from a later one. */
 const _held = [];
 
 /**
@@ -115,8 +118,9 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
  * Never throws — a throwing reporter would cause an infinite re-entry loop.
  * @param {unknown} err      - Error object, rejection reason, or message string
  * @param {string}  [src=''] - Source URL (from window.onerror) or current pathname
+ * @param {boolean} [early=false] - caught before the page's sign-in settled (held, then written)
  */
-function _report(err, src = '') {
+function _report(err, src = '', early = false) {
     try {
         const message = _messageOf(err);
 
@@ -137,12 +141,12 @@ function _report(err, src = '') {
         if (!diagnostic && _written >= MAX_ERRORS_PER_LOAD) {
             if (_limitNoted) return;
             _limitNoted = true;
-            _write(ERROR_LIMIT_MESSAGE, '');
+            _write(ERROR_LIMIT_MESSAGE, '', early);
             return;
         }
         if (!diagnostic) _written++;
         const stack      = (err instanceof Error ? (err.stack ?? '') : '').slice(0, 800);
-        _write(message, stack);
+        _write(message, stack, early);
     } catch {
         // Never surface a secondary error from the reporter itself.
     }
@@ -150,9 +154,14 @@ function _report(err, src = '') {
 
 /**
  * Write one record, every field capped at the rule's size. Never throws.
- * @param {string} message @param {string} stack
+ *
+ * `context` (v28.79) says where and how the page ran — the address, the design, the installed app, and whether it
+ * was caught before sign-in (client-errors.js → errorContext) — because a fault on the Pages mirror, or in the
+ * previous design, or only in the home-screen app, read the same in the log as any other. The rules accept it
+ * from v28.78, a release before this writes it (CLAUDE.md → Workflows).
+ * @param {string} message @param {string} stack @param {boolean} [early]
  */
-function _write(message, stack) {
+function _write(message, stack, early = false) {
     try {
         // Guard the parse: a corrupted AUTH_KEY blob would throw here, and the outer catch would then swallow
         // EVERY error for the session — exactly when this must still write. A blob that PARSES but names no
@@ -167,7 +176,10 @@ function _write(message, stack) {
         const page       = (location.pathname.replace(/^.*\//, '') || 'index.html').slice(0, 100);
 
         // Fire-and-forget — no await; logClientError swallows its own write errors.
-        logClientError({ memberName, page, message: message.slice(0, 300), stack, appVersion: APP_VERSION, userAgent: navigator.userAgent.slice(0, 150) });
+        let context = '';
+        try { context = errorContext({ address: originLabel(location.hostname), satin: satinWanted(), installed: isStandalone(), early }); }
+        catch { /* a record without its context is still a record */ }
+        logClientError({ memberName, page, message: message.slice(0, 300), stack, appVersion: APP_VERSION, userAgent: navigator.userAgent.slice(0, 150), context });
     } catch {
         // Never surface a secondary error from the reporter itself.
     }
@@ -180,7 +192,7 @@ function _write(message, stack) {
 export function initErrorReporter() {
     if (_started) return;
     _started = true;
-    for (const { err, src } of _held.splice(0)) _report(err, src);
+    for (const { err, src } of _held.splice(0)) _report(err, src, true);
     window.addEventListener(SLOW_SAVE_EVENT, e => {
         const d = /** @type {CustomEvent} */ (e).detail;
         if (d?.phase === 'slow') _timeToken(d.id); else _reportSlowSave(d);

@@ -1,6 +1,6 @@
 # KNOWN_LIMITATIONS.md — Intentional constraints and deferred work
 
-*Last updated: December 2026 — v28.70 · Updated every 0.10 version*
+*Last updated: December 2026 — v28.80 · Updated every 0.10 version*
 
 These are documented decisions, not oversights. Read before filing a bug or suggesting a fix.
 
@@ -43,7 +43,8 @@ durable lesson in the module header or contract that owns it, and any decision i
 - **Who notices.** Everybody. It changes how pages look, never what they show or who may see it. Each card page waits
   behind Satin's loading sheet until it is dressed and drawn (`satin-early.js`, `markPageDrawn`), at most 3s.
 - **Workaround.** The same switch turns it off; each page changes the next time it opens.
-- **Planned.** The owner is reviewing it page by page (`experiments/livery/SATIN_DESIGN_LANGUAGE.md` is the design;
+- **Planned.** Satin only, by `docs/SATIN_ONLY_PLAN.md` (the switch stays through a safety period; legacy is kept at
+  a tag). The owner is reviewing it page by page (`experiments/livery/SATIN_DESIGN_LANGUAGE.md` is the design;
   §13 lists what is not designed yet). iPhone Safari's engine runs its tests in CI, but nobody has read it
   through with a screen reader.
   `ROADMAP.md` → The new design.
@@ -54,6 +55,25 @@ A list with a search box is a fixed 85svh bottom sheet (`.lb-sheet.picker-sheet-
 `shared-overlays.css`), so with the keyboard up about one or two matches show while typing (measured with an assumed
 keyboard height, not seen on a phone). The option, not taken without the owner: grow the sheet to nearly
 full height while the box has focus on a phone.
+
+## A computer at the Pages mirror is turned away by a script, not a wall (v28.81)
+
+`mirror-gate.js` sends a computer at the mirror to “We’ve moved” (OPERATIONS_REFERENCE.md → "The Pages mirror"). It is
+a courtesy, not access control — nothing at the mirror is secret that the main address protects. **What still opens
+the app there:** a touchscreen laptop whose PRIMARY pointer is coarse (counted as a tablet, by the rule the retired
+line used); a browser with scripts off (which cannot run the app either); and, by design, the Pay Calculator through
+`?keep=pay` for a browser holding figures there, which keeps that door open for as long as those figures sit in it.
+**What would close it:** the mirror's retirement, which removes every page.
+
+## Operations reads both reports on every visit, folded or not (audit, 11 Dec 2026)
+
+Usage and App Speed (`operations-usage.js`, `operations-speed.js`) are read when Operations opens, whichever card the
+admin came for: six Firestore documents and the `getSignInStats` call, one of them the month's speed record — the
+largest document the page reads, and one that grows with every release until it is full (its card says how full).
+Since v28.81 that is also what fills their folded rows' chips. **Tried and backed out (11 Dec 2026):** reading each
+on first open — it works, and it breaks about fifteen e2e tests written to the page reading at once, and loses the
+chips. **What would close it:** a small summary document written beside the speed record, so the chips read that and
+the full record waits for the card to open.
 
 ## The Pages mirror costs every cold load 21% more bytes (measured 5 Sep 2026)
 
@@ -1062,6 +1082,11 @@ cross-origin script not on the app's CDN origins. Each rule's reasoning is besid
   as narrowly as possible.
 - **Rule: no filter without a test on BOTH sides** (`error-reporter.test.mjs`): too narrow leaves visible
   noise, too broad silently swallows real errors and the log looks healthy because it is broken.
+- **What the log still cannot see** (v28.80): an error on a page whose sign-in never settles (it is held, then
+  dropped with the page — the rules take no record without an identity); a stylesheet or script that fails to
+  load, and anything the browser's security policy blocks; and Cloud Functions' own errors, which are in Cloud
+  Logging only. Since v28.78 an error thrown while a page loads is held and written once its sign-in settles, and
+  one page load writes at most ten (`error-reporter.js` header).
 
 ## Error handling — the silent catches
 

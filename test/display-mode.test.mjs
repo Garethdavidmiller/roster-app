@@ -53,7 +53,9 @@ describe('isIOS', () => {
 });
 
 test('no app module keeps a standalone test of its own', () => {
-    const own = readdirSync(ROOT).filter(f => f.endsWith('.js') && f !== 'display-mode.js' && f !== 'service-worker.js')
+    // mirror-gate.js is a CLASSIC script, run in the head before any module, so it cannot import; its copy is held to the
+    // same two reads (the media query, then iOS's flag) by mirror-gate.test.mjs.
+    const own = readdirSync(ROOT).filter(f => f.endsWith('.js') && f !== 'display-mode.js' && f !== 'service-worker.js' && f !== 'mirror-gate.js')
         .filter(f => /['"`]\(display-mode:\s*standalone\)['"`]/.test(readFileSync(new URL(f, ROOT), 'utf8')));
     assert.deepEqual(own, [], 'ask display-mode.js (isStandalone) rather than keep a copy');
 });

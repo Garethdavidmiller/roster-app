@@ -18,7 +18,7 @@ import assert from 'node:assert/strict';
 /** @type {any[]} */
 const writes = [];
 mock.module('../firebase-client.js', { namedExports: { logClientError: (/** @type {any} */ rec) => { writes.push(rec); }, auth: null } });
-mock.module('../ls.js', { namedExports: { lsGet: () => JSON.stringify({ name: 'G. Miller' }) } });
+mock.module('../ls.js', { namedExports: { lsGet: () => JSON.stringify({ name: 'G. Miller' }), lsSet: () => {} } });
 mock.module('../session.js', { namedExports: { AUTH_KEY: 'test_auth_key' } });
 const _realRosterData = await import('../roster-data.js?real');   // spread first: only what is named is replaced
 mock.module('../roster-data.js', { namedExports: { ..._realRosterData, APP_VERSION: '99.99' } });
@@ -94,6 +94,18 @@ describe(`at most ${MAX_ERRORS_PER_LOAD} errors a page load, then one line sayin
         listeners['myb-slow-save']({ detail: { id: 1, phase: 'done', onlineWhenSlow: true, ms: 9000, hiddenMs: 0, ok: true } });
         assert.equal(writes.length, MAX_ERRORS_PER_LOAD + 1);
         assert.match(writes.at(-1).message, /^Slow save \(diagnostic\)/);
+    });
+});
+
+describe('each record says where and how the page ran (context, v28.79)', () => {
+    test('an error held from start-up says so; one after the start does not', () => {
+        throwError('a start-up fault');
+        initErrorReporter();
+        throwError('a later fault');
+        const [early, later] = writes;
+        assert.match(early.context, /^address: web · design: (Satin|previous) · installed: (yes|no) · caught: before sign-in$/);
+        assert.match(later.context, /^address: web · design: (Satin|previous) · installed: (yes|no)$/);
+        assert.ok(writes.every(w => w.context.length <= 120), 'the rule caps it at 120');
     });
 });
 

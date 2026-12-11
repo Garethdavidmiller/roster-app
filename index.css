@@ -66,10 +66,6 @@
             flex-direction: column;
         }
 
-        /* The Pages mirror's strip (mirror-move.js) is one more block in the Calendar's stack: it spans the
-           page as the header does, and takes the header's gap below it at every size (the two lists below). */
-        #mirrorMoveBanner { margin: 0 0 8px; max-width: none; }
-
         .header {
             --hdr-pad-x: 20px;   /* the title's cap reads it: every breakpoint sets the two together */
             padding: 16px var(--hdr-pad-x);

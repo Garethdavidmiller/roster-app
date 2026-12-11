@@ -3194,3 +3194,96 @@ test('satin pages: the Calendar\'s splash never waits more than 3s for a dress t
     await expect(page.locator('.calendar-day[data-detail-shift-value]').first()).toBeAttached();
     await expect(page.locator('#splash'), 'today\'s Calendar, not a splash for ever').toHaveCount(0, { timeout: 4500 });
 });
+
+// THE ERROR LOG IN SATIN (v28.79; owner, 11 Dec 2026: "It still looks like the legacy design"). One row a fault: the
+// page's tile in its menu colour, the message in the body's ink (red says "destroys" in Satin, and every row is an
+// error), and — the fault the first draft had — an open Details whose stack's long lines widened the row past a
+// phone's edge. Measured at 390px with the stack open.
+test('satin pages: the Error Log draws one row a fault — the page\'s tile, the message in ink, and an open stack inside the card', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await switchOn(page);
+    await stubPerfReads(page);
+    await stubUsageReads(page);
+    const now = Date.now();
+    await page.addInitScript((rows) => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), authUser: true, docs: rows }; }, [
+        { id: 'a1', memberName: 'A. Hared', page: 'admin.html', appVersion: '28.79', resolved: false, timestamp: now - 60_000,
+          message: "Cannot read properties of undefined (reading 'week')",
+          stack: `TypeError: Cannot read properties of undefined (reading 'week') ${'x'.repeat(160)}\n    at renderWeek (admin-week.js:212:31)`,
+          userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)' },
+        { id: 'a2', memberName: 'G. Miller', page: 'admin.html', appVersion: '28.79', resolved: false, timestamp: now - 120_000,
+          message: "Cannot read properties of undefined (reading 'week')", stack: '', userAgent: 'Mozilla/5.0 (Linux; Android 14)' },
+    ]);
+    await seedSession(page, ADMIN);
+    await page.goto('/operations.html#error-log');
+    await expect(page.locator('body')).toHaveClass(/satinops/);
+    const row = page.locator('.error-row').first();
+    await expect(page.locator('.error-row')).toHaveCount(1);
+    await expect(row.locator('.error-tile')).toBeVisible();
+    await expect(row.locator('.error-tile')).toHaveText('📝');
+    await expect(row.locator('.error-chip--seen')).toHaveText('Seen 2 times · 2 people');
+    const ink = await row.locator('.error-msg').evaluate(el => {
+        const probe = document.createElement('span'); probe.style.color = 'var(--text-dark)'; document.body.append(probe);
+        const want = getComputedStyle(probe).color; probe.remove();
+        return { got: getComputedStyle(el).color, want };
+    });
+    expect(ink.got, 'the message is the body\'s ink, not the error red').toBe(ink.want);
+    // The tile hangs in its own column: the message starts to its right, not under it.
+    const [tile, msg] = await Promise.all([row.locator('.error-tile').boundingBox(), row.locator('.error-msg').boundingBox()]);
+    expect(msg.x, 'the message sits beside the tile').toBeGreaterThan(tile.x + tile.width);
+    await row.locator('.error-stack-details > summary').click();
+    await expect(row.locator('.error-stack')).toBeVisible();
+    // Against the SCREEN, not the card: the card widened with the row, so "inside its card" held while both ran off
+    // the phone's edge (the first version of this test passed with the fault in place — mutation-checked).
+    const fit = await page.evaluate(() => {
+        const r = /** @type {HTMLElement} */ (document.querySelector('.error-row'));
+        const right = r.getBoundingClientRect().right;
+        const widest = Math.max(...[...r.querySelectorAll('*')].map(el => el.getBoundingClientRect().right));
+        return { row: right, widest, vw: document.documentElement.clientWidth };
+    });
+    expect(fit.row, 'an open stack keeps the row on the screen').toBeLessThanOrEqual(fit.vw);
+    expect(fit.widest, 'and nothing in the row reaches past its edge').toBeLessThanOrEqual(fit.row + 0.5);
+});
+
+// THE REPORTS SAY WHERE THEY STAND, FOLDED (v28.81; owner, 11 Dec 2026: "None of the cards in operations have been
+// redesigned in satin"). Usage and App Speed already read at page start, so their folded rows carry a chip as the
+// uploads' do: this month's member-devices, and this month's "Usable" quick share, green when its verdict is good. Each
+// is stubbed alone — the two fixtures patch the same module, and a second route would replace the first.
+test('satin pages: Usage says this month\'s figure on its folded row', async ({ page }) => {
+    await switchOn(page);
+    await stubUsageReads(page);
+    await seedSession(page, ADMIN);
+    await page.goto('/operations.html');
+    await expect(page.locator('body')).toHaveClass(/satinops/);
+    await expect(page.locator('#usageStatusChip')).toHaveText('31 this month');
+    await expect(page.locator('#usageBody')).not.toHaveClass(/\bopen\b/);
+});
+
+test('satin pages: App Speed says this month\'s Usable quick share on its folded row, in its verdict\'s tone', async ({ page }) => {
+    await switchOn(page);
+    await stubPerfReads(page);
+    await seedSession(page, ADMIN);
+    await page.goto('/operations.html');
+    const chip = page.locator('#pageSpeedStatusChip');
+    await expect(chip).toHaveText(/^\d+% quick$/);
+    // The fixture's Usable is under half quick: neither green (good) nor orange (slow) — a plain fact.
+    await expect(chip).not.toHaveClass(/ops-chip--ok|ops-chip--warn/);
+});
+
+test('satin pages: an App Speed month with no Usable timings leaves its chip blank — a chip is never a guess', async ({ page }) => {
+    await switchOn(page);
+    await stubPerfReads(page, { thisMonth: {} });
+    await seedSession(page, ADMIN);
+    await page.goto('/operations.html');
+    await expect(page.locator('#pageSpeedContent')).toContainText('Signing in');
+    await expect(page.locator('#pageSpeedStatusChip')).toHaveText('');
+    await expect(page.locator('#pageSpeedStatusChip')).toBeHidden();
+});
+
+test('today\'s design keeps the reports\' folded rows as they were — no chip', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('myb_satin_calendar', '0'));
+    await stubUsageReads(page);
+    await seedSession(page, ADMIN);
+    await page.goto('/operations.html');
+    await expect(page.locator('#usageContent')).toContainText('this month');
+    await expect(page.locator('#usageStatusChip')).toHaveText('');
+});

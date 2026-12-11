@@ -1,0 +1,75 @@
+/* mirror-moved.css — the page a computer sees at the GitHub Pages mirror (mirror-gate.js), in the new design (Satin).
+   Loaded after shared.css, whose tokens and self-hosted Inter it uses; nothing of the app's own CSS is loaded, because
+   the gate stopped the page before any of it.
+
+   The design is the launch's (SATIN_DESIGN_LANGUAGE.md §6.8), arrived at: the navy ground the splash stands on, and a
+   white sheet on it — a pop-up's corner and shadow (§6.1), at a reading width. One thing to do, so ONE navy act,
+   full width; the address it goes to is set apart above it as a pill a person can read aloud or type. Updating the
+   bookmark is a real sequence, so it is numbered (§9 — structure is information). The Pay figures, when this browser
+   has any, are the one thing to do FIRST, so they sit in the warning's tile between the address and the act, with their own quiet
+   act. No gold: gold means now (§3.4), and nothing on this page is now. */
+
+body.mirror-moved-page {
+  margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; box-sizing: border-box;
+  padding: 32px 16px; background: var(--primary-blue); color: var(--text-dark);
+  font-family: var(--font-sans); -webkit-font-smoothing: antialiased;
+}
+.mm-card {
+  box-sizing: border-box; width: 100%; max-width: 30rem; padding: 32px 28px 24px; border-radius: var(--radius-panel);
+  background: white; box-shadow: var(--shadow-3);
+  display: flex; flex-direction: column; align-items: stretch;
+}
+.mm-icon {
+  width: 56px; height: 56px; border-radius: 14px; align-self: flex-start;
+  box-shadow: 0 0 0 1px var(--border-light), 0 4px 12px color-mix(in srgb, var(--primary-blue) 18%, transparent);
+}
+.mm-eyebrow { margin: 18px 0 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
+.mm-title {
+  margin: 2px 0 0; color: var(--primary-blue); font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.mm-lead { margin: 12px 0 0; font-size: var(--type-body); line-height: 1.5; color: var(--text-dark); }
+.mm-address {
+  margin: 16px 0 0; padding: 12px 16px; border-radius: 14px; text-align: center;
+  background: color-mix(in oklab, var(--primary-blue) 6%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 16%, white);
+}
+.mm-address-text { color: var(--primary-blue); font-size: 20px; font-weight: 700; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.mm-go {
+  margin: 16px 0 0; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  border-radius: var(--radius-button); background: var(--primary-blue); color: white; text-decoration: none;
+  font-size: var(--type-button); font-weight: 600; box-shadow: var(--shadow-1);
+}
+.mm-go:hover { background: color-mix(in oklab, var(--primary-blue) 88%, white); }
+.mm-go:focus-visible { outline: var(--focus-outline); outline-offset: 3px; }
+.mm-go-arrow { font-size: 18px; line-height: 1; }
+
+.mm-steps-head { margin: 28px 0 0; padding-top: 20px; border-top: 1px solid var(--border-light); color: var(--text-dark); font-size: var(--type-body); font-weight: 700; }
+.mm-steps { margin: 10px 0 0; padding: 0; list-style: none; counter-reset: mm; display: grid; gap: 10px; }
+.mm-step { counter-increment: mm; display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 12px; align-items: baseline; }
+.mm-step::before {
+  content: counter(mm); grid-row: span 2; align-self: start; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-label); font-weight: 700;
+}
+.mm-step-title { color: var(--text-dark); font-size: var(--type-body); font-weight: 600; line-height: 28px; }
+.mm-step-hint { color: var(--text-mid); font-size: var(--type-small); line-height: 1.45; }
+
+.mm-pay {
+  margin: 16px 0 0; padding: 14px 16px; border-radius: 14px;
+  background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
+}
+.mm-pay-title { margin: 0; color: var(--orange-text); font-size: var(--type-body); font-weight: 700; }
+.mm-pay-text { margin: 6px 0 0; color: var(--text-dark); font-size: var(--type-label); line-height: 1.45; }
+.mm-pay-go {
+  margin-top: 10px; min-height: 36px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 10px;
+  background: white; color: var(--primary-blue); text-decoration: none; font-size: var(--type-label); font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--border-light);
+}
+.mm-pay-go:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+
+.mm-foot { margin: 20px 0 0; color: var(--text-light); font-size: var(--type-small); text-align: center; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mm-card { animation: mm-rise 320ms cubic-bezier(.2, .8, .2, 1) both; }
+  @keyframes mm-rise { from { transform: translateY(8px); opacity: 0.001; } to { transform: none; opacity: 1; } }
+}
+@media print { body.mirror-moved-page { background: white; } .mm-card { box-shadow: none; } }

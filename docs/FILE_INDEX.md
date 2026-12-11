@@ -56,7 +56,7 @@ stale export line. A task that needs a file nobody would guess gets a line in th
 | The Calendar's menu — built for the saved session, and rebuilt in place for whoever signs in | `calendar-drawer.js` |
 | The notification prompt strip and silent renewal on the Calendar (never on the GitHub Pages mirror) | `calendar-notif-prompt.js` |
 | The install strip on the Calendar, and the route the install notice asks of it | `install-prompt.js` |
-| A desktop at the Pages mirror told the address is closing — the strip and the sign-in card's line / their words | `mirror-move.js` / `mirror-move-words.js` |
+| A COMPUTER at the Pages mirror sent to “We’ve moved” instead of the app — the gate, the page, its look / the main address | `mirror-gate.js` · `moved.html` · `mirror-moved.css` / `mirror-move-words.js` — tested by `mirror-gate.test.mjs` and `e2e/mirror-gate.spec.js` |
 | Daily Huddle viewer — the `#huddle` hash, the subscription, the two render paths, the per-table scroll boxes (wrapTables) | `calendar-huddle-viewer.js` |
 | Which Huddle cells are physically in column 1 (`firstColumnMask`), for the sticky job column | `huddle-table-grid.js` |
 | Circular/Newsletter in-app viewer (#circular/#newsletter notification deep link) | `calendar-doc-viewer.js` |
@@ -223,8 +223,8 @@ roster-app/
 ├── guide-index.js          ← GENERATED cross-guide search index — do NOT hand-edit; `npm run generate:guide-index` with any guide-content change. Pinned by guide-index-parity.test.mjs
 ├── nav-guide-search.js     ← the drawer's guide search box, lazy-loaded with the index on first focus
 ├── install-prompt.js ← the one-off "add to home screen" strip on the Calendar, plus `installRoute`; never shown with the notification prompt. Its header. See also install-route.test.mjs.
-├── mirror-move.js ← on a DESKTOP at the Pages mirror, the line saying the address is closing, under each header and on the sign-in card. See also mirror-move.spec.js
-├── mirror-move-words.js ← that line's words, who gets it, and its link to the same page at the main address. Pure; tested by mirror-move.test.mjs
+├── mirror-move-words.js ← the main address (`MAIN_ADDRESS`), all that is left of the retired mirror line; no imports. Held equal to mirror-gate.js's copy by mirror-gate.test.mjs
+├── mirror-gate.js ← CLASSIC (non-module) script: on a COMPUTER at the GitHub Pages mirror the app does not open; the page is replaced by `moved.html`, a page in the new design (Satin) saying the app has moved, linking to the same page at…
 ├── calendar-notif-prompt.js ← the Calendar's one-off notification prompt and the silent subscription renewal; never for a leftover staff-PIN viewer. Its header. Tested by calendar-notif-prompt.test.mjs
 ├── calendar-doc-access.js ← whether this Calendar may read the DOCUMENTS (Huddle, Circular, Newsletter): the gate their viewers and drawer links consult, read from `calendar-access-state.js`. Its header. Tested by calendar-doc-access.test.mjs
 ├── calendar-access-state.js ← whether Calendar access is HELD right now — the one copy, with one write, read by both the roster gate and the document gate. Its header. Tested by calendar-access-state.test.mjs
@@ -428,7 +428,7 @@ roster-app/
 ├── storage-utils.js        ← pure Storage helpers, including the download-URL allowlist (a security control); re-exported by firebase-client.js. See also storage-utils.test.mjs, calendar-doc-viewer.test.mjs.
 ├── document-url.js         ← asks `getDocumentUrl` for a SHORT-LIVED document URL; null means "use the stored URL". Never throws. See also document-url.test.mjs.
 ├── function-url.js         ← the ONE address of the Cloud Functions, `functionUrl(name)`; every name passed is checked against the deployed list (functions-surface.test.mjs). Pure
-├── client-errors.js        ← the pure RULES of the client error log. **A filter too broad silently swallows real errors.**. See also error-reporter.test.mjs.
+├── client-errors.js        ← the pure RULES of the client error log. **A filter too broad silently swallows real errors.**. One row a fault (`groupClientErrors`) and the words a record's context and device are read in. See also error-reporter.test.mjs, client-errors-group.test.mjs.
 ├── claim-retry.js          ← what a `permission-denied` means: one retry after a token refresh, or a refusal; re-exports the next two. Tested by claim-retry.test.mjs
 ├── write-gate.js           ← a write of unknown outcome stops the next; background writes
 ├── own-writes.js           ← the wait for this device's own queued writes
@@ -1173,7 +1173,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `card-collapse.js` — `initCardCollapse` · `openCard` · `openCardNamedByHash`
 - `christmas-leave.js` — `CHRISTMAS_LEAVE_FROM_YEAR` · `isChristmasLeaveDay` · `isChristmasDueByPattern` · `isChristmasClosureDate` · `isUncountedChristmasLeave` · `allowanceForBoxingDay` · `boxingDayForAllowance` · `allowanceYearsOf` · `boxingDayLieuDays` · `resolveDayShift` · `dayKindOn` · `christmasLeaveDates` · `christmasLeaveByYear` · `christmasLeaveLine`
 - `claim-retry.js` — `isClaimRetryable` · `isAccessFailure` · `runWithClaimRetry` · `* from ./write-gate.js` · `* from ./own-writes.js` · `saveFailureMessage` · `abandonOnSignOut` · `runWatchedClaimRetry` · `watchIdentityLoss`
-- `client-errors.js` — `shouldReport` · `CLIENT_ERROR_RETENTION_MS` · `isResolvedErrorExpired` · `expiredResolvedIds` · `orderClientErrors` · `DIAGNOSTIC_PREFIX` · `isDiagnosticEntry` · `capUnresolvedErrors`
+- `client-errors.js` — `shouldReport` · `CLIENT_ERROR_RETENTION_MS` · `isResolvedErrorExpired` · `expiredResolvedIds` · `orderClientErrors` · `DIAGNOSTIC_PREFIX` · `isDiagnosticEntry` · `capUnresolvedErrors` · `groupClientErrors` · `groupSeenLine` · `errorContext` · `parseErrorContext` · `errorPageId` · `deviceLabel`
 - `clock-input.js` — `isClockTime` · `formatClockInput` · `finaliseClockInput` · `noteClockBoxBefore` · `shapeClockBox` · `shapeClockBoxInPlace` · `settleClockBox` · `clockTextStatus` · `readClockBox` · `timePairError` · `composeTimedValue`
 - `date-format.js` — `DAY_NAMES` · `DAY_NAMES_FULL` · `MONTH_ABB` · `MONTH_NAMES` · `NO_DATE` · `formatDayMonth` · `formatDayMonthYear` · `formatWeekdayDate` · `printedStamp` · `londonClock` · `formatClock` · `londonDate`
 - `date-picker.js` — `monthCells` · `openDatePicker` · `initDatePickers`
@@ -1258,8 +1258,8 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `login-core.js` — `SIGN_IN_GIVE_UP_MS` · `runNamedSignIn` · `isAboutLinkAllowed` · `resetRequestFailureLine` · `holdPasswordMarker` · `releasePasswordMarker` · `SHARED_SCREEN` · `signInAboutFor`
 - `login-overlay.js` — `runNamedSignIn` · `isAboutLinkAllowed` · `resetRequestFailureLine` · `signInDeps` · `dismissLoginOverlay` · `initLoginOverlay`
 - `ls.js` — `lsGet` · `lsSet` · `lsDel` · `lsSetVerified` · `lsMove` · `lsDelVerified` · `lsGetChecked` · `lsSetBothVerified` · `lsAvailable` · `lsKeys` · `lsKeysChecked` · `requestPersistentStorage`
-- `mirror-move-words.js` — `MAIN_ADDRESS` · `MIRROR_HEAD` · `MIRROR_LEAD` · `MIRROR_TAIL` · `MIRROR_PAY` · `MIRROR_PAY_LINK` · `mirrorLineDue` · `mainAddressFor` · `buildMirrorLine`
-- `mirror-move.js` — `showMirrorBanner` · `mirrorCardLine`
+- `mirror-gate.js` — none
+- `mirror-move-words.js` — `MAIN_ADDRESS`
 - `nav-bell.js` — `wireNavBell`
 - `nav-destinations.js` — `NAV_PAGES` · `pageName` · `NAV_INFORMATION` · `NAV_GUIDES` · `SECTION_MODS` · `PILL_GATES` · `visiblePills`
 - `nav-drawer-lightboxes.js` — `FOCUS_DELAY_MS` · `createDrawerLightboxes`

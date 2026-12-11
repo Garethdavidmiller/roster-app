@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { APP_PAGES as APP_PAGE_ENTRIES, GUIDE_PAGES as GUIDE_PAGE_ENTRIES, REDIRECT_PAGES, sheetFiles } from '../scripts/app-pages.mjs';
+import { APP_PAGES as APP_PAGE_ENTRIES, GUIDE_PAGES as GUIDE_PAGE_ENTRIES, REDIRECT_PAGES, NOTICE_PAGES, sheetFiles } from '../scripts/app-pages.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -750,8 +750,10 @@ const GUIDE_PAGES = new Set(GUIDE_PAGE_ENTRIES.map(p => p.file));   // scripts/a
 /** Served pages that are only a redirect to a renamed one — no scripts, so no SDK to preload.
  *  Why they exist, and the contract they DO owe: page-contract-parity.test.mjs → LEGACY_REDIRECTS. */
 const LEGACY_REDIRECTS = new Set(REDIRECT_PAGES.map(p => p.file));
+/** Pages that are a message, not the app (moved.html): one classic script, no module, so no SDK either. */
+const NOTICE_ONLY = new Set(NOTICE_PAGES.map(p => p.file));
 const APP_PAGES = readdirSync(ROOT)
-    .filter(f => f.endsWith('.html') && !GUIDE_PAGES.has(f) && !LEGACY_REDIRECTS.has(f))
+    .filter(f => f.endsWith('.html') && !GUIDE_PAGES.has(f) && !LEGACY_REDIRECTS.has(f) && !NOTICE_ONLY.has(f))
     .sort();
 
 /** The ONE pinned SDK version firebase-client.js imports. */

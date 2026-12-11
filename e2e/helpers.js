@@ -940,6 +940,21 @@ export async function asMirror(page) {
 }
 
 /**
+ * Make this page's mirror-gate.js believe it is at the GitHub Pages mirror (the dev server is localhost). Throws if
+ * the gate's host test moved, so a renamed check cannot quietly turn every mirror test into a main-address test.
+ * @param {import('@playwright/test').Page} page
+ */
+export async function asMirrorGate(page) {
+    await page.route('**/mirror-gate.js', async route => {
+        const res = await route.fetch();
+        const src = await res.text();
+        const host = '/github\\.io$/i.test(loc.hostname)';
+        if (!src.includes(host)) throw new Error('mirror-gate.js: the mirror test moved — update asMirrorGate');
+        await route.fulfill({ response: res, contentType: 'text/javascript', body: src.replace(host, 'true') });
+    });
+}
+
+/**
  * Wait until an overlay has come to rest: every transition and animation on its `.lb-overlay` and everything inside
  * it has finished, so what is measured next is the panel the reader sees, not a frame of its scale-in. Call it once
  * the overlay is `.open`. POLLED, never a fixed sleep: `createLightbox` adds `.open` in a requestAnimationFrame, which

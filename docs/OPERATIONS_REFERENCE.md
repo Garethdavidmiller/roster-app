@@ -1,6 +1,6 @@
 # Operations Reference — Marylebone Roster
 
-*Last updated: December 2026 — v28.70 · Updated every 0.10 version*
+*Last updated: December 2026 — v28.80 · Updated every 0.10 version*
 
 How the app is run day to day: the steps and facts an operator or an editor needs. Referenced from
 `CLAUDE.md`. What changed at which version is in git, not here.
@@ -664,6 +664,15 @@ retirement decision needs).
 
 ---
 
+## The Error Log card — one row a fault (v28.80)
+
+The same page and message are **one row**, saying how often and by how many people ("Seen 3 times · 2 people"),
+with the devices and, from v28.80, where it ran — the GitHub Pages copy, the previous design, the installed app,
+during start-up (the record's `context`). **Resolve on the row resolves every report of it**; a resolved fault
+that comes back is a new row. Details folds each report's time, person, device and version, and the stack. Copy
+details carries the context and how widespread, never a name. The grouping is `groupClientErrors`
+(`client-errors.js`); the card is `operations-errors.js`.
+
 ## The Error Log notification (the admin's phone only)
 
 **What it does.** When new entries reach Operations → Error Log, the admin's phone is told once —
@@ -726,6 +735,17 @@ before a merge (`ARCHITECTURE.md` → EXC-008; step 1 below).
 **Closing.** Staff still on the mirror are told it closes in January 2027 (`calendar-notices.js` → the mirror notice,
 v28.58, shown only there), with a link to the main address and the steps to move their pay data. Until it closes,
 everything on this page still holds.
+
+**A computer cannot open the app there (v28.81, owner, 11 Dec 2026).** Every page and guide loads `mirror-gate.js`
+first in its head; at the mirror, in a browser (not the installed app) with a fine pointer, it replaces the page with
+`moved.html` — “We’ve moved”, in the new design, with a button to the SAME page at `myb-roster.web.app` and three steps
+to update a bookmark. It replaced the gold “this is the app’s older address, which will close” line a computer saw
+there since v27.03 (`mirror-move.js`, deleted). **A phone or tablet keeps the app**, installed or not; their move is
+the notice above. **The one way through:** a browser holding Pay Calculator figures at the mirror is told so on
+`moved.html` and offered `paycalc.html?keep=pay` there, to save a backup (💾 Move Your Pay Data) — storage belongs to
+an address, so those figures would otherwise be stranded. At the main address `moved.html` sends anyone straight back
+to the page they asked for. The rules: `mirror-gate.js`'s header; tested by `mirror-gate.test.mjs` and
+`e2e/mirror-gate.spec.js`.
 
 **How it works.** `deploy-mirror.yml` publishes only the commit a SUCCESSFUL "Deploy Firebase Hosting"
 run released — a push to this repository's `main` or a run started here by hand (a fork's look-alike run

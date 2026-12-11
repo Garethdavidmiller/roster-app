@@ -9,6 +9,9 @@
          carries `satin-early` before the first paint, and with `data-satin-wait` naming the page it waits behind Satin's
          loading sheet (livery-overlays-satin.css → THE LOADING SHEET) instead of showing today's design first. -->
     <script src="./satin-early.js" data-satin-wait="admin"></script>
+    <!-- A computer at the GitHub Pages mirror is sent to moved.html (mirror-gate.js); straight after satin-early.js, so it
+         leaves before any stylesheet or module loads. -->
+    <script src="./mirror-gate.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="only light">
     <!-- Staff-only app: nothing here has a public audience. Mirrors the X-Robots-Tag header in
