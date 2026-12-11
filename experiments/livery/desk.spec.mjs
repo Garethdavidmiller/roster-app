@@ -5,10 +5,11 @@
 // much of the width the content uses, the type sizes on screen, and the space either side. MODE=satin photographs the
 // large-screen Satin (v28.63) and reads each page for today's marks and dead space, as the phone's checks do.
 import { test } from '../../e2e/fixtures.js';
-import { CONFIG, teamMembers } from '../../roster-data.js';
+import { CONFIG } from '../../roster-data.js';
 import { seedSession, seedCalendarMember, suppressCalendarNotices, stubUsageReads } from '../../e2e/helpers.js';
 import { mkdirSync } from 'node:fs';
 import { deadSpace } from '../../e2e/satin-space.js';
+import { anonymise } from './anonymise.mjs';
 import { legacyResidue } from '../../e2e/satin-residue.js';
 
 const OUT = new URL('./out/desk/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
@@ -34,15 +35,8 @@ const PAGES = [
     ['menu', '/', async p => { if (await p.locator('#navMenuBtn').isVisible()) await p.locator('#navMenuBtn').click(); await p.waitForTimeout(700); }],
 ];
 const only = process.env.PG?.split(',');
-/** Every colleague's name on screen becomes "Colleague N" before a photograph: the report is shared, and its pictures
- * must not set people's names beside their shifts. The owner's own stays. @param {import('@playwright/test').Page} page */
-const anonymise = page => page.evaluate(names => {
-    const map = new Map(names.map((n, i) => [n, `Colleague ${i + 1}`]));
-    const re = new RegExp(names.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).sort((a, b) => b.length - a.length).join('|'), 'g');
-    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    for (let n = walk.nextNode(); n; n = walk.nextNode()) if (re.test(n.textContent ?? '')) { re.lastIndex = 0; n.textContent = (n.textContent ?? '').replace(re, m => map.get(m) ?? m); }
-    for (const o of document.querySelectorAll('option')) if (map.has(o.textContent ?? '')) o.textContent = map.get(o.textContent ?? '') ?? '';
-}, teamMembers.map(m => m.name).filter(n => n !== ADMIN));
+// Every colleague's name on screen becomes "Colleague N" before a photograph (anonymise.mjs).
+
 
 for (const [w, h] of SIZES) for (const [name, url, act] of PAGES) {
     if (only && !only.includes(name)) continue;
