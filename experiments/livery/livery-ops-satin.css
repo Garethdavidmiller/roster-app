@@ -72,7 +72,7 @@ body.satinops .huddle-filename.visible::after {
 /* ── ACCOUNT STATUS: one list, a row a member under a hairline — never a box a member inside the section ─────────── */
 body.satinops .acct-status-list { gap: 0; }
 body.satinops .acct-row {
-  gap: 4px; padding: 10px 0; background: none; border: 0; border-top: 1px solid var(--border-light); border-radius: 0;
+  padding: 10px 0; background: none; border: 0; border-top: 1px solid var(--border-light); border-radius: 0;
 }
 body.satinops .acct-row:first-child { border-top: 0; }
 body.satinops .acct-row-email { border-top: 0; padding-top: 0; }
@@ -117,7 +117,7 @@ body.satinops .speed-toggle-btn--on {
 body.satinops .usage-stat, body.satinops .speed-verdict {
   border: 0; border-radius: 12px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
 }
-body.satinops .usage-stat-num { color: var(--primary-blue); font-size: var(--type-xl); letter-spacing: -0.02em; }
+body.satinops .usage-stat-num { color: var(--primary-blue); letter-spacing: -0.02em; }
 body.satinops .speed-verdict--good { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
 body.satinops .speed-verdict--ok { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
 body.satinops .speed-verdict--bad { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); }
@@ -147,10 +147,8 @@ body.satinops #attentionStrip .attn-count--unchecked { background: var(--surface
 body.satinops #attentionStrip .status-strip-line { margin: 0; font-size: var(--type-body); font-weight: 700; }
 
 /* Each request: the warning's tile — it is waiting on you — with Clear the row's small quiet act. */
-body.satinops .rr-list { gap: 8px; }
 body.satinops .rr-row {
-  padding: 10px 12px; border: 0; border-radius: 14px;
-  background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
+  border: 0;
 }
 body.satinops .rr-main strong { color: var(--text-dark); }
 body.satinops .rr-when { color: var(--text-mid); }
@@ -309,7 +307,7 @@ body.satinops .roster-day-date { color: var(--text-mid); }
 /* The tick that says a day will be written: the app's navy tick (Admin's), not the success green before it happens. */
 body.satinops .roster-tick { position: relative; border-radius: 6px; border-color: var(--primary-blue); background: var(--primary-blue); }
 body.satinops .roster-tick.off { border-color: var(--border-mid); background: white; }
-body.satinops .roster-tick::before { content: ''; position: absolute; inset: -10px; }
+body.satinops .roster-tick::before { content: ''; position: absolute; }
 /* What each day becomes: the one pill — an update the navy breath, a clearing the neutral one, a decision the warning's. */
 body.satinops .roster-act {
   padding: 0 7px; line-height: 18px; border: 0; border-radius: var(--radius-pill); font-size: var(--type-small); font-weight: 700;
@@ -331,7 +329,7 @@ body.satinops .roster-change-row .shift-badge.badge-rest { background: white; bo
 /* A choice: Satin's track — the answers on a sunken track, the chosen one raised paper in bold. Skip, chosen, is raised
    like any other answer: being chosen is the state, and nothing on paper says "saved". */
 body.satinops .roster-pick {
-  gap: 2px; padding: 3px; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
+  padding: 3px; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
 }
 body.satinops .roster-choice-btn, body.satinops .roster-choice-btn--skip {
   min-height: 40px; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--text-mid); font-size: var(--type-label); font-weight: 600;
@@ -350,7 +348,7 @@ body.satinops .roster-cancel-btn {
   background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600;
 }
 body.satinops .roster-cancel-btn--primary { background: var(--primary-blue); color: white; }
-body.satinops .roster-download-pdf { border: 0; border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+body.satinops .roster-download-pdf { border: 0; }
 
 /* ── THE ANNUAL LEAVE SHEET ──────────────────────────────────────────────────────────────────────────────────── */
 /* The kinds' chips: the one pill. Their colours are the page's (the decision colour above re-points the cream). */
@@ -400,9 +398,8 @@ body.satinops .roster-choicebox > .roster-choice-btn--enter, body.satinops .rost
 body.satinops .acct-row { gap: 14px; }
 /* The review's choices reach 44: stacked on their track they stand 40 with 4 between, so one answer's reach ends where the
    next one's begins (at 36 with 2 between, each was 38). The tick reaches 44 from its 24. */
-body.satinops .roster-pick { gap: 4px; }
-body.satinops .roster-choice-btn { position: relative; min-height: 40px; }
-body.satinops .roster-choice-btn::before { content: ''; position: absolute; inset: -2px -1px; }
+body.satinops .roster-choice-btn { position: relative; }
+body.satinops .roster-choice-btn::before { content: ''; position: absolute; }
 body.satinops .roster-tick::before { inset: -12px; }
 /* The shift a day WAS, under the one it becomes: 11px, the smallest size there is (§5) — 10 was off the list. */
 body.satinops .roster-from-val .shift-badge { font-size: var(--type-badge); }
@@ -511,7 +508,7 @@ body.satinops .review-shift-unreadable, body.satinops .ro-read .ro-k { color: va
 /* "When you tap Save changes": today's grey box with a grey edge. Satin's quiet tile — the sunken paper and the inset
    hairline every figure sits on — at a note's 14px corner. */
 body.satinops .roster-outcome {
-  border: 0; border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
+  border: 0; border-radius: 14px;
 }
 /* The tile overhangs the title row by 6px each way, as Settings' does, rather than set its height: at 28px it made each
    section's head 10px taller than today's ("as tall as today's", e2e/satin-pages.spec.js). */

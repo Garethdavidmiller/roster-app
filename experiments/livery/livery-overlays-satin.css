@@ -245,17 +245,15 @@ body:is(.satinpage, .satinadmin) #tipsLbBody strong { color: var(--primary-blue)
 /* ════ A ONE-TIME NOTICE: the head is the page's tile, the title, and "Section · Posted …" ═════════════════════ */
 body:is(.satinpage, .satinadmin) .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear) { padding: 0; }
 body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) {
-  display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: center;
-  padding: 20px 60px 12px 18px; background: none; border: 0; text-align: left;
+  display: grid; column-gap: 12px; align-items: center;
+  background: none; border: 0; text-align: left;
 }
-body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .sp-ptile { grid-row: 1 / span 2; }
 body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .notice-badge:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { display: none; }
-body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .lightbox-app-name { grid-column: 2; align-self: end; margin: 0; }
-body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { grid-column: 2; align-self: start; margin: 0; }
+body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .lightbox-app-name { margin: 0; }
+body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { margin: 0; }
 /* The section's word before the date ("Trains · Posted 9 December 2026"): satin-common.js → dressNotices says why it is
    an attribute. Read aloud, as the words were when they were text. */
 body:is(.satinpage, .satinadmin) .notice-date[data-section]::before { content: attr(data-section) ' · '; }
-body:is(.satinpage, .satinadmin) .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *):not(:has(.notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *))) > .lightbox-app-name { grid-row: 1 / span 2; align-self: center; }
 body:is(.satinpage, .satinadmin) .notice-main:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { padding: 4px 18px 6px; background: none; }
 body:is(.satinpage, .satinadmin) .notice-body:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; text-align: left; }
 body:is(.satinpage, .satinadmin) .notice-body:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) strong { color: var(--primary-blue); }
@@ -324,7 +322,7 @@ body:is(.satinpage, .satinadmin) :is(.lightbox-print-btn, #iconLightboxContent >
   flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium);
   background: color-mix(in oklab, var(--primary-blue) 7%, white);
 }
-body:is(.satinpage, .satinadmin) .lightbox-print-hint { color: var(--text-mid); font-size: var(--type-small); padding-left: 48px; margin-top: -6px; text-align: left; }
+body:is(.satinpage, .satinadmin) .lightbox-print-hint { color: var(--text-mid); font-size: var(--type-small); padding-left: 48px; text-align: left; }
 body:is(.satinpage, .satinadmin) #iconLightboxContent > .lightbox-bug-link { margin-top: 2px; }
 body:is(.satinpage, .satinadmin) #iconLightboxContent > .lightbox-print-wrap ~ .lightbox-bug-link:first-of-type,
 body:is(.satinpage, .satinadmin) #iconLightboxContent > .lightbox-badge + .lightbox-bug-link { margin-top: 10px; }
@@ -344,7 +342,7 @@ body:is(.satinpage, .satinadmin) .nav-notices-empty { color: var(--text-mid); fo
 body:is(.satinpage, .satinadmin) .nav-cs-body { color: var(--text-dark); }
 body:is(.satinpage, .satinadmin) .nav-notices-list { gap: 6px; }
 body:is(.satinpage, .satinadmin) .notices-item {
-  background: white; border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--border-light); padding: 10px 12px; margin: 0 0 6px;
+  background: white; border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--border-light); margin: 0 0 6px;
 }
 /* A base ink for every section: one with no SECTION_MODS colour ("General") kept today's white-on-navy ink, invisible on
    Satin's white tile (the Satin check, 11 Dec 2026). The modifiers below still win, by order. */
@@ -360,7 +358,7 @@ body:is(.satinpage, .satinadmin) .notices-item-section--selector { color: color-
 body:is(.satinpage, .satinadmin) .notices-item-section--history  { color: var(--history); }
 body:is(.satinpage, .satinadmin) .notices-item-date { color: var(--text-mid); font-size: var(--type-small); }
 body:is(.satinpage, .satinadmin) .notices-item-title { color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
-body:is(.satinpage, .satinadmin) .notices-item-body { color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
+body:is(.satinpage, .satinadmin) .notices-item-body { color: var(--text-dark); font-size: var(--type-label); }
 body:is(.satinpage, .satinadmin) .notices-item-more {
   min-height: 36px; padding: 0 14px; margin-top: 8px; border: 0; border-radius: var(--radius-button); position: relative;
   background: var(--primary-blue); color: white; font-size: var(--type-label); font-weight: 600;
@@ -423,7 +421,7 @@ body:is(.satinpage, .satinadmin) .nav-notices-intro { margin-bottom: 10px; line-
 /* The ⤢ on a notice's photo was a 28px CIRCLE — the shape of a control, on a mark that is not one (the whole
    photo is the button). It is the rows' 32px icon tile, in the frame's navy so it reads on any photograph. */
 body:is(.satinpage, .satinadmin) .notice-photo-expand:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) {
-  width: 32px; height: 32px; border-radius: 10px; background: color-mix(in srgb, var(--primary-blue) 78%, transparent); color: white;
+  width: 32px; height: 32px; border-radius: 10px; color: white;
 }
 /* "More below": the fade sticks to the panel's PADDING edge, so with Satin's 18px foot a line of words showed
    beneath it. It reaches the panel's edge. */

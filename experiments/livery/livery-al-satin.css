@@ -22,19 +22,19 @@ body.satinal .lb-sheet #alLightboxContent {
 body.satinal #alLightboxContent > * { grid-column: 1 / -1; }
 body.satinal #alLightboxClose {
   --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue);
-  width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  border-radius: 50%; display: grid; place-items: center;
   background: color-mix(in oklab, var(--primary-blue) 7%, white); font-size: var(--type-body);
 }
 
 /* The heading: the page's tile, the title, the name beneath. */
 body.satinal .al-lb-icon {
   grid-column: 1; grid-row: span 2; align-self: center; margin: 0;
-  width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; font-size: 20px;
+  width: 40px; height: 40px; display: grid; place-items: center; font-size: 20px;
   background: color-mix(in oklab, var(--al) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 46%, white);
 }
 body.satinal .al-lb-title {
   grid-column: 2; align-self: end; margin-right: 44px;
-  color: var(--primary-blue); font-size: 20px; letter-spacing: -0.02em; line-height: 1.15;
+  color: var(--primary-blue); letter-spacing: -0.02em; line-height: 1.15;
 }
 body.satinal .al-lb-who {
   grid-column: 2; align-self: start; justify-self: start; margin-top: -6px;
@@ -50,10 +50,10 @@ body.satinal .al-lb-yearnav {
 }
 body.satinal .al-lb-year { color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; text-align: center; }   /* 18: a heading between arrows, as the pickers' month */
 body.satinal .al-lb-yearbtn {
-  width: 32px; height: 32px; background: var(--primary-blue); color: white; font-size: var(--type-medium); font-weight: 600;
+  background: var(--primary-blue); color: white; font-weight: 600;
   position: relative;
 }
-body.satinal .al-lb-yearbtn::before { content: ''; position: absolute; inset: -6px; }   /* a 44px target */
+body.satinal .al-lb-yearbtn::before { content: ''; position: absolute; }   /* a 44px target */
 body.satinal .al-lb-yearbtn[aria-disabled="true"] { opacity: 1; background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-light); }
 body.satinal .al-lb-yearbtn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 body.satinal .al-lb-stats {
@@ -84,7 +84,7 @@ body.satinal .al-lb-actions > .al-lb-link {
 }
 body.satinal .al-lb-actions > .al-lb-link.sp-admin { --t: var(--border-mid); }
 body.satinal .al-lb-actions .sp-tile {
-  width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); flex: none;
+  display: grid; place-items: center; flex: none;
   background: color-mix(in oklab, var(--t) 16%, white);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 46%, white);
 }

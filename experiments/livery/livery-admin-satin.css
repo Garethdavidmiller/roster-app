@@ -22,7 +22,7 @@
    Selector, whose header is the same markup — so the three cannot drift; the audit of 8 Dec 2026 found the Selector's
    logo still today's) ──────────────────────────────────────────────────────────────────────────────────────── */
 body.satinadmin { background: var(--primary-blue); }
-body.satinmast .app-header { padding: 12px 16px 14px; gap: 12px; }
+body.satinmast .app-header { gap: 12px; }
 body.satinmast .btn-burger {
   width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 0; color: transparent; flex: none;
   display: grid; place-items: center;
@@ -32,10 +32,9 @@ body.satinmast .btn-burger::after {
   content: ''; width: 17px; height: 2px; border-radius: 2px; background: white;
   box-shadow: 0 -5.5px 0 white, 0 5.5px 0 white;
 }
-body.satinmast .app-header-brand { justify-content: flex-start; gap: 10px; min-width: 0; }
+body.satinmast .app-header-brand { justify-content: flex-start; min-width: 0; }
 body.satinmast .app-icon {
-  width: 34px; height: 34px; border-radius: 10px; border: 0; padding: 0;
-  box-shadow: 0 0 0 1px var(--on-navy-hairline), 0 2px 6px color-mix(in srgb, black 35%, transparent);
+  width: 34px; height: 34px; border: 0;
 }
 body.satinmast .app-header h1 { font-size: var(--type-large); letter-spacing: -0.02em; line-height: 1.1; text-align: left; }
 body.satinmast .sp-w1 { color: white; }
@@ -43,13 +42,12 @@ body.satinmast .sp-w2 { color: var(--on-navy-muted); font-weight: 600; }   /* th
 /* Where you are: Admin's tile, as the bar and the menu draw it, and its name beside it. */
 body.satinadmin #adminBadge {
   --k: var(--border-mid);
-  padding: 0; gap: 8px; background: none; box-shadow: none; border: 0; border-radius: 0;
-  color: white; font-size: var(--type-label); font-weight: 600; flex-direction: row-reverse;
+  padding: 0; background: none; box-shadow: none; border: 0; border-radius: 0;
+  color: white; font-weight: 600; flex-direction: row-reverse;
 }
 body.satinadmin #adminBadge .badge-glyph {
   width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0;
   background: color-mix(in oklab, var(--k) 16%, white);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
 }
 
 /* ── THE MASTHEAD: Settings' tile, as Admin's ───────────────────────────────────────────────────────────── */
@@ -131,7 +129,7 @@ body.satinadmin .card-header-toggle { padding-bottom: 16px; }
 body.satinadmin .card-header h2 {
   font-size: var(--type-body); letter-spacing: -0.01em; line-height: 1.25; color: var(--primary-blue);
 }
-body.satinadmin .card-header .hint { color: var(--text-mid); font-size: var(--type-label); margin-top: 2px; }
+body.satinadmin .card-header .hint { color: var(--text-mid); margin-top: 2px; }
 body.satinadmin .card-body { padding: 4px 16px 18px; }
 /* The ? and the open/close: A SECTION'S HELPERS, Satin's HELPER KEYS. 28px, so they stay lighter than a 14px title
    (owner, 9 Dec 2026: "Do your suggestions" — filled 36px circles outweighed it), and FILLED with the quiet act's breath
@@ -145,8 +143,8 @@ body.satinadmin .btn-card-tips {
   background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-weight: 700;
 }
 body.satinadmin .collapse-chevron {
-  width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center;
-  background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue);
+  width: 28px; height: 28px; border-radius: 50%; place-items: center;
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none;
 }
 /* A collapsed section's one datum: leave's own tint, as the year card's. */
 body.satinadmin .card-year-chip {
@@ -158,7 +156,7 @@ body.satinadmin .card-year-chip {
 body.satinadmin .selectors { margin: 4px 0 12px; }
 body.satinadmin .week-nav {
   display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; grid-template-rows: auto auto;
-  align-items: center; column-gap: 8px; row-gap: 0;
+  align-items: center; column-gap: 8px;
 }
 body.satinadmin #prevWeekBtn { grid-column: 1; grid-row: 1 / span 2; }
 body.satinadmin #nextWeekBtn { grid-column: 3; grid-row: 1 / span 2; }
@@ -171,7 +169,7 @@ body.satinadmin #prevWeekBtn, body.satinadmin #nextWeekBtn {
 body.satinadmin #prevWeekBtn::before, body.satinadmin #nextWeekBtn::before { content: ''; position: absolute; inset: -4px; }
 body.satinadmin .week-nav-label,
 body.satinadmin .week-nav-label.is-current-week {
-  height: auto; min-height: 30px; padding: 0 20px 0 0; background-color: transparent; border: 0; box-shadow: none;
+  height: auto; padding: 0 20px 0 0; background-color: transparent; border: 0; box-shadow: none;
   color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em;
 }
 /* The week is a heading between arrows that is not the page's — Admin opens on its name now — so it is 18px, as Pay's
@@ -192,7 +190,7 @@ body.satinadmin .week-nav:has(.is-current-week) #thisWeekBtn .week-today-word::a
 
 /* ── MANY DAYS AT ONCE: a sunken card (14px), its steps numbered in words' weight, not circles ──────── */
 body.satinadmin .bulk-bar {
-  background: var(--surface-sunken); border: 0; border-radius: 14px; padding: 12px 12px 10px; margin-bottom: 14px; gap: 10px;
+  border: 0; border-radius: 14px; margin-bottom: 14px; gap: 10px;
 }
 /* A heading INSIDE a section is 13px/700: never as big as the section's own 14px title (owner, 9 Dec 2026; §5). */
 body.satinadmin .bulk-bar-label {
@@ -216,7 +214,7 @@ body.satinadmin .btn-bulk-select {
 }
 body.satinadmin .btn-bulk-select:active { background: white; }
 body.satinadmin .btn-bulk-apply {
-  min-height: 44px; border-radius: var(--radius-button); border: 0;
+  border-radius: var(--radius-button); border: 0;
   background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; opacity: 1;
 }
 body.satinadmin .btn-bulk-apply:disabled {
@@ -224,7 +222,7 @@ body.satinadmin .btn-bulk-apply:disabled {
 }
 body.satinadmin .bulk-step-num--on-navy { color: inherit; }
 body.satinadmin .bulk-step-num--on-navy::after { color: inherit; opacity: 1; }
-body.satinadmin #bulkApplyHint { color: var(--text-mid); font-size: var(--type-small); margin-top: -2px; }
+body.satinadmin #bulkApplyHint { color: var(--text-mid); font-size: var(--type-small); }
 
 /* ── THE TYPES: each a meaning — its tint at rest, its colour when chosen ──────────────────────────── */
 body.satinadmin .type-pill-btn {
@@ -245,7 +243,7 @@ body.satinadmin .pill-other        { --k: var(--other);   --ink: var(--other-tex
 
 /* ── THE WEEK'S DAYS: each a tile ──────────────────────────────────────────────────────────────────── */
 body.satinadmin .week-panel, body.satinadmin .week-carousel-panel { gap: 6px; }
-body.satinadmin .week-grid-header { color: var(--text-mid); padding: 0 13px 4px; font-size: var(--type-small); }
+body.satinadmin .week-grid-header { padding: 0 13px 4px; }
 body.satinadmin .day-row {
   --k: var(--primary-blue); --row-bar: transparent;
   padding: 9px 12px; min-height: 52px; border: 0; border-radius: 10px;
@@ -259,7 +257,7 @@ body.satinadmin .day-row.today .col-day .day-date { color: var(--text-mid); }
 /* TODAY: the gold ring every today wears, and its word in gold, not a navy chip. */
 body.satinadmin .day-row.today { box-shadow: inset 0 0 0 2px var(--accent-gold); }
 body.satinadmin .day-today-tag {
-  background: none; padding: 0; margin-left: 2px; color: var(--gold-text);
+  background: none; margin-left: 2px; color: var(--gold-text);
   font-size: var(--type-small); font-weight: 700; letter-spacing: 0;
 }
 /* A DAY WEARS WHAT IT IS (the colour register, §3.4 — owner, 8 Dec 2026): at rest, its day's kind as the month's cell
@@ -301,7 +299,6 @@ body.satinadmin .day-row[data-type="sick"]         { --k: var(--absence); }
 body.satinadmin .day-row[data-type="correction"]   { --k: var(--orange); }
 body.satinadmin .day-row[data-type="other"]        { --k: var(--other); }
 body.satinadmin .day-row[data-type="spare_shift"]  { --k: var(--purple); }
-body.satinadmin .day-row.row-error { background: var(--error-bg) !important; box-shadow: inset 0 0 0 1px var(--error-red) !important; }
 /* The open row's two lines: "Type" and "Time" as quiet labels, under one hairline. */
 body.satinadmin .day-row.active .col-pills,
 body.satinadmin .day-row.selected .col-pills { border-top: 1px solid color-mix(in oklab, var(--k) 18%, white); padding-top: 8px; margin-top: 2px; }
@@ -315,7 +312,7 @@ body.satinadmin .day-row .col-base .shift-badge {
   border-radius: 7px; padding: 5px 8px; border: 0;
   background: color-mix(in oklab, var(--k) 16%, white);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
-  color: var(--ink); font-size: var(--type-small); font-weight: 700;
+  color: var(--ink); font-size: var(--type-small);
 }
 body.satinadmin .shift-badge.badge-early { --k: var(--orange);   --ink: var(--orange-text); }
 body.satinadmin .shift-badge.badge-late  { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
@@ -337,12 +334,11 @@ body.satinadmin .day-row .col-base .shift-badge:not(.badge-rest) { background: w
 
 /* ── SAVE: the navy act ────────────────────────────────────────────────────────────────────────────── */
 body.satinadmin .btn-save {
-  min-height: 48px; border-radius: var(--radius-button); border: 0; box-shadow: none; opacity: 1;
+  border-radius: var(--radius-button); border: 0; box-shadow: none; opacity: 1;
   background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600;
 }
 body.satinadmin .btn-save:disabled { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); }
 body.satinadmin .save-hint { color: var(--text-mid); }
-body.satinadmin .grid-preview { border-radius: 10px; }
 
 /* ── UNSAVED: the frame's bar at the foot, the act on it in paper ──────────────────────────────────── */
 body.satinadmin .staged-bar { border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
@@ -360,12 +356,10 @@ body.satinmast .btn-burger { position: relative; }
 body.satinmast .btn-burger::after { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 body.satinadmin main.container { padding-top: 0; }
 body.satinadmin .card-header-toggle {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 8px; row-gap: 8px; align-items: start;
+  display: grid; row-gap: 8px; align-items: start;
 }
 body.satinadmin .card-header-toggle > .card-header-actions { display: contents; }
 body.satinadmin .card-header-toggle > div:first-child { grid-column: 1; grid-row: 1; }
-body.satinadmin .card-header-toggle .btn-card-tips { grid-column: 2; grid-row: 1; }
-body.satinadmin .card-header-toggle .collapse-chevron { grid-column: 3; grid-row: 1; }
 body.satinadmin .card-header-toggle .card-year-chip { grid-column: 1; grid-row: 2; justify-self: start; margin: 0; }
 body.satinadmin .bulk-step { margin-top: 6px; }
 /* The shared header unwraps the title's block when a chip shows (its larger-text rule); this grid needs the
@@ -396,8 +390,7 @@ body.satinadmin .week-nav .sp-sub {
   grid-column: 2; grid-row: 2; justify-self: center; display: flex; align-items: center; gap: 8px; min-width: 0;
 }
 body.satinadmin .sp-sub .fieldpick {
-  width: auto; height: 28px; padding: 0 16px 0 2px; border: 0; box-shadow: none; background-color: transparent;
-  background-position: right 0 center; background-size: 0.7em auto;
+  width: auto; border: 0;
   color: var(--primary-blue); font-size: var(--type-label); font-weight: 700;
 }
 body.satinadmin .sp-sub .fieldpick-sizer { display: none; }
@@ -419,17 +412,14 @@ body.satinadmin .day-today-tag {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; padding: 0;
 }
 
-body.satinadmin #adminBadge .badge-glyph {
-  box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold);
-}
 
-body.satinmast .app-header { min-height: 0; padding: 12px 16px 16px; margin-bottom: 0; }
+body.satinmast .app-header { padding: 12px 16px 16px; margin-bottom: 0; }
 
 body.satinadmin .bulk-bar {
   background: white; box-shadow: inset 0 0 0 1px var(--border-light); padding: 14px 14px 12px;
 }
 body.satinadmin .btn-bulk-apply { width: 100%; justify-content: center; margin-top: 4px; }
-body.satinadmin .bulk-bar .bulk-step + .bulk-step { border-top: 1px solid var(--border-light); padding-top: 10px; }
+body.satinadmin .bulk-bar .bulk-step + .bulk-step { border-top: 1px solid var(--border-light); }
 body.satinadmin #bulkApplyHint { text-align: center; }
 
 body.satinadmin .overwrite-badge,
@@ -462,7 +452,6 @@ body.satinadmin #adminBadge .badge-glyph { box-shadow: 0 0 0 1px var(--primary-b
    Settings and New CEA Link had shrunk it to 36 and 52 where the Selector kept 40 and 56; the name still fits). */
 @media (max-width: 359px) {
   body.satinmast .app-header { gap: 8px; padding-inline: 12px; }
-  body.satinmast .app-header-brand { gap: 8px; }
   body.satinmast .app-header h1 { font-size: var(--type-medium); }
   /* The bulk bar's pills keep a pill's proportions when they wrap, not a 44px disc. */
   body.satinadmin .bulk-type-group .type-pill-btn { padding-inline: 12px; }
@@ -474,7 +463,7 @@ body.satinadmin #overridesToggleHeader .card-year-chip::after { content: ' saved
    the box while the chevron, a background, sat at the box's centre — under the name, beside "This week". Both
    now share one 28px line box with their content centred in it, so the name, its chevron, the gold dot and
    "This week" share a centre line. */
-body.satinadmin .sp-sub .fieldpick { height: 28px; align-content: center; line-height: 1.3; }
+body.satinadmin .sp-sub .fieldpick { align-content: center; line-height: 1.3; }
 body.satinadmin .sp-sub #thisWeekBtn { height: 28px; min-height: 0; line-height: 1.3; }
 body.satinadmin .sp-sub #thisWeekBtn .week-today-word { line-height: 1.3; }
 
@@ -485,16 +474,16 @@ body.satinadmin .sp-sub #thisWeekBtn .week-today-word { line-height: 1.3; }
    Left as today, by reason: a day's 22px tick box — the day's name beside it is the same target (its
    <label>), so a thumb has the box AND the words. */
 body.satinmast .app-icon {
-  box-sizing: content-box; padding: 5px; margin: -5px; border-radius: 15px; box-shadow: none;
+  box-sizing: content-box; padding: 5px; border-radius: 15px; box-shadow: none;
   outline: 1px solid var(--on-navy-hairline); outline-offset: -5px;
   filter: drop-shadow(0 2px 4px color-mix(in srgb, black 35%, transparent));
 }
 body.satinadmin .week-nav-label, body.satinadmin .sp-sub .fieldpick, body.satinadmin .btn-bulk-select { position: relative; }
-body.satinadmin .week-nav-label::before { content: ''; position: absolute; inset: -8px -4px; }
-body.satinadmin .sp-sub .fieldpick::before { content: ''; position: absolute; inset: -8px -4px; }
+body.satinadmin .week-nav-label::before { content: ''; position: absolute; }
+body.satinadmin .sp-sub .fieldpick::before { content: ''; position: absolute; }
 body.satinadmin .btn-bulk-select::before { content: ''; position: absolute; inset: -5px 0; }
 body.satinadmin .bulk-select-group { overflow: visible; }
-body.satinadmin .type-pill-btn { min-width: 44px; justify-content: center; }
+body.satinadmin .type-pill-btn { justify-content: center; }
 body.satinadmin .btn-bulk-apply { min-height: 44px; }
 body.satinadmin .col-time input.time-input { min-height: 44px; }
 
@@ -512,12 +501,10 @@ body.satinadmin:not(.member-locked) .selectors {
   transition: box-shadow var(--dur-fast) var(--ease-standard);
 }
 body.satinadmin:not(.member-locked) .selectors.is-stuck { box-shadow: 0 1px 0 var(--border-light), 0 6px 12px -8px color-mix(in srgb, var(--primary-blue) 25%, transparent); }
-/* Measured again: the logo's reach ran under the app's name (a later sibling, painted over it), so the
-   picture's padding stays on its own side and the gap closes by the same 5px; the week picker's reach was
-   clipped by its wrapper; Apply's foot was under the hint's -2px margin. */
-body.satinmast .app-icon { margin: -5px 0 -5px -5px; }
 /* The logo is the way back to the Calendar, a Tab stop: its hairline is a decoration, so focus draws the light ring. */
 body.satinmast .app-icon:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
+/* Measured again: the logo's reach ran under the app's name (a later sibling, painted over it), so the gap closes by
+   5px; the week picker's reach was clipped by its wrapper; Apply's foot was under the hint's -2px margin. */
 body.satinmast .app-header-brand { gap: 5px; }
 body.satinadmin .week-date-wrap { overflow: visible; }
 body.satinadmin .week-nav-label { z-index: 1; }
@@ -565,16 +552,7 @@ body.satinadmin .card-member-for {
 body.satinadmin .card-member-for .cmf-name { color: var(--primary-blue); font-weight: 700; }
 
 /* The year's leave: the leave sheet's card. */
-body.satinadmin .al-banner {
-  background: color-mix(in oklab, var(--al) 10%, white); border: 1px solid color-mix(in oklab, var(--al) 34%, white);
-  border-radius: 14px; padding: 12px 4px 10px; box-shadow: none; margin-bottom: 14px;
-}
 body.satinadmin .al-banner-icon { display: none; }
-body.satinadmin .al-banner-numbers { width: 100%; }
-body.satinadmin .al-banner-divider { background: color-mix(in oklab, var(--al) 26%, white); }
-body.satinadmin .al-banner .stat-val { font-size: 30px; font-weight: 700; color: var(--primary-blue); letter-spacing: -0.02em; line-height: 1.1; }
-body.satinadmin .al-banner .stat-remaining .stat-val { color: var(--al-text); }
-body.satinadmin .al-banner .stat-lbl { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
 
 /* The range: what it will become. */
 body.satinadmin #book-annual-leave { --page-accent: var(--al);      --page-accent-ink: white; }
@@ -641,14 +619,13 @@ body.satinadmin .rp-today.rp-in-range:not(.rp-from):not(.rp-to) {
 }
 
 /* The record button and the list of what is already recorded. */
-body.satinadmin .al-preview { border-radius: 10px; }
 body.satinadmin .al-booked-box { border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); margin-top: 12px; }
-body.satinadmin .al-booked-header { background: none; min-height: 52px; padding: 4px 8px 4px 14px; }
-body.satinadmin .al-booked-title { color: var(--primary-blue); font-size: var(--type-button); }
+body.satinadmin .al-booked-header { background: none; padding: 4px 8px 4px 14px; }
+body.satinadmin .al-booked-title { color: var(--primary-blue); }
 body.satinadmin .al-booked-box .collapse-chevron { flex: none; }
 
 /* Saved Changes: the list's controls, then each change as a tile. */
-body.satinadmin .list-toolbar { gap: 10px; align-items: center; margin-bottom: 12px; padding: 0; background: none; border: 0; }
+body.satinadmin .list-toolbar { gap: 10px; align-items: center; margin-bottom: 12px; background: none; border: 0; }
 body.satinadmin .list-count { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; flex-basis: 100%; }
 body.satinadmin .override-selectall { color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; min-height: 44px; }
 body.satinadmin .btn-show-all-overrides {
@@ -662,7 +639,7 @@ body.satinadmin .btn-show-all-overrides.active {
   background: color-mix(in oklab, var(--primary-blue) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 40%, white); font-weight: 700;
 }
 body.satinadmin .overrides-month-filter.fieldpick {
-  width: auto; height: 32px; margin-left: auto; padding: 0 16px 0 2px; position: relative;
+  height: 32px; margin-left: auto; padding: 0 16px 0 2px; position: relative;
   border: 0; box-shadow: none; background-color: transparent; background-position: right 0 center; background-size: 0.62em auto;
   color: var(--primary-blue); font-size: var(--type-label); font-weight: 700;
 }
@@ -671,7 +648,7 @@ body.satinadmin .overrides-month-filter .fieldpick-sizer { display: none; }
 body.satinadmin .override-cards { gap: 6px; }
 body.satinadmin .override-card {
   border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light);
-  padding: 8px 6px 8px 12px; margin: 0; min-height: 60px; align-items: center;
+  margin: 0; align-items: center;
 }
 /* Each saved change wears its kind, as its day does in the week (§3.4) — the Tile. */
 body.satinadmin .override-card[data-type="annual_leave"] { --k: var(--al); }
@@ -684,14 +661,14 @@ body.satinadmin .override-card[data-type="spare_shift"] { --k: var(--purple); }
 body.satinadmin .override-card:is([data-type="annual_leave"], [data-type="shift"], [data-type="rdw"], [data-type="sick"], [data-type="correction"], [data-type="other"], [data-type="spare_shift"]) {
   background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
 }
-body.satinadmin .oc-date { color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; }
-body.satinadmin .oc-detail { gap: 8px; margin-top: 3px; align-items: center; }
-body.satinadmin .oc-value { color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; font-variant-numeric: tabular-nums; }
+body.satinadmin .oc-date { color: var(--primary-blue); font-weight: 700; }
+body.satinadmin .oc-detail { align-items: center; }
+body.satinadmin .oc-value { color: var(--primary-blue); font-weight: 600; font-variant-numeric: tabular-nums; }
 body.satinadmin .list-type-pill {
   --k: var(--border-mid); --ink: var(--text-mid);
-  border-radius: 7px; padding: 2px 7px; border: 0;
+  border-radius: 7px; border: 0;
   background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
-  color: var(--ink); font-size: var(--type-badge); font-weight: 700;
+  color: var(--ink); font-size: var(--type-badge);
 }
 body.satinadmin .lpill-annual_leave { --k: var(--al);      --ink: var(--al-text); }
 body.satinadmin .lpill-shift        { --k: var(--ot);      --ink: var(--ot-text); }
@@ -700,13 +677,12 @@ body.satinadmin .lpill-sick         { --k: var(--absence); --ink: var(--absence-
 body.satinadmin .lpill-correction   { --k: var(--orange);  --ink: var(--orange-text); }
 body.satinadmin .lpill-other        { --k: var(--other);   --ink: var(--other-text); }
 body.satinadmin .lpill-spare_shift  { --k: var(--purple);  --ink: var(--purple); }
-body.satinadmin .oc-actions { gap: 6px; }
 body.satinadmin .btn-edit, body.satinadmin .btn-delete {
   width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; position: relative;
   display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white);
   color: var(--primary-blue); font-size: var(--type-body);
 }
-body.satinadmin .btn-edit::before, body.satinadmin .btn-delete::before { content: ''; position: absolute; inset: -4px -3px; }
+body.satinadmin .btn-edit::before, body.satinadmin .btn-delete::before { content: ''; position: absolute; }
 /* Delete, asked twice: the error's words on its tint, the circle widening to say so (its words are today's). */
 body.satinadmin .btn-delete.confirming {
   width: auto; padding: 0 12px; border-radius: var(--radius-pill);
@@ -731,11 +707,9 @@ body.satinadmin .source-pill { order: 2; font-size: var(--type-badge); font-weig
    · the edit and delete circles were 6px apart — each now reaches 44 without crossing its neighbour (8px apart,
      4px of reach each). (The ? and the open/close are 28px, by "the quiet act's breath" decision above.) */
 body.satinadmin .list-toolbar { padding: 2px 16px 0; }
-body.satinadmin .overrides-month-filter.fieldpick { flex: none; }
 body.satinadmin .rp-day.rp-from, body.satinadmin .rp-day.rp-to { color: var(--page-accent-ink); font-weight: 700; }
 body.satinadmin .btn-card-tips, body.satinadmin .collapse-chevron { position: relative; }
 body.satinadmin .btn-card-tips::before, body.satinadmin .collapse-chevron::before { content: ''; position: absolute; inset: -8px; }
-body.satinadmin .card-header-toggle { column-gap: 16px; }
 body.satinadmin .oc-actions { gap: 8px; }
 body.satinadmin .btn-edit::before, body.satinadmin .btn-delete::before { inset: -4px; }
 /* The open/close circle carried today's negative margin and sat 6px from the ?, its reach over the ?'s. */
@@ -747,7 +721,6 @@ body.satinadmin .overrides-month-filter.fieldpick { width: fit-content; min-widt
 /* Found by probing: today's open/close arrow carries its own 12px tap area (an ::after round a 6×15px glyph)
    — on a 36px circle it reached over the ?. The circle is the target now; its reach is the circle's 4px. */
 body.satinadmin .collapse-chevron::after { inset: -8px; }
-body.satinadmin .collapse-chevron::before { content: none; }
 
 /* ══ THE DETAIL PASS (SATIN_STYLE): a short type pill ("AL", "RDW") given a 44px minimum width became a CIRCLE
    — and a circle is a control's shape, not a state's. 52px keeps it a pill and a thumb's width. The week's
@@ -766,15 +739,13 @@ body.satinadmin #prevWeekBtn, body.satinadmin #nextWeekBtn, body.satinadmin .rp-
    · THE YEAR'S LEAVE stood 88px against today's 63: "2027 allowance" broke onto a second line under a 30px
      figure. Its labels hold one line, and the card's padding is the leave sheet's.
    · "Recorded … dates" was a 52px row against today's 36: 44, a thumb's height and no more. */
-body.satinmast .app-header { padding-top: 6px; padding-bottom: 6px; }
 body.satinadmin .card-header-toggle > div:first-child,
 body.satinadmin #change-shift .card-header--row > div:first-child { display: contents !important; }
 body.satinadmin .card-header-toggle,
 body.satinadmin #change-shift .card-header--row {
-  display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 16px; row-gap: 3px; align-items: center;
+  display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 16px; align-items: center;
   padding: 14px 16px 14px;
 }
-body.satinadmin #change-shift .card-header--row { padding-bottom: 4px; }
 body.satinadmin #change-shift .card-header--row > .card-header-actions { display: contents; }
 body.satinadmin .card-header-toggle h2, body.satinadmin #change-shift .card-header--row h2 { grid-column: 1; grid-row: 1; margin: 0; }
 body.satinadmin .card-header-toggle .hint, body.satinadmin #change-shift .card-header--row .hint { grid-column: 1 / -1; grid-row: 2; margin: 0; }
@@ -784,17 +755,13 @@ body.satinadmin .card-header-toggle .hint, body.satinadmin #change-shift .card-h
 body.satinadmin .card-header-toggle .sp-hintline { grid-column: 1 / -1; grid-row: 2; margin: 0; font-size: var(--type-small); line-height: 1.4; color: var(--text-mid); }
 body.satinadmin .sp-hintline > .hint { display: inline; }
 body.satinadmin #change-shift .card-header--row .btn-card-tips { grid-column: 3; grid-row: 1; }
-body.satinadmin .card-header-toggle .btn-card-tips { grid-column: 2; grid-row: 1; }
-body.satinadmin .card-header-toggle .collapse-chevron { grid-column: 3; grid-row: 1; }
 body.satinadmin .sp-hintline > .card-year-chip {
-  display: inline-flex; vertical-align: 1px; margin: 0 6px 0 0; padding: 0 7px; line-height: 1.55;
+  vertical-align: 1px; margin: 0 6px 0 0; padding: 0 7px; line-height: 1.55;
   font-size: var(--type-small);
 }
 body.satinadmin .sp-hintline > .card-year-chip[hidden], body.satinadmin .sp-hintline > .card-year-chip:empty { display: none; }
 body.satinadmin .btn-save { min-height: 44px; }
-body.satinadmin .al-banner { padding: 8px 2px 6px; }
-body.satinadmin .al-banner .stat-lbl { white-space: nowrap; letter-spacing: -0.01em; }
-body.satinadmin .al-banner-stat { padding-inline: 0; min-width: 0; }
+body.satinadmin .al-banner-stat { padding-inline: 0; }
 body.satinadmin .al-booked-header { min-height: 44px; padding-block: 2px; }
 /* Measured again: still 99–102px. The 36px circles set the title row's height (36, not the title's 22), and the
    hint was set a step above every card hint in the app. The circles now overhang the title row by 7px each way
@@ -804,11 +771,6 @@ body.satinmast .app-header { padding-top: 8px; padding-bottom: 8px; }
 /* Signed out there is no menu circle to make the masthead 56px, and it stood 50: the name moved 3px on signing in
    (the cross-page audit, 8 Dec 2026). The masthead holds its height itself. */
 body.satinmast .app-header { min-height: 56px; box-sizing: border-box; align-items: center; }
-body.satinadmin .card-header-toggle,
-body.satinadmin #change-shift .card-header--row { row-gap: 8px; padding-top: 14px; padding-bottom: 12px; }
-body.satinadmin #change-shift .card-header--row { padding-bottom: 2px; }
-body.satinadmin .card-header-toggle .btn-card-tips, body.satinadmin .card-header-toggle .collapse-chevron,
-body.satinadmin #change-shift .card-header--row .btn-card-tips { margin-block: -6px; }
 body.satinadmin .card-header .hint { font-size: var(--type-small); line-height: 1.4; }
 /* The datum's words ran together ("2027:32left"): a flex box drops the spaces between its parts. An inline
    block keeps them, and the pill still sits on the hint's line. */
@@ -861,11 +823,11 @@ body.satinadmin .other-opts {
 }
 body.satinadmin .other-flavour-group { gap: 6px; }
 body.satinadmin .other-flavour-btn {
-  min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--radius-pill); position: relative;
+  border: 0; border-radius: var(--radius-pill); position: relative;
   background: color-mix(in oklab, var(--other) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--other) 46%, white);
-  color: var(--other-text); font-size: var(--type-label); font-weight: 700;
+  color: var(--other-text); font-weight: 700;
 }
-body.satinadmin .other-flavour-btn::before { content: ''; position: absolute; inset: -4px 0; }
+body.satinadmin .other-flavour-btn::before { content: ''; position: absolute; }
 body.satinadmin .other-flavour-btn[aria-pressed="true"], body.satinadmin .other-flavour-btn.active { background: var(--other); color: white; box-shadow: none; }
 body.satinadmin .other-flavour-spare { --other: var(--purple); --other-text: var(--purple); }
 body.satinadmin .other-rdw-label { color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; min-height: 44px; }
@@ -933,7 +895,7 @@ body.satinadmin .unsaved-keep-btn { background: white; color: var(--primary-blue
 
 /* ── DELETING SEVERAL: the error's colour is the act's colour when the act destroys. ── */
 body.satinadmin .btn-bulk-delete {
-  min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--radius-button);
+  padding: 0 16px; border: 0; border-radius: var(--radius-button);
   background: var(--error-red); color: white; font-size: var(--type-label); font-weight: 700;
 }
 
@@ -1012,16 +974,13 @@ body.satinadmin .sick-preview.ready {
   background: color-mix(in oklab, var(--absence) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--absence) 34%, white); color: var(--absence-text);
 }
 body.satinadmin .al-preview.error { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
-body.satinadmin .al-banner.al-banner-low .stat-remaining .stat-val { color: var(--orange-text); }
-body.satinadmin .al-banner.al-banner-warning .stat-remaining .stat-val { color: var(--error-text); }
 body.satinadmin .al-banner-warning-msg:not([hidden]) {
-  display: inline-block; margin: 8px 10px 0; padding: 1px 9px; border-radius: var(--radius-pill);
+  padding: 1px 9px; border-radius: var(--radius-pill);
   background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white);
   color: var(--error-text); font-size: var(--type-small); font-weight: 600;
 }
 body.satinadmin .hint > .al-left-chip.balance-low  { color: var(--orange-text); background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
 body.satinadmin .hint > .al-left-chip.balance-none { color: var(--error-text); background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); }
-body.satinadmin .al-banner .stat-lbl { font-size: var(--type-badge); }
 body.satinadmin .list-feedback.success:not(:empty), body.satinadmin .list-feedback:not(:empty) { margin: 10px 16px 14px; }
 
 

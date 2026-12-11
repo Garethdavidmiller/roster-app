@@ -17,7 +17,7 @@ body.satinonwith .tv-onwith {
 /* The heading: title, its quiet line, and the ✕ circle. */
 body.satinonwith .tv-onwith-head { align-items: center; }
 body.satinonwith .tv-onwith-title {
-  font-size: 20px; letter-spacing: -0.02em; line-height: 1.2; color: var(--primary-blue); gap: 0;
+  letter-spacing: -0.02em; line-height: 1.2; color: var(--primary-blue); gap: 0;
 }
 body.satinonwith .tv-onwith-title > span[aria-hidden="true"] { display: none; }
 body.satinonwith .tv-onwith-hide {
@@ -30,15 +30,15 @@ body.satinonwith .tv-onwith-hide::before { inset: -4px; }
 
 /* Your day: the date as the quiet line, and your shift as a compact tile beneath it. */
 body.satinonwith .tv-onwith-mine {
-  display: grid; grid-template-columns: 1fr; gap: 8px; margin: 0;
+  grid-template-columns: 1fr; margin: 0;
   color: var(--text-mid); font-size: var(--type-label); font-weight: 600;
 }
 body.satinonwith .tv-onwith-mine > .tv-onwith-shift {
-  justify-self: stretch; padding: 9px 12px; border-radius: var(--radius-button); text-align: left;
-  font-size: var(--type-medium); font-weight: 700; letter-spacing: -0.01em; color: var(--primary-blue);
+  text-align: left;
+  letter-spacing: -0.01em; color: var(--primary-blue);
 }
 body.satinonwith .tv-onwith-mine > .tv-onwith-shift::before {
-  content: 'Your shift'; display: block; margin-bottom: 1px;
+  display: block; margin-bottom: 1px;
   font-size: var(--type-badge); font-weight: 600; letter-spacing: 0; color: var(--ink, var(--text-mid));
 }
 
@@ -47,7 +47,7 @@ body.satinonwith .tv-onwith-shift {
   --k: var(--border-mid); --ink: var(--text-mid);
   background: color-mix(in oklab, var(--k) 16%, white);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
-  border-radius: 7px; padding: 3px 7px; color: var(--primary-blue);
+  color: var(--primary-blue);
   font-size: var(--type-small); font-weight: 600; font-variant-numeric: tabular-nums;
 }
 body.satinonwith .tv-onwith-shift.tv-early { --k: var(--orange);   --ink: var(--orange-text); }
@@ -59,9 +59,8 @@ body.satinonwith .tv-onwith-shift.tv-other { --k: var(--other);    --ink: var(--
 body.satinonwith .tv-onwith-day { color: var(--ink); margin-right: 2px; }
 
 /* Roles: a quiet label and how many are on. */
-body.satinonwith .tv-onwith-group { padding-top: 14px; }
 body.satinonwith .tv-onwith-role {
-  display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px;
+  display: flex; align-items: baseline; gap: 6px;
   color: var(--text-mid); font-size: var(--type-small); font-weight: 600;
 }
 body.satinonwith .tv-onwith-role[data-count]::after {
@@ -72,7 +71,7 @@ body.satinonwith .tv-onwith-role[data-count]::after {
 
 /* A colleague: one row, spaced not ruled. */
 body.satinonwith .tv-onwith-row {
-  border-top: 0; padding: 3px 0; column-gap: 8px;
+  border-top: 0; column-gap: 8px;
   grid-template-columns: minmax(0, 1fr) minmax(7.6em, max-content) 5.6em;
   font-size: var(--type-label);
 }

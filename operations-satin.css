@@ -29,7 +29,7 @@
     body.satinops .huddle-filename.visible::before { content: '📄'; content: '📄' / ''; grid-row: 1 / 3; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 14%, white); }
     body.satinops .huddle-filename.visible::after { content: 'Choose again to change it'; content: 'Choose again to change it' / ''; grid-column: 2; color: var(--text-mid); font-size: var(--type-small); font-weight: 400; }
     body.satinops .acct-status-list { gap: 0; }
-    body.satinops .acct-row { gap: 4px; padding: 10px 0; background: none; border: 0; border-top: 1px solid var(--border-light); border-radius: 0; }
+    body.satinops .acct-row { padding: 10px 0; background: none; border: 0; border-top: 1px solid var(--border-light); border-radius: 0; }
     body.satinops .acct-row:first-child { border-top: 0; }
     body.satinops .acct-row-email { border-top: 0; padding-top: 0; }
     body.satinops .acct-pw { padding: 0 7px; line-height: 18px; border: 0; border-radius: var(--radius-pill); font-size: var(--type-small); font-weight: 700; background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); color: var(--success-text); }
@@ -45,7 +45,7 @@
     body.satinops .speed-toggle-btn::before { content: ''; position: absolute; inset: -6px -1px; }
     body.satinops .speed-toggle-btn--on { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }
     body.satinops .usage-stat, body.satinops .speed-verdict { border: 0; border-radius: 12px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satinops .usage-stat-num { color: var(--primary-blue); font-size: var(--type-xl); letter-spacing: -0.02em; }
+    body.satinops .usage-stat-num { color: var(--primary-blue); letter-spacing: -0.02em; }
     body.satinops .speed-verdict--good { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
     body.satinops .speed-verdict--ok { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
     body.satinops .speed-verdict--bad { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); }
@@ -58,8 +58,7 @@
     body.satinops #attentionStrip .attn-count { margin: 0 0 0 auto; padding: 0 7px; line-height: 18px; border: 0; border-radius: var(--radius-pill); box-shadow: none; background: color-mix(in oklab, var(--orange) 16%, white); color: var(--orange-text); font-size: var(--type-small); font-weight: 700; }
     body.satinops #attentionStrip .attn-count--unchecked { background: var(--surface-sunken); color: var(--text-mid); }
     body.satinops #attentionStrip .status-strip-line { margin: 0; font-size: var(--type-body); font-weight: 700; }
-    body.satinops .rr-list { gap: 8px; }
-    body.satinops .rr-row { padding: 10px 12px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
+    body.satinops .rr-row { border: 0; }
     body.satinops .rr-main strong { color: var(--text-dark); }
     body.satinops .rr-when { color: var(--text-mid); }
     body.satinops .btn-rr-clear, body.satinops .roster-skip-all-btn { position: relative; min-height: 30px; padding: 0 12px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; line-height: 30px; }
@@ -132,7 +131,7 @@
     body.satinops .roster-day-date { color: var(--text-mid); }
     body.satinops .roster-tick { position: relative; border-radius: 6px; border-color: var(--primary-blue); background: var(--primary-blue); }
     body.satinops .roster-tick.off { border-color: var(--border-mid); background: white; }
-    body.satinops .roster-tick::before { content: ''; position: absolute; inset: -10px; }
+    body.satinops .roster-tick::before { content: ''; position: absolute; }
     body.satinops .roster-act { padding: 0 7px; line-height: 18px; border: 0; border-radius: var(--radius-pill); font-size: var(--type-small); font-weight: 700; }
     body.satinops .roster-act.act-update { background: color-mix(in oklab, var(--primary-blue) 9%, white); color: var(--primary-blue); }
     body.satinops .roster-act.act-clear { background: var(--surface-sunken); color: var(--text-mid); }
@@ -140,14 +139,14 @@
     body.satinops .roster-cb-lab { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
     body.satinops .roster-change-row .shift-badge { border: 0; border-radius: 7px; padding: 2px 7px; background: color-mix(in oklab, var(--k, var(--border-mid)) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k, var(--border-mid)) 46%, white); color: var(--ink, var(--text-mid)); font-weight: 700; }
     body.satinops .roster-change-row .shift-badge.badge-rest { background: white; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid); }
-    body.satinops .roster-pick { gap: 2px; padding: 3px; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinops .roster-pick { padding: 3px; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops .roster-choice-btn, body.satinops .roster-choice-btn--skip { min-height: 40px; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
     body.satinops .roster-choice-btn.is-chosen, body.satinops .roster-choice-btn--skip.is-chosen, body.satinops .roster-choice-btn[data-swap].is-chosen { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }
     body.satinops .roster-blocked .roster-choice-btn.is-chosen, body.satinops .roster-blocked .roster-choice-btn--skip.is-chosen, body.satinops .roster-blocked .roster-choice-btn[data-swap].is-chosen { background: none; box-shadow: none; color: var(--text-mid); font-weight: 600; }
     body.satinops .roster-choice-btn[data-swap].is-chosen { color: var(--al-text); }
     body.satinops .roster-cancel-btn { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
     body.satinops .roster-cancel-btn--primary { background: var(--primary-blue); color: white; }
-    body.satinops .roster-download-pdf { border: 0; border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinops .roster-download-pdf { border: 0; }
     body.satinops .al-sheet-chip { padding: 0 7px; line-height: 18px; font-size: var(--type-small); }
     body.satinops .al-sheet-summary { border-radius: 14px; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops .al-sheet-person { border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
@@ -163,9 +162,8 @@
     body.satinops .al-sheet-count, body.satinops .al-sheet-grade { padding: 0 7px; line-height: 18px; border: 0; border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; }
     body.satinops .roster-choicebox > .roster-choice-btn--enter, body.satinops .roster-change-unreadable > .roster-choice-btn--enter { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); min-height: 40px; }
     body.satinops .acct-row { gap: 14px; }
-    body.satinops .roster-pick { gap: 4px; }
-    body.satinops .roster-choice-btn { position: relative; min-height: 40px; }
-    body.satinops .roster-choice-btn::before { content: ''; position: absolute; inset: -2px -1px; }
+    body.satinops .roster-choice-btn { position: relative; }
+    body.satinops .roster-choice-btn::before { content: ''; position: absolute; }
     body.satinops .roster-tick::before { inset: -12px; }
     body.satinops .roster-from-val .shift-badge { font-size: var(--type-badge); }
     body.satinops .roster-entry { border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
@@ -214,7 +212,7 @@
     body.satinops .usage-bar-row .usage-bar-fill { background: var(--k); }
     body.satinops #attentionStrip[data-tone="todo"] .status-strip-line { color: var(--orange-text); }
     body.satinops .review-shift-unreadable, body.satinops .ro-read .ro-k { color: var(--orange-text); }
-    body.satinops .roster-outcome { border: 0; border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinops .roster-outcome { border: 0; border-radius: 14px; }
     body.satinops .card-header h2 > span[aria-hidden="true"] { margin-block: -6px; }
     body.satinops .card-year-chip.ops-status-chip { color: var(--text-mid); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops .card-year-chip.ops-status-chip.ops-chip--ok { color: var(--success-text); background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); }

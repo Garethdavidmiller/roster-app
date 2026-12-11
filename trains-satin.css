@@ -27,10 +27,8 @@
     body.satintrains .card:has(.card-collapsible-body.open) #trCountdown:not(:empty) { display: inline-block; }
     body.satintrains .tr-controls { display: grid; gap: 8px; margin: 0; padding: 14px 16px 12px; border-top: 1px solid var(--border-light); }
     body.satintrains .tr-tabs:not(.tr-tabs--in-card) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; margin: 0; padding: 3px; border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satintrains .tr-tabs .tr-tab { min-height: 44px; margin: 0; padding: 6px 4px; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.2; }
-    body.satintrains .tr-tabs:not(.tr-tabs--seg):not(.tr-tabs--in-card) .tr-tab { min-height: 54px; }
-    body.satintrains .tr-tab-icon { font-size: var(--type-medium); margin-bottom: 2px; }
-    body.satintrains .tr-tabs .tr-tab[aria-pressed="true"] { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }
+    body.satintrains .tr-tabs .tr-tab { min-height: 44px; margin: 0; padding: 6px 4px; border: 0; border-radius: 10px; background: none; box-shadow: none; font-size: var(--type-label); font-weight: 600; line-height: 1.2; }
+    body.satintrains .tr-tabs .tr-tab[aria-pressed="true"] { background: white; color: var(--primary-blue); font-weight: 700; }
     body.satintrains .tr-tabs .tr-tab:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
     body.satintrains .tr-day-row { display: block; }
     body.satintrains .tr-tabs--seg { grid-template-columns: auto; grid-auto-columns: minmax(0, 1fr); }
@@ -53,22 +51,20 @@
     body.satintrains .tr-more { min-height: 44px; border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
     body.satintrains #trCountdown { background: var(--surface-sunken); color: var(--text-mid); box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satintrains .tr-tabs .tr-tab { text-wrap-style: balance; }
-    body.satintrains .card .tr-jr-first, body.satintrains .card .tr-answer { margin: 0 0 12px; padding: 12px 14px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 22%, white); }
+    body.satintrains .card .tr-jr-first, body.satintrains .card .tr-answer { margin: 0 0 12px; padding: 12px 14px; border: 0; border-radius: 14px; }
     body.satintrains .tr-jr-first .tr-jr-time { font-size: var(--type-xl); letter-spacing: -0.02em; color: var(--primary-blue); }
     body.satintrains .tr-jr-time { color: var(--primary-blue); }
     body.satintrains .tr-jr-ask { color: var(--primary-blue); font-size: var(--type-body); letter-spacing: -0.01em; }
     body.satintrains .tr-jr-sched { border: 0; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satintrains .tr-jr-stops > summary { min-height: 44px; }
     body.satintrains .tr-head--plain, body.satintrains .tr-heads ~ .tr-head, body.satintrains .tr-find-result .tr-head { border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satintrains .tr-picks { gap: 6px; }
     body.satintrains .tr-pick { min-height: 44px; padding: 6px 12px; border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
-    body.satintrains .tr-pick[aria-pressed="true"] { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 22%, white); }
+    body.satintrains .tr-pick[aria-pressed="true"] { color: var(--primary-blue); }
     body.satintrains .tr-picks-label, body.satintrains .tr-label { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
     body.satintrains .tr-change-station { min-height: 36px; padding: 6px 12px; border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
     body.satintrains .tr-tabs--in-card { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; margin: 12px 0; padding: 3px; border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satintrains .tr-verdict { margin: 0 0 12px; padding: 12px 14px; border: 0; border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); font-size: var(--type-button); }
+    body.satintrains .tr-verdict { margin: 0 0 12px; border: 0; border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); font-size: var(--type-button); }
     body.satintrains .tr-verdict--more { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
-    body.satintrains .tr-verdict--less, body.satintrains .tr-verdict--moved { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
     body.satintrains .tr-verdict-also { color: var(--text-mid); font-size: var(--type-label); }
     body.satintrains .tr-st-table thead th, body.satintrains .tr-trains thead th, body.satintrains .tr-last thead th { padding-block: 6px; background: var(--surface-sunken); color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; }
     body.satintrains .tr-st-table thead th:first-child, body.satintrains .tr-trains thead th:first-child, body.satintrains .tr-last thead th:first-child { border-radius: 7px 0 0 7px; }
@@ -77,9 +73,7 @@
     body.satintrains .tr-route-sum { min-height: 44px; }
     body.satintrains .tr-route-sum::after { color: var(--primary-blue); }
     body.satintrains .tr-grid thead th { background: var(--surface-sunken); }
-    body.satintrains .tr-grid .tr-col-on { background: color-mix(in oklab, var(--primary-blue) 7%, white); }
     body.satintrains #trOverviewCard { border-top: 0; }
-    body.satintrains .tr-tabs:not(.tr-tabs--seg):not(.tr-tabs--in-card) .tr-tab { font-size: var(--type-small); }
     body.satintrains .tr-tabs:not(.tr-tabs--in-card), body.satintrains .tr-tabs--in-card { gap: 4px; padding: 4px; border-radius: 14px; }
     body.satintrains .tr-tabs .tr-tab { color: var(--text-dark); }
     body.satintrains .tr-tabs .tr-tab[aria-pressed="true"] { box-shadow: 0 1px 2px color-mix(in srgb, var(--primary-blue) 16%, transparent), 0 0 0 1px var(--border-light); }

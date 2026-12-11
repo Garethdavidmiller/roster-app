@@ -38,9 +38,7 @@ LIVERY = Path('experiments/livery')
 # served sheets are never touched — so run anywhere else it used to stop on a bare FileNotFoundError. It says why instead.
 if not LIVERY.is_dir():
     sys.exit('join-satin.py: run it from the repository root — experiments/livery/ is not under ' + str(Path.cwd()))
-DROP = []   # the classes of pages the sheet being joined never reaches (build's `drop`)
 SHEET = re.compile(r'\.lb-sheet(?![\w-])')   # not .lb-sheet-grab: \b matches before a hyphen
-SHEET_RULES = []
 COLOUR = re.compile(r'(?:^|[;\s])(?:background(?:-color)?|color|border(?:-color)?)\s*:')
 
 
@@ -48,10 +46,18 @@ class SourceError(ValueError):
     """A source the join cannot read: an unclosed `{` or `(`. It used to surface as a bare IndexError with no file named."""
 
 
-def drops(sel):
-    """Does this selector name a page the sheet never reaches? A whole class, never a prefix of a longer one — a bare
-    substring test would also drop `.satinpage-x` for `.satinpage`."""
-    return any(re.search(re.escape(tok) + r'(?![\w-])', sel) for tok in DROP)
+class Sheet:
+    """What one served sheet's join carries from rule to rule: the page classes it never reaches (`drop`), and the rules
+    for a phone's bottom sheets, gathered for their own block at the end. Passed in, never kept between sheets — they were
+    module-level lists, cleared by hand after each sheet."""
+    def __init__(self, drop):
+        self.drop = list(drop)
+        self.phone_rules = []
+
+    def drops(self, sel):
+        """Does this selector name a page the sheet never reaches? A whole class, never a prefix of a longer one — a bare
+        substring test would also drop `.satinpage-x` for `.satinpage`."""
+        return any(re.search(re.escape(tok) + r'(?![\w-])', sel) for tok in self.drop)
 
 
 def strip_comments(t):
@@ -131,22 +137,22 @@ def tokens(t):
     return items
 
 
-def keep_selector(sel, body):
-    if drops(sel):
+def keep_selector(sel, body, sheet):
+    if sheet.drops(sel):
         return None
     if '.lightbox-badge' in sel and COLOUR.search(body):
         return None
     return sel
 
 
-def render(items, ind='    '):
+def render(items, sheet, ind='    '):
     out = []
     for it in items:
         if it[0] == 'face':
             out.append(f'{ind}@font-face {{ {it[2]} }}')
             continue
         if it[0] == 'at':
-            inner = render(it[2], ind + '    ')
+            inner = render(it[2], sheet, ind + '    ')
             if inner:
                 out.append(f'{ind}{it[1]} {{\n{inner}\n{ind}}}')
             continue
@@ -157,7 +163,7 @@ def render(items, ind='    '):
         sels = []
         for s in split_top(sel):
             for e in expand_is(s):
-                k = keep_selector(e, body)
+                k = keep_selector(e, body, sheet)
                 if k and k not in sels:
                     sels.append(k)
         # A bottom sheet is a phone's (shared-overlays.css: `@media screen and (max-width: 600px)`), and every query
@@ -167,7 +173,7 @@ def render(items, ind='    '):
         if rest:
             out.append(f'{ind}{", ".join(rest)} {{ {body} }}')
         if phone:
-            SHEET_RULES.append(f'{", ".join(phone)} {{ {body} }}')
+            sheet.phone_rules.append(f'{", ".join(phone)} {{ {body} }}')
     return '\n'.join(out)
 
 
@@ -223,7 +229,8 @@ def paper(page):
 
 
 def build(parts, out, what, drop=(), extra='', tail='', hidden=()):
-    DROP[:] = list(drop)
+    """Join the sources `parts` into the served sheet `out` (one row of SHEETS, below)."""
+    sheet = Sheet(drop)
     blocks = []
     for p in parts:
         # `:not(#sp-x)` is a SPECIFICITY BOOST in a source — an id that matches nothing, so the prototype's `:is()` rule
@@ -232,7 +239,7 @@ def build(parts, out, what, drop=(), extra='', tail='', hidden=()):
         src = LIVERY / f'livery-{p}-satin.css'
         try:
             items = tokens(strip_comments(src.read_text()).replace(':not(#sp-x)', ''))
-            body = render(items, '    ')
+            body = render(items, sheet, '    ')
         except SourceError as e:
             sys.exit(f'join-satin.py: {src}: {e}')
         if body:
@@ -241,10 +248,9 @@ def build(parts, out, what, drop=(), extra='', tail='', hidden=()):
         # `hidden` still hides: a Satin rule that gives one of these a display would show it while the code believes it
         # hidden, so each takes its [hidden] companion, one step more specific than the rule it answers.
         blocks.append('    /* ── `hidden` still hides ── */\n    ' + ', '.join(f'{h}[hidden]' for h in hidden) + ' { display: none; }')
-    if SHEET_RULES:
+    if sheet.phone_rules:
         blocks.append('}\n@media screen and (max-width: 600px) {\n    /* ── the bottom sheets, a phone\'s ── */\n'
-                      + '\n'.join('    ' + r for r in SHEET_RULES))
-        SHEET_RULES.clear()
+                      + '\n'.join('    ' + r for r in sheet.phone_rules))
     text = HEAD.format(name=out, what=what, extra=extra) + '@media screen {\n' + '\n'.join(blocks) + '\n}\n' + tail
     Path(out).write_text(text)
     n = len(text.splitlines())
@@ -263,44 +269,50 @@ def build(parts, out, what, drop=(), extra='', tail='', hidden=()):
 _RATCHET = Path('test/stylesheet-ratchet.test.mjs')
 CAPS = {m[0]: int(m[1]) for m in re.findall(r"'([\w-]+-satin\.css)':\s*(\d+)", _RATCHET.read_text())} if _RATCHET.is_file() else {}
 
+# ── THE SHEETS: one row each — the sources joined, the served file, what it is for, the page classes it never reaches
+# (`drop`), what its header adds (`extra`), what follows the screen block (`tail`), and what must stay hidden (`hidden`).
 CARD_PAGES = ['.satinadmin', '.satinsettings', '.satinnewlink', '.satintrains', '.satinpay', '.satinops', '.satinlinks']
-build(['overlays', 'nav', 'admin', 'desk', 'emoji'], 'shared-satin.css',
-      'on every app page: the pop-ups (notices, About, pickers, the document viewers), the menu, the sign-in screens, and '
-      'the card pages\' recipe (Admin, Settings, New CEA Link, Trains, Pay, Operations and the Link Designer)',
-      drop=['.satinguide', '.sp-docdate'], tail=SHARED_PRINT,
-      hidden=['body.satinnav .nav-panel-bell', 'body.satinadmin .al-banner', 'body.satinadmin .al-banner .stat-breakdown',
-              'body.satinadmin .al-banner-warning-msg', 'body.satinpage .dialog-btn', 'body.satinadmin .dialog-btn', 'body.satinpage .notice-cta', 'body.satinadmin .notice-cta',
-              'body.satinpage .notice-actions', 'body.satinadmin .notice-actions',
-              'body.satinpage #iconLightboxContent > .lightbox-bug-link', 'body.satinadmin #iconLightboxContent > .lightbox-bug-link',
-              'body.satinpage .pwf-escape', 'body.satinadmin .pwf-escape'])
-build(['page', 'team', 'day', 'al', 'onwith'], 'index-satin.css',
-      'on the Calendar and the Links Selector: the month, Team Week View, the day and leave sheets, On with you',
-      drop=CARD_PAGES + ['.satinguide', '.satinsel'],
-      extra=' The print block at the end hides what satin-calendar.js and satin-page.js ADDED to the page —\n'
-            ' * the bar, the words drawn in each day, the inert copies of the arrows — and the moved arrows and name, as the\n'
-            " * Calendar's own print rules hide them where they normally sit." + PAPER,
-      tail=PRINT + paper('month'))
-build(['settings'], 'settings-satin.css', 'on Settings: what only Settings has',
-      drop=['.satinguide', '.satinsel', '.satinops', '.satinlinks'],
-      hidden=['body.satinsettings .btn-contact-remove', 'body.satinsettings .install-steps'])
-build(['newlink'], 'newlink-satin.css', 'on New CEA Link: what only New CEA Link has',
-      extra=PAPER, tail=paper('newlink'),
-      drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinops', '.satinlinks'])
-build(['trains'], 'trains-satin.css', 'on Trains: what only Trains has',
-      extra=PAPER, tail=paper('trains'),
-      drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinnewlink', '.satinops', '.satinlinks'])
-build(['pay'], 'paycalc-satin.css', 'on the Pay Calculator: what only Pay has',
-      extra=PAPER, tail=paper('pay'),
-      drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinnewlink', '.satintrains', '.satinops', '.satinlinks'])
-build(['ops'], 'operations-satin.css', 'on Operations: what only Operations has',
-      drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinnewlink', '.satintrains', '.satinpay', '.satinlinks'])
-build(['links'], 'link-designer-satin.css', 'on the Link Designer: what only the Link Designer has',
-      drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinnewlink', '.satintrains', '.satinpay', '.satinops'],
-      extra=' The print block at the end is the Link Designer\'s printed sheet in Satin (livery-links-print.css): the one\n'
-            ' * sheet whose PAPER moves forward with the screen (owner, 9 Dec 2026).',
-      tail=(LIVERY / 'livery-links-print.css').read_text())
-build(['selector'], 'links-selector-satin.css', 'on the Links Selector: what only the Selector has',
-      drop=CARD_PAGES + ['.satinguide'], hidden=['body.satinsel .selector-link-note'])
-build(['guides', 'emoji'], 'guide-satin.css', 'on the five guides: their palette re-pointed and the shell as the app\'s',
-      extra=PAPER, tail=(LIVERY / 'livery-guides-print.css').read_text(),
-      drop=CARD_PAGES + ['.satinsel', '.satinpage'])
+SHEETS = [
+    dict(parts=['overlays', 'nav', 'admin', 'desk', 'emoji'], out='shared-satin.css',
+         what='on every app page: the pop-ups (notices, About, pickers, the document viewers), the menu, the sign-in screens, and '
+              'the card pages\' recipe (Admin, Settings, New CEA Link, Trains, Pay, Operations and the Link Designer)',
+         drop=['.satinguide', '.sp-docdate'], tail=SHARED_PRINT,
+         hidden=['body.satinnav .nav-panel-bell', 'body.satinadmin .al-banner', 'body.satinadmin .al-banner .stat-breakdown',
+                 'body.satinadmin .al-banner-warning-msg', 'body.satinpage .dialog-btn', 'body.satinadmin .dialog-btn', 'body.satinpage .notice-cta', 'body.satinadmin .notice-cta',
+                 'body.satinpage .notice-actions', 'body.satinadmin .notice-actions',
+                 'body.satinpage #iconLightboxContent > .lightbox-bug-link', 'body.satinadmin #iconLightboxContent > .lightbox-bug-link',
+                 'body.satinpage .pwf-escape', 'body.satinadmin .pwf-escape']),
+    dict(parts=['page', 'team', 'day', 'al', 'onwith'], out='index-satin.css',
+         what='on the Calendar and the Links Selector: the month, Team Week View, the day and leave sheets, On with you',
+         drop=CARD_PAGES + ['.satinguide', '.satinsel'],
+         extra=' The print block at the end hides what satin-calendar.js and satin-page.js ADDED to the page —\n'
+               ' * the bar, the words drawn in each day, the inert copies of the arrows — and the moved arrows and name, as the\n'
+               " * Calendar's own print rules hide them where they normally sit." + PAPER,
+         tail=PRINT + paper('month')),
+    dict(parts=['settings'], out='settings-satin.css', what='on Settings: what only Settings has',
+         drop=['.satinguide', '.satinsel', '.satinops', '.satinlinks'],
+         hidden=['body.satinsettings .btn-contact-remove', 'body.satinsettings .install-steps']),
+    dict(parts=['newlink'], out='newlink-satin.css', what='on New CEA Link: what only New CEA Link has',
+         extra=PAPER, tail=paper('newlink'),
+         drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinops', '.satinlinks']),
+    dict(parts=['trains'], out='trains-satin.css', what='on Trains: what only Trains has',
+         extra=PAPER, tail=paper('trains'),
+         drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinnewlink', '.satinops', '.satinlinks']),
+    dict(parts=['pay'], out='paycalc-satin.css', what='on the Pay Calculator: what only Pay has',
+         extra=PAPER, tail=paper('pay'),
+         drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinnewlink', '.satintrains', '.satinops', '.satinlinks']),
+    dict(parts=['ops'], out='operations-satin.css', what='on Operations: what only Operations has',
+         drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinnewlink', '.satintrains', '.satinpay', '.satinlinks']),
+    dict(parts=['links'], out='link-designer-satin.css', what='on the Link Designer: what only the Link Designer has',
+         drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinnewlink', '.satintrains', '.satinpay', '.satinops'],
+         extra=' The print block at the end is the Link Designer\'s printed sheet in Satin (livery-links-print.css): the one\n'
+               ' * sheet whose PAPER moves forward with the screen (owner, 9 Dec 2026).',
+         tail=(LIVERY / 'livery-links-print.css').read_text()),
+    dict(parts=['selector'], out='links-selector-satin.css', what='on the Links Selector: what only the Selector has',
+         drop=CARD_PAGES + ['.satinguide'], hidden=['body.satinsel .selector-link-note']),
+    dict(parts=['guides', 'emoji'], out='guide-satin.css', what='on the five guides: their palette re-pointed and the shell as the app\'s',
+         extra=PAPER, tail=(LIVERY / 'livery-guides-print.css').read_text(),
+         drop=CARD_PAGES + ['.satinsel', '.satinpage']),
+]
+for spec in SHEETS:
+    build(**spec)

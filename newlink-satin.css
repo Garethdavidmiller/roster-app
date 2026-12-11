@@ -36,7 +36,6 @@
     body.satinnewlink .nl-name-go::after { content: '\00a0›'; content: '\00a0›' / ''; color: var(--primary-blue); }
     body.satinnewlink .nl-name:focus-visible { outline: var(--focus-outline); outline-offset: -3px; }
     body.satinnewlink .nl-names:has(.nl-name--won) .nl-name:not(.nl-name--won) .nl-name-title { color: var(--text-mid); font-weight: 600; }
-    body.satinnewlink .nl-name--won { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 22%, white); }
     body.satinnewlink .nl-name--won { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--green) 34%, white); }
     body.satinnewlink .nl-names > li:has(.nl-name--won) + li { box-shadow: none; }
     body.satinnewlink .nl-names > li:first-child .nl-name { border-top-left-radius: 14px; }
@@ -95,7 +94,7 @@
     body.satinnewlink .nl-tile[data-persona="sundays"] .nl-tile-icon, body.satinnewlink .nl-tile[data-persona="swap"] .nl-tile-icon { --k: var(--rdw); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     body.satinnewlink .nl-tile[data-persona="leave"] .nl-tile-icon { --k: var(--al); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     body.satinnewlink .nl-tile-label { font-size: var(--type-label); line-height: 1.25; }
-    body.satinnewlink .nl-tab { min-height: 44px; padding: 6px 8px; font-size: var(--type-label); line-height: 1.2; }
+    body.satinnewlink .nl-tab { padding: 6px 8px; font-size: var(--type-label); line-height: 1.2; }
     body.satinnewlink .nl-tile[aria-pressed="true"], body.satinnewlink .nl-tab[aria-pressed="true"] { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: 0 1px 2px color-mix(in srgb, var(--primary-blue) 16%, transparent), 0 0 0 1px var(--border-light); }
     body.satinnewlink .nl-tile:focus-visible, body.satinnewlink .nl-tab:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
     body.satinnewlink .nl-persona { margin-top: 16px; }
