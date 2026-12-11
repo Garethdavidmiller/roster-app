@@ -3514,7 +3514,10 @@ test('satin pages: Settings draws its insides as Satin does — a note tile, one
     await switchOn(page);
     await page.goto('/settings.html');
     await expect(page.locator('body')).toHaveClass(/satinsettings/);
-    await page.evaluate(() => { for (const t of document.querySelectorAll('.card-header-toggle[aria-expanded="false"]')) /** @type {HTMLElement} */ (t).click(); });
+    // Open every folded section by its control (card-collapse.js puts `aria-expanded` on the open/close inside the header,
+    // not on the header). On an iPhone in Safari notifications wait for the Home Screen app, so that section is not a
+    // to-do and stays folded until opened — the header-level selector matched nothing and only Android's to-do opened it.
+    await page.evaluate(() => { for (const t of document.querySelectorAll('.card-header-toggle [aria-expanded="false"]')) /** @type {HTMLElement} */ (t).click(); });
     await expect(page.locator('#notifBody')).toBeVisible();
     // The explainer is a note tile.
     expect(await page.locator('#contactBody .card-explainer').evaluate(e => getComputedStyle(e).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
