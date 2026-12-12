@@ -94,9 +94,17 @@
     padding-left: env(safe-area-inset-left);
 }
 .nav-panel.open {
-    transform: translateX(0);
+    /* A swipe left drags it (drawer-drag.js sets --drawer-drag while a finger is down), as a bottom sheet drags down. */
+    transform: translateX(calc(-1 * var(--drawer-drag, 0px)));
     visibility: visible;
 }
+/* A sideways move on the drawer or its dim is the swipe's, never the browser's; a vertical one still scrolls the list.
+   On the scroll container too, or its own default would decide for everything inside it. */
+.nav-panel, .nav-panel-body, .nav-panel-overlay { touch-action: pan-y pinch-zoom; }
+/* …except zoomed in, when a sideways pan is the reader's (drawer-drag.js sets html.drawer-zoomed, and stands down). */
+html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-action: manipulation; }
+/* While a finger is down they follow it: no transition, and no text selected on the way. */
+.nav-panel.is-dragging, .nav-panel-overlay.is-dragging { transition: none; user-select: none; -webkit-user-select: none; }
 @media (min-width: 1024px) {
     .nav-panel { width: 380px; }
 }
