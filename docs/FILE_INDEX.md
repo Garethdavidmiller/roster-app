@@ -613,6 +613,7 @@ roster-app/
 │   ├── firebase-sdk/ ← a RECORDING fake of the three Firebase SDK modules and the resolve hook that answers the CDN URLs with them; `state.mjs` records every write
 │   ├── link-designer-designs/ ← real Link Designer grids kept UNCHANGED as fixtures for the compare tests, because the asserted figures are theirs
 │   ├── xlsx-write.mjs ← a real .xlsx built at test time for the leave file's session script. Invented people only
+│   ├── vendor/ ← test-only libraries kept in the tree, unchanged and licensed in their headers, so `npm test` needs nothing installed: linkedom (test/fake-dom.mjs). Never served to staff, never linted
 │   ├── roster-pdf.mjs ← a real roster PDF built by hand, shared by roster-geometry.test.mjs and index-endpoints.test.mjs (its header says why one)
 │   └── payslip-actuals.example.js ← the SHAPE of the pay-maths regression fixture, invented figures, never imported (a fallback would turn a skip into a green run)
 ├── .github/ ← `workflows/` (each says what it gates in its header), `actions/` and the PR template
@@ -666,7 +667,7 @@ roster-app/
 │   ├── import-graph.test.mjs   ← circular imports across all root ES modules
 │   ├── slow-save.test.mjs ← the slow-save watcher; the wording never says saved
 │   ├── typed-since.test.mjs ← a correction typed while a write was out is kept; retyping the same value is not news
-│   ├── fake-dom.mjs ← THE stand-in for the browser's DOM in unit tests: a real parser and selector engine (linkedom, dev only), drawn from the page's own markup where it can be
+│   ├── fake-dom.mjs ← THE stand-in for the browser's DOM in unit tests: a real parser and selector engine (linkedom, vendored in test-fixtures/vendor/), drawn from the page's own markup where it can be
 │   ├── fake-dom-ratchet.test.mjs ← the hand-built selector fakes left in the unit suites, capped; the cap only falls
 │   ├── admin-day-change.test.mjs ← a staged day's before → after, and the change that leaves a day as it was
 │   ├── admin-save-receipt.test.mjs ← a receipt that leaves something out or lists days out of order

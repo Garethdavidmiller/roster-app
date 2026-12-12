@@ -224,6 +224,9 @@ describe('the type-checker’s scope is a decision, not a drift', () => {
             // own modules, whose types come from functions/node_modules — a different install, and a
             // different module system. One importer (the lane's config), so it is not a shared helper.
             ['e2e/signed-in-setup.mjs', 'needs the Functions install'],
+            // A library kept in the tree unchanged (its header says why): not ours to annotate. Its one entry point is typed by
+            // the declaration beside it, linkedom-0.18.15.d.mts, which is what test/fake-dom.mjs is checked against.
+            ['test-fixtures/vendor/linkedom-0.18.15.mjs', 'a vendored library, typed by its .d.mts'],
         ]);
 
         test('strict, checking JavaScript, against the page AND Node', () => {

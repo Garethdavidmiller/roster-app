@@ -67,7 +67,7 @@ test edits no shared list. A file with no tag, or a lane misspelt, fails `doc-pa
 lane is a choice: one that mocks a module (`mock.module`) needs `unit`, for its flag.
 
 **A stand-in must behave like what it stands in for** (12 Dec 2026): a unit test's page is a real DOM
-from `test/fake-dom.mjs` (linkedom, dev only), drawn from the page's own markup where it can be, and
+from `test/fake-dom.mjs` (linkedom, vendored: nothing to install), drawn from the page's own markup where it can be, and
 `fake-dom-ratchet.test.mjs` caps the hand-built selector fakes left; both Firebase fakes hold an
 offline write until the connection returns, as the real SDK does.
 

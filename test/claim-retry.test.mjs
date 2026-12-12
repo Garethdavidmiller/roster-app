@@ -4,8 +4,7 @@
 // needed; the runner is Firebase-agnostic (deps injected).
 import { test, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { readFileSync, readdirSync } from 'node:fs';
 import { isClaimRetryable, runWithClaimRetry, isAccessFailure, abandonOnSignOut, SIGNED_OUT_CODE, saveFailureMessage, signedOutLine, watchIdentityLoss,
     runGatedWrite, hasUnconfirmedWrite, _resetUnconfirmedWrites, UNCONFIRMED_CODE, UNCONFIRMED_LINE, unconfirmedWriteLine,
     failureAdvice, writeFailureLine, isUnknownOutcome,
@@ -821,8 +820,9 @@ describe('writeFailureLine, failureAdvice, isUnknownOutcome', () => {
         assert.equal(saveFailureMessage({ code: 'unavailable' }), `Couldn’t save — ${failureAdvice({ code: 'unavailable' })}`);
     });
     it('the refusal advice is written in ONE place: no served module words it by hand', () => {
-        const served = execFileSync('git', ['ls-files', '*.js'], { cwd: REPO_ROOT_URL, encoding: 'utf8' }).split('\n')
-            .filter(f => f && !/^(test|e2e|functions|scripts|test-fixtures|design)\//.test(f) && f !== 'claim-retry.js');
+        // Every served module sits at the root. Read from the folder, not git, so a downloaded archive runs it too.
+        const served = readdirSync(REPO_ROOT_URL).filter(f => f.endsWith('.js') && f !== 'claim-retry.js');
+        assert.ok(served.length > 50, 'found no served modules — run this from the repository');
         const strays = served.filter(f => /you may have been signed out\. Please sign in again|please sign out and sign back in/i
             .test(readFileSync(new URL(f, REPO_ROOT_URL), 'utf8')));
         assert.deepEqual(strays, [], 'word a failed write through writeFailureLine / failureAdvice (claim-retry.js)');

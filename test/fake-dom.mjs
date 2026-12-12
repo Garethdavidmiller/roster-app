@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * fake-dom.mjs — the ONE stand-in for the browser's DOM in unit tests: a real HTML parser and selector engine
- * (linkedom, a dev dependency only — nothing here is served), so a test's page answers every selector the way a
+ * (linkedom, vendored in test-fixtures/vendor/ so it needs nothing installed — never served to staff), so a test's page answers every selector the way a
  * browser would, not only the ones its author thought of.
  *
  * WHY: a hand-built fake (`querySelector: sel => sel === '#x' ? … : null`) is a second, private copy of the page,
@@ -19,7 +19,7 @@
  *   … import the module under test AFTER install, if it reads `document` at load …
  *   restore();
  */
-import { parseHTML } from 'linkedom';
+import { parseHTML } from '../test-fixtures/vendor/linkedom-0.18.15.mjs';   // vendored: runs with nothing installed
 
 /**
  * A fresh document holding `bodyHtml` in its body.
