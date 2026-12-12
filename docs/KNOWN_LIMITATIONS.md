@@ -800,6 +800,12 @@ Changes to `manifest.json` shortcuts, and to `name` (drawn by pre-Android-12 Chr
 existing install only when it is removed and re-added (`.claude/rules/pwa.md` says why the name is
 short and ASCII).
 
+### The first launch screen can show the old logo after an update
+
+That screen is the phone's, drawn from its stored copy of the icon before any page loads (12 Dec 2026); the app's
+splash, manifest and service worker name only the new icons (`icon-v2-*`). The browser refreshes its copy in its own
+time. **Workaround:** remove the app from the home screen and add it again.
+
 ### Printing from the installed app on iOS 27 does nothing — so the app says so
 
 In a home-screen web app on iOS 27, `window.print()` does nothing — no sheet, no error, no `beforeprint`
