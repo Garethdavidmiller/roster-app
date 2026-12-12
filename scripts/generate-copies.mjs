@@ -67,6 +67,13 @@
  *              which the client builds its own grammar. A flavour added there alone composed a value
  *              the rules refused, as a permission error (firestore-contract-parity.test.mjs compared them).
  *
+ *   rules-other-staff
+ *              the list in `otherStaffNames()` in firestore.rules — every `otherStaff: true` row of
+ *              teamMembers, by name. Only those records may save an email on a domain other than
+ *              Chiltern's (owner, 12 Dec 2026), and the rules cannot read the member table, so they
+ *              carry this copy of it. An Other Staff login added without it would be refused their
+ *              own address, as a permission error.
+ *
  *   guide-back
  *              `DESTINATIONS` in guide-back.js — the pages a guide's ← may return to, each page's file
  *              from scripts/app-pages.mjs and its name from the drawer (`pageName`, nav-destinations.js).
@@ -106,7 +113,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { APP_PAGES, servedFiles } from './app-pages.mjs';
-import { gradeForRole } from '../roster-data.js';
+import { gradeForRole, teamMembers, isOtherStaff } from '../roster-data.js';
 import { NAV_PAGES, pageName } from '../nav-destinations.js';
 import { OTHER_FLAVOURS } from '../other-day.js';
 
@@ -372,6 +379,19 @@ function rulesOtherFlavours(read) {
     return [['firestore.rules', out]];
 }
 
+// ── rules-other-staff ───────────────────────────────────────────────────────────────────────────
+
+/** @param {Reader} read @returns {Owned} */
+function rulesOtherStaff(read) {
+    const names = teamMembers.filter(isOtherStaff).map(m => m.name);
+    // Written into a rules string literal as it is, so a name must carry no quote or backslash.
+    const odd = names.filter(n => /['\\\n]/.test(n));
+    if (odd.length) throw new Error(`Other Staff names a firestore.rules list cannot carry as written: ${odd.join(', ')}`);
+    const out = replaceOne(read('firestore.rules'), /(function otherStaffNames\(\) \{\n\s*return \[)[^\]\n]*(\];)/,
+        m => `${m[1]}${names.map(n => `'${n}'`).join(', ')}${m[2]}`, 'firestore.rules', 'the list in otherStaffNames()');
+    return [['firestore.rules', out]];
+}
+
 // ── guide-back ──────────────────────────────────────────────────────────────────────────────────
 
 /**
@@ -598,6 +618,7 @@ export const COPIES = Object.freeze(/** @type {Array<[string, (read: Reader) => 
     ['sw-app-files', swAppFiles],
     ['rules-page-ids', rulesPageIds],
     ['rules-other-flavours', rulesOtherFlavours],
+    ['rules-other-staff', rulesOtherStaff],
     ['guide-back', guideBack],
     ['page-badges', pageBadges],
     ['playwright-ignore', playwrightIgnore],

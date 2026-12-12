@@ -156,7 +156,9 @@ second not be adopted quietly; `auth-plan-parity.test.mjs` pins this marking her
 
 ### C2 — an address is not a credential
 
-The app collects `@chilternrailways.co.uk` addresses, and that groundwork is right. **A
+The app collects `@chilternrailways.co.uk` addresses, and that groundwork is right — except an Other
+Staff login's, which may be on any domain (owner, 12 Dec 2026), so for those the proof below is the
+ONLY thing that says the address is theirs. **A
 `staffContact.workEmail` is an address somebody TYPED** — nothing shows anyone can receive mail there,
 and wiring "send a reset here" to it is account takeover by mistyping (invariant 15). **The rule:** a
 work email may recover an account only after possession is proven — a code or link sent and returned
