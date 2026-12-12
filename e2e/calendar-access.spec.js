@@ -130,6 +130,83 @@ test('signing in from the front door SAVES the session and lands on the roster �
     expect(errors, errors.join('\n')).toEqual([]);
 });
 
+// NO SIGNAL IS NOT A SIGN-OUT (owner, 12 Dec 2026, on a train: "Rather than say no connection, it dropped out to the
+// sign in screen"). A held session whose silent sign-in reaches no answer gets a card that says the connection is the
+// problem and asks for no password; when the connection comes back it opens the roster by itself, in place.
+test('no connection: a held session is told the connection is the problem, never asked to sign in, and opens when it is back', async ({ page }) => {
+    test.setTimeout(60_000);
+    await seedSession(page, 'G. Miller');
+    await seedMember(page, 'G. Miller');
+    await page.addInitScript(() => {
+        window.__E2E = Object.assign(window.__E2E || {}, { failSignIn: true, failSignInCode: 'auth/network-request-failed' });
+    });
+    await page.goto('/index.html');
+    const card = page.locator('#calendarNoConnection');
+    await expect(card).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('#calNoConnWho')).toContainText('G. Miller');
+    await expect(page.locator('#calNoConnTitle')).toHaveText('No connection');
+    await expect(page.locator('#calNoConnWhy')).toContainText('still signed in');
+    await expect(page.locator('#calLockSubmit'), 'no "Sign in" on a dropped signal').toHaveCount(0);
+    await expect(page.locator('#loginPassword'), 'and no password box').toHaveCount(0);
+    await markThisPage(page);
+    // Try again while still offline: the card stays, and says it tried.
+    await page.locator('#calNoConnRetry').click();
+    await expect(page.locator('#calNoConnTitle')).toHaveText('Still no connection', { timeout: 15_000 });
+    await expect(page.locator('#calNoConnWhy')).toContainText('don’t need to sign in again');
+    await expect(card).toBeVisible();
+    // The signal comes back: the browser's `online` opens the roster by itself, with no reload.
+    await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.failSignIn = false; e.signInEstablishes = true; });
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await expect(page.locator('#calendarDisplay')).toBeVisible({ timeout: 20_000 });
+    await expect(card).toHaveCount(0);
+    expect(await stillThisPage(page), 'the roster opened in place').toBe(true);
+});
+
+// …AND IN THE NEW DESIGN IT IS NEVER HEADED "SIGN IN" (owner, 12 Dec 2026: "highly designed and highly polished cohesive
+// satin design"). Satin dresses every card in this slot with a door head, and dressed the "sign in again" card's way by
+// default: the no-connection card must carry its own state as the title, in the family's spacing and act.
+test('no connection, in the new design: the door head names the state, never "Sign in", and the card keeps the family\'s rhythm', async ({ page }) => {
+    test.setTimeout(60_000);
+    await seedSession(page, 'G. Miller');
+    await seedMember(page, 'G. Miller');
+    await page.addInitScript(() => {
+        localStorage.setItem('myb_satin_calendar', '1');
+        window.__E2E = Object.assign(window.__E2E || {}, { failSignIn: true, failSignInCode: 'auth/network-request-failed' });
+    });
+    await page.goto('/index.html');
+    const card = page.locator('#calendarNoConnection .cal-noconn-card');
+    await expect(card.locator('.sp-door-head #calNoConnTitle')).toHaveText('No connection', { timeout: 20_000 });
+    await expect(card.locator('.sp-door-head .sp-ptile[data-page="calendar"]'), 'the Calendar\'s gold tile').toHaveCount(1);
+    await expect(card.locator('.sp-door-head .login-subtitle')).toHaveText('Calendar · G. Miller');
+    // A dropped signal is not a sign-out: the head, the line and the main act never ask for one. "Sign in instead" is
+    // there, but as the quiet way out (`.login-back`), never the card's first act (review, 12 Dec 2026).
+    await expect(card.locator('.sp-door-head'), 'a dropped signal is not a sign-out').not.toContainText('Sign in');
+    await expect(card.locator('#calNoConnWhy')).not.toContainText('Sign in');
+    await expect(card.locator('#calNoConnRetry')).toHaveText('Try again');
+    await expect(card.locator('#calNoConnSignIn.login-back')).toHaveText('Sign in instead');
+    const gap = await card.evaluate((c) => {
+        const r = (/** @type {string} */ s) => /** @type {Element} */ (c.querySelector(s)).getBoundingClientRect();
+        return { underHead: Math.round(r('#calNoConnWhy').top - r('.sp-door-head').bottom), toAct: Math.round(r('#calNoConnRetry').top - r('#calNoConnWhy').bottom) };
+    });
+    expect(gap, 'the family\'s rhythm: 14px under the head, 16px to the act').toEqual({ underHead: 14, toAct: 16 });
+});
+
+test('no connection, then the answer comes and it is no: the card gives way to the member\'s sign-in', async ({ page }) => {
+    test.setTimeout(60_000);
+    await seedSession(page, 'G. Miller');
+    await seedMember(page, 'G. Miller');
+    await page.addInitScript(() => {
+        window.__E2E = Object.assign(window.__E2E || {}, { failSignIn: true, failSignInCode: 'auth/network-request-failed' });
+    });
+    await page.goto('/index.html');
+    await expect(page.locator('#calendarNoConnection')).toBeVisible({ timeout: 20_000 });
+    // Back online, and the account answers: a refusal (a member who has chosen their own password).
+    await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.failSignInCode = 'auth/invalid-credential'; });
+    await page.locator('#calNoConnRetry').click();
+    await expect(page.locator('#calLockSubmit')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('#calendarNoConnection')).toHaveCount(0);
+});
+
 test('the member\'s come-back card signs them in in place too, and the full-screen form goes', async ({ page }) => {
     // A session whose identity did not restore: the silent attempt fails, the come-back card offers
     // the full-screen form, and the typed sign-in succeeds. A restore landing under the form waits for

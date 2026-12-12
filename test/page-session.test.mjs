@@ -102,8 +102,11 @@ global.sessionStorage = /** @type {any} */ ({ getItem: (/** @type {string} */ k)
 let listeners = {};
 global.window = /** @type {any} */ ({
     addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { (listeners[t] ??= []).push(fn); },
+    removeEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { listeners[t] = (listeners[t] ?? []).filter(f => f !== fn); },
     location: { reload: () => log.push('reload'), replace: (/** @type {string} */ to) => log.push(`replace:${to}`) },
 });
+/** What the sign-in card's password box holds, for the no-connection reload's "never over anything typed". */
+let typedPassword = '';
 const fire = (/** @type {string} */ t, /** @type {any} */ e = {}) => (listeners[t] ?? []).forEach(fn => fn(e));
 /** A document that records listeners and can be hidden or shown. @type {Record<string, Function[]>} */
 let docListeners = {};
@@ -115,6 +118,10 @@ global.document = /** @type {any} */ ({
         if (sel === '#loginSubmit') return { hasAttribute: (/** @type {string} */ a) => a === 'disabled' && (signInInFlight || lockedOut) };
         if (sel === '#loginOverlay .login-back--busy') return signInInFlight ? {} : null;
         return null;
+    },
+    getElementById: (/** @type {string} */ id) => id !== 'loginOverlay' ? null : {
+        querySelector: (/** @type {string} */ sel) => sel === '.login-back--busy' && signInInFlight ? {} : null,
+        querySelectorAll: (/** @type {string} */ sel) => sel === 'input[type="password"]' ? [{ value: typedPassword }] : [],
     },
     addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { (docListeners[t] ??= []).push(fn); },
 });
@@ -177,6 +184,48 @@ describe('guardNamedSession', () => {
         assert.deepEqual(log, ['requirePage:settings', 'authWatch', 'login:Settings'],
             'no clearSession, no resetNavPanel — a slow network is not a sign-out');
         assert.deepEqual(session, { name: 'A. Member' }, 'the 60-day session survives the stall');
+    });
+
+    // NO ANSWER IS NOT A SIGN-OUT (owner, 12 Dec 2026, on a train: the page "dropped out to the sign in screen"). The
+    // card says the connection is the problem, and the signal coming back reloads into the page — once.
+    test('no answer: the card says the connection is the problem, and the signal coming back reloads into the page', async () => {
+        decision = 'pending';
+        listeners = {};
+        await ps.guardNamedSession({ page: 'links', pageLabel: 'Link Designer', member: 'A. Member', established: false });
+        await settle();
+        assert.equal(lastLoginOpts?.notice, ps.NO_CONNECTION_NOTICE, 'the card did not say the connection was the problem');
+        assert.match(ps.NO_CONNECTION_NOTICE, /still signed in/);
+        assert.equal(lastLoginOpts?.alternative?.label, 'Try again', 'no way to try again from the card');
+        log = [];
+        fire('online');
+        assert.deepEqual(log, ['reload'], 'the connection came back and the page did not try again');
+        assert.equal(ps.lateReloadAllowed(Date.now()), 'reload', 'the online reload used up the late identity\'s allowance');
+        ss.clear();   // the two-minute stamp out of the way, so only the listener's own removal can stop a second reload
+        log = [];
+        fire('online');
+        assert.deepEqual(log, [], 'one try per card, not one per online event');
+    });
+
+    test('…but never over a password being typed, or a sign-in in flight', async () => {
+        decision = 'pending';
+        for (const [what, set, unset] of [
+            ['a password half typed', () => { typedPassword = 'mil'; }, () => { typedPassword = ''; }],
+            ['a sign-in in flight', () => { signInInFlight = true; }, () => { signInInFlight = false; }],
+        ]) {
+            listeners = {}; ss.clear();
+            await ps.guardNamedSession({ page: 'links', pageLabel: 'Link Designer', member: 'A. Member', established: false });
+            await settle();
+            set();
+            try { log = []; fire('online'); assert.deepEqual(log, [], `${what} was thrown away by a reload`); }
+            finally { unset(); }
+        }
+    });
+
+    test('a REFUSAL still says nothing of the connection: that card is the plain sign-in', async () => {
+        decision = 'login';
+        await ps.guardNamedSession({ page: 'links', pageLabel: 'Link Designer', member: 'A. Member', established: false });
+        await settle();
+        assert.notEqual(lastLoginOpts?.notice, ps.NO_CONNECTION_NOTICE);
     });
 
     test('…and when THIS member\'s identity lands late, the page reloads into it; anybody else\'s does not', async () => {
@@ -307,12 +356,13 @@ describe('guardNamedSession', () => {
         assert.equal(lastLoginOpts?.notice, ps.SIGNED_OUT_NOTICE);
     });
 
-    test('…but an UNDECIDED session, which is kept, is not told it was signed out — only who the card is for', async () => {
+    test('…but an UNDECIDED session, which is kept, is not told it was signed out — it is told the connection is the problem', async () => {
         decision = 'pending';
         await ps.guardNamedSession({ page: 'settings', pageLabel: 'Settings', member: 'A. Member', established: false });
         await settle();
         assert.equal(lastLoginOpts?.presetName, 'A. Member');
-        assert.equal(lastLoginOpts?.notice, '', 'a slow network was described as a sign-out');
+        assert.notEqual(lastLoginOpts?.notice, ps.SIGNED_OUT_NOTICE, 'a slow network was described as a sign-out');
+        assert.equal(lastLoginOpts?.notice, ps.NO_CONNECTION_NOTICE, 'a dropped signal said nothing (owner, 12 Dec 2026)');
     });
 
     test('a page whose own card explains it (Trains) has the same explanation on the card a lost session gets', async () => {

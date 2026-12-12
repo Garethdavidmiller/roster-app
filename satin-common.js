@@ -291,8 +291,13 @@ function dressDoorHeads(page = document.body.dataset.satinPage ?? 'calendar') {
     if (page === 'calendar' && login?.closest('#calendarLock') && !login.querySelector('.sp-door-lead')) {
         login.querySelector('.sp-door-head')?.after(el('p', 'sp-door-lead', 'Your shifts, rest days and leave for any month, and who you’re on with each day.'));
     }
-    const again = document.querySelector('.cal-lock-card');
+    const again = document.querySelector('.cal-lock-card:not(.cal-noconn-card)');
     door(again, pageTile('📅', 'calendar'), el('h2', 'sp-door-title', 'Sign in'), again?.querySelector('.login-subtitle') ?? null);
+    // NO CONNECTION (owner, 12 Dec 2026): the same door, headed by the STATE, never "Sign in" — a dropped signal is not a
+    // sign-out. Its own title moves into the head (as the set-a-password step's does), so a retry that retitles it
+    // ("Still no connection") is what the head shows.
+    const noconn = document.querySelector('.cal-noconn-card');
+    door(noconn, pageTile('📅', 'calendar'), noconn?.querySelector('.login-app-name') ?? null, noconn?.querySelector('.login-subtitle') ?? null);
     const pwf = document.getElementById('pwForceContent');
     door(pwf, pageTile('🔒', 'step'), pwf?.querySelector('.login-app-name') ?? null, null);
     const role = document.querySelector('.role-card:not(.hidden)');

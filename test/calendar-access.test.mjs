@@ -133,6 +133,11 @@ mock.module('../session.js', {
         },
         ensureNamedSession: async (name) => {
             ops.push('ensureNamedSession:' + name);
+            // The auth store, fed as the real attempt feeds it (session.js `_feedAuth`): the gate reads it to tell a
+            // REFUSAL from NO ANSWER (`heldLockReason`). Resolving while held open; a refusal unless the test says
+            // the connection never answered.
+            const { dispatchAuth } = await import('../auth-state.js');
+            dispatchAuth({ type: 'RESOLVE_START', member: name });
             if (silentGate) await silentGate;
             // The RESULT and the resulting IDENTITY are set separately, because the real function
             // once could report success on an ANONYMOUS fallback (the `ENFORCE_NAMED_SESSION` switch,
@@ -141,6 +146,9 @@ mock.module('../session.js', {
             // from "re-read ground truth", which is the one thing worth checking here.
             if (silentReauthUser !== undefined) currentUser = silentReauthUser;
             else if (silentReauthSucceeds) currentUser = { uid: 'member-1', isAnonymous: false, email: MILLER_EMAIL };
+            dispatchAuth(silentReauthSucceeds ? { type: 'NAMED', member: name }
+                : silentNoAnswer ? { type: 'TRANSIENT', error: silentNoAnswerCode }
+                : { type: 'NONE', error: 'auth/invalid-credential' });
             return silentReauthSucceeds;
         },
     },
@@ -150,6 +158,18 @@ mock.module('../session.js', {
  *  the migrated one, which is the whole difference between "signed back in with nothing typed" and
  *  "shown a sign-in card". */
 let silentReauthSucceeds = false;
+/** The silent attempt never reached an answer — the signal dropped (owner, 12 Dec 2026). */
+let silentNoAnswer = false;
+/** …and the code it failed with. */
+let silentNoAnswerCode = 'auth/network-request-failed';
+/** The page's window listeners (the no-connection card listens for `online`). @type {Map<string, Set<Function>>} */
+let winListeners = new Map();
+/** Fire a window event at whatever is listening. @param {string} t */
+const fireWindow = (t) => [...(winListeners.get(t) ?? [])].forEach(fn => fn({ type: t }));
+/** The document's listeners (the card listens for `visibilitychange`). @type {Map<string, Set<Function>>} */
+let docListeners = new Map();
+/** Fire a document event at whatever is listening. @param {string} t */
+const fireDocument = (t) => [...(docListeners.get(t) ?? [])].forEach(fn => fn({ type: t }));
 /** Overrides the identity the mocked re-auth leaves behind. @type {any} */
 let silentReauthUser = undefined;
 
@@ -190,7 +210,7 @@ const accessModule = await import('../calendar-access.js');
 
 // The three cards live in calendar-lock-cards.js since v23.54. Imported AFTER calendar-access.js,
 // whose module scope wires their collaborators — a card reached before that would have no deps.
-const { showSignInPanel, SIGN_IN_UNAVAILABLE_LINE } = await import('../calendar-lock-cards.js');
+const { showSignInPanel, SIGN_IN_UNAVAILABLE_LINE, NO_CONNECTION_RETRY_MS } = await import('../calendar-lock-cards.js');
 // The slot, so a test can ask WHICH card is standing where the Calendar goes. Real, not mocked —
 // it touches only the fake DOM, and the whole point of asking is that the answer is the shipped one.
 const { lockCardId, showBootSkeleton } = await import('../calendar-lock-slot.js');
@@ -236,12 +256,19 @@ function fakeDom() {
         return { add: (c) => set.add(c), remove: (c) => set.delete(c), toggle: (c, on) => (on ? set.add(c) : set.delete(c)), contains: (c) => set.has(c), _set: set };
     }
     globalThis.document = {
+        visibilityState: 'visible',
+        addEventListener(t, fn) { if (!docListeners.has(t)) docListeners.set(t, new Set()); docListeners.get(t).add(fn); },
+        removeEventListener(t, fn) { docListeners.get(t)?.delete(fn); },
         body: mkEl('body'),
         getElementById: (id) => (nodes.has(id) ? nodes.get(id) : null),
         createElement: () => mkEl('created'),
         querySelector: (sel) => el(sel),
     };
+    winListeners = new Map();
+    docListeners = new Map();
     globalThis.window = {
+        addEventListener(t, fn) { if (!winListeners.has(t)) winListeners.set(t, new Set()); winListeners.get(t).add(fn); },
+        removeEventListener(t, fn) { winListeners.get(t)?.delete(fn); },
         matchMedia: () => ({ matches: false }),
         location: { hash: '', replace(url) { ops.push('replace:' + url); }, reload() { ops.push('reload'); } },
     };
@@ -357,6 +384,9 @@ beforeEach(async () => {
     signOutBehavior = 'ok';
     formLoadFails = false;
     silentReauthSucceeds = false;
+    silentNoAnswer = false;
+    silentNoAnswerCode = 'auth/network-request-failed';
+    (await import('../auth-state.js'))._resetAuthStateForTest();
     silentReauthUser = undefined;
     reconcileGate = null;
     silentGate = null;
@@ -1250,16 +1280,19 @@ describe('a sign-in on a card grants in place, or reloads', () => {
     });
 
 
-    test('a grant that landed DURING the sign-in (the silent attempt) is not repeated — the success reloads', async () => {
+    // A SILENT ATTEMPT STILL OUT AT THE CARD'S BOUND HAS HAD NO ANSWER (owner, 12 Dec 2026, on a train): the card says
+    // the connection is the problem and asks for no password, where it used to be the come-back card's "Sign in".
+    test('a silent attempt still out at the bound gets the no-connection card — and when it lands, it grants ONCE; a later sign-in reloads', async () => {
         const seen = [];
         sessionValue = { name: 'G. Miller' };
         /** @type {(v?: any) => void} */ let release = () => {};
         silentGate = new Promise(r => { release = r; });       // the silent attempt outlives the card's bound
         silentReauthSucceeds = true;
         const boot = initCalendarAccess(hooks(seen));
-        await waitFor(() => lockCardId() === 'calendarLock' || !!document.getElementById('calLockSubmit')?._listeners?.get('click'), 'the come-back card', 4000);
+        await waitFor(() => lockCardId() === 'calendarNoConnection', 'the no-connection card', 4000);
         await boot;
-        release();                                            // …and lands while the member types
+        assert.equal(document.getElementById('calLockSubmit'), null, 'a dropped signal was offered a password');
+        release();                                            // …and lands when the signal comes back
         await waitFor(() => getAccessType() === 'named', 'the late silent grant');
         assert.deepEqual(seen, ['onEveryGrant', 'onGranted']);
         signedIn();
@@ -1267,28 +1300,164 @@ describe('a sign-in on a card grants in place, or reloads', () => {
         assert.deepEqual(seen, ['onEveryGrant', 'onGranted'], 'the first grant\'s steps ran twice');
     });
 
-    test('a late SILENT sign-in landing while the card\'s own sign-in is in flight waits for it — the form\'s success grants in place, once (review, 20 Nov 2026)', async () => {
-        const seen = [];
+    test('…and when the late answer is NO, the no-connection card gives way to the member\'s own sign-in', async () => {
         sessionValue = { name: 'G. Miller' };
         /** @type {(v?: any) => void} */ let release = () => {};
         silentGate = new Promise(r => { release = r; });
-        silentReauthSucceeds = true;
-        const boot = initCalendarAccess(hooks(seen));
-        await waitFor(() => !!document.getElementById('calLockSubmit')?._listeners?.get('click'), 'the come-back card', 4000);
+        const boot = initCalendarAccess(hooks([]));
+        await waitFor(() => lockCardId() === 'calendarNoConnection', 'the no-connection card', 4000);
         await boot;
-        await document.getElementById('calLockSubmit')._listeners.get('click')();
-        const form = loginMounts.at(-1);
-        loginBusy = true;                                     // Sign in pressed…
-        release();                                            // …and the silent attempt lands meanwhile
-        await new Promise(r => setTimeout(r, 450));
-        assert.equal(getAccessType(), 'none', 'the silent attempt granted under the form — the first grant ran before the forced-step marker');
-        signedIn();
-        await form.onSuccess('G. Miller');
+        release();                                            // the account answers: refused
+        await waitFor(() => !!document.getElementById('calLockSubmit'), 'the come-back card', 2000);
+        assert.equal(getAccessType(), 'none');
+    });
+
+    test('a transient failure (no connection) gets the no-connection card; Try again and the signal coming back each try again, in place', async () => {
+        const seen = [];
+        sessionValue = { name: 'G. Miller' };
+        silentNoAnswer = true;
+        assert.equal(await initCalendarAccess(hooks(seen)), 'none');
+        assert.equal(lockCardId(), 'calendarNoConnection', 'a dropped signal got the sign-in card');
+        const tries = () => ops.filter(o => o === 'ensureNamedSession:G. Miller').length;
+        const before = tries();
+        await document.getElementById('calNoConnRetry')._listeners.get('click')();
+        await waitFor(() => tries() === before + 1, 'Try again ran the attempt again', 2000);
+        // SETTLED, not merely started: a press still out when the signal returns would do the grant itself, and the
+        // `online` listener below would go untested.
+        await waitFor(() => document.getElementById('calNoConnRetry')?.textContent === 'Try again', 'the Try again settled', 2000);
+        assert.equal(lockCardId(), 'calendarNoConnection', 'still no answer: the card stays');
+        assert.equal(document.getElementById('calNoConnTitle')?.textContent, 'Still no connection', 'the press was not seen to have done anything');
+        silentNoAnswer = false;
+        silentReauthSucceeds = true;                          // the signal is back
+        fireWindow('online');
+        await waitFor(() => getAccessType() === 'named', 'the grant once the browser was back online', 2000);
         assert.ok(!ops.includes('reload'), `reloaded: ${JSON.stringify(ops)}`);
-        assert.deepEqual(seen, ['signedIn:none', 'onEveryGrant', 'onGranted']);
-        loginBusy = false;                                    // the form's attempt settles
-        await new Promise(r => setTimeout(r, 450));
-        assert.deepEqual(seen, ['signedIn:none', 'onEveryGrant', 'onGranted'], 'the waiting grant ran a second time');
+        assert.deepEqual(seen, ['onEveryGrant', 'onGranted']);
+        // GONE MEANS GONE: the card took its listeners with it, so a page open all day does not keep a dead card's.
+        await waitFor(() => !(winListeners.get('online')?.size) && !(docListeners.get('visibilitychange')?.size),
+            'the card\'s listeners were left behind after it had gone', 2000);
+    });
+
+    test('the app coming back ON SCREEN tries again, quietly, and grants (a phone pocketed through the tunnel)', async () => {
+        const seen = [];
+        sessionValue = { name: 'G. Miller' };
+        silentNoAnswer = true;
+        assert.equal(await initCalendarAccess(hooks(seen)), 'none');
+        assert.equal(lockCardId(), 'calendarNoConnection');
+        silentNoAnswer = false; silentReauthSucceeds = true;  // the signal came back while the phone was away
+        document.visibilityState = 'hidden';
+        fireDocument('visibilitychange');
+        await new Promise(r => setTimeout(r, 20));
+        assert.equal(getAccessType(), 'none', 'a HIDDEN page tried');
+        document.visibilityState = 'visible';
+        fireDocument('visibilitychange');
+        await waitFor(() => getAccessType() === 'named', 'the grant once the app was back on screen', 2000);
+        assert.deepEqual(seen, ['onEveryGrant', 'onGranted']);
+    });
+
+    test('a second press while a try is still out starts no second sign-in (the busy guard)', async () => {
+        sessionValue = { name: 'G. Miller' };
+        silentNoAnswer = true;
+        assert.equal(await initCalendarAccess(hooks([])), 'none');
+        const tries = () => ops.filter(o => o === 'ensureNamedSession:G. Miller').length;
+        const before = tries();
+        let release = () => {};
+        silentGate = new Promise(r => { release = r; });
+        const press = document.getElementById('calNoConnRetry')._listeners.get('click');
+        press();
+        await waitFor(() => tries() === before + 1, 'the first press tried', 2000);
+        assert.equal(document.getElementById('calNoConnRetry')?.getAttribute('aria-busy'), 'true', 'a press did not show it was trying');
+        press(); press();
+        fireWindow('online');
+        await new Promise(r => setTimeout(r, 20));
+        assert.equal(tries(), before + 1, 'a press while busy started another sign-in');
+        release();
+        silentGate = null;
+        await waitFor(() => document.getElementById('calNoConnRetry')?.textContent === 'Try again', 'the try settled', 2000);
+        press();
+        await waitFor(() => tries() === before + 2, 'a press once settled did not try', 2000);
+    });
+
+    test('a REFUSAL still gets the come-back card at once — the no-connection card is for no answer only', async () => {
+        sessionValue = { name: 'G. Miller' };
+        await initCalendarAccess(hooks([]));
+        assert.notEqual(lockCardId(), 'calendarNoConnection');
+        assert.ok(document.getElementById('calLockSubmit'), 'a refused member was not offered their sign-in');
+    });
+
+    test('a transient failure that is not the connection\'s — a rate limit — keeps the member\'s sign-in (review, 12 Dec 2026)', async () => {
+        sessionValue = { name: 'G. Miller' };
+        silentNoAnswer = true;
+        silentNoAnswerCode = 'auth/too-many-requests';
+        await initCalendarAccess(hooks([]));
+        assert.notEqual(lockCardId(), 'calendarNoConnection', 'a rate limit was called no connection, and retried into');
+        assert.ok(document.getElementById('calLockSubmit'));
+    });
+
+    test('offline makes any transient failure no connection, but a refusal stays a refusal (a wrong navigator.onLine)', async () => {
+        sessionValue = { name: 'G. Miller' };
+        setOnline(false);
+        try {
+            silentNoAnswer = true;
+            silentNoAnswerCode = 'auth/internal-error';
+            await initCalendarAccess(hooks([]));
+            assert.equal(lockCardId(), 'calendarNoConnection');
+            _resetPageForTest(); handleAccessLost(); await drainTurns();
+            silentNoAnswer = false;                           // the server answered: refused
+            await initCalendarAccess(hooks([]));
+            assert.ok(document.getElementById('calLockSubmit'), 'a refusal was hidden behind the no-connection card');
+        } finally { setOnline(true); }
+    });
+
+    test('"Sign in instead" puts the member\'s own sign-in in the card\'s place: never a dead end', async () => {
+        sessionValue = { name: 'G. Miller' };
+        silentNoAnswer = true;
+        await initCalendarAccess(hooks([]));
+        assert.equal(lockCardId(), 'calendarNoConnection');
+        document.getElementById('calNoConnSignIn')._listeners.get('click')();
+        assert.ok(document.getElementById('calLockSubmit'), 'no sign-in after "Sign in instead"');
+        assert.equal(getAccessType(), 'none');
+    });
+
+    // ON A WEAK SIGNAL `online` NEVER FIRES (review, 12 Dec 2026): the card tries by itself on its own spaced timer, so
+    // "opens by itself" is true; and stops when it goes.
+    test('the card tries again by itself on its own timer, quietly, and grants when the signal is back', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        // Long enough for a quiet try to SETTLE (its attempt imports, races a bound and reads the store), not merely start.
+        const flush = async () => { for (let i = 0; i < 30; i++) await new Promise(r => setImmediate(r)); };
+        sessionValue = { name: 'G. Miller' };
+        silentNoAnswer = true;
+        const seen = [];
+        const boot = initCalendarAccess(hooks(seen));
+        await flush(); t.mock.timers.tick(4000); await flush();
+        assert.equal(await boot, 'none');
+        assert.equal(lockCardId(), 'calendarNoConnection');
+        const tries = () => ops.filter(o => o === 'ensureNamedSession:G. Miller').length;
+        const before = tries();
+        // A second at a time, so a try that settles a little late is waited for rather than raced (it was flaky).
+        /** @param {() => boolean} done @param {number} seconds */
+        // Each simulated second also gets a little REAL time: a grant's first module load is disk I/O, which no count of
+        // setImmediates is sure to outlast (it was flaky on that alone). Only setTimeout is mocked, so Date is real.
+        const settle = async (done) => { const end = Date.now() + 25; await flush(); while (!done() && Date.now() < end) await new Promise(r => setImmediate(r)); };
+        const until = async (done, seconds) => { for (let i = 0; i < seconds && !done(); i++) { t.mock.timers.tick(1000); await settle(done); } };
+        // The first wait began when the card mounted, part-way through the boot's own tick, so only its upper bound is
+        // observable here; the gap between the card's own tries is measured exactly.
+        await until(() => tries() > before, NO_CONNECTION_RETRY_MS[0] / 1000 + 1);
+        assert.equal(tries(), before + 1, 'the card did not try by itself');
+        assert.equal(document.getElementById('calNoConnTitle')?.textContent, 'No connection', 'a quiet try said "Still"');
+        let waited = 0;
+        const first = tries();
+        for (; waited < NO_CONNECTION_RETRY_MS[1] / 1000 + 5 && tries() === first; waited++) { t.mock.timers.tick(1000); await settle(() => tries() !== first); }
+        assert.equal(tries(), first + 1, 'the card stopped trying after one quiet try');
+        assert.ok(waited >= NO_CONNECTION_RETRY_MS[1] / 1000 - 1 && waited <= NO_CONNECTION_RETRY_MS[1] / 1000 + 1,
+            `the second wait was ${waited}s, not the longer ${NO_CONNECTION_RETRY_MS[1] / 1000}s`);
+        silentNoAnswer = false; silentReauthSucceeds = true;  // the signal is back
+        await until(() => getAccessType() === 'named', NO_CONNECTION_RETRY_MS[2] / 1000 + 5);
+        assert.equal(getAccessType(), 'named', 'the next quiet try did not grant');
+        assert.deepEqual(seen, ['onEveryGrant', 'onGranted']);
+        const after = tries();
+        t.mock.timers.tick(10 * 60_000); await flush();
+        assert.equal(tries(), after, 'the card kept trying after it had gone');
     });
 
     test('an identity that lands under a sign-in which then FAILS is granted once the attempt settles (review, 20 Nov 2026)', async () => {
@@ -1353,7 +1522,7 @@ describe('a sign-in on a card grants in place, or reloads', () => {
         const boot = initCalendarAccess(hooks(seen));
         await flush();
         t.mock.timers.tick(4000);                             // …past the card's bound
-        assert.equal(await boot, 'none', 'premise: the come-back card, the silent attempt still out');
+        assert.equal(await boot, 'none', 'premise: the no-connection card, the silent attempt still out');
         emitAuth({ uid: 'member-1', isAnonymous: false, email: MILLER_EMAIL });    // the restore lands and is granted
         assert.equal(getAccessType(), 'named', 'premise: granted by the watcher');
         handleAccessLost();                                   // …and lost

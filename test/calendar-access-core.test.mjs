@@ -20,7 +20,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     decideAccess, noticeAudienceAllows,
-    personalActionsAllowed,
+    personalActionsAllowed, heldLockReason,
 } from '../calendar-access-core.js';
 
 import { nameToEmail as _email } from '../auth-identity.js';
@@ -179,5 +179,36 @@ describe('personalActionsAllowed — a button that says "yours" must mean it', (
             assert.equal(personalActionsAllowed({ accessType: 'named', sessionName: bad, shownMember: bad }),
                 false, `${JSON.stringify(bad)} is not a name`);
         }
+    });
+});
+
+// NO ANSWER IS NOT A REFUSAL (owner, 12 Dec 2026: no signal on a train asked for a password). The held session's
+// card follows the auth store: the three statuses that mean "no answer yet" get the no-connection card, a definitive
+// one gets the member's sign-in — and a browser that knows it is offline needs no answer at all.
+describe('heldLockReason', () => {
+    test('still starting or still trying is no answer', () => {
+        for (const authStatus of ['initialising', 'resolving']) {
+            assert.equal(heldLockReason({ online: true, authStatus }), 'no-answer', authStatus);
+        }
+    });
+    test('a transient failure is no answer only when it is the CONNECTION\'s (review, 12 Dec 2026)', () => {
+        for (const authError of ['auth/network-request-failed', 'auth/timeout', 'auth/reset-check-unavailable']) {
+            assert.equal(heldLockReason({ online: true, authStatus: 'degraded', authError }), 'no-answer', authError);
+        }
+        // A rate limit is not helped by trying again; an internal or storage failure is not a connection.
+        for (const authError of ['auth/too-many-requests', 'auth/internal-error', 'auth/previous-user-shed-failed', null]) {
+            assert.equal(heldLockReason({ online: true, authStatus: 'degraded', authError }), 'refused', String(authError));
+        }
+    });
+    test('an answer that was no is a refusal: the member signs in', () => {
+        for (const authStatus of ['signedOut', 'error', 'anonymous', 'named']) {
+            assert.equal(heldLockReason({ online: true, authStatus }), 'refused', authStatus);
+        }
+    });
+    test('a browser that says it is offline makes any transient failure no answer…', () => {
+        assert.equal(heldLockReason({ online: false, authStatus: 'degraded', authError: 'auth/internal-error' }), 'no-answer');
+    });
+    test('…but never hides a refusal the server already gave (a wrong navigator.onLine)', () => {
+        assert.equal(heldLockReason({ online: false, authStatus: 'signedOut', authError: 'auth/invalid-credential' }), 'refused');
     });
 });

@@ -1,8 +1,8 @@
 // @ts-check
 /**
  * calendar-lock-cards.js — the cards that can stand where the Calendar goes: the member SIGN-IN card (the
- * front door), the member's COME BACK card for a session that outlived its identity, and the front door's
- * fallback when its form cannot load. The DECISION and the grant are `calendar-access.js`'s (injected); the
+ * front door), the member's COME BACK card for a session that outlived its identity, the NO CONNECTION card for
+ * a held session whose sign-in got no answer, and the front door's fallback when its form cannot load. The DECISION and the grant are `calendar-access.js`'s (injected); the
  * sign-in is `login-overlay.js`'s. The gate DECIDES, this DRAWS. The staff PIN and its cards are retired
  * (owner, 23 Nov 2026).
  *
@@ -160,6 +160,108 @@ function showSignInUnavailable() {
     // A live region mounted in this task: its words wait for it to be drawn, or nobody hears them.
     speakAfterMount(why, () => { if (why) why.textContent = SIGN_IN_UNAVAILABLE_LINE; });
     panel.querySelector('#calLockSubmit')?.addEventListener('click', () => { window.location.reload(); });
+}
+
+/** The no-connection card's words, declared once so the tests read them rather than a copy. The TITLE names the state
+ *  (it is the card's heading in both designs, and Satin's door-head title); the line under it only explains, so
+ *  nothing is said twice. */
+export const NO_CONNECTION_TITLE = 'No connection';
+export const NO_CONNECTION_LINE = 'You’re still signed in, and your roster will open by itself when the connection is back.';
+/** …and after a Try again that still found none, so the press is seen to have done something. */
+export const STILL_NO_CONNECTION_TITLE = 'Still no connection';
+export const STILL_NO_CONNECTION_LINE = 'You don’t need to sign in again. Your roster will open by itself when the connection is back.';
+
+/** How long the card waits between its own quiet tries, in order; the last repeats. A weak signal (a train, station
+ *  Wi-Fi with nothing behind it) never fires `online`, so the card must try by itself or "opens by itself" is untrue
+ *  (review, 12 Dec 2026). Spaced out, so a phone left on the card is not kept busy. */
+export const NO_CONNECTION_RETRY_MS = /** @type {const} */ ([15_000, 30_000, 60_000]);
+
+/**
+ * The card for a held session whose silent sign-in got NO ANSWER (`heldLockReason`, calendar-access-core.js). A
+ * dropped signal is not a sign-out, so it leads with no password (owner, 12 Dec 2026). It is the login family's card
+ * (`.cal-lock-card`, shared-login.css): the state as its heading where the others carry the app's name, who it is for,
+ * one line of explanation, the family's full-width navy act, and the family's quiet way out beneath it. In Satin its
+ * head is the Calendar's door head (satin-common.js → `dressDoorHeads`): the gold 📅 tile, this title,
+ * "Calendar · <name>".
+ *
+ * It TRIES AGAIN BY ITSELF: on its own spaced timer (`NO_CONNECTION_RETRY_MS`), when the browser comes back online,
+ * and when the app is brought back on screen. Those tries are quiet; Try again is the member's own, and says what it
+ * found. The gate grants on a success and swaps in the come-back card on a refusal (`retry`, injected: the gate
+ * decides, this draws). "Sign in instead" is the member's own sign-in, never more than a tap away, so a card that has
+ * the cause wrong is not a dead end. Nothing on it is typed, so it is not "awaiting input" for the speed figures.
+ * Every timer and listener goes with the card.
+ * @param {string} name
+ * @param {() => Promise<unknown>} retry  Settles once the attempt has; the card is then gone, or still wanted.
+ * @param {() => void} signIn  The member's own sign-in card, in this card's place.
+ */
+export function showNoConnectionPanel(name, retry, signIn) {
+    hideLockPanel();
+    document.body.classList.add('calendar-locked');
+    _deps.setWorkspaceHidden(true);
+    const panel = mountLockCard({ id: 'calendarNoConnection', labelledBy: 'calNoConnTitle calNoConnWho', html: `
+        <div class="cal-lock-card cal-noconn-card">
+            <img src="./icon-v2-192.png" alt="" loading="eager">
+            <h2 class="login-app-name" id="calNoConnTitle"></h2>
+            <div class="login-subtitle" id="calNoConnWho">Calendar</div>
+            <p class="login-hint" id="calNoConnWhy" role="status" aria-live="polite"></p>
+            <button id="calNoConnRetry" type="button">Try again</button>
+            <button id="calNoConnSignIn" class="login-back" type="button">Sign in instead</button>
+        </div>` });
+    if (!panel) return;
+    // textContent, as the come-back card writes it: the name is this device's own, but never concatenated into markup.
+    const title = /** @type {HTMLElement} */ (panel.querySelector('#calNoConnTitle'));
+    title.textContent = NO_CONNECTION_TITLE;
+    const who = /** @type {HTMLElement} */ (panel.querySelector('#calNoConnWho'));
+    who.textContent = `Calendar · ${name}`;
+    const why = /** @type {HTMLElement|null} */ (panel.querySelector('#calNoConnWhy'));
+    speakAfterMount(why, () => { if (why) why.textContent = NO_CONNECTION_LINE; });
+    const button = /** @type {HTMLButtonElement} */ (panel.querySelector('#calNoConnRetry'));
+
+    /** @type {ReturnType<typeof setTimeout>|null} */ let timer = null;
+    let tries = 0;
+    const onOnline = () => attempt(false);
+    const onShown = () => { if (document.visibilityState === 'visible') attempt(false); };
+    /** Take everything the card set going with it. */
+    const stop = () => {
+        if (timer) clearTimeout(timer);
+        timer = null;
+        window.removeEventListener('online', onOnline);
+        document.removeEventListener('visibilitychange', onShown);
+    };
+    /** Has the card gone (granted, or swapped for another)? Then stop. */
+    const goneNow = () => { if (panel.isConnected) return false; stop(); return true; };
+    const schedule = () => {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => { timer = null; if (!goneNow()) attempt(false); },
+            NO_CONNECTION_RETRY_MS[Math.min(tries, NO_CONNECTION_RETRY_MS.length - 1)]);
+    };
+    // Busy by a flag, the words and `aria-busy`, never `disabled`: a disabled button drops the focus a keyboard user
+    // pressed it with. Only the member's press shows it, or says what it found; a quiet try changes nothing on screen.
+    let busy = false;
+    /** @param {boolean} pressed */
+    function attempt(pressed) {
+        if (busy || goneNow()) return;
+        busy = true;
+        tries++;
+        if (timer) { clearTimeout(timer); timer = null; }
+        if (pressed) { button.textContent = 'Trying…'; button.setAttribute('aria-busy', 'true'); }
+        Promise.resolve().then(retry).catch(() => {}).finally(() => {
+            busy = false;
+            if (goneNow()) return;   // granted, or swapped for the come-back card
+            if (pressed) {
+                button.textContent = 'Try again';
+                button.removeAttribute('aria-busy');
+                title.textContent = STILL_NO_CONNECTION_TITLE;
+                if (why) why.textContent = STILL_NO_CONNECTION_LINE;
+            }
+            schedule();
+        });
+    }
+    button.addEventListener('click', () => attempt(true));
+    panel.querySelector('#calNoConnSignIn')?.addEventListener('click', () => { stop(); signIn(); });
+    window.addEventListener('online', onOnline);
+    document.addEventListener('visibilitychange', onShown);
+    schedule();
 }
 
 /**

@@ -76,6 +76,35 @@ export function decideAccess({ session, firebaseUser }) {
     return 'none';
 }
 
+/**
+ * The transient failures that mean the CONNECTION never answered — the network failed, timed out, or the reset check
+ * (which runs before the sign-in, AUTH_AND_SESSIONS.md 23) could not be reached. The other transient codes are not the
+ * signal: a rate limit (`auth/too-many-requests`, the station's shared address) is not helped by trying again, and an
+ * internal or storage failure is not a connection; those keep the member's own sign-in (review, 12 Dec 2026).
+ */
+const NO_ANSWER_CODES = new Set(['auth/network-request-failed', 'auth/timeout', 'auth/reset-check-unavailable']);
+
+/**
+ * WHY A HELD SESSION'S SILENT SIGN-IN DID NOT OPEN THE CALENDAR, so the card says what happened (owner, 12 Dec 2026:
+ * on a train with no signal the Calendar asked them to sign in again, which reads as being signed out). The attempt
+ * either reached an ANSWER and was refused — the member's own come-back card — or never reached one: no connection,
+ * or still waiting. That is not a sign-out. The session is kept (AUTH_AND_SESSIONS.md 23), so the card names the
+ * connection. The auth store is the classification (`terminalAuthEvent`, session.js; auth-policy.js's `pending` reads
+ * the same statuses):
+ *   · still starting or still trying (`initialising`, `resolving`) — no answer;
+ *   · a transient failure (`degraded`) — no answer when its code is the connection's (`NO_ANSWER_CODES`) or the
+ *     browser knows it is offline; any other transient code is the sign-in's;
+ *   · a definitive answer (`signedOut`, `error`, …) — refused, WHATEVER `navigator.onLine` says: a browser that wrongly
+ *     reports itself offline must not hide a real refusal behind a card with no password form.
+ * @param {{ online: boolean|undefined, authStatus: string, authError?: string|null }} r
+ * @returns {'no-answer'|'refused'}
+ */
+export function heldLockReason({ online, authStatus, authError = null }) {
+    if (authStatus === 'initialising' || authStatus === 'resolving') return 'no-answer';
+    if (authStatus === 'degraded') return online === false || NO_ANSWER_CODES.has(authError ?? '') ? 'no-answer' : 'refused';
+    return 'refused';
+}
+
 // There is no second, narrower answer. `decideProvisionalAccess` — a member-scoped paint of this
 // device's own cached roster before `decideAccess` could say `named` — was RETIRED on
 // 26 Sep 2026 by owner decision: the cache read it relied on queues behind the same Firebase Auth
