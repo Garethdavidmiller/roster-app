@@ -519,6 +519,10 @@ export const deleteDoc = (/** @type {any} */ ref) => {
   if (id && col && e2e.docsByPath && Array.isArray(e2e.docsByPath[col])) {
     e2e.docsByPath[col] = e2e.docsByPath[col].filter(r => r.id !== id);
   }
+  // OFFLINE, A DELETE WAITS FOR THE SIGNAL too, as a set does (above) and as the real SDK's does: it resolves only once
+  // the server has it. Resolved at once, the stub could not show what a page does while a removal is out (Settings'
+  // work email, an outside review of 12 Dec 2026).
+  if (_offlineNow()) return new Promise(resolve => G.addEventListener('online', () => resolve(undefined), { once: true }));
   return Promise.resolve();
 };
 // waitForPendingWrites(db) answers when THIS DEVICE'S queued writes have reached the server —

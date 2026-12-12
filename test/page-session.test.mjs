@@ -105,8 +105,9 @@ global.window = /** @type {any} */ ({
     removeEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { listeners[t] = (listeners[t] ?? []).filter(f => f !== fn); },
     location: { reload: () => log.push('reload'), replace: (/** @type {string} */ to) => log.push(`replace:${to}`) },
 });
-/** What the sign-in card's password box holds, for the no-connection reload's "never over anything typed". */
-let typedPassword = '';
+/** The sign-in card's password box, as login-overlay.js draws it: Show turns it into a text box (`type`), and the
+ *  no-connection reload must see what it holds either way. @type {{ id: string, type: string, value: string }} */
+const passwordBox = { id: 'loginPassword', type: 'password', value: '' };
 const fire = (/** @type {string} */ t, /** @type {any} */ e = {}) => (listeners[t] ?? []).forEach(fn => fn(e));
 /** A document that records listeners and can be hidden or shown. @type {Record<string, Function[]>} */
 let docListeners = {};
@@ -120,8 +121,11 @@ global.document = /** @type {any} */ ({
         return null;
     },
     getElementById: (/** @type {string} */ id) => id !== 'loginOverlay' ? null : {
-        querySelector: (/** @type {string} */ sel) => sel === '.login-back--busy' && signInInFlight ? {} : null,
-        querySelectorAll: (/** @type {string} */ sel) => sel === 'input[type="password"]' ? [{ value: typedPassword }] : [],
+        // Answers as the real DOM would: by its id always, by `type="password"` only while it is hidden.
+        querySelector: (/** @type {string} */ sel) => sel === '.login-back--busy' ? (signInInFlight ? {} : null)
+            : sel === '#loginPassword' || (sel === 'input[type="password"]' && passwordBox.type === 'password') ? passwordBox : null,
+        querySelectorAll: (/** @type {string} */ sel) => sel === 'input[type="password"]' && passwordBox.type === 'password' ? [passwordBox]
+            : sel === '#loginPassword' ? [passwordBox] : [],
     },
     addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { (docListeners[t] ??= []).push(fn); },
 });
@@ -209,7 +213,10 @@ describe('guardNamedSession', () => {
     test('…but never over a password being typed, or a sign-in in flight', async () => {
         decision = 'pending';
         for (const [what, set, unset] of [
-            ['a password half typed', () => { typedPassword = 'mil'; }, () => { typedPassword = ''; }],
+            ['a password half typed', () => { passwordBox.value = 'mil'; }, () => { passwordBox.value = ''; }],
+            // Show pressed: the box is a text box now, and what it holds is the same password (an outside review, 12 Dec 2026).
+            ['a password half typed IN PLAIN SIGHT', () => { passwordBox.value = 'mil'; passwordBox.type = 'text'; },
+                () => { passwordBox.value = ''; passwordBox.type = 'password'; }],
             ['a sign-in in flight', () => { signInInFlight = true; }, () => { signInInFlight = false; }],
         ]) {
             listeners = {}; ss.clear();

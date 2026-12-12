@@ -1568,3 +1568,28 @@ test('forced overlay: an ordinary open does not ask once this device has seen th
     await page.waitForTimeout(1500);
     await expect(page.locator('#pwForceOverlay.visible')).toHaveCount(0);
 });
+
+// A PASSWORD BEING TYPED IS NEVER THROWN AWAY BY THE SIGNAL COMING BACK (an outside review, 12 Dec 2026). A write page whose
+// held session got no answer shows its sign-in with "Can't connect right now", and reloads once the browser is online again
+// (page-session.js → holdForLateIdentity) — but never over a password being typed. The guard looked for
+// `input[type="password"]`, and Show turns the box into a text box, so a password typed in plain sight was lost. Both
+// states, hidden and shown, must survive the `online`.
+for (const shown of [false, true]) {
+    test(`a write page's no-connection sign-in keeps a half-typed password when the signal returns (password ${shown ? 'shown' : 'hidden'})`, async ({ page }) => {
+        await seedSession(page, 'G. Miller');
+        await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { failSignIn: true, failSignInCode: 'auth/network-request-failed' }); });
+        await page.goto('/settings.html');
+        await expect(page.locator('#loginPassword')).toBeVisible({ timeout: 20_000 });
+        await expect(page.locator('#loginOverlay'), 'premise: the no-connection sign-in').toContainText('Can’t connect right now');
+        await page.evaluate(() => { /** @type {any} */ (window).__samePage = true; });
+        await page.locator('#loginPassword').fill('mil');
+        if (shown) {
+            await page.locator('#loginPwToggle').click();
+            await expect(page.locator('#loginPassword'), 'premise: Show made it a text box').toHaveAttribute('type', 'text');
+        }
+        await page.evaluate(() => window.dispatchEvent(new Event('online')));
+        await page.waitForTimeout(1500);   // a reload, had one been made, lands well within this
+        expect(await page.evaluate(() => /** @type {any} */ (window).__samePage === true), 'the page reloaded under the password').toBe(true);
+        await expect(page.locator('#loginPassword')).toHaveValue('mil');
+    });
+}

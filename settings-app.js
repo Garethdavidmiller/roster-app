@@ -511,11 +511,14 @@ export function init() {
                 if (!await confirmDialog({ title: 'Remove your work email?', message: 'Only you and the admin can see it. You can save it again at any time.',
                     confirmLabel: 'Remove', danger: true })) return;
                 removeBtn.disabled = true;
+                const typedAtRemove = emailInput.value;   // a replacement typed meanwhile is kept, as a save's is (review, 12 Dec 2026)
                 try {
                     await sessionReady;
                     await withSlowSaveNotice(deleteStaffContact(currentUser));
-                    emailInput.value = '';
+                    const typedSince = emailInput.value !== typedAtRemove && emailInput.value.trim() !== '';
+                    if (!typedSince) emailInput.value = '';
                     clearSavedState();
+                    if (typedSince) setFeedback('Your saved email is removed. The address you typed since is not saved yet — select Save email to save it.', 'pending');
                 } catch (err) {
                     console.warn('[staffContact] Remove failed:', err);
                     removeUnknown = !!unconfirmedWriteLine(err, 'the removal', 'it is gone');
