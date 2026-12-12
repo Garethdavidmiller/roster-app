@@ -1270,6 +1270,14 @@ body.satinadmin #bulkBar.sp-folded { padding-block: 8px; }
    "a long name keeps its weeks beside it") and moves the month off the skeleton's place. */
 body.satinadmin .sp-sub .fieldpick { height: auto; min-height: 28px; padding-block: 3px; }
 body.satinadmin .sp-sub .fieldpick-face { white-space: normal; overflow: visible; text-overflow: clip; }
+/* …and it is never SQUEEZED (owner, 12 Dec 2026, three phone screenshots): between the arrows the name shared one line
+   with "Back to this week", so on a 412px phone a double-barrelled name took the ~115px left over and stood in three
+   lines, and a long single word ran on past its own chevron into the words beside it. The line now wraps instead: the
+   name keeps the width it needs, and Back to this week, the one that does not fit, drops onto a line of its own under
+   it. Only a name wider than the whole line still breaks, inside its pill (`anywhere`, so a long word does too). */
+body.satinadmin .week-nav .sp-sub { flex-wrap: wrap; justify-content: center; row-gap: 2px; }
+body.satinadmin .sp-sub .fieldpick { max-width: 100%; }
+body.satinadmin .sp-sub .fieldpick-face { overflow-wrap: anywhere; }
 
 /* ══ WHAT THE SWEEP FOUND (11 Dec 2026: "whatever is left in the old design") ══════════════════════════════════════════
    The whole browser suite run in Satin, every test's last screen read by e2e/satin-residue.js. These three are drawn on
