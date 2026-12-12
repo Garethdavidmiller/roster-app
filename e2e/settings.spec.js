@@ -361,6 +361,29 @@ test('settings: a correction typed while a save is out stays in the box, and the
     expect(written).toEqual(['g.millr@chilternrailways.co.uk', 'g.miller@chilternrailways.co.uk']);
 });
 
+// …AND AN ADDRESS TYPED WHILE A REMOVAL IS OUT IS KEPT TOO (an outside review, 12 Dec 2026): the removal's answer used to
+// empty the box under a replacement the member had started typing. Now the replacement stays, the saved one is gone, and
+// the card says the new one is not saved yet.
+test('settings: an address typed while a removal is out stays in the box, and the card says it is not saved yet', async ({ page, context }) => {
+    await openSettings(page, { configured: false, noPush: true });
+    await page.locator('#workEmailInput').fill('g.miller');
+    await page.locator('#workEmailSaveBtn').click();
+    await expect(page.locator('#contactStatusChip')).toHaveText('✓ Saved');
+    await context.setOffline(true);
+    await page.locator('#workEmailRemoveBtn').click();
+    await page.getByRole('alertdialog', { name: 'Remove your work email?' }).getByRole('button', { name: 'Remove', exact: true }).click();
+    await expect(page.locator('#workEmailRemoveBtn'), 'premise: the removal is out').toBeDisabled();
+    await page.locator('#workEmailInput').fill('gareth.miller');
+    await context.setOffline(false);
+    await expect(page.locator('#contactStatusChip')).toHaveText('Not saved');
+    await expect(page.locator('#workEmailInput'), 'the replacement is still in the box').toHaveValue('gareth.miller');
+    await expect(page.locator('#contactFeedback')).toHaveText('Your saved email is removed. The address you typed since is not saved yet — select Save email to save it.');
+    expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths), 'the saved record was removed').toContain('staffContact/G. Miller');
+    await page.locator('#workEmailSaveBtn').click();
+    await expect(page.locator('#contactStatusChip')).toHaveText('✓ Saved');
+    await expect(page.locator('#contactHint')).toHaveText('gareth.miller@chilternrailways.co.uk');
+});
+
 // ONE DECISION, worded here (an outside review, 12 Dec 2026): an address over the rule's cap is refused before it is sent,
 // with words that say why — it used to pass here and come back from the server as "please sign out and sign back in".
 test('settings: an address over 200 characters is refused here, saying so', async ({ page }) => {

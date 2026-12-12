@@ -423,12 +423,14 @@ export function guardNamedSession({ page, pageLabel, member, established, before
         showSignIn(false, false, true);
         // THE SIGNAL COMING BACK OPENS THE PAGE: a reload re-runs the sign-in the dropped connection stopped. Once per two
         // minutes, on an allowance of its own (`ONLINE_RELOAD`) so it never uses up the late identity's; never over
-        // anything typed — a sign-in in flight, or a password half entered, keeps the card.
+        // anything typed — a sign-in in flight, or a password half entered, keeps the card. The password box is asked for
+        // BY ITS ID, never by `type="password"`: Show makes it a text box, and a password typed in plain sight was thrown
+        // away by the reload (an outside review, 12 Dec 2026).
         const onOnline = () => {
             window.removeEventListener('online', onOnline);
             const form = document.getElementById('loginOverlay');
-            if (form?.querySelector('.login-back--busy')
-                || [...(form?.querySelectorAll('input[type="password"]') ?? [])].some(i => /** @type {HTMLInputElement} */ (i).value)) return;
+            const typed = /** @type {HTMLInputElement|null} */ (form?.querySelector('#loginPassword'))?.value;
+            if (form?.querySelector('.login-back--busy') || typed) return;
             if (lateReloadAllowed(Date.now(), ONLINE_RELOAD) === 'reload') window.location.reload();
         };
         window.addEventListener('online', onOnline);
