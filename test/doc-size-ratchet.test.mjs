@@ -100,7 +100,6 @@ const CAPS = {
     'docs/KNOWN_LIMITATIONS.md':             84_000,   // 1 Dec 2026: lowered, the settled history moved to docs/archive/
     'docs/LATENCY.md':                       3_000,   // 1 Dec 2026: lowered, the settled history moved to docs/archive/
     'docs/links-26/30-days-off/README.md':     23_000,
-    'docs/links-26/colleague-emails/README.md': 6_000,
     'docs/links-26/HISTORY.md':               685_000,
     'docs/links-26/README.md':                 30_000,
     'docs/links-26/RULES.md':                  12_000,
