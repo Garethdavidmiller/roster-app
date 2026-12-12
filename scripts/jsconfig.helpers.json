@@ -35,6 +35,7 @@
         "../e2e/playwright.signed-in.mjs",
         "../test-fixtures/xlsx-write.mjs",
         "../test/trains-questions.mjs",
+        "../test/fake-dom.mjs",
         "../test-fixtures/memory-storage.mjs",
         "../test-fixtures/roster-pdf.mjs",
         "../test-fixtures/firebase-sdk/state.mjs",

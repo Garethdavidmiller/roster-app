@@ -1300,7 +1300,8 @@ test('Operations: an update waits for the Annual Leave sheet card; a notificatio
 // but both happen in one task, before the tree is next updated — the order changed nothing. The region
 // is the box's always-rendered parent (the reasoning was beside the PIN card's `say`, retired 23 Nov 2026).
 test('every sign-in message box that hides while empty sits inside a live region, and is not one itself', () => {
-    const boxes = [['login-overlay.js', 'loginError'], ['login-overlay.js', 'loginStatus'], ['login-overlay.js', 'loginResetStatus'],
+    // The sign-in card's markup is login-markup.js's since 12 Dec 2026 (drawn by the unit suites in a real DOM).
+    const boxes = [['login-markup.js', 'loginError'], ['login-markup.js', 'loginStatus'], ['login-markup.js', 'loginResetStatus'],
         ['password-force.js', 'pwfError']];   // (the PIN card's #calLockMsg went with the PIN, 23 Nov 2026)
     for (const [file, id] of boxes) {
         const m = codeOf(file).match(new RegExp(`<div ([^>]*)><div ([^>]*\\bid="${id}"[^>]*)></div></div>`));

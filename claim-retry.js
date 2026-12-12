@@ -87,7 +87,7 @@ export async function runWithClaimRetry(fn, { retryCode, hasUser, refresh, uid, 
 // their own and are re-exported here, so every caller keeps importing from claim-retry.js.
 export * from './write-gate.js';
 export * from './own-writes.js';
-import { SIGNED_OUT_CODE, signedOutLine, UNCONFIRMED_CODE, UNCONFIRMED_LINE } from './write-gate.js';
+import { SIGNED_OUT_CODE, signedOutLine, UNCONFIRMED_CODE, UNCONFIRMED_LINE, unconfirmedWriteLine } from './write-gate.js';
 
 /**
  * What a failed Admin save tells the person who pressed Save. Three causes, three instructions: an
@@ -102,8 +102,31 @@ export function saveFailureMessage(err) {
     if (typeof err?.line === 'string' && err.line) return err.line;
     if (err?.code === SIGNED_OUT_CODE) return signedOutLine('this change', 'Saved Changes');
     if (err?.code === UNCONFIRMED_CODE) return UNCONFIRMED_LINE;
-    if (err?.code === 'permission-denied') return 'Couldn’t save — you may have been signed out. Please sign in again.';
-    return 'Couldn’t save — check your connection and try again.';
+    return `Couldn’t save — ${failureAdvice(err)}`;
+}
+
+/**
+ * ONE DECISION for every page: what to do about a write that failed, said for where the fix is. A refusal is the
+ * account's problem, never the signal's, so it is never told to "check your connection" (the Link Designer and
+ * Operations once said exactly that over a refusal).
+ * @param {unknown} err
+ * @returns {string}
+ */
+export function failureAdvice(err) {
+    return isAccessFailure(err) ? 'you may have been signed out. Please sign in again.' : 'check your connection and try again.';
+}
+
+/**
+ * What a failed write tells the person who started it, on any page: an UNKNOWN outcome says so (it may still send,
+ * `unconfirmedWriteLine`), and anything else is `failed`, then what to do about it (`failureAdvice`).
+ * @param {unknown} err
+ * @param {{ failed: string, what: string, whereToCheck: string, more?: string }} words
+ *   `failed` leads a failure ('Couldn’t remove'); `what` and `whereToCheck` word an unknown outcome
+ *   ('this removal', 'this list'); `more` follows a failure only ('Your changes are still here.').
+ * @returns {string}
+ */
+export function writeFailureLine(err, { failed, what, whereToCheck, more = '' }) {
+    return unconfirmedWriteLine(err, what, whereToCheck) ?? `${failed} — ${failureAdvice(err)}${more ? ' ' + more : ''}`;
 }
 
 /**

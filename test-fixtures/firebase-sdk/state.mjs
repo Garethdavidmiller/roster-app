@@ -44,13 +44,23 @@ export const state = {
     /** when the signed-in user's ID token was issued, in ms — the token service's clock, which a test
      *  can hold apart from this device's (mocked) one; null = the moment `getIdTokenResult` is asked */
     tokenIssuedAt: /** @type {number|null} */ (null),
+    /** writes sent while OFFLINE (`fromCache`), each waiting for `goOnline()` — the real SDK lands them in
+     *  this device's cache at once and settles their promise only when the server answers (12 Dec 2026) */
+    offlineWaiters: /** @type {Array<() => void>} */ ([]),
 };
+
+/** The connection comes back: every write held offline goes to the server, and its promise settles. */
+export function goOnline() {
+    state.fromCache = false;
+    const waiting = state.offlineWaiters.splice(0);
+    for (const go of waiting) go();
+}
 
 /** Put the recorder back to empty between tests. */
 export function resetState() {
     state.ops.length = 0; state.reads.length = 0; state.docs.clear(); state.authOps.length = 0;
     state.currentUser = null; state.failNext.clear(); state.holdNext.clear(); state.reauthRejects.clear();
-    state.fromCache = false; state.pendingWrites = null; state.queued.clear(); state.cacheReads.length = 0; state.authListeners.clear(); state.tokenIssuedAt = null;
+    state.fromCache = false; state.pendingWrites = null; state.queued.clear(); state.cacheReads.length = 0; state.authListeners.clear(); state.tokenIssuedAt = null; state.offlineWaiters.length = 0;
 }
 
 /**

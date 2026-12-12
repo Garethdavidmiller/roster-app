@@ -84,7 +84,7 @@ const CAPS = {
     '.claude/skills/leaver/SKILL.md':         7_000,
     '.claude/skills/new-notice/SKILL.md':    32_500,   // 10 Dec 2026: the occasion-notice exception to Satin (owner's rule, new content)
     '.claude/skills/new-starter/SKILL.md':   15_000,
-    'README.md':                             18_100,   // 2 Dec 2026: the `npm run ratchets:update` line in "The test lanes"
+    'README.md':                             18_300,   // 12 Dec 2026: "a stand-in must behave like what it stands in for" in "The test lanes"
     'docs/A11Y_BASELINE.md':                 16_000,
     'docs/AL_WORKBOOK.md':                   83_500,   // 12 Dec 2026: §12 gains a row per copy of the workbook
     'docs/ANDROID_RELEASE_CHECKLIST.md':     11_000,

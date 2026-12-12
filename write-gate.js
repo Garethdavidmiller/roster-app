@@ -88,6 +88,17 @@ export async function runGatedWrite(run) {
 }
 
 /**
+ * ONE DECISION: is this write's outcome UNKNOWN — signed out mid-write (it may still send), or refused because an
+ * earlier one was? Its control then stays off until reload: pressed again, it could only be refused (AUTH_AND_SESSIONS 22).
+ * @param {unknown} err
+ * @returns {boolean}
+ */
+export function isUnknownOutcome(err) {
+    const code = /** @type {import('./claim-retry.js').Caught|null|undefined} */ (err)?.code;
+    return code === SIGNED_OUT_CODE || code === UNCONFIRMED_CODE;
+}
+
+/**
  * The line for a write whose outcome is unknown — signed out mid-write, or refused because an
  * earlier one was — or null for any other error, which keeps the caller's own wording.
  * @param {unknown} err

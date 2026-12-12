@@ -90,12 +90,28 @@ async function heldUntilReleased(path) {
         return;
     }
 }
+/**
+ * OFFLINE, A WRITE IS NOT ANSWERED UNTIL THE CONNECTION COMES BACK (12 Dec 2026). The real SDK puts it in this
+ * device's cache at once — a read sees it, and its snapshot says `hasPendingWrites` — and settles the promise only
+ * when the server acknowledges it. This fake used to resolve at once, so a page that awaited an offline save and
+ * then said "Saved" passed here and froze on a phone. `goOnline()` (state.mjs) is the connection returning; a
+ * refusal armed with `failNext` is the SERVER's, so it is met only then.
+ * @param {string} path
+ */
+async function sentWhenOnline(path) {
+    if (!state.fromCache) return;
+    state.queued.add(path);
+    await new Promise((resolve) => state.offlineWaiters.push(() => resolve(undefined)));
+    state.queued.delete(path);
+}
 /** @param {DocRef} ref @param {DocData} data @param {{ merge?: boolean }} [opts] */
 export async function setDoc(ref, data, opts) {
     state.ops.push({ op: 'set', path: ref.path, data, opts });
     await heldUntilReleased(ref.path);
-    failIfArmed(ref.path);
     const prev = state.docs.get(ref.path);
+    if (state.fromCache) state.docs.set(ref.path, opts && opts.merge && prev ? merge({ ...prev }, data) : { ...data });
+    await sentWhenOnline(ref.path);
+    failIfArmed(ref.path);
     state.docs.set(ref.path, opts && opts.merge && prev ? merge(prev, data) : { ...data });
 }
 /** `(ref, data)` or `(ref, field, value)`. @param {DocRef} ref @param {DocData | FieldPath | string} data @param {...any} rest */
@@ -116,12 +132,14 @@ export async function updateDoc(ref, data, ...rest) {
         return;
     }
     state.ops.push({ op: 'update', path: ref.path, data });
+    await sentWhenOnline(ref.path);
     failIfArmed(ref.path);
     state.docs.set(ref.path, merge(state.docs.get(ref.path) || {}, data));
 }
 /** @param {DocRef} ref */
 export async function deleteDoc(ref) {
     state.ops.push({ op: 'delete', path: ref.path });
+    await sentWhenOnline(ref.path);
     failIfArmed(ref.path);
     state.docs.delete(ref.path);
 }
@@ -129,6 +147,7 @@ export async function deleteDoc(ref) {
 export async function addDoc(colRef, data) {
     const ref = doc(colRef);
     state.ops.push({ op: 'add', path: ref.path, col: colRef.col, data });
+    await sentWhenOnline(ref.path);
     failIfArmed(ref.path);
     state.docs.set(ref.path, { ...data });
     return ref;
@@ -182,7 +201,8 @@ export function writeBatch() {
         set: (/** @type {DocRef} */ ref, /** @type {DocData} */ data, /** @type {{ merge?: boolean }} */ opts) => pending.push(() => setDoc(ref, data, opts)),
         update: (/** @type {DocRef} */ ref, /** @type {DocData} */ data) => pending.push(() => updateDoc(ref, data)),
         delete: (/** @type {DocRef} */ ref) => pending.push(() => deleteDoc(ref)),
-        commit: async () => { for (const p of pending) await p(); },
+        // Offline, every write of the batch is in the cache at once and the commit waits for the server as one.
+        commit: async () => { if (state.fromCache) { await Promise.all(pending.map((p) => p())); return; } for (const p of pending) await p(); },
     };
 }
 /** The SDK's wait for this device's queued writes (v25.95): RECORDED with the instance it was asked
@@ -193,5 +213,7 @@ export async function waitForPendingWrites(fs) {
 }
 /** @template T @param {unknown} _db @param {(tx: any) => Promise<T>} fn  the client's transaction body */
 export async function runTransaction(_db, fn) {
+    // A transaction must read from the SERVER, so offline it is refused rather than queued, as the real SDK's is.
+    if (state.fromCache) throw Object.assign(new Error('Failed to get document because the client is offline.'), { code: 'unavailable' });
     return fn({ get: getDoc, set: (/** @type {DocRef} */ r, /** @type {DocData} */ d, /** @type {{ merge?: boolean }} */ o) => setDoc(r, d, o), update: updateDoc, delete: deleteDoc });
 }

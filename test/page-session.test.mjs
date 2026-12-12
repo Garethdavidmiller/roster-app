@@ -14,6 +14,8 @@
 import { test, describe, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { domFrom } from './fake-dom.mjs';
+import { overlayHtml } from '../login-markup.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -90,10 +92,19 @@ mock.module('../slow-save.js', { namedExports: { writesInFlight: () => inFlight 
 /** What the shared sign-in was last opened with — RECORDED, so a test can say what the card was told. @type {any} */
 let lastLoginOpts = null;
 mock.module('../login-overlay.js', { namedExports: { initLoginOverlay: (/** @type {any} */ o) => { lastLoginOpts = o; log.push(`login:${o.pageLabel}`); }, dismissLoginOverlay: () => log.push('dismissLogin') } });
-/** Whether the card on screen has a sign-in in flight (its Back link marked busy): read by the no-memory branch. */
-let signInInFlight = false;
-/** Whether the card's button is held by the 30-second wrong-password lock — disabled, with nothing in flight. */
-let lockedOut = false;
+/** THE SIGN-IN CARD, as login-overlay.js draws it — its own markup (login-markup.js) in a real DOM (fake-dom.mjs), so
+ *  this suite's card answers every selector as the phone's does. The hand-built one it replaced answered
+ *  `input[type="password"]` whatever the box's type, and passed a reload that threw away a password typed with Show
+ *  on (an outside review, 12 Dec 2026). */
+const { document: page } = domFrom(`<div id="loginOverlay">${overlayHtml('Link Designer', null, null)}</div>`);
+const passwordBox = /** @type {HTMLInputElement} */ (page.getElementById('loginPassword'));
+const submitBtn = /** @type {HTMLButtonElement} */ (page.getElementById('loginSubmit'));
+const backLink = /** @type {HTMLElement} */ (page.querySelector('#loginOverlay .login-back'));
+let inFlightNow = false, lockedNow = false;
+/** A sign-in in flight, written onto the card as login-overlay.js's submit writes it: the button off, Back marked busy. */
+const cardInFlight = (/** @type {boolean} */ on) => { inFlightNow = on; submitBtn.disabled = inFlightNow || lockedNow; backLink.classList.toggle('login-back--busy', on); };
+/** The 30-second wrong-password lock: the button off, with nothing in flight. */
+const cardLocked = (/** @type {boolean} */ on) => { lockedNow = on; submitBtn.disabled = inFlightNow || lockedNow; };
 
 /** sessionStorage for the late-identity reload cap. @type {Map<string,string>} */
 const ss = new Map();
@@ -105,28 +116,14 @@ global.window = /** @type {any} */ ({
     removeEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { listeners[t] = (listeners[t] ?? []).filter(f => f !== fn); },
     location: { reload: () => log.push('reload'), replace: (/** @type {string} */ to) => log.push(`replace:${to}`) },
 });
-/** The sign-in card's password box, as login-overlay.js draws it: Show turns it into a text box (`type`), and the
- *  no-connection reload must see what it holds either way. @type {{ id: string, type: string, value: string }} */
-const passwordBox = { id: 'loginPassword', type: 'password', value: '' };
 const fire = (/** @type {string} */ t, /** @type {any} */ e = {}) => (listeners[t] ?? []).forEach(fn => fn(e));
 /** A document that records listeners and can be hidden or shown. @type {Record<string, Function[]>} */
 let docListeners = {};
 global.document = /** @type {any} */ ({
     visibilityState: 'visible',
-    querySelector: (/** @type {string} */ sel) => {
-        // The card as login-overlay.js leaves it: the button is disabled in flight AND under the lock;
-        // only the Back link's busy mark is the round trip alone.
-        if (sel === '#loginSubmit') return { hasAttribute: (/** @type {string} */ a) => a === 'disabled' && (signInInFlight || lockedOut) };
-        if (sel === '#loginOverlay .login-back--busy') return signInInFlight ? {} : null;
-        return null;
-    },
-    getElementById: (/** @type {string} */ id) => id !== 'loginOverlay' ? null : {
-        // Answers as the real DOM would: by its id always, by `type="password"` only while it is hidden.
-        querySelector: (/** @type {string} */ sel) => sel === '.login-back--busy' ? (signInInFlight ? {} : null)
-            : sel === '#loginPassword' || (sel === 'input[type="password"]' && passwordBox.type === 'password') ? passwordBox : null,
-        querySelectorAll: (/** @type {string} */ sel) => sel === 'input[type="password"]' && passwordBox.type === 'password' ? [passwordBox]
-            : sel === '#loginPassword' ? [passwordBox] : [],
-    },
+    // Every query is the real card's; only the events are recorded here, so a test can drop them between cases.
+    querySelector: (/** @type {string} */ sel) => page.querySelector(sel),
+    getElementById: (/** @type {string} */ id) => page.getElementById(id),
     addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { (docListeners[t] ??= []).push(fn); },
 });
 const fireDoc = (/** @type {string} */ t, /** @type {any} */ e = {}) => (docListeners[t] ?? []).forEach(fn => fn(e));
@@ -217,7 +214,7 @@ describe('guardNamedSession', () => {
             // Show pressed: the box is a text box now, and what it holds is the same password (an outside review, 12 Dec 2026).
             ['a password half typed IN PLAIN SIGHT', () => { passwordBox.value = 'mil'; passwordBox.type = 'text'; },
                 () => { passwordBox.value = ''; passwordBox.type = 'password'; }],
-            ['a sign-in in flight', () => { signInInFlight = true; }, () => { signInInFlight = false; }],
+            ['a sign-in in flight', () => { cardInFlight(true); }, () => { cardInFlight(false); }],
         ]) {
             listeners = {}; ss.clear();
             await ps.guardNamedSession({ page: 'links', pageLabel: 'Link Designer', member: 'A. Member', established: false });
@@ -309,7 +306,7 @@ describe('guardNamedSession', () => {
         const real = global.sessionStorage;
         const refuse = () => { throw new Error('SecurityError'); };
         global.sessionStorage = /** @type {any} */ ({ getItem: refuse, setItem: refuse });
-        signInInFlight = true;
+        cardInFlight(true);
         try {
             decision = 'pending';
             const { nameToEmail } = await import('../auth-identity.js');
@@ -319,7 +316,7 @@ describe('guardNamedSession', () => {
             authCb({ isAnonymous: false, email: nameToEmail('A. Member') });
             await settle();
             assert.deepEqual(log, ['authUnwatch']);
-        } finally { global.sessionStorage = real; signInInFlight = false; }
+        } finally { global.sessionStorage = real; cardInFlight(false); }
     });
 
     // THE 30-SECOND LOCK IS NOT A SIGN-IN IN FLIGHT (review, 24 Nov 2026): it disables the button too, and the
@@ -328,7 +325,7 @@ describe('guardNamedSession', () => {
         const real = global.sessionStorage;
         const refuse = () => { throw new Error('SecurityError'); };
         global.sessionStorage = /** @type {any} */ ({ getItem: refuse, setItem: refuse });
-        lockedOut = true;
+        cardLocked(true);
         try {
             decision = 'pending';
             const { nameToEmail } = await import('../auth-identity.js');
@@ -340,7 +337,7 @@ describe('guardNamedSession', () => {
             await settle();
             assert.deepEqual(log, ['authUnwatch', 'dismissLogin', 'login:Link Designer'], 'the lock was taken for a sign-in in flight');
             assert.equal(lastLoginOpts?.notice, ps.LATE_IDENTITY_NOTICE);
-        } finally { global.sessionStorage = real; lockedOut = false; }
+        } finally { global.sessionStorage = real; cardLocked(false); }
     });
 
     test('the shared sign-in after a LOST session names the member and says they were signed out (review, Nov 2026)', async () => {

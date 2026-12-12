@@ -34,6 +34,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { ROTATING_LINES, MIN_REST_MINUTES, WEEKENDS_OFF_AIM_PCT } from '../link-designer-design.js';
 import { DEFAULT_TABLE_FIGURES } from '../link-designer-tips.js';
+import { RESET_BTN_LABEL } from '../login-markup.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -207,11 +208,9 @@ describe('paycalc-help.js — HELP_CONTENT', () => {
 // ── WHAT OPERATIONS' RESET QUEUE QUOTES (Nov 2026 review) ───────────────────────────────────────
 // The queue's hint quoted "ask the admin to reset my password" while the sign-in link reads "Can’t get
 // in? Ask the admin to reset your password" — a quote nobody could find on the screen it names. Both
-// the hint and the ? panel are held to the link's own words, read from login-overlay.js.
+// the hint and the ? panel are held to the link's own words, imported from the card's markup (login-markup.js).
 describe('operations — the reset queue quotes the sign-in link as it reads', () => {
-    const m = /const RESET_BTN_LABEL = ([\s\S]*?);\n/.exec(readFileSync('login-overlay.js', 'utf8'));
-    assert.ok(m, 'login-overlay.js: RESET_BTN_LABEL not found — update this test to read the link from its new home');
-    const link = String(new Function(`return (${m[1]});`)()).replace(/<[^>]+>/g, '');
+    const link = RESET_BTN_LABEL.replace(/<[^>]+>/g, '');
 
     test('the card hint quotes the link\'s opening words', () => {
         const hint = /<span class="hint">Staff who selected “([^”]+)”/.exec(readFileSync('operations.html', 'utf8'))?.[1];
