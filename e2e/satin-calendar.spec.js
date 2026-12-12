@@ -101,7 +101,7 @@ for (const size of [null, { width: 1440, height: 1000 }]) {
 
 // A VALUE THE APP CANNOT READ STAYS ON SHOW (the Satin check, 11 Dec 2026): the cell draws the value itself, broken after
 // its hyphen as a time is, and the day's sheet keeps the cell's grey — never a guess from its words.
-test('satin: a value the app cannot read stays on show in its cell, and its sheet is the cell\'s grey', async ({ page }, info) => {
+test('satin: a value the app cannot read stays on show in its cell, and its sheet is the cell\'s grey tile', async ({ page }, info) => {
     onPhone(info);
     await page.clock.setFixedTime(new Date('2026-12-10T09:00:00Z'));
     await seedMemberSession(page, 'G. Miller');
@@ -114,8 +114,28 @@ test('satin: a value the app cannot read stays on show in its cell, and its shee
     const cell = page.locator('.calendar-day.unknown-day');
     await expect(cell.locator('.sf-raw')).toHaveCount(2);
     expect(await cell.locator('.sf-raw').evaluateAll(s => s.map(e => e.getAttribute('data-t')))).toEqual(['07:00-', '1500']);
+    // A TILE, IN A KIND OF ITS OWN (the third Satin check, 12 Dec 2026): Satin's 16% wash and 46% edge of a mid grey,
+    // not today's flat --bg-faint, and an edge darker than a rest day's, so the day to look at is not the faintest.
+    const tile = await cell.evaluate(el => {
+        const probe = document.createElement('i');
+        el.appendChild(probe);
+        const mix = (/** @type {string} */ v) => { probe.style.color = v; return getComputedStyle(probe).color; };
+        const want = { fill: mix('color-mix(in oklab, var(--text-light) 16%, white)'), edge: mix('color-mix(in oklab, var(--text-light) 46%, white)') };
+        probe.remove();
+        const rest = document.querySelector('.calendar-day.rest-day:not(.other-month)');
+        return { fill: getComputedStyle(el).backgroundColor, edge: getComputedStyle(el).borderTopColor, want,
+            restEdge: rest ? getComputedStyle(rest).borderTopColor : '' };
+    });
+    expect({ fill: tile.fill, edge: tile.edge }, 'the unreadable day is a Satin tile').toEqual(tile.want);
+    expect(tile.edge, 'its edge is not a rest day\'s').not.toBe(tile.restEdge);
     await cell.click();
     await expect(page.locator('#dayDetailContent')).toHaveAttribute('data-kind', 'unknown');
+    const sheetFill = await page.locator('#dayDetailContent .day-detail-shift').evaluate(el => getComputedStyle(el).backgroundColor);
+    expect(sheetFill, 'its sheet is the day you tapped').toBe(tile.fill);
+    // …and what it changed TO is the same tile, not today's white badge in a dashed amber box.
+    const to = await page.locator('#dayDetailContent .ddc-to .ddc-badge.badge-unknown').evaluate(el => ({
+        edge: getComputedStyle(el).borderTopStyle, fill: getComputedStyle(el).backgroundColor }));
+    expect(to).toEqual({ edge: 'none', fill: tile.fill });
 });
 
 test('satin: a colleague who has turned it off keeps today\'s Calendar', async ({ page }) => {

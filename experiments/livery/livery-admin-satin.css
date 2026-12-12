@@ -322,6 +322,7 @@ body.satinadmin .shift-badge.badge-rdw   { --k: var(--rdw);      --ink: var(--rd
 body.satinadmin .shift-badge.badge-al    { --k: var(--al);       --ink: var(--al-text); }
 body.satinadmin .shift-badge.badge-sick  { --k: var(--absence);  --ink: var(--absence-text); }
 body.satinadmin .shift-badge.badge-other { --k: var(--other);    --ink: var(--other-text); }
+body.satinadmin .shift-badge.badge-unknown { --k: var(--text-light); --ink: var(--text-mid); border: 0; }   /* the Calendar cell's grey tile (12 Dec 2026) */
 /* On its day's tint the chip is paper, edged in its kind — the month's cell holds its words the same way. Rest's too
    (owner's screenshot, 9 Dec 2026: "All the boxes on the right with the rostered shift are white, until you get to the
    rest day work Saturday"): Rest's chip was EMPTY, so on a white row it looked white and on a tinted one — a rest day

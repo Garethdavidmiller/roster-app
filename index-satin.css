@@ -68,7 +68,7 @@
     body.satinpage .calendar-day.sick-day { --k: var(--absence); --ink: var(--absence-text); }
     body.satinpage .calendar-day.other-day { --k: var(--other); --ink: var(--other-text); }
     body.satinpage .calendar-day.rest-day { background: transparent; border-color: var(--border-mid); --ink: var(--text-light); }
-    body.satinpage .calendar-day.unknown-day { background: var(--bg-faint); border-color: var(--border-mid); }
+    body.satinpage .calendar-day.unknown-day { --k: var(--text-light); --ink: var(--text-mid); }
     body.satinpage .calendar-day.other-month { opacity: 1; background: none; border-color: transparent; }
     body.satinpage .calendar-day.other-month .day-number { color: var(--text-light); font-weight: 400; }
     body.satinpage .day-number { position: absolute; top: 6px; left: 6px; width: auto; margin: 0; padding: 0 !important; font-size: var(--type-badge); font-weight: 700; line-height: 1; color: var(--text-dark); text-align: left; font-variant-numeric: tabular-nums; }
@@ -338,6 +338,7 @@
     body.satinday #dayDetailContent[data-kind="al"] { --k: var(--al); --ink: var(--al-text); }
     body.satinday #dayDetailContent[data-kind="sick"] { --k: var(--absence); --ink: var(--absence-text); }
     body.satinday #dayDetailContent[data-kind="other"] { --k: var(--other); --ink: var(--other-text); }
+    body.satinday #dayDetailContent[data-kind="unknown"] { --k: var(--text-light); --ink: var(--text-mid); }
     body.satinday #dayDetailClose { --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue); border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); font-size: var(--type-body); }
     body.satinday .day-detail-head { flex-direction: row; flex-wrap: wrap; gap: 2px 0; }
     body.satinday .day-detail-date { color: var(--primary-blue); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
@@ -379,6 +380,7 @@
     body.satinday .ddc-badge.badge-al { --k: var(--al); --ink: var(--al-text); }
     body.satinday .ddc-badge.badge-sick { --k: var(--absence); --ink: var(--absence-text); }
     body.satinday .ddc-badge.badge-other { --k: var(--other); --ink: var(--other-text); }
+    body.satinday .ddc-badge.badge-unknown { --k: var(--text-light); --ink: var(--text-mid); border: 0; }
     body.satinday .ddc-badge.badge-rest { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); --ink: var(--text-mid); }
     body.satinday .ddc-pair > .ddc-badge:first-child > span:not([aria-hidden]) { text-decoration: line-through; text-decoration-thickness: 1.5px; }
     body.satinday .ddc-arrow { color: var(--primary-blue); font-size: var(--type-medium); }

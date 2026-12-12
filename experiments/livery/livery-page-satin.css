@@ -167,9 +167,10 @@ body.satinpage .calendar-day.other-day   { --k: var(--other);    --ink: var(--ot
    keeps a day's OUTLINE, a quiet grey edge, so every day in the month is the same shape (owner, 6 Dec 2026:
    "rest days should have an outline like the other days"). */
 body.satinpage .calendar-day.rest-day    { background: transparent; border-color: var(--border-mid); --ink: var(--text-light); }
-/* A value the app cannot read keeps today's quiet grey ground and full edge (the Satin check, 11 Dec 2026): on the
-   default tint it measured 1.01:1 against the page, the one day needing attention fainter than a rest day. */
-body.satinpage .calendar-day.unknown-day { background: var(--bg-faint); border-color: var(--border-mid); }
+/* A value the app cannot read is a TILE like every other day (the third Satin check, 12 Dec 2026), in a kind of its
+   own: a mid grey, so its 16% wash and 46% edge read as a day to look at, plainly apart from a rest day's bare paper.
+   The default grey tile measured 1.01:1 on the 11 Dec check, so it wore today's flat --bg-faint until now. */
+body.satinpage .calendar-day.unknown-day { --k: var(--text-light); --ink: var(--text-mid); }
 body.satinpage .calendar-day.other-month { opacity: 1; background: none; border-color: transparent; }
 /* The neighbouring months' dates: the quietest INK, not a border's grey — at --border-mid they measured 1.5:1, under
    WCAG's 4.5 (today's are 1.4); the Satin-vs-today review, 9 Dec 2026). Light and regular beside this month's navy. */
