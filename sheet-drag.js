@@ -14,7 +14,7 @@
  * ONE DRAG FOR EVERY SHEET. `wireSheetDrag` takes the panel's own parts — its handle, its `.lb-content` and
  * its lightbox's close — and keeps no state outside the call, so no two sheets can come to feel different. A
  * new sheet is an `.lb-sheet` overlay, an `.lb-sheet-grab` handle and one more call, never a copy of this
- * file.
+ * file. The menu drawer's swipe (drawer-drag.js) takes `dragOutcome` too, on its side, for the same reason.
  *
  * WHETHER IT IS A SHEET IS THE STYLESHEET'S ANSWER: shared.css's phone query sets `--lb-sheet: 1` on every
  * sheet's panel and this reads that, so the drag cannot act on a centred panel the CSS has not made a sheet.

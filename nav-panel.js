@@ -53,6 +53,7 @@ import { createLatestDocOpener } from './nav-latest-doc.js';
 import { wireNavBell } from './nav-bell.js';
 import { wireGuideFold } from './nav-guide-fold.js';
 import { isNavRail, setNavRail } from './nav-rail.js';
+import { wireDrawerDrag } from './drawer-drag.js';
 
 // The drawer's destinations — NAV_PAGES, NAV_INFORMATION, NAV_GUIDES, SECTION_MODS — and the pill
 // filter are DATA, in nav-destinations.js: imported by the tests rather than read out of this file as
@@ -211,15 +212,13 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         if (!_historyPushed) _pushDrawerEntry();
         _stopBodyFade(); _stopBodyFade = watchScrollFade(/** @type {HTMLElement|null} */ (panel.querySelector('.nav-panel-body')));
         _refreshLiveRows();
-        // Delay focus until the CSS transition has started, so screen readers announce the dialog heading
-        // rather than the close button alone — unless the drawer has closed since (the ✕ would take focus in
-        // a panel already aria-hidden).
+        // Focus once the slide has started, so a screen reader announces the dialog's heading, not the ✕ alone —
+        // unless the drawer has closed since (the ✕ would take focus in a panel already aria-hidden).
         setTimeout(() => { if (_panelOpen) closeBtn?.focus(); }, FOCUS_DELAY_MS);
     }
 
-    // Shared closed-state DOM mutations. Focus still inside the panel is moved OUT first (to the burger), so
-    // aria-hidden never lands on it — the visual-only closes too. It steals nothing: what opens next takes
-    // focus FOCUS_DELAY_MS later, and a navigation leaves the page.
+    // Shared closed-state DOM mutations. Focus inside the panel moves OUT first (to the burger), so aria-hidden never
+    // lands on it, the visual-only closes too; it steals nothing (what opens next focuses later; a navigation leaves).
     function _applyClosedState() {
         if (panel.contains?.(document.activeElement)) burger.focus();
         _panelOpen = false;
@@ -231,7 +230,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         burger.setAttribute('aria-expanded', 'false');
     }
 
-    // Close via ✕, overlay tap, or Escape. Pops the entry we pushed.
+    // Close via ✕, overlay tap, Escape or a swipe (drawer-drag.js). Pops the entry we pushed.
     function closePanel() {
         burger.focus();          // move focus out before aria-hidden (a11y)
         _applyClosedState();
@@ -269,6 +268,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
     burger.addEventListener('click', openPanel);
     closeBtn?.addEventListener('click', closePanel);
     overlay.addEventListener('click', closePanel);
+    wireDrawerDrag({ panel, overlay, isOpen: () => _panelOpen && !isNavRail(), close: closePanel });
 
     // The drawer's two lightboxes — the info panel and App Notices — share the drawer's ONE history entry, so
     // they are handed the three moves on it, and their open flags stay here (nav-drawer-lightboxes.js).

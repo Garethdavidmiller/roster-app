@@ -240,6 +240,7 @@ roster-app/
 ├── overlay-focus.js        ← the Tab trap and the guard for focus moves no key reports; re-exported by overlay.js. See also overlay.test.mjs.
 ├── overlay-panel-scroll.js ← a scrolling panel's "more below" fade and its pinned ✕; re-exported by overlay.js. See also overlay.test.mjs.
 ├── sheet-drag.js ← the five phone BOTTOM SHEETS' one handle drag (`wireSheetDrag`); their shape is shared.css's `.lb-sheet`. Tested by sheet-drag.test.mjs. See also picker-sheets.spec.js.
+├── drawer-drag.js ← the menu drawer's swipe left to close (`wireDrawerDrag`), with the sheets' own close rule on its side; its slide is shared-nav.css's `--drawer-drag`. Tested by drawer-drag.test.mjs and nav-drawer-swipe.spec.js
 ├── card-collapse.js        ← a card's collapsible header and the deep link that opens a collapsed card by name; re-exported by overlay.js
 ├── date-picker.js          ← the brand-styled single-date picker over a hidden native `<input type="date">`. **Its CSS is in `shared.css`**
 ├── date-format.js          ← the app's OWN date vocabulary and month/day tables (roster-data.js re-exports `DAY_NAMES`, `MONTH_ABB` and `MONTH_NAMES`). Pure. Tested by date-format.test.mjs and month-vocabulary-parity.test.mjs
@@ -701,6 +702,7 @@ roster-app/
 │   ├── team-overlap.test.mjs ← "Who's on with me": midnight, the overnights either side, touching ends, the order, the words for a stretch together
 │   ├── calendar-day-sheet.test.mjs ← the day sheet's lift
 │   ├── sheet-drag.test.mjs ← every phone sheet: the drag, its wiring, each `.lb-sheet` whole, one breakpoint
+│   ├── drawer-drag.test.mjs ← the drawer's swipe: which moves are its, and the release rule, held equal to the sheets'
 │   ├── calendar-team-onwith.test.mjs ← the "On with" card executed: a section per role, who is listed, in what order, who never is, no past date, and its wait
 │   ├── admin-deep-link.test.mjs ← where an admin.html hash lands, and never throwing on a malformed one
 │   ├── admin-shift-rules.test.mjs ← the maximum-length and minimum-rest checks at their boundaries
@@ -929,6 +931,7 @@ roster-app/
 │   ├── calendar-swipe-redraw.spec.js ← the month swipe and the `redraw:` tests; focus kept across a rebuilt grid
 │   ├── calendar-notices.spec.js ← the install strip and the Calendar's one-time notices, and their order
 │   ├── calendar-drawer-guides.spec.js ← the drawer, guide links and guide search, the telemetry identity, the bug report
+│   ├── nav-drawer-swipe.spec.js ← the drawer slides closed under a real finger (its Back entry with it); a short, vertical or pill-started swipe does no harm
 │   ├── calendar-member-picker.spec.js ← the name picker, a member gone from the list, and the iPhone focus and touch checks
 │   ├── picker-sheets.spec.js ← the month picker, dropdowns and date picker as phone sheets, each against the day sheet
 │   ├── calendar-phone-layout.spec.js ← the Calendar at phone widths and under text scaling
@@ -1201,6 +1204,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `doc-upload.js` — `isPdfFile` · `isDocxFile` · `initDocUploadCard`
 - `document-url.js` — `DOCUMENT_URL_ENDPOINT` · `DOCUMENT_URL_TIMEOUT_MS` · `requestSignedDocumentUrl`
 - `documents-client.js` — `assertFileSignature` · `buildDocumentClient`
+- `drawer-drag.js` — `DRAWER_SLOP_PX` · `drawerGesture` · `drawerDragOutcome` · `wireDrawerDrag`
 - `error-reporter.js` — `MAX_ERRORS_PER_LOAD` · `ERROR_LIMIT_MESSAGE` · `initErrorReporter` · `_resetReporterForTest`
 - `feedback-line.js` — `holdFeedback` · `fadeFeedback`
 - `festive.js` — `FESTIVE_FROM` · `FESTIVE_UNTIL` · `londonDayKey` · `isFestive` · `markFestive`
