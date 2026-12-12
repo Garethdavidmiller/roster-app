@@ -172,20 +172,23 @@ const measureNamePill = (page) => page.evaluate(() => {
         lines: Math.round(r(face).height / parseFloat(getComputedStyle(face).lineHeight)),
         spills: face.scrollWidth > face.clientWidth + 1 || p.right > n.right + 1 || p.left < n.left - 1,
         overlap: !(b.right <= p.left || b.left >= p.right || b.bottom <= p.top || b.top >= p.bottom),
+        // ONE LINE WITH IT (owner, 12 Dec 2026: "Other names in admin sit on the same line as this week"): the two share
+        // a centre line, as a short name's do.
+        sameLine: Math.abs((p.top + p.bottom) / 2 - (b.top + b.bottom) / 2) < 4,
     };
 });
-test('satin pages: Admin\'s longest names sit on one line, inside their pill, clear of "Back to this week"', async ({ page }) => {
+test('satin pages: Admin\'s longest names sit on one line, inside their pill, on the same line as "This week"', async ({ page }) => {
     await seedSession(page, ADMIN);
     await switchOn(page);
-    /** @param {string} [name] */
-    const open = async (name) => {
+    /** @param {string} [name] @param {boolean} [away] another week than this one */
+    const open = async (name, away = true) => {
         await page.goto('/admin.html');
         await expect(page.locator('body')).toHaveClass(/satinadmin/);
         await expect(page.locator('#fieldMemberTrigger')).toBeVisible();
         if (!name) return;
         await page.locator('#fieldMember').selectOption(name);
         await expect(page.locator('#fieldMemberTrigger')).toContainText(name);
-        await page.locator('#nextWeekBtn').click();   // away from this week: "Back to this week" is drawn at its longest
+        if (away) await page.locator('#nextWeekBtn').click();   // "Back to this week" is drawn at its longest
     };
     await open();
     const longest = await page.locator('#fieldMember').evaluate(sel => [...sel.options].map(o => o.value).filter(Boolean)
@@ -193,12 +196,26 @@ test('satin pages: Admin\'s longest names sit on one line, inside their pill, cl
     expect(longest.length, 'premise: the picker lists colleagues').toBe(3);
     for (const width of [412, 375]) {
         await page.setViewportSize({ width, height: 900 });
+        await open();
         for (const name of longest) {
-            await open(name);
-            const m = await measureNamePill(page);
-            expect(m.lines, `${width}px, a ${name.length}-letter name: one line`).toBe(1);
-            expect(m.spills, `${width}px, a ${name.length}-letter name: inside its pill and the row`).toBe(false);
-            expect(m.overlap, `${width}px, a ${name.length}-letter name: clear of "Back to this week"`).toBe(false);
+            for (const away of [false, true]) {   // "● This week", and "📍 Back to this week" on another week
+                // ON ONE PAGE, as a manager works: a name picked after a short one, never a fresh load — a change of
+                // name resizes nothing, so only the dress's own measuring can answer it (`fitWeekLine`).
+                await page.locator('#fieldMember').selectOption('G. Miller');
+                await expect(page.locator('#fieldMemberTrigger')).toContainText('G. Miller');
+                // …and a short name after a long one goes back to sitting between the arrows.
+                await expect(page.locator('.week-nav'), 'a short name kept the long name\'s wide line').not.toHaveClass(/sp-sub--wide/);
+                if (await page.locator('.week-nav-label.is-current-week').count() === 0) await page.locator('#thisWeekBtn').click();
+                await page.locator('#fieldMember').selectOption(name);
+                await expect(page.locator('#fieldMemberTrigger')).toContainText(name);
+                if (away) await page.locator('#nextWeekBtn').click();
+                const m = await measureNamePill(page);
+                const what = `${width}px, a ${name.length}-letter name, ${away ? 'another week' : 'this week'}`;
+                expect(m.lines, `${what}: one line`).toBe(1);
+                expect(m.spills, `${what}: inside its pill and the row`).toBe(false);
+                expect(m.overlap, `${what}: clear of the way back to this week`).toBe(false);
+                expect(m.sameLine, `${what}: on the same line as it`).toBe(true);
+            }
         }
     }
     await page.setViewportSize({ width: 412, height: 900 });

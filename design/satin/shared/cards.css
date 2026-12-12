@@ -1278,6 +1278,17 @@ body.satinadmin .sp-sub .fieldpick-face { white-space: normal; overflow: visible
 body.satinadmin .week-nav .sp-sub { flex-wrap: wrap; justify-content: center; row-gap: 2px; }
 body.satinadmin .sp-sub .fieldpick { max-width: 100%; }
 body.satinadmin .sp-sub .fieldpick-face { overflow-wrap: anywhere; }
+/* …and, better than wrapping, ON ONE LINE (owner, 12 Dec 2026: "Other names in admin sit on the same line as this week.
+   It looks better"). When the name and "This week" will not fit between the arrows (satin-dress-admin.js →
+   `fitWeekLine` measures it, in one line, whatever the layout), the line takes the card's whole width under them and the
+   arrows stand beside the date alone. A short name keeps today's look; the wrap above is left for a line too long even
+   for the whole width. `sp-measuring` is that one read: the line unwrapped, nothing shrunk. */
+body.satinadmin .week-nav.sp-sub--wide :is(#prevWeekBtn, #nextWeekBtn) { grid-row: 1; }
+body.satinadmin .week-nav.sp-sub--wide .sp-sub { grid-column: 1 / -1; }
+body.satinadmin .week-nav.sp-measuring .sp-sub { flex-wrap: nowrap; }
+body.satinadmin .week-nav.sp-measuring .sp-sub > * { flex-shrink: 0; }
+body.satinadmin .week-nav.sp-measuring .sp-sub .fieldpick { max-width: none; }
+body.satinadmin .week-nav.sp-measuring .sp-sub .fieldpick-face { white-space: nowrap; }
 
 /* ══ WHAT THE SWEEP FOUND (11 Dec 2026: "whatever is left in the old design") ══════════════════════════════════════════
    The whole browser suite run in Satin, every test's last screen read by e2e/satin-residue.js. These three are drawn on
