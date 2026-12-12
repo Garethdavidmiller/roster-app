@@ -224,7 +224,7 @@ body.satinsel .cmp-table thead th.tv-name-col { padding-left: 4px; color: var(--
    proposal's name wraps, as the page's own sheet lets it (links-selector.css). */
 body.satinsel .cmp-table thead th { white-space: normal; text-wrap: balance; }
 /* …and a time too wide for its column stands start over end, as a day in the month does — never broken at its dash
-   (satin-page.js → dressCompareTimes splits it into spans). The question is the column's width FOR ITS TEXT, so it is a
+   (satin-dress-links-selector.js → dressCompareTimes splits it into spans). The question is the column's width FOR ITS TEXT, so it is a
    container query in em (css-tokens.md → "Larger text: ask the box, in em"): at the normal size on a 375px phone every
    time keeps its one line. */
 body.satinsel .cmp-table .cmp-time { display: block; container-type: inline-size; }
@@ -280,7 +280,7 @@ body.satinsel .sp-selbar .selector-view-btn[aria-pressed="true"] .btn-ico {
   box-shadow: inset 0 0 0 1px color-mix(in oklab, white 55%, var(--k));
 }
 body.satinsel .sp-selbar button:focus-visible { outline: var(--focus-outline-light); outline-offset: -2px; }
-/* The views are one group (satin-page.js → startSelector); on a phone the group draws nothing, its buttons stand in the bar. */
+/* The views are one group (satin-dress-links-selector.js → start); on a phone the group draws nothing, its buttons stand in the bar. */
 body.satinsel .sp-selviews { display: contents; }
 
 /* ── ON A COMPUTER, THE CONTROLS ARE A ROW IN THE PAGE (owner, 10 Dec 2026: "Do it") ──────────────────────────────────

@@ -2,7 +2,7 @@
 // Satin Pay is a CARD PAGE, so it is Admin's recipe (SATIN_DESIGN_LANGUAGE.md §6.2): livery-admin-satin.css gives it the
 // masthead, the one sheet, the folded sections, the circles and the fields; livery-overlays-satin.css its pop-ups;
 // livery-pay-satin.css only what Pay alone has — the take-home, the hours rows, the period, the breakdown.
-// PROTOTYPE: the sheets are served from the livery sources and the page dressed here, as satin-page.js would.
+// PROTOTYPE: the sheets are served from the livery sources and the page dressed here, as satin-dress-cards.js would.
 import { test } from '../../e2e/fixtures.js';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { seedSession } from '../../e2e/helpers.js';

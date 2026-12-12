@@ -120,9 +120,9 @@ function _showUnsupportedRole(member) {
 
 export function init() {
     // THE NEW DESIGN ON TRIAL (Satin; satin-flag.js): on a phone whose Settings switch is on, from the first paint, so the
-    // sign-in screen wears it too. satin-page.js dresses this page's own markup and never replaces a control; a Satin that
+    // sign-in screen wears it too. satin-dress-cards.js dresses this page's own markup and never replaces a control; a Satin that
     // fails to start leaves today's page as it is. Safe on the second init() an in-place sign-in runs: it starts once.
-    if (satinWanted()) import('./satin-page.js').then(m => m.startSatinPage('pay')).catch(err => console.error('[satin] could not start:', err));
+    if (satinWanted()) import('./satin-dress-cards.js').then(m => m.startSatinPage('pay')).catch(err => console.error('[satin] could not start:', err));
 
     registerServiceWorker();   // BEFORE the sign-in gate, as Operations/Link Designer: a signed-out view must still take an update
     // Tear down a lingering privileged Firebase identity whose local session has expired — BEFORE the

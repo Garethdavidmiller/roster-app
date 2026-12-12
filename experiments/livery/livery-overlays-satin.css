@@ -725,7 +725,7 @@ body:is(.satinpage, .satinadmin) .dp-title { margin-left: 0; }
 
 /* ══ THE LOADING SHEET ON EVERY CARD PAGE (owner, 9 Dec 2026: "the splash and loading screens need giving the highly
    designed cohesive satin design"; the 10 Dec check found it reached only the Calendar). Satin dresses a card page from
-   a module (satin-page.js), which runs after the page has painted, so on a slow phone Admin, Pay, Trains, Settings,
+   a module (satin-dress-cards.js), which runs after the page has painted, so on a slow phone Admin, Pay, Trains, Settings,
    Operations, New CEA Link, the Link Designer and the Links Selector showed TODAY's design for 1–2.7s, then jumped.
    Now each loads satin-early.js in its head, as the Calendar does, and marks that script `data-satin-wait` (satin-early.js then puts `satin-wait` on <html>): until Satin
    puts its first class on <body>, the page waits behind the sheet about to arrive — the navy frame, one paper sheet

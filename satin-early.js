@@ -2,13 +2,13 @@
 // satin-early.js — CLASSIC (non-module) script for index.html and every card page: puts `satin-early` on <html> BEFORE
 // the first paint, on a device that will wear Satin, so the launch splash can be drawn in Satin from its very first
 // frame — and, on a card page whose script tag carries `data-satin-wait`, so the page waits behind Satin's loading sheet rather than
-// showing today's design until satin-page.js dresses it (livery-overlays-satin.css → THE LOADING SHEET, 10 Dec 2026).
+// showing today's design until satin-dress-cards.js dresses it (livery-overlays-satin.css → THE LOADING SHEET, 10 Dec 2026).
 //
 // ── WHY IT CANNOT WAIT FOR satin-flag.js ────────────────────────────────────────────────────────────────────
 //
 // Satin is switched on by calendar-app.js, an ES module, which runs after the whole document is parsed and its module
 // graph fetched. The splash (`#splash`, index-panels.css) is up from the first frame and is taken DOWN by that same
-// module, so a rule keyed on the body classes satin-calendar.js adds could never reach it: the splash would always be
+// module, so a rule keyed on the body classes satin-dress-calendar.js adds could never reach it: the splash would always be
 // today's, and the first thing a Satin phone showed would be the old design (owner, 9 Dec 2026: "the splash and
 // loading screens need giving the highly designed cohesive satin design"). A plain, synchronous `<script src>` in the
 // head runs before the body is painted; a module, or `defer`, does not.
@@ -55,7 +55,9 @@
             // come first. The lists are the starter's graph for each kind of page (its dress included), less what the page
             // preloads already (test/satin-early.test.mjs walks the imports and holds them equal).
             var SATIN_BOOT_GRAPH = ['satin-flag.js', 'ls.js', 'display-mode.js', 'satin-common.js', 'nav-rail.js']
-                .concat(page === 'calendar' ? ['satin-calendar.js'] : ['satin-page.js']);
+                .concat(page === 'calendar' ? ['satin-dress-calendar.js'] : ['satin-dress-cards.js', 'satin-dress-admin.js',
+                    'satin-dress-settings.js', 'satin-dress-links-selector.js', 'satin-dress-newlink.js', 'satin-dress-trains.js',
+                    'satin-dress-paycalc.js', 'satin-dress-operations.js', 'satin-dress-link-designer.js']);
             for (var i = 0; i < SATIN_BOOT_GRAPH.length; i++) {
                 var pre = document.createElement('link');
                 pre.rel = 'modulepreload';

@@ -80,7 +80,7 @@ export function init() {
     // SATIN, behind the switch (owner, 9 Dec 2026: "apply the highly designed, highly polished satin design to the links
     // designer"). Before the access gate, so the sign-in and paused screens wear it too; it dresses this page's own markup
     // and never replaces a control, and it starts once however often init() runs (startSatinPage's own guard).
-    if (satinWanted()) import('./satin-page.js').then(m => m.startSatinPage('links')).catch(err => console.error('[satin] could not start:', err));
+    if (satinWanted()) import('./satin-dress-cards.js').then(m => m.startSatinPage('links')).catch(err => console.error('[satin] could not start:', err));
     // Before the access gate: a signed-out visit returns below and would otherwise never update the SW.
     registerServiceWorker({
         isBusy: () => _isDirty() || hasUnconfirmedWrite(),   // a notification tap asks first

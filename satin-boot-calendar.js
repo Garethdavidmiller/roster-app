@@ -37,6 +37,6 @@
 // nothing, and the page's own call starts the design as it always does. Its own dress (below) is named: every
 // version has had it.
 import * as flag from './satin-flag.js';
-import { startSatinCalendar } from './satin-calendar.js';
+import { startSatinCalendar } from './satin-dress-calendar.js';
 
 if (typeof document !== 'undefined' && flag.satinWanted?.()) flag.startWhenParsed?.(document, startSatinCalendar);

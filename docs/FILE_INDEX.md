@@ -219,7 +219,7 @@ roster-app/
 ├── notice-archive.js       ← the App Notices archive's rules and its never-throwing read. See also notice-archive.test.mjs.
 ├── notice-photo-viewer.js  ← a notice's photo, whole: one viewer a tap on any notice photo fills and opens over its notice. See also notice-photo-viewer.test.mjs.
 ├── guide-search.js         ← the PURE rules of cross-guide search, including the one tokeniser shared with the index generator. Tested by guide-search.test.mjs
-├── guide-satin.js          ← the new design (Satin) on the five guides, on a phone whose switch is on (satin-flag.js): the class that switches on guide-satin.css, and the masthead and title moved as the prototype drew them. Driven by e2e/satin-pages.spec.js
+├── satin-dress-guides.js   ← the new design (Satin) on the five guides, on a phone whose switch is on (satin-flag.js): the class that switches on guide-satin.css, and the masthead and title moved as the prototype drew them. Driven by e2e/satin-pages.spec.js
 ├── guide-index.js          ← GENERATED cross-guide search index — do NOT hand-edit; `npm run generate:guide-index` with any guide-content change. Pinned by guide-index-parity.test.mjs
 ├── nav-guide-search.js     ← the drawer's guide search box, lazy-loaded with the index on first focus
 ├── install-prompt.js ← the one-off "add to home screen" strip on the Calendar, plus `installRoute`; never shown with the notification prompt. Its header. See also install-route.test.mjs.
@@ -338,12 +338,20 @@ roster-app/
 ├── settings-install-card.js ← the Settings Install card, and the hold on the browser's install offer from page start. Driven by e2e/settings.spec.js
 ├── settings-boot.js        ← two-line bootstrap for settings.html (CSP blocks inline module scripts)
 ├── satin-flag.js           ← the switch for trying Satin ("the new design"): this device's key, who may turn it on (anybody signed in), whether this device is a phone, and whether a page should wear it (`satinWanted`). Tested by satin-flag.test.mjs
-├── satin-calendar.js       ← the Satin Calendar, loaded by calendar-app.js only when satin-flag.js says so: the body classes that switch on index-satin.css and shared-satin.css, and the moves the design makes to the page's OWN controls (never replacements). Driven by e2e/satin-calendar.spec.js
+├── satin-dress-calendar.js ← the Satin Calendar, loaded by calendar-app.js only when satin-flag.js says so: the body classes that switch on index-satin.css and shared-satin.css, and the moves the design makes to the page's OWN controls (never replacements). Driven by e2e/satin-calendar.spec.js
 ├── satin-common.js         ← what every Satin page shares: the menu, the pop-ups, the sign-in cards, the sub-pages' masthead, and the watcher that keeps them dressed. Driven by e2e/satin-calendar.spec.js and e2e/satin-pages.spec.js
-├── satin-page.js           ← Satin on Admin, Settings, the Links Selector, New CEA Link, Trains, Pay, Operations and the Link Designer, loaded by each page's coordinator only when satin-flag.js says so: body classes, and the moves made to the page's own controls. Driven by e2e/satin-pages.spec.js
+├── satin-dress-cards.js    ← Satin on every CARD page, loaded by each page's coordinator (and satin-boot.js) only when satin-flag.js says so: the dress every card page shares, then the page's own dress module by key. Driven by e2e/satin-pages.spec.js
+├── satin-dress-admin.js    ← Satin on Admin alone: its head, tips, week navigation and bulk bar. Deleted with Admin's legacy design (SATIN_ONLY_PLAN.md)
+├── satin-dress-settings.js ← Satin on Settings alone: its head and Your data under Your account. Deleted with Settings' legacy design
+├── satin-dress-links-selector.js ← Satin on the Links Selector alone: its head, tips, the view bar and the compare times. Deleted with the Selector's legacy design
+├── satin-dress-newlink.js  ← Satin on New CEA Link alone: its head and the onward tile to the Selector. Deleted with New CEA Link's legacy design
+├── satin-dress-trains.js   ← Satin on Trains alone: its head. Deleted with Trains' legacy design
+├── satin-dress-paycalc.js  ← Satin on the Pay Calculator alone: its head and the pay-period line. Deleted with Pay's legacy design
+├── satin-dress-operations.js ← Satin on Operations alone: its head and the chips beside its hints. Deleted with Operations' legacy design
+├── satin-dress-link-designer.js ← Satin on the Link Designer alone: its head. Deleted with the Link Designer's legacy design
 ├── satin-early.js          ← CLASSIC (non-module) script, FIRST in the head of index.html and every card page: puts `satin-early` on <html> before the first paint on a device that will wear Satin, and adds the page's starter: satin-boot.js on a card page, satin-boot-calendar.js on the Calendar. It must give satin-flag.js's answer: tested by satin-early.test.mjs
-├── satin-boot.js           ← starts THE NEW DESIGN (Satin) on a card page WITHOUT waiting for the page's own script (added by satin-early.js on a Satin device only); it imports satin-page.js statically, never with import()
-├── satin-boot-calendar.js  ← the Calendar's own early start: imports satin-calendar.js statically, so the page is dressed before the instant copy is drawn and the splash lifts on it (added by satin-early.js on a Satin device only)
+├── satin-boot.js           ← starts THE NEW DESIGN (Satin) on a card page WITHOUT waiting for the page's own script (added by satin-early.js on a Satin device only); it imports satin-dress-cards.js statically, never with import()
+├── satin-boot-calendar.js  ← the Calendar's own early start: imports satin-dress-calendar.js statically, so the page is dressed before the instant copy is drawn and the splash lifts on it (added by satin-early.js on a Satin device only)
 ├── huddle.js               ← the Daily Huddle manual upload card on Operations. See also dependency-pin-parity.test.mjs.
 ├── notif-card.js           ← the Settings Notifications card's wiring. Tested by notif-card.test.mjs. See also settings.spec.js.
 ├── notif-card-core.js      ← what that card SAYS for each device and state. Pure; tested by notif-card-core.test.mjs
@@ -724,6 +732,7 @@ roster-app/
 │   ├── satin-day-kind.test.mjs ← the Satin day sheet's tint is the tapped cell's kind (satin-common.js → daySheetKind)
 │   ├── satin-early.test.mjs ← satin-early.js run against a fake page, held to satin-flag.js's answer on every device
 │   ├── satin-badge-kinds.test.mjs ← every Satin family that dresses shift badges by kind dresses every kind shared-header.css defines
+│   ├── satin-dress-cards.test.mjs ← one Satin dress module per card page: every one on disk imported, shaped as the dispatcher reads it, and its page name one list with satin-boot.js and the app modules
 │   ├── warm-connections.test.mjs ← the sign-in form re-opens its connections to Google while the member types
 │   ├── satin-join-fresh.test.mjs ← every served *-satin.css is what experiments/livery/join-satin.py writes from its sources
 │   ├── session.test.mjs        ← session.js: the local session, the sign-in lifecycle and claim refresh (--experimental-test-module-mocks)
@@ -1202,7 +1211,6 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `guide-chips.js` — none
 - `guide-index.js` — `GUIDE_INDEX`
 - `guide-print.js` — none
-- `guide-satin.js` — `startSatinGuide`
 - `guide-search.js` — `tokeniseText` · `searchGuideIndex`
 - `huddle-table-grid.js` — `firstColumnMask`
 - `huddle.js` — `initHuddleUpload`
@@ -1383,11 +1391,20 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `roster-roles.js` — `roleOn` · `rolesInRange`
 - `satin-boot-calendar.js` — none
 - `satin-boot.js` — `BOOT_PAGES` · `bootPage`
-- `satin-calendar.js` — `startSatinCalendar`
-- `satin-common.js` — `RAIL_MIN_WIDTH` · `railWhenWide` · `el` · `hide` · `watch` · `PAGE_DRAWN_EVENT` · `dressSubMasthead` · `stackNameLines` · `chipsIntoHints` · `chipsBesideTitles` · `chipsBesideTitlesOnResize` · `dressShared` · `dressMonthPanels` · `daySheetKind` · `dressCells` · `printedStamp` · `printDocument` · `startPrintMast`
+- `satin-common.js` — `RAIL_MIN_WIDTH` · `railWhenWide` · `el` · `hide` · `watch` · `PAGE_DRAWN_EVENT` · `dressSubMasthead` · `stackNameLines` · `chipsIntoHints` · `chipsBesideTitles` · `chipsBesideTitlesOnResize` · `dressShared` · `dressMonthPanels` · `daySheetKind` · `dressCells` · `printedStamp` · `printDocument` · `startPrintMast` · `dressPageHead` · `satinTipWords`
+- `satin-dress-admin.js` — `BODY` · `PRINT_MAST` · `SATIN_ADMIN_TIPS` · `start` · `foldBulkBar`
+- `satin-dress-calendar.js` — `startSatinCalendar`
+- `satin-dress-cards.js` — `satinSelectorTipWords` · `startSatinPage`
+- `satin-dress-guides.js` — `startSatinGuide`
+- `satin-dress-link-designer.js` — `BODY` · `PRINT_MAST` · `start`
+- `satin-dress-links-selector.js` — `BODY` · `PRINT_MAST` · `SATIN_SELECTOR_TIPS` · `satinSelectorTipWords` · `SELECTOR_ROW_QUERY` · `placeSelectorBar` · `start`
+- `satin-dress-newlink.js` — `BODY` · `PRINT_MAST` · `start`
+- `satin-dress-operations.js` — `BODY` · `PRINT_MAST` · `start`
+- `satin-dress-paycalc.js` — `BODY` · `PRINT_MAST` · `start`
+- `satin-dress-settings.js` — `BODY` · `PRINT_MAST` · `start`
+- `satin-dress-trains.js` — `BODY` · `PRINT_MAST` · `start`
 - `satin-early.js` — none
 - `satin-flag.js` — `SATIN_CALENDAR_KEY` · `satinAllowed` · `satinCalendarOn` · `setSatinCalendar` · `satinWanted` · `startWhenParsed` · `isWindows` · `emojiOnWindows` · `NOTO_EMOJI_SUBSETS` · `notoEmojiUrls` · `warmEmojiFont` · `afterSatinDressed`
-- `satin-page.js` — `dressPageHead` · `SATIN_ADMIN_TIPS` · `startSatinPage` · `SATIN_SELECTOR_TIPS` · `satinTipWords` · `satinSelectorTipWords` · `foldBulkBar` · `SELECTOR_ROW_QUERY` · `placeSelectorBar`
 - `select-sheet.js` — `readGroups` · `triggerLabel` · `widestOptionLabel` · `shouldOfferSearch` · `searchLabelFor` · `optionMatches` · `filterGroups` · `enhanceSelect` · `openOptionSheet` · `initSelectSheets`
 - `service-worker.js` — none
 - `session.js` — `terminalAuthEvent` · `AUTH_KEY` · `SESSION_MS` · `SESSION_VER` · `sessionReady` · `resolveSession` · `getFirebaseIdentity` · `firebaseSessionIsNamed` · `signedInAs` · `getFirebaseAuthError` · `AUTH_RESTORE_TIMEOUT_MS` · `restoreFirstAuthUser` · `primeAuth` · `ensureFirebaseSession` · `isTransientAuthError` · `ensureNamedSession` · `refreshClaimsIfStale` · `getSession` · `saveSession` · `clearSession` · `reconcileExpiredIdentity` · `renewWhenServerVouches` · `renewInstalledSession` · `releasePushForEndingHold` · `ACCESS_DECISION_BUDGET_MS`

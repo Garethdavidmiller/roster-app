@@ -150,7 +150,7 @@ function idle(cb) {
  * jumped as it was dressed (a layout shift of 0.48 on every return). The Satin splash is already up from the first
  * frame (satin-early.js), so it now stays up until the dress is on — a tenth to three tenths of a second more of the
  * splash, and the month appears once, where it will stay. `satin-early` on <html> says the design is worn; the
- * dress marks <body> with `data-satin-page` as it starts, and dresses in that same task (satin-calendar.js), so the
+ * dress marks <body> with `data-satin-page` as it starts, and dresses in that same task (satin-dress-calendar.js), so the
  * mark's arrival means the dress is done.
  * @param {() => void} fn
  * @param {{ doc?: Document, maxMs?: number }} [o]

@@ -488,11 +488,11 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
    print-color-adjust keeps the navy from rendering white-on-white. The staff and
    pay-calculator guides mark .page-header .no-print and print their own in-document
    banner, so these rules are inert there. Hiding the buttons + chip-bar is safe everywhere. */
-/* Satin's door (guide-satin.js → `.sp-gdoor`, the guide's tile, title and question) is screen furniture: printed, it
+/* Satin's door (satin-dress-guides.js → `.sp-gdoor`, the guide's tile, title and question) is screen furniture: printed, it
    pushed the Staff & Admin Guide onto a third sheet. Paper keeps the guide's own printed banner (10 Dec 2026). */
 @media print { .sp-gdoor { display: none !important; } }
 /* …and the masthead Satin builds in the header is screen furniture too: on paper the header prints the guide's own title
-   block, which guide-satin.js keeps as a copy (`.sp-gprint`, hidden on screen), not the app's name and icon (the Satin
+   block, which satin-dress-guides.js keeps as a copy (`.sp-gprint`, hidden on screen), not the app's name and icon (the Satin
    check, 11 Dec 2026: the Railcard, Rangers and FIP guides printed "Marylebone Roster" over a 192px icon). */
 .sp-gprint { display: none; }
 @media print {

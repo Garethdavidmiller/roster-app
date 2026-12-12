@@ -8,7 +8,7 @@
        tile as Team Week View's cells), and how long you are on together, said quietly;
      · ROLES ARE QUIET LABELS with a count; the rows are spaced, not ruled — one hairline closes the card;
      · CIRCLES ARE CONTROLS: "Hide" is the sheet's quiet ✕ circle (its name, "Hide who's on with…", unchanged).
-   Tokens only. The count is the confirmed list's rows, written by satin-calendar.js → dressOnWith. */
+   Tokens only. The count is the confirmed list's rows, written by satin-dress-calendar.js → dressOnWith. */
 body.satinonwith .tv-onwith {
   margin: 0 0 10px; padding: 2px 4px 14px; background: none; border: 0; border-radius: 0;
   border-bottom: 1px solid var(--border-light);

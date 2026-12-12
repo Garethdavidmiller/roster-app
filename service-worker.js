@@ -6,7 +6,7 @@
 //   Anything under docs/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '29.03';
+const APP_VERSION = '29.04';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -426,11 +426,19 @@ const APP_FILES = [
     'roster-roles.js',
     'satin-boot-calendar.js',
     'satin-boot.js',
-    'satin-calendar.js',
     'satin-common.js',
+    'satin-dress-admin.js',
+    'satin-dress-calendar.js',
+    'satin-dress-cards.js',
+    'satin-dress-link-designer.js',
+    'satin-dress-links-selector.js',
+    'satin-dress-newlink.js',
+    'satin-dress-operations.js',
+    'satin-dress-paycalc.js',
+    'satin-dress-settings.js',
+    'satin-dress-trains.js',
     'satin-early.js',
     'satin-flag.js',
-    'satin-page.js',
     'select-sheet.js',
     'session.js',
     'settings-app.js',
@@ -487,7 +495,7 @@ const MANAGED_FILES = [
     'fip-guide.html', 'staff-guide.html',
     'railcard-guide.html', 'rangers-guide.html',
     'guide-chips.js', 'guide-print.js', 'guide-back.js', 'fip-guide.js', 'legacy-redirect.js', 'guide-shell.css',
-    'guide-satin.js', 'guide-satin.css',
+    'satin-dress-guides.js', 'guide-satin.css',
     'staff-guide.css', 'paycalc-guide.css', 'railcard-guide.css', 'rangers-guide.css', 'fip-guide.css', 'guide-doc.css',
     'purify.es.mjs',
     'moved.html', 'mirror-moved.css',
@@ -527,7 +535,7 @@ const SUPPLEMENTARY_ASSETS = [
     "./guide-print.js",
     "./guide-back.js",
     "./fip-guide.js",
-    "./guide-satin.js",
+    "./satin-dress-guides.js",
     "./guide-shell.css",
     "./guide-satin.css",
     "./staff-guide.css",

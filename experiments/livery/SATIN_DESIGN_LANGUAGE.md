@@ -52,7 +52,7 @@ large-screen block), so a size written as a token is right on both.
 | Role | Token / rule | Size, weight | Where it is decided |
 |---|---|---|---|
 | A pop-up's title (dialog, sheet, picker, notice) | `.dialog-title` / the shared title rule | `--type-large` 18px / 700, navy | `livery-overlays-satin.css` (the title list); §6.1 |
-| A card page's name | dressed by `satin-page.js` → `dressPageHead` | 18px / 700 | §6.2 |
+| A card page's name | dressed by `satin-dress-cards.js` → `dressPageHead` | 18px / 700 | §6.2 |
 | A section's title on a card page | the card's `h2` in `.card-header-toggle` | `--type-body` 14px / 700, navy | §5 |
 | A heading inside a section | a box's own title | 13px / 700 | §5 |
 | Body prose, a dialog's message | `.dialog-message`, `.notice-body`, `p` | `--type-body` 14px / 400, `--text-dark`, line height 1.4 | §5 "one reading rhythm" |
@@ -138,7 +138,7 @@ Links are relative to this file. "Today" is the live design; Satin dresses the s
 | A note or banner | something to know | `.note-box` (+ `--gold`, `--amber`, `--error`) (`shared-cards.css`) | [`settings.html`](../../settings.html) → `#passwordNudge` |
 | A message after an edit, and the toast | "Saved", a failure | **`createFeedback`** ([`admin-feedback.js`](../../admin-feedback.js)) and `#saveToast` — **Admin only today**; elsewhere a `role="status"` line under the act | Admin's Change a Shift |
 | A one-time notice | tell staff once | the `/new-notice` skill's template, opened by **`openNoticeIfClear`** | [`calendar-notices.js`](../../calendar-notices.js) |
-| The page head, menu, About | every page | `startSatinPage` / `dressPageHead` ([`satin-page.js`](../../satin-page.js)); `initNavPanel` ([`nav-panel.js`](../../nav-panel.js)); `initAboutLightbox` ([`about-lightbox.js`](../../about-lightbox.js)) | any card page |
+| The page head, menu, About | every page | `startSatinPage` / `dressPageHead` ([`satin-dress-cards.js`](../../satin-dress-cards.js)); `initNavPanel` ([`nav-panel.js`](../../nav-panel.js)); `initAboutLightbox` ([`about-lightbox.js`](../../about-lightbox.js)) | any card page |
 
 **Legacy and one-off implementations — present, working, but don't copy them:**
 
@@ -826,7 +826,7 @@ three groups as quiet labels on the sheet; its chips in Satin's colours; the ins
 
 **A card page opens on its name** (owner, 9 Dec 2026: "There is no actual title saying pay calculator"). Satin's
 masthead carries no page name, so the sheet opens on the door's head (§6.1): the page's tile at 48px, the name at
-20px, one quiet line — the first clause of the page's own sign-in words (`satin-page.js` → `PAGE_HEADS`), a hairline under
+20px, one quiet line — the first clause of the page's own sign-in words (each page's `HEAD` (`satin-dress-<page>.js`)), a hairline under
 it. Settings, Trains, New CEA Link, Pay — and Admin (owner, 9 Dec 2026, "Do your suggestions": it had kept its name in the
 masthead, approved 6 Dec, and was the one card page that did not open on it; its line is its own "What it does"). It
 waits while the sign-in door is open or the page turns somebody away, whose own head names the page.
@@ -902,7 +902,7 @@ one line. "Your roster today" keeps its gold ring: gold is now, and your roster 
 
 **On a computer the bar is a row in the page** (owner, 10 Dec 2026: "Do it", approving the prototype). From 1024px the
 same five controls move out of the floating bar into the sheet, straight under the proposal and week pickers and above
-the grid (`placeSelectorBar`, satin-page.js; back again if the window narrows). Laid over the grid, the bar covered the
+the grid (`placeSelectorBar`, satin-dress-cards.js; back again if the window narrows). Laid over the grid, the bar covered the
 week beneath it; in the page, the duties have the screen to themselves (346px of a 1366 × 768 screen against 310px).
 **"🚩 17 Jan" is the quiet act**, on its own at the left: it jumps, it is not a view. **The four views are the segmented
 track** at the right — Team's grades, Admin's leave years: a sunken track, the chosen one raised white — one group a
@@ -1177,7 +1177,7 @@ page's app module — after that page's whole script and Firebase, 13–16 secon
 `satin-early.js` is the **first thing in every head**, straight after the CSP `<meta>`: placed after Pay's 121 module
 preloads it held the first paint back to 16 seconds instead of 6, for everybody (`test/satin-early.test.mjs` holds the
 order). Two rules follow for anything Satin dresses: **never take out a control the page has not yet found by id** (the
-Links Selector waits for its first month — `startSelector`), and **a page head follows a line the page sets later**
+Links Selector waits for its first month — `start` in `satin-dress-links-selector.js`), and **a page head follows a line the page sets later**
 (`dressPageHead`).
 
 **Nothing moves once the page is shown** (the speed audit, 10 Dec 2026). The audit measured every page as it loads and
@@ -1356,7 +1356,7 @@ query. Three widths, each answering one fault the desktop report (9 Dec 2026) ph
   - **Trains — Find a train**: until a question is asked its answer column is empty, so the busiest stations stand in
     it; the answer takes it back once there is one (514 → 232px of card at 1920).
   - **New CEA Link — the 26 weeks' key** is a row across the card from 1024px, not a list a line each.
-  - **Settings — two equal columns**, Your data under Your account (satin-page.js → `yourDataUnderAccount`; today's
+  - **Settings — two equal columns**, Your data under Your account (satin-dress-settings.js → `yourDataUnderAccount`; today's
     design keeps its order). The narrow side column was chosen so the short device sections would not read as
     unfinished beside the forms; equal halves bring the forms to a reading width instead, and a set-up account's
     folded sections stand even (263 / 186px).
@@ -1411,7 +1411,7 @@ Before shipping, search every Tips panel, guide page and notice for **gold, yell
 edge** and check each still describes what the screen shows.
 
 **Approved by the owner, 8 December 2026** — the Links Selector ("Make all three word changes"). Shipped with the
-selector's Satin, in `satin-page.js` (`SELECTOR_BAR_WORDS`, `SELECTOR_LABEL_WORDS`, `SATIN_SELECTOR_TIPS`); today's
+selector's Satin, in `satin-dress-cards.js` (`SELECTOR_BAR_WORDS`, `SELECTOR_LABEL_WORDS`, `SATIN_SELECTOR_TIPS`); today's
 page keeps today's words.
 
 | Says today | Says in Satin (approved) | Why |

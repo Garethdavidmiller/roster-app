@@ -2,7 +2,7 @@
 // Satin Trains is a CARD PAGE, so it is Admin's recipe (SATIN_DESIGN_LANGUAGE.md §6.2): shared-satin.css gives it the
 // masthead, the one sheet, the folded sections, the circles and the pop-ups; livery-trains-satin.css (joined into
 // trains-satin.css) is only what this page alone has — the lookup, the view and day tracks, the stations, the grid.
-// PROTOTYPE: the sheets are served from the livery sources and the page dressed here, as satin-page.js would.
+// PROTOTYPE: the sheets are served from the livery sources and the page dressed here, as satin-dress-cards.js would.
 import { test } from '../../e2e/fixtures.js';
 import { mkdirSync, readFileSync } from 'node:fs';
 const read = f => readFileSync(new URL('./' + f, import.meta.url), 'utf8');

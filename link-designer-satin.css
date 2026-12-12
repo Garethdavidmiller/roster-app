@@ -2,8 +2,8 @@
  * link-designer-satin.css — THE NEW DESIGN (Satin), on the Link Designer: what only the Link Designer has. ON BY DEFAULT for everyone since v28.77; a device turns it off in
  * Settings → New Satin Design (satin-flag.js: off only where the switch's key reads '0').
  *
- * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on the card
- * pages and the Links Selector, guide-satin.js on the guides), so on a device that turned Satin off these rules match
+ * Every rule is scoped to a body class a Satin module adds (satin-dress-calendar.js on the Calendar, satin-dress-cards.js on the card
+ * pages and the Links Selector, satin-dress-guides.js on the guides), so on a device that turned Satin off these rules match
  * nothing. They are parts of the page's own stylesheet so the offline cache holds them and they apply with the page's
  * first paint, not a moment after it.
  *

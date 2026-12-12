@@ -181,8 +181,8 @@ HEAD = '''/*
  * {name} — THE NEW DESIGN (Satin), {what}. ON BY DEFAULT for everyone since v28.77; a device turns it off in
  * Settings → New Satin Design (satin-flag.js: off only where the switch's key reads '0').
  *
- * Every rule is scoped to a body class a Satin module adds (satin-calendar.js on the Calendar, satin-page.js on the card
- * pages and the Links Selector, guide-satin.js on the guides), so on a device that turned Satin off these rules match
+ * Every rule is scoped to a body class a Satin module adds (satin-dress-calendar.js on the Calendar, satin-dress-cards.js on the card
+ * pages and the Links Selector, satin-dress-guides.js on the guides), so on a device that turned Satin off these rules match
  * nothing. They are parts of the page's own stylesheet so the offline cache holds them and they apply with the page's
  * first paint, not a moment after it.
  *
@@ -207,7 +207,7 @@ PRINT = '''
     body.satinsel .sp-page-head { display: none !important; }
 }
 '''
-# The card pages' head (satin-page.js → dressPageHead) is added to <main>, so a printout drew it unstyled above the page's
+# The card pages' head (satin-common.js → dressPageHead) is added to <main>, so a printout drew it unstyled above the page's
 # own printed heading (the Satin check, 11 Dec 2026). Paper keeps today's print.
 SHARED_PRINT = '''
 @media print {
@@ -285,7 +285,7 @@ SHEETS = [
     dict(parts=['page', 'team', 'day', 'al', 'onwith'], out='index-satin.css',
          what='on the Calendar and the Links Selector: the month, Team Week View, the day and leave sheets, On with you',
          drop=CARD_PAGES + ['.satinguide', '.satinsel'],
-         extra=' The print block at the end hides what satin-calendar.js and satin-page.js ADDED to the page —\n'
+         extra=' The print block at the end hides what satin-dress-calendar.js and satin-dress-cards.js ADDED to the page —\n'
                ' * the bar, the words drawn in each day, the inert copies of the arrows — and the moved arrows and name, as the\n'
                " * Calendar's own print rules hide them where they normally sit." + PAPER,
          tail=PRINT + paper('month')),

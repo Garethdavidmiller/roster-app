@@ -7,7 +7,7 @@
  *   · OFF, the Calendar is today's — for the admin as for everybody: no Satin class, every button where it was, and the
  *     module never even downloaded.
  *   · ON is each person's own choice, on their own phone: a colleague who turns it on gets it, as the admin does.
- *   · ON, Satin MOVES the Calendar's own controls (satin-calendar.js) — so the arrows still change the month, by a
+ *   · ON, Satin MOVES the Calendar's own controls (satin-dress-calendar.js) — so the arrows still change the month, by a
  *     press and by the keyboard, after the month has been redrawn under them, and the bar's buttons still act.
  *   · A PRINTOUT stays today's: the bar and the words Satin draws in each day are hidden on paper.
  *   · EVERY DEVICE (owner, 9 Dec 2026; phones only before): a computer with the switch on wears it, with the menu as a
@@ -31,7 +31,7 @@ const switchOn = page => page.addInitScript(k => localStorage.setItem(k, '1'), K
 const openCalendar = async page => { await page.goto('/'); await expect(page.locator('.calendar-day:not(.other-month)').first()).toBeVisible(); };
 /** Did this page load the Satin module at all? Off, or for anybody else, it must not.
  *  @param {import('@playwright/test').Page} page */
-const loadedSatin = page => page.evaluate(() => performance.getEntriesByType('resource').some(e => e.name.endsWith('/satin-calendar.js')));
+const loadedSatin = page => page.evaluate(() => performance.getEntriesByType('resource').some(e => e.name.endsWith('/satin-dress-calendar.js')));
 
 test('satin: off, the admin\'s Calendar is today\'s', async ({ page }) => {
     await seedCalendarMember(page, ADMIN);
@@ -40,7 +40,7 @@ test('satin: off, the admin\'s Calendar is today\'s', async ({ page }) => {
     await expect(page.locator('.sp-bar')).toHaveCount(0);
     await expect(page.locator('#navRow #prevMonth')).toHaveCount(1);
     await expect(page.locator('.controls #todayBtn')).toHaveCount(1);
-    expect(await loadedSatin(page), 'satin-calendar.js is not even downloaded with the switch off').toBe(false);
+    expect(await loadedSatin(page), 'satin-dress-calendar.js is not even downloaded with the switch off').toBe(false);
 });
 
 test('satin: a colleague who turns it on gets it on their phone, as the admin does', async ({ page }, info) => {
@@ -50,7 +50,7 @@ test('satin: a colleague who turns it on gets it on their phone, as the admin do
     await openCalendar(page);
     await expect(page.locator('body')).toHaveClass(/satinpage/);
     await expect(page.locator('.sp-bar #todayBtn')).toHaveCount(1);
-    expect(await loadedSatin(page), 'satin-calendar.js is loaded for a colleague who chose it').toBe(true);
+    expect(await loadedSatin(page), 'satin-dress-calendar.js is loaded for a colleague who chose it').toBe(true);
 });
 
 // AN OTHER STAFF LOGIN CHOOSES WHOSE ROSTER TO READ (the Satin check, 11 Dec 2026): with no roster of their own, the
@@ -143,7 +143,7 @@ test('satin: a colleague who has turned it off keeps today\'s Calendar', async (
     await openCalendar(page);
     await page.waitForTimeout(400);
     await expect(page.locator('body')).not.toHaveClass(/satinpage/);
-    expect(await loadedSatin(page), 'satin-calendar.js is not downloaded for a colleague who has not chosen it').toBe(false);
+    expect(await loadedSatin(page), 'satin-dress-calendar.js is not downloaded for a colleague who has not chosen it').toBe(false);
 });
 
 test('satin: a computer with the switch on wears it — the menu a rail, the bar a dock under the month', async ({ page }, info) => {
@@ -194,7 +194,7 @@ test('satin: on, the Calendar wears it, and every moved control still works', as
     await switchOn(page);
     await openCalendar(page);
     await expect(page.locator('body')).toHaveClass(/satinpage/);
-    expect(await loadedSatin(page), 'satin-calendar.js is loaded with the switch on').toBe(true);
+    expect(await loadedSatin(page), 'satin-dress-calendar.js is loaded with the switch on').toBe(true);
     // The bar holds the Calendar's own five buttons, with their ids.
     for (const id of ['todayBtn', 'teamViewBtn', 'alBtn', 'adminBtn', 'payBtn']) await expect(page.locator(`.sp-bar #${id}`)).toHaveCount(1);
     // The real arrows and name picker sit in the month's heading; the days have Satin's layout.
@@ -231,7 +231,7 @@ test('satin: on, the Calendar wears it, and every moved control still works', as
 });
 
 // The Calendar sets the arrows' last-month state in the same step that redraws the month, while Satin's arrows are, for
-// that moment, out of the page; Satin sets it again once they are back (satin-calendar.js). At the last month the real
+// that moment, out of the page; Satin sets it again once they are back (satin-dress-calendar.js). At the last month the real
 // › must say so, or a press on it would be offered and refused.
 test('satin: at the last month the moved › says it goes no further', async ({ page }, info) => {
     onPhone(info);

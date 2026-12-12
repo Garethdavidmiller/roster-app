@@ -1,8 +1,8 @@
 // @ts-check
 /**
  * satin-pages.spec.js — the new design (Satin) on the rest of the pages that were designed (owner, 7 Dec 2026: "make
- * the rest of the currently designed work live"): Admin, Settings and the Links Selector (satin-page.js), the menu,
- * pop-ups and sign-in screens every page shares (satin-common.js), and the guides (guide-satin.js). The Calendar's own
+ * the rest of the currently designed work live"): Admin, Settings and the Links Selector (satin-dress-cards.js), the menu,
+ * pop-ups and sign-in screens every page shares (satin-common.js), and the guides (satin-dress-guides.js). The Calendar's own
  * tests are satin-calendar.spec.js.
  *
  * What it must never do, first:
@@ -58,7 +58,7 @@ test('satin pages: off, Admin and a guide are today\'s, and no Satin module is d
     await page.waitForTimeout(400);
     await expect(page.locator('body')).not.toHaveClass(/satinadmin/);
     await expect(page.locator('.week-nav .sp-sub')).toHaveCount(0);
-    expect(await loaded(page, 'satin-page.js'), 'satin-page.js is not downloaded with the switch off').toBe(false);
+    expect(await loaded(page, 'satin-dress-cards.js'), 'satin-dress-cards.js is not downloaded with the switch off').toBe(false);
     expect(await loaded(page, 'satin-common.js')).toBe(false);
     await page.goto('/railcard-guide.html');
     await page.waitForTimeout(300);
@@ -354,7 +354,7 @@ test('satin pages: the 26 weeks\' key is a row across the card on a computer, so
     expect(m.gridFromTop, 'the first grid starts within 240px of the card\'s top (309px as a list)').toBeLessThanOrEqual(240);
 });
 
-// SETTINGS IN TWO EQUAL COLUMNS (owner, 10 Dec 2026, option A; livery-settings-satin.css, satin-page.js →
+// SETTINGS IN TWO EQUAL COLUMNS (owner, 10 Dec 2026, option A; livery-settings-satin.css, satin-dress-cards.js →
 // yourDataUnderAccount): equal halves, Your data under Your account — and today's design keeps its own order.
 test('satin pages: Settings in two equal columns on a computer, Your data under Your account; today\'s design unchanged', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s columns');
@@ -651,7 +651,7 @@ test('satin pages: Admin wears it, and its moved controls still act', async ({ p
     await switchOn(page);
     await page.goto('/admin.html');
     await expect(page.locator('body')).toHaveClass(/satinadmin/);
-    expect(await loaded(page, 'satin-page.js')).toBe(true);
+    expect(await loaded(page, 'satin-dress-cards.js')).toBe(true);
     // Who and Today join the week's quiet line — moved, with their ids.
     await expect(page.locator('.week-nav > .sp-sub #thisWeekBtn')).toHaveCount(1);
     await expect(page.locator('.week-nav > .sp-sub #fieldMemberTrigger')).toHaveCount(1);
@@ -719,7 +719,7 @@ test('satin pages: the Links Selector wears it — Start and the views in the ba
 
 // ON A COMPUTER THE SELECTOR'S CONTROLS ARE A ROW IN THE PAGE (owner, 10 Dec 2026: "Do it", approving the prototype).
 // The phone's floating bar covered the week beneath it on a laptop; from 1024px the same bar is moved into the sheet,
-// under the proposal and week pickers (satin-page.js → placeSelectorBar), and back if the window narrows.
+// under the proposal and week pickers (satin-dress-links-selector.js → placeSelectorBar), and back if the window narrows.
 test('satin pages: on a computer the Links Selector\'s controls are a row under the pickers — and float again on a phone', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s layout, and a window narrowed to a phone\'s');
     await page.setViewportSize({ width: 1366, height: 768 });
@@ -761,7 +761,7 @@ test('satin pages: a guide wears it, and its back link and PDF button keep their
     await switchOn(page);
     await page.goto('/railcard-guide.html?from=admin.html');
     await expect(page.locator('body')).toHaveClass(/satinguide/);
-    expect(await loaded(page, 'guide-satin.js')).toBe(true);
+    expect(await loaded(page, 'satin-dress-guides.js')).toBe(true);
     await expect(page.locator('.sp-gdoor h1')).toHaveText('Railcard Guide');
     await expect(page.locator('.sp-gdoor .sp-gq')).toHaveText('Which railcard gives what discount');
     // guide-back.js ran after the move: the arrow names, and goes to, the page it came from.
@@ -960,7 +960,7 @@ test('satin pages: New CEA Link — off, today\'s; on, the card page with its ow
     await expect(page.locator('.nl-name-title')).toHaveCount(3);
     await page.waitForTimeout(400);
     await expect(page.locator('body')).not.toHaveClass(/satinnewlink/);
-    expect(await loaded(page, 'satin-page.js'), 'satin-page.js is not downloaded with the switch off').toBe(false);
+    expect(await loaded(page, 'satin-dress-cards.js'), 'satin-dress-cards.js is not downloaded with the switch off').toBe(false);
     if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
 
     await switchOn(page);
@@ -1154,7 +1154,7 @@ test('satin pages: Trains — off, today\'s; on, the card page, its views and da
     await expect(page.locator('#trChanges *').first()).toBeAttached();
     await page.waitForTimeout(400);
     await expect(page.locator('body')).not.toHaveClass(/satintrains/);
-    expect(await loaded(page, 'satin-page.js'), 'satin-page.js is not downloaded with the switch off').toBe(false);
+    expect(await loaded(page, 'satin-dress-cards.js'), 'satin-dress-cards.js is not downloaded with the switch off').toBe(false);
     if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
 
     const errors = collectFatalErrors(page);
@@ -1606,7 +1606,7 @@ test('satin pages: Pay — off, today\'s; on, the card page: the payslip between
     await page.goto('/paycalc.html');
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     await expect(page.locator('body')).not.toHaveClass(/satinpay/);
-    expect(await loaded(page, 'satin-page.js'), 'satin-page.js is not downloaded with the switch off').toBe(false);
+    expect(await loaded(page, 'satin-dress-cards.js'), 'satin-dress-cards.js is not downloaded with the switch off').toBe(false);
     if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
 
     const errors = collectFatalErrors(page);
@@ -1771,7 +1771,7 @@ test('satin pages: every card page opens on its name — Pay, Settings, Trains a
         await expect(head).toBeInViewport();
         // Every folded section's chips lead its hint — none left in the header's corner, where the grid lays a stray chip
         // over the hint's first words (Pay's Year to Date has two, and on this first visit the second was left behind).
-        // Not Trains: its countdown stays put by design (startTrains), placed beside the hint by its stylesheet.
+        // Not Trains: its countdown stays put by design (satin-dress-trains.js → start), placed beside the hint by its stylesheet.
         if (url !== '/trains.html') await expect(page.locator('.card-header-toggle .card-header-actions > .card-year-chip:not(:empty)'), `${url}: no chip left behind`).toHaveCount(0);
     }
 });
@@ -2342,7 +2342,7 @@ test('satin pages: Operations wears it — its head, tile, labels and strip; its
     await expect(page.locator('#huddleUploadCard')).toBeVisible();
     await page.waitForTimeout(400);
     await expect(page.locator('body'), 'off: today\'s page').not.toHaveClass(/satinops/);
-    expect(await loaded(page, 'satin-page.js'), 'off: no Satin module is downloaded').toBe(false);
+    expect(await loaded(page, 'satin-dress-cards.js'), 'off: no Satin module is downloaded').toBe(false);
 
     await switchOn(page);
     await page.reload();
@@ -2544,7 +2544,7 @@ test('satin pages: the Link Designer wears it — its head, masthead, cells and 
     await expect(page.locator('.shift-cell-btn').first()).toBeVisible();
     await page.waitForTimeout(400);
     await expect(page.locator('body'), 'off: today\'s page').not.toHaveClass(/satinlinks/);
-    expect(await loaded(page, 'satin-page.js'), 'off: no Satin module is downloaded').toBe(false);
+    expect(await loaded(page, 'satin-dress-cards.js'), 'off: no Satin module is downloaded').toBe(false);
 
     await switchOn(page);
     await page.reload();
@@ -3267,7 +3267,7 @@ test('satin pages: the Calendar\'s splash waits for Satin\'s dress, and gives up
     await switchOn(page);
     /** @type {() => void} */ let release = () => {};
     const held = new Promise(r => { release = () => r(undefined); });
-    await page.route('**/satin-calendar.js', async route => { await held; await route.continue(); });
+    await page.route('**/satin-dress-calendar.js', async route => { await held; await route.continue(); });
     await page.goto('/', { waitUntil: 'commit' });
     await expect(page.locator('.calendar-day[data-detail-shift-value]').first(), 'premise: the month is drawn').toBeAttached();
     await page.waitForTimeout(600);
@@ -3346,7 +3346,7 @@ test('satin pages: the Calendar\'s splash never waits more than 3s for a dress t
     onPhone(info);
     await seedMemberSession(page, 'C. Francisco-Charles');
     await switchOn(page);
-    await page.route('**/satin-calendar.js', () => new Promise(() => {}));   // never comes
+    await page.route('**/satin-dress-calendar.js', () => new Promise(() => {}));   // never comes
     await page.goto('/', { waitUntil: 'commit' });
     await expect(page.locator('.calendar-day[data-detail-shift-value]').first()).toBeAttached();
     await expect(page.locator('#splash'), 'today\'s Calendar, not a splash for ever').toHaveCount(0, { timeout: 4500 });
