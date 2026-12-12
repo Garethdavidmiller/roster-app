@@ -341,6 +341,40 @@ test('settings: an Other Staff login saves a work email on any domain, typed who
     await expect(page.getByText('Use your Chiltern work email')).toHaveCount(0);
 });
 
+// A CORRECTION TYPED WHILE THE SAVE IS OUT IS KEPT (an outside review, 12 Dec 2026). Offline, the stub holds the write until
+// the page is back online, which is the slow connection: the member fixes a typo before the server answers. The answer used
+// to put the OLD address back in the box under "✓ Saved"; now the box keeps the fix and the card says it is not saved yet.
+test('settings: a correction typed while a save is out stays in the box, and the card says it is not saved yet', async ({ page, context }) => {
+    await openSettings(page, { configured: false, noPush: true });
+    await context.setOffline(true);
+    await page.locator('#workEmailInput').fill('g.millr');
+    await page.locator('#workEmailSaveBtn').click();
+    await expect(page.locator('#workEmailSaveBtn')).toHaveText('Saving…');
+    await page.locator('#workEmailInput').fill('g.miller');
+    await context.setOffline(false);
+    await expect(page.locator('#contactFeedback')).toHaveText('Saved g.millr@chilternrailways.co.uk. The change you made since is not saved yet — select Save email to save it.');
+    await expect(page.locator('#workEmailInput'), 'the correction is still in the box').toHaveValue('g.miller');
+    await expect(page.locator('#contactHint'), 'the collapsed card names what IS saved').toHaveText('g.millr@chilternrailways.co.uk');
+    await page.locator('#workEmailSaveBtn').click();
+    await expect(page.locator('#contactFeedback')).toContainText('✓ Saved');
+    const written = await page.evaluate(() => (/** @type {any} */ (window).__E2E.setWrites || []).filter((/** @type {any} */ w) => /staffContact/.test(w.path)).map((/** @type {any} */ w) => w.data.workEmail));
+    expect(written).toEqual(['g.millr@chilternrailways.co.uk', 'g.miller@chilternrailways.co.uk']);
+});
+
+// ONE DECISION, worded here (an outside review, 12 Dec 2026): an address over the rule's cap is refused before it is sent,
+// with words that say why — it used to pass here and come back from the server as "please sign out and sign back in".
+test('settings: an address over 200 characters is refused here, saying so', async ({ page }) => {
+    await openSettings(page, { configured: false, noPush: true });
+    await page.locator('#workEmailInput').fill('a'.repeat(190));
+    await page.locator('#workEmailSaveBtn').click();
+    await expect(page.locator('#contactFeedback')).toHaveText('That address is too long. An email address can be up to 200 characters.');
+    await page.locator('#workEmailInput').fill('g..miller');
+    await page.locator('#workEmailSaveBtn').click();
+    await expect(page.locator('#contactFeedback')).toHaveText('That doesn’t look like a valid email address.');
+    const written = await page.evaluate(() => (/** @type {any} */ (window).__E2E.setWrites || []).filter((/** @type {any} */ w) => /staffContact/.test(w.path)));
+    expect(written, 'nothing was sent').toEqual([]);
+});
+
 test('settings: a card that needs attention opens ITSELF, and is named at the top', async ({ page }) => {
     // The other direction — a summary that only ever reassures is worth nothing.
     await openSettings(page, { configured: false, noPush: true });

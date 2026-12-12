@@ -248,6 +248,7 @@ const PUBLIC_DATA_EXPORTS = /** @type {const} */ ({
     fixedRoster:      'The fixed patterns. Public by the owner’s decision (AUTH_AND_SESSIONS.md → "Public by decision").',
     FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS: 'Which fixed patterns rest on bank holidays: part of those patterns, public as they are.',
     TEAM_GRADES:      'The grade groups Team Week offers.',
+    CONTACT_EMAIL_MAX: 'The longest email a record may hold, a number the rules publish too.',
     DAY_NAMES:        'Calendar words.',
     MONTH_ABB:        'Calendar words.',
     MONTH_NAMES:      'Calendar words.',

@@ -59,7 +59,8 @@ import {
     workEmailLocalPart,
     workEmailFrom,
     emailMayBeAnyDomain,
-    isAllowedContactEmail,
+    contactEmailProblem,
+    CONTACT_EMAIL_MAX,
     getMembersForGrade,
     signInMembers,
     isOtherStaff,
@@ -114,7 +115,7 @@ describe('isChilternWorkEmail', () => {
 //   moment a member with a saved address opens the card, and it costs them a retype.
 // AN OTHER STAFF LOGIN'S EMAIL MAY BE ON ANY DOMAIN (owner, 12 Dec 2026) — and only theirs. The record's name decides,
 // never who is typing, so the admin saving on their behalf gets the same answer (Operations → Account status).
-describe('emailMayBeAnyDomain / isAllowedContactEmail', () => {
+describe('emailMayBeAnyDomain / contactEmailProblem', () => {
     const OTHER = teamMembers.find(isOtherStaff)?.name;
     const ROSTERED = teamMembers.find(m => !isOtherStaff(m) && !m.hidden)?.name;
     test('the fixture has both kinds of member', () => { assert.ok(OTHER); assert.ok(ROSTERED); });
@@ -124,15 +125,30 @@ describe('emailMayBeAnyDomain / isAllowedContactEmail', () => {
         for (const nobody of [null, undefined, '', 'Not A. Member']) assert.equal(emailMayBeAnyDomain(nobody), false);
     });
     test('an Other Staff record takes any valid address, and still refuses a non-address', () => {
-        for (const ok of ['someone@gmail.com', ' someone@agency.example.co.uk ', 'someone@chilternrailways.co.uk']) {
-            assert.equal(isAllowedContactEmail(ok, OTHER), true, ok);
+        for (const ok of ['someone@gmail.com', ' someone@agency.example.co.uk ', 'someone@chilternrailways.co.uk', "o'brien@example.ie", 'a.b-c+d@mail.example.org']) {
+            assert.equal(contactEmailProblem(ok, OTHER), null, ok);
         }
-        for (const bad of ['someone', 'someone@gmail', 'some one@gmail.com', '']) assert.equal(isAllowedContactEmail(bad, OTHER), false, bad);
+        for (const bad of ['someone', 'someone@gmail', 'some one@gmail.com']) assert.equal(contactEmailProblem(bad, OTHER), 'invalid', bad);
+        assert.equal(contactEmailProblem('', OTHER), 'empty');
+        assert.equal(contactEmailProblem('   ', OTHER), 'empty');
+    });
+    // THE OUTSIDE REVIEW'S THREE (12 Dec 2026): each passed the old `[^\s@]+@[^\s@]+\.…` and the first two still would
+    // have been saved by the rule, while the third passed here and was refused by it as a "sign out" error.
+    test('a doubled dot, a trailing comma and an address over the cap are refused, each for what it is', () => {
+        assert.equal(contactEmailProblem('test@domain..com', OTHER), 'invalid');
+        assert.equal(contactEmailProblem('test@example.co.uk,', OTHER), 'invalid');
+        const long = 'a'.repeat(CONTACT_EMAIL_MAX) + '@example.co.uk';
+        assert.equal(contactEmailProblem(long, OTHER), 'too-long');
+        assert.equal(contactEmailProblem('a'.repeat(CONTACT_EMAIL_MAX - 15) + '@example.co.uk', OTHER), null, 'at the cap is fine');
+        for (const bad of ['.a@x.com', 'a.@x.com', 'a..b@x.com', 'someone@mail..example.com', 'a@-x.com', 'a@x-.com', 'a@x.c', 'a@x.c0m', 'a(b)@x.com', 'a,b@x.com', 'a;b@x.com', '<a@x.com>']) {
+            assert.equal(contactEmailProblem(bad, OTHER), 'invalid', bad);
+        }
     });
     test('everyone else is still held to Chiltern\'s domain', () => {
-        assert.equal(isAllowedContactEmail('someone@gmail.com', ROSTERED), false);
-        assert.equal(isAllowedContactEmail('someone@chilternrailways.co.uk', ROSTERED), true);
-        assert.equal(isAllowedContactEmail('someone@gmail.com', null), false);
+        assert.equal(contactEmailProblem('someone@gmail.com', ROSTERED), 'not-chiltern');
+        assert.equal(contactEmailProblem('someone@chilternrailways.co.uk', ROSTERED), null);
+        assert.equal(contactEmailProblem('someone@gmail.com', null), 'not-chiltern');
+        assert.equal(contactEmailProblem('some..one@chilternrailways.co.uk', ROSTERED), 'invalid', 'the shape is asked first');
     });
 });
 

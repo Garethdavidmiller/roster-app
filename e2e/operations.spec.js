@@ -1167,6 +1167,29 @@ test('operations account status: an Other Staff row takes an email on any domain
     expect(written.map((/** @type {any} */ w) => [w.path, w.data.workEmail])).toEqual([[`staffContact/${NAME}`, 'q.example@agency.example.co.uk']]);
 });
 
+// The box is held while its save is out (an outside review, 12 Dec 2026): the row is redrawn when the save lands, so a
+// correction typed meanwhile would vanish under the address that was saved. Offline, the stub holds the write.
+test('operations account status: the email box is held while its save is out, and an invalid address is refused first', async ({ page, context }) => {
+    await page.addInitScript(() => {
+        /** @type {any} */ (window).__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [], passwordStatus: [], resetRequests: [] } };
+    });
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    const row = page.locator('.acct-row').first();
+    await row.locator('.email-set-btn').first().click();
+    const input = row.locator('.email-set-form input');
+    await input.fill('a..b');
+    await row.locator('.email-set-save').click();
+    await expect(row.locator('.email-set-error')).toHaveText('Please enter a valid email address');
+    await context.setOffline(true);
+    await input.fill('a.b');
+    await row.locator('.email-set-save').click();
+    await expect(input, 'nothing can be typed under a save that is out').toHaveJSProperty('readOnly', true);
+    await context.setOffline(false);
+    await expect(row).toContainText('a.b@chilternrailways.co.uk');
+});
+
 // The Enter that accepts an input method's suggestion is left to it (sign-in audit E4, 13 Nov 2026): the inline form
 // saved half-typed text on it. Sent as the browser sends it — `isComposing` — and a plain Enter afterwards still saves.
 test('operations account status: the Enter that accepts an input method\'s suggestion does not save the email', async ({ page }) => {
