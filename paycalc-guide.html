@@ -7,7 +7,7 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/mammoth@1.13.1/; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://firebasestorage.googleapis.com https://europe-west2-myb-roster.cloudfunctions.net https://garethdavidmiller.github.io; img-src 'self' data: https://firebasestorage.googleapis.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
     <!-- A computer at the GitHub Pages mirror is sent to moved.html (mirror-gate.js), before anything else loads. -->
     <!-- Satin's early class (satin-early.js): a CLASSIC, synchronous script, so on a device wearing the new design <html>
-         carries `satin-early` before the first paint, and the guide waits for guide-satin.js rather than showing today's
+         carries `satin-early` before the first paint, and the guide waits for satin-dress-guides.js rather than showing today's
          design first (livery-guides-satin.css → NO GLIMPSE OF TODAY'S GUIDE). No `data-satin-wait`: a guide has its own dress. -->
     <script src="./satin-early.js"></script>
     <script src="./mirror-gate.js"></script>
@@ -224,7 +224,7 @@
 
 </main>
 
-<script type="module" src="./guide-satin.js"></script>
+<script type="module" src="./satin-dress-guides.js"></script>
 <script src="./guide-back.js" defer></script>
 
 <script type="module" src="./guide-print.js"></script>

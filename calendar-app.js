@@ -196,9 +196,9 @@ applyTextScale(document);
 
 // THE NEW DESIGN (Satin; owner, 7 Dec 2026, on by default since 10 Dec 2026): on every device that has not turned it off
 // (satin-flag.js) — the sign-in screen too, before anybody is signed in. A device with it off never loads it, and a
-// Satin that fails to start leaves today's page as it is (satin-calendar.js says how it moves the page's own controls rather than replacing them).
+// Satin that fails to start leaves today's page as it is (satin-dress-calendar.js says how it moves the page's own controls rather than replacing them).
 if (satinWanted()) {
-    import('./satin-calendar.js').then(m => m.startSatinCalendar()).catch(err => console.error('[satin] could not start:', err));
+    import('./satin-dress-calendar.js').then(m => m.startSatinCalendar()).catch(err => console.error('[satin] could not start:', err));
 }
 
 // The one-time swipe hint on a touch screen (calendar-swipe-hint.js): shown once the Calendar is open, and

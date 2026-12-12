@@ -51,9 +51,9 @@ import { initStatusChips } from './operations-status-chips.js';
  */
 export function init() {
     // THE NEW DESIGN ON TRIAL (Satin; satin-flag.js): on a phone whose Settings switch is on, from the first paint, so the
-    // sign-in screen wears it too. satin-page.js dresses this page's own markup and never replaces a control; a Satin that
+    // sign-in screen wears it too. satin-dress-cards.js dresses this page's own markup and never replaces a control; a Satin that
     // fails to start leaves today's page as it is. `init` runs again after an in-place sign-in: the start is once only.
-    if (satinWanted()) import('./satin-page.js').then(m => m.startSatinPage('ops')).catch(err => console.error('[satin] could not start:', err));
+    if (satinWanted()) import('./satin-dress-cards.js').then(m => m.startSatinPage('ops')).catch(err => console.error('[satin] could not start:', err));
 
     // Register the service worker UNCONDITIONALLY, before the access gate: a signed-out or non-admin
     // visit returns early below and would otherwise never register or update it.

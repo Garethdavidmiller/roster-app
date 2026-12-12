@@ -23,7 +23,7 @@
      · THE FILES: one card of rows, each file's icon in the 32px tile every list row uses, its name in navy, the format
        and length as the quiet line beneath, and ›.
    Every word is today's. Tokens only. Prototype: the masthead's two weights and the onward row's tile are written by the
-   spec (a build writes them in satin-page.js). */
+   spec (a build writes them in satin-dress-cards.js). */
 
 /* ── THE SHEET: Admin's — paper, the 24px corner ─────────────────────────────────────────────────────────────── */
 body.satinnewlink main.app {

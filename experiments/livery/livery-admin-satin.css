@@ -16,7 +16,7 @@
      · NAVY ACTS: Apply and Save are the navy buttons; the bulk bar's quick ticks are one sunken track.
      · CIRCLES ARE CONTROLS: the arrows, the ? and the section's open/close; no step number is a circle.
    The card emojis stay bare (owner: no tile behind a card emoji); only a PAGE is a tile.
-   Every word is today's. Tokens only. The masthead and the week's quiet line are moved by satin-page.js. */
+   Every word is today's. Tokens only. The masthead and the week's quiet line are moved by satin-dress-cards.js. */
 
 /* ── THE FRAME ── (the masthead's rules are `body.satinmast`: every sub-page wears them — Admin, Settings and the Links
    Selector, whose header is the same markup — so the three cannot drift; the audit of 8 Dec 2026 found the Selector's
@@ -495,7 +495,7 @@ body.satinadmin .col-time input.time-input { min-height: 44px; }
    let go at the end of Change a Shift. Only where the name can be CHANGED (`body:not(.member-locked)`): a
    member editing their own week cannot be editing anybody else's, and keeps the screen.
    Paper the sheet's full width, so the days pass under it; a hairline beneath it only while it is stuck
-   (`.is-stuck`, set by satin-page.js's one-line observer). */
+   (`.is-stuck`, set by satin-dress-cards.js's one-line observer). */
 body.satinadmin:not(.member-locked) .selectors {
   position: sticky; top: 0; z-index: 6;
   margin-inline: -16px; padding: 8px 16px 10px; background: var(--surface);
@@ -734,7 +734,7 @@ body.satinadmin #prevWeekBtn, body.satinadmin #nextWeekBtn, body.satinadmin .rp-
    · THE FOLDED SECTIONS were the worst: 104–116px against today's 70–76, each. Two causes: the hint wrapped to
      three lines in the column left beside two 36px circles, and the leave/Saved datum took a line of its own.
      Now the HINT RUNS THE FULL WIDTH under the title and the circles (two lines, not three), and the datum
-     sits AT THE START OF THE HINT'S LINE, as a pill (satin-page.js → chipsIntoHints moves it there), so
+     sits AT THE START OF THE HINT'S LINE, as a pill (satin-common.js → chipsIntoHints moves it there), so
      it costs no line. Change a Shift's header takes the same layout.
    · SAVE was 48px where every other navy action is 44.
    · THE YEAR'S LEAVE stood 88px against today's 63: "2027 allowance" broke onto a second line under a 30px
@@ -1047,7 +1047,7 @@ body.satinadmin .staged-bar-btns { flex: 0 1 auto; margin-left: auto; justify-co
 /* ── THE PAGE'S HEAD (owner, 9 Dec 2026: "There is no actual title saying pay calculator") ───────────────────────────
    Satin's masthead carries only a card page's tile, so its NAME was nowhere. The sheet opens on the head every Satin
    thing about a page wears — the door's and a guide's (§6.1): the page's tile in its colour, the name, one quiet line
-   (satin-page.js → PAGE_HEADS, each the first clause of the page's own sign-in words); 40px and 18px here, below.
+   (each page's HEAD, satin-dress-<page>.js, each the first clause of the page's own sign-in words); 40px and 18px here, below.
    A hairline under it, and the first section under it takes none of its own. Every card page — Admin too since the
    owner's "Do your suggestions" (9 Dec 2026): it had kept its name in the masthead (approved 6 Dec), and was the one
    card page that did not open on it.
@@ -1105,7 +1105,7 @@ body.satinsettings .card-header h2 > span[aria-hidden="true"] { margin-block: -6
    the head centred its words against the 40px tile, and a page's sheet began with its own padding. Now the head is
    the sheet's first thing on every page with no padding above it, the tile and the name share one top, and the line
    follows the name — so the name stands at the same height under the masthead wherever you are. The Links Selector
-   wears it too (satin-page.js → startSelector). */
+   wears it too (satin-dress-links-selector.js → start). */
 body.satinadmin :is(main, main.app, .sp-sheet):has(> .sp-page-head) { padding-top: 0; }
 body:is(.satinadmin, .satinsel) .sp-page-head {
   display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: start;
@@ -1115,7 +1115,7 @@ body:is(.satinadmin, .satinsel) .sp-page-head > .sp-ptile { grid-row: 1 / span 2
 body:is(.satinadmin, .satinsel) .sp-page-head > .sp-door-title { grid-column: 2; align-self: start; margin: 0; font-size: var(--type-large); line-height: 22px; }
 /* Plain wrapping, each line as full as it will go — the same in every engine. `pretty` was the first choice, but
    Safari's moves more than one word down (CI's iPhone run: Pay's line filled 73% of its width); the last two words are
-   joined by a no-break space instead (satin-page.js → dressPageHead), so no word stands alone on the last line. */
+   joined by a no-break space instead (satin-common.js → dressPageHead), so no word stands alone on the last line. */
 body:is(.satinadmin, .satinsel) .sp-page-head > .sp-door-line { grid-column: 2; align-self: start; font-weight: 600; text-wrap: wrap; }
 
 /* ══ NO PAPER WITH NOTHING ON IT (owner, 9 Dec 2026: "We need to be more careful with unnecessary white padding in the
@@ -1181,7 +1181,7 @@ body.satinadmin .sp-sub .fieldpick {
 
 /* ══ ONE TILE PER PAGE (owner, 10 Dec 2026, from a phone: "We have the page icon twice here, guessing the top right ones
    are now superfluous"). The masthead's tile at the right said where you are before a card page had a head of its own;
-   since every Satin card page opens on its head (satin-page.js, PAGE_HEADS) — the same tile, with the page's name and
+   since every Satin card page opens on its head (each page's HEAD in satin-dress-<page>.js) — the same tile, with the page's name and
    what it does — the masthead's was the same picture twice, a hand apart. It is not a control (a span: nothing happens
    on a tap), so it goes, and the masthead is the Calendar's: the menu, the app's icon and its name. The menu's current
    row still says where you are; on a computer the rail says "You are here". */
@@ -1246,7 +1246,7 @@ body:is(.satinadmin, .satinpage) :is(.field > label:not(.toggle-row), .field-eye
 
 /* ══ MANY DAYS AT ONCE FOLDS ON A COMPUTER (owner, 10 Dec 2026, the laptop audit: at 1280×650 "Apply to multiple days at
    once" filled most of the first screen and two days of the week showed under it — "Fold on computers"). Its title is a
-   button (satin-page.js → foldBulkBar), folded at 1024px and wider when the page opens, open on a phone; one press
+   button (satin-dress-admin.js → foldBulkBar), folded at 1024px and wider when the page opens, open on a phone; one press
    either way. Folded, it is one 48px row: the title and a ▾, the sunken card's edge kept so it still reads as a part.
    Satin only: today's design and its tests keep the open panel. ─────────────────────────────────────────────────── */
 body.satinadmin #bulkBar .sp-bulk-toggle {

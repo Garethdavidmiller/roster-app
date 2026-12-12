@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * guide-satin.js — THE NEW DESIGN (Satin) on the five guides, on every device that has not turned it off (satin-flag.js).
+ * satin-dress-guides.js — THE NEW DESIGN (Satin) on the five guides, on every device that has not turned it off (satin-flag.js).
  * Loaded as a module by every guide page, first among its scripts; where the design is off it does nothing at all.
  *
  * Owns: the `satinguide` body class that switches guide-satin.css on (its rules re-point guide-shell.css's own

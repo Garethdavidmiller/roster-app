@@ -1,8 +1,8 @@
 // @ts-check
 /**
  * satin-common.js — what every Satin page shares: the menu, the pop-ups, the sign-in cards, the sub-pages' masthead, and
- * the watcher that keeps them dressed. Used by satin-calendar.js (the Calendar) and satin-page.js (every other app
- * page); loaded only when satin-flag.js says this device wears the new design.
+ * the watcher that keeps them dressed. Used by satin-dress-calendar.js (the Calendar) and the card pages' dress
+ * (satin-dress-cards.js and one satin-dress-<page>.js each); loaded only when satin-flag.js says this device wears the new design.
  *
  * Owns: the moves and the words-nobody-reads that the shared parts of the design need (shared-satin.css draws them).
  * Like the page modules, it MOVES and ANNOTATES the page's own elements and never replaces one: an id, a handler or a
@@ -582,4 +582,65 @@ export function startPrintMast() {
     try { buildPrintMast(); } catch (err) { console.error('[satin] print masthead failed:', err); }
     observe();
     window.addEventListener('beforeprint', () => { try { buildPrintMast(); } catch (err) { console.error('[satin] print masthead failed:', err); } });
+}
+
+// ── SHARED BY THE CARD PAGES' DRESS MODULES (satin-dress-*.js): the page's head, and Tips in Satin's words ──
+
+/**
+ * THE PAGE'S HEAD (owner, 9 Dec 2026: "There is no actual title saying pay calculator"). Satin's masthead carries only the
+ * page's tile, so on a card page the page's NAME was nowhere. The sheet opens on the head every Satin thing about a page
+ * wears — the sign-in door's and a guide's (SATIN_DESIGN_LANGUAGE.md §6.1): the page's tile, its name, one quiet line
+ * (40px and 18px on a card page: livery-admin-satin.css). Each line is the first clause of that page's own sign-in
+ * words, so no new words. Admin too since the owner's "Do your suggestions" (9 Dec 2026): it had kept its name in the
+ * masthead (approved 6 Dec), the one card page that did not open on it; its line is its own "What it does". The Links
+ * Selector is the Calendar's sister and has its month for a heading.
+ *
+ * Open the page's sheet on its head, once. The tile says nothing a screen reader needs (the title does), so it is hidden.
+ * Each card page's dress module holds its own words (its `HEAD`), so a page's move to Satin only takes them with it.
+ * @param {[string, string, string, string]} words the tile's emoji, the page's kind (the tile's `data-page`, which colours
+ *   it), the page's name and its quiet line
+ * @param {Element|null} [into] where it leads — a card page's <main>; the Links Selector's sheet
+ */
+export function dressPageHead(words, into = document.querySelector('main')) {
+    const main = into;
+    if (!main || !words) return;
+    const [emoji, kind, name, fixedLine] = words;
+    // A page whose line changes hands it over on <main> (New CEA Link, once a proposal is chosen: newlink-config.js →
+    // pageLine); every other page's line is the fixed one in its HEAD. A head already drawn follows it: Satin can draw the
+    // head before the page's own script has said which proposal was chosen (satin-boot.js). The watcher observes no
+    // attributes: the head follows on the page's next drawing, which comes with the line (newlink-app.js draws as it
+    // sets it).
+    const line = main.getAttribute('data-sp-line') || fixedLine;
+    const drawn = main.querySelector(':scope > .sp-page-head .sp-door-line');
+    if (drawn) {
+        const want = line.replace(/ (\S+)$/, '\u00a0$1');
+        if (drawn.textContent !== want) drawn.textContent = want;   // only on a change: the watch would see its own write
+        return;
+    }
+    if (main.querySelector(':scope > .sp-page-head')) return;
+    const tile = hide(el('span', 'sp-ptile', emoji));
+    tile.dataset.page = kind;
+    const head = el('div', 'sp-door-head sp-page-head');
+    // The last two words held together: the line wraps plainly (as full as each line will go, in every engine), and
+    // this keeps its last word from standing alone.
+    head.append(tile, el('h2', 'sp-door-title', name), el('div', 'sp-door-line', line.replace(/ (\S+)$/, '\u00a0$1')));
+    main.prepend(head);
+}
+
+/**
+ * Replace today's words with Satin's, in a Tips object, wherever today's are still found.
+ * @param {Record<string, { sections?: { items?: { html?: string }[] }[] }>} tips
+ * @param {[string, string][]} swaps today's words and Satin's, in pairs — each page's dress module holds its own
+ * @param {string} [page] the page, named in the warning; empty where a line may rightly be absent
+ */
+export function satinTipWords(tips, swaps, page = '') {
+    let missing = 0;
+    for (const [was, now] of swaps) {
+        let found = false;
+        for (const card of Object.values(tips)) for (const section of card.sections ?? []) for (const item of section.items ?? []) {
+            if (typeof item.html === 'string' && item.html.includes(was)) { item.html = item.html.replace(was, now); found = true; }
+        }
+        if (!found) missing++;
+    }
+    if (missing && page) console.warn(`[satin] ${missing} of ${page}'s Tips lines were not found; they keep today's words`);
 }

@@ -115,10 +115,10 @@ function graphOf(entry) {
 /** The modules a page preloads in its own head. @param {string} html */
 const preloadedBy = (html) => new Set([...readFileSync(new URL(`../${html}`, import.meta.url), 'utf8').matchAll(/rel="modulepreload" href="\.\/([^"]+)"/g)].map(m => m[1]));
 /** What a page's starter loads: the starter itself is not preloaded (it is the script added), the switch it reads,
- *  and the one dress the page needs — satin-boot.js imports satin-page.js, satin-boot-calendar.js satin-calendar.js.
+ *  and the one dress the page needs — satin-boot.js imports satin-dress-cards.js, satin-boot-calendar.js satin-dress-calendar.js.
  *  @param {'calendar'|'card'} kind */
 const bootGraph = (kind) => {
-    const dress = kind === 'calendar' ? 'satin-calendar.js' : 'satin-page.js';
+    const dress = kind === 'calendar' ? 'satin-dress-calendar.js' : 'satin-dress-cards.js';
     return new Set(['satin-flag.js', ...graphOf('satin-flag.js'), dress, ...graphOf(dress)]);
 };
 
@@ -167,13 +167,13 @@ test('each starter imports its own dress statically, never with import(), and ne
     /** The code alone: each starter's header names the other way, to say why not. @param {string} f */
     const code = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
     const card = code('satin-boot.js');
-    assert.match(card, /^import \{ startSatinPage \} from '\.\/satin-page\.js';$/m, 'the card pages\' dress is part of the starter\'s own graph');
+    assert.match(card, /^import \{ startSatinPage \} from '\.\/satin-dress-cards\.js';$/m, 'the card pages\' dress is part of the starter\'s own graph');
     assert.doesNotMatch(card, /import\(/, 'and never fetched with import(), which waits for the page\'s own script');
-    assert.doesNotMatch(card, /satin-calendar/, 'nor does it load the Calendar\'s dress');
+    assert.doesNotMatch(card, /satin-dress-calendar/, 'nor does it load the Calendar\'s dress');
     const cal = code('satin-boot-calendar.js');
-    assert.match(cal, /^import \{ startSatinCalendar \} from '\.\/satin-calendar\.js';$/m, 'the Calendar\'s dress is part of its starter\'s own graph');
+    assert.match(cal, /^import \{ startSatinCalendar \} from '\.\/satin-dress-calendar\.js';$/m, 'the Calendar\'s dress is part of its starter\'s own graph');
     assert.doesNotMatch(cal, /import\(/, 'and never fetched with import(), which hid the instant copy behind the splash');
-    assert.doesNotMatch(cal, /satin-page/, 'nor does it load the card pages\' dress');
+    assert.doesNotMatch(cal, /satin-dress-(?!calendar)/, 'nor does it load the card pages\' dress');
 });
 
 // The page and the name its own app module starts Satin with: one page, one name, or the early start dresses it as
@@ -199,7 +199,7 @@ test('every waiting page names the page its own app module starts Satin as, and 
 // at 16 seconds on a slow phone instead of 6 — for everybody, Satin or not. Only the CSP <meta> may come before it,
 // because a policy applies only to what follows it.
 test('satin-early.js comes before every stylesheet, preload and script on each page that loads it', async () => {
-    // The five guides too (the second Satin sweep, 11 Dec 2026): each holds its contents back until guide-satin.js dresses
+    // The five guides too (the second Satin sweep, 11 Dec 2026): each holds its contents back until satin-dress-guides.js dresses
     // it, which only works if <html> has `satin-early` before the first paint.
     const { GUIDE_PAGES } = await import('../scripts/app-pages.mjs');
     for (const html of ['index.html', ...WAITING_PAGES.map(([h]) => h), ...GUIDE_PAGES.map(g => g.file)]) {
@@ -284,7 +284,7 @@ test('each starter links against an older satin-flag.js that lacks a helper, and
     const { tmpdir } = await import('node:os');
     const { join } = await import('node:path');
     const { pathToFileURL } = await import('node:url');
-    for (const [starter, dress, exported] of [['satin-boot-calendar.js', 'satin-calendar.js', 'startSatinCalendar'], ['satin-boot.js', 'satin-page.js', 'startSatinPage']]) {
+    for (const [starter, dress, exported] of [['satin-boot-calendar.js', 'satin-dress-calendar.js', 'startSatinCalendar'], ['satin-boot.js', 'satin-dress-cards.js', 'startSatinPage']]) {
         const dir = mkdtempSync(join(tmpdir(), 'satin-old-'));
         try {
             copyFileSync(new URL(`../${starter}`, import.meta.url), join(dir, starter));

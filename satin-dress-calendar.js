@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * satin-calendar.js — THE SATIN CALENDAR (owner, 7 Dec 2026; on by default since 10 Dec 2026). Loaded by calendar-app.js
+ * satin-dress-calendar.js — THE SATIN CALENDAR (owner, 7 Dec 2026; on by default since 10 Dec 2026). Loaded by calendar-app.js
  * unless satin-flag.js says this device has turned the design off; a device that has turned it off never imports it,
  * so its page is today's, exactly.
  *

@@ -308,7 +308,7 @@ test('the scan reads what it claims to', () => {
     assert.equal(emittedAs(C, 'a-class-nothing-emits'), null);
     // Rule 2: names the JS only builds, each from a different shape.
     assert.match(String(emittedAs(REACH['admin-saved.css'], 'lpill-shift')), /^built/, 'a `${…}` modifier is not being read');
-    // alMemberTrigger: built by select-sheet.js and written nowhere (fieldMemberTrigger is now also WRITTEN, by satin-page.js).
+    // alMemberTrigger: built by select-sheet.js and written nowhere (fieldMemberTrigger is now also WRITTEN, by satin-dress-cards.js).
     assert.match(String(emittedAs(REACH['admin.css'], 'alMemberTrigger')), /^built onto 'Trigger'/, 'a built suffix is not being read');
     assert.ok(!C.prefixes.includes('') && !C.suffixes.includes('') && !C.infixes.includes('-'), 'an affix that matches every name');
     // A selector list, a pseudo-class argument and a media query are read as a browser reads them.

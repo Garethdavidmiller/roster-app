@@ -18,7 +18,7 @@
  *
  * ── WHY IT EXISTS (owner, 10 Dec 2026: "Can we fix this?") ──────────────────────────────────────────────────
  *
- * Each page's app module starts Satin (`import('./satin-page.js')` in its init). That module comes after the page's whole
+ * Each page's app module starts Satin (`import('./satin-dress-cards.js')` in its init). That module comes after the page's whole
  * module graph — Firebase included — so on a slow connection Satin's own download did not even BEGIN until the page's
  * script had arrived: measured on a throttled phone (300ms, 1.6Mbit/s), 13–16 seconds. The loading sheet
  * (livery-overlays-satin.css → THE LOADING SHEET) gives up after 3 seconds, so the page showed today's design for ten
@@ -40,10 +40,13 @@
 // phone opening an older version as a new one takes over, it can arrive from the NEW version while satin-flag.js was
 // already loaded from the OLD one. A named import the older file lacks stops this module linking at all ("Importing
 // binding name 'startWhenParsed' is not found"); taken whole, a missing helper is simply not there, the starter does
-// nothing, and the page's own call starts the design as it always does. Its own dress (satin-page.js) is named: every
-// version has had it.
+// nothing, and the page's own call starts the design as it always does. Its own dress (satin-dress-cards.js) is named,
+// and so can fail to link the same way across that changeover: the page modules it imports (v29.04) ask satin-common.js
+// for dressPageHead and satinTipWords, which an older satin-common.js lacks. Then too the starter does nothing and the
+// page's own import() starts the design, one task later, all from the new version — the same graceful failure, never a
+// half-dressed page.
 import * as flag from './satin-flag.js';
-import { startSatinPage } from './satin-page.js';
+import { startSatinPage } from './satin-dress-cards.js';
 
 /** The card pages that ask for it, by the name startSatinPage knows them by. */
 export const BOOT_PAGES = /** @type {const} */ (['admin', 'settings', 'selector', 'newlink', 'trains', 'pay', 'ops', 'links']);

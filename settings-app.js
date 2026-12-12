@@ -47,9 +47,9 @@ import { markPageReady } from './perf-reporter.js';
  */
 export function init() {
     // THE NEW DESIGN ON TRIAL (Satin; satin-flag.js): on a device whose Settings switch is on, from the first paint, so
-    // the sign-in screen wears it too. satin-page.js moves and annotates this page's own controls, never replaces one;
+    // the sign-in screen wears it too. satin-dress-cards.js moves and annotates this page's own controls, never replaces one;
     // a Satin that fails to start leaves today's page as it is.
-    if (satinWanted()) import('./satin-page.js').then(m => m.startSatinPage('settings')).catch(err => console.error('[satin] could not start:', err));
+    if (satinWanted()) import('./satin-dress-cards.js').then(m => m.startSatinPage('settings')).catch(err => console.error('[satin] could not start:', err));
 
     // Listen for the browser's install offer NOW, before the sign-in wait (Sep 2026 review):
     // Chromium fires `beforeinstallprompt` once, early, and the Device card is wired only after

@@ -2605,7 +2605,7 @@ test('fip: a link to a card near the end lights its own section\'s chip, through
     await expect(page.locator('.chip-bar .chip[aria-current]')).toHaveCount(1);
 });
 
-// NO GLIMPSE OF TODAY'S GUIDE (the second Satin sweep, 11 Dec 2026). guide-satin.js is a module, so it dresses a guide
+// NO GLIMPSE OF TODAY'S GUIDE (the second Satin sweep, 11 Dec 2026). satin-dress-guides.js is a module, so it dresses a guide
 // only once the page is parsed; on a Back press or a slow connection the guide was drawn in today's design first. Each
 // guide now loads satin-early.js first in its head and holds its contents back until `satinguide` arrives — and for no
 // more than 3 seconds, so a module that never comes still leaves the guide readable.
@@ -2617,7 +2617,7 @@ for (const blocked of [false, true]) {
         await page.addInitScript(() => localStorage.setItem('myb_satin_calendar', '1'));
         /** @type {() => void} */ let release = () => {};
         const held = new Promise(r => { release = () => r(undefined); });
-        await page.route('**/guide-satin.js', async route => {
+        await page.route('**/satin-dress-guides.js', async route => {
             if (blocked) return route.abort();
             await held;
             await route.continue();
