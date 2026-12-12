@@ -278,3 +278,14 @@ body.satinguide :is(strong, b) { font-weight: 700; }
    card pages' header does (livery-page-satin.css → `.sp-w1, .sp-w2`). */
 body.satinguide .sp-gname { white-space: normal; min-width: 0; line-height: 1.15; }
 body.satinguide .sp-gname :is(.sp-w1, .sp-w2) { display: inline-block; white-space: nowrap; }
+
+/* ══ NO GLIMPSE OF TODAY'S GUIDE (the second Satin sweep, 11 Dec 2026) ══════════════════════════════════════════════
+   guide-satin.js is a module, so it dresses the guide only once the page is parsed — and on a Back press, or a slow
+   connection, the guide was drawn in today's design first: coloured stripes down its cards, today's chips and PDF button
+   (the sweep read it at the end of "huddle: a tap leaves no dead Back press"). Each guide now loads satin-early.js first
+   in its head, as every app page does, so `satin-early` is on <html> before the first paint on a device wearing Satin;
+   until the module adds `satinguide` the guide's contents are held back — the card pages' own loading-sheet rule
+   (livery-overlays-satin.css → THE LOADING SHEET), and the same 3-second floor, so a module that never arrives leaves
+   today's guide readable rather than a blank page. A device on today's design never has the class: nothing is held. */
+@keyframes sg-wait-show { to { visibility: visible; } }
+html.satin-early body:not(.satinguide) > * { visibility: hidden; animation: sg-wait-show 0s 3s forwards; }
