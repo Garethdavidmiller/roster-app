@@ -86,7 +86,7 @@ const CAPS = {
     '.claude/skills/new-starter/SKILL.md':   15_000,
     'README.md':                             18_100,   // 2 Dec 2026: the `npm run ratchets:update` line in "The test lanes"
     'docs/A11Y_BASELINE.md':                 16_000,
-    'docs/AL_WORKBOOK.md':                   83_000,
+    'docs/AL_WORKBOOK.md':                   83_500,   // 12 Dec 2026: §12 gains a row per copy of the workbook
     'docs/ANDROID_RELEASE_CHECKLIST.md':     11_000,
     'docs/ARCHITECTURE.md':                  20_000,
     'docs/AUTH_AND_SESSIONS.md':             62_000,
