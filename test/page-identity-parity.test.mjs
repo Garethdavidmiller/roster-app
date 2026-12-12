@@ -244,7 +244,7 @@ const MEANING = {
     },
     'index.css': {
         // THE NEW DESIGN ON TRIAL (Satin; satin-flag.js; owner, 7 Dec 2026): its sheets match nothing until a phone's switch
-        // is on. Satin's language says a choice differently, by design (experiments/livery/SATIN_DESIGN_LANGUAGE.md): gold
+        // is on. Satin's language says a choice differently, by design (design/satin/SATIN_DESIGN_LANGUAGE.md): gold
         // is only where you are, so what you PICKED is quieter.
         'Satin: the grade you picked is RAISED PAPER in a sunken track — the tab row is one control, and the tab you are on rises out of it': [
             'body.satinteam .grade-tab.active', 'body.satinteam .grade-tab[aria-pressed="true"]', 'body.satinteam .grade-tab[aria-selected="true"]',

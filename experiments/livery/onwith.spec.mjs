@@ -1,5 +1,5 @@
 // "Who's on with me": the day panel's button opens Team Week View on that day's week with the "On with" card
-// above the grid. Today's, and in the Satin language (livery-onwith-satin.css). Writes out/onwith-<mode>.png
+// above the grid. Today's, and in the Satin language (design/satin/index/onwith.css). Writes out/onwith-<mode>.png
 // (the first screen) and out/onwith-<mode>-full.png (the whole card).
 import { test } from '../../e2e/fixtures.js';
 import { openSatinCalendar } from './satin-dress.mjs';
@@ -9,7 +9,7 @@ const OUT = new URL('./out/', import.meta.url).pathname; mkdirSync(OUT, { recurs
 const read = f => existsSync(new URL('./' + f, import.meta.url)) ? readFileSync(new URL('./' + f, import.meta.url), 'utf8') : '';
 test.use({ deviceScaleFactor: 3, hasTouch: true, isMobile: true });
 for (const mode of ['current', 'satin']) test(`onwith ${mode}`, async ({ page }) => {
-  const CSS = read('livery-page-satin.css') + read('livery-team-satin.css') + read('livery-day-satin.css') + read('livery-onwith-satin.css');
+  const CSS = read('../../design/satin/index/calendar.css') + read('../../design/satin/index/team.css') + read('../../design/satin/index/day.css') + read('../../design/satin/index/onwith.css');
   await openSatinCalendar(page, { mode: mode === 'satin' ? 'satinsub' : 'current', CSS });
   if (mode === 'satin') await page.evaluate(() => document.body.classList.add('satinteam', 'satinday', 'satinonwith'));
   const cell = page.locator('.calendar-day.today').first();

@@ -2,7 +2,7 @@
 /**
  * satin-dress-admin.js — Satin's DRESS for Admin: what the new design does to this page's own markup once it is drawn
  * (moves and annotations, never a replaced control: satin-dress-cards.js says why). Started by satin-dress-cards.js
- * (`startSatinPage('admin')`); its rules are shared-satin.css, which carries the card pages' recipe and Admin's own (livery-admin-satin.css).
+ * (`startSatinPage('admin')`); its rules are shared-satin.css, which carries the card pages' recipe and Admin's own (design/satin/shared/cards.css).
  *
  * TRANSITIONAL: when Admin moves to Satin only (docs/SATIN_ONLY_PLAN.md, Part 2), what this file does becomes the
  * page's own markup, and the file is deleted with its line in satin-dress-cards.js.
@@ -84,7 +84,7 @@ function dressWeekNav() {
     let sub = nav.querySelector(':scope > .sp-sub');
     if (!sub) { sub = el('div', 'sp-sub'); nav.append(sub); }
     // ITS NAME SAYS WHAT IT SHOWS (WCAG 2.5.3, the Satin check of 11 Dec 2026): Satin writes "Back to this week", or
-    // "This week" while it is, where today's design writes "Today" (livery-admin-satin.css); both are in this name.
+    // "This week" while it is, where today's design writes "Today" (design/satin/shared/cards.css); both are in this name.
     const today = document.getElementById('thisWeekBtn');
     if (today && today.getAttribute('aria-label') !== 'Back to this week') today.setAttribute('aria-label', 'Back to this week');
     const want = [document.getElementById('fieldMemberTrigger'), document.getElementById('fieldMember'), today].filter(e => !!e);

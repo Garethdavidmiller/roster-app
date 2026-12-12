@@ -7,14 +7,14 @@
  * nothing. They are parts of the page's own stylesheet so the offline cache holds them and they apply with the page's
  * first paint, not a moment after it.
  *
- * GENERATED — never edit by hand. experiments/livery/join-satin.py joins the prototype that was photographed and
+ * GENERATED — never edit by hand. design/satin/join-satin.py joins the prototype that was photographed and
  * measured there (each section names its file, whose comments keep the reasoning; SATIN_DESIGN_LANGUAGE.md is the
  * design), keeping only what this sheet's pages can show. A change to Satin is made there and joined again.
  *
  * SCREEN ONLY: a printout stays today's.
  */
 @media screen {
-    /* ── experiments/livery/livery-ops-satin.css ── */
+    /* ── design/satin/operations/screen.css ── */
     body.satinops .group-label { margin: 0; padding: 14px 16px 0; border-top: 1px solid var(--border-light); color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-transform: none; }
     body.satinops .group-label + .card { border-top: 0; }
     body.satinops .group-label + .card .card-header-toggle { padding-top: 12px; }

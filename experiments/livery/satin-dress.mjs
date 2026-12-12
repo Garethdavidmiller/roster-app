@@ -10,8 +10,8 @@ const EXAMPLES = { 22: ['night-shift', 'badge-night', '🦉', 'Night', '22:00-06
 export async function openSatinCalendar(page, { width = 375, mode = 'satinsub', CSS = '', away = false } = {}) {
   await page.setViewportSize({ width, height: Number(process.env.SATIN_VH || 812) });
   await page.clock.setFixedTime(new Date(2027, 1, 10, 9, 0));
-  // Every pop-up's Satin recipe is shared with Admin (livery-overlays-satin.css), after the page's own.
-  const OVERLAYS = readFileSync(new URL('./livery-overlays-satin.css', import.meta.url), 'utf8');
+  // Every pop-up's Satin recipe is shared with Admin (design/satin/shared/overlays.css), after the page's own.
+  const OVERLAYS = readFileSync(new URL('../../design/satin/shared/overlays.css', import.meta.url), 'utf8');
   await page.route('**/__sp.css', r => r.fulfill({ status: 200, contentType: 'text/css', body: CSS + '\n' + OVERLAYS }));
   await suppressCalendarNotices(page);
   await page.addInitScript(() => { try { localStorage.setItem('myb_notif_prompt_done', '1'); } catch {} });

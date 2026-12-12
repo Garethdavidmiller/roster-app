@@ -1,7 +1,7 @@
 // THE LINKS SELECTOR, today's and Satin's, in every state. Writes out/sel-<scene>-<mode>.png.
 // The page draws its month in the Calendar's own cells (links-selector-render.js, index.css), so Satin's Selector is
-// the Satin Calendar's recipe (livery-page-satin.css + the day sheet's + the shared pop-ups) with what only the
-// Selector has in livery-selector-satin.css. The clock is the e2e spec's: before the link starts (27 Nov 2026).
+// the Satin Calendar's recipe (design/satin/index/calendar.css + the day sheet's + the shared pop-ups) with what only the
+// Selector has in design/satin/links-selector/screen.css. The clock is the e2e spec's: before the link starts (27 Nov 2026).
 import { test } from '../../e2e/fixtures.js';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { CONFIG, teamMembers } from '../../roster-data.js';
@@ -124,7 +124,7 @@ for (const [scene, s] of Object.entries(SCENES)) for (const mode of ['current', 
   if (!s.firstVisit) await page.addInitScript(() => localStorage.setItem('myb_links_selector_welcome_seen', '1'));
   await seedSession(page, s.who || ADMIN);
   await page.route('**/__sel.css', r => r.fulfill({ status: 200, contentType: 'text/css',
-    body: ['livery-admin-satin.css', 'livery-page-satin.css', 'livery-team-satin.css', 'livery-day-satin.css', 'livery-nav-satin.css', 'livery-overlays-satin.css', 'livery-selector-satin.css'].map(read).join('\n') }));
+    body: ['../../design/satin/shared/cards.css', '../../design/satin/index/calendar.css', '../../design/satin/index/team.css', '../../design/satin/index/day.css', '../../design/satin/shared/nav.css', '../../design/satin/shared/overlays.css', '../../design/satin/links-selector/screen.css'].map(read).join('\n') }));
   await page.goto('/links-selector.html' + s.q);
   await page.waitForTimeout(1500);
   if (mode === 'satin') { await page.addStyleTag({ url: '/__sel.css' }); await page.evaluate(dressSelector); }

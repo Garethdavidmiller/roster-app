@@ -2,7 +2,7 @@
 // satin-early.js — CLASSIC (non-module) script for index.html and every card page: puts `satin-early` on <html> BEFORE
 // the first paint, on a device that will wear Satin, so the launch splash can be drawn in Satin from its very first
 // frame — and, on a card page whose script tag carries `data-satin-wait`, so the page waits behind Satin's loading sheet rather than
-// showing today's design until satin-dress-cards.js dresses it (livery-overlays-satin.css → THE LOADING SHEET, 10 Dec 2026).
+// showing today's design until satin-dress-cards.js dresses it (design/satin/shared/overlays.css → THE LOADING SHEET, 10 Dec 2026).
 //
 // ── WHY IT CANNOT WAIT FOR satin-flag.js ────────────────────────────────────────────────────────────────────
 //

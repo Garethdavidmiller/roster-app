@@ -1,0 +1,277 @@
+/* ── SETTINGS IN SATIN (owner, 6 Dec 2026: "do a highly polished coherent satin prototype of settings") ─────────
+   Settings is a CARD PAGE, as Admin is, so it is not given a recipe of its own: it loads Admin's Satin file
+   (design/satin/shared/cards.css — the masthead, the one sheet, sections divided by hairlines, the folded headers with the
+   title at 18px, the quiet line, the datum as a pill on it, the ? and the open/close as quiet circles) and the
+   shared pop-ups (design/satin/shared/overlays.css), under body.satinadmin. A build makes those rules every card page's.
+   This file is only what Settings has and Admin does not:
+     · THE PAGE'S TILE in the masthead: ⚙️, ringed in gold — where you are, as Admin's 📝 is.
+     · THE ANSWER AT THE TOP ("3 things to finish", "You're all set") is a TILE in its meaning's tint: orange for
+       things to finish (a warning — gold is only "now"), green for all set, grey for a check that failed,
+       sunken while checking. Each thing to finish is a ROW you can tap, as the menu's rows are, with its ›.
+     · THE THREE GROUPS ("Your account", "This device", "Your data") are quiet labels on the sheet, each opening a
+       group of sections under a hairline — not white labels on the navy between cards.
+     · THE CHIPS say their state in Satin's colours: green good news, orange to finish, grey a plain fact.
+     · THE FORMS are Admin's: the app's fields, labels as quiet labels, the navy act full width, a second act the
+       quiet navy tint; a warning (the password is the surname) the orange tile with ⚠; a receipt the green tile;
+       removing a saved email the error's ink, as every act that destroys.
+   Specificity: `body.satinsettings …` (0,1,1)+ beats today's component rules; tokens only. */
+
+/* ── THE MASTHEAD: Settings' tile is in design/satin/shared/cards.css, beside Admin's — a badge reads its page's colour from
+   the shared sheet (page-identity-parity.test.mjs), never from a page's own. ─────────────────────────── */
+
+/* ── THE SHEET: Admin's — paper, the 24px corner, 3px from the screen's edges ──────────────────────────── */
+body.satinsettings main.app {
+  background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 12px 0 6px;
+  box-shadow: var(--shadow-3);
+}
+body.satinsettings .col-main, body.satinsettings .col-side { gap: 0; }
+/* TWO EQUAL COLUMNS ON A COMPUTER (owner, 10 Dec 2026: "This page needs work on desktop"; option A chosen). Today's
+   design holds the right column to 320–400px (settings.css → Desktop), so at 1920 the account forms ran 1,160px wide
+   while every device line wrapped in four. Equal halves bring each form to a reading width (~600px) and give the device
+   sections room. Your data stands under Your account (satin-dress-settings.js → start), so a set-up account — its
+   sections folded — has two even columns (263 / 186px, where it was 163 / 344). satin-pages.spec.js → "Settings in
+   two equal columns…". */
+@media (min-width: 1024px) {
+  body.satinsettings main.app { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+/* ── THE ANSWER AT THE TOP: a tile in its meaning's tint ──────────────────────────────────────────────── */
+/* 12px under the page's head, as every section's first words stand (owner's screenshot, 9 Dec 2026: "the 3 things to
+   finish box unnecessarily padded"): the head's hairline had come to sit on the box's top edge once the sheet's own
+   padding went (the page's name in one place). Its words stand as far from its bottom edge as from its top — the rows
+   keep their 44px, the list's foot simply reaches the box's edge. */
+body.satinsettings .settings-summary {
+  margin: 12px 16px 4px; padding: 12px 14px; border: 0; border-radius: 14px; gap: 4px;
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
+}
+/* The answer's title at a section's 14px: at 15 it out-sized every section under it (owner, 9 Dec 2026; §5). */
+body.satinsettings .settings-summary .status-strip-line { color: var(--text-dark); font-size: var(--type-body); font-weight: 700; letter-spacing: -0.01em; }
+body.satinsettings .settings-summary[data-tone="todo"] {
+  background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
+}
+body.satinsettings .settings-summary[data-tone="todo"] .status-strip-line { color: var(--orange-text); }
+body.satinsettings .settings-summary[data-tone="todo"] .status-strip-line::before { content: '⚠ '; content: '⚠ ' / ''; }
+body.satinsettings .settings-summary[data-tone="all-set"] {
+  background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white);
+}
+body.satinsettings .settings-summary[data-tone="all-set"] .status-strip-line { color: var(--success-text); }
+/* A check that failed is GREY, as in today's design (owner, 11 Dec 2026: "Grey everywhere"): nothing was learnt, so
+   nothing is coloured as a finding — red is kept for a real fault. The box, the section's tile and its chip agree. */
+body.satinsettings .settings-summary[data-tone="error"] {
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
+}
+body.satinsettings .settings-summary[data-tone="error"] .status-strip-line { color: var(--text-dark); font-size: var(--type-label); font-weight: 600; }
+/* Each thing to finish: a row to tap, the menu's — its words in navy, its › at the end, a hairline between. */
+body.satinsettings .settings-summary-items { list-style: none; margin: -6px 0 -12px; padding: 0; }
+body.satinsettings .settings-summary-items li { margin: 0; }
+body.satinsettings .settings-summary-items li + li { border-top: 1px solid color-mix(in oklab, var(--orange) 26%, white); }
+body.satinsettings .settings-summary-items a {
+  display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0;
+  color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none;
+}
+body.satinsettings .settings-summary-items a::after { content: '›'; content: '›' / ''; color: var(--orange-text); font-size: 20px; font-weight: 600; line-height: 1; }
+
+/* ── THE GROUPS: quiet labels on the sheet, each opening its sections under a hairline ───────────────── */
+body.satinsettings .group-label {
+  margin: 0; padding: 14px 16px 0; border-top: 1px solid var(--border-light);
+  color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-transform: none;
+}
+body.satinsettings .col-main > .group-label:first-child { border-top: 0; padding-top: 12px; }
+@media (min-width: 1024px) {   /* two columns: "This device" heads the right one, level with "Your account" */
+  body.satinsettings .col-side > .group-label:first-child { border-top: 0; padding-top: 12px; }
+}
+body.satinsettings .group-label + .card { border-top: 0; }
+/* 12px under the label: the ? and the open/close keep their 44px reach (8px cut it to 41). */
+body.satinsettings .group-label + .card .card-header-toggle { padding-top: 12px; }
+
+/* ── THE CHIPS: a state in Satin's colours ──────────────────────────────────────────────────────────────── */
+/* The neutral pill is the sunken grey every other page's is (the aesthetic audit, 9 Dec 2026): this one was a plain
+   grey with no navy in it, beside Pay's and Trains'. */
+body.satinsettings .card-year-chip {
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid);
+}
+body.satinsettings .card-year-chip[data-tone="ok"] {
+  background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); color: var(--success-text);
+}
+body.satinsettings .card-year-chip:is([data-tone="action"], [data-tone="blocked"]) {
+  background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text);
+}
+/* A section that needs looking at opens itself; its chip then stays on its quiet line (the body explains, but the
+   state is what the section is ABOUT) — unlike Admin's figures, which the open body repeats. */
+body.satinsettings .card:has(.card-collapsible-body.open) .sp-hintline > .card-year-chip:not(:empty) { display: inline-block; }
+
+/* ── THE BODIES: Admin's forms ──────────────────────────────────────────────────────────────────────────── */
+/* Admin's open section pads its body 16px; Settings' body sits in a .card-body of its own, so that one adds none. */
+body.satinsettings .card-collapsible-body > .card-body { padding: 2px 0 6px; }
+/* A section's opening line at today's 13px, the size every card's opening line has in the app (settings.css): at 14 each
+   section stood taller than today's for the same words (owner, 9 Dec 2026: "the height of the cards should be similar
+   to the legacy design"). */
+body.satinsettings .card-explainer, body.satinsettings .install-note {
+  color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; margin: 0 0 12px; max-width: none;
+}
+body.satinsettings .install-note { margin-bottom: 8px; }   /* today's 8 above the Install button */
+body.satinsettings .card-explainer strong { color: var(--primary-blue); }
+body.satinsettings :is(.field-eyebrow, .contact-label) {   /* colour, size and weight: Admin's ONE FIELD LABEL rule */
+  display: block; margin: 12px 0 4px; letter-spacing: 0; text-transform: none;
+}
+body.satinsettings :is(.pw-help, .pw-forgot) { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
+body.satinsettings .btn-action {
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 12px 0 0; padding: 0 16px;
+  border: 0; border-radius: var(--radius-button); box-shadow: none; box-sizing: border-box;
+  font-size: var(--type-button); font-weight: 600; text-decoration: none;
+}
+body.satinsettings .btn-action.btn-primary { background: var(--primary-blue); color: white; }
+body.satinsettings .btn-action.btn-secondary { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
+body.satinsettings .btn-action[hidden] { display: none; }
+/* A warning: the orange tile with ⚠ (the password is the surname). */
+body.satinsettings .pw-nudge:not([hidden]) {
+  margin: 0 0 6px; padding: 10px 12px; border: 0; border-radius: 14px;   /* a note's corner, as New CEA Link's and the Selector's */
+  background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
+  color: var(--text-dark); font-size: var(--type-small); line-height: 1.4;
+}
+body.satinsettings .pw-nudge:not([hidden])::before { content: '⚠ '; content: '⚠ ' / ''; color: var(--orange-text); font-weight: 700; }
+/* What a save says: the green tile; a refusal the error's. */
+body.satinsettings .contact-feedback:not(:empty) { margin: 10px 0 0; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; }
+body.satinsettings .contact-feedback:is(.ok, .error):not(:empty) { padding: 10px 12px; border-radius: 10px; font-weight: 600; }
+body.satinsettings .contact-feedback.ok:not(:empty) {
+  background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text);
+}
+body.satinsettings .contact-feedback.error:not(:empty) {
+  background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text);
+}
+/* Removing a saved email destroys a record: the error's ink, a full-width act with its reach. */
+body.satinsettings .btn-contact-remove:not([hidden]) {
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 8px 0 0;
+  background: none; border: 0; color: var(--error-text); font-size: var(--type-body); font-weight: 600; text-decoration: none;
+}
+/* WHAT NOTIFICATIONS BRING: A CHIP EACH (owner, 11 Dec 2026: "Turn the prototypes into reality" — the approval pack's
+   Settings page). The kinds were a run of words and dots; each is now a chip with the emoji the rest of the app gives it
+   (the ☰ menu's documents, Pay's 💷, the Password section's 🔑, Trains' 🚆, Operations' 🙋 and 🐛), so the list can be
+   scanned. The chip's words come from the kind's `data-kind` and its emoji from `data-e` (settings.html); the span's own
+   text — "Daily Huddle ·", punctuated by notif-card.js → punctuateKinds — stays in the page for a screen reader, drawn at
+   nothing, and the chip's words are given an empty alternative so they are not read twice. Taller than the line of words
+   it replaces when the section is open (about 100px with the admin's eight kinds), by the owner's choice: the approval
+   pack named the trade-off. */
+body.satinsettings #notifKinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+body.satinsettings #notifKinds[hidden] { display: none; }
+body.satinsettings #notifKindsLead { flex-basis: 100%; margin: 0 0 2px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
+body.satinsettings #notifKinds .notif-kind:not([hidden]) {
+  display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px 0 7px; border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 14%, white);
+  font-size: 0; white-space: nowrap;
+}
+body.satinsettings #notifKinds .notif-kind::before {
+  content: attr(data-e) "\2002" attr(data-kind); content: attr(data-e) "\2002" attr(data-kind) / "";
+  color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; line-height: 1;
+}
+
+/* THE WORK EMAIL'S EXPLAINER IS A NOTE (the approval pack): a breath-of-navy tile, as notes are on Pay and Operations,
+   not a paragraph loose on the paper. */
+body.satinsettings #contactBody .card-explainer {
+  margin: 0 0 14px; padding: 10px 12px; border-radius: 10px;
+  background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
+  color: var(--text-dark); font-size: var(--type-small);
+}
+/* THE EMAIL BOX IS ONE FIELD (the approval pack): "@chilternrailways.co.uk" sits quietly inside its right end — the row
+   wears the field's fill and edge, the input and the domain none — rather than a second grey box joined on. The input
+   keeps its own focus ring. Under 381px today's design already puts the domain under the field as plain text. */
+@media (min-width: 381px) {
+  body.satinsettings .contact-email-row { border: var(--field-border); border-radius: var(--radius-field); background: var(--field-bg); }
+  body.satinsettings .contact-email-row > .contact-email-input { border: 0; background: transparent; }
+  body.satinsettings .contact-email-row > .contact-email-domain { border: 0; background: none; padding: 0 14px 0 6px; color: var(--text-mid); }
+  body.satinsettings .contact-email-row:has(.contact-email-input:focus-visible) .contact-email-domain { border: 0; box-shadow: none; clip-path: none; }
+}
+/* CHANGING A PASSWORD IS ONE ACT, ON ONE TILE (the approval pack): the three fields, their help lines and Show passwords
+   on a breath of navy, as Pay's Year to Date box; Set password under it. The fields go white on the tile. */
+body.satinsettings #pwForm .pw-tile {
+  display: grid; padding: 12px 12px 6px; margin: 0 0 12px; border-radius: 14px;
+  background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
+}
+body.satinsettings #pwForm .pw-tile .contact-email-input { background-color: white; }
+body.satinsettings #pwForm .pw-tile > .contact-label:first-child { margin-top: 0; }
+body.satinsettings #pwForm .pw-tile :is(.pw-forgot, .pw-help) { margin: 6px 0 0; }
+/* Show passwords is the tile's last line, 8px under Confirm and 12px over the tile's foot. Under a finger its row is 44px
+   (settings.css, pointer: coarse) and that row's own space is the gap, so no margin is added to it — 10px over it left a
+   35px empty band under Confirm (the space check). */
+body.satinsettings #pwForm .pw-tile { padding-bottom: 12px; }
+body.satinsettings #pwForm .pw-tile .pw-show-row { margin: 8px 0 0; }
+@media (pointer: coarse) {
+  body.satinsettings #pwForm .pw-tile .pw-show-row { margin: -4px 0 -12px; }
+}
+/* The state line at 13px and the way to unblock at 12, each today's size (CI, 9 Dec 2026: at 385px, 8px under a Pixel's
+   width — a common Android phone, and CI's own page once its scrollbar takes its 8px — the blocked note at 13px / 1.45
+   ran a line longer and the section stood 342px against today's 299). */
+body.satinsettings #notifStatusMsg:not(:empty), body.satinsettings #notifDeniedMsg:not([hidden]) { color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; margin-top: 4px; }
+body.satinsettings #notifDeniedMsg:not([hidden]) { font-size: var(--type-small); }
+/* The install steps: a real sequence, so numbered — each number a 22px chip, the step beside it. */
+/* The steps as tall as today's (CI's iPhone run, 9 Dec 2026: the Install card stood 407px against today's 361 — each
+   step a 13px line at 1.5 with 6px between): the line 1.4, 3px between. */
+body.satinsettings .install-steps:not([hidden]) { list-style: none; counter-reset: step; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; }
+body.satinsettings .install-steps li {
+  counter-increment: step; position: relative; display: block; padding-left: 32px; min-height: 22px;
+  color: var(--text-dark); font-size: var(--type-label); line-height: 1.4;
+}
+body.satinsettings .install-steps li[hidden] { display: none; }
+body.satinsettings .install-steps li::before {
+  content: counter(step); position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center;
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700;
+}
+body.satinsettings .install-steps strong { color: var(--primary-blue); }
+/* The pay data inventory: a plain fact, a grey chip's line. */
+body.satinsettings .pay-data-inventory:not(:empty) { color: var(--text-dark); font-size: var(--type-label); font-weight: 600; margin: 0 0 4px; }
+
+/* ══ EACH SECTION'S TILE IS ITS STATUS (the colour register, §3.4 — owner, 8 Dec 2026) ══════════════════════════
+   Read from the card's own status chip, so the two never disagree: done green, to do or blocked orange, could not
+   check red; a section with no status keeps a breath of navy. The menu's tile, beside the section's name.
+   ONLY WHERE A SECTION HAS A STATUS (owner, 9 Dec 2026: "Do your suggestions"). Settings is the one card page whose
+   sections each say done or to do, so it is the one whose sections are tiles; every other card page's section keeps a
+   bare emoji, which a tile would only colour with nothing to say (SATIN_DESIGN_LANGUAGE.md §3.4). 28px beside the
+   14px title — at 36 the tile stood taller than the words it leads. */
+body.satinsettings .card-header h2 > span[aria-hidden="true"] {
+  --k: var(--primary-blue); display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 8px;
+  border-radius: 10px; font-size: var(--type-body); vertical-align: middle; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
+}
+body.satinsettings .card:has(.card-year-chip[data-tone="ok"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+body.satinsettings .card:has(.card-year-chip:is([data-tone="action"], [data-tone="blocked"])) .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+body.satinsettings .card:has(.card-year-chip[data-tone="error"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--text-mid); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }   /* grey: see the summary's note */
+/* ALL SET IS ONE SLIM LINE (owner, 10 Dec 2026: "This 'you're all set' box appears a lot throughout the app and is quite
+   thickly padded"). The all-clear wore the to-do list's box — 12px above and below one line, 46px of green for three
+   words. With nothing to list it is a band: 7px above and below, the line's own height between. The to-do box keeps its
+   room, because it holds rows to tap. Operations' "Nothing needs your attention" is the same (design/satin/operations/screen.css). */
+body.satinsettings .settings-summary[data-tone="all-set"] { padding: 7px 12px; border-radius: 10px; }
+body.satinsettings .settings-summary[data-tone="all-set"] .status-strip-line { font-size: var(--type-label); line-height: 1.4; }
+
+/* ══ THE SECOND PASS (owner, 11 Dec 2026: "a second pass over settings ensuring highly designed highly polished cohesive
+   satin design") — each fix below is something the screenshots showed. ═══════════════════════════════════════════════ */
+/* A thing to finish's › stands apart from its words: on a computer it ran straight on ("password›"). */
+body.satinsettings .settings-summary-items a::after { margin-left: 8px; }
+/* ON A COMPUTER THE THINGS TO FINISH ARE PILLS TO TAP, in a row after their count: they ran together with the count and
+   each other in one line of navy words, split by hairlines, so neither the count nor a target stood out. Each is now
+   paper on the orange tile, ringed in its orange — the summary's own tint — 36px tall with its ›. */
+@media (min-width: 1024px) {
+  body.satinsettings .settings-summary[data-tone="todo"] { align-items: center; gap: 8px 16px; padding: 10px 12px 10px 16px; }
+  body.satinsettings .settings-summary[data-tone="todo"] .settings-summary-items { margin: 0; gap: 8px; }
+  body.satinsettings .settings-summary-items li + li { border: 0; }
+  body.satinsettings .settings-summary-items a {
+    min-height: 36px; padding: 0 10px 0 14px; border-radius: var(--radius-pill); font-size: var(--type-label);
+    background: var(--surface); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
+  }
+  body.satinsettings .settings-summary-items a::after { margin-left: 6px; font-size: var(--type-large); }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  body.satinsettings .settings-summary-items a:hover { box-shadow: inset 0 0 0 1.5px var(--orange-text); text-decoration: none; }
+}
+/* A password's help line is ITS field's: it stood 20px under its own field and 12px over the next one's name, so it read
+   as the next field's. Now 6px under its own, and each field's name 16px under the line before it. */
+body.satinsettings #pwForm .pw-tile .contact-email-input { margin: 0; }
+body.satinsettings #pwForm .pw-tile > .contact-label { margin-top: 16px; }
+/* The warning and the tile under it are two things: 10px between them, not 6. */
+body.satinsettings .pw-nudge:not([hidden]) { margin-bottom: 10px; }
+/* The email's "@chilternrailways.co.uk" is the address's own other half, so it is set as the address is — the field's
+   size, regular weight, in the quiet ink — not a 600-weight label at 12px beside a 16px address. */
+@media (min-width: 381px) {
+  body.satinsettings .contact-email-row > .contact-email-domain { font-size: var(--type-body); font-weight: 400; }
+}
+/* The New Satin Design switch is a CONTROL, the section's one decision: its words at a field's size and ink, not a
+   13px grey aside like Show passwords. */
+body.satinsettings #satinBody .pw-show-row { margin: 4px 0 10px; color: var(--text-dark); font-size: var(--type-body); font-weight: 600; }

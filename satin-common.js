@@ -12,14 +12,14 @@
 import { setNavRail } from './nav-rail.js';
 import { emojiOnWindows } from './satin-flag.js';
 
-/** The width at which the menu stands beside the page as a rail (livery-desk-satin.css asks the same). */
+/** The width at which the menu stands beside the page as a rail (design/satin/shared/desk.css asks the same). */
 export const RAIL_MIN_WIDTH = 1200;
 
 /**
  * On a wide screen the menu is a RAIL: always there, down the left, instead of a drawer behind the ☰ (owner, 9 Dec 2026:
  * "create the app for larger screen sizes"). A computer has the width a phone lacks, and spending it on the menu puts
  * every page one click away — the drawer made the most common move on a computer, going to another page, two clicks and
- * a slide. The body class lets livery-desk-satin.css draw it; `setNavRail` (nav-rail.js) gives it the rail's role.
+ * a slide. The body class lets design/satin/shared/desk.css draw it; `setNavRail` (nav-rail.js) gives it the rail's role.
  * Asked of the WINDOW, not the screen, so a window narrowed beside another app gets the drawer back, and again on every
  * change of width. A page whose drawer is built later (Settings, after its sign-in) is covered: the drawer asks itself.
  * @param {Window} [win]
@@ -146,7 +146,7 @@ export function chipsIntoHints() {
  * THE DATUM BESIDE ITS TITLE WHERE IT FITS (owner, 9 Dec 2026: "excluding the page header the height of the cards should
  * be similar to the legacy design"). Today's puts a section's pill on the title's row; at the start of the hint's line
  * it pushed a one-line hint onto two. So the page's headers are tried with the pill up (`.sp-chip-up`,
- * livery-admin-satin.css) and keep it there only if every title is still one line — a long title, a narrow phone or
+ * design/satin/shared/cards.css) and keep it there only if every title is still one line — a long title, a narrow phone or
  * larger text keep the page's pills on their hints' lines, and no title ever wraps for one. Asked on every pass (a
  * pill's words arrive after load) and on a resize; a class is not a change the pages' observer sees, so this cannot
  * wake itself.
@@ -221,7 +221,7 @@ function dressNotices() {
         const tile = hide(el('span', 'sp-ptile', emoji));
         tile.dataset.page = page;
         head.prepend(tile);
-        // The section's word leads the date, drawn from an attribute (livery-overlays-satin.css), never written into
+        // The section's word leads the date, drawn from an attribute (design/satin/shared/overlays.css), never written into
         // the date's text: a notice that rewrites its own date as it opens (the timetable countdown's "Posted …")
         // replaced the word, and that one notice lost its section (the Satin check, 11 Dec 2026).
         const date = /** @type {HTMLElement|null} */ (head.querySelector('.notice-date'));
@@ -442,7 +442,7 @@ export function dressCells(root) {
         // right holds what the day IS or PAYS when it is something you would otherwise miss — a bank holiday ⭐, Easter
         // 🐣, payday 💷, cut-off ✂️ — and otherwise the shift's emoji, which the day's word already says. Christmas Day's
         // mark is the tree (index.css), its bank holiday included, so it is not repeated here: at the day's foot, or in
-        // this corner on a 25 December with times drawn under its word (livery-page-satin.css says why).
+        // this corner on a 25 December with times drawn under its word (design/satin/index/calendar.css says why).
         // The day sheet still lists every marker (calendar-renderer.js → dayMarkers).
         /** @type {{ icon?: string, label?: string }[]} */
         let found = [];
@@ -518,7 +518,7 @@ export function printDocument(doc = document) {
         }
         return { tool: 'Roster', title: header?.getAttribute('data-member-name') || 'Calendar', sub: words(doc.querySelector('.week-info-text')), printed };
     }
-    // Admin, Settings and Operations print a note, not the page (`.print-notice`; livery-notice-print.css): the masthead
+    // Admin, Settings and Operations print a note, not the page (`.print-notice`; design/satin/shared/print-notice.css): the masthead
     // names the page, and the note says the rest.
     const notice = doc.querySelector('body > .print-notice');
     if (notice && b.classList.contains('satinadmin')) {
@@ -590,7 +590,7 @@ export function startPrintMast() {
  * THE PAGE'S HEAD (owner, 9 Dec 2026: "There is no actual title saying pay calculator"). Satin's masthead carries only the
  * page's tile, so on a card page the page's NAME was nowhere. The sheet opens on the head every Satin thing about a page
  * wears — the sign-in door's and a guide's (SATIN_DESIGN_LANGUAGE.md §6.1): the page's tile, its name, one quiet line
- * (40px and 18px on a card page: livery-admin-satin.css). Each line is the first clause of that page's own sign-in
+ * (40px and 18px on a card page: design/satin/shared/cards.css). Each line is the first clause of that page's own sign-in
  * words, so no new words. Admin too since the owner's "Do your suggestions" (9 Dec 2026): it had kept its name in the
  * masthead (approved 6 Dec), the one card page that did not open on it; its line is its own "What it does". The Links
  * Selector is the Calendar's sister and has its month for a heading.

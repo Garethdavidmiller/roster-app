@@ -1,0 +1,29 @@
+/* design/satin/newlink/print.css — New CEA Link on paper (ordinary Print). Joined into newlink-satin.css.
+ *
+ * SATIN ON PAPER (owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype and its approval pack;
+ * experiments/print/ holds the capture spec that drew every sheet before and after). Appended by join-satin.py OUTSIDE the
+ * sheet's `@media screen`, as the Link Designer's paper is (design/satin/link-designer/print.css). Every rule is `@media print` and scoped
+ * to a Satin body class, so a device switched to today's design prints today's sheet, pixel for pixel. It changes HOW a
+ * printout looks, never WHAT prints: each page's own print stylesheet still decides what is hidden, the breaks and the
+ * paper. The conventions are SATIN_DESIGN_LANGUAGE.md §6.12.
+ */
+/* ══ TRAINS AND NEW CEA LINK — ordinary Print, the family's look ════════════════════════════════════════════════════
+   Neither has a print button; both have deliberate print rules (trains.css, newlink.css), which still decide what prints.
+   Here: the masthead, sections open under a hairline instead of rounded cards, and the controls paper cannot press. */
+@media print {
+    body.satinnewlink { padding: 0 !important; }
+    body.satinnewlink .app { padding: 0 !important; }
+    body.satinnewlink :is(.sp-page-head, .sp-door-head) { display: none !important; }
+    body.satinnewlink .card {
+        border: 0 !important; border-top: 1px solid var(--pr-hair) !important; border-radius: 0 !important;
+        box-shadow: none !important; background: white !important; padding-left: 0 !important; padding-right: 0 !important;
+    }
+    body.satinnewlink .card .card-header { background: none !important; padding-left: 0 !important; padding-right: 0 !important; }
+    body.satinnewlink .card .card-header { break-after: avoid; }
+    body.satinnewlink .card .card-header h2 { color: var(--pr-navy) !important; font-size: 11pt !important; }
+    body.satinnewlink :is(.card-body, .card-collapsible-body) { padding-left: 0 !important; padding-right: 0 !important; }
+    body.satinnewlink .btn-card-tips { display: none !important; }
+    body.satinnewlink .app-header { display: none !important; }
+    /* A section's heading never ends a sheet: New CEA Link printed "Where they differ" alone at the foot of sheet 1. */
+    body.satinnewlink #nlDifferCard { break-before: page; }
+}

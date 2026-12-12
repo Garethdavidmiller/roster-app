@@ -7,16 +7,16 @@
  * nothing. They are parts of the page's own stylesheet so the offline cache holds them and they apply with the page's
  * first paint, not a moment after it.
  *
- * GENERATED — never edit by hand. experiments/livery/join-satin.py joins the prototype that was photographed and
+ * GENERATED — never edit by hand. design/satin/join-satin.py joins the prototype that was photographed and
  * measured there (each section names its file, whose comments keep the reasoning; SATIN_DESIGN_LANGUAGE.md is the
  * design), keeping only what this sheet's pages can show. A change to Satin is made there and joined again.
  *
  * SCREEN ONLY: a printout stays today's.
- * …except its paper: the print block at the end is Satin on paper (experiments/livery/livery-*-print*.css; SATIN_DESIGN_LANGUAGE.md §6.12),
+ * …except its paper: the print block at the end is Satin on paper (design/satin/<sheet>/print.css; SATIN_DESIGN_LANGUAGE.md §6.12),
  * every rule scoped to a Satin body class, so a device on today's design prints today's sheet.
  */
 @media screen {
-    /* ── experiments/livery/livery-trains-satin.css ── */
+    /* ── design/satin/trains/screen.css ── */
     body.satintrains main.app { background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 6px 0 6px; box-shadow: var(--shadow-3); }
     body.satintrains .card-collapsible-body > .card-body { padding: 0; }
     body.satintrains .card-body:not(.card-collapsible-body > .card-body) { padding: 4px 16px 18px; }
@@ -175,11 +175,11 @@
     body.satintrains .tr-near li.tr-near-only { border-left: 0; padding-inline: 8px; border-radius: var(--radius-sm); border-bottom-color: transparent; background: color-mix(in oklab, var(--primary-blue) 7%, white); }
 }
 
-/* livery-trains-print.css — Trains on paper (ordinary Print). Joined into trains-satin.css.
+/* design/satin/trains/print.css — Trains on paper (ordinary Print). Joined into trains-satin.css.
  *
  * SATIN ON PAPER (owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype and its approval pack;
  * experiments/print/ holds the capture spec that drew every sheet before and after). Appended by join-satin.py OUTSIDE the
- * sheet's `@media screen`, as the Link Designer's paper is (livery-links-print.css). Every rule is `@media print` and scoped
+ * sheet's `@media screen`, as the Link Designer's paper is (design/satin/link-designer/print.css). Every rule is `@media print` and scoped
  * to a Satin body class, so a device switched to today's design prints today's sheet, pixel for pixel. It changes HOW a
  * printout looks, never WHAT prints: each page's own print stylesheet still decides what is hidden, the breaks and the
  * paper. The conventions are SATIN_DESIGN_LANGUAGE.md §6.12.

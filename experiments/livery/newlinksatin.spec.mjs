@@ -1,6 +1,6 @@
 // NEW CEA LINK, today's and Satin's. Writes out/newlink-<scene>-<mode>.png (375px wide, the whole page or one card).
 // Satin New CEA Link is a CARD PAGE, so it is Admin's recipe (SATIN_DESIGN_LANGUAGE.md §6.2): shared-satin.css gives it
-// the masthead, the one sheet, the folded sections, the circles and the pop-ups; livery-newlink-satin.css (joined into
+// the masthead, the one sheet, the folded sections, the circles and the pop-ups; design/satin/newlink/screen.css (joined into
 // newlink-satin.css) is only what this page alone has — the status, the persona tiles, the proposal tabs, the weeks.
 // The real switch drives it (satin-dress-cards.js → startSatinPage('newlink')), as on a phone that turned it on.
 import { test } from '../../e2e/fixtures.js';
@@ -24,7 +24,7 @@ async function openNewlink(page, mode, { who = 'G. Miller', chosen = null, day =
   // PROTOTYPE: the Satin sheets are served from the livery sources and the page dressed here, as a build would in
   // satin-dress-cards.js — the app itself is untouched until the owner has seen it (owner, 8 Dec 2026: "Prototype first").
   if (mode === 'satin') await page.route('**/__nl.css', r => r.fulfill({ status: 200, contentType: 'text/css',
-    body: ['livery-overlays-satin.css', 'livery-nav-satin.css', 'livery-admin-satin.css', 'livery-newlink-satin.css'].map(read).join('\n') }));
+    body: ['../../design/satin/shared/overlays.css', '../../design/satin/shared/nav.css', '../../design/satin/shared/cards.css', '../../design/satin/newlink/screen.css'].map(read).join('\n') }));
   await page.goto('/newlink.html');
   await page.waitForSelector(signedOut ? '#loginOverlay, .login-overlay' : '#nlStatus :is(p, div, li)', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1200);

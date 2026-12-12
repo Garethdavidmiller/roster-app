@@ -1,4 +1,4 @@
-// The ADMIN page: today's, and in the Satin language (livery-admin-satin.css), at 375px on 10 Feb 2027 with
+// The ADMIN page: today's, and in the Satin language (design/satin/shared/cards.css), at 375px on 10 Feb 2027 with
 // one saved change (Rest Day Working on Saturday). Writes, per mode (current | satin):
 //   out/admin-<mode>.png       the first screen
 //   out/admin-<mode>-full.png  the whole page

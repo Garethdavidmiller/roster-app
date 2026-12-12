@@ -31,7 +31,7 @@ const SCENES = {
 const dressNav = (p, mode) => mode === 'satin' && p.evaluate(() => { for (const el of document.querySelectorAll('.nav-panel-pill')) {
   if (el.querySelector('.sp-ico')) continue; const t = el.textContent.trim(); const i = t.indexOf(' ');
   el.innerHTML = `<span class="sp-ico" aria-hidden="true">${t.slice(0, i)}</span><span>${t.slice(i + 1)}</span>`; } });
-const CSS = () => ['livery-page-satin.css', 'livery-team-satin.css', 'livery-nav-satin.css'].map(read).join('\n');
+const CSS = () => ['../../design/satin/index/calendar.css', '../../design/satin/index/team.css', '../../design/satin/shared/nav.css'].map(read).join('\n');
 for (const [scene, s] of Object.entries(SCENES)) for (const mode of ['current', 'satin']) test(`cal ${scene} ${mode}`, async ({ page }) => {
   await openSatinCalendar(page, { mode: mode === 'satin' ? 'satinsub' : 'current', CSS: CSS() });
   if (mode === 'satin') await page.evaluate(() => document.body.classList.add('satinteam', 'satinnav'));

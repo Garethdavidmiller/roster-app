@@ -32,7 +32,7 @@ async function openSignedOut(page, mode, path = '/') {
   await page.clock.setFixedTime(new Date(2027, 1, 10, 9, 0));
   await suppressCalendarNotices(page);
   const admin = path.includes('admin');
-  const css = admin ? ['livery-admin-satin.css', 'livery-overlays-satin.css'] : ['livery-page-satin.css', 'livery-overlays-satin.css'];
+  const css = admin ? ['../../design/satin/shared/cards.css', '../../design/satin/shared/overlays.css'] : ['../../design/satin/index/calendar.css', '../../design/satin/shared/overlays.css'];
   await page.route('**/__v.css', r => r.fulfill({ status: 200, contentType: 'text/css', body: css.map(read).join('\n') }));
   await page.goto(path); await page.waitForSelector('#loginCard, .role-card:not(.hidden)', { timeout: 15000 }); await page.waitForTimeout(900);
   if (mode === 'satin') await page.evaluate(isAdmin => new Promise(done => {
@@ -47,7 +47,7 @@ async function openSignedOut(page, mode, path = '/') {
 }
 const opened = async (page, mode, seed) => {
   if (seed) await page.addInitScript(seed);
-  await openSatinCalendar(page, { mode: mode === 'satin' ? 'satinsub' : 'current', CSS: read('livery-page-satin.css') });
+  await openSatinCalendar(page, { mode: mode === 'satin' ? 'satinsub' : 'current', CSS: read('../../design/satin/index/calendar.css') });
 };
 /** The DOM a build would write for Satin: the app's name in two weights; a document's emoji as its TILE, leading the
  *  head; and the issue's date as the head's quiet line, from the record the viewer already holds (the stub's here). */

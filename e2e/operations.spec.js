@@ -5101,7 +5101,7 @@ test('operations annual leave sheet: each person is checked against their own re
 // highly designed, highly polished cohesive Satin design yet?" — it had Satin's card round today's insides). What a
 // reader sees: a day is a TILE of its kind (no stripe down its side), one that agrees is paper; a rest day's answers and
 // a person's confirmation are rows, the navy breath once chosen; the summary's kinds lead with a swatch; the names the
-// sheet lacks are chips, their commas still there for a screen reader. livery-ops-satin.css → THE LEAVE SHEET'S ANSWER.
+// sheet lacks are chips, their commas still there for a screen reader. design/satin/operations/screen.css → THE LEAVE SHEET'S ANSWER.
 test('operations annual leave sheet, in Satin: each day a tile of its kind, the answers rows, the names chips', async ({ page }) => {
     const fx = await alSheetFixture();
     await page.addInitScript(() => localStorage.setItem('myb_satin_calendar', '1'));

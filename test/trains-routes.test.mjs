@@ -3,7 +3,7 @@
  * trains-routes.test.mjs — which route a train runs, and which routes call at a station.
  * Run with: node scripts/run-tests.mjs test/trains-routes.test.mjs   (no mocks; part of test:hygiene)
  *
- * The new design draws each route in its own colour (livery-trains-satin.css → THE ROUTES), so a wrong route is a
+ * The new design draws each route in its own colour (design/satin/trains/screen.css → THE ROUTES), so a wrong route is a
  * train drawn in another line's colour beside the words of its own: the Amersham train in the Birmingham blue. The rules
  * are pinned on the trains whose route is obvious from the printed timetable, and the station lists on the stations
  * whose lines are known (Banbury one, Aylesbury two, High Wycombe the main line).
@@ -76,7 +76,7 @@ describe('routesAt and the tags — from the real timetables', () => {
     });
     test('every route key has a colour in the stylesheet', async () => {
         const { readFileSync } = await import('node:fs');
-        const css = readFileSync(new URL('../experiments/livery/livery-trains-satin.css', import.meta.url), 'utf8');
+        const css = readFileSync(new URL('../design/satin/trains/screen.css', import.meta.url), 'utf8');
         for (const r of ROUTES) assert.match(css, new RegExp(`--route-${r.key}:`), r.key);
         for (const r of ROUTES) assert.match(css, new RegExp(`\\[data-route="${r.key}"\\]`), `${r.key} sets --r`);
     });

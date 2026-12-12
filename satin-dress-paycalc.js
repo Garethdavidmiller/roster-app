@@ -2,7 +2,7 @@
 /**
  * satin-dress-paycalc.js — Satin's DRESS for the Pay Calculator: what the new design does to this page's own markup once it is drawn
  * (moves and annotations, never a replaced control: satin-dress-cards.js says why). Started by satin-dress-cards.js
- * (`startSatinPage('pay')`); its rules are paycalc-satin.css (livery-pay-satin.css), over the card recipe.
+ * (`startSatinPage('pay')`); its rules are paycalc-satin.css (design/satin/paycalc/screen.css), over the card recipe.
  *
  * TRANSITIONAL: when the Pay Calculator moves to Satin only (docs/SATIN_ONLY_PLAN.md, Part 2), what this file does becomes the
  * page's own markup, and the file is deleted with its line in satin-dress-cards.js.
@@ -33,7 +33,7 @@ export function start() {
         const text = face?.textContent ?? '';
         if (face && / · P\d+$/.test(text)) face.textContent = text.replace(/ · P\d+$/, '');
         // No ● in the title (owner, 10 Dec 2026: "The date reads differently in admin to pay"): Admin's week says "now" on
-        // the line beneath it — "● This week" — so the payslip does too, "● This pay period" (livery-pay-satin.css). The
+        // the line beneath it — "● This week" — so the payslip does too, "● This pay period" (design/satin/paycalc/screen.css). The
         // list keeps its ●, where it picks one payslip out of thirteen.
         if (face && (face.textContent ?? '').startsWith('● ')) face.textContent = (face.textContent ?? '').slice(2);
         if (face) shortMonth(face);
@@ -93,7 +93,7 @@ function dressPayPeriodLine() {
     const pin = document.getElementById('todayPeriodBtn');
     if (!box || !hint || !pin || hint.parentElement?.classList.contains('sp-sub')) return;
     // ITS NAME SAYS WHAT IT SHOWS (WCAG 2.5.3, the Satin check of 11 Dec 2026): Satin writes "Back to this pay period" on
-    // the pin (livery-pay-satin.css), where today's design shows 📍 alone and names it "Jump to today's payslip".
+    // the pin (design/satin/paycalc/screen.css), where today's design shows 📍 alone and names it "Jump to today's payslip".
     pin.setAttribute('aria-label', 'Back to this pay period');
     const line = el('div', 'sp-sub');
     hint.before(line);

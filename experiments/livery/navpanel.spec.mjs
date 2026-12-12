@@ -1,4 +1,4 @@
-// The nav drawer, open over the Calendar: today's, and in the Satin page's language (livery-nav-satin.css).
+// The nav drawer, open over the Calendar: today's, and in the Satin page's language (design/satin/shared/nav.css).
 // Writes out/nav-<mode>.png. Run with -g to pick a mode.
 import { test } from '../../e2e/fixtures.js';
 import { openSatinCalendar } from './satin-dress.mjs';
@@ -8,7 +8,7 @@ const OUT = new URL('./out/', import.meta.url).pathname; mkdirSync(OUT, { recurs
 const read = f => existsSync(new URL('./' + f, import.meta.url)) ? readFileSync(new URL('./' + f, import.meta.url), 'utf8') : '';
 test.use({ deviceScaleFactor: 3, hasTouch: true, isMobile: true });
 for (const mode of ['current', 'satin']) test(`nav ${mode}`, async ({ page }) => {
-  const CSS = read('livery-page-satin.css') + read('livery-nav-satin.css');
+  const CSS = read('../../design/satin/index/calendar.css') + read('../../design/satin/shared/nav.css');
   await openSatinCalendar(page, { mode: mode === 'satin' ? 'satinsub' : 'current', CSS });
   if (mode === 'satin') await page.evaluate(() => document.body.classList.add('satinnav'));
   await page.waitForTimeout(300);

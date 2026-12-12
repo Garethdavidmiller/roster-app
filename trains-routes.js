@@ -6,7 +6,7 @@
  * proposals take no colour" for this page — "Yes, route colours").
  *
  * Owns: the five routes, a train's route from its far end and route code, and a station's routes from the trains that
- * call there. Pure: no DOM, no storage. The colours are the stylesheet's (livery-trains-satin.css, `--route-*`); this
+ * call there. Pure: no DOM, no storage. The colours are the stylesheet's (design/satin/trains/screen.css, `--route-*`); this
  * module only names the route, and every place that shows a route's colour also says it in words (SATIN_DESIGN_LANGUAGE.md
  * §3.4 rule 6) — the column's "via Amersham", a change's "Oxford line" tag.
  *

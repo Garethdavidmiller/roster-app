@@ -1,6 +1,6 @@
 // THE GUIDES AND THE GLOSSARY, today's and Satin's. Writes out/guide-<page>-<part>-<mode>.png.
 // The guides load none of the app's stylesheets (guide-shell.css alone), so Satin's guide recipe is its own file,
-// livery-guides-satin.css, under body.satinguide — built from the same values (paper, the 24px sheet, 18px titles,
+// design/satin/guide/screen.css, under body.satinguide — built from the same values (paper, the 24px sheet, 18px titles,
 // the quiet line, tiles, chips) so a guide reads as part of the app. The glossary is the drawer's Reference → Glossary
 // panel (tips-lightbox.js), on the Calendar.
 import { test } from '../../e2e/fixtures.js';
@@ -13,7 +13,7 @@ test.use({ deviceScaleFactor: 3, hasTouch: true, isMobile: true });
 const GUIDES = ['staff-guide', 'paycalc-guide', 'railcard-guide', 'rangers-guide', 'fip-guide'];
 for (const g of GUIDES) for (const mode of ['current', 'satin']) test(`guide ${g} ${mode}`, async ({ page }) => {
   await page.setViewportSize({ width: 375, height: Number(process.env.SATIN_VH || 812) });
-  await page.route('**/__g.css', r => r.fulfill({ status: 200, contentType: 'text/css', body: read('livery-guides-satin.css') }));
+  await page.route('**/__g.css', r => r.fulfill({ status: 200, contentType: 'text/css', body: read('../../design/satin/guide/screen.css') }));
   await page.goto(`/${g}.html`); await page.waitForTimeout(900);
   if (mode === 'satin') await page.evaluate(() => new Promise(done => {
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/__g.css'; l.onload = done; document.head.append(l);

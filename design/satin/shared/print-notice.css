@@ -1,0 +1,48 @@
+/* design/satin/shared/print-notice.css — what Admin, Settings and Operations print: a note, in Satin's paper. Joined into
+ * shared-satin.css, with the masthead (design/satin/shared/print-masthead.css), because those three pages load no paper of their own.
+ *
+ * SATIN ON PAPER, THE REST OF IT (owner, 11 Dec 2026: "design the rest of the printouts in highly designed, highly polished
+ * cohesive satin design"). The three are interactive pages and print no content by decision (v18.71: "nothing here is
+ * meaningful on paper"): each prints a note saying so, its words in the page's `.print-notice`. Today's design set them as
+ * one centred paragraph on a blank sheet; here the sheet opens with the masthead every Satin printout has, and the note is
+ * a card — the page's tile, what the page is, and what to do instead (Admin: the Calendar prints your shifts). It changes
+ * how the note looks, never what prints. Scoped to `body.satinadmin`, which only the card pages wear.
+ */
+@media print {
+    body.satinadmin:has(> .print-notice) { padding: 0 !important; margin: 0 !important; background: white !important; }
+    body.satinadmin > .print-notice {
+        display: grid !important; grid-template-columns: 62px minmax(0, 1fr); column-gap: 14px;
+        max-width: none !important; margin: 0 !important; padding: 4mm 5mm !important;
+        text-align: left !important; font-family: var(--font-sans, Inter, system-ui, sans-serif);
+        color: var(--pr-ink); line-height: 1.45 !important;
+        -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+    body.satinadmin > .print-notice > .pr-mast { grid-column: 1 / -1; grid-row: 1; margin-bottom: 14mm !important; }
+    /* The card: drawn behind the note's rows, so the tile, the words and the rule between them share one edge. */
+    body.satinadmin > .print-notice::before {
+        content: ''; grid-column: 1 / -1; grid-row: 2 / 4;
+        border: 1px solid var(--pr-hair); border-radius: var(--radius);
+    }
+    body.satinadmin > .print-notice p { margin: 0 !important; }
+    /* The masthead carries the page's name; the note keeps its tile. */
+    body.satinadmin .print-notice-name { display: contents !important; }
+    body.satinadmin .print-notice-page { display: none !important; }
+    body.satinadmin .print-notice-ico {
+        grid-column: 1; grid-row: 2; align-self: start; justify-self: end;
+        display: grid; place-items: center; width: 44px; height: 44px; margin-top: 18px;
+        border-radius: 11px; font-size: 20pt; line-height: 1;
+        background: color-mix(in oklab, var(--page-accent, var(--pr-navy)) 20%, white);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--page-accent, var(--pr-navy)) 55%, white);
+    }
+    body.satinadmin .print-notice-what { grid-column: 2; grid-row: 2; padding: 18px 22px 14px 0; font-size: 11pt; }
+    body.satinadmin .print-notice-what strong { display: block; margin-bottom: 4px; font-size: 15pt; font-weight: 700; letter-spacing: -0.01em; color: var(--pr-navy); }
+    body.satinadmin .print-notice-dash { display: none; }
+    body.satinadmin .print-notice-rest { display: block; }
+    body.satinadmin .print-notice-act {
+        grid-column: 2; grid-row: 3; margin-right: 22px !important; padding: 12px 0 18px;
+        border-top: 1px solid var(--pr-hair); font-size: 10.5pt; font-weight: 600; color: var(--pr-quiet);
+    }
+    /* Admin's is a way on, not a full stop: the Calendar, in navy, with its tile's emoji. */
+    body.satinadmin .print-notice-act--go { color: var(--pr-navy); }
+    body.satinadmin .print-notice-act--go::before { content: '📅'; margin-right: 8px; }
+}

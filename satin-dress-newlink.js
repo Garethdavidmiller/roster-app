@@ -2,7 +2,7 @@
 /**
  * satin-dress-newlink.js — Satin's DRESS for New CEA Link: what the new design does to this page's own markup once it is drawn
  * (moves and annotations, never a replaced control: satin-dress-cards.js says why). Started by satin-dress-cards.js
- * (`startSatinPage('newlink')`); its rules are newlink-satin.css (livery-newlink-satin.css), over the card recipe.
+ * (`startSatinPage('newlink')`); its rules are newlink-satin.css (design/satin/newlink/screen.css), over the card recipe.
  *
  * TRANSITIONAL: when New CEA Link moves to Satin only (docs/SATIN_ONLY_PLAN.md, Part 2), what this file does becomes the
  * page's own markup, and the file is deleted with its line in satin-dress-cards.js.

@@ -1,0 +1,219 @@
+/* ── TEAM WEEK VIEW, IN THE SATIN PAGE'S LANGUAGE (body.satinteam) ──────────────────────────────────────
+   The same sheet, the same bar, the same four rules as the Satin month:
+     · the week sits on the light SHEET under the masthead, with no navy band across the table's head;
+     · a shift is a TINT tile with a coloured edge, as on the month (Team View's tints were already Satin's);
+       a rest day a quiet outlined tile with a dash, the month's rest made small;
+     · TODAY's column is gold (gold = now): its date the month's navy pill with gold digits, and two thin gold
+       lines down either side of the column (gold edges on every cell turned the column into a gold stripe);
+     · the week arrows the month's navy circles; the grade tabs one SEGMENTED control (the chosen tab raised
+       paper in a sunken track — a choice, not a colour, so gold stays for now and navy for actions);
+     · your own row: your name in navy, bold, with a navy tint along its name cell.
+   Prototype only: the arrows' words are swapped for ‹ › in the DOM, as the month's are. */
+body.satinteam .team-view-container {
+  background: var(--surface); border: 0; box-shadow: none; margin: 0;
+  padding: 12px 10px 8px;
+}
+
+/* The grades: one segmented control. */
+/* A sunken track of rounded squares, as Pay's tax years and New CEA Link's proposals (the aesthetic audit, 9 Dec 2026:
+   Team's alone was a row of pills in a pill — a pill says a state, and these are a choice). */
+body.satinteam .grade-tabs {
+  background: var(--surface-sunken); border-radius: var(--radius-button); padding: 3px; gap: 2px;
+  box-shadow: inset 0 0 0 1px var(--border-light);
+}
+body.satinteam .grade-tab {
+  padding: 0 14px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; box-shadow: none;   /* 13: a segment, as Admin's quick ticks (the audit of 8 Dec 2026) */
+}
+body.satinteam .grade-tab.active,
+body.satinteam .grade-tab[aria-pressed="true"],
+body.satinteam .grade-tab[aria-selected="true"] {
+  background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1);
+}
+body.satinteam .btn-card-tips {
+  border: 0; border-radius: 50%;
+  color: var(--primary-blue);
+}
+
+/* The week bar: the month bar's grammar. */
+body.satinteam .team-week-row { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 6px; margin-bottom: 4px; }
+body.satinteam .tv-week-nav {
+  width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center;
+  background: var(--primary-blue); color: white; font-size: 20px; font-weight: 600; box-shadow: none;
+}
+body.satinteam .tv-week-status { font-size: var(--type-small); font-weight: 600; }
+
+/* The table: no navy band, tiles with air between them. */
+body.satinteam .team-table-wrap { border: 0; box-shadow: none; background: none; }
+body.satinteam .team-table { border-collapse: separate; border-spacing: 2px; background: none; }
+body.satinteam .team-table thead th {
+  background: var(--surface); color: var(--text-light); font-size: var(--type-badge); font-weight: 600;
+  border: 0;
+}
+body.satinteam .team-table thead th.tv-name-col { color: var(--text-light); text-align: left; padding-left: 4px; }
+body.satinteam .tv-day-num {
+  width: fit-content; border-radius: var(--radius-pill);
+  color: var(--primary-blue); font-weight: 700;
+}
+/* Today's column: gold (= now). Its date is the month's navy pill; its cells wear a gold edge. */
+body.satinteam .team-table thead .tv-today-col { background: var(--surface); color: var(--gold-text); }
+body.satinteam .team-table thead .tv-today-col .tv-day-num { background: var(--primary-blue); color: var(--accent-gold); }
+body.satinteam .team-table tbody td.tv-today-col { position: relative; }
+body.satinteam .team-table tbody td.tv-today-col::before,
+body.satinteam .team-table tbody td.tv-today-col::after {
+  content: ''; position: absolute; z-index: 1; top: -1.5px; bottom: -1.5px; width: 2px; background: var(--accent-gold); pointer-events: none;
+}
+/* Just inside the column's edges, and UNDER the sticky names and header (z-index 2), as every cell is: lifted above
+   them, they scrolled across the names (owner, 8 Dec 2026). The table opens with today clear of the names — the
+   gap between cells kept beside them (calendar-team-view.js) — so its left edge shows from the first frame. */
+body.satinteam .team-table tbody td.tv-today-col::before { left: 0; border-radius: 2px 0 0 2px; }
+body.satinteam .team-table tbody td.tv-today-col::after  { right: 0; border-radius: 0 2px 2px 0; }
+
+/* Names: quiet, left; yours in navy, bold, on a navy tint. */
+body.satinteam .team-table tbody th.tv-name-col {
+  background: var(--surface); color: var(--text-dark); font-weight: 600;
+  border: 0; border-radius: 0; padding: 0 4px;
+  /* The table opens scrolled to today: the days before it sit UNDER this sticky column. Square, and its
+     paper spread over the spacing, so none of them shows at its edge. */
+  box-shadow: 0 0 0 2px var(--surface);
+}
+body.satinteam .team-table tbody tr:nth-child(even) th.tv-name-col { background: var(--surface); }
+body.satinteam .team-table tr.tv-my-row th.tv-name-col {
+  border-left: 0; background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--primary-blue); font-weight: 700;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+/* A shift: the month's tile, small. */
+body.satinteam .tv-cell {
+  --k: var(--border-mid);
+  border: 0;
+  background: color-mix(in oklab, var(--k) 16%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+  color: var(--primary-blue); font-weight: 600;
+}
+body.satinteam .tv-early { --k: var(--orange); }
+body.satinteam .tv-late  { --k: var(--blue-sky); }
+body.satinteam .tv-night { --k: var(--night); }
+body.satinteam .tv-spare { --k: var(--purple); color: var(--purple); }
+body.satinteam .tv-rdw   { --k: var(--rdw); }
+body.satinteam .tv-al    { --k: var(--al); color: var(--al-text); }
+body.satinteam .tv-sick  { --k: var(--absence); color: var(--absence-text); }
+body.satinteam .tv-other { --k: var(--other); color: var(--other-text); }
+/* Rest: paper with a day's quiet outline, and its dash. */
+body.satinteam .tv-rest {
+  background: transparent; color: var(--text-light);
+  box-shadow: inset 0 0 0 1px var(--border-light);
+}
+body.satinteam .tv-scroll-hint { color: var(--text-light); }
+
+/* ── AS MUCH ON THE SCREEN AS TODAY'S VIEW (owner: "doesn't show as much on the screen") ────────────────
+   Team Week View is a lookup, so density is its job. Measured against today's view at 375px, the space went
+   in five places, each taken back here:
+     1. the tiles' text was a step larger (12px) than today's cells (11px), so fewer days fitted across;
+     2. each row was 2px taller (padding and spacing);
+     3. the head of each day took two lines (name, then a large date): now one line, "Wed 10";
+     4. the week's title and "This week" took two lines: now one;
+     5. the sheet stopped short of the bar with a band of navy: now it runs to the bar, and the table with it. */
+body.satinteam .tv-cell { font-size: var(--type-badge); padding: 3px 4px; line-height: 1.25; }
+body.satinteam .team-table thead th { padding: 0 2px 3px; white-space: nowrap; }
+/* …but a week that could not be read has no rows to scroll beside: its one message spans the whole table, and the
+   one-line heads held the table 65px wider than a 375px phone, the message centred off its left edge ("ldn't check
+   this week"). There, as today's view does (index-team.css, `:has(.tv-pending)`), the heads may wrap and it fits. */
+body.satinteam .team-table:has(.tv-pending) thead th { white-space: normal; }
+body.satinteam .tv-day-num { display: inline-block; margin: 0 0 0 3px; font-size: var(--type-label); padding: 0 4px; min-width: 0; }
+body.satinteam .team-table thead .tv-today-col .tv-day-num { padding: 0 5px; }
+body.satinteam .team-week-center {
+  display: flex; flex-wrap: wrap; justify-content: center; column-gap: 8px; text-align: center;
+}
+body.satinteam .team-week-center .tv-week-status { display: inline-flex; margin: 0; }
+body.satinteam .grade-tab { height: 30px; }
+body.satinteam .grade-tabs-row { padding: 0 4px; margin-bottom: 6px; }
+body.satinteam .team-view-container { padding-top: 10px; }
+
+/* ── ONE LANGUAGE (see design/satin/index/calendar.css → "ONE LANGUAGE") ───────────────────────────────────────────
+   The week's heading takes the month's structure: the title at 20px, its quiet line ("This week") beneath;
+   the sheet ends rounded above the bar, as the month's sheet ends above the frame. */
+body.satinteam .team-week-center { flex-direction: column; align-items: center; row-gap: 1px; }
+body.satinteam .team-week-text { font-size: 20px; letter-spacing: -0.02em; }
+body.satinteam .team-view-container { --team-foot: 6px; border-radius: var(--radius-panel); margin-bottom: 8px; padding-bottom: var(--team-foot); }
+body.spbar.satinteam { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+body.satinteam .team-week-center .tv-week-status { align-items: center; line-height: 1.3; }
+body.satinteam .team-week-center .tv-week-status::before { align-self: center; margin-top: 0; vertical-align: middle; }
+body.satinteam .tv-cell { border-radius: 7px; }
+
+/* ══ THE TOUCH PASS: the week arrows reached 36px across (today's expander is vertical only) and the grade
+   tabs 41px tall (the track's own edge cut their expander). Both reach 44. */
+body.satinteam .tv-week-nav { position: relative; }
+body.satinteam .tv-week-nav::before { content: ''; position: absolute; inset: -8px -4px; }
+body.satinteam .grade-tabs { overflow: visible; }
+body.satinteam .grade-tab { position: relative; z-index: 1; }   /* its reach above the ? and the week below */
+body.satinteam .grade-tab::before { inset: -7px 0; }
+
+/* A long name ends in "…", as today's Team view does (owner, 9 Dec 2026: "The names in satin team view could be
+   handled like legacy team view"). Taking the longest name whole made the column 156px, and on a phone Monday was cut
+   off beside Sunday; wrapping it onto two lines was tried and rejected ("Looks terrible … squished onto two lines").
+   The cap is 8em (104px at 13px, where today's 88px holds 11px names): every name but the three longest stays
+   whole — at 6.8em "M. Laurencin" lost a pixel and "P. Prashanthan" its end — and two whole days stand beside the
+   names from a 326px-wide screen. The exception to Satin's "nothing ends in …", by decision: a column of names,
+   where the initial and the start of the surname already say who it is. (The column's cap is 88px below 1024px — the
+   rule further down; design/satin/shared/desk.css lifts it from 1024px.) */
+
+/* ══ THREE DAYS, AS TODAY'S FITS (owner, 9 Dec 2026: "the legacy team view is better than the satin team view. Look
+   at how it fits three days in"). On a 352px phone today's table needs 355px for the names and three days and has
+   346: the third day all but whole. Satin's needed 389px in 326. Three things gave it back, measured:
+     · the table runs to the sheet's edge, as today's does (+20px) — the names keep their indent inside the column;
+     · the times are set in Inter's proportional figures, 0.02em tighter, still Satin's 600: tabular figures spread
+       the colon and the dash ("14:30 - 23:25"), and a day's tile was 95px where today's is 89 (now 87);
+     · the name column is today's 88px, its names a step smaller (12px, where today's are 11) so "M. Campbell" and
+       "M. Laurencin" stay whole; the three longest end in "…" as they do today.
+   Satin now needs 357px where today needs 355. */
+body.satinteam .team-table-wrap { margin-inline: -10px; }
+/* …and so it ends on the card's curve: the box runs to the card's sides and stops 6px above its foot, so a
+   square-cornered box put the names' white corners outside the rounded sheet. The card's radius less that foot
+   (`--team-foot`) is the curve inside it (the two touch at the sides). A computer's box has its own, in index-team.css. */
+@media (max-width: 1023px) {
+  body.satinteam .team-table-wrap {
+    border-bottom-left-radius: calc(var(--radius-panel) - var(--team-foot)); border-bottom-right-radius: calc(var(--radius-panel) - var(--team-foot));
+  }
+}
+body.satinteam .team-table th.tv-name-col { max-width: 88px; }
+body.satinteam .team-table :is(thead, tbody) th.tv-name-col { padding-left: 8px; }
+body.satinteam .team-table tbody th.tv-name-col { font-size: var(--type-small); }
+body.satinteam .tv-cell { padding-inline: 3px; font-variant-numeric: normal; letter-spacing: -0.02em; }
+
+/* The ? is a section's helper: the 28px ring every card page's ? is (owner, 9 Dec 2026, "Do your suggestions";
+   SATIN_DESIGN_LANGUAGE.md §4.2), reaching 44. */
+body.satinteam .btn-card-tips { font-size: var(--type-body); width: 28px; height: 28px; background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; position: relative; }
+body.satinteam .btn-card-tips::before { content: ''; position: absolute; inset: -8px; }
+
+/* ── THE HEAD'S EDGE (owner's screenshot, 9 Dec 2026: "This looks wrong") ─────────────────────────────────
+   The tiles stand 2px apart (border-spacing), and the sticky head is a row of separate cells, so the names
+   scrolling under it showed through the gaps beside and below it as stray slivers of tile, with no edge to pass
+   under. Each head cell now spreads its paper over those gaps and draws one hairline along its foot: the rows
+   slide under a ruled edge, as a list does under any fixed heading. Above the body's cells (z 3), or the hairline
+   is painted under the names' column; the corner stays topmost (z 4). */
+body.satinteam .team-table thead th {
+  z-index: 3;
+  box-shadow: 0 0 0 1px var(--surface), 0 -2px 0 0 var(--surface), 0 1px 0 1px var(--border-light);
+}
+body.satinteam .team-table thead th.tv-name-col { z-index: 4; }
+
+/* ══ THE HELP PANEL'S KEY IS THE TILES IT EXPLAINS (the second Satin sweep, 11 Dec 2026) ════════════════════════════
+   The ? panel's swatches kept today's look — today's cell colours inside a 2px edge — beside tiles drawn as a tint of
+   their kind in an inset hairline. A key that does not match the cells it names teaches the wrong thing, so each
+   swatch is its tile in little: the same --k, the same 16% and 46%, Rest the same paper in its quiet outline. */
+body.satinteam .tv-key-dot {
+  --k: var(--border-mid);
+  border: 0; border-radius: 4px;
+  background: color-mix(in oklab, var(--k) 16%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+}
+body.satinteam .tv-key-dot--early  { --k: var(--orange); }
+body.satinteam .tv-key-dot--late   { --k: var(--blue-sky); }
+body.satinteam .tv-key-dot--night  { --k: var(--night); }
+body.satinteam .tv-key-dot--spare  { --k: var(--purple); }
+body.satinteam .tv-key-dot--rdw    { --k: var(--rdw); }
+body.satinteam .tv-key-dot--al     { --k: var(--al); }
+body.satinteam .tv-key-dot--absent { --k: var(--absence); }
+body.satinteam .tv-key-dot--other  { --k: var(--other); }
+body.satinteam .tv-key-dot--rest   { background: white; box-shadow: inset 0 0 0 1px var(--border-light); }

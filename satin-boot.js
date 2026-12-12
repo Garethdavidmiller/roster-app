@@ -21,7 +21,7 @@
  * Each page's app module starts Satin (`import('./satin-dress-cards.js')` in its init). That module comes after the page's whole
  * module graph — Firebase included — so on a slow connection Satin's own download did not even BEGIN until the page's
  * script had arrived: measured on a throttled phone (300ms, 1.6Mbit/s), 13–16 seconds. The loading sheet
- * (livery-overlays-satin.css → THE LOADING SHEET) gives up after 3 seconds, so the page showed today's design for ten
+ * (design/satin/shared/overlays.css → THE LOADING SHEET) gives up after 3 seconds, so the page showed today's design for ten
  * seconds and then changed under the reader's thumb. This module's graph is Satin's alone (a few small files), fetched
  * the moment the head is read, so the design is on the page about as soon as the page is.
  *

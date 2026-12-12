@@ -7,18 +7,18 @@
  * nothing. They are parts of the page's own stylesheet so the offline cache holds them and they apply with the page's
  * first paint, not a moment after it.
  *
- * GENERATED — never edit by hand. experiments/livery/join-satin.py joins the prototype that was photographed and
+ * GENERATED — never edit by hand. design/satin/join-satin.py joins the prototype that was photographed and
  * measured there (each section names its file, whose comments keep the reasoning; SATIN_DESIGN_LANGUAGE.md is the
  * design), keeping only what this sheet's pages can show. A change to Satin is made there and joined again.
  *
  * SCREEN ONLY: a printout stays today's. The print block at the end hides what satin-dress-calendar.js and satin-dress-cards.js ADDED to the page —
  * the bar, the words drawn in each day, the inert copies of the arrows — and the moved arrows and name, as the
  * Calendar's own print rules hide them where they normally sit.
- * …except its paper: the print block at the end is Satin on paper (experiments/livery/livery-*-print*.css; SATIN_DESIGN_LANGUAGE.md §6.12),
+ * …except its paper: the print block at the end is Satin on paper (design/satin/<sheet>/print.css; SATIN_DESIGN_LANGUAGE.md §6.12),
  * every rule scoped to a Satin body class, so a device on today's design prints today's sheet.
  */
 @media screen {
-    /* ── experiments/livery/livery-page-satin.css ── */
+    /* ── design/satin/index/calendar.css ── */
     body.satinpage { background: var(--primary-blue); }
     body.satinpage .header { margin-bottom: 0; padding: 12px 16px 16px; gap: 12px; display: flex; align-items: center; }
     body.satinpage .header > .header-right:empty { display: none; }
@@ -248,7 +248,7 @@
         body.satinpage .cp-card::after { animation: none; background-position: 40px 0, 0 0; }
     }
     body.satinpage .calendar-pending-retry { width: 100%; min-height: 44px; margin-top: 14px; border-radius: var(--radius-button); background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; box-shadow: none; }
-    /* ── experiments/livery/livery-team-satin.css ── */
+    /* ── design/satin/index/team.css ── */
     body.satinteam .team-view-container { background: var(--surface); border: 0; box-shadow: none; margin: 0; padding: 12px 10px 8px; }
     body.satinteam .grade-tabs { background: var(--surface-sunken); border-radius: var(--radius-button); padding: 3px; gap: 2px; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinteam .grade-tab { padding: 0 14px; border: 0; border-radius: 10px; background: transparent; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; box-shadow: none; }
@@ -326,7 +326,7 @@
     body.satinteam .tv-key-dot--absent { --k: var(--absence); }
     body.satinteam .tv-key-dot--other { --k: var(--other); }
     body.satinteam .tv-key-dot--rest { background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
-    /* ── experiments/livery/livery-day-satin.css ── */
+    /* ── design/satin/index/day.css ── */
     body.satinday #dayDetailLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); }
     body.satinday #dayDetailContent { --k: var(--border-mid); --ink: var(--text-mid); }
     body.satinday #dayDetailContent { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); gap: 8px; }
@@ -416,7 +416,7 @@
     body.satinday #dayDetailClose:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: 50%; }
     body.satinday #dayDetailContent { --sheet-pad-x: 20px; padding-inline: 20px; }
     body.satinday .day-detail-actions > .day-detail-pay-btn, body.satinday .day-detail-actions > .day-detail-leave-btn, body.satinday .day-detail-actions > .day-detail-team-btn { flex: 1 1 100%; }
-    /* ── experiments/livery/livery-al-satin.css ── */
+    /* ── design/satin/index/leave.css ── */
     body.satinal #alLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); }
     body.satinal #alLightboxContent { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 8px; align-items: center; text-align: left; }
     body.satinal #alLightboxContent > * { grid-column: 1 / -1; }
@@ -466,7 +466,7 @@
     body.satinal .al-lb-actions .sp-tile { width: 32px; height: 32px; border-radius: 10px; font-size: var(--type-medium); }
     body.satinal #alLightboxClose { z-index: 2; }
     body.satinal #alLightboxClose:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: 50%; }
-    /* ── experiments/livery/livery-onwith-satin.css ── */
+    /* ── design/satin/index/onwith.css ── */
     body.satinonwith .tv-onwith { margin: 0 0 10px; padding: 2px 4px 14px; background: none; border: 0; border-radius: 0; border-bottom: 1px solid var(--border-light); }
     body.satinonwith .tv-onwith-head { align-items: center; }
     body.satinonwith .tv-onwith-title { letter-spacing: -0.02em; line-height: 1.2; color: var(--primary-blue); gap: 0; }
@@ -527,18 +527,18 @@
     body.satinsel .sp-page-head { display: none !important; }
 }
 
-/* livery-month-print.css — the month (the Calendar and the Links Selector) and Team week on paper. Joined into
+/* design/satin/index/print.css — the month (the Calendar and the Links Selector) and Team week on paper. Joined into
  * index-satin.css.
  *
  * SATIN ON PAPER (owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype and its approval pack;
  * experiments/print/ holds the capture spec that drew every sheet before and after). Appended by join-satin.py OUTSIDE the
- * sheet's `@media screen`, as the Link Designer's paper is (livery-links-print.css). Every rule is `@media print` and scoped
+ * sheet's `@media screen`, as the Link Designer's paper is (design/satin/link-designer/print.css). Every rule is `@media print` and scoped
  * to a Satin body class, so a device switched to today's design prints today's sheet, pixel for pixel. It changes HOW a
  * printout looks, never WHAT prints: each page's own print stylesheet still decides what is hidden, the breaks and the
  * paper. The conventions are SATIN_DESIGN_LANGUAGE.md §6.12.
  */
 @media print {
-    /* The page's own printed header steps aside for the masthead (livery-print-satin.css). */
+    /* The page's own printed header steps aside for the masthead (design/satin/shared/print-masthead.css). */
     body.satinpage .container > .header,
     body.satinpage .tv-print-header,
     body.satinsel #selectorPrintHead { display: none !important; }

@@ -2,7 +2,7 @@
 /**
  * satin-dress-trains.js — Satin's DRESS for Trains: what the new design does to this page's own markup once it is drawn
  * (moves and annotations, never a replaced control: satin-dress-cards.js says why). Started by satin-dress-cards.js
- * (`startSatinPage('trains')`); its rules are trains-satin.css (livery-trains-satin.css), over the card recipe.
+ * (`startSatinPage('trains')`); its rules are trains-satin.css (design/satin/trains/screen.css), over the card recipe.
  *
  * TRANSITIONAL: when Trains moves to Satin only (docs/SATIN_ONLY_PLAN.md, Part 2), what this file does becomes the
  * page's own markup, and the file is deleted with its line in satin-dress-cards.js.
