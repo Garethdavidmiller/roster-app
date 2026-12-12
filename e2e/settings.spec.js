@@ -304,6 +304,43 @@ test('settings: the work email field holds the local part, not the whole address
     await expect(page.locator('#contactFeedback')).toContainText('Chiltern work email');
 });
 
+// AN OTHER STAFF LOGIN'S WORK EMAIL MAY BE ON ANY DOMAIN (owner, 12 Dec 2026), and only theirs — the test above holds
+// everyone else to Chiltern's. Their field takes the whole address: no domain beside it, nothing stripped, and the
+// address written whole to their own record, which the staffContact rule accepts for an Other Staff name alone.
+test('settings: an Other Staff login saves a work email on any domain, typed whole', async ({ page }) => {
+    const NAME = 'Q. Example';   // invented, and served into the real roster module (fixtures.js → withOtherStaff)
+    await page.setViewportSize({ width: 390, height: 844 });
+    await withOtherStaff(page, NAME);
+    await seedMemberSession(page, NAME);
+    await page.goto('/settings.html');
+    await expect(page.locator('#contactHint')).toHaveText('Save your work email for account recovery');
+    await expect(page.locator('#workEmailDomain'), 'no Chiltern domain beside their field').toHaveCount(0);
+    // Nothing is saved, so the card has opened itself (a card that needs attention does).
+    expect(await cardOpen(page, 'contactBody')).toBe(true);
+    await expect(page.locator('#workEmailInput')).toHaveAttribute('placeholder', 'name@yourcompany.co.uk');
+    const corners = await page.locator('#workEmailInput').evaluate(el => getComputedStyle(el).borderTopRightRadius);
+    expect(corners, 'a whole field, with its own right-hand corners').not.toBe('0px');
+
+    await page.locator('#workEmailInput').fill('q.example@agency.example.co.uk');
+    await page.locator('#workEmailInput').blur();
+    await expect(page.locator('#workEmailInput'), 'nothing stripped').toHaveValue('q.example@agency.example.co.uk');
+    await page.locator('#workEmailSaveBtn').click();
+    await expect(page.locator('#contactStatusChip')).toHaveText('✓ Saved');
+    await expect(page.locator('#contactHint')).toHaveText('q.example@agency.example.co.uk');
+    const written = await page.evaluate(() => (/** @type {any} */ (window).__E2E.setWrites || []).filter((/** @type {any} */ w) => /staffContact/.test(w.path)));
+    expect(written.map((/** @type {any} */ w) => [w.path, w.data.workEmail])).toEqual([[`staffContact/${NAME}`, 'q.example@agency.example.co.uk']]);
+
+    // Still an address: a word with no @ is refused, never completed to a Chiltern one they did not give.
+    await page.locator('#workEmailInput').fill('q.example');
+    await page.locator('#workEmailSaveBtn').click();
+    await expect(page.locator('#contactFeedback')).toHaveText('That doesn’t look like a valid email address.');
+
+    // The ? panel says any domain will do, in place of "Use your Chiltern work email".
+    await page.locator('.btn-card-tips[data-card="work-email"]').click();
+    await expect(page.getByText('It does not have to be a Chiltern one.')).toBeVisible();
+    await expect(page.getByText('Use your Chiltern work email')).toHaveCount(0);
+});
+
 test('settings: a card that needs attention opens ITSELF, and is named at the top', async ({ page }) => {
     // The other direction — a summary that only ever reassures is worth nothing.
     await openSettings(page, { configured: false, noPush: true });

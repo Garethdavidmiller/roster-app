@@ -58,6 +58,8 @@ import {
     isChilternWorkEmail,
     workEmailLocalPart,
     workEmailFrom,
+    emailMayBeAnyDomain,
+    isAllowedContactEmail,
     getMembersForGrade,
     signInMembers,
     isOtherStaff,
@@ -110,6 +112,30 @@ describe('isChilternWorkEmail', () => {
 //
 //   SHOWING THE DOMAIN TWICE is the reported defect (v22.39 external review) — visible the
 //   moment a member with a saved address opens the card, and it costs them a retype.
+// AN OTHER STAFF LOGIN'S EMAIL MAY BE ON ANY DOMAIN (owner, 12 Dec 2026) — and only theirs. The record's name decides,
+// never who is typing, so the admin saving on their behalf gets the same answer (Operations → Account status).
+describe('emailMayBeAnyDomain / isAllowedContactEmail', () => {
+    const OTHER = teamMembers.find(isOtherStaff)?.name;
+    const ROSTERED = teamMembers.find(m => !isOtherStaff(m) && !m.hidden)?.name;
+    test('the fixture has both kinds of member', () => { assert.ok(OTHER); assert.ok(ROSTERED); });
+    test('only an Other Staff row may hold another domain', () => {
+        assert.equal(emailMayBeAnyDomain(OTHER), true);
+        assert.equal(emailMayBeAnyDomain(ROSTERED), false);
+        for (const nobody of [null, undefined, '', 'Not A. Member']) assert.equal(emailMayBeAnyDomain(nobody), false);
+    });
+    test('an Other Staff record takes any valid address, and still refuses a non-address', () => {
+        for (const ok of ['someone@gmail.com', ' someone@agency.example.co.uk ', 'someone@chilternrailways.co.uk']) {
+            assert.equal(isAllowedContactEmail(ok, OTHER), true, ok);
+        }
+        for (const bad of ['someone', 'someone@gmail', 'some one@gmail.com', '']) assert.equal(isAllowedContactEmail(bad, OTHER), false, bad);
+    });
+    test('everyone else is still held to Chiltern\'s domain', () => {
+        assert.equal(isAllowedContactEmail('someone@gmail.com', ROSTERED), false);
+        assert.equal(isAllowedContactEmail('someone@chilternrailways.co.uk', ROSTERED), true);
+        assert.equal(isAllowedContactEmail('someone@gmail.com', null), false);
+    });
+});
+
 describe('workEmailLocalPart / workEmailFrom', () => {
     describe('never silently changes an address', () => {
         test('a foreign domain survives the strip, so the validator can refuse it', () => {

@@ -1135,6 +1135,38 @@ for (const [code, line, staysOff] of [
     });
 }
 
+// THE ADMIN SAVES AN OTHER STAFF LOGIN'S EMAIL ON ANY DOMAIN (owner, 12 Dec 2026), as the staffContact rule allows for
+// that record alone; a rostered member's row is still held to Chiltern's. The record decides, not the admin.
+test('operations account status: an Other Staff row takes an email on any domain; a rostered row does not', async ({ page }) => {
+    const NAME = 'Q. Example';
+    await withOtherStaff(page, NAME);
+    await page.addInitScript(() => {
+        /** @type {any} */ (window).__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [], passwordStatus: [], resetRequests: [] } };
+    });
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+
+    const rostered = page.locator('.acct-row').first();
+    await rostered.locator('.email-set-btn').first().click();
+    await rostered.locator('.email-set-form input').fill('someone@gmail.com');
+    await rostered.locator('.email-set-save').click();
+    await expect(rostered.locator('.email-set-error')).toHaveText(/Use a Chiltern work email/);
+
+    await page.locator('#acctGradeFilter').selectOption('Other Staff');
+    const other = page.locator('.acct-row', { hasText: NAME });
+    await other.locator('.email-set-btn').first().click();
+    await expect(other.locator('.email-set-form input')).toHaveAttribute('placeholder', 'name@theircompany.co.uk');
+    await other.locator('.email-set-form input').fill('q.example');
+    await other.locator('.email-set-save').click();
+    await expect(other.locator('.email-set-error'), 'never completed to a Chiltern address').toHaveText('Please enter a valid email address');
+    await other.locator('.email-set-form input').fill('q.example@agency.example.co.uk');
+    await other.locator('.email-set-save').click();
+    await expect(page.locator('.acct-row', { hasText: NAME })).toContainText('q.example@agency.example.co.uk');
+    const written = await page.evaluate(() => (/** @type {any} */ (window).__E2E.setWrites || []).filter((/** @type {any} */ w) => /staffContact/.test(w.path)));
+    expect(written.map((/** @type {any} */ w) => [w.path, w.data.workEmail])).toEqual([[`staffContact/${NAME}`, 'q.example@agency.example.co.uk']]);
+});
+
 // The Enter that accepts an input method's suggestion is left to it (sign-in audit E4, 13 Nov 2026): the inline form
 // saved half-typed text on it. Sent as the browser sends it — `isComposing` — and a plain Enter afterwards still saves.
 test('operations account status: the Enter that accepts an input method\'s suggestion does not save the email', async ({ page }) => {

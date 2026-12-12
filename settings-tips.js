@@ -114,3 +114,19 @@ export const CARD_TIPS = {
 };
 // Timetable changes are listed only while one is scheduled, as the card lists them (notif-card-core.js).
 if (!timetableListed()) for (const s of CARD_TIPS.notifications?.sections ?? []) s.items = s.items.filter(it => it.icon !== '🚆');
+
+/** An Other Staff login's first Work Email tip: their address may be on any domain (owner, 12 Dec 2026). */
+const ANY_DOMAIN_EMAIL_TIP = { icon: '✉️', html: 'Type your <strong>whole work email address</strong>. It does not have to be a Chiltern one.' };
+
+/**
+ * The tips for this reader. An Other Staff login types a whole address on any domain (`emailMayBeAnyDomain`,
+ * roster-data.js), so their Work Email panel says so in place of the Chiltern line; everyone else gets CARD_TIPS.
+ * @param {{ anyDomainEmail: boolean }} reader
+ * @returns {typeof CARD_TIPS}
+ */
+export function cardTipsFor({ anyDomainEmail }) {
+    if (!anyDomainEmail) return CARD_TIPS;
+    const email = CARD_TIPS['work-email'];
+    return { ...CARD_TIPS, 'work-email': { ...email, sections: email.sections.map((sec, i) => (i === 0
+        ? { ...sec, items: sec.items.map(it => (it.icon === '✉️' ? ANY_DOMAIN_EMAIL_TIP : it)) } : sec)) } };
+}

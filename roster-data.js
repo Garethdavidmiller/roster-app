@@ -6,7 +6,7 @@
 // Cache-Control: no-cache (firebase.json), and the service worker's cache name embeds APP_VERSION.
 
 /** Single source of truth for the app version. Update this on every commit that touches app behaviour. */
-export const APP_VERSION = '29.00';
+export const APP_VERSION = '29.01';
 
 // PERFORMANCE CACHES — at the top, above everything that reads them: a `const` read before its line has run
 // throws (the temporal dead zone) while this module is still loading.
@@ -852,6 +852,31 @@ export function isChilternWorkEmail(v) {
     if (typeof v !== 'string') return false;
     const e = v.trim();
     return isValidEmail(e) && e.toLowerCase().endsWith('@' + CONFIG.WORK_EMAIL_DOMAIN);
+}
+
+/**
+ * MAY THIS MEMBER'S EMAIL BE ON ANY DOMAIN? Only an Other Staff login's (owner, 12 Dec 2026): somebody with no
+ * roster need not have a Chiltern mailbox, so their work email may be their own employer's. Everyone else is held
+ * to `CONFIG.WORK_EMAIL_DOMAIN`. The client copy of `otherStaffNames()` in firestore.rules, which
+ * generate:copies writes from the same rows — that copy is the protection, this one drives the screens.
+ * @param {string|null|undefined} memberName  the record's name (whose email it is, not who is typing it)
+ * @returns {boolean}
+ */
+export function emailMayBeAnyDomain(memberName) {
+    return !!memberName && teamMembers.some(t => t.name === memberName && isOtherStaff(t));
+}
+
+/**
+ * Is this an email the member's record may hold? Any valid address for an Other Staff login
+ * (`emailMayBeAnyDomain`), a Chiltern work email for everyone else (`isChilternWorkEmail`) — what the
+ * staffContact rule in firestore.rules accepts.
+ * @param {string} v  the full address
+ * @param {string|null|undefined} memberName  whose record it is
+ * @returns {boolean}
+ */
+export function isAllowedContactEmail(v, memberName) {
+    if (typeof v !== 'string') return false;
+    return emailMayBeAnyDomain(memberName) ? isValidEmail(v.trim()) : isChilternWorkEmail(v);
 }
 
 /**
