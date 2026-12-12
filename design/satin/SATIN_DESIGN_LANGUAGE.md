@@ -235,7 +235,7 @@ What the classes cannot tell you:
   losing it would hurt is not a dialog — it is a section on a page (§6.2).
 - **Its width is set**: `.dialog-lb-content` takes `--modal-wide` (380px, capped at 90% of a phone). Don't set one.
 - **Validation is said where the fault is** (§6, Error). On a **field**: its edge in the error's colour
-  (`box-shadow: inset 0 0 0 1.5px var(--error-red)`, as Admin's `.time-input.input-error` in `design/satin/shared/cards.css`)
+  (`box-shadow: inset 0 0 0 1.5px var(--error-red)`, as Admin's `.time-input.input-error` in `design/satin/admin/screen.css`)
   and `aria-invalid="true"`. A whole **row or box** at fault takes the error's tint as well (`--error-bg`). Under the
   field, one line in `--error-text` at `--type-small`, starting "⚠ ", tied to it by `aria-describedby`. Keep that line
   in the markup, **empty** (`:empty { display: none }` — an empty slot takes no room, §7.3), with `role="status"`, and
@@ -688,7 +688,7 @@ becoming) is a quiet line under a hairline, never a third coloured layer.
 ### 6.0 The messages an edit gives — the states above, applied
 
 Every box Admin shows while you change something, in the words of the table above (`adminstates.spec.mjs` photographs
-each beside today's; `design/satin/shared/cards.css` → "THE EDITING MESSAGES").
+each beside today's; `design/satin/admin/screen.css` → "THE EDITING MESSAGES").
 
 | Message | Today | Satin |
 |---|---|---|

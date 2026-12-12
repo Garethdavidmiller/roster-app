@@ -739,6 +739,8 @@ roster-app/
 │   ├── satin-dress-cards.test.mjs ← one Satin dress module per card page: every one on disk imported, shaped as the dispatcher reads it, and its page name one list with satin-boot.js and the app modules
 │   ├── warm-connections.test.mjs ← the sign-in form re-opens its connections to Google while the member types
 │   ├── satin-join-fresh.test.mjs ← every served *-satin.css is what design/satin/join-satin.py writes from its sources
+│   ├── satin-admin-rules.test.mjs ← the card pages' shared Satin recipe holds no rule that styles only Admin's parts (those are design/satin/admin/screen.css)
+│   ├── satin-move-marks.test.mjs ← every rule in today's stylesheets that exists only because of Satin is tagged SATIN-MOVE, listed by the page whose move must delete or keep it
 │   ├── session.test.mjs        ← session.js: the local session, the sign-in lifecycle and claim refresh (--experimental-test-module-mocks)
 │   ├── login-overlay.test.mjs  ← the sign-in core commits the local session only after auth resolves (--experimental-test-module-mocks)
 │   ├── auth-state-core.test.mjs ← the pure identity state machine

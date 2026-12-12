@@ -29,6 +29,7 @@ import { DAY_NAMES, MONTH_NAMES, formatISO, parseISODate } from './roster-data.j
 import { formatWeekdayDate } from './date-format.js';
 import { createLightbox } from './overlay.js';
 import { wireSheetDrag } from './sheet-drag.js';
+import { satinWanted } from './satin-flag.js';
 
 /**
  * Pure: the day cells of a month as a flat grid. Leading blanks (before day 1) are `null`; each real day is
@@ -239,13 +240,15 @@ function _ensurePicker() {
      * THE QUICK CHOICES (owner, 10 Dec 2026: "include the date picker" in Satin's picker pass): the day or week most
      * people want, one tap away — "This week" and "Next week" on a week jump, "Today" and "Yesterday" on a date field.
      * SATIN ONLY: today's design draws none (the row stays `hidden`), so nothing changes for anybody with the switch off;
-     * read at every open, as Satin's class lands after load. A field whose own rule decides its date opts out with
+     * read at every open, as Satin's class lands after load (so the class is asked as well as the switch: a picker opened
+     * before the page is dressed stays today's). `satinWanted()` is asked first so the one search docs/SATIN_ONLY_PLAN.md
+     * runs for the design's checks finds this one too. A field whose own rule decides its date opts out with
      * `data-dp-quick="none"` — the roster's week ending, whose default follows the Thursday release (roster-alignment.js),
      * so a "This week" there would contradict it. A choice the field cannot take (past its `max`) is disabled, never
      * hidden, so the pair keeps its shape. Each goes through `_select`, exactly as a tap on its day would.
      */
     function _renderQuick() {
-        const satin = document.body.matches('.satinpage, .satinadmin');
+        const satin = satinWanted() && document.body.matches('.satinpage, .satinadmin');
         const kind = !satin || !_input || _input.dataset.dpQuick === 'none' ? '' : (_week ? 'week' : 'day');
         quickEl.hidden = !kind;
         if (!kind) { quickEl.replaceChildren(); return; }

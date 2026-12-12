@@ -2,7 +2,8 @@
 /**
  * satin-dress-admin.js — Satin's DRESS for Admin: what the new design does to this page's own markup once it is drawn
  * (moves and annotations, never a replaced control: satin-dress-cards.js says why). Started by satin-dress-cards.js
- * (`startSatinPage('admin')`); its rules are shared-satin.css, which carries the card pages' recipe and Admin's own (design/satin/shared/cards.css).
+ * (`startSatinPage('admin')`); its rules are shared-satin.css, which carries the card pages' recipe (design/satin/shared/cards.css) and, joined after
+ * it, Admin's own (design/satin/admin/screen.css).
  *
  * TRANSITIONAL: when Admin moves to Satin only (docs/SATIN_ONLY_PLAN.md, Part 2), what this file does becomes the
  * page's own markup, and the file is deleted with its line in satin-dress-cards.js.
@@ -84,7 +85,7 @@ function dressWeekNav() {
     let sub = /** @type {HTMLElement|null} */ (nav.querySelector(':scope > .sp-sub'));
     if (!sub) { sub = el('div', 'sp-sub'); nav.append(sub); }
     // ITS NAME SAYS WHAT IT SHOWS (WCAG 2.5.3, the Satin check of 11 Dec 2026): Satin writes "Back to this week", or
-    // "This week" while it is, where today's design writes "Today" (design/satin/shared/cards.css); both are in this name.
+    // "This week" while it is, where today's design writes "Today" (design/satin/admin/screen.css); both are in this name.
     const today = document.getElementById('thisWeekBtn');
     if (today && today.getAttribute('aria-label') !== 'Back to this week') today.setAttribute('aria-label', 'Back to this week');
     const want = [document.getElementById('fieldMemberTrigger'), document.getElementById('fieldMember'), today].filter(e => !!e);
@@ -104,7 +105,7 @@ function dressWeekNav() {
  * It looks better"). Between the arrows a long name and its "● This week" did not fit (measured: a 23-letter name needs
  * ~306px where a 412px phone leaves ~286), so the line wrapped. When they will not fit there, the line takes the card's
  * whole width UNDER the arrows (`sp-sub--wide`; the arrows then stand beside the date alone), where they do. Only if
- * even that is too narrow does the line wrap (design/satin/shared/cards.css, "never squeezed").
+ * even that is too narrow does the line wrap (design/satin/admin/screen.css, "never squeezed").
  *
  * The NEED is measured in one line whatever the mode (`sp-measuring` unwraps it for one read), so the two modes cannot
  * flip each other: the answer depends on the name, the words and the room between the arrows, never on the layout it

@@ -64,6 +64,7 @@
 .calendar-day.selector-blank .day-number { color: var(--text-light); }
 /* The reader's own day before the link starts (links-selector-render.js → `mine`): Satin's to show (the colour register,
    SATIN_DESIGN_LANGUAGE.md §3.4); today's design keeps the date alone, as it always has. */
+/* SATIN-MOVE links-selector delete: today's design hiding what Satin adds */
 .selector-was-time { display: none; }
 @media (hover: hover) and (pointer: fine) {
     .calendar-day.selector-blank:hover { transform: none; box-shadow: none; }
