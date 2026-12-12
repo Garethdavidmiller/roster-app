@@ -1,0 +1,130 @@
+/* ── THE LEAVE SHEET, IN THE SATIN LANGUAGE (body.satinal) ────────────────────────────────────────────────
+   The bar's AL button opens a year's leave as a sheet from the foot. Today it is navy glass with a 44px emoji,
+   a centred title and two teal slabs. In Satin it is the day sheet's sibling, and obeys the same rules:
+     · PAPER, read down one LEFT edge; the ✕ the quiet circle;
+     · HEADING: the page's TILE (AL's teal, the bar's and the menu's) beside the title "Annual Leave", one quiet
+       line beneath it — the name;
+     · THE YEAR IS A CARD OF LEAVE'S TINT (tint = a meaning): its header the year between two small navy arrow
+       circles (the month's and the week's arrows, made small), then the four figures — Taken, Booked,
+       Remaining, Allowance — equal, as now (a "hero" figure was tried and dropped: owner, 5 Dec 2026), with
+       Remaining in leave's ink, and the existing low/none colours kept as ink;
+     · NAVY ACTS: "Record leave" and "Leave dates" navy buttons, each led by its page's tile.
+   Every line it says is unchanged. Tokens only. */
+body.satinal #alLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); }
+body.satinal #alLightboxContent,
+body.satinal .lb-sheet #alLightboxContent {
+  --sheet-ground: var(--surface); --sheet-grab: var(--border-mid);
+  background: var(--surface); border: 0; color: var(--text-dark);
+  -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3);
+  display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 8px;
+  align-items: center; text-align: left;
+}
+body.satinal #alLightboxContent > * { grid-column: 1 / -1; }
+body.satinal #alLightboxClose {
+  --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue);
+  border-radius: 50%; display: grid; place-items: center;
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); font-size: var(--type-body);
+}
+
+/* The heading: the page's tile, the title, the name beneath. */
+body.satinal .al-lb-icon {
+  grid-column: 1; grid-row: span 2; align-self: center; margin: 0;
+  width: 40px; height: 40px; display: grid; place-items: center; font-size: 20px;
+  background: color-mix(in oklab, var(--al) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 46%, white);
+}
+body.satinal .al-lb-title {
+  grid-column: 2; align-self: end; margin-right: 44px;
+  color: var(--primary-blue); letter-spacing: -0.02em; line-height: 1.15;
+}
+body.satinal .al-lb-who {
+  grid-column: 2; align-self: start; justify-self: start; margin-top: -6px;
+  padding: 0; background: none; border-radius: 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600;
+}
+
+/* THE YEAR CARD: leave's tint; the year between two small navy circles; four equal figures. */
+body.satinal .al-lb-yearnav {
+  margin: 6px 0 -8px; padding: 8px 10px 0; justify-content: space-between;
+  background: color-mix(in oklab, var(--al) 10%, white);
+  border: 1px solid color-mix(in oklab, var(--al) 34%, white); border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+}
+body.satinal .al-lb-year { color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; text-align: center; }   /* 18: a heading between arrows, as the pickers' month */
+body.satinal .al-lb-yearbtn {
+  background: var(--primary-blue); color: white; font-weight: 600;
+  position: relative;
+}
+body.satinal .al-lb-yearbtn::before { content: ''; position: absolute; }   /* a 44px target */
+body.satinal .al-lb-yearbtn[aria-disabled="true"] { opacity: 1; background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-light); }
+body.satinal .al-lb-yearbtn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+body.satinal .al-lb-stats {
+  margin: 0; padding: 4px 4px 10px; gap: 0;
+  background: color-mix(in oklab, var(--al) 10%, white);
+  border: 1px solid color-mix(in oklab, var(--al) 34%, white); border-top: 0;
+  border-radius: 0 0 14px 14px;
+}
+body.satinal .al-lb-stat { padding: 8px 4px 2px; gap: 2px; }
+body.satinal .al-lb-stat + .al-lb-stat { border-left: 1px solid color-mix(in oklab, var(--al) 26%, white); }
+body.satinal .al-lb-val { font-size: 30px; color: var(--primary-blue); letter-spacing: -0.02em; }
+body.satinal #alLbRemaining { color: var(--al-text); }
+body.satinal #alLbRemaining.low { color: var(--orange-text); }
+body.satinal #alLbRemaining.empty { color: var(--error-text); }
+body.satinal .al-lb-stats.is-pending .al-lb-val,
+body.satinal .al-lb-stats.is-pending #alLbRemaining { color: var(--text-light); }
+body.satinal .al-lb-lbl { color: var(--text-mid); font-size: var(--type-small); }
+
+/* Notes: quiet lines, left. */
+body.satinal .al-lb-carry { color: var(--text-mid); text-align: left; margin: 2px 0 0; font-size: var(--type-small); line-height: 1.4; }
+body.satinal .al-lb-error { color: var(--error-text); text-align: left; }
+
+/* NAVY ACTS. */
+body.satinal .al-lb-actions { margin-top: 4px; gap: 8px; flex-wrap: wrap; }
+body.satinal .al-lb-actions > .al-lb-link {
+  --t: var(--al); flex: 1 1 100%; max-width: none; min-height: 44px; justify-content: flex-start; gap: 10px; padding: 0 12px 0 6px;
+  background: var(--primary-blue); color: white; font-size: var(--type-body); font-weight: 600;   /* a POP-UP's act, 14px, as the day sheet's and every dialog's (the coverage review, 10 Dec 2026) */
+}
+body.satinal .al-lb-actions > .al-lb-link.sp-admin { --t: var(--border-mid); }
+body.satinal .al-lb-actions .sp-tile {
+  display: grid; place-items: center; flex: none;
+  background: color-mix(in oklab, var(--t) 16%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 46%, white);
+}
+body.satinal .al-lb-link:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+/* The heading's three parts take their places in the sheet's grid (the "everything full width" rule above is
+   an id rule, so these name the id to out-rank it). */
+body.satinal #alLightboxContent > .al-lb-icon  { grid-column: 1; grid-row: 2 / span 2; }
+body.satinal #alLightboxContent > .al-lb-title { grid-column: 2; grid-row: 2; }
+body.satinal #alLightboxContent > .al-lb-who   { grid-column: 2; grid-row: 3; margin-top: -4px; }
+body.satinal #alLightboxContent > .lb-sheet-grab { grid-row: 1; }
+/* …and where it is a DIALOG, not a sheet (wider than 600px: shared-overlays.css hides the grab there), row 1 is
+   empty, and the year card — placed by the grid, not pinned — fell into it, ABOVE the title, with the ✕ over its
+   next-year arrow (the full audit on a computer, 9 Dec 2026). The heading moves up a row. `not screen and
+   (max-width: 600px)` is the sheet's own query turned over, so no width is ever both or neither. */
+@media not screen and (max-width: 600px) {
+  body.satinal #alLightboxContent > .al-lb-icon  { grid-row: 1 / span 2; }
+  body.satinal #alLightboxContent > .al-lb-title { grid-row: 1; }
+  body.satinal #alLightboxContent > .al-lb-who   { grid-row: 2; }
+}
+body.satinal .al-lb-carry { max-width: none; text-wrap: pretty; }
+/* THE LAST SEAMS: the title 18px as every sheet's; the page tile 10px; the year arrows the 36px circles every
+   other arrow is. */
+body.satinal .al-lb-title { font-size: var(--type-large); }
+body.satinal .al-lb-icon { border-radius: 10px; }
+body.satinal .al-lb-yearbtn { width: 36px; height: 36px; }
+body.satinal .al-lb-yearbtn::before { inset: -4px; }
+
+/* ══ THE TOUCH PASS: the ✕, as the day sheet's. */
+body.satinal #alLightboxClose::before { content: ''; position: absolute; inset: -4px -4px -9px; }
+
+/* ══ THE DETAIL PASS: the ✕ 36px like every control circle (its 44px reach is the ::before above); the year's
+   arrows drew their ‹ › at 16px inside the 36px circles where every other arrow draws 20; the actions' page
+   tiles are the day sheet's, 32px (design/satin/index/day.css: kept no taller than today's sheet) — the same button,
+   one tile. */
+body.satinal #alLightboxClose { width: 36px; height: 36px; min-width: 0; min-height: 0; }
+body.satinal .al-lb-yearbtn { font-size: 20px; line-height: 1; display: grid; place-items: center; padding: 0; }
+body.satinal .al-lb-actions .sp-tile { width: 32px; height: 32px; border-radius: 10px; font-size: var(--type-medium); }
+
+/* Audit (6 Dec 2026): as the day sheet's — the drag handle lay over the ✕'s top 5px; the ✕ stands above it. */
+body.satinal #alLightboxClose { z-index: 2; }
+
+/* The ✕'s focus ring is NAVY (8 Dec 2026, the accessibility audit) — the day sheet's reason, the same ring. */
+body.satinal #alLightboxClose:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: 50%; }

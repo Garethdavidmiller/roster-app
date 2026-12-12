@@ -44,7 +44,7 @@ durable lesson in the module header or contract that owns it, and any decision i
   behind Satin's loading sheet until it is dressed and drawn (`satin-early.js`, `markPageDrawn`), at most 3s.
 - **Workaround.** The same switch turns it off; each page changes the next time it opens.
 - **Planned.** Satin only, by `docs/SATIN_ONLY_PLAN.md` (the switch stays through a safety period; legacy is kept at
-  a tag). The owner is reviewing it page by page (`experiments/livery/SATIN_DESIGN_LANGUAGE.md` is the design;
+  a tag). The owner is reviewing it page by page (`design/satin/SATIN_DESIGN_LANGUAGE.md` is the design;
   §13 lists what is not designed yet). iPhone Safari's engine runs its tests in CI, but nobody has read it
   through with a screen reader.
   `ROADMAP.md` → The new design.

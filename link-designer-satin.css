@@ -7,15 +7,15 @@
  * nothing. They are parts of the page's own stylesheet so the offline cache holds them and they apply with the page's
  * first paint, not a moment after it.
  *
- * GENERATED — never edit by hand. experiments/livery/join-satin.py joins the prototype that was photographed and
+ * GENERATED — never edit by hand. design/satin/join-satin.py joins the prototype that was photographed and
  * measured there (each section names its file, whose comments keep the reasoning; SATIN_DESIGN_LANGUAGE.md is the
  * design), keeping only what this sheet's pages can show. A change to Satin is made there and joined again.
  *
- * SCREEN ONLY: a printout stays today's. The print block at the end is the Link Designer's printed sheet in Satin (livery-links-print.css): the one
+ * SCREEN ONLY: a printout stays today's. The print block at the end is the Link Designer's printed sheet in Satin (design/satin/link-designer/print.css): the one
  * sheet whose PAPER moves forward with the screen (owner, 9 Dec 2026).
  */
 @media screen {
-    /* ── experiments/livery/livery-links-satin.css ── */
+    /* ── design/satin/link-designer/screen.css ── */
     body.satinlinks #linksBadge { --k: var(--purple); padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0; }
     body.satinlinks #linksBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold); }
     body.satinlinks .design-masthead { padding: 0 0 12px; margin: 0 0 12px; border: 0; border-radius: 0; background: none; box-shadow: none; border-bottom: 1px solid var(--border-light); }

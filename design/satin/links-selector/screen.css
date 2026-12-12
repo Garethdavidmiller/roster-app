@@ -1,0 +1,353 @@
+/* ── THE LINKS SELECTOR IN SATIN (owner, 7 Dec 2026: "a highly polished coherent satin design for the links selector
+   and all of its states"; "you have permission to be brave") ────────────────────────────────────────────────────────
+   The Selector is the Calendar's SISTER: it draws a proposal in the Calendar's own cells, so it takes the Satin
+   Calendar whole (design/satin/index/calendar.css: the sheet, the month heading, the cells, the key, the bar) with the
+   sub-pages' masthead (design/satin/shared/cards.css), Team Week View's tiles for its tables (design/satin/index/team.css) and the
+   shared pop-ups. This file is only what the Selector has and the Calendar does not:
+     · THE MASTHEAD's page tile is 🗓️, in the Selector's sky blue, ringed in gold — where you are.
+     · ONE SHEET: the note, the choice, the month and the key on one paper, between the masthead and the bar. Today
+       they were a navy strip, a card of controls and the month: three boxes, two of them dark.
+     · THE NOTE is a breath of navy on the paper (what the page IS, never a warning): its first words its title, the
+       rest a quiet line, the ? a circle in its corner, and the way to New CEA Link a ROW with that page's tile and ›.
+     · THE CHOICE — the proposal and the week you start on — is one pair of pickers, each with its label SHOWN (today
+       the labels were for screen readers only, so "Week 7" did not say what it was). On the Calendar your name is in
+       the month's subtitle because you rarely change it; here the choice is the page's whole point, so it is
+       a row of its own, at the top.
+     · THE MONTH ARROWS beside the month (a circle = a control), as the Calendar's; the old "← Prev" / "Next →" boxes
+       took the row the proposal needed.
+     · THE BAR: Start, then the four ways to see it. Start is an ACT (it goes to the link's first week) and the views
+       are a CHOICE, so a hairline divides them; the view you are on is the raised rung (the option you picked — never
+       gold, which is now). Start leaves the gold of Today's button: the link starting is not "now".
+     · A DAY BEFORE THE LINK is a dashed outline on paper, the key's swatch the same.
+     · WHAT A MONTH ADDS UP TO is a grid of figure tiles, each in its kind's tint, the number first.
+     · THE TABLES (Compare, With my roster) are Team Week View's tiles; the chosen proposal's column a breath of navy,
+       your own roster's ringed in gold (it is where you are today).
+     · A LINK THAT NAMED NOTHING HERE is the orange tile (a warning), its 🔗 as the glyph.
+   Every word is today's except the bar's short labels ("Compare", "With mine") and the choice's second label ("You
+   start on"), which await the owner; each button keeps its full name for a screen reader. Tokens only. */
+
+/* ── THE MASTHEAD ─────────────────────────────────────────────────────────────────────────────────────────────── */
+body.satinsel #selectorBadge {
+  --k: var(--blue-sky);
+  padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0;
+}
+body.satinsel #selectorBadge .badge-glyph {
+  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0;
+  background: color-mix(in oklab, var(--k) 16%, white);
+  box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold);
+}
+body.satinsel .container > .app-header { margin: 0; }
+body.satinsel .container { padding: 0; }
+
+/* ── ONE SHEET ──────────────────────────────────────────────────────────────────────────────────────────────── */
+body.satinsel .sp-sheet {
+  background: var(--surface); border-radius: var(--radius-panel); box-shadow: var(--shadow-3); margin: 0 0 8px;
+  display: flex; flex-direction: column;
+}
+body.satinsel .sp-sheet > *,
+body.satinsel .sp-sheet .calendar-container,
+body.satinsel .sp-sheet .legend { background: none; border-radius: 0; margin: 0; box-shadow: none; }
+body.satinsel .sp-sheet > .legend { border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
+
+/* ── THE NOTE: what the page is, a breath of navy ───────────────────────────────────────────────────────────── */
+body.satinsel #selectorNoteBox {
+  position: relative; display: block; padding: 16px 16px 0; border: 0;
+}
+body.satinsel .selector-note-body {
+  display: block; padding: 12px 52px 12px 14px; border-radius: 14px;
+  background: color-mix(in oklab, var(--primary-blue) 5%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
+}
+body.satinsel .selector-note-text {
+  max-width: none; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4;
+}
+body.satinsel .selector-note-text strong {
+  display: block; margin-bottom: 2px; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; letter-spacing: -0.01em;
+}
+/* The ? in the tile's corner: a section's helper, the 28px ring every card page's ? is (owner, 9 Dec 2026, "Do your
+   suggestions"; SATIN_DESIGN_LANGUAGE.md §4.2), centred where the 36px circle was, with its 44px reach. */
+body.satinsel #selectorNoteBox .btn-card-tips {
+  position: absolute; top: 24px; right: 24px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center;
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700;
+}
+body.satinsel #selectorNoteBox .btn-card-tips::before { content: ''; position: absolute; inset: -8px; }
+body.satinsel #selectorNoteBox .btn-card-tips:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+/* The way onward: a row across the tile's foot, its page's tile, its name, the page in a quiet word, and ›. */
+body.satinsel .selector-onward {
+  align-items: center; gap: 10px; width: auto; max-width: none; min-height: 48px;
+  margin: 10px -52px -12px -14px; padding: 0 14px; border-radius: 0 0 14px 14px;
+  border-top: 1px solid color-mix(in oklab, var(--primary-blue) 13%, white);
+  background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600;
+}
+body.satinsel .selector-onward::after { content: '›'; color: var(--primary-blue); font-size: 20px; font-weight: 600; line-height: 1; margin-left: 2px; }
+body.satinsel .selector-onward .sp-ptile { width: 32px; height: 32px; font-size: var(--type-medium); border-radius: 10px; }   /* a page tile's corner (§4.2) */
+/* The name, and the page it opens on a quiet line beneath it: side by side the name broke onto two lines. */
+body.satinsel .selector-onward { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 10px; padding-block: 7px; align-content: center; }
+body.satinsel .selector-onward .sp-ptile { grid-row: 1 / span 2; }
+body.satinsel .selector-onward::after { grid-row: 1 / span 2; grid-column: 3; }
+body.satinsel .selector-onward-name { grid-column: 2; min-width: 0; line-height: 1.25; }
+body.satinsel .selector-onward-meta {
+  grid-column: 2; grid-row: 2; justify-self: start;
+  padding: 0; background: none; border-radius: 0; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.3;
+}
+body.satinsel .selector-onward:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+
+/* ── A LINK THAT NAMED NOTHING HERE: the orange tile ────────────────────────────────────────────────────────── */
+body.satinsel .selector-link-note:not([hidden]) {
+  display: flex; gap: 8px; margin: 10px 16px 0; padding: 10px 12px; border: 0; border-radius: 10px;
+  background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
+  color: var(--text-dark); font-size: var(--type-label); line-height: 1.4;
+}
+
+/* ── THE CHOICE: two rows, a label and its answer, as a form reads ─────────────────────────────────────────── */
+/* Side by side, "Week 1 · cover week" was cut at 375px; as rows each answer has the width it needs. */
+body.satinsel #selectorControls { display: block; padding: 10px 16px 14px; border: 0; }
+body.satinsel .sp-choice { display: grid; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--border-light); }
+body.satinsel .sp-choice > .control-group--stacked {
+  position: relative; display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px;
+  min-width: 0; min-height: 46px; padding: 0 14px; margin: 0; width: auto; flex: none; overflow: clip;
+}
+body.satinsel .sp-choice > .control-group--stacked + .control-group--stacked { border-top: 1px solid var(--border-light); }
+body.satinsel .sp-choice label {
+  position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; clip-path: none; white-space: nowrap; flex: none;
+  color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.3;
+}
+body.satinsel #selectorControls .fieldpick {
+  position: static; width: auto !important; max-width: none !important; min-width: 0; height: auto; min-height: 30px; margin: 0; padding: 0; align-self: center;
+  display: flex; align-items: center; justify-content: flex-end; background: none; background-image: none; border: 0; box-shadow: none;
+  color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; letter-spacing: -0.01em; text-align: right; line-height: 1.2;
+}
+body.satinsel #selectorControls .fieldpick .fieldpick-sizer { display: none; }
+/* The chosen value WRAPS rather than being cut (8 Dec 2026, the accessibility audit): held to one line with "…",
+   at Android's largest text "Level Crossing" read "Level Cross…". At the normal size every name fits on one line. */
+body.satinsel #selectorControls .fieldpick .fieldpick-face { text-align: right; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; max-width: 100%; }
+body.satinsel #selectorControls .fieldpick .fieldpick-face::after {
+  content: ''; display: inline-block; width: 0.72em; height: 0.72em; margin-left: 7px; vertical-align: 0;
+  background: var(--caret-chevron) no-repeat center / contain;
+}
+body.satinsel #selectorControls .fieldpick-native { max-width: 100%; }
+/* The whole row is the picker's reach — its label included. */
+body.satinsel #selectorControls .fieldpick::before { content: ''; position: absolute; inset: 0; }
+body.satinsel #selectorControls .fieldpick:focus-visible { outline: none; }
+body.satinsel .sp-choice > .control-group--stacked:has(.fieldpick:focus-visible) { outline: var(--focus-outline); outline-offset: -2px; border-radius: 14px; }
+
+/* ── THE MONTH'S HEADING: the Calendar's, the arrows beside it ──────────────────────────────────────────────── */
+body.satinsel .calendar-container { padding-top: 12px; }
+body.satinsel .calendar-header { grid-template-columns: 36px 1fr 36px; margin: 0 0 10px; }
+body.satinsel .calendar-header > .sp-title { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+body.satinsel .calendar-header button#prevMonth,
+body.satinsel .calendar-header button#nextMonth {
+  position: relative; width: 36px; height: 36px; min-width: 0; padding: 0; font-size: 20px; box-shadow: none;
+}
+body.satinsel .month-year { position: relative; }
+body.satinsel .week-info { margin-top: 1px; }
+body.satinsel .yr-title { font-size: 20px; letter-spacing: -0.02em; line-height: 1.15; color: var(--primary-blue); }
+
+/* ── A DAY BEFORE THE LINK: paper, a dashed edge ─────────────────────────────────────────────────────────────── */
+body.satinsel .calendar-day.selector-blank { background: transparent; border: 1px dashed var(--border-mid); }
+body.satinsel .calendar-day.selector-blank .day-number { color: var(--text-light); }
+body.satinsel .legend-color.selector-blank-key { background: transparent; border: 1px dashed var(--border-mid); }
+/* BEFORE THE LINK STARTS, YOUR DAYS AS THEY ARE TODAY (the colour register, §3.4 rule 3): outside what the page shows,
+   so the dashed edge — in the day's own colour — and no fill; the time in quiet ink (links-selector-render.js → mine). */
+body.satinsel .calendar-day.selector-was[data-kind="early"] { border-color: color-mix(in oklab, var(--orange) 62%, white); }
+body.satinsel .calendar-day.selector-was[data-kind="late"] { border-color: color-mix(in oklab, var(--blue-sky) 62%, white); }
+body.satinsel .calendar-day.selector-was[data-kind="night"] { border-color: color-mix(in oklab, var(--night) 62%, white); }
+body.satinsel .calendar-day.selector-was[data-kind="spare"] { border-color: color-mix(in oklab, var(--purple) 62%, white); }
+body.satinsel .calendar-day.selector-was[data-kind="rdw"] { border-color: color-mix(in oklab, var(--rdw) 62%, white); }
+body.satinsel .calendar-day.selector-was[data-kind="al"] { border-color: color-mix(in oklab, var(--al) 62%, white); }
+body.satinsel .calendar-day.selector-was[data-kind="sick"] { border-color: color-mix(in oklab, var(--absence) 62%, white); }
+body.satinsel .calendar-day.selector-was[data-kind="other"] { border-color: color-mix(in oklab, var(--other) 62%, white); }
+body.satinsel .calendar-day.selector-was .selector-was-time { display: block; margin-top: 18px; color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+
+/* ── WHAT IT ADDS UP TO: figure tiles in their kinds' tints ──────────────────────────────────────────────────── */
+body.satinsel .sel-totals { margin: 14px -12px 0; padding: 12px 16px 0; border-top: 1px solid var(--border-light); text-align: left; }
+body.satinsel .sel-totals-head { margin: 0 0 10px; color: var(--text-mid); font-size: var(--type-small); text-wrap: pretty; }
+body.satinsel .sel-totals-head strong { color: var(--text-dark); font-weight: 700; letter-spacing: -0.01em; }
+body.satinsel .sel-totals-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; justify-content: stretch; }
+body.satinsel .sel-total {
+  --k: var(--border-mid); --ink: var(--text-dark);
+  display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 6px;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--k) 12%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white);
+  font-size: var(--type-small); line-height: 1.25;
+}
+body.satinsel .sel-total--early  { --k: var(--orange);   --ink: var(--orange-text); }
+body.satinsel .sel-total--late   { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+body.satinsel .sel-total--night  { --k: var(--night);    --ink: var(--night); }
+body.satinsel .sel-total--spare  { --k: var(--purple);   --ink: var(--purple); }
+body.satinsel .sel-total--christmasLeave { --k: var(--al); --ink: var(--al-text); }
+body.satinsel .sel-total--rest   { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
+body.satinsel .sel-total:is(.sel-total--weekendsOff, .sel-total--sunday) { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+body.satinsel .sel-total-ico { grid-row: 1; grid-column: 1; font-size: var(--type-label); line-height: 1; }
+body.satinsel .sel-total > .sp-split { display: contents; }
+body.satinsel .sel-total .sp-n { grid-row: 1; grid-column: 2; color: var(--ink); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+body.satinsel .sel-total .sp-l { grid-row: 2; grid-column: 1 / -1; color: var(--text-mid); font-weight: 600; }
+
+/* ── THE KEY: the Calendar's, the last line of the sheet ────────────────────────────────────────────────────── */
+body.satinsel .sp-sheet > .legend { border-top: 1px solid var(--border-light); padding: 10px 14px 12px; }
+
+/* ── THE YEAR: the month's tiles, small ─────────────────────────────────────────────────────────────────────── */
+body.satinsel .yr-months { gap: 16px 14px; }
+body.satinsel .yr-name { margin: 0 0 2px; }
+body.satinsel .yr-open {
+  position: relative; padding: 0; margin: 0; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700;
+  text-decoration: none; display: inline-flex; align-items: center; gap: 4px; min-height: 28px;
+}
+body.satinsel .yr-open::after { content: '›'; color: var(--text-light); font-size: 17px; line-height: 1; }
+body.satinsel .yr-open::before { content: ''; position: absolute; inset: -8px -10px; }
+body.satinsel .yr-grid { border-spacing: 2px; }
+body.satinsel .yr-grid th { color: var(--text-light); font-size: var(--type-badge); font-weight: 600; }   /* today's 10px; nothing under 11px (§5) */
+body.satinsel .yr-day {
+  --k: var(--border-mid);
+  height: 21px; border-radius: 7px; color: var(--text-dark); font-size: var(--type-badge);   /* a chip in a list: 7px, 11px (§4.2, §5) */
+  background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+}
+body.satinsel .yr-day.tv-early { --k: var(--orange); }
+body.satinsel .yr-day.tv-late  { --k: var(--blue-sky); }
+body.satinsel .yr-day.tv-night { --k: var(--night); }
+body.satinsel .yr-day.tv-spare { --k: var(--purple); }
+body.satinsel .yr-day.tv-al    { --k: var(--al); }
+body.satinsel .yr-day.tv-rest  { background: transparent; color: var(--text-light); box-shadow: inset 0 0 0 1px var(--border-light); }
+body.satinsel .yr-day.yr-blank { background: transparent; border: 1px dashed var(--border-mid); box-shadow: none; color: var(--text-light); }
+body.satinsel .yr-day.yr-today { box-shadow: 0 0 0 2px var(--accent-gold); }
+
+/* ── THE TABLES: Team Week View's tiles, a column per proposal ──────────────────────────────────────────────── */
+body.satinsel .cmp-table { border-spacing: 2px; }
+body.satinsel .cmp-table thead th {
+  padding: 6px 4px; border-radius: 7px; background: none; color: var(--text-mid);
+  font-size: var(--type-badge); font-weight: 700; line-height: 1.2;
+}
+body.satinsel .cmp-table thead th.tv-name-col { padding-left: 4px; color: var(--text-light); }
+/* LARGER TEXT (the Links Selector pass, 8 Dec 2026): at 1.3x the three proposals' names ran into each other ("Level
+   CrossingMiddle Ground") — Team Week View's one-line heads, which this table shares, kept them on one line. A
+   proposal's name wraps, as the page's own sheet lets it (links-selector.css). */
+body.satinsel .cmp-table thead th { white-space: normal; text-wrap: balance; }
+/* …and a time too wide for its column stands start over end, as a day in the month does — never broken at its dash
+   (satin-dress-links-selector.js → dressCompareTimes splits it into spans). The question is the column's width FOR ITS TEXT, so it is a
+   container query in em (css-tokens.md → "Larger text: ask the box, in em"): at the normal size on a 375px phone every
+   time keeps its one line. */
+body.satinsel .cmp-table .cmp-time { display: block; container-type: inline-size; }
+@container (max-width: 6.6em) {
+  body.satinsel .cmp-table .cmp-time .sp-dash { display: none; }
+  body.satinsel .cmp-table .cmp-time .sp-t1,
+  body.satinsel .cmp-table .cmp-time .sp-t2 { display: block; }
+}
+body.satinsel .cmp-table thead th.cmp-chosen {
+  background: color-mix(in oklab, var(--primary-blue) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white);
+  color: var(--primary-blue);
+}
+body.satinsel .cmp-table thead th.cmp-mine {
+  background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent-gold); color: var(--gold-text);
+}
+body.satinsel .cmp-table .cmp-week th {
+  padding: 12px 4px 3px; background: none; border: 0; border-radius: 0;
+  color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0;
+}
+body.satinsel .cmp-table .cmp-totals .cmp-week th { border-top: 1px solid var(--border-light); padding-top: 14px; }
+body.satinsel .cmp-table tbody th.tv-name-col { font-size: var(--type-badge); }
+body.satinsel .cmp-table .cmp-wd { color: var(--text-light); }
+body.satinsel .cmp-table .cmp-dn { color: var(--text-dark); font-weight: 700; }
+body.satinsel .cmp-table tbody th.cmp-today { box-shadow: 0 0 0 2px var(--surface), inset 3px 0 0 var(--accent-gold); }
+body.satinsel .cmp-table .tv-cell { padding: 5px 3px; }
+body.satinsel .cmp-table .tv-cell:empty { background: none; box-shadow: none; }
+body.satinsel .cmp-table .cmp-blank {
+  background: transparent; box-shadow: none; border: 1px dashed var(--border-mid); color: var(--text-light); font-weight: 600;
+}
+body.satinsel .cmp-table .cmp-total-n { font-size: var(--type-body); }
+body.satinsel .cmp-table .cmp-total-n:not([class*="tv-"]) { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+body.satinsel .cmp-table tbody th.cmp-total-name { color: var(--text-dark); }
+body.satinsel .cmp-foot { color: var(--text-mid); font-size: var(--type-small); }
+body.satinsel .selector-compare .calendar-header { margin-bottom: 4px; }
+
+/* ── THE DAY SHEET: the Calendar's; its last line a quiet one on paper ─────────────────────────────────────── */
+body.satinsel .selector-day-note { color: var(--text-mid); font-size: var(--type-small); margin-top: 2px; }
+
+/* ── THE BAR: Start | the four ways to see it ───────────────────────────────────────────────────────────────── */
+body.satinsel .sp-selbar { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 2px; }
+body.satinsel .sp-selbar button[hidden] { display: none; }
+body.satinsel .sp-selbar button { position: relative; color: var(--on-navy-muted); }
+body.satinsel .sp-selbar button.sp-start { --k: var(--border-mid); color: white; margin-right: 4px; }
+body.satinsel .sp-selbar button.sp-start::after {
+  content: ''; position: absolute; right: -4px; top: 12px; bottom: 12px; width: 1px; background: var(--on-navy-hairline);
+}
+body.satinsel .sp-selbar .selector-view-btn[aria-pressed="true"] { background: var(--on-navy-raised); color: white; }
+/* NEVER BY COLOUR ALONE (the Satin accessibility pass, 10 Dec 2026; §3.4 rule 6): the chosen view was told apart only by
+   its fill and white words. Its words are also bolder, a cue that survives a greyscale screen and a colour-blind eye. */
+body.satinsel .sp-selbar .selector-view-btn[aria-pressed="true"] { font-weight: 700; }
+body.satinsel .sp-selbar .selector-view-btn[aria-pressed="true"] .btn-ico {
+  background: color-mix(in oklab, var(--k) 48%, var(--primary-blue));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, white 55%, var(--k));
+}
+body.satinsel .sp-selbar button:focus-visible { outline: var(--focus-outline-light); outline-offset: -2px; }
+/* The views are one group (satin-dress-links-selector.js → start); on a phone the group draws nothing, its buttons stand in the bar. */
+body.satinsel .sp-selviews { display: contents; }
+
+/* ── ON A COMPUTER, THE CONTROLS ARE A ROW IN THE PAGE (owner, 10 Dec 2026: "Do it") ──────────────────────────────────
+   From 1024px the bar is moved into the sheet, under the pickers (placeSelectorBar). Laid over the grid it covered the
+   week beneath it; here the duties have the screen to themselves. Start is the QUIET ACT, on its own at the left (the
+   7% navy tint and navy words of every second button); the four views are the SEGMENTED TRACK at the right (Team's
+   grades, Admin's leave years: a sunken track, the chosen one raised white). One row, 40px: the act and the track the
+   same height, their middles level. On a computer the views' tiles go — their words carry them. */
+@media (min-width: 1024px) {
+  body.satinsel nav.sp-selbar.sp-selbar--inpage {
+    position: static; inset: auto; transform: none; width: auto; max-width: none; height: auto; min-height: 0;
+    align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+    margin: 0 16px 10px; padding: 0; background: none; box-shadow: none; border-radius: 0; grid-template-columns: none;
+  }
+  body.satinsel .sp-selbar--inpage button.sp-start {
+    display: inline-flex; flex-direction: row; align-items: center; gap: 6px; flex: none; width: auto; height: 40px;
+    min-height: 0; margin: 0; padding: 0 16px; border: 0; border-radius: var(--radius-button); box-shadow: none;
+    background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue);
+    font-size: var(--type-label); font-weight: 600;
+  }
+  body.satinsel .sp-selbar--inpage button.sp-start::after { content: none; }
+  body.satinsel .sp-selbar--inpage button.sp-start .btn-ico {
+    width: auto; height: auto; padding: 0; margin: 0; border-radius: 0; background: none; box-shadow: none; font-size: var(--type-label);
+  }
+  body.satinsel .sp-selbar--inpage .sp-selviews {
+    display: inline-grid; grid-auto-flow: column; gap: 2px; padding: 3px; flex: none;
+    background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border-radius: var(--radius-button);
+  }
+  body.satinsel .sp-selbar--inpage .selector-view-btn {
+    display: inline-flex; flex-direction: row; align-items: center; justify-content: center; height: 34px; min-height: 0;
+    min-width: 0; margin: 0; padding: 0 16px; border: 0; border-radius: 10px; background: transparent; box-shadow: none;
+    color: var(--text-mid); font-size: var(--type-label); font-weight: 600;
+  }
+  /* A 44px reach on a 34px segment, down into the track's padding and above and below it (§7.1). */
+  body.satinsel .sp-selbar--inpage .selector-view-btn::before { content: ''; position: absolute; inset: -5px 0; }
+  /* With mine is hidden for somebody with no roster of their own (links-selector-app.js): the display above must not show it. */
+  body.satinsel .sp-selbar--inpage .selector-view-btn[hidden] { display: none; }
+  body.satinsel .sp-selbar--inpage .selector-view-btn .btn-ico { display: none; }
+  body.satinsel .sp-selbar--inpage .selector-view-btn[aria-pressed="true"] {
+    background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1);
+  }
+  body.satinsel .sp-selbar--inpage button:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+}
+
+/* ══ MEASURED (satin-checks.mjs): in the Year the arrows reached 44×42 — "January ›"'s reach rose into them. The
+   year's heading keeps 4px more air above the first month. */
+body.satinsel .selector-year .calendar-header { margin-bottom: 14px; }
+/* …and a month's name reached only 41 at 1.3× text: the weekday row beneath, painted later, took its foot. The name's
+   reach is drawn above it (nothing under it is a target). */
+body.satinsel .yr-open { z-index: 1; }
+
+/* ══ THE HEIGHT PASS (satin-checks.mjs, 375px, March 2027 against today's):
+   · THE MONTH STARTS 32px HIGHER (its first row at 457, today's at 489): the note grew 45px (its title on a line of
+     its own, the way onward a full row) and the choice shrank 52 (two rows, not three: the views went to the bar).
+   · A DAY is 70px, today's 88 (the Calendar's Satin cell).
+   · WHAT IT ADDS UP TO stood 205px against today's 117: a figure is now read at a glance, not found in a sentence of
+     pills — that is the reason it is taller. Its heading goes back to ONE line (it took two), and the tiles' padding
+     a step down: 171px now. */
+body.satinsel .sel-totals-head strong { display: inline; font-size: var(--type-label); }
+body.satinsel .sel-totals-head { margin-bottom: 8px; }
+body.satinsel .sel-total { padding: 7px 9px 8px; }
+body.satinsel .sel-total .sp-n { font-size: var(--type-large); }
+body.satinsel .sel-total .sp-l { margin-top: 1px; line-height: 1.2; }
+
+/* The name's two words: one space between them, as every masthead (the Calendar's word gap came with satinpage, and the
+   sub-page's with satinmast, so the Selector, which wears both, had two). */
+body.satinsel.satinmast .sp-w2 { margin-left: 0; }   /* the masthead and About alike */
+
+/* The week's line at the Calendar's size (the type audit, 10 Dec 2026: 12px here, 13px there). */
+body.satinsel .week-info { font-size: var(--type-label); }

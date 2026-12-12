@@ -7,16 +7,16 @@
  * nothing. They are parts of the page's own stylesheet so the offline cache holds them and they apply with the page's
  * first paint, not a moment after it.
  *
- * GENERATED — never edit by hand. experiments/livery/join-satin.py joins the prototype that was photographed and
+ * GENERATED — never edit by hand. design/satin/join-satin.py joins the prototype that was photographed and
  * measured there (each section names its file, whose comments keep the reasoning; SATIN_DESIGN_LANGUAGE.md is the
  * design), keeping only what this sheet's pages can show. A change to Satin is made there and joined again.
  *
  * SCREEN ONLY: a printout stays today's.
- * …except its paper: the print block at the end is Satin on paper (experiments/livery/livery-*-print*.css; SATIN_DESIGN_LANGUAGE.md §6.12),
+ * …except its paper: the print block at the end is Satin on paper (design/satin/<sheet>/print.css; SATIN_DESIGN_LANGUAGE.md §6.12),
  * every rule scoped to a Satin body class, so a device on today's design prints today's sheet.
  */
 @media screen {
-    /* ── experiments/livery/livery-selector-satin.css ── */
+    /* ── design/satin/links-selector/screen.css ── */
     body.satinsel #selectorBadge { --k: var(--blue-sky); padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0; }
     body.satinsel #selectorBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold); }
     body.satinsel .container > .app-header { margin: 0; }
@@ -168,8 +168,8 @@
     body.satinsel .selector-link-note[hidden] { display: none; }
 }
 
-/* livery-selector-print.css — the Links Selector on paper: its totals, the Year view and the two tables. Joined into
- * links-selector-satin.css, after index-satin.css, whose month and Team week paper (livery-month-print.css) the Selector
+/* design/satin/links-selector/print.css — the Links Selector on paper: its totals, the Year view and the two tables. Joined into
+ * links-selector-satin.css, after index-satin.css, whose month and Team week paper (design/satin/index/print.css) the Selector
  * already wears.
  *
  * SATIN ON PAPER, THE REST OF IT (owner, 11 Dec 2026: "design the rest of the printouts in highly designed, highly polished

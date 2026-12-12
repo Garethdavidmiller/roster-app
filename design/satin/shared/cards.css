@@ -1,0 +1,1306 @@
+/* ── ADMIN, IN THE SATIN LANGUAGE (body.satinadmin) ─────────────────────────────────────────────────────
+   Admin is the Calendar's working twin, so it is dressed by the same grammar, not a cousin of it:
+     · FRAME AND SHEET: the masthead is the Calendar's — the drawn menu in its glass circle, the logo tile,
+       "Marylebone" white and "Roster" a step back — and the page says where you are as the bar and the menu
+       do: Admin's TILE. Under it, ONE light sheet; the four cards become its sections, divided by hairlines.
+     · HEADINGS: a section's title is 18px, left, as every sheet's title is; its hint is the quiet line.
+       The week is the month's heading: the dates at 20px between two navy arrow circles, one quiet line
+       beneath ("This week", in gold — gold is now — or the way back to it, led by the pin).
+     · PICKERS: navy text and a chevron — the member, the week, as the Calendar's name and month.
+     · A DAY IS A TILE (10px), its base shift the month's small tile (7px chip: tint, edge, ink). TODAY wears
+       the gold ring. A day you are changing takes the TINT OF WHAT IT IS BECOMING — leave's teal, RDW's
+       raspberry — so the grid reads, before you save, as the Calendar will read after. A ticked day with no
+       type yet is a breath of navy: chosen, not yet meaning anything. Gold is no longer "ready to save".
+     · THE TYPES ARE MEANINGS: each pill wears its type's tint at rest and its solid colour when chosen —
+       Admin's MEANING colours kept, one pill row the same in the bulk bar and in every day.
+     · NAVY ACTS: Apply and Save are the navy buttons; the bulk bar's quick ticks are one sunken track.
+     · CIRCLES ARE CONTROLS: the arrows, the ? and the section's open/close; no step number is a circle.
+   The card emojis stay bare (owner: no tile behind a card emoji); only a PAGE is a tile.
+   Every word is today's. Tokens only. The masthead and the week's quiet line are moved by satin-dress-cards.js. */
+
+/* ── THE FRAME ── (the masthead's rules are `body.satinmast`: every sub-page wears them — Admin, Settings and the Links
+   Selector, whose header is the same markup — so the three cannot drift; the audit of 8 Dec 2026 found the Selector's
+   logo still today's) ──────────────────────────────────────────────────────────────────────────────────────── */
+body.satinadmin { background: var(--primary-blue); }
+body.satinmast .app-header { gap: 12px; }
+body.satinmast .btn-burger {
+  width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 0; color: transparent; flex: none;
+  display: grid; place-items: center;
+  background: var(--on-navy-raised); box-shadow: inset 0 0 0 1px var(--on-navy-hairline);
+}
+body.satinmast .btn-burger::after {
+  content: ''; width: 17px; height: 2px; border-radius: 2px; background: white;
+  box-shadow: 0 -5.5px 0 white, 0 5.5px 0 white;
+}
+body.satinmast .app-header-brand { justify-content: flex-start; min-width: 0; }
+body.satinmast .app-icon {
+  width: 34px; height: 34px; border: 0;
+}
+body.satinmast .app-header h1 { font-size: var(--type-large); letter-spacing: -0.02em; line-height: 1.1; text-align: left; }
+body.satinmast .sp-w1 { color: white; }
+body.satinmast .sp-w2 { color: var(--on-navy-muted); font-weight: 600; }   /* the gap is the real space between the words */
+/* Where you are: Admin's tile, as the bar and the menu draw it, and its name beside it. */
+body.satinadmin #adminBadge {
+  --k: var(--border-mid);
+  padding: 0; background: none; box-shadow: none; border: 0; border-radius: 0;
+  color: white; font-weight: 600; flex-direction: row-reverse;
+}
+body.satinadmin #adminBadge .badge-glyph {
+  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0;
+  background: color-mix(in oklab, var(--k) 16%, white);
+}
+
+/* ── THE MASTHEAD: Settings' tile, as Admin's ───────────────────────────────────────────────────────────── */
+body.satinsettings #settingsBadge {
+  --k: var(--page-accent);   /* Settings' indigo, from its own :root */
+  padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0;
+}
+body.satinsettings #settingsBadge .badge-glyph {
+  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0;
+  background: color-mix(in oklab, var(--k) 16%, white);
+  box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold);
+}
+
+/* ── THE MASTHEAD: New CEA Link's tile, as Settings' — the page's teal (its own :root), ringed in gold ─────────── */
+body.satinnewlink #newlinkBadge {
+  --k: var(--page-accent);
+  padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0;
+}
+body.satinnewlink #newlinkBadge .badge-glyph {
+  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0;
+  background: color-mix(in oklab, var(--k) 16%, white);
+  box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold);
+}
+body.satinnewlink #newlinkBadge :is(.badge-name-short, .badge-name-full) { display: none; }
+
+/* ── THE MASTHEAD: Trains' tile, as the other pages' — the page's raspberry (its own :root), ringed in gold ────────── */
+body.satintrains #trainsBadge {
+  --k: var(--page-accent);
+  padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0;
+}
+body.satintrains #trainsBadge .badge-glyph {
+  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0;
+  background: color-mix(in oklab, var(--k) 16%, white);
+  box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold);
+}
+
+/* ── THE MASTHEAD: Pay's tile, as the other pages' — the page's green (its own :root), ringed in gold ────────────── */
+body.satinpay #paycalcBadge {
+  --k: var(--page-accent);
+  padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0;
+}
+body.satinpay #paycalcBadge .badge-glyph {
+  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0;
+  background: color-mix(in oklab, var(--k) 16%, white);
+  box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold);
+}
+
+/* ── THE MASTHEAD: Operations' tile, as the other pages' — its orange (the drawer's Ops pill), ringed in gold ─────────── */
+body.satinops #opsBadge {
+  --k: var(--orange);
+  padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0;
+}
+body.satinops #opsBadge .badge-glyph {
+  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0;
+  background: color-mix(in oklab, var(--k) 16%, white);
+  box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold);
+}
+body.satinops #opsBadge :is(.badge-name-short, .badge-name-full) { display: none; }
+
+/* ── THE SHEET ──────────────────────────────────────────────────────────────────────────────────────── */
+body.satinadmin main.container {
+  background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 6px 0 4px;
+  box-shadow: var(--shadow-3); gap: 0;
+}
+body.satinadmin .col-main, body.satinadmin .col-side { gap: 0; }
+body.satinadmin .card {
+  background: none; box-shadow: none; border: 0; border-radius: 0; margin: 0;
+  border-top: 1px solid var(--border-light);
+}
+body.satinadmin #change-shift { border-top: 0; }
+body.satinadmin .card-header,
+body.satinadmin .card-header-toggle {
+  background: none; border-bottom: 0; padding: 16px 16px 6px;
+}
+body.satinadmin .card-header-toggle { padding-bottom: 16px; }
+/* A section's title: 14px, bold and navy (owner, 9 Dec 2026, of today's beside E and F: "Do your suggestions") — the
+   size of today's card titles, a step under the page's 18px name, the weight and the colour saying "title" over prose's
+   14px/400. Every card page; Settings' section tiles step down with it (design/satin/settings/screen.css). */
+body.satinadmin .card-header h2 {
+  font-size: var(--type-body); letter-spacing: -0.01em; line-height: 1.25; color: var(--primary-blue);
+}
+body.satinadmin .card-header .hint { color: var(--text-mid); margin-top: 2px; }
+body.satinadmin .card-body { padding: 4px 16px 18px; }
+/* The ? and the open/close: A SECTION'S HELPERS, Satin's HELPER KEYS. 28px, so they stay lighter than a 14px title
+   (owner, 9 Dec 2026: "Do your suggestions" — filled 36px circles outweighed it), and FILLED with the quiet act's breath
+   of navy, no edge (owner, 9 Dec 2026: "We seem to have jumped back to legacy design with the ? and expand buttons" —
+   the 1.5px outline WAS today's ?, and the bare ▾ today's caret). The open/close is a drawn chevron, not the ▾ glyph,
+   which every font draws differently. Every circle that acts (the arrows, a sheet's ✕, the bell) stays 36px
+   (SATIN_DESIGN_LANGUAGE.md §4.2). The reach is still 44: 8px each way, the two 16px apart (§7.1). Admin's recipe is
+   every card page's; the Links Selector's note and Team's head draw the same key in their own files. */
+body.satinadmin .btn-card-tips {
+  width: 28px; height: 28px; border: 0; border-radius: 50%; font-size: var(--type-body);
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-weight: 700;
+}
+body.satinadmin .collapse-chevron {
+  width: 28px; height: 28px; border-radius: 50%; place-items: center;
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none;
+}
+/* A collapsed section's one datum: leave's own tint, as the year card's. */
+body.satinadmin .card-year-chip {
+  background: color-mix(in oklab, var(--al) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 40%, white);
+  border: 0; color: var(--al-text);
+}
+
+/* ── THE WEEK: the month's heading ──────────────────────────────────────────────────────────────────── */
+body.satinadmin .selectors { margin: 4px 0 12px; }
+body.satinadmin .week-nav {
+  display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; grid-template-rows: auto auto;
+  align-items: center; column-gap: 8px;
+}
+body.satinadmin #prevWeekBtn { grid-column: 1; grid-row: 1 / span 2; }
+body.satinadmin #nextWeekBtn { grid-column: 3; grid-row: 1 / span 2; }
+body.satinadmin .week-date-wrap { grid-column: 2; grid-row: 1; justify-self: center; max-width: none; }
+body.satinadmin #thisWeekBtn  { grid-column: 2; grid-row: 2; justify-self: center; }
+body.satinadmin #prevWeekBtn, body.satinadmin #nextWeekBtn {
+  width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 50%;
+  background: var(--primary-blue); color: white; font-size: 20px; line-height: 1; box-shadow: none; position: relative;
+}
+body.satinadmin #prevWeekBtn::before, body.satinadmin #nextWeekBtn::before { content: ''; position: absolute; inset: -4px; }
+body.satinadmin .week-nav-label,
+body.satinadmin .week-nav-label.is-current-week {
+  height: auto; padding: 0 20px 0 0; background-color: transparent; border: 0; box-shadow: none;
+  color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em;
+}
+/* The week is a heading between arrows that is not the page's — Admin opens on its name now — so it is 18px, as Pay's
+   payslip is (§5). */
+/* The quiet line: this week said in gold; any other week offers the way back, led by the pin. */
+body.satinadmin #thisWeekBtn {
+  min-height: 24px; height: auto; width: auto; padding: 0 6px; border: 0; border-radius: var(--radius-xs);
+  background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600;
+  display: inline-flex; align-items: center; gap: 4px; position: relative;
+}
+body.satinadmin #thisWeekBtn::before { content: ''; position: absolute; inset: -10px -4px; }
+body.satinadmin #thisWeekBtn > span:first-child { font-size: var(--type-small); }
+body.satinadmin #thisWeekBtn .week-today-word { display: inline; font-size: 0; position: static; transform: none; }
+body.satinadmin #thisWeekBtn .week-today-word::after { content: 'Back to this week'; font-size: var(--type-label); }
+body.satinadmin .week-nav:has(.is-current-week) #thisWeekBtn { color: var(--gold-text); pointer-events: none; }
+body.satinadmin .week-nav:has(.is-current-week) #thisWeekBtn > span:first-child { display: none; }
+body.satinadmin .week-nav:has(.is-current-week) #thisWeekBtn .week-today-word::after { content: 'This week'; }
+
+/* ── MANY DAYS AT ONCE: a sunken card (14px), its steps numbered in words' weight, not circles ──────── */
+body.satinadmin .bulk-bar {
+  border: 0; border-radius: 14px; margin-bottom: 14px; gap: 10px;
+}
+/* A heading INSIDE a section is 13px/700: never as big as the section's own 14px title (owner, 9 Dec 2026; §5). */
+body.satinadmin .bulk-bar-label {
+  color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; border-bottom: 0; padding: 0; margin: 0;
+}
+body.satinadmin .bulk-step { border-top: 0; padding: 0; margin: 0; gap: 6px; }
+body.satinadmin .bulk-step-label { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; gap: 4px; }
+body.satinadmin .bulk-step-num {
+  width: auto; height: auto; min-width: 0; padding: 0; border-radius: 0; background: none;
+  color: var(--primary-blue); font-size: var(--type-small); font-weight: 700;
+}
+body.satinadmin .bulk-step-num::after { content: '·'; margin-left: 4px; color: var(--text-light); font-weight: 600; }
+/* The quick ticks: one track, three equal segments — Team's grade tabs' shape. */
+body.satinadmin .bulk-select-group {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px;
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border-radius: 10px;   /* every segmented track's (colour pass, 10 Dec 2026) */
+}
+body.satinadmin .btn-bulk-select {
+  min-height: 34px; padding: 0 6px; border: 0; border-radius: 7px; background: none; box-shadow: none;
+  color: var(--primary-blue); font-size: var(--type-label); font-weight: 600;
+}
+body.satinadmin .btn-bulk-select:active { background: white; }
+body.satinadmin .btn-bulk-apply {
+  border-radius: var(--radius-button); border: 0;
+  background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; opacity: 1;
+}
+body.satinadmin .btn-bulk-apply:disabled {
+  background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); box-shadow: none;
+}
+body.satinadmin .bulk-step-num--on-navy { color: inherit; }
+body.satinadmin .bulk-step-num--on-navy::after { color: inherit; opacity: 1; }
+body.satinadmin #bulkApplyHint { color: var(--text-mid); font-size: var(--type-small); }
+
+/* ── THE TYPES: each a meaning — its tint at rest, its colour when chosen ──────────────────────────── */
+body.satinadmin .type-pill-btn {
+  --k: var(--border-mid); --ink: var(--text-dark);
+  border: 0; border-radius: var(--radius-pill); color: var(--ink);
+  background: color-mix(in oklab, var(--k) 10%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+  font-weight: 700;
+}
+body.satinadmin .type-pill-btn.active { background: var(--k); color: white; box-shadow: none; }
+body.satinadmin .pill-annual_leave { --k: var(--al);      --ink: var(--al-text); }
+body.satinadmin .pill-shift        { --k: var(--ot);      --ink: var(--ot-text); }
+body.satinadmin .pill-rdw          { --k: var(--rdw);     --ink: var(--rdw-text); }
+body.satinadmin .pill-sick         { --k: var(--absence); --ink: var(--absence-text); }
+body.satinadmin .pill-correction   { --k: var(--orange);  --ink: var(--orange-text); }
+body.satinadmin .pill-correction.active { background: var(--orange-deep); }
+body.satinadmin .pill-other        { --k: var(--other);   --ink: var(--other-text); }
+
+/* ── THE WEEK'S DAYS: each a tile ──────────────────────────────────────────────────────────────────── */
+body.satinadmin .week-panel, body.satinadmin .week-carousel-panel { gap: 6px; }
+body.satinadmin .week-grid-header { padding: 0 13px 4px; }
+body.satinadmin .day-row {
+  --k: var(--primary-blue); --row-bar: transparent;
+  padding: 9px 12px; min-height: 52px; border: 0; border-radius: 10px;
+  background: white; box-shadow: inset 0 0 0 1px var(--border-light);
+}
+/* The day on ONE line: its name, then its date — as the month's day and Team's day heads read. */
+body.satinadmin .col-day { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 6px; row-gap: 2px; }
+body.satinadmin .col-day .day-name { font-size: var(--type-button); color: var(--primary-blue); }
+body.satinadmin .col-day .day-date { font-size: var(--type-label); color: var(--text-mid); }
+body.satinadmin .day-row.today .col-day .day-date { color: var(--text-mid); }
+/* TODAY: the gold ring every today wears, and its word in gold, not a navy chip. */
+body.satinadmin .day-row.today { box-shadow: inset 0 0 0 2px var(--accent-gold); }
+body.satinadmin .day-today-tag {
+  background: none; margin-left: 2px; color: var(--gold-text);
+  font-size: var(--type-small); font-weight: 700; letter-spacing: 0;
+}
+/* A DAY WEARS WHAT IT IS (the colour register, §3.4 — owner, 8 Dec 2026): at rest, its day's kind as the month's cell
+   draws it — the Tile; Rest outlined and empty. The kind is read from the row's own base-shift chip. */
+body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-early) { --k: var(--orange); }
+body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-late)  { --k: var(--blue-sky); }
+body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-night) { --k: var(--night); }
+body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-spare) { --k: var(--purple); }
+body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-rdw)   { --k: var(--rdw); }
+body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-al)    { --k: var(--al); }
+body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-sick)  { --k: var(--absence); }
+body.satinadmin .day-row:not(.active):not(.has-override):has(.col-base .badge-other) { --k: var(--other); }
+body.satinadmin .day-row:not(.selected):not(.active):not(.has-override):has(.col-base .shift-badge:not(.badge-rest)) {
+  background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+}
+body.satinadmin .day-row:not(.selected):not(.active):not(.has-override):has(.col-base .badge-rest) { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
+/* …and today keeps the one gold ring over whatever the day is. */
+body.satinadmin .day-row.today:not(.selected):not(.active):not(.has-override):has(.col-base .shift-badge) { box-shadow: inset 0 0 0 2px var(--accent-gold); }
+/* Chosen, no type yet: a breath of navy. A state is a SIGN, never more tint (§3.4 rule 3): a saved change is its kind's
+   Tile with the navy "Saved" tag; a day being changed, its NEW kind's Tile with a 2px edge, its box ticked. */
+body.satinadmin .day-row.selected { background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 26%, white); border: 0; }
+body.satinadmin .day-row.has-override,
+body.satinadmin .day-row.has-override.prefilled-existing {
+  background: color-mix(in oklab, var(--k) 16%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); border: 0;
+}
+body.satinadmin .day-row.active,
+body.satinadmin .day-row.has-override.active {
+  background: color-mix(in oklab, var(--k) 16%, white);
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--k) 70%, white); border: 0;
+}
+body.satinadmin .day-row.today.selected,
+body.satinadmin .day-row.today.active,
+body.satinadmin .day-row.today.has-override { box-shadow: inset 0 0 0 2px var(--accent-gold); }
+body.satinadmin .day-row[data-type="annual_leave"] { --k: var(--al); }
+body.satinadmin .day-row[data-type="shift"]        { --k: var(--ot); }
+body.satinadmin .day-row[data-type="rdw"]          { --k: var(--rdw); }
+body.satinadmin .day-row[data-type="sick"]         { --k: var(--absence); }
+body.satinadmin .day-row[data-type="correction"]   { --k: var(--orange); }
+body.satinadmin .day-row[data-type="other"]        { --k: var(--other); }
+body.satinadmin .day-row[data-type="spare_shift"]  { --k: var(--purple); }
+/* The open row's two lines: "Type" and "Time" as quiet labels, under one hairline. */
+body.satinadmin .day-row.active .col-pills,
+body.satinadmin .day-row.selected .col-pills { border-top: 1px solid color-mix(in oklab, var(--k) 18%, white); padding-top: 8px; margin-top: 2px; }
+body.satinadmin .day-row.active .col-pills::before,
+body.satinadmin .day-row.selected .col-pills::before,
+body.satinadmin .day-row.active .col-time::before { color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; }
+
+/* The base shift: the month's small tile — tint, edge, ink; Rest outlined and empty. */
+body.satinadmin .day-row .col-base .shift-badge {
+  --k: var(--border-mid); --ink: var(--text-mid);
+  border-radius: 7px; padding: 5px 8px; border: 0;
+  background: color-mix(in oklab, var(--k) 16%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+  color: var(--ink); font-size: var(--type-small);
+}
+body.satinadmin .shift-badge.badge-early { --k: var(--orange);   --ink: var(--orange-text); }
+body.satinadmin .shift-badge.badge-late  { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+body.satinadmin .shift-badge.badge-night { --k: var(--night);    --ink: var(--night); }
+body.satinadmin .shift-badge.badge-spare { --k: var(--purple);   --ink: var(--purple); }
+body.satinadmin .shift-badge.badge-rdw   { --k: var(--rdw);      --ink: var(--rdw-text); }
+body.satinadmin .shift-badge.badge-al    { --k: var(--al);       --ink: var(--al-text); }
+body.satinadmin .shift-badge.badge-sick  { --k: var(--absence);  --ink: var(--absence-text); }
+body.satinadmin .shift-badge.badge-other { --k: var(--other);    --ink: var(--other-text); }
+body.satinadmin .shift-badge.badge-unknown { --k: var(--text-light); --ink: var(--text-mid); border: 0; }   /* the Calendar cell's grey tile (12 Dec 2026) */
+/* On its day's tint the chip is paper, edged in its kind — the month's cell holds its words the same way. Rest's too
+   (owner's screenshot, 9 Dec 2026: "All the boxes on the right with the rostered shift are white, until you get to the
+   rest day work Saturday"): Rest's chip was EMPTY, so on a white row it looked white and on a tinted one — a rest day
+   being worked, RDW pink — it took the row's colour, alone of the column. Every rostered chip is paper; Rest's is
+   paper outlined, which is what "rest" looks like everywhere. */
+body.satinadmin .day-row .col-base .shift-badge.badge-rest {
+  background: white; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid);
+}
+body.satinadmin .day-row .col-base .shift-badge:not(.badge-rest) { background: white; }
+
+/* ── SAVE: the navy act ────────────────────────────────────────────────────────────────────────────── */
+body.satinadmin .btn-save {
+  border-radius: var(--radius-button); border: 0; box-shadow: none; opacity: 1;
+  background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600;
+}
+body.satinadmin .btn-save:disabled { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); }
+body.satinadmin .save-hint { color: var(--text-mid); }
+
+/* ── UNSAVED: the frame's bar at the foot, the act on it in paper ──────────────────────────────────── */
+body.satinadmin .staged-bar { border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
+body.satinadmin .staged-save-btn { background: white; color: var(--primary-blue); border: 0; border-radius: var(--radius-button); }
+body.satinadmin .staged-discard-btn { background: var(--on-navy-raised); color: white; border: 0; border-radius: var(--radius-button); }
+
+/* ══ SEAMS, FIRST LOOK (375px) ═════════════════════════════════════════════════════════════════════════
+   · The masthead could not hold the name, Admin's tile AND its word: "Marylebone…" ellipsed. The tile alone
+     says where you are, as each tile does in the bar; the word stays the badge's name for a screen reader.
+   · The drawn menu sat low in its circle (the ☰ character still had a line box): drawn from the centre.
+   · A collapsed section's datum ("2027: 32 left", the Saved count) pushed an 18px title onto two lines: it
+     moves under the hint, a pill on the quiet line, and the title keeps its line. */
+body.satinadmin #adminBadge { font-size: 0; gap: 0; }
+body.satinmast .btn-burger { position: relative; }
+body.satinmast .btn-burger::after { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+body.satinadmin main.container { padding-top: 0; }
+body.satinadmin .card-header-toggle {
+  display: grid; row-gap: 8px; align-items: start;
+}
+body.satinadmin .card-header-toggle > .card-header-actions { display: contents; }
+body.satinadmin .card-header-toggle > div:first-child { grid-column: 1; grid-row: 1; }
+body.satinadmin .card-header-toggle .card-year-chip { grid-column: 1; grid-row: 2; justify-self: start; margin: 0; }
+body.satinadmin .bulk-step { margin-top: 6px; }
+/* The shared header unwraps the title's block when a chip shows (its larger-text rule); this grid needs the
+   block whole. A build would write the grid into that rule; the prototype out-ranks it. */
+body.satinadmin .card-header-toggle > div:first-child { display: block !important; }
+/* The arrows are 36px circles: today's 44px minimum width pushed › 8px past the card's edge. Their 44px
+   target is the ::before above. */
+body.satinadmin #prevWeekBtn, body.satinadmin #nextWeekBtn { min-width: 0; }
+
+/* ══ THE COHESION PASS (owner: "it needs to be cohesive with the rest of the satin design") ═══════════════
+   Laid beside the month, Team Week View and the day sheet, Admin still disagreed with them in seven places.
+   Each now speaks as they do:
+   1. WHO goes where the month puts it: in the heading's quiet line, "G. Miller ▾ ● This week" — the month's
+      "G. Miller ▾ · CEA Weeks 14–18" and Team's "● This week", one line. The separate "Staff member" strip
+      went (it was sticky; the preview above Save still names the member before anything is written).
+   2. TODAY is drawn as it is everywhere else: the gold ring on the day, its date in the navy pill with gold
+      digits (Team's day head, the month's cell). The word stays for a screen reader.
+   3. WHERE YOU ARE: Admin's tile in the masthead wears the gold ring the menu gives the page you are on.
+   4. THE MASTHEAD is the Calendar's height: the sheet starts where the month's does.
+   5. "MANY DAYS AT ONCE" is a CARD: paper raised on the sheet with a hairline edge at 14px, as the day rows
+      are — not a grey well. Its sunken track then reads as Team's tabs' track does. Apply is the full width,
+      as Save is: a button under its fields matches them.
+   6. A SAVED DAY'S TAG is the day sheet's "Changed" tag — navy, small, a pill (pill = a state); "Removing"
+      the error's words on its own tint.
+   7. THE SMALL TYPE agrees: column heads Team's quiet grey; the base shift's times at Team's 600, not 700. */
+body.satinadmin .member-context-bar { display: none; }
+body.satinadmin .week-nav .sp-sub {
+  grid-column: 2; grid-row: 2; justify-self: center; display: flex; align-items: center; gap: 8px; min-width: 0;
+}
+body.satinadmin .sp-sub .fieldpick {
+  width: auto; border: 0;
+  color: var(--primary-blue); font-size: var(--type-label); font-weight: 700;
+}
+body.satinadmin .sp-sub .fieldpick-sizer { display: none; }
+body.satinadmin .sp-sub .fieldpick-face { text-align: left; }
+body.satinadmin .sp-sub #thisWeekBtn { grid-column: auto; grid-row: auto; justify-self: auto; padding: 0; color: var(--text-mid); }
+body.satinadmin .week-nav:has(.is-current-week) .sp-sub #thisWeekBtn { color: var(--text-mid); }
+body.satinadmin .week-nav:has(.is-current-week) .sp-sub #thisWeekBtn::after {
+  content: ''; order: -1; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-gold);
+}
+body.satinadmin .week-nav:not(:has(.is-current-week)) .sp-sub #thisWeekBtn { color: var(--primary-blue); }
+body.satinadmin .week-nav-label, body.satinadmin .week-nav-label.is-current-week { min-height: 28px; }
+body.satinadmin .week-nav { row-gap: 2px; }
+
+body.satinadmin .sp-today-num {
+  display: inline-block; padding: 0 5px; border-radius: var(--radius-pill); margin-right: 3px;
+  background: var(--primary-blue); color: var(--accent-gold); font-weight: 700; line-height: 1.45;
+}
+body.satinadmin .day-today-tag {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; padding: 0;
+}
+
+
+body.satinmast .app-header { padding: 12px 16px 16px; margin-bottom: 0; }
+
+body.satinadmin .bulk-bar {
+  background: white; box-shadow: inset 0 0 0 1px var(--border-light); padding: 14px 14px 12px;
+}
+body.satinadmin .btn-bulk-apply { width: 100%; justify-content: center; margin-top: 4px; }
+body.satinadmin .bulk-bar .bulk-step + .bulk-step { border-top: 1px solid var(--border-light); }
+body.satinadmin #bulkApplyHint { text-align: center; }
+
+body.satinadmin .overwrite-badge,
+body.satinadmin .day-row.prefilled-existing .overwrite-badge {
+  background: var(--primary-blue); color: white; font-size: var(--type-badge); font-weight: 600;
+  padding: 1px 7px; border-radius: var(--radius-pill);
+}
+/* In the row being edited the badge is a BREATH OF NAVY, as everything picked is: solid navy is a button that acts
+   (page-identity-parity.test.mjs, "never solid navy"), and the row's own colour already says it is chosen. */
+body.satinadmin .day-row.active .overwrite-badge {
+  background: color-mix(in oklab, var(--primary-blue) 12%, white); color: var(--primary-blue);
+}
+body.satinadmin .day-row:not(.active):not(.prefilled-existing) .overwrite-badge {
+  background: var(--error-bg); color: var(--error-text); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white);
+}
+
+body.satinadmin .week-grid-header { color: var(--text-light); font-size: var(--type-badge); }
+body.satinadmin .day-row .col-base .shift-badge { font-weight: 600; }
+/* 4, measured: the page's own frame (20px above, 10px each side) set Admin's sheet 18px lower and 12px
+   narrower than the month's. Same frame as the Calendar's: 3px at a phone's edge, the masthead's own 12/16. */
+body.satinadmin { padding: max(3px, env(safe-area-inset-top)) max(3px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left)); }
+body.satinmast .app-header { margin: 0; }
+/* The picker's chevron the month's size, beside the name rather than under it. */
+body.satinadmin .sp-sub .fieldpick { background-size: 0.62em auto; padding-right: 14px; }
+/* Where you are: the gold ring every page's tile wears — a navy hairline, then 2px of gold, as the menu's current row's 2px. */
+body.satinadmin #adminBadge .badge-glyph { box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold); }   /* one ring on every page's tile: a navy hairline, then 2px of gold — on the pale tile, gold touching the tint lost its edge (8 Dec 2026) */
+/* A 320px phone: the name, the logo and Admin's tile did not fit ("Marylebone…"). The masthead tightens
+   instead of cutting the app's name: 16px type (the live header's own small-phone step), 8px between. The menu
+   stays the 40px circle and the masthead 56px, as on every page (the cross-page audit, 8 Dec 2026: Admin,
+   Settings and New CEA Link had shrunk it to 36 and 52 where the Selector kept 40 and 56; the name still fits). */
+@media (max-width: 359px) {
+  body.satinmast .app-header { gap: 8px; padding-inline: 12px; }
+  body.satinmast .app-header h1 { font-size: var(--type-medium); }
+  /* The bulk bar's pills keep a pill's proportions when they wrap, not a 44px disc. */
+  body.satinadmin .bulk-type-group .type-pill-btn { padding-inline: 12px; }
+}
+/* A count alone under a hint is a number with nothing to say: the Saved count says what it counts. */
+body.satinadmin #overridesToggleHeader .card-year-chip::after { content: ' saved'; }
+/* "G. Miller ▾" sat 4px above "● This week" (measured: the name's text 187–205, This week's 193–209). The
+   trigger is a one-cell grid whose face is a block stretched to its 28px row, so its line sat at the TOP of
+   the box while the chevron, a background, sat at the box's centre — under the name, beside "This week". Both
+   now share one 28px line box with their content centred in it, so the name, its chevron, the gold dot and
+   "This week" share a centre line. */
+body.satinadmin .sp-sub .fieldpick { align-content: center; line-height: 1.3; }
+body.satinadmin .sp-sub #thisWeekBtn { height: 28px; min-height: 0; line-height: 1.3; }
+body.satinadmin .sp-sub #thisWeekBtn .week-today-word { line-height: 1.3; }
+
+/* ══ THE TOUCH PASS (measured with satin-checks.mjs: thirteen controls under 44px) ═════════════════════════
+   The logo, as the Calendar's (padding outside the picture, the hairline drawn inward, the shadow following
+   the picture); the week's picker and the member's reach 44 with a ::before; the quick-tick segments reach
+   into their track; "AL" is never narrower than a thumb; Apply and the two clock boxes stand 44px tall.
+   Left as today, by reason: a day's 22px tick box — the day's name beside it is the same target (its
+   <label>), so a thumb has the box AND the words. */
+body.satinmast .app-icon {
+  box-sizing: content-box; padding: 5px; border-radius: 15px; box-shadow: none;
+  outline: 1px solid var(--on-navy-hairline); outline-offset: -5px;
+  filter: drop-shadow(0 2px 4px color-mix(in srgb, black 35%, transparent));
+}
+body.satinadmin .week-nav-label, body.satinadmin .sp-sub .fieldpick, body.satinadmin .btn-bulk-select { position: relative; }
+body.satinadmin .week-nav-label::before { content: ''; position: absolute; }
+body.satinadmin .sp-sub .fieldpick::before { content: ''; position: absolute; }
+body.satinadmin .btn-bulk-select::before { content: ''; position: absolute; inset: -5px 0; }
+body.satinadmin .bulk-select-group { overflow: visible; }
+body.satinadmin .type-pill-btn { justify-content: center; }
+body.satinadmin .btn-bulk-apply { min-height: 44px; }
+body.satinadmin .col-time input.time-input { min-height: 44px; }
+
+/* ══ WHOSE WEEK, ON SCREEN WHILE YOU WORK (managers and admin only) ══════════════════════════════════════
+   Today's "Staff member" strip stays on screen as you scroll; moving the name into the week's heading lost
+   that, and a manager working through several colleagues needs it most. So the week's heading — the dates,
+   the arrows and the name — stays at the top of the screen while you scroll through that week's days, and is
+   let go at the end of Change a Shift. Only where the name can be CHANGED (`body:not(.member-locked)`): a
+   member editing their own week cannot be editing anybody else's, and keeps the screen.
+   Paper the sheet's full width, so the days pass under it; a hairline beneath it only while it is stuck
+   (`.is-stuck`, set by satin-dress-cards.js's one-line observer). */
+body.satinadmin:not(.member-locked) .selectors {
+  position: sticky; top: 0; z-index: 6;
+  margin-inline: -16px; padding: 8px 16px 10px; background: var(--surface);
+  transition: box-shadow var(--dur-fast) var(--ease-standard);
+}
+body.satinadmin:not(.member-locked) .selectors.is-stuck { box-shadow: 0 1px 0 var(--border-light), 0 6px 12px -8px color-mix(in srgb, var(--primary-blue) 25%, transparent); }
+/* The logo is the way back to the Calendar, a Tab stop: its hairline is a decoration, so focus draws the light ring. */
+body.satinmast .app-icon:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
+/* Measured again: the logo's reach ran under the app's name (a later sibling, painted over it), so the gap closes by
+   5px; the week picker's reach was clipped by its wrapper; Apply's foot was under the hint's -2px margin. */
+body.satinmast .app-header-brand { gap: 5px; }
+body.satinadmin .week-date-wrap { overflow: visible; }
+body.satinadmin .week-nav-label { z-index: 1; }
+body.satinadmin #bulkApplyHint { margin-top: 2px; }
+/* Probed (elementFromPoint at each edge): the week picker's reach was cut by its own `overflow: hidden` (kept
+   for a long label; "7–13 Feb" never needs it); the picker and the name sit 2px apart, so each reaches AWAY
+   from the other — the week up into the heading's air, the name down into the gap above the card; the logo's
+   left reach was cut by the brand box, which now starts 5px earlier instead. */
+body.satinadmin .week-nav-label { overflow: visible; }
+body.satinadmin .week-nav-label::before { inset: -15px -4px -1px; }
+body.satinadmin .sp-sub .fieldpick::before { inset: -1px -4px -15px; }
+body.satinmast .app-icon { margin: -5px 0; }
+body.satinmast .app-header-brand { margin-left: -5px; }
+/* It did not stick: Change a Shift's card clips with `overflow: hidden`, which makes the card the heading's
+   scroll box, and a card never scrolls. `overflow: clip` clips the same overflow WITHOUT being a scroll box,
+   so the heading sticks to the screen and the card still contains what larger text pushes out. */
+body.satinadmin #change-shift.card { overflow: clip; }
+
+/* ══ LARGER TEXT: as the Calendar's masthead — the name never ellipses; "Roster" takes a second line when
+   the first is full (measured: 375px at 1.3×). The shared header's one-line ellipsis is undone here. */
+body.satinmast .app-header h1 { white-space: normal; overflow: visible; text-overflow: clip; min-width: 0; }
+body.satinmast .sp-w1, body.satinmast .sp-w2 { display: inline-block; white-space: nowrap; }
+body.satinmast .sp-w2 { margin-left: 0; }
+
+/* ══ THE THREE FOLDED SECTIONS, OPENED (owner: "the saved changes screen on admin, is that cohesive with
+   the rest of the satin design?" — it was not, and nor were Leave and Absence: today's design under Satin
+   titles). Each now speaks the language of the screens it sits beside:
+   · WHO: "Recording for G. Miller" is a quiet line — the sheet's name line — not a gold box (gold = now).
+   · THE YEAR'S LEAVE is the leave sheet's year card: leave's tint, four equal figures, Remaining in leave's
+     ink. The header chip says the same thing, so it shows only while the section is folded.
+   · A RANGE YOU CHOOSE TAKES THE COLOUR OF WHAT IT WILL BECOME — leave's teal for leave, absence's grey for an
+     absence — as a day in the week grid does. (The range picker reads the page's colour; each section
+     re-points it, so no picker rule is restated.) Its month is headed like every month: the title between
+     the 36px navy circles. Today is the navy date pill with gold digits.
+   · THE TWO ENDS are tiles (10px) on paper, not boxed fields.
+   · A SAVED CHANGE is a tile like a day of the week: its date, its kind as the month's 7px chip (in capitals,
+     the shift badges' owner decision), its times; edit and delete are the quiet control circles.
+   · THE LIST'S CONTROLS: the month is a picker (navy text and a chevron); "All staff" a pill that fills
+     navy-tint when on (a pill is a state); "Select all" the app's tick. */
+body.satinadmin .card:has(.card-collapsible-body.open) .card-year-chip { display: none; }
+body.satinadmin .card-member-for {
+  background: none; border: 0; box-shadow: none; padding: 0; margin: 0 0 12px; border-radius: 0;
+  color: var(--text-mid); font-size: var(--type-label); font-weight: 600;
+}
+body.satinadmin .card-member-for .cmf-name { color: var(--primary-blue); font-weight: 700; }
+
+/* The year's leave: the leave sheet's card. */
+body.satinadmin .al-banner-icon { display: none; }
+
+/* The range: what it will become. */
+body.satinadmin #book-annual-leave { --page-accent: var(--al);      --page-accent-ink: white; }
+body.satinadmin #record-sick-days  { --page-accent: var(--absence); --page-accent-ink: white; }
+body.satinadmin .rp-chips { gap: 8px; margin-bottom: 12px; }
+body.satinadmin .rp-chip {
+  min-height: 44px; display: flex; align-items: center; justify-content: center; padding: 0 10px;
+  border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light);
+  color: var(--text-mid); font-size: var(--type-button); font-weight: 600;
+}
+body.satinadmin .rp-chip.rp-chip-set {
+  background: color-mix(in oklab, var(--page-accent) 10%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--page-accent) 46%, white);
+  color: var(--primary-blue); font-weight: 700;
+}
+body.satinadmin .rp-sep { color: var(--text-light); }
+body.satinadmin .rp-nav { margin-bottom: 4px; }
+body.satinadmin .rp-nav-btn {
+  width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; position: relative;
+  background: var(--primary-blue); color: white; font-size: 20px; line-height: 1; display: grid; place-items: center;
+}
+body.satinadmin .rp-nav-btn::before { content: ''; position: absolute; inset: -4px; }
+/* Under a mouse the navy circle deepens: today's own hover (admin-leave.css, (0,3,0), later in the cascade) painted it
+   --bg-light under the white arrow — 1.06:1, the arrow gone (the Satin check, 11 Dec 2026). */
+@media (hover: hover) and (pointer: fine) {
+  body.satinadmin .rp-nav-btn:hover:not([aria-disabled="true"]) { background: var(--primary-blue-dark); }
+}
+body.satinadmin .rp-nav-btn[aria-disabled="true"] { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-light); opacity: 1; }
+body.satinadmin .rp-label { color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; }
+body.satinadmin .rp-dow { color: var(--text-light); }
+body.satinadmin .rp-day { color: var(--primary-blue); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* THE PICKERS SHOW YOUR DAYS (the colour register, §3.4): each day its kind — what the Calendar draws, a record on the day
+   included (admin-range-booking.js → dayKindOn) — so a rest day, which never uses a leave day, reads as one before it is
+   picked. The Tile; Rest outlined and empty; a chosen range, today and the preview keep their own look on top. */
+body.satinadmin .rp-day[data-kind="early"] { --k: var(--orange); }
+body.satinadmin .rp-day[data-kind="late"] { --k: var(--blue-sky); }
+body.satinadmin .rp-day[data-kind="night"] { --k: var(--night); }
+body.satinadmin .rp-day[data-kind="spare"] { --k: var(--purple); }
+body.satinadmin .rp-day[data-kind="rdw"] { --k: var(--rdw); }
+body.satinadmin .rp-day[data-kind="al"] { --k: var(--al); }
+body.satinadmin .rp-day[data-kind="sick"] { --k: var(--absence); }
+body.satinadmin .rp-day[data-kind="other"] { --k: var(--other); }
+body.satinadmin .rp-day[data-kind]:not([data-kind="rest"]):not([data-kind="unknown"]):not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-today) {
+  border-radius: 7px; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+}
+body.satinadmin .rp-day[data-kind="rest"]:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-today) {
+  border-radius: 7px; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid);
+}
+body.satinadmin .rp-today::after { content: none; }
+body.satinadmin .rp-today:not(.rp-from):not(.rp-to) {
+  color: var(--accent-gold); font-weight: 700;
+  background: var(--sp-today-disc);
+}
+/* …and keeps it under the pointer: today's hover ((0,7,0), admin-leave.css) repainted the ground and left the gold digits
+   on near-white, 1.5:1 (the Satin check, 11 Dec 2026). */
+body.satinadmin .rp-day.rp-today:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):hover {
+  color: var(--accent-gold); background: var(--sp-today-disc);
+}
+/* Today inside the chosen range: a GOLD RING on the range's tint, as in the week picker — gold is now, and a navy disc
+   inside a choice read as a second choice. */
+body.satinadmin .rp-today.rp-in-range:not(.rp-from):not(.rp-to) {
+  color: var(--primary-blue);
+  background: radial-gradient(closest-side, transparent 55%, var(--accent-gold) 57%, var(--accent-gold) 64%, transparent 66%), color-mix(in oklch, var(--page-accent) 20%, white);
+}
+
+/* The record button and the list of what is already recorded. */
+body.satinadmin .al-booked-box { border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); margin-top: 12px; }
+body.satinadmin .al-booked-header { background: none; padding: 4px 8px 4px 14px; }
+body.satinadmin .al-booked-title { color: var(--primary-blue); }
+body.satinadmin .al-booked-box .collapse-chevron { flex: none; }
+
+/* Saved Changes: the list's controls, then each change as a tile. */
+body.satinadmin .list-toolbar { gap: 10px; align-items: center; margin-bottom: 12px; background: none; border: 0; }
+body.satinadmin .list-count { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; flex-basis: 100%; }
+body.satinadmin .override-selectall { color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; min-height: 44px; }
+body.satinadmin .btn-show-all-overrides {
+  min-height: 32px; padding: 0 14px; border-radius: var(--radius-pill); position: relative;
+  border: 0; background: white; box-shadow: inset 0 0 0 1px var(--border-mid);
+  color: var(--primary-blue); font-size: var(--type-label); font-weight: 600;
+}
+body.satinadmin .btn-show-all-overrides::before { content: ''; position: absolute; inset: -6px 0; }
+body.satinadmin .btn-show-all-overrides[aria-pressed="true"],
+body.satinadmin .btn-show-all-overrides.active {
+  background: color-mix(in oklab, var(--primary-blue) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 40%, white); font-weight: 700;
+}
+body.satinadmin .overrides-month-filter.fieldpick {
+  height: 32px; margin-left: auto; padding: 0 16px 0 2px; position: relative;
+  border: 0; box-shadow: none; background-color: transparent; background-position: right 0 center; background-size: 0.62em auto;
+  color: var(--primary-blue); font-size: var(--type-label); font-weight: 700;
+}
+body.satinadmin .overrides-month-filter.fieldpick::before { content: ''; position: absolute; inset: -6px -4px; }
+body.satinadmin .overrides-month-filter .fieldpick-sizer { display: none; }
+body.satinadmin .override-cards { gap: 6px; }
+body.satinadmin .override-card {
+  border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light);
+  margin: 0; align-items: center;
+}
+/* Each saved change wears its kind, as its day does in the week (§3.4) — the Tile. */
+body.satinadmin .override-card[data-type="annual_leave"] { --k: var(--al); }
+body.satinadmin .override-card[data-type="shift"] { --k: var(--ot); }
+body.satinadmin .override-card[data-type="rdw"] { --k: var(--rdw); }
+body.satinadmin .override-card[data-type="sick"] { --k: var(--absence); }
+body.satinadmin .override-card[data-type="correction"] { --k: var(--orange); }
+body.satinadmin .override-card[data-type="other"] { --k: var(--other); }
+body.satinadmin .override-card[data-type="spare_shift"] { --k: var(--purple); }
+body.satinadmin .override-card:is([data-type="annual_leave"], [data-type="shift"], [data-type="rdw"], [data-type="sick"], [data-type="correction"], [data-type="other"], [data-type="spare_shift"]) {
+  background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+}
+body.satinadmin .oc-date { color: var(--primary-blue); font-weight: 700; }
+body.satinadmin .oc-detail { align-items: center; }
+body.satinadmin .oc-value { color: var(--primary-blue); font-weight: 600; font-variant-numeric: tabular-nums; }
+body.satinadmin .list-type-pill {
+  --k: var(--border-mid); --ink: var(--text-mid);
+  border-radius: 7px; border: 0;
+  background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+  color: var(--ink); font-size: var(--type-badge);
+}
+body.satinadmin .lpill-annual_leave { --k: var(--al);      --ink: var(--al-text); }
+body.satinadmin .lpill-shift        { --k: var(--ot);      --ink: var(--ot-text); }
+body.satinadmin .lpill-rdw          { --k: var(--rdw);     --ink: var(--rdw-text); }
+body.satinadmin .lpill-sick         { --k: var(--absence); --ink: var(--absence-text); }
+body.satinadmin .lpill-correction   { --k: var(--orange);  --ink: var(--orange-text); }
+body.satinadmin .lpill-other        { --k: var(--other);   --ink: var(--other-text); }
+body.satinadmin .lpill-spare_shift  { --k: var(--purple);  --ink: var(--purple); }
+body.satinadmin .btn-edit, body.satinadmin .btn-delete {
+  width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; position: relative;
+  display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white);
+  color: var(--primary-blue); font-size: var(--type-body);
+}
+body.satinadmin .btn-edit::before, body.satinadmin .btn-delete::before { content: ''; position: absolute; }
+/* Delete, asked twice: the error's words on its tint, the circle widening to say so (its words are today's). */
+body.satinadmin .btn-delete.confirming {
+  width: auto; padding: 0 12px; border-radius: var(--radius-pill);
+  background: var(--error-bg); color: var(--error-text); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white);
+}
+/* The list at Admin's size (owner, 10 Dec 2026, with a photo: "Large font on this. We changed the rest of the fonts on
+   admin"). Each change ran three lines at a size above the week's — a 15px date, a 13px time on a line of its own, its
+   kind in capitals — so a month of changes was a long scroll of 80px tiles. Now two lines: the date at the card's 14px,
+   then its kind in its own words (the label as written, as the week's chips are), the time beside it and the PDF tag
+   last, so a wrap never parts a time from its kind. One 12px gap under the toolbar, not two. */
+body.satinadmin .override-cards { padding-top: 0; }
+body.satinadmin .override-card { padding: 6px 6px 6px 12px; min-height: 52px; }
+body.satinadmin .oc-date { font-size: var(--type-body); }
+body.satinadmin .oc-detail { gap: 4px 8px; margin-top: 2px; }
+body.satinadmin .list-type-pill { text-transform: none; font-weight: 600; padding: 1px 7px; }
+body.satinadmin .oc-value { font-size: var(--type-small); }
+body.satinadmin .source-pill { order: 2; font-size: var(--type-badge); font-weight: 600; }
+/* Seams, measured on the first render of the sections:
+   · the list's controls ran to the card's edge (today's toolbar is a full-width grey band with its own
+     padding; the band went, its edge must not) and the month picker stretched, its chevron far from its words;
+   · a chosen range's two ends showed navy digits on leave's teal — they take the colour's own ink;
+   · the edit and delete circles were 6px apart — each now reaches 44 without crossing its neighbour (8px apart,
+     4px of reach each). (The ? and the open/close are 28px, by "the quiet act's breath" decision above.) */
+body.satinadmin .list-toolbar { padding: 2px 16px 0; }
+body.satinadmin .rp-day.rp-from, body.satinadmin .rp-day.rp-to { color: var(--page-accent-ink); font-weight: 700; }
+body.satinadmin .btn-card-tips, body.satinadmin .collapse-chevron { position: relative; }
+body.satinadmin .btn-card-tips::before, body.satinadmin .collapse-chevron::before { content: ''; position: absolute; inset: -8px; }
+body.satinadmin .oc-actions { gap: 8px; }
+body.satinadmin .btn-edit::before, body.satinadmin .btn-delete::before { inset: -4px; }
+/* The open/close circle carried today's negative margin and sat 6px from the ?, its reach over the ?'s. */
+body.satinadmin .card-header-toggle .collapse-chevron { margin: 0; }
+/* …and the shared header's own gap (a rule that out-ranks a class) held the circles 6px apart: named by id.
+   The month picker kept today's stretch (its chevron 90px from its words): it hugs its words. */
+body.satinadmin #alToggleHeader, body.satinadmin #sickToggleHeader, body.satinadmin #overridesToggleHeader { column-gap: 16px; }
+body.satinadmin .overrides-month-filter.fieldpick { width: fit-content; min-width: 0; max-width: none; flex: 0 0 auto; }
+/* Found by probing: today's open/close arrow carries its own 12px tap area (an ::after round a 6×15px glyph)
+   — on a 36px circle it reached over the ?. The circle is the target now; its reach is the circle's 4px. */
+body.satinadmin .collapse-chevron::after { inset: -8px; }
+
+/* ══ THE DETAIL PASS (SATIN_STYLE): a short type pill ("AL", "RDW") given a 44px minimum width became a CIRCLE
+   — and a circle is a control's shape, not a state's. 52px keeps it a pill and a thumb's width. The week's
+   arrows drew ‹ › at 700 where the month's draw 600. */
+body.satinadmin .type-pill-btn { min-width: 52px; }
+body.satinadmin #prevWeekBtn, body.satinadmin #nextWeekBtn, body.satinadmin .rp-nav-btn { font-weight: 600; }
+
+/* ══ THE HEIGHT PASS (SATIN_HEIGHTS, every box against today's at 375px):
+   · THE MASTHEAD 68px against today's 56: 56 now, as on every Satin page.
+   · THE FOLDED SECTIONS were the worst: 104–116px against today's 70–76, each. Two causes: the hint wrapped to
+     three lines in the column left beside two 36px circles, and the leave/Saved datum took a line of its own.
+     Now the HINT RUNS THE FULL WIDTH under the title and the circles (two lines, not three), and the datum
+     sits AT THE START OF THE HINT'S LINE, as a pill (satin-common.js → chipsIntoHints moves it there), so
+     it costs no line. Change a Shift's header takes the same layout.
+   · SAVE was 48px where every other navy action is 44.
+   · THE YEAR'S LEAVE stood 88px against today's 63: "2027 allowance" broke onto a second line under a 30px
+     figure. Its labels hold one line, and the card's padding is the leave sheet's.
+   · "Recorded … dates" was a 52px row against today's 36: 44, a thumb's height and no more. */
+body.satinadmin .card-header-toggle > div:first-child,
+body.satinadmin #change-shift .card-header--row > div:first-child { display: contents !important; }
+body.satinadmin .card-header-toggle,
+body.satinadmin #change-shift .card-header--row {
+  display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 16px; align-items: center;
+  padding: 14px 16px 14px;
+}
+body.satinadmin #change-shift .card-header--row > .card-header-actions { display: contents; }
+body.satinadmin .card-header-toggle h2, body.satinadmin #change-shift .card-header--row h2 { grid-column: 1; grid-row: 1; margin: 0; }
+body.satinadmin .card-header-toggle .hint, body.satinadmin #change-shift .card-header--row .hint { grid-column: 1 / -1; grid-row: 2; margin: 0; }
+/* The hint's line (satin-common.js → chipsIntoHints): the datum chips and the hint, one line in the hint's place. The
+   chips are the hint's NEIGHBOURS — a page rewriting its hint's words (Settings names the saved email there) deleted
+   a chip inside it. */
+body.satinadmin .card-header-toggle .sp-hintline { grid-column: 1 / -1; grid-row: 2; margin: 0; font-size: var(--type-small); line-height: 1.4; color: var(--text-mid); }
+body.satinadmin .sp-hintline > .hint { display: inline; }
+body.satinadmin #change-shift .card-header--row .btn-card-tips { grid-column: 3; grid-row: 1; }
+body.satinadmin .sp-hintline > .card-year-chip {
+  vertical-align: 1px; margin: 0 6px 0 0; padding: 0 7px; line-height: 1.55;
+  font-size: var(--type-small);
+}
+body.satinadmin .sp-hintline > .card-year-chip[hidden], body.satinadmin .sp-hintline > .card-year-chip:empty { display: none; }
+body.satinadmin .btn-save { min-height: 44px; }
+body.satinadmin .al-banner-stat { padding-inline: 0; }
+body.satinadmin .al-booked-header { min-height: 44px; padding-block: 2px; }
+/* Measured again: still 99–102px. The 36px circles set the title row's height (36, not the title's 22), and the
+   hint was set a step above every card hint in the app. The circles now overhang the title row by 7px each way
+   — into the padding above and an 8px gap below, so they never touch the hint's line — and the hint takes the
+   app's card-hint size (12px). The masthead is 56px, as on the Calendar. */
+body.satinmast .app-header { padding-top: 8px; padding-bottom: 8px; }
+/* Signed out there is no menu circle to make the masthead 56px, and it stood 50: the name moved 3px on signing in
+   (the cross-page audit, 8 Dec 2026). The masthead holds its height itself. */
+body.satinmast .app-header { min-height: 56px; box-sizing: border-box; align-items: center; }
+body.satinadmin .card-header .hint { font-size: var(--type-small); line-height: 1.4; }
+/* The datum's words ran together ("2027:32left"): a flex box drops the spaces between its parts. An inline
+   block keeps them, and the pill still sits on the hint's line. */
+body.satinadmin .sp-hintline > .card-year-chip { display: inline-block; }
+
+/* ══════════════════════════════════════════════════════════════════════════════════════════════════════════
+   THE PICKERS AND THE LESS COMMON STATES (owner: "do the pickers and less common states in admin … highly
+   polished cohesive satin design"). Laid beside today's (adminstates.spec.mjs), each was today's design
+   under a Satin page. One sentence each:
+   ══════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* ── EVERY POP-UP (the pickers, the week picker, Tips, …) is design/satin/shared/overlays.css, shared with the Calendar. ── */
+
+/* ── NOTES INSIDE A ROW: no box inside a tinted thing. A note is a quiet line under a hairline; a warning
+   says so with its ⚠ and the warning ink; an answer to a question is a pill in the meaning's colour. ── */
+body.satinadmin .col-rd-hint {
+  background: none; border: 0; border-radius: 0; padding: 8px 0 0; margin-top: 2px;
+  border-top: 1px solid color-mix(in oklab, var(--k) 18%, white);
+  color: var(--text-mid); font-size: var(--type-small); line-height: 1.4;
+}
+body.satinadmin .col-rd-hint strong { color: var(--rdw-text); }
+body.satinadmin .col-al-swap {
+  background: none; border: 0; border-radius: 0; padding: 8px 0 0; margin-top: 2px; gap: 8px;
+  border-top: 1px solid color-mix(in oklab, var(--k) 18%, white);
+}
+body.satinadmin .al-swap-q { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
+body.satinadmin .al-swap-q::before { content: '⚠ '; content: '⚠ ' / ''; color: var(--orange-text); }
+body.satinadmin .al-swap-btn {
+  min-height: 40px; border: 0; border-radius: var(--radius-pill); position: relative;
+  background: color-mix(in oklab, var(--al) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 46%, white);
+  color: var(--al-text); font-size: var(--type-label); font-weight: 700;
+}
+body.satinadmin .al-swap-btn::before { content: ''; position: absolute; inset: -2px 0; }
+body.satinadmin .al-swap-btn[aria-pressed="true"] { background: var(--al); color: white; box-shadow: none; }
+body.satinadmin .sunday-note {
+  flex-basis: 100%; margin-top: 4px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4;
+  background: none; border: 0; padding: 0;
+}
+/* A pill that cannot be chosen today: drawn, not filled — an outline of dashes, its word struck. */
+body.satinadmin .type-pill-btn:disabled {
+  background: none; box-shadow: none; outline: 1px dashed var(--border-mid); outline-offset: -1px;
+  color: var(--text-light); text-decoration: line-through; opacity: 1;
+}
+
+/* ── OTHER: its kinds are a second row of the same pills, in Other's colour, under a hairline — no box in
+   the tinted row. ── */
+body.satinadmin .other-opts {
+  background: none; border: 0; border-radius: 0; padding: 10px 0 0; margin-top: 2px;
+  border-top: 1px solid color-mix(in oklab, var(--k) 18%, white);
+}
+body.satinadmin .other-flavour-group { gap: 6px; }
+body.satinadmin .other-flavour-btn {
+  border: 0; border-radius: var(--radius-pill); position: relative;
+  background: color-mix(in oklab, var(--other) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--other) 46%, white);
+  color: var(--other-text); font-weight: 700;
+}
+body.satinadmin .other-flavour-btn::before { content: ''; position: absolute; }
+body.satinadmin .other-flavour-btn[aria-pressed="true"], body.satinadmin .other-flavour-btn.active { background: var(--other); color: white; box-shadow: none; }
+body.satinadmin .other-flavour-spare { --other: var(--purple); --other-text: var(--purple); }
+body.satinadmin .other-rdw-label { color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; min-height: 44px; }
+body.satinadmin .other-opts-hint { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
+
+/* ── AN ERROR: the row says it in the error's tint and edge, the box at fault wears the error's edge, the
+   words the error ink — as every error in the app does. ── */
+body.satinadmin .day-row.row-error { background: var(--error-bg) !important; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--error-red) 60%, white) !important; }
+body.satinadmin .time-input.input-error { box-shadow: inset 0 0 0 1.5px var(--error-red); border-color: var(--error-red) !important; }
+body.satinadmin .time-error-msg { color: var(--error-text); font-size: var(--type-small); font-weight: 600; }
+body.satinadmin .time-error-msg::before { content: '⚠ '; content: '⚠ ' / ''; }
+
+/* ── WHAT YOU ARE ABOUT TO DO, AND WHAT YOU DID: the preview a quiet 10px tile on paper; the receipt the same
+   tile in good news's green (an error's in its red), its words that colour's ink. ── */
+body.satinadmin .grid-preview {
+  background: white; border: 0; box-shadow: inset 0 0 0 1px var(--border-light); border-radius: 10px;
+  color: var(--text-mid); font-size: var(--type-label); padding: 10px 14px;
+}
+body.satinadmin .grid-preview strong { color: var(--primary-blue); }
+body.satinadmin .grid-preview-days { color: var(--primary-blue); }
+body.satinadmin :is(.feedback.success, .list-feedback.success):not(:empty) {
+  background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white);
+  border: 0; border-radius: 10px; color: var(--success-text);
+}
+body.satinadmin .feedback.error:not(:empty) {
+  background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); border: 0; border-radius: 10px; color: var(--error-text);
+}
+/* The toast: the frame's navy, a pill while it is one line — the "Changed" tag, grown. */
+body.satinadmin #saveToast { border-radius: 22px; font-size: var(--type-label); font-weight: 600; padding: 11px 18px; }
+
+/* ── A QUESTION BEFORE A SAVE (over the allowance): a sheet from the foot like every sheet — paper, the warning
+   as a tile in its own tint (a tile = a thing, as the leave sheet's heading has), the question as the title,
+   navy for the act, a quiet circle-less button for "Cancel". ── */
+body.satinadmin .al-confirm-bar {
+  background: var(--surface); border: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; box-shadow: var(--shadow-3);
+  color: var(--text-dark); padding: 18px 16px max(16px, env(safe-area-inset-bottom)); gap: 12px; align-items: flex-start;
+}
+body.satinadmin .al-confirm-bar .al-confirm-icon {
+  width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: 19px; flex: none;
+  background: color-mix(in oklab, var(--orange) 14%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 46%, white);
+}
+body.satinadmin .al-confirm-bar .al-confirm-msg { color: var(--primary-blue); font-size: var(--type-button); line-height: 1.4; margin-bottom: 3px; }
+body.satinadmin .al-confirm-bar .al-confirm-sub { color: var(--text-mid); font-size: var(--type-label); margin-bottom: 12px; }
+body.satinadmin .al-confirm-bar .al-confirm-btns { gap: 8px; }
+body.satinadmin .al-confirm-bar .btn-confirm-save,
+body.satinadmin .al-confirm-bar .btn-confirm-cancel {
+  min-height: 44px; padding: 0 18px; border-radius: var(--radius-button); font-size: var(--type-button); font-weight: 600; border: 0;
+}
+body.satinadmin .al-confirm-bar .btn-confirm-save { background: var(--primary-blue); color: white; }
+body.satinadmin .al-confirm-bar .btn-confirm-cancel { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
+
+/* ── LEAVING WITH WORK UNSAVED: the frame's navy, from the top, rounded beneath — the Unsaved bar's twin at the
+   other edge. "Keep editing" is the safe act, so it is the white one; "Discard" the raised navy, as the bar's. ── */
+body.satinadmin #unsavedBanner {
+  background: var(--primary-blue); color: white; border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+  box-shadow: var(--shadow-3); padding-bottom: 14px; gap: 10px;
+}
+body.satinadmin #unsavedBannerMsg { font-size: var(--type-body); font-weight: 600; line-height: 1.4; }
+body.satinadmin .unsaved-banner-btns { width: 100%; }
+body.satinadmin .unsaved-discard-btn, body.satinadmin .unsaved-keep-btn {
+  flex: 1; min-height: 44px; border: 0; border-radius: var(--radius-button); font-size: var(--type-button); font-weight: 600;
+}
+body.satinadmin .unsaved-discard-btn { background: var(--on-navy-raised); color: white; }
+body.satinadmin .unsaved-keep-btn { background: white; color: var(--primary-blue); order: 2; }
+
+/* ── DELETING SEVERAL: the error's colour is the act's colour when the act destroys. ── */
+body.satinadmin .btn-bulk-delete {
+  padding: 0 16px; border: 0; border-radius: var(--radius-button);
+  background: var(--error-red); color: white; font-size: var(--type-label); font-weight: 700;
+}
+
+/* ── THE RECORDED LEAVE LIST: the year a segmented track (raised paper = the one picked, Team's grade tabs);
+   each month a quiet label; each period a row with its count as leave's 7px chip and the quiet ✕ circle. ── */
+body.satinadmin .al-booked-body { padding: 4px 12px 12px; }
+body.satinadmin .al-year-bar {
+  display: inline-grid; grid-auto-flow: column; gap: 2px; padding: 3px; margin: 4px 0 8px;
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border-radius: 10px;
+}
+body.satinadmin .al-year-chip {
+  min-height: 34px; min-width: 64px; padding: 0 12px; border: 0; border-radius: 7px; background: none; box-shadow: none; position: relative;
+  color: var(--text-mid); font-size: var(--type-label); font-weight: 600;
+}
+body.satinadmin .al-year-chip::before { content: ''; position: absolute; inset: -5px 0; }
+body.satinadmin .al-year-chip.is-active { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1); }
+body.satinadmin .al-period-month { border: 0; border-radius: 0; background: none; margin-bottom: 6px; }
+body.satinadmin .al-period-month-hdr { background: none; border: 0; padding: 8px 2px 4px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
+body.satinadmin .al-period-row {
+  border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light);
+  min-height: 52px; padding: 6px 6px 6px 12px; margin-bottom: 6px;
+}
+body.satinadmin .al-period-dates { color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; }
+body.satinadmin .al-period-note { color: var(--text-mid); font-weight: 600; }
+body.satinadmin .al-period-count, body.satinadmin .al-period-free {
+  border: 0; border-radius: 7px; padding: 2px 7px; font-size: var(--type-badge); font-weight: 700;
+  background: color-mix(in oklab, var(--al) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 46%, white); color: var(--al-text);
+}
+body.satinadmin .al-period-free { background: none; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid); }
+body.satinadmin .btn-period-delete {
+  width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; position: relative;
+  display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue);
+}
+body.satinadmin .btn-period-delete::before { content: ''; position: absolute; inset: -4px; }
+body.satinadmin .btn-period-delete.confirming {
+  width: auto; padding: 0 12px; border-radius: var(--radius-pill);
+  background: var(--error-bg); color: var(--error-text); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white);
+}
+/* Measured beside today's: Other's kinds at 36px tall wrapped "Spare" onto a third line and the row stood 30px
+   taller. They are today's 32px (their reach is still 44: the ::before) at the day-row pills' type size. */
+body.satinadmin .other-flavour-btn { min-height: 32px; padding: 0 11px; font-size: var(--type-small); }
+body.satinadmin .other-flavour-btn::before { inset: -6px 0; }
+/* "1 day selected" kept today's sky-blue chip: a count is a plain fact — the grey chip (a pill: a state). */
+body.satinadmin .bulk-sel-count:not(:empty) {
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px var(--border-light); border: 0;
+  color: var(--primary-blue); border-radius: var(--radius-pill); padding: 1px 9px; font-size: var(--type-small); font-weight: 600;
+}
+/* The touch audit of the states: two rows of Other's kinds 6px apart cut each other's reach to 38px, so the rows
+   stand 12px apart; "Delete selected" stands 44px like every action. (A sheet's ✕: design/satin/shared/overlays.css.) */
+body.satinadmin .other-flavour-group { row-gap: 12px; }
+body.satinadmin .btn-bulk-delete { min-height: 44px; }
+
+/* ══ THE EDITING MESSAGES (owner: "what about various error or change boxes when editing in admin?"). Ten more
+   states photographed beside today's (adminstates.spec.mjs: updating, removing, save-error, receipt-open,
+   bulk-applied, other-rdw, leave-preview, leave-recorded, over-allowance-card, deleted). Where today's look
+   survived, it now says what it means in Satin's words:
+   · A SAVED DAY BEING REMOVED goes back to its roster: the row drops its kind's tint for paper, edged in the
+     error's colour — it destroys a record — with today's "⚠ Removing" tag in the error's tint.
+   · "PAID AS RDW" ON AN OTHER DAY is a warning: ⚠ and the warning ink, a quiet line — not today's amber block.
+   · A RANGE'S PREVIEW is leave's (or absence's) quiet tint tile, like the year card, the words in its ink.
+   · THE YEAR'S FIGURES RUNNING LOW say it in the warning ink, OVER THE ALLOWANCE in the error's — the leave
+     sheet's colours — and the "N over allowance" note is the error's pill; the folded section's datum the same.
+   · THE ALLOWANCE'S LABEL ("2027 allowance") is set a step smaller so it holds its own column.
+   · A RECEIPT under a list keeps the card's 16px edges, as every receipt does. */
+body.satinadmin .day-row.has-override:not(.active):not(.prefilled-existing) {
+  background: white; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--error-red) 45%, white);
+}
+body.satinadmin .other-rdw-warn { color: var(--orange-text); font-size: var(--type-small); font-weight: 600; line-height: 1.4; margin-top: 4px; }
+body.satinadmin .other-rdw-warn::before { content: '⚠ '; content: '⚠ ' / ''; }
+body.satinadmin .al-preview { border-radius: 10px; padding: 10px 14px; font-size: var(--type-label); line-height: 1.4; border: 0; }
+body.satinadmin .al-preview.ready {
+  background: color-mix(in oklab, var(--al) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 34%, white); color: var(--al-text);
+}
+body.satinadmin .al-preview.ready strong { color: var(--primary-blue); }
+body.satinadmin .sick-preview.ready {
+  background: color-mix(in oklab, var(--absence) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--absence) 34%, white); color: var(--absence-text);
+}
+body.satinadmin .al-preview.error { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
+body.satinadmin .al-banner-warning-msg:not([hidden]) {
+  padding: 1px 9px; border-radius: var(--radius-pill);
+  background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white);
+  color: var(--error-text); font-size: var(--type-small); font-weight: 600;
+}
+body.satinadmin .hint > .al-left-chip.balance-low  { color: var(--orange-text); background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
+body.satinadmin .hint > .al-left-chip.balance-none { color: var(--error-text); background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); }
+body.satinadmin .list-feedback.success:not(:empty), body.satinadmin .list-feedback:not(:empty) { margin: 10px 16px 14px; }
+
+
+/* The logo's 44px reach, measured once more (the sign-in pass): 44×42 — the brand box (`overflow: hidden`, for a long
+   name) clips the picture, which stands 1px over its top and 2px under its foot. Clipped with a margin instead, the
+   name still ends where it did and the whole picture is the target. */
+body.satinmast .app-header-brand { overflow: clip; overflow-clip-margin: 4px; }
+
+/* ══ THE YEAR'S LEAVE: FOUR EQUAL FIGURES (owner, 7 Dec 2026: "the annual leave total bar seems taller than the older
+   one and not well designed"; then, of a redraw with Remaining as a large headline and a bar beneath: "the new box
+   seems to lack clarity"). The headline repeated a mistake already decided against: the Calendar's leave panel keeps
+   its four figures EQUAL (a "hero" figure was tried and dropped, owner, 5 Dec 2026), and Admin's box is the same four
+   figures for the same person. So it is the leave panel's card again, in the panel's order — Taken · Booked ·
+   Remaining · Allowance — each figure over its word, Remaining in leave's ink (orange running low, the error's at
+   none or over). What made the first Satin box look heavy and cramped is what changes:
+     · the figures are 22px, not 30 (the box is 63px, today's height, not a hair over);
+     · every word holds ONE line: the columns are sized to their words, so "2027 allowance" has the room it needs
+       instead of being pressed against the box's edge (equal columns gave it 76px of the 88 it takes);
+     · the dividers are hairlines that stop short of the box's edges, so the four read as one card, not four cells.
+   No bar: it said nothing the figures do not, and a reader had to work out what its shades meant. */
+body.satinadmin .al-banner {
+  display: block; padding: 10px 6px; border: 0; border-radius: 14px; margin-bottom: 14px;
+  background: color-mix(in oklab, var(--al) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 30%, white);
+}
+body.satinadmin .al-banner-numbers {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1.2fr) auto minmax(0, 1.35fr);
+  align-items: center; width: 100%;
+}
+body.satinadmin .al-banner-divider { width: 1px; height: 28px; align-self: center; background: color-mix(in oklab, var(--al) 26%, white); opacity: 1; }
+body.satinadmin .al-banner-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 2px; min-width: 0; }
+body.satinadmin .al-banner .stat-val {
+  font-size: var(--type-xl); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; color: var(--primary-blue); font-variant-numeric: tabular-nums;
+}
+body.satinadmin .al-banner .stat-remaining .stat-val { color: var(--al-text); }
+body.satinadmin .al-banner.al-banner-low .stat-remaining .stat-val { color: var(--orange-text); }
+body.satinadmin .al-banner.al-banner-warning .stat-remaining .stat-val { color: var(--error-text); }
+body.satinadmin .al-banner .stat-lbl {
+  font-size: var(--type-small); font-weight: 600; line-height: 1.25; color: var(--text-mid); white-space: nowrap; letter-spacing: -0.005em; text-align: center;
+}
+body.satinadmin .al-banner .stat-breakdown:not([hidden]) { display: block; margin-top: 2px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; text-align: center; white-space: normal; }
+body.satinadmin .al-banner-warning-msg:not([hidden]) { display: table; margin: 8px auto 0; }
+
+
+
+/* ══ THE AUDIT OF 8 DEC 2026: every value back on Satin's lists (§4.2, §5) ══════════════════════════════════════════
+   · Buttons and the names in rows are 15px, as Save and the sign-in's button already were: Apply, the range's start and
+     end, the confirm and unsaved-banner buttons, "Recorded … dates" and a booked period's dates were 14.
+   · The month filter's face is the name picker's 13px.
+   · The year's four figures are 24px, the bottom of §5's range for "a figure that is the point" (they were 22; the
+     Calendar's leave sheet draws the same four at 30, in a taller sheet).
+   · The folded leave card's "2026: 32 left" chip set its figure in <strong> on a 700 chip: the browser made it 900, a
+     weight Satin does not have. */
+body.satinadmin .card-year-chip strong { font-weight: inherit; }
+
+/* THE UNSAVED BAR WRAPS WHEN IT RUNS OUT OF ROOM (8 Dec 2026, the accessibility audit). Its words and both buttons
+   held one line, so at Android's largest text the words became a column one word wide and "Save changes" ran off
+   the screen. Now the words keep a floor of 8em: at the normal size everything still fits on one line, and at large
+   text the buttons drop beneath the words and share the width. */
+body.satinadmin #stagedBar { flex-wrap: wrap; row-gap: 8px; }
+body.satinadmin .staged-bar-label { flex: 1 1 8em; min-width: 0; }
+body.satinadmin .staged-bar-btns { flex: 0 1 auto; margin-left: auto; justify-content: flex-end; flex-wrap: wrap; }
+
+/* ── THE PAGE'S HEAD (owner, 9 Dec 2026: "There is no actual title saying pay calculator") ───────────────────────────
+   Satin's masthead carries only a card page's tile, so its NAME was nowhere. The sheet opens on the head every Satin
+   thing about a page wears — the door's and a guide's (§6.1): the page's tile in its colour, the name, one quiet line
+   (each page's HEAD, satin-dress-<page>.js, each the first clause of the page's own sign-in words); 40px and 18px here, below.
+   A hairline under it, and the first section under it takes none of its own. Every card page — Admin too since the
+   owner's "Do your suggestions" (9 Dec 2026): it had kept its name in the masthead (approved 6 Dec), and was the one
+   card page that did not open on it.
+   QUIETER, AND FILLING ITS LINE (owner, 9 Dec 2026: "the page header and section headers still look huge compared to
+   what they replaced … The page description has lots of white space on the right"). The name is 18px and the tile 40px,
+   a pop-up head's (§4.2) — the door keeps its 48 and 20, being the whole screen. The line wraps `pretty`, not `balance`:
+   balance evened two lines by breaking the first early, so Trains' filled 58% of the width and left a white band on the
+   right; pretty fills each line and only keeps a last word from standing alone. */
+/* Its rules — the sizes, the wrap, and its place under the masthead — are "THE PAGE'S HEAD IN THE SAME PLACE ON EVERY
+   PAGE", at the end of this file. */
+body.satinadmin .sp-page-head + * { border-top: 0 !important; }
+/* Only on the page itself: while the sign-in door is open, or a page turns somebody away, the door's own head names the
+   page — two heads would say it twice. */
+body.satinadmin:has(:is(#loginOverlay, #pwForceOverlay).visible, .role-card:not(.hidden)) .sp-page-head { display: none; }
+
+/* ══ A SECTION'S HEADER AS TALL AS TODAY'S (owner, 9 Dec 2026: "excluding the page header the height of the cards
+   should be similar to the legacy design"). Measured section by section against today's at 375px, a folded Satin
+   section stood 86–105px against today's 70–91: the header's padding (14 / 12), an 8px gap under the title row and
+   the hint's 1.4 line each added a few pixels. Now the title row is the title's own height, the ? and open/close
+   rings centred on it (overhanging by 5px, clear of the hint 6px below), the padding 12 / 10 and the hint's line
+   1.3 — today's rhythm, so a folded section is within 3px of today's. The body starts 24px under the hint, as
+   today's. Every card page; the page's head above them is the one thing today's does not have. */
+body.satinadmin .card-header-toggle,
+body.satinadmin #change-shift .card-header--row { row-gap: 5px; padding-top: 12px; padding-bottom: 9px; }
+body.satinadmin #change-shift .card-header--row { padding-bottom: 2px; }
+body.satinadmin .card-header-toggle .btn-card-tips, body.satinadmin .card-header-toggle .collapse-chevron,
+body.satinadmin #change-shift .card-header--row .btn-card-tips { margin-block: -5px; }
+body.satinadmin .card-header .hint, body.satinadmin .card-header-toggle .sp-hintline { line-height: 1.4; }
+/* THE DATUM BESIDE ITS TITLE WHERE IT FITS, as today's has it ("Not saved", "4 days to go", "26/27"). At the start
+   of the hint's line it pushed a one-line hint onto two — Settings' Work Email stood 26px taller than today's for it.
+   But beside a long title ("Record Annual Leave" and "2026: 32 left") it would wrap the title instead, so it goes up
+   only where the title stays one line: satin-common.js → chipsBesideTitles measures each header and marks it
+   `.sp-chip-up`. Otherwise it leads the hint's line, as before. The hint's line keeps the pill as its element either
+   way (chipsIntoHints — so a page rewriting the hint's words cannot delete it); going up, the line simply lays its
+   children out on the header's grid. Columns: the title, the pill, the ?, the open/close — an empty one takes no
+   room, and the margins keep the rings 16px apart (§7.1). */
+body.satinadmin .card-header-toggle { grid-template-columns: minmax(0, 1fr) auto auto auto; column-gap: 0; }
+body.satinadmin .card-header-toggle .btn-card-tips { grid-column: 3; grid-row: 1; margin-left: 12px; }
+body.satinadmin .card-header-toggle .collapse-chevron { grid-column: 4; grid-row: 1; margin-left: 16px; }
+/* ONE PILL (the aesthetic audit, 9 Dec 2026, every pill on every Satin page laid side by side): 18px tall, 12px / 700,
+   7px either side — they were 15, 18, 21 and 24px tall, 11 and 12px, 600 and 700. On the hint's line it overhangs the
+   line by a pixel and a half each way rather than growing it. */
+body.satinadmin .card-header-toggle .card-year-chip { padding: 0 7px; line-height: 18px; font-size: var(--type-small); font-weight: 700; }
+body.satinadmin .card-header-toggle:not(.sp-chip-up) .card-year-chip { vertical-align: middle; margin-block: -2px; }
+body.satinadmin .card-header-toggle.sp-chip-up .sp-hintline { display: contents; }
+body.satinadmin .card-header-toggle.sp-chip-up .sp-hintline > .hint { grid-column: 1 / -1; grid-row: 2; display: block; }
+body.satinadmin .card-header-toggle.sp-chip-up .card-year-chip {
+  grid-column: 2; grid-row: 1; align-self: center; margin: 0 0 0 8px; white-space: nowrap;
+}
+/* Settings' section tile (28px) centred on the 14px title, not setting the row's height: it overhangs as the rings do. */
+body.satinsettings .card-header h2 > span[aria-hidden="true"] { margin-block: -6px; }
+
+/* ══ THE PAGE'S HEAD IN THE SAME PLACE ON EVERY PAGE (owner, 9 Dec 2026: "The other headings sit in different
+   positions compared to the masthead?"). They did: the name stood 16–28px under the masthead, page by page, because
+   the head centred its words against the 40px tile, and a page's sheet began with its own padding. Now the head is
+   the sheet's first thing on every page with no padding above it, the tile and the name share one top, and the line
+   follows the name — so the name stands at the same height under the masthead wherever you are. The Links Selector
+   wears it too (satin-dress-links-selector.js → start). */
+body.satinadmin :is(main, main.app, .sp-sheet):has(> .sp-page-head) { padding-top: 0; }
+body:is(.satinadmin, .satinsel) .sp-page-head {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: start;
+  margin: 0; padding: 14px 16px 12px; border-bottom: 1px solid var(--border-light);
+}
+body:is(.satinadmin, .satinsel) .sp-page-head > .sp-ptile { grid-row: 1 / span 2; width: 40px; height: 40px; font-size: var(--type-large); align-self: start; }
+body:is(.satinadmin, .satinsel) .sp-page-head > .sp-door-title { grid-column: 2; align-self: start; margin: 0; font-size: var(--type-large); line-height: 22px; }
+/* Plain wrapping, each line as full as it will go — the same in every engine. `pretty` was the first choice, but
+   Safari's moves more than one word down (CI's iPhone run: Pay's line filled 73% of its width); the last two words are
+   joined by a no-break space instead (satin-common.js → dressPageHead), so no word stands alone on the last line. */
+body:is(.satinadmin, .satinsel) .sp-page-head > .sp-door-line { grid-column: 2; align-self: start; font-weight: 600; text-wrap: wrap; }
+
+/* ══ NO PAPER WITH NOTHING ON IT (owner, 9 Dec 2026: "We need to be more careful with unnecessary white padding in the
+   app"; found by e2e/satin-space.js, every state of every page). A message slot that keeps its height while it says
+   nothing stood 24px of blank paper under its button: Admin's hint under Save (blank whenever the preview carries the
+   summary — every time a change is being made), and Pay's "Saved" under Save settings (blank until the first save). Empty,
+   they take no room; their words still arrive in the same place, and only after the button that brings them is pressed. */
+body.satinadmin .save-hint:empty, body.satinadmin .settings-save-feedback:empty { display: none; }
+/* The leave picker's dates and the line under them ("Select a date range to see a preview.") stood 31px apart: the grid's
+   own 8px margin, the form's 12 and the preview's 10. The grid's margin goes; 22 is a heading-to-body space. */
+body.satinadmin .rp-grid:not(.rp-adj-panel) { margin-bottom: 0; }   /* the leave and absence pickers' dates (admin-rangepicker.js) */
+
+/* THE OPEN/CLOSE CHEVRON, DRAWN: two 2px strokes in the key, turned with the section (today's rotate stays). The glyph
+   is kept for the accessible tree and hidden from sight; ::before was free (the reach is ::after). */
+/* A flex row, not the key's grid: the hidden glyph would be a second grid row and push the V off centre. */
+body.satinadmin .collapse-chevron { display: inline-flex; align-items: center; justify-content: center; font-size: 0; color: transparent; }
+body.satinadmin .collapse-chevron::before {
+  content: ''; position: static; inset: auto; width: 7px; height: 7px;
+  border-right: 2px solid var(--primary-blue); border-bottom: 2px solid var(--primary-blue); border-radius: 1px;
+  /* Up 2px: a V's ink sits below its box's centre. Inside the key's own turn, so it centres open and closed alike. */
+  transform: translateY(-2px) rotate(45deg);
+}
+
+/* ONE EDGE FOR A SECTION'S WORDS (owner's phone, 9 Dec 2026: Settings at Android's larger text, "This looks bad"). Where a
+   section's title leads with its tile (Settings, Operations — 28px and an 8px gap), the hint's line started under the
+   TILE, not the title: a pill on it ("✓ Password set") pushed the hint along, and its second line wrapped back under the
+   tile — three left edges in one header. The hint's line now starts where the title's words do, pill or no pill, at any
+   text size; it still runs to the header's right edge, under the circles. */
+body:is(.satinsettings, .satinops) .card-header-toggle:has(h2 > span[aria-hidden="true"]) :is(.sp-hintline, :not(.sp-hintline) > .hint) { padding-left: 36px; }
+body:is(.satinsettings, .satinops) .card-header-toggle.sp-chip-up:has(h2 > span[aria-hidden="true"]) .sp-hintline > .hint { padding-left: 36px; }
+/* …and the title's words start exactly there: tile, an 8px gap, then the words — a flex row, which drops the space
+   character between the tile and the words (4px at 14px, more at larger text, so no fixed indent could match it), and
+   which wraps a long title under its own first word rather than under the tile. */
+body:is(.satinsettings, .satinops) .card-header.card-header-toggle h2:has(> span[aria-hidden="true"]) { display: flex; align-items: center; column-gap: 0; }
+body:is(.satinsettings, .satinops) .card-header.card-header-toggle h2 > span[aria-hidden="true"] { margin-right: 8px; flex: none; }
+
+/* A FOLDING SECTION'S BODY IS PADDED ONCE (the Operations height check, 9 Dec 2026). Today's zeroes `.card-body` inside
+   `.card-collapsible-body`, which pads it already; Satin's general `.card-body` padding (above) undid that, so every
+   folding section on a card page carried 22px of white above and below its content and a second 16px each side — the
+   Daily Huddle's fields stood 30px in from their own title. Padded once, by the folding body, as today's. */
+body.satinadmin .card-collapsible-body > .card-body { padding: 0; }
+
+/* ══ ONE READING RHYTHM (owner, 10 Dec 2026: "Operations still seems more compact than anything else in satin" — and,
+   asked which way, "meet in the middle"). Every card page already opened its rows the same way (12px above a title, 9
+   below); what differed was the LINE SPACING of what is read: Operations' descriptions at 1.3, the other pages'
+   explanations at 1.45–1.6, a page head's line at 1.2. Satin reads at ONE spacing, 1.4, wherever words run to a second
+   line — set in the Satin sources where Satin draws the words, and here for what today's sheets still draw (Trains' and
+   Pay's explainers and notes, a field's hint, the page head's line). Headings, buttons and badges keep their own. */
+body:is(.satinadmin, .satinsel) :is(.sp-door-line, .card-explainer, .card-note, .field-hint, .payslip-note, .roster-card-note,
+  .disclaimer-privacy, .disclaimer-text, .hpp-mode-text, .bp-mode-opt, #setupBannerBody, #setupRestore, #bpRatesLine, .h-sub, .b-lbl) { line-height: 1.4; }
+/* …and every paragraph and list item on a card page's sheet, whatever today's sheet gave it (New CEA Link's gists and
+   lists at 1.5, Pay's notes at 1.45-1.6, inside folds the eye opens later). `main` lends the weight to out-rank a
+   today's `.x li`; a Satin rule naming its own page (body.satinpay …) still has the last word. */
+body.satinadmin main :is(p, li) { line-height: 1.4; }
+
+/* ══ THE NAME PICKER LOOKS PRESSABLE (owner, 10 Dec 2026, the in-the-hand check): the Calendar's pill — sunken fill,
+   a mid hairline, navy words, the chevron inside — so "whose week" reads as a control, not a caption. */
+body.satinadmin .sp-sub .fieldpick {
+  padding: 0 26px 0 12px; border-radius: var(--radius-pill);
+  background-color: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-mid);
+  background-position: right 11px center;
+}
+
+/* ══ ONE TILE PER PAGE (owner, 10 Dec 2026, from a phone: "We have the page icon twice here, guessing the top right ones
+   are now superfluous"). The masthead's tile at the right said where you are before a card page had a head of its own;
+   since every Satin card page opens on its head (each page's HEAD in satin-dress-<page>.js) — the same tile, with the page's name and
+   what it does — the masthead's was the same picture twice, a hand apart. It is not a control (a span: nothing happens
+   on a tap), so it goes, and the masthead is the Calendar's: the menu, the app's icon and its name. The menu's current
+   row still says where you are; on a computer the rail says "You are here". */
+body.satinmast .app-header .badge-page { display: none; }
+/* The week's chevron is the payslip's and the month's (owner, 10 Dec 2026: "The date reads differently in admin to
+   pay"): navy at full strength, close beside the words — today's admin.css draws it at 55% (grey on Satin's paper) — and
+   the label no longer keeps 20px of empty room after it, which set "6–12 Dec" 10px left of the arrows' centre. */
+body.satinadmin .week-nav-label, body.satinadmin .week-nav-label.is-current-week { padding-right: 0; }
+body.satinadmin .week-nav-label::after { opacity: 1; width: 0.62em; height: 0.62em; margin-left: 6px; vertical-align: 0.02em; }
+/* No sentence that says what the page's head has just said (owner, 10 Dec 2026, "Only do A and B"): Admin's head reads
+   "Record annual leave, absences and shift changes", and Change a Shift's line under it said the same again — "Record
+   what actually happened on a day — a shift change, overtime, leave or an absence". The section keeps its name and ?. */
+body.satinadmin #change-shift > .card-header .hint { display: none; }
+/* ONE LINE BETWEEN THE MULTI-DAY BOX'S STEPS (owner, 10 Dec 2026: "What do you think of the divider between sections on
+   the page"). Today's draws a hairline UNDER each step and Satin drew one ABOVE the second, so steps 1 and 2 were split
+   by two lines 6px apart, and step 2's own line sat against the Apply button. Now one hairline between the steps, 10px
+   either side of it, and none above the button: space parts it, and "3 ·" already says it is the next step. */
+body.satinadmin .bulk-bar .bulk-step { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
+body.satinadmin .bulk-bar .bulk-step + .bulk-step { margin-top: 10px; padding-top: 10px; }
+body.satinadmin .bulk-bar .btn-bulk-apply { margin-top: 12px; }
+
+/* ONE GAP UNDER EVERY SECTION'S WORDS (owner, 10 Dec 2026: "Shouldn't gaps under section headings be consistent?").
+   Measured from a section's description to the first thing under it, every card page: Admin 13px, Pay 17–19, Trains 21,
+   Settings 23, Operations 21–24, New CEA Link 23–33 — each page's body padding and first margin adding its own amount to
+   the 9–11px every heading keeps under its words. Now the heading's own space and 3px more, on every card page: Admin's,
+   the page the owner holds the rest to. Written once, above every page's own (two classes), so no page can add to it.
+   e2e/satin-pages.spec.js → "one gap under every section's words" measures it on each card page. */
+body.satinadmin.satinmast :is(.card-collapsible-body, .collapsible-body.open) { padding-top: 3px; }
+body.satinadmin.satinmast .card-collapsible-body > .card-body { padding-top: 0; }
+body.satinadmin.satinmast :is(.card-collapsible-body, .collapsible-body) > :first-child,
+body.satinadmin.satinmast .card-collapsible-body > .card-body > :first-child { margin-top: 0; }
+/* A section that does not fold opens straight on its words (Trains' overview). */
+body.satinadmin.satinmast :is(.card-header, .card-header-toggle) + .card-explainer { padding-top: 3px; margin-top: 0; }
+
+/* THE TYPE AUDIT (owner, 10 Dec 2026: "Make sure all the fonts are audited across satin to spot issues like the last
+   one"). type-census.mjs read every visible word on every Satin state against §5's scale (type-audit.py), and found:
+   · three weights, not four — a bold word inside a bold line was drawn `bolder`, 900 (Admin's staged count);
+   · nothing under the scale's 11px — Operations' usage notes and Trains' grid captions were today's 10px;
+   · one control, one size — Pay's main buttons were 700 and its plain ones 14px where every page's are 600 and 15px,
+     its section explainers 14px where every page's are 13, its choice rows 16px (bigger than the section's title);
+     Operations' grade filter 16px beside its own 14px roster picker;
+   · nothing inside a section bigger than its title, unless it is a row you tap (§5) — Admin's "Recorded Annual Leave
+     dates" (15px, a box's title: 13/700), Trains' journey question and New CEA Link's names (15px: 14). */
+body:is(.satinadmin, .satinpage) :is(strong, b) { font-weight: 700; }
+body.satinops :is(.usage-note, .usage-origin-installed-count, .speed-note, #usageCard li) { font-size: var(--type-small); }
+body.satintrains :is(.tr-grid-end, .tr-grid-via) { font-size: var(--type-badge); }
+body.satinpay span.note { font-size: var(--type-small); font-weight: 400; }
+body.satinpay .btn-action.btn-primary { font-weight: 600; }
+body.satinpay .btn-action.btn-secondary { font-size: var(--type-button); }
+body.satinpay .card-explainer { font-size: var(--type-label); }
+body.satinpay :is(.hpp-mode-text, .bp-mode-text, .bp-mode-opt) { font-size: var(--type-body); }
+body.satinops #acctGradeFilterTrigger .fieldpick-face { font-size: var(--type-body); }
+body.satinadmin .al-booked-title { font-size: var(--type-label); font-weight: 700; }
+
+/* ONE FIELD LABEL (the coverage review, 10 Dec 2026). A field's name was 13px on Pay's settings, 12px over Pay's Year to
+   Date and converter fields, Trains' lookup and Settings' work email, 12/400 over Operations' paste box — and in three
+   greys (45%, 50%, 32%). Now one: the scale's label, 13px / 600, in the mid grey (§5). Above any page's own (its weight
+   is three classes); a check-box's words are not a field's name, and the sign-in card keeps its own head. */
+body:is(.satinadmin, .satinpage) :is(.field > label:not(.toggle-row), .field-eyebrow, .contact-label, .pt-paste-label, .al-sheet-paste-label):not(.role-card *) {
+  color: var(--text-mid); font-size: var(--type-label); font-weight: 600;
+}
+
+/* ══ MANY DAYS AT ONCE FOLDS ON A COMPUTER (owner, 10 Dec 2026, the laptop audit: at 1280×650 "Apply to multiple days at
+   once" filled most of the first screen and two days of the week showed under it — "Fold on computers"). Its title is a
+   button (satin-dress-admin.js → foldBulkBar), folded at 1024px and wider when the page opens, open on a phone; one press
+   either way. Folded, it is one 48px row: the title and a ▾, the sunken card's edge kept so it still reads as a part.
+   Satin only: today's design and its tests keep the open panel. ─────────────────────────────────────────────────── */
+body.satinadmin #bulkBar .sp-bulk-toggle {
+  position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
+  min-height: 32px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; text-align: start;
+  font: inherit; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; letter-spacing: normal;
+}
+body.satinadmin #bulkBar .sp-bulk-toggle::before { content: ''; position: absolute; inset: -8px -6px; }   /* the 44px+ reach */
+body.satinadmin #bulkBar .sp-bulk-toggle::after {
+  content: ''; flex: none; width: 0.75em; height: 0.75em; background: var(--caret-chevron) no-repeat center / contain;
+  transform: rotate(180deg); transition: transform var(--dur-fast) var(--ease-standard);
+}
+body.satinadmin #bulkBar.sp-folded .sp-bulk-toggle::after { transform: none; }
+body.satinadmin #bulkBar .sp-bulk-toggle:focus-visible { outline: var(--focus-outline); outline-offset: 4px; border-radius: var(--radius-xs); }
+body.satinadmin #bulkBar.sp-folded > :not(.sp-bulk-toggle) { display: none !important; }
+body.satinadmin #bulkBar.sp-folded { padding-block: 8px; }
+
+/* ══ A COLLEAGUE'S NAME IS NEVER CUT (the Satin accessibility pass, 10 Dec 2026: at Android's largest text the week's name
+   pill read "Colleague …"): its height is a floor, and a name too long for the row wraps inside it. Not the Calendar's:
+   there the name shares a line with the weeks, and a pill that may wrap gives up that line (satin-calendar.spec.js →
+   "a long name keeps its weeks beside it") and moves the month off the skeleton's place. */
+body.satinadmin .sp-sub .fieldpick { height: auto; min-height: 28px; padding-block: 3px; }
+body.satinadmin .sp-sub .fieldpick-face { white-space: normal; overflow: visible; text-overflow: clip; }
+
+/* ══ WHAT THE SWEEP FOUND (11 Dec 2026: "whatever is left in the old design") ══════════════════════════════════════════
+   The whole browser suite run in Satin, every test's last screen read by e2e/satin-residue.js. These three are drawn on
+   more than one card page, so they are written once, here, for all of them.
+
+   A NOTE is a tile in its meaning (§6.0), never a stripe down its side: a fact a breath of navy, a caution the warning's
+   orange tile, a failure the error's. Today's `.note-box` retones through `--note-tone`; Satin keeps that one hook and
+   draws the tile from it, so a page that names a tone (the Link Designer's overlength line, Operations' sign-in failure)
+   gets its tile with nothing of its own. Gold is "now" in Satin (§3.4), so a gold note is the plain navy one, as Pay's
+   are. A page that already draws its note its own way (Pay, New CEA Link's callout, Settings' nudge) keeps it. */
+body.satinadmin .note-box {
+  --note-tone: var(--primary-blue); --note-wash: 5%; --note-edge: 13%;
+  border: 0; border-radius: 10px; padding: 10px 12px;
+  background: color-mix(in oklab, var(--note-tone) var(--note-wash), white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--note-tone) var(--note-edge), white);
+  color: var(--text-dark);
+}
+body.satinadmin .note-box.note-box--gold  { --note-tone: var(--primary-blue); }
+body.satinadmin .note-box.note-box--amber { --note-tone: var(--orange); --note-wash: 10%; --note-edge: 40%; }
+body.satinadmin .note-box.note-box--error { --note-tone: var(--error-red); --note-wash: 10%; --note-edge: 40%; background: var(--error-bg); }
+
+/* A SECOND ACT is the quiet act on every card page — a breath of navy, navy words, no edge. Pay, Settings and Operations
+   each wrote it for their own; Admin had none, so its one secondary button, ↻ Try again under a failed read (the week
+   grid's and Saved Changes', `retryButtonHtml`), kept today's white box in a grey edge. */
+body.satinadmin .btn-action.btn-secondary {
+  min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none;
+  background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue);
+  font-size: var(--type-button); font-weight: 600;
+}
+
+/* WHICH YEAR'S ALLOWANCE (admin-leave-year.js) is "the same box as the Recorded dates list beneath it" (admin-leave.css
+   says so) — and in Satin that list is paper in an inset hairline, so this is too; its title in navy, as that one's is. */
+body.satinadmin .al-leaveyear { border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+body.satinadmin .al-leaveyear-title { color: var(--primary-blue); }

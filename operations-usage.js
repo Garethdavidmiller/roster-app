@@ -95,7 +95,7 @@ async function initUsageCard() {
                 const row = document.createElement('div');
                 row.className = 'usage-bar-row';
                 // Which page the bar counts, as an attribute (never markup), so Satin can draw it in that page's
-                // drawer colour (livery-ops-satin.css). An unknown key is only ever a value, never parsed.
+                // drawer colour (design/satin/operations/screen.css). An unknown key is only ever a value, never parsed.
                 row.dataset.page = page;
                 row.innerHTML =
                     // The label WRAPS rather than ellipsising (`.usage-bar-label` in operations.css says

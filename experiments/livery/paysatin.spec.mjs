@@ -1,7 +1,7 @@
 // PAY, today's and Satin's. Writes out/pay/<scene>-<mode>.png (375px wide: the screen, the whole page or one card).
-// Satin Pay is a CARD PAGE, so it is Admin's recipe (SATIN_DESIGN_LANGUAGE.md §6.2): livery-admin-satin.css gives it the
-// masthead, the one sheet, the folded sections, the circles and the fields; livery-overlays-satin.css its pop-ups;
-// livery-pay-satin.css only what Pay alone has — the take-home, the hours rows, the period, the breakdown.
+// Satin Pay is a CARD PAGE, so it is Admin's recipe (SATIN_DESIGN_LANGUAGE.md §6.2): design/satin/shared/cards.css gives it the
+// masthead, the one sheet, the folded sections, the circles and the fields; design/satin/shared/overlays.css its pop-ups;
+// design/satin/paycalc/screen.css only what Pay alone has — the take-home, the hours rows, the period, the breakdown.
 // PROTOTYPE: the sheets are served from the livery sources and the page dressed here, as satin-dress-cards.js would.
 import { test } from '../../e2e/fixtures.js';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -23,7 +23,7 @@ async function openPay(page, mode, { fresh = false, fill = true, dispatcher = fa
     if (!fresh) localStorage.setItem('myb_pc_gmiller_setup', '1');
   }, { fresh });
   if (mode === 'satin') await page.route('**/__pay.css', r => r.fulfill({ status: 200, contentType: 'text/css',
-    body: ['livery-overlays-satin.css', 'livery-nav-satin.css', 'livery-admin-satin.css', 'livery-pay-satin.css'].map(read).join('\n') }));
+    body: ['../../design/satin/shared/overlays.css', '../../design/satin/shared/nav.css', '../../design/satin/shared/cards.css', '../../design/satin/paycalc/screen.css'].map(read).join('\n') }));
   await page.goto('/paycalc.html');
   await page.waitForSelector('#netDisplay', { timeout: 15000 });
   await page.waitForTimeout(1500);

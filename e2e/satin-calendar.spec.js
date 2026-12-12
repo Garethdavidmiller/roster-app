@@ -71,7 +71,7 @@ test('satin: an Other Staff login\'s first visit shows the name picker it asks f
 
 // A WORKED CHRISTMAS DAY'S TIMES STAY CLEAR OF THE 🎄 (the Satin check, 11 Dec 2026). Today's design gives the tree room
 // at the cell's foot; Satin's cell has none, so the tree sat on "17:00" on a phone and on a tall computer screen. The
-// tree takes the corner on a worked 25 December (livery-page-satin.css). Measured as the tree's box (placed from its
+// tree takes the corner on a worked 25 December (design/satin/index/calendar.css). Measured as the tree's box (placed from its
 // computed `top` and `font-size`: a pseudo-element's own box cannot be read) against the finish time's.
 for (const size of [null, { width: 1440, height: 1000 }]) {
     test(`satin: a worked Christmas Day's finish time stays clear of the 🎄${size ? ` at ${size.width}×${size.height}` : ''}`, async ({ page }, info) => {
@@ -147,7 +147,7 @@ test('satin: a colleague who has turned it off keeps today\'s Calendar', async (
 });
 
 test('satin: a computer with the switch on wears it — the menu a rail, the bar a dock under the month', async ({ page }, info) => {
-    test.skip(isTouchProject(info), 'the computer\'s layout (livery-desk-satin.css)');
+    test.skip(isTouchProject(info), 'the computer\'s layout (design/satin/shared/desk.css)');
     await page.setViewportSize({ width: 1366, height: 768 });
     await seedCalendarMember(page, ADMIN);
     await switchOn(page);

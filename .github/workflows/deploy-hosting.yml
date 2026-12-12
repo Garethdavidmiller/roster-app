@@ -59,6 +59,7 @@ on:
       - 'playwright.webkit.mjs'
       - 'e2e/**'
       - 'experiments/**'
+      - 'design/**'
       - 'test-fixtures/**'
       - 'playwright-report/**'
       - 'test-results/**'

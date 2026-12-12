@@ -1,5 +1,5 @@
 // The leave (AL) panel, opened from the bar's AL button: today's, and in the Satin language
-// (livery-al-satin.css). Writes out/al-<mode>.png and logs the sheet's height.
+// (design/satin/index/leave.css). Writes out/al-<mode>.png and logs the sheet's height.
 import { test } from '../../e2e/fixtures.js';
 import { openSatinCalendar } from './satin-dress.mjs';
 import { readFileSync, mkdirSync, existsSync } from 'node:fs';
@@ -8,7 +8,7 @@ const OUT = new URL('./out/', import.meta.url).pathname; mkdirSync(OUT, { recurs
 const read = f => existsSync(new URL('./' + f, import.meta.url)) ? readFileSync(new URL('./' + f, import.meta.url), 'utf8') : '';
 test.use({ deviceScaleFactor: 3, hasTouch: true, isMobile: true });
 for (const mode of ['current', 'satin']) test(`al ${mode}`, async ({ page }) => {
-  const CSS = read('livery-page-satin.css') + read('livery-day-satin.css') + read('livery-al-satin.css');
+  const CSS = read('../../design/satin/index/calendar.css') + read('../../design/satin/index/day.css') + read('../../design/satin/index/leave.css');
   await openSatinCalendar(page, { mode: mode === 'satin' ? 'satinsub' : 'current', CSS });
   if (mode === 'satin') await page.evaluate(() => document.body.classList.add('satinday', 'satinal'));
   await page.click('#alBtn'); await page.waitForTimeout(1300);

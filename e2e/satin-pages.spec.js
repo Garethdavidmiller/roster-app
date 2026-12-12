@@ -67,7 +67,7 @@ test('satin pages: off, Admin and a guide are today\'s, and no Satin module is d
 });
 
 test('satin pages: a computer wears it, with the menu as a rail beside the page — shown, and never hidden from a screen reader', async ({ page }, info) => {
-    test.skip(isTouchProject(info), 'the rail is a computer\'s (livery-desk-satin.css, from RAIL_MIN_WIDTH)');
+    test.skip(isTouchProject(info), 'the rail is a computer\'s (design/satin/shared/desk.css, from RAIL_MIN_WIDTH)');
     const errors = collectFatalErrors(page);
     await page.setViewportSize({ width: 1366, height: 768 });
     await seedSession(page, ADMIN);
@@ -110,7 +110,7 @@ test('satin pages: a computer wears it, with the menu as a rail beside the page 
 });
 
 // THE LAPTOP AUDIT (owner, 10 Dec 2026: "a thorough laptop/desktop usability and visual audit"). Four faults the short
-// laptop showed, each measured where it was found: livery-desk-satin.css says why each rule is as it is.
+// laptop showed, each measured where it was found: design/satin/shared/desk.css says why each rule is as it is.
 test('satin pages: the menu\'s "You are here" never covers the page\'s name — a longer name wraps beside it', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'the rail is a computer\'s; the phone\'s drawer is the same row');
     // Owner's photo, 10 Dec 2026: "New CEA LinkYou are here" on a Windows computer. In Chromium the name cleared the
@@ -243,7 +243,7 @@ test('satin pages: on a short laptop the month, its key and its dock all fit —
 });
 
 // A SIX-WEEK MONTH ON THE SHORT LAPTOP (found measuring the big-screen month, 10 Dec 2026): the test above asks only
-// December, five weeks; January 2027 has six, and its key ran 28px under the dock (livery-desk-satin.css → …AND A
+// December, five weeks; January 2027 has six, and its key ran 28px under the dock (design/satin/shared/desk.css → …AND A
 // SIX-WEEK MONTH THERE).
 test('satin pages: on a short laptop a six-week month\'s key is above the dock too, every day\'s words inside it', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s month');
@@ -262,7 +262,7 @@ test('satin pages: on a short laptop a six-week month\'s key is above the dock t
 });
 
 // THE MONTH TAKES THE ROOM A TALL WINDOW GIVES IT (owner, 10 Dec 2026: "On desktop it could fill the page a little
-// better"; livery-desk-satin.css). As wide as a six-week month can be with its key and dock on one screen, between
+// better"; design/satin/shared/desk.css). As wide as a six-week month can be with its key and dock on one screen, between
 // today's 1040px and 1320px; on the biggest screens the times a step larger.
 test('satin pages: on a big screen the month grows with the window, and a six-week month still stands whole on one screen', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s month');
@@ -306,7 +306,7 @@ const monthFit = page => page.evaluate(() => {
     };
 });
 
-// FIND A TRAIN'S STATIONS FILL THE EMPTY COLUMN (owner, 10 Dec 2026; livery-trains-satin.css): beside the box until a
+// FIND A TRAIN'S STATIONS FILL THE EMPTY COLUMN (owner, 10 Dec 2026; design/satin/trains/screen.css): beside the box until a
 // question is asked, under it once the answer needs the column.
 test('satin pages: Find a train\'s stations stand beside the box until there is an answer, then go back under it', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s two columns');
@@ -335,7 +335,7 @@ test('satin pages: Find a train\'s stations stand beside the box until there is 
     expect(after.jumpLeft, 'in the box\'s column').toBeLessThan(after.inputRight);
 });
 
-// THE 26 WEEKS' KEY ACROSS THE CARD ON A COMPUTER (owner, 10 Dec 2026; livery-newlink-satin.css).
+// THE 26 WEEKS' KEY ACROSS THE CARD ON A COMPUTER (owner, 10 Dec 2026; design/satin/newlink/screen.css).
 test('satin pages: the 26 weeks\' key is a row across the card on a computer, so the grids start higher', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s key; a phone keeps the list');
     await page.setViewportSize({ width: 1366, height: 768 });
@@ -354,7 +354,7 @@ test('satin pages: the 26 weeks\' key is a row across the card on a computer, so
     expect(m.gridFromTop, 'the first grid starts within 240px of the card\'s top (309px as a list)').toBeLessThanOrEqual(240);
 });
 
-// SETTINGS IN TWO EQUAL COLUMNS (owner, 10 Dec 2026, option A; livery-settings-satin.css, satin-dress-cards.js →
+// SETTINGS IN TWO EQUAL COLUMNS (owner, 10 Dec 2026, option A; design/satin/settings/screen.css, satin-dress-cards.js →
 // yourDataUnderAccount): equal halves, Your data under Your account — and today's design keeps its own order.
 test('satin pages: Settings in two equal columns on a computer, Your data under Your account; today\'s design unchanged', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s columns');
@@ -1393,7 +1393,7 @@ test('satin pages: Pay — the payslip\'s facts are one card with the calendar a
 // THE TYPE AUDIT (owner, 10 Dec 2026: "Make sure all the fonts are audited across satin to spot issues like the last
 // one", and "Shouldn't gaps under section headings be consistent?"). Every card page with every section open, read by
 // e2e/satin-type.js: no word under the scale's 11px, three weights and no fourth, and under every section's description
-// the one gap (livery-admin-satin.css → ONE GAP) — they were 13px on Admin to 33px on New CEA Link.
+// the one gap (design/satin/shared/cards.css → ONE GAP) — they were 13px on Admin to 33px on New CEA Link.
 test('satin pages: the type audit — every card page: nothing under 11px, three weights, one gap under every section\'s words', async ({ page }, info) => {
     onPhone(info);
     test.setTimeout(90_000);

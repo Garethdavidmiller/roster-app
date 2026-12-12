@@ -6,7 +6,7 @@
  *
  * Owns: the body classes that switch Satin's rules on (index-satin.css, a part of index.css, and shared-satin.css for
  * the menu and the pop-ups — inert until then) and the moves the design makes to the Calendar's own elements (the
- * menu, pop-ups and sign-in cards are satin-common.js's; the design itself: experiments/livery/SATIN_DESIGN_LANGUAGE.md).
+ * menu, pop-ups and sign-in cards are satin-common.js's; the design itself: design/satin/SATIN_DESIGN_LANGUAGE.md).
  *
  * THE RULE THAT KEEPS IT SAFE: it MOVES and ANNOTATES the Calendar's real elements, never replaces or re-implements
  * them. The five buttons that go to the bar, the month arrows and the name picker are the same elements with the same

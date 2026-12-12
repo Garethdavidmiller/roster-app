@@ -65,7 +65,7 @@ export function legacyResidue(page) {
         };
         const FOREIGN = '#huddleViewerBody, .huddle-viewer-body, .pdf-viewer, .pdfViewer, .textLayer, .docx-body';
         // The work email's "@chilternrailways.co.uk" is the field's own other half, joined to it, so it wears the field's edge.
-        // From 381px the address and its domain are ONE field in Satin (livery-settings-satin.css): the row wears the field's edge.
+        // From 381px the address and its domain are ONE field in Satin (design/satin/settings/screen.css): the row wears the field's edge.
         const FIELD = 'input, select, textarea, .fieldpick, .date-trigger, .contact-email-domain, .contact-email-row, [role="combobox"], .field-like, .calendar-day, .legend-color';
         // Any CSS colour → its sRGB channels, through a 1px canvas (the computed value may be oklch, oklab or color()).
         const cv = document.createElement('canvas'); cv.width = cv.height = 1;

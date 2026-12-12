@@ -7,16 +7,16 @@
  * nothing. They are parts of the page's own stylesheet so the offline cache holds them and they apply with the page's
  * first paint, not a moment after it.
  *
- * GENERATED — never edit by hand. experiments/livery/join-satin.py joins the prototype that was photographed and
+ * GENERATED — never edit by hand. design/satin/join-satin.py joins the prototype that was photographed and
  * measured there (each section names its file, whose comments keep the reasoning; SATIN_DESIGN_LANGUAGE.md is the
  * design), keeping only what this sheet's pages can show. A change to Satin is made there and joined again.
  *
  * SCREEN ONLY: a printout stays today's.
- * …except its paper: the print block at the end is Satin on paper (experiments/livery/livery-*-print*.css; SATIN_DESIGN_LANGUAGE.md §6.12),
+ * …except its paper: the print block at the end is Satin on paper (design/satin/<sheet>/print.css; SATIN_DESIGN_LANGUAGE.md §6.12),
  * every rule scoped to a Satin body class, so a device on today's design prints today's sheet.
  */
 @media screen {
-    /* ── experiments/livery/livery-overlays-satin.css ── */
+    /* ── design/satin/shared/overlays.css ── */
     body.satinpage .lb-overlay#iconLightbox, body.satinpage .lb-overlay#tipsLightbox, body.satinpage .lb-overlay#monthJumpOverlay, body.satinpage .lb-overlay#navNoticesLightbox, body.satinpage .lb-overlay#navComingSoonLightbox, body.satinpage .lb-overlay.picker-sheet-overlay, body.satinpage .lb-overlay.dp-overlay, body.satinpage .lb-overlay.dialog-overlay, body.satinadmin .lb-overlay#iconLightbox, body.satinadmin .lb-overlay#tipsLightbox, body.satinadmin .lb-overlay#monthJumpOverlay, body.satinadmin .lb-overlay#navNoticesLightbox, body.satinadmin .lb-overlay#navComingSoonLightbox, body.satinadmin .lb-overlay.picker-sheet-overlay, body.satinadmin .lb-overlay.dp-overlay, body.satinadmin .lb-overlay.dialog-overlay, body.satinpage .lb-overlay:has(> .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), > .dialog-lb-content), body.satinadmin .lb-overlay:has(> .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), > .dialog-lb-content) { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
     body.satinpage .picker-sheet, body.satinpage .dp-content, body.satinpage #tipsLightboxContent, body.satinpage #monthJumpCard, body.satinpage #iconLightboxContent, body.satinpage .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), body.satinpage #navNoticesContent, body.satinpage #navComingSoonContent, body.satinpage .dialog-lb-content, body.satinadmin .picker-sheet, body.satinadmin .dp-content, body.satinadmin #tipsLightboxContent, body.satinadmin #monthJumpCard, body.satinadmin #iconLightboxContent, body.satinadmin .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), body.satinadmin #navNoticesContent, body.satinadmin #navComingSoonContent, body.satinadmin .dialog-lb-content { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); --fade-ground: var(--surface); --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue); background: var(--surface); color: var(--text-dark); border: 0; border-radius: var(--radius-panel); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); text-align: left; }
     body.satinpage .picker-top, body.satinpage .picker-search, body.satinpage .tips-lb-top, body.satinadmin .picker-top, body.satinadmin .picker-search, body.satinadmin .tips-lb-top { background: var(--surface); }
@@ -315,7 +315,7 @@
         body.satinpage .notice-cta, body.satinpage .dialog-btn, body.satinpage .btn-action, body.satinpage #monthJumpConfirm, body.satinpage #monthJumpCancel, body.satinadmin .notice-cta, body.satinadmin .dialog-btn, body.satinadmin .btn-action, body.satinadmin #monthJumpConfirm, body.satinadmin #monthJumpCancel { border: 2px solid ButtonText; }
         body.satinpage .dialog-input, body.satinpage .month-jump-selects select, body.satinadmin .dialog-input, body.satinadmin .month-jump-selects select { border: 1px solid CanvasText; }
     }
-    /* ── experiments/livery/livery-nav-satin.css ── */
+    /* ── design/satin/shared/nav.css ── */
     body.satinnav .nav-panel { --nav-surface: var(--surface); --nav-raised: color-mix(in oklab, var(--primary-blue) 7%, white); --nav-raised-strong: color-mix(in oklab, var(--primary-blue) 11%, white); --nav-text: var(--primary-blue); --nav-text-muted: var(--text-mid); --nav-text-faint: var(--text-light); --nav-border: var(--border-light); border-radius: 0 var(--radius-panel) var(--radius-panel) 0; box-shadow: var(--shadow-3); width: min(288px, 80vw); }
     body.satinnav .nav-panel-overlay { background: color-mix(in srgb, var(--primary-blue) 55%, transparent); }
     body.satinnav .nav-panel-head { padding: max(18px, env(safe-area-inset-top)) 16px 14px; border-bottom: 1px solid var(--border-light); }
@@ -373,7 +373,7 @@
     body.satinnav .nav-panel-pill:focus-visible, body.satinnav .nav-panel-link:focus-visible, body.satinnav .nav-panel-brand:focus-visible, body.satinnav .nav-panel-close:focus-visible, body.satinnav .nav-panel-bell:focus-visible, body.satinnav .nav-panel-signout:focus-visible, body.satinnav .nav-panel-guides-toggle:focus-visible { outline: var(--focus-outline); }
     body.satinnav .nav-panel-body { gap: 14px; }
     body.satinnav .nav-panel-section { margin-top: 0; }
-    /* ── experiments/livery/livery-admin-satin.css ── */
+    /* ── design/satin/shared/cards.css ── */
     body.satinadmin { background: var(--primary-blue); }
     body.satinmast .app-header { gap: 12px; }
     body.satinmast .btn-burger { width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 0; color: transparent; flex: none; display: grid; place-items: center; background: var(--on-navy-raised); box-shadow: inset 0 0 0 1px var(--on-navy-hairline); }
@@ -840,7 +840,7 @@
     body.satinadmin .btn-action.btn-secondary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
     body.satinadmin .al-leaveyear { border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinadmin .al-leaveyear-title { color: var(--primary-blue); }
-    /* ── experiments/livery/livery-desk-satin.css ── */
+    /* ── design/satin/shared/desk.css ── */
     @media (min-width: 600px) {
         body.satinnav.satinmast .app-header, body.satinnav.satinadmin main.container, body.satinnav.satinadmin main.app, body.satinnav.satinpay .app { margin-inline: auto; }
     }
@@ -934,7 +934,7 @@
         body.satinpage .calendar-header button#prevMonth:hover, body.satinpage .calendar-header button#nextMonth:hover { background: color-mix(in oklab, var(--primary-blue) 84%, black); box-shadow: var(--shadow-2); }
         body.satinpage .btn-burger:hover, body.satinmast .btn-burger:hover { background: var(--on-navy-raised-strong); }
     }
-    /* ── experiments/livery/livery-emoji-satin.css ── */
+    /* ── design/satin/shared/emoji.css ── */
     @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-0.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+1F1E6, U+1F1E7, U+1F1E8, U+1F1E9, U+1F1EA, U+1F1EB, U+1F1EC, U+1F1ED, U+1F1EE, U+1F1F0, U+1F1F1, U+1F1F2, U+1F1F3, U+1F1F4, U+1F1F5, U+1F1F7, U+1F1F8, U+1F1F9, U+1F1FA, U+1F1FB, U+1F1FD, U+1F1FF; }
     @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-1.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+1F6A9; }
     @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-2.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+2139, U+23ED, U+23F8, U+262A, U+26A0, U+26D4, U+2705, U+274C, U+2753, U+2795, U+2796, U+2B1C, U+1F195, U+1F310, U+1F441, U+1F4AC, U+1F4F2, U+1F4F5, U+1F500, U+1F501, U+1F502, U+1F504, U+1F515, U+1F522, U+1F534, U+1F535, U+1F6AB, U+1F7E2, U+1F7E3, U+1F7E9; }
@@ -958,12 +958,12 @@
     body.satinadmin .sp-page-head { display: none !important; }
 }
 
-/* livery-print-satin.css — the masthead every Satin printout opens with, and the paper's tokens. Joined ONCE, into shared-satin.css,
+/* design/satin/shared/print-masthead.css — the masthead every Satin printout opens with, and the paper's tokens. Joined ONCE, into shared-satin.css,
  * which every app page loads (it was a copy in each of four sheets until Admin, Settings and Operations printed with it too).
  *
  * SATIN ON PAPER (owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype and its approval pack;
  * experiments/print/ holds the capture spec that drew every sheet before and after). Appended by join-satin.py OUTSIDE the
- * sheet's `@media screen`, as the Link Designer's paper is (livery-links-print.css). Every rule is `@media print` and scoped
+ * sheet's `@media screen`, as the Link Designer's paper is (design/satin/link-designer/print.css). Every rule is `@media print` and scoped
  * to a Satin body class, so a device switched to today's design prints today's sheet, pixel for pixel. It changes HOW a
  * printout looks, never WHAT prints: each page's own print stylesheet still decides what is hidden, the breaks and the
  * paper. The conventions are SATIN_DESIGN_LANGUAGE.md §6.12.
@@ -1005,8 +1005,8 @@
     .pr-mast [hidden] { display: none !important; }
 }
 
-/* livery-notice-print.css — what Admin, Settings and Operations print: a note, in Satin's paper. Joined into
- * shared-satin.css, with the masthead (livery-print-satin.css), because those three pages load no paper of their own.
+/* design/satin/shared/print-notice.css — what Admin, Settings and Operations print: a note, in Satin's paper. Joined into
+ * shared-satin.css, with the masthead (design/satin/shared/print-masthead.css), because those three pages load no paper of their own.
  *
  * SATIN ON PAPER, THE REST OF IT (owner, 11 Dec 2026: "design the rest of the printouts in highly designed, highly polished
  * cohesive satin design"). The three are interactive pages and print no content by decision (v18.71: "nothing here is

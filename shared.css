@@ -533,7 +533,7 @@
 @supports (height: 1dvh) { :root { --modal-max-h: 86dvh; } }
 /* From 1024px a sub-page's column is the desktop band (--sub-page-max-width, above). */
 @media (min-width: 1024px) { :root { --sub-page-max-width: var(--content-max-width); } }
-/* THE NEW DESIGN ON A COMPUTER (Satin, beside its menu's rail — livery-desk-satin.css): the reading sizes one step up.
+/* THE NEW DESIGN ON A COMPUTER (Satin, beside its menu's rail — design/satin/shared/desk.css): the reading sizes one step up.
    A monitor is read from twice a phone's distance, and the desktop report (9 Dec 2026) measured 14px as the commonest
    size on every page at 1920px. The owner's eye said the rest (9 Dec 2026: "the font size on operations looks better
    than the rest of the app"): Operations reads well because almost none of its words are under 13px, so the FLOOR rises

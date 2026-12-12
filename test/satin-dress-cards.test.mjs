@@ -13,6 +13,7 @@
  *   3. the page names drifting apart: the dispatcher's keys, the early starter's (satin-boot.js → BOOT_PAGES) and the
  *      names each page's app module calls `startSatinPage` with must be one list, or a page boots as no page at all;
  *   4. two pages claiming the same body class of their own — each page's rules are keyed on it.
+ *   5. a page still marked to wait behind the loading sheet (`data-satin-wait`) for a dress nothing starts.
  *
  * What each module then does to its page is driven through the DOM by e2e/satin-pages.spec.js.
  */
@@ -85,4 +86,13 @@ test('the dispatcher\'s pages, the early starter\'s and the names the app module
         for (const m of read(f).matchAll(/import\('\.\/satin-dress-cards\.js'\)[^;]*?startSatinPage\('(\w+)'\)/g)) called.add(m[1]);
     }
     assert.deepEqual([...called].sort(), [...KEYS].sort(), 'each card page\'s app module starts Satin with a name the dispatcher knows');
+});
+
+// A page that still asks to WAIT (satin-early.js puts it behind Satin's loading sheet) for a dress nothing will start
+// sits behind that sheet for its whole 3s limit on every load. So the pages that wait are exactly the pages dressed: when a
+// page moves to Satin only, its `data-satin-wait` mark goes with its key (docs/SATIN_ONLY_PLAN.md, Part 2, step 2).
+test('the pages that wait behind the loading sheet are exactly the pages the dispatcher dresses', () => {
+    const waiting = readdirSync(ROOT).filter(f => f.endsWith('.html'))
+        .flatMap(f => [...read(f).matchAll(/data-satin-wait="([^"]*)"/g)].map(m => m[1]));
+    assert.deepEqual([...waiting].sort(), [...KEYS].sort(), 'a page waits for a dress, or is dressed without waiting');
 });

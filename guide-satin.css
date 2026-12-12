@@ -7,16 +7,16 @@
  * nothing. They are parts of the page's own stylesheet so the offline cache holds them and they apply with the page's
  * first paint, not a moment after it.
  *
- * GENERATED — never edit by hand. experiments/livery/join-satin.py joins the prototype that was photographed and
+ * GENERATED — never edit by hand. design/satin/join-satin.py joins the prototype that was photographed and
  * measured there (each section names its file, whose comments keep the reasoning; SATIN_DESIGN_LANGUAGE.md is the
  * design), keeping only what this sheet's pages can show. A change to Satin is made there and joined again.
  *
  * SCREEN ONLY: a printout stays today's.
- * …except its paper: the print block at the end is Satin on paper (experiments/livery/livery-*-print*.css; SATIN_DESIGN_LANGUAGE.md §6.12),
+ * …except its paper: the print block at the end is Satin on paper (design/satin/<sheet>/print.css; SATIN_DESIGN_LANGUAGE.md §6.12),
  * every rule scoped to a Satin body class, so a device on today's design prints today's sheet.
  */
 @media screen {
-    /* ── experiments/livery/livery-guides-satin.css ── */
+    /* ── design/satin/guide/screen.css ── */
     @media screen {
         body.satinguide { --sg-surface: oklch(98% 0.004 250deg); --sg-sunken: oklch(96.3% 0.006 250deg); --sg-hair: oklch(93.1% 0 0); --sg-rest-edge: oklch(84.5% 0 0); --sg-orange: oklch(77.0% 0.1741 64.1deg); --sg-orange-text: oklch(44.0% 0.1741 64.1deg); --sg-green: oklch(48.5% 0.145 144.2deg); --sg-green-text: oklch(42.5% 0.1159 144.3deg); --sg-red: oklch(56.8% 0.2002 26.4deg); --sg-mid: oklch(45.0% 0 0); --sg-ink: oklch(32.1% 0 0); --sg-light: oklch(50.0% 0 0); --sg-shadow-1: 0 1px 2px rgba(0,22,48,0.08), 0 2px 8px rgba(0,22,48,0.10); --bg: var(--sg-surface); --rule: var(--sg-hair); --border: var(--sg-hair); --text: var(--sg-ink); --mid: var(--sg-mid); --light: var(--sg-light); --amber: var(--sg-orange-text); --amber-bg: color-mix(in oklab, var(--sg-orange) 10%, white); --amber-bdr: color-mix(in oklab, var(--sg-orange) 40%, white); --green: var(--sg-green-text); --green-bg: color-mix(in oklab, var(--sg-green) 9%, white); --green-bdr: color-mix(in oklab, var(--sg-green) 34%, white); --red: color-mix(in oklch, var(--sg-red) 82%, black); --red-bg: color-mix(in oklch, var(--sg-red) 10%, white); --red-bdr: color-mix(in oklab, var(--sg-red) 40%, white); --info-bg: color-mix(in oklab, var(--navy) 5%, white); --navy-bg: color-mix(in oklab, var(--navy) 5%, white); --tip-bg: color-mix(in oklab, var(--navy) 5%, white); --tip-border: color-mix(in oklab, var(--navy) 18%, white); --tip-strong: var(--navy); --yellow-bdr: color-mix(in oklab, var(--sg-orange) 40%, white); --blue-bdr: color-mix(in oklab, var(--navy) 18%, white); --warn-text: var(--sg-orange-text); --shadow-card: none; background: var(--sg-surface); }
         body.satinguide .page-header { border-bottom: 0; gap: 12px; }
@@ -114,7 +114,7 @@
         to { visibility: visible; }
     }
     html.satin-early body:not(.satinguide) > * { visibility: hidden; animation: sg-wait-show 0s 3s forwards; }
-    /* ── experiments/livery/livery-emoji-satin.css ── */
+    /* ── design/satin/shared/emoji.css ── */
     @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-0.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+1F1E6, U+1F1E7, U+1F1E8, U+1F1E9, U+1F1EA, U+1F1EB, U+1F1EC, U+1F1ED, U+1F1EE, U+1F1F0, U+1F1F1, U+1F1F2, U+1F1F3, U+1F1F4, U+1F1F5, U+1F1F7, U+1F1F8, U+1F1F9, U+1F1FA, U+1F1FB, U+1F1FD, U+1F1FF; }
     @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-1.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+1F6A9; }
     @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-2.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+2139, U+23ED, U+23F8, U+262A, U+26A0, U+26D4, U+2705, U+274C, U+2753, U+2795, U+2796, U+2B1C, U+1F195, U+1F310, U+1F441, U+1F4AC, U+1F4F2, U+1F4F5, U+1F500, U+1F501, U+1F502, U+1F504, U+1F515, U+1F522, U+1F534, U+1F535, U+1F6AB, U+1F7E2, U+1F7E3, U+1F7E9; }
@@ -127,11 +127,11 @@
     @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-9.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+26A1, U+270D, U+2728, U+2B50, U+1F440, U+1F441, U+1F446, U+1F44B, U+1F464, U+1F465, U+1F642, U+1F916, U+1F91D, U+1F9E0; }
     html.sp-win { --font-sans: 'Inter', 'MYB Emoji', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif; }
 }
-/* livery-guides-print.css — the five guides on paper, recoloured only. Joined into guide-satin.css.
+/* design/satin/guide/print.css — the five guides on paper, recoloured only. Joined into guide-satin.css.
  *
  * SATIN ON PAPER (owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype and its approval pack;
  * experiments/print/ holds the capture spec that drew every sheet before and after). Appended by join-satin.py OUTSIDE the
- * sheet's `@media screen`, as the Link Designer's paper is (livery-links-print.css). Every rule is `@media print` and scoped
+ * sheet's `@media screen`, as the Link Designer's paper is (design/satin/link-designer/print.css). Every rule is `@media print` and scoped
  * to a Satin body class, so a device switched to today's design prints today's sheet, pixel for pixel. It changes HOW a
  * printout looks, never WHAT prints: each page's own print stylesheet still decides what is hidden, the breaks and the
  * paper. The conventions are SATIN_DESIGN_LANGUAGE.md §6.12.

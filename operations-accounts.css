@@ -390,7 +390,7 @@
 .error-msg     { font-size: var(--type-small); color: var(--error-text); flex: 1 1 100%; word-break: break-word; margin-top: 2px; }
 
 /* ONE ROW A FAULT (v28.79): the row's head is the message with its facts under it, then chips, then Details.
-   Satin draws it fully (livery-ops-satin.css → THE ERROR LOG); today's design keeps it plain — the tile is
+   Satin draws it fully (design/satin/operations/screen.css → THE ERROR LOG); today's design keeps it plain — the tile is
    Satin's alone, the chips small grey pills, the two run headings small labels. */
 .error-tile { display: none; }
 .error-head { display: flex; flex-direction: column; gap: 2px; flex: 1 1 100%; min-width: 0; }

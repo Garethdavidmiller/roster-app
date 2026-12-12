@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * nav-rail.js — the drawer standing as a RAIL: always shown down the left of the page instead of sliding over it, in
- * the new design on a wide screen (satin-common.js `railWhenWide`, from RAIL_MIN_WIDTH; livery-desk-satin.css draws it).
+ * the new design on a wide screen (satin-common.js `railWhenWide`, from RAIL_MIN_WIDTH; design/satin/shared/desk.css draws it).
  *
  * Owns: whether the drawer is a rail, and the ROLE that follows from it. What it looks like is the stylesheet's.
  *

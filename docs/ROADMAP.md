@@ -135,7 +135,7 @@ Every app page wears it — the Calendar, Admin, Settings, the Links Selector, N
 the Link Designer — with the menu and every pop-up, the sign-in screens and the guides; the welcome email is in its frame.
 Larger screens have their own layout since v28.63 — the menu a rail, the Calendar's buttons a dock, the sheet centred,
 the type a step up, and Windows' emoji drawn in Noto Color Emoji. Its rules are
-`experiments/livery/SATIN_DESIGN_LANGUAGE.md`; the prototype stylesheets there are joined into the served ones by
+`design/satin/SATIN_DESIGN_LANGUAGE.md`; the prototype stylesheets there are joined into the served ones by
 `join-satin.py` (never edited by hand). Next is **Satin only**: `docs/SATIN_ONLY_PLAN.md` — a safety period
 with the switch, legacy preserved at a tag and proved restorable, then removed page by page, with a three-week
 settling window before the machinery goes (owner, 11 December 2026). Still owed: a screen-reader pass.

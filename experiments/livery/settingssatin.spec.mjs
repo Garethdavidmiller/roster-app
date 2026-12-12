@@ -1,7 +1,7 @@
 // SETTINGS, today's and Satin's. Writes out/settings-<scene>-<mode>.png (and a full-page shot of each).
-// Satin Settings is Admin's recipe, not a second one: it loads livery-admin-satin.css (the card page's masthead,
-// sheet, sections, folded headers, circles and chips) and livery-overlays-satin.css, under body.satinadmin, with
-// livery-settings-satin.css for what only Settings has (the page's tile, the summary, the group labels, its forms).
+// Satin Settings is Admin's recipe, not a second one: it loads design/satin/shared/cards.css (the card page's masthead,
+// sheet, sections, folded headers, circles and chips) and design/satin/shared/overlays.css, under body.satinadmin, with
+// design/satin/settings/screen.css for what only Settings has (the page's tile, the summary, the group labels, its forms).
 // States are the e2e settings spec's: the one single-doc read decides the email and the password together.
 import { test } from '../../e2e/fixtures.js';
 import { readFileSync, mkdirSync } from 'node:fs';
@@ -29,7 +29,7 @@ async function openSettings(page, mode, { configured = false, payKeys = 0, iphon
     }
   }, { configured, payKeys, iphone, forcePush });
   await page.route('**/__set.css', r => r.fulfill({ status: 200, contentType: 'text/css',
-    body: ['livery-admin-satin.css', 'livery-overlays-satin.css', 'livery-settings-satin.css'].map(read).join('\n') }));
+    body: ['../../design/satin/shared/cards.css', '../../design/satin/shared/overlays.css', '../../design/satin/settings/screen.css'].map(read).join('\n') }));
   await page.goto('/settings.html');
   await page.waitForSelector('#settingsSummary:not([hidden])', { timeout: 15000 });
   await page.waitForTimeout(1200);

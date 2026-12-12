@@ -2,7 +2,7 @@
 /**
  * satin-dress-settings.js — Satin's DRESS for Settings: what the new design does to this page's own markup once it is drawn
  * (moves and annotations, never a replaced control: satin-dress-cards.js says why). Started by satin-dress-cards.js
- * (`startSatinPage('settings')`); its rules are settings-satin.css (livery-settings-satin.css), over the card recipe.
+ * (`startSatinPage('settings')`); its rules are settings-satin.css (design/satin/settings/screen.css), over the card recipe.
  *
  * TRANSITIONAL: when Settings moves to Satin only (docs/SATIN_ONLY_PLAN.md, Part 2), what this file does becomes the
  * page's own markup, and the file is deleted with its line in satin-dress-cards.js.
@@ -26,7 +26,7 @@ export function start() {
 
 /**
  * YOUR DATA STANDS UNDER YOUR ACCOUNT (owner, 10 Dec 2026, option A). On a computer Settings is two equal columns
- * (livery-settings-satin.css); with Your data in the right-hand one, under This device, a set-up account — its
+ * (design/satin/settings/screen.css); with Your data in the right-hand one, under This device, a set-up account — its
  * sections folded — had 163px on the left and 344px on the right. Under Your account the two stand 263 / 186. On a
  * phone the order becomes Your account, Your data, This device: the member's own things, then this phone's. Today's
  * design keeps its order, so the move is the dress's, not the page's. Moved only when not already there, so a focused

@@ -174,12 +174,12 @@ const CAPS = {
     // is emitted, the -- modifiers by template. The block's general argument went to the rules doc, not twice.
     'trains.css':     1000,
     // NEW at 1000 (10 Dec 2026, at 909), a deliberate entry: the new design's every-page sheet, WRITTEN by
-    // experiments/livery/join-satin.py from the livery-*-satin.css sources, so it is cut there and re-joined, never
+    // design/satin/join-satin.py from the design/satin/ sources, so it is cut there and re-joined, never
     // here. It crossed 900 with the laptop audit's rules, each on a surface every page draws (the sign-in family's
     // width, the short laptop's month, Team's names, Pay's total bar beside the rail, centring from 600px).
     // 1000 → 1100 (11 Dec 2026, at 1,048), a deliberate RAISE that is a MOVE: Satin's printed masthead and the paper's
     // tokens were a copy in each of four sheets (index, paycalc, trains, newlink); they are joined here once, beside the
-    // note Admin, Settings and Operations print (livery-notice-print.css), since every app page loads this sheet.
+    // note Admin, Settings and Operations print (design/satin/shared/print-notice.css), since every app page loads this sheet.
     'shared-satin.css': 1100,
 };
 

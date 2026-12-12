@@ -159,7 +159,7 @@ discussion" decisions that bind only that area. A decision that binds more than 
 | `operations.md` | the Operations page | `operations*` · `al-leave-*` · `e2e/operations.spec.js` |
 | `staff-copy.md` | the owner's standard for words that teach, and the reasons behind the wording conventions below | every page's HTML · `*-words.js` · `*-tips.js` · `*-render.js` · the notices |
 
-**Any UI change — a screen, pop-up, control or style: read `experiments/livery/SATIN_DESIGN_LANGUAGE.md` §0 BEFORE building** (the token, class and helper for each role; the component to reuse; worked examples) **and finish with its §0.4 definition of done** (screenshots against the nearest example). Its rules live there alone.
+**Any UI change — a screen, pop-up, control or style: read `design/satin/SATIN_DESIGN_LANGUAGE.md` §0 BEFORE building** (the token, class and helper for each role; the component to reuse; worked examples) **and finish with its §0.4 definition of done** (screenshots against the nearest example). Its rules live there alone.
 
 ---
 

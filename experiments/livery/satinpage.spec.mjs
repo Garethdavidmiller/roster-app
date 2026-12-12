@@ -1,11 +1,11 @@
-// SATIN, THE WHOLE CALENDAR PAGE (livery-page-satin.css) beside today's page, on a phone.
+// SATIN, THE WHOLE CALENDAR PAGE (design/satin/index/calendar.css) beside today's page, on a phone.
 // Writes out/satinpage-<width>.png (the whole page) and out/satinpage-fold-375.png (the first screen).
 import { test } from '../../e2e/fixtures.js';
 import { openSatinCalendar } from './satin-dress.mjs';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { satinChecks } from './satin-checks.mjs';
 const OUT = new URL('./out/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
-const CSS = readFileSync(new URL('./livery-page-satin.css', import.meta.url), 'utf8');
+const CSS = readFileSync(new URL('../../design/satin/index/calendar.css', import.meta.url), 'utf8');
 test.use({ deviceScaleFactor: 3, hasTouch: true, isMobile: true });
 for (const width of [375, 320]) for (const mode of ['current', 'satinpage', 'satinbar', 'satinsub', 'satinaway']) test(`${mode} ${width}`, async ({ page }) => {
   await openSatinCalendar(page, { width, mode: mode === 'satinaway' ? 'satinsub' : mode, CSS, away: mode === 'satinaway' });

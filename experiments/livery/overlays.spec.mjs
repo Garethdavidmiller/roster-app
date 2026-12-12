@@ -1,4 +1,4 @@
-// EVERY POP-UP, today's and Satin's (livery-overlays-satin.css, shared by the Calendar and Admin). Writes
+// EVERY POP-UP, today's and Satin's (design/satin/shared/overlays.css, shared by the Calendar and Admin). Writes
 // out/pop-<scene>-<mode>.png. Calendar scenes open on the Calendar; `admin-` scenes on Admin.
 // One-time notices are SHOWN with the classes their lightbox sets on open (`visible`, `open`): which notice a device
 // is offered depends on dates and flags the test does not own, and the look is what is under test.
@@ -42,7 +42,7 @@ const SCENES = {
 for (const [scene, s] of Object.entries(SCENES)) for (const mode of ['current', 'satin']) test(`pop ${scene} ${mode}`, async ({ page }) => {
   if (s.seed) await s.seed(page);
   if (s.page === 'admin') await openAdmin(page, mode);
-  else await openSatinCalendar(page, { mode: mode === 'satin' ? 'satinsub' : 'current', CSS: read('livery-page-satin.css') });
+  else await openSatinCalendar(page, { mode: mode === 'satin' ? 'satinsub' : 'current', CSS: read('../../design/satin/index/calendar.css') });
   if (mode === 'satin') await satinPopupMarkup(page);
   await s.act(page);
   await page.waitForTimeout(900);

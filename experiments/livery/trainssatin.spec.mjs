@@ -1,6 +1,6 @@
 // TRAINS, today's and Satin's. Writes out/trains/<scene>-<mode>.png (375px wide: the screen, the whole page or one card).
 // Satin Trains is a CARD PAGE, so it is Admin's recipe (SATIN_DESIGN_LANGUAGE.md §6.2): shared-satin.css gives it the
-// masthead, the one sheet, the folded sections, the circles and the pop-ups; livery-trains-satin.css (joined into
+// masthead, the one sheet, the folded sections, the circles and the pop-ups; design/satin/trains/screen.css (joined into
 // trains-satin.css) is only what this page alone has — the lookup, the view and day tracks, the stations, the grid.
 // PROTOTYPE: the sheets are served from the livery sources and the page dressed here, as satin-dress-cards.js would.
 import { test } from '../../e2e/fixtures.js';
@@ -19,7 +19,7 @@ async function openTrains(page, mode, { day = new Date(2026, 11, 8, 9, 0), signe
   // Past the first visit unless asked: the overview opens folded from the second visit (trains-app.js).
   if (!fresh) await page.addInitScript(() => { try { localStorage.setItem('myb_trains_overview_seen', '1'); } catch {} });
   if (mode === 'satin') await page.route('**/__tr.css', r => r.fulfill({ status: 200, contentType: 'text/css',
-    body: ['livery-overlays-satin.css', 'livery-nav-satin.css', 'livery-admin-satin.css', 'livery-trains-satin.css'].map(read).join('\n') }));
+    body: ['../../design/satin/shared/overlays.css', '../../design/satin/shared/nav.css', '../../design/satin/shared/cards.css', '../../design/satin/trains/screen.css'].map(read).join('\n') }));
   await page.goto('/trains.html');
   await page.waitForSelector(signedOut ? '#loginOverlay, .login-overlay' : '#trChanges *', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1200);

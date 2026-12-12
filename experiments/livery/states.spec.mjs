@@ -75,7 +75,7 @@ const STATES = {
     'calendar-name-sheet': async p => { await calendar(p); await tap(p, '.sp-sub .fieldpick'); },
     'calendar-team': async p => { await calendar(p); await tap(p, '#teamViewBtn'); await p.waitForSelector('.team-table'); },
     'calendar-leave': async p => { await calendar(p); await tap(p, '#alBtn'); },
-    // On a computer the masthead is the rail's head (livery-desk-satin.css): About opens from the rail's brand.
+    // On a computer the masthead is the rail's head (design/satin/shared/desk.css): About opens from the rail's brand.
     'calendar-about': async p => { await calendar(p); await tap(p, DESK ? '#navPanelBrand' : '.title-icon'); },
     'calendar-signin': async p => { await on(p); await p.goto('/'); await p.locator('.cal-lock-card, #loginCard').first().waitFor(); await p.waitForTimeout(400); },
     'calendar-sync-failed': async p => { await calendar(p); await p.evaluate(() => { const h = document.querySelector('.calendar-header'); const c = document.createElement('button'); c.className = 'sync-chip sync-chip-error'; c.textContent = '⚠ Couldn’t update — try again'; h?.appendChild(c); }); },

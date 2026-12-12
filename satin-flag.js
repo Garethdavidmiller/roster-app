@@ -22,7 +22,7 @@
  *
  * EVERY DEVICE (owner, 9 Dec 2026: "create the app for larger screen sizes"): first phones only — the design was drawn
  * and measured at a phone's width (owner, 7 Dec 2026: "only apply satin to phones for now") — and now a tablet and a
- * computer too, with a layout of their own from 600px (livery-desk-satin.css: the room, the menu as a rail, the dock).
+ * computer too, with a layout of their own from 600px (design/satin/shared/desk.css: the room, the menu as a rail, the dock).
  */
 import { lsGet, lsSet } from './ls.js';
 
@@ -78,7 +78,7 @@ export function startWhenParsed(doc, start) {
 
 /**
  * Is this a Windows computer? Its own emoji (Segoe UI Emoji) are flat outlines beside the rounded, shaded ones every
- * phone draws, so the new design brings its own set there (livery-emoji-satin.css). Asked of the browser's own platform
+ * phone draws, so the new design brings its own set there (design/satin/shared/emoji.css). Asked of the browser's own platform
  * where it says one, else of its user-agent string — both name Windows plainly; nothing else does.
  * @param {{ userAgent?: string, userAgentData?: { platform?: string } }} [nav]
  * @returns {boolean}
@@ -102,7 +102,7 @@ export function emojiOnWindows(doc = document, nav = globalThis.navigator, warm 
 }
 
 /** How many pieces the Noto set is cut into (fonts/noto-emoji/noto-emoji-0…9.woff2) — one per @font-face in
- * livery-emoji-satin.css; satin-flag.test.mjs holds the two equal. */
+ * design/satin/shared/emoji.css; satin-flag.test.mjs holds the two equal. */
 export const NOTO_EMOJI_SUBSETS = 10;
 
 /**

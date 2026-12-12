@@ -2,7 +2,7 @@
 /**
  * satin-dress-links-selector.js — Satin's DRESS for the Links Selector: what the new design does to this page's own markup once it is drawn
  * (moves and annotations, never a replaced control: satin-dress-cards.js says why). Started by satin-dress-cards.js
- * (`startSatinPage('selector')`); its rules are index-satin.css (the Calendar's month, which it shares) and links-selector-satin.css (livery-selector-satin.css).
+ * (`startSatinPage('selector')`); its rules are index-satin.css (the Calendar's month, which it shares) and links-selector-satin.css (design/satin/links-selector/screen.css).
  *
  * TRANSITIONAL: when the Links Selector moves to Satin only (docs/SATIN_ONLY_PLAN.md, Part 2), what this file does becomes the
  * page's own markup, and the file is deleted with its line in satin-dress-cards.js.
@@ -56,7 +56,7 @@ export const SELECTOR_ROW_QUERY = '(min-width: 1024px)';
 /**
  * THE SELECTOR'S CONTROLS IN THE PAGE ON A COMPUTER (owner, 10 Dec 2026: "Do it", approving the prototype). On a phone
  * Start and the four views are the floating bar, where a thumb is. From 1024px — where the Calendar's month and Admin's
- * panel take their computer layout (livery-desk-satin.css) — the bar is a row in the sheet, straight under the
+ * panel take their computer layout (design/satin/shared/desk.css) — the bar is a row in the sheet, straight under the
  * proposal and week pickers and above the grid: Start the quiet act on its own, the views one segmented track. Laid
  * over the grid, the bar covered the week under it (17–23 January at 1366 × 768); in the page, the duties get the
  * screen to themselves. The same element moves, so every listener, name and state goes with it; the window can be

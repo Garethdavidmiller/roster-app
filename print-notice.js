@@ -8,7 +8,7 @@
  * The three pages are interactive, and print no content by decision (v18.71); none offers a Print button. What is left
  * is the browser's own Print. Its MENU, and a phone's share sheet, cannot be stopped by a page, so each page carries a
  * `.print-notice` that its print rules show in the page's place (today's design: the page's @media print; Satin's paper:
- * livery-notice-print.css). Its KEYBOARD shortcut can be: Ctrl+P, or ⌘P on a Mac, is a keydown the page sees first, and
+ * design/satin/shared/print-notice.css). Its KEYBOARD shortcut can be: Ctrl+P, or ⌘P on a Mac, is a keydown the page sees first, and
  * here it opens the same words as a dialog — what the page is, and what to do instead — rather than a preview of a
  * sheet that only says them.
  *

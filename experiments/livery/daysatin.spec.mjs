@@ -1,4 +1,4 @@
-// The day panel (a bottom sheet on a phone): today's, and in the Satin language (livery-day-satin.css).
+// The day panel (a bottom sheet on a phone): today's, and in the Satin language (design/satin/index/day.css).
 // Writes out/day-<mode>-<day>.png. Days: 10 (today, an Early), 12 (payday rest), 23 (AL).
 import { test } from '../../e2e/fixtures.js';
 import { openSatinCalendar } from './satin-dress.mjs';
@@ -13,7 +13,7 @@ for (const mode of ['current', 'satin']) for (const day of [10, 12, 23, 11]) tes
     const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
     w.__E2E.docs = [{ id: 'ovFeb11', memberName: 'G. Miller', date: '2027-02-11', type: 'shift', value: '14:00-22:30', note: '' }];
   });
-  const CSS = read('livery-page-satin.css') + read('livery-day-satin.css');
+  const CSS = read('../../design/satin/index/calendar.css') + read('../../design/satin/index/day.css');
   await openSatinCalendar(page, { mode: mode === 'satin' ? 'satinsub' : 'current', CSS });
   if (mode === 'satin') await page.evaluate(() => document.body.classList.add('satinday'));
   const cell = page.locator('.calendar-day:not(.other-month)').filter({ has: page.locator('.day-number', { hasText: new RegExp(`^${day}`) }) }).first();
