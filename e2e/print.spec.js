@@ -1384,15 +1384,18 @@ test('satin paper: the fullest pay estimate is a ledger on two sheets — earnin
 });
 
 test('satin paper: Trains prints no "Show more" and no empty Find box, under the masthead @print', async ({ page }) => {
+    // A WEEKDAY, PINNED (12 Dec 2026): on a Saturday the day's changes all fit, so there is no "Show N more" to
+    // print — and `.tr-more` first then found the hidden "Change station", which failed on every Saturday.
+    await page.clock.setFixedTime(new Date('2026-10-07T09:00:00Z'));   // a Wednesday, as trains.spec.js uses
     await seedSession(page, 'G. Miller');
     await SATIN_ON(page);
     await page.goto('/trains.html');
     await expect(page.locator('body')).toHaveClass(/satintrains/);
-    await expect(page.locator('.tr-more').first()).toBeVisible();
+    await expect(page.locator('#trHeadsMore')).toBeVisible();
     const mast = await readMast(page);
     expect({ shown: mast.shown, tool: mast.tool, title: mast.title, printed: mast.printed }).toEqual({ shown: true, tool: 'Trains', title: 'Trains', printed: true });
     const paper = await inPrint(page, () => ({
-        more: getComputedStyle(/** @type {Element} */ (document.querySelector('.tr-more'))).display,
+        more: getComputedStyle(/** @type {Element} */ (document.getElementById('trHeadsMore'))).display,
         find: getComputedStyle(/** @type {Element} */ (document.getElementById('trLookupCard'))).display,
         stations: getComputedStyle(/** @type {Element} */ (document.getElementById('trStationsCard'))).display,
     }));
