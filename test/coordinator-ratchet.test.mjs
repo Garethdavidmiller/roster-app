@@ -519,7 +519,9 @@ const CAPS = {
     // settings-tips.js, the Password card for settings-password-card.js and the Install card for
     // settings-install-card.js; the coordinator wires them. Measured plus about 30, so the next card brings its
     // own module rather than a raise.
-    'settings-app.js':          580,
+    // 580 → 569 (12 Dec 2026): the Work Email card's failure wording and "typed since" rule left for one home each
+    // (`writeFailureLine` in claim-retry.js, typed-since.js), shared with Operations and the Link Designer.
+    'settings-app.js':          569,
     // 750 → 320 on 1 Dec 2026, a SPLIT, brought DOWN (about 700 measured lines to 284): the Account status card and the
     // reset-request queue — the seam this note had named as overdue since v23.40 — left for operations-accounts.js.
     // The coordinator now only wires the cards, the deep links and the strip's feeds; the next card brings its own

@@ -36,7 +36,7 @@ import { sessionReady } from './session.js';
 import { manualOverrideId } from './override-id.js';
 import { withOutrankedManualCopies } from './override-utils.js';
 import { sameOverrideRecord, overrideFromSnapshot } from './override-compare.js';
-import { unconfirmedWriteLine, isAccessFailure } from './claim-retry.js';
+import { unconfirmedWriteLine, failureAdvice } from './claim-retry.js';
 import { emptyCoverage, withMember, withAll, hasAuthorityFor, coversEveryone, replaceMemberSlice, mergeCappedRead } from './admin-override-coverage.js';
 import { ADMIN_YEARS } from './al-allowance-read.js';
 import { retryButtonHtml } from './admin-period-dates.js';
@@ -378,8 +378,7 @@ export function deleteFailureLine(err, what) {
     if (err?.code === 'unavailable') return '⚠ You appear to be offline — reconnect and try again.';
     const unsure = unconfirmedWriteLine(err, 'this delete', 'Saved Changes');
     if (unsure) return '⚠ ' + unsure;
-    return `⚠ ${what} — ` + (isAccessFailure(err)
-        ? 'you may have been signed out. Please sign in again.' : 'check your connection and try again.');
+    return `⚠ ${what} — ${failureAdvice(err)}`;
 }
 
 /**

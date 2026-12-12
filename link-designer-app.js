@@ -52,7 +52,7 @@ import { listRowSig, mergeListAnswer } from './link-designer-concurrency.js';
 import { createWorkingState } from './link-designer-working-state.js';
 import { createDesignStore } from './link-designer-design-store.js';
 import { createQueuedSaves, stillUnsaved, refusedMakeLine } from './link-designer-queued-saves.js';
-import { unconfirmedWriteLine, hasUnconfirmedWrite } from './claim-retry.js';
+import { hasUnconfirmedWrite, writeFailureLine } from './claim-retry.js';
 import { askBeforeSignOut, askBeforeLeavingByDrawer, signOutAndLeave, warnOnUnload, keepDraftWhenHidden } from './page-session.js';
 import { createDraftSlot, draftBaseline } from './unsaved-draft.js';
 import {
@@ -443,7 +443,7 @@ export function init() {
             _openMade(d, { act, before, queued: !!queued, made: `“${name}”`, settled });
         } catch (err) {
             console.error('[Link Designer] Create design failed:', err);
-            _designActionStatus(unconfirmedWriteLine(err, 'this change', 'the design list') ?? 'Couldn’t create the design — check your connection and try again.');
+            _designActionStatus(writeFailureLine(err, { failed: 'Couldn’t create the design', what: 'this change', whereToCheck: 'the design list' }));
         } finally {
             making = null;
         }
@@ -484,7 +484,7 @@ export function init() {
             _openMade(d, { act, before, queued: !!queued, made: `The copy “${name}”`, settled });
         } catch (err) {
             console.error('[Link Designer] Duplicate design failed:', err);
-            _designActionStatus(unconfirmedWriteLine(err, 'this change', 'the design list') ?? 'Couldn’t save the copy — check your connection and try again.');
+            _designActionStatus(writeFailureLine(err, { failed: 'Couldn’t save the copy', what: 'this change', whereToCheck: 'the design list' }));
         } finally {
             making = null;
         }
@@ -553,7 +553,7 @@ export function init() {
                 return;
             }
             console.error('[Link Designer] Rename failed:', err);
-            _designActionStatus(unconfirmedWriteLine(err, 'this change', 'the design list') ?? 'Couldn’t rename the design — check your connection and try again.');
+            _designActionStatus(writeFailureLine(err, { failed: 'Couldn’t rename the design', what: 'this change', whereToCheck: 'the design list' }));
         }
     }
 
@@ -639,7 +639,7 @@ export function init() {
                 : outcome, wasOpen || found !== 'deleted' ? '' : 'ok');
         } catch (err) {
             console.error('[Link Designer] Delete failed:', err);
-            _designActionStatus(unconfirmedWriteLine(err, 'this change', 'the design list') ?? 'Couldn’t delete the design — check your connection and try again.');
+            _designActionStatus(writeFailureLine(err, { failed: 'Couldn’t delete the design', what: 'this change', whereToCheck: 'the design list' }));
         }
     }
 
@@ -997,7 +997,7 @@ export function init() {
             if (nameRestored !== null) {
                 if (nameRestored) header?.render(_headerState());
                 // Signed out mid-save: an online transaction may or may not have landed, so say check, and keep it unsaved.
-                _saveRowStatus(unconfirmedWriteLine(err, 'this save', 'the design') ?? 'Not saved — check your connection and try again. Your changes are still here.', 'err');
+                _saveRowStatus(writeFailureLine(err, { failed: 'Not saved', what: 'this save', whereToCheck: 'the design', more: 'Your changes are still here.' }), 'err');
             }
         } finally {
             savingKeys.delete(key);

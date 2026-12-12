@@ -32,7 +32,7 @@ import { getAllOverrides, removeFromCache, isTruncated, coversAllStaff, OVERRIDE
          asShown, deleteIfUnchanged, deleteChunks, staleDeleteVerdict, DELETE_REFUSED, deleteFailureLine, hasOverrideAuthorityFor, loadFailedFor,
          allowanceFiguresState, allowanceFiguresHeld } from './admin-override-store.js';
 import { setStatus } from './status-text.js';
-import { unconfirmedWriteLine, isAccessFailure } from './claim-retry.js';
+import { unconfirmedWriteLine, failureAdvice } from './claim-retry.js';
 import { withSlowSaveNotice } from './slow-save.js';
 import { withClearedDays } from './admin-own-write.js';
 // The two-tap ✕ and the feedback line's fade, shared with the Recorded-dates lists (their headers say why).
@@ -61,9 +61,6 @@ const _olderWhere = (picked, older) => {
 /** Newest first, then by name, whichever path last touched the cache. @param {any} a @param {any} b */
 const _newestFirst = (a, b) => (b.date || '').localeCompare(a.date || '')
     || (a.memberName || '').localeCompare(b.memberName || '') || String(a.id).localeCompare(String(b.id));
-/** What to do about a failed delete, said for where the fix is: a refusal is not a poor signal (claim-retry.js). */
-const _cause = (/** @type {any} */ err) => isAccessFailure(err)
-    ? 'you may have been signed out. Please sign in again.' : 'check your connection and try again.';
 /** Why a bulk delete stopped part done when a later chunk found a row changed since the list loaded. */
 const PART_REFUSED = 'someone else has changed one of them since your list loaded. Reload the page to see the latest.';
 // ── INJECTED ──────────────────────────────────────────────────────────────────
@@ -395,7 +392,7 @@ function _initOverridesTable() {
             console.error('[Admin] Bulk delete failed:', err);
             /** @type {string[]} */ let cleared = [];   // the week follows what did land, as on success
             if (committed.length) { removeFromCache(committed); renderTable(); cleared = _onOwnWrite(committed.map(id => shown.get(id))); }
-            const refused = /** @type {{ code?: string }|null|undefined} */ (err)?.code === DELETE_REFUSED, cause = refused ? PART_REFUSED : _cause(err);
+            const refused = /** @type {{ code?: string }|null|undefined} */ (err)?.code === DELETE_REFUSED, cause = refused ? PART_REFUSED : failureAdvice(err);   // said for where the fix is (claim-retry.js)
             const unsure = unconfirmedWriteLine(err, 'this delete', 'Saved Changes');
             // AN UNKNOWN OUTCOME FIRST (it may still land), then PART DONE (a refusal says "nothing was deleted"),
             // then the one wording every delete shares (`deleteFailureLine`, admin-override-store.js).

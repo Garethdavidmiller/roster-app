@@ -15,6 +15,17 @@
 /** The page's global, where every __E2E knob lives. */
 const G = /** @type {any} */ (globalThis);
 const noop = () => {};
+// OFFLINE, THE STUB ANSWERS AS THE REAL SDK DOES (the faithful-stand-ins pass, 12 Dec 2026). A stand-in kinder than
+// the thing it stands for hides exactly the bugs it exists to find: two outside-review bugs got past a stub that
+// finished an offline delete at once. So while the browser is offline: a WRITE (set, update, delete, add, a batch's
+// commit) is applied locally at once and answered only when the signal returns; a TRANSACTION fails 'unavailable', as
+// it needs the server; a single-document read of a document nothing seeded fails 'unavailable'. Online, nothing
+// changes. Each departure a spec still needs is a named seam (holdCommits, txHold, …), never the default.
+const _offlineNow = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+/** Resolve with `value` once the browser is back online (at once when it is). @param {any} [value] */
+const _onceOnline = (value) => _offlineNow()
+  ? new Promise(resolve => G.addEventListener('online', () => resolve(value), { once: true }))
+  : Promise.resolve(value);
 const marker = (/** @type {any} */ tag) => ({ __stub: tag });
 
 // ---- firebase-app ----
@@ -109,7 +120,7 @@ export const writeBatch = () => {
         // a hold on that batch can show the Save is not waiting for it.
         commit: () => {
             const land = () => { for (const [p, d, m] of landing.splice(0)) _landWrite(p, d, m); };
-            if (!e2e.holdCommits && !e2e.holdBatchCommits) { land(); return Promise.resolve(); }
+            if (!e2e.holdCommits && !e2e.holdBatchCommits) { land(); return _onceOnline(undefined); }
             return new Promise(resolve => {
                 (e2e._held = e2e._held || []).push(resolve);
                 e2e.releaseCommits = () => { const h = e2e._held || []; e2e._held = []; h.forEach((/** @type {any} */ r) => r()); };
@@ -212,6 +223,8 @@ export const runTransaction = (/** @type {any} */ _db, /** @type {any} */ fn) =>
   // window.__E2E.txErrorCode makes every transaction REJECT with that Firestore code — with the
   // browser set offline, 'unavailable' is how a real offline transaction fails.
   if (e2e.txErrorCode) return Promise.reject(Object.assign(new Error('client is offline'), { code: e2e.txErrorCode }));
+  // Offline, a real transaction cannot reach the server and fails 'unavailable' — never runs and lands.
+  if (_offlineNow()) return Promise.reject(Object.assign(new Error('Failed to get document because the client is offline.'), { code: 'unavailable' }));
   // window.__E2E.holdCommits holds a transaction too, on the batch's queue, until releaseCommits()
   //: a slow server keeps either kind of commit waiting, and an Admin save is now either.
   if (e2e.holdCommits) {
@@ -394,11 +407,13 @@ export const getDocFromCache = (/** @type {any} */ ref) => {
 // entirely by what the server says.
 // window.__E2E.docsFromCache marks THIS snapshot too, so a single-document
 // reader that refuses a cache-served answer can be tested; seed getDocData for the realistic case, a
-// document the cache holds. (Offline, the real SDK REJECTS one it does not hold; this stub still
-// resolves that as not existing, as every spec written before this expects.)
+// document the cache holds. Offline, a document NOT seeded is rejected, as the real SDK rejects one it does not hold.
 export const getDoc = () => {
   const e2e = G.__E2E || {};
   if (e2e.failGetDoc) return Promise.reject(Object.assign(new Error('e2e'), { code: 'unavailable' }));
+  // Offline, a document this device does not hold cannot be read: the real SDK rejects. One a spec seeded
+  // (getDocData) stands for one the cache holds, and is answered from it.
+  if (_offlineNow() && !e2e.getDocData) return Promise.reject(Object.assign(new Error('Failed to get document because the client is offline.'), { code: 'unavailable' }));
   const answer = () => {
     const seeded = e2e.getDocData;
     const metadata = { fromCache: !!e2e.docsFromCache };
@@ -442,7 +457,7 @@ export const addDoc = (/** @type {any} */ ref, /** @type {any} */ data) => {
     if (!e2e._addDocGate) e2e._addDocGate = new Promise(r => { e2e.releaseAddDoc = r; });
     return e2e._addDocGate.then(() => created);
   }
-  return Promise.resolve(created);
+  return _onceOnline(created);
 };
 // OFFLINE, A SET WAITS FOR THE SIGNAL, as the real SDK's does: a write made while the browser
 // is offline resolves only once the server has it. Resolved at once, the stub told the Link Designer store that
@@ -453,7 +468,6 @@ export const addDoc = (/** @type {any} */ ref, /** @type {any} */ data) => {
 // window.__E2E.deliverQueuedSet() then answers the OLDEST alone — a real queue sends one write after
 // another, so a test can land the first before the second. A page reloaded first never answers them,
 // as a second tab's memory-only queue dies with the page.
-const _offlineNow = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 const _answerHeld = (/** @type {any} */ e2e, /** @type {any} */ held) => {
   if (e2e.queuedSetRefusal) held.reject(Object.assign(new Error('e2e queued set refused'), { code: e2e.queuedSetRefusal }));
   else held.resolve(undefined);
@@ -493,7 +507,13 @@ export const setDoc = (/** @type {any} */ ref, /** @type {any} */ data, /** @typ
   e2e.setWrites.push({ path: (ref && ref.path) || '', data, merge: !!(opts && opts.merge) });
   return _offlineNow() ? _answerWhenOnline(e2e, ref, data) : Promise.resolve();
 };
-export const updateDoc = () => Promise.resolve();
+// updateDoc RECORDS its write, as a transaction's update does, and lands it; offline it is answered with the signal.
+export const updateDoc = (/** @type {any} */ ref, /** @type {any} */ data) => {
+  const e2e = G.__E2E || (G.__E2E = {});
+  (e2e.updateWrites = e2e.updateWrites || []).push({ path: (ref && ref.path) || '', data });
+  _landWrite(ref && ref.path, data, 'update');
+  return _onceOnline(undefined);
+};
 // deleteDoc REMOVES the row from the seeded set instead of no-opping, so a card that
 // deletes and then re-reads sees the delete. Without this there was no way to test the
 // reset-requests refresh race: every reload returned the original rows, so a ghost row and a
@@ -522,8 +542,7 @@ export const deleteDoc = (/** @type {any} */ ref) => {
   // OFFLINE, A DELETE WAITS FOR THE SIGNAL too, as a set does (above) and as the real SDK's does: it resolves only once
   // the server has it. Resolved at once, the stub could not show what a page does while a removal is out (Settings'
   // work email, an outside review of 12 Dec 2026).
-  if (_offlineNow()) return new Promise(resolve => G.addEventListener('online', () => resolve(undefined), { once: true }));
-  return Promise.resolve();
+  return _onceOnline(undefined);
 };
 // waitForPendingWrites(db) answers when THIS DEVICE'S queued writes have reached the server —
 // at once by default, as the real SDK does with nothing queued. window.__E2E.queuedWrites models a

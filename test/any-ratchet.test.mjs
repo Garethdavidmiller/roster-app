@@ -58,7 +58,7 @@ const ANY_CEILINGS = {
     'admin-override-store.js':            2,
     'admin-range-booking.js':             1,
     'admin-rangepicker.js':               3,
-    'admin-saved-changes.js':             4,
+    'admin-saved-changes.js':             3,
     'admin-sick.js':                      2,
     'admin-week-row-state.js':            8,
     'admin-week-swipe.js':                3,

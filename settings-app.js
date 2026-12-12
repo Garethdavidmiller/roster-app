@@ -25,7 +25,8 @@ import { CARD_TIPS, cardTipsFor } from './settings-tips.js';
 import { initPasswordCard, passwordSaving } from './settings-password-card.js';
 import { captureInstallOffer, initDeviceCard } from './settings-install-card.js';
 import { setStatus } from './status-text.js';
-import { unconfirmedWriteLine } from './claim-retry.js';
+import { isUnknownOutcome, writeFailureLine } from './claim-retry.js';
+import { watchTyping } from './typed-since.js';
 import { signOutAndLeave, askBeforeSignOut } from './page-session.js';
 import { withSlowSaveNotice, writesInFlight } from './slow-save.js';
 import { inventoryOf, inventorySummary } from './paycalc-inventory.js';
@@ -475,28 +476,22 @@ export function init() {
             saveBtn.textContent = 'Saving…';
             // A CORRECTION TYPED WHILE THE SAVE IS OUT IS KEPT (an outside review, 12 Dec 2026): the answer used to put the
             // OLD address back in the box under "✓ Saved". Anything typed since stays, and the card says it is not saved yet.
-            const typedAtSave = emailInput.value;
+            const typedSince = watchTyping(emailInput);   // the same address retyped is nothing new (typed-since.js)
             try {
                 await sessionReady;
                 // withSlowSaveNotice: offline, a Firestore write settles only when the server answers,
                 // and "Saving…" alone read as a freeze (Admin has said why since v24.21).
                 await withSlowSaveNotice(saveStaffContact(currentUser, email));
                 const today = formatDayMonthYear(new Date());
-                const typedSince = emailInput.value !== typedAtSave && full(emailInput.value).toLowerCase() !== email.toLowerCase();
-                if (!typedSince) emailInput.value = shown(email);
+                const kept = typedSince(now => full(now).toLowerCase() === email.toLowerCase());
+                if (!kept) emailInput.value = shown(email);
                 showSavedState(today, email);
-                if (typedSince) setFeedback(`Saved ${email}. The change you made since is not saved yet — select Save email to save it.`, 'pending');
+                if (kept) setFeedback(`Saved ${email}. The change you made since is not saved yet — select Save email to save it.`, 'pending');
             } catch (err) {
                 console.warn('[staffContact] Save failed:', err);
-                saveUnknown = !!unconfirmedWriteLine(err, 'the save', 'that your email is saved');
-                setFeedback(
-                    // The app never verifies an email, so the check is the member's: is it SAVED (settings review).
-                    unconfirmedWriteLine(err, 'the save', 'that your email is saved') ? /** @type {string} */ (unconfirmedWriteLine(err, 'the save', 'that your email is saved'))
-                    : (/** @type {{ code?: string }|null|undefined} */ (err))?.code === 'permission-denied'
-                        ? 'Couldn’t save — please sign out and sign back in.'
-                        : 'Couldn’t save — check your connection and try again.',
-                    'err'
-                );
+                // The app never verifies an email, so the check is the member's: is it SAVED (settings review).
+                saveUnknown = isUnknownOutcome(err);
+                setFeedback(writeFailureLine(err, { failed: 'Couldn’t save', what: 'the save', whereToCheck: 'that your email is saved' }), 'err');
             } finally {
                 // A write whose outcome is unknown keeps the control off until reload, as Operations does
                 // (AUTH_AND_SESSIONS 22): pressed again, it could only be refused.
@@ -511,24 +506,18 @@ export function init() {
                 if (!await confirmDialog({ title: 'Remove your work email?', message: 'Only you and the admin can see it. You can save it again at any time.',
                     confirmLabel: 'Remove', danger: true })) return;
                 removeBtn.disabled = true;
-                const typedAtRemove = emailInput.value;   // a replacement typed meanwhile is kept, as a save's is (review, 12 Dec 2026)
+                const typedSince = watchTyping(emailInput);   // a replacement typed meanwhile is kept; an emptied box is nothing new
                 try {
                     await sessionReady;
                     await withSlowSaveNotice(deleteStaffContact(currentUser));
-                    const typedSince = emailInput.value !== typedAtRemove && emailInput.value.trim() !== '';
-                    if (!typedSince) emailInput.value = '';
+                    const kept = typedSince(now => now.trim() === '');
+                    if (!kept) emailInput.value = '';
                     clearSavedState();
-                    if (typedSince) setFeedback('Your saved email is removed. The address you typed since is not saved yet — select Save email to save it.', 'pending');
+                    if (kept) setFeedback('Your saved email is removed. The address you typed since is not saved yet — select Save email to save it.', 'pending');
                 } catch (err) {
                     console.warn('[staffContact] Remove failed:', err);
-                    removeUnknown = !!unconfirmedWriteLine(err, 'the removal', 'it is gone');
-                    setFeedback(
-                        unconfirmedWriteLine(err, 'the removal', 'it is gone') ? /** @type {string} */ (unconfirmedWriteLine(err, 'the removal', 'it is gone'))
-                        : (/** @type {{ code?: string }|null|undefined} */ (err))?.code === 'permission-denied'
-                            ? 'Couldn’t remove — please sign out and sign back in.'
-                            : 'Couldn’t remove — check your connection and try again.',
-                        'err'
-                    );
+                    removeUnknown = isUnknownOutcome(err);
+                    setFeedback(writeFailureLine(err, { failed: 'Couldn’t remove', what: 'the removal', whereToCheck: 'it is gone' }), 'err');
                 } finally {
                     removeBtn.disabled = removeUnknown;
                 }

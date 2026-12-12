@@ -2081,7 +2081,11 @@ test('satin pages: every card page opens the same way — its name in one place,
 // (📋 Huddle, 📰 Circular…) where today runs one sentence, and on a phone the chips wrap to rows: 80px, 55 past the rule
 // below. It may grow by that and no more; every other section on every page keeps today's height — the password's tile
 // included, once its help lines hugged their fields (the second pass).
-const TALLER_BY_DECISION = { notificationsCard: 60 };
+// THE ALLOWANCE IS SET WITHOUT THE TIMETABLE ITEM (12 Dec 2026). "Timetable changes" is listed only until its one reminder
+// goes at 18:00 the evening before a change (`timetableListed`). Without it today's one-sentence list loses a line (298px
+// to 277 on a phone) while Satin's chip rows keep their height (378), so the same Satin card stands 77px past the rule
+// rather than 55 — 82 on CI's fonts. It went red at 18:00 on 12 Dec with nothing changed; most of the year looks like this.
+const TALLER_BY_DECISION = { notificationsCard: 90 };
 test('satin pages: every card page\'s sections are as tall as today\'s, give or take a few pixels', async ({ page }, info) => {
     onPhone(info);
     await seedSession(page, CONFIG.ADMIN_NAMES[0]);

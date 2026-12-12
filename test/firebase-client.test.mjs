@@ -40,7 +40,7 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 register('./test-fixtures/firebase-sdk/resolve-gstatic.mjs', REPO_ROOT_URL);
 
-const { state, resetState, signIn } = await import('../test-fixtures/firebase-sdk/state.mjs');
+const { state, resetState, signIn, goOnline } = await import('../test-fixtures/firebase-sdk/state.mjs');
 const { SERVER_TS, fakeTimestamp } = await import('../test-fixtures/firebase-sdk/firebase-firestore.mjs');
 const { monthKey, prevMonthKey, dayKey, originKey } = await import('../usage-stats.js');
 const { perfSampleKey } = await import('../perf-stats.js');
@@ -164,6 +164,45 @@ describe('a work email is written under the member it belongs to', () => {
         state.failNext.set('staffContact/', 'permission-denied');
         await assert.rejects(fc.saveStaffContact(MEMBER, 'a@chilternrailways.co.uk'));
         assert.equal(writes('staffContact/').length, 1);
+    });
+});
+
+// ── OFFLINE, A WRITE IS ANSWERED ONLY WHEN THE CONNECTION COMES BACK (12 Dec 2026) ──────────────────────
+// The fake SDK used to resolve an offline write at once, so "Saving…" → "Saved" passed here while the phone sat on
+// "Saving…" until it had signal. These pin the fake to the real SDK's shape, through the real module: the write is in
+// the cache at once (a read sees it, pending), and its promise settles only when the server has it.
+describe('offline, a write waits for the connection — as the real SDK does', () => {
+    /** Has `p` settled yet? Asked after the microtasks it could have used have run. @param {Promise<unknown>} p */
+    const settledYet = async (p) => { let done = false; p.then(() => { done = true; }, () => { done = true; }); await new Promise((r) => setTimeout(r, 0)); return done; };
+
+    test('a save is in the cache at once, and answered only once online', async () => {
+        signIn();
+        state.fromCache = true;
+        const saving = fc.saveStaffContact(MEMBER, 'a@chilternrailways.co.uk');
+        assert.equal(await settledYet(saving), false, 'an offline save was answered before the server could have had it');
+        assert.equal(state.docs.get(`staffContact/${MEMBER}`)?.workEmail, 'a@chilternrailways.co.uk', 'not in this device\'s cache');
+        assert.ok(state.queued.has(`staffContact/${MEMBER}`), 'the cache does not mark it as waiting to send');
+        goOnline();
+        await saving;
+        assert.equal(state.queued.has(`staffContact/${MEMBER}`), false);
+    });
+
+    test('a removal waits too, and a refusal is the server\'s — met only once online', async () => {
+        signIn();
+        state.docs.set(`staffContact/${MEMBER}`, { memberName: MEMBER, workEmail: 'a@chilternrailways.co.uk' });
+        state.fromCache = true;
+        const removing = fc.deleteStaffContact(MEMBER);
+        assert.equal(await settledYet(removing), false);
+        goOnline();
+        await removing;
+        assert.equal(state.docs.has(`staffContact/${MEMBER}`), false);
+
+        state.fromCache = true;
+        state.failNext.set('staffContact/', { code: 'permission-denied', times: 2 });
+        const refused = fc.saveStaffContact(MEMBER, 'b@chilternrailways.co.uk');
+        assert.equal(await settledYet(refused), false, 'refused before it reached the server');
+        goOnline();
+        await assert.rejects(refused, (e) => /** @type {any} */ (e).code === 'permission-denied');
     });
 });
 

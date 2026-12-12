@@ -4,8 +4,10 @@
 // needed; the runner is Firebase-agnostic (deps injected).
 import { test, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
 import { isClaimRetryable, runWithClaimRetry, isAccessFailure, abandonOnSignOut, SIGNED_OUT_CODE, saveFailureMessage, signedOutLine, watchIdentityLoss,
     runGatedWrite, hasUnconfirmedWrite, _resetUnconfirmedWrites, UNCONFIRMED_CODE, UNCONFIRMED_LINE, unconfirmedWriteLine,
+    failureAdvice, writeFailureLine, isUnknownOutcome,
     trackBackgroundWrite, backgroundWritesInFlight, ownWritesSent, ownWritesSentFor, recordsClearOfOwnWrites, OWN_WRITES_WAIT_MS, watchOwnWritesWaits, runWatchedClaimRetry } from '../claim-retry.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -784,4 +786,45 @@ test('claim-retry.js re-exports write-gate.js and own-writes.js whole, as the sa
         assert.ok(names.length > 0);
         for (const n of names) assert.equal(/** @type {any} */ (all)[n], /** @type {any} */ (mod)[n], `${n} is not handed on as the same binding`);
     }
+});
+
+// ── ONE home for what a failed write says (12 Dec 2026) ─────────────────────────────────────────────────────────────
+// Settings, Operations, Admin and the Link Designer each wrote this by hand. Two of them told an admin whose write
+// was REFUSED to "check your connection" — advice that cannot help, because nothing was wrong with the signal.
+describe('writeFailureLine, failureAdvice, isUnknownOutcome', () => {
+    const words = { failed: 'Couldn’t remove', what: 'this removal', whereToCheck: 'this list' };
+    it('a refusal is the account’s problem, never the signal’s', () => {
+        for (const err of [{ code: 'permission-denied' }, { code: 'calendar-access-required' }, new Error('7 PERMISSION_DENIED: permission-denied')]) {
+            assert.equal(writeFailureLine(err, words), 'Couldn’t remove — you may have been signed out. Please sign in again.');
+        }
+    });
+    it('anything else is the connection', () => {
+        for (const err of [{ code: 'unavailable' }, new Error('boom'), undefined, null]) {
+            assert.equal(writeFailureLine(err, words), 'Couldn’t remove — check your connection and try again.');
+        }
+    });
+    it('an UNKNOWN outcome says so, in the caller’s words, and is never called a failure', () => {
+        assert.equal(writeFailureLine({ code: SIGNED_OUT_CODE }, words), signedOutLine('this removal', 'this list'));
+        assert.equal(writeFailureLine({ code: UNCONFIRMED_CODE }, words), UNCONFIRMED_LINE);
+        assert.equal(isUnknownOutcome({ code: SIGNED_OUT_CODE }), true);
+        assert.equal(isUnknownOutcome({ code: UNCONFIRMED_CODE }), true);
+        for (const err of [{ code: 'permission-denied' }, { code: 'unavailable' }, undefined]) assert.equal(isUnknownOutcome(err), false);
+    });
+    it('`more` follows a failure, never an unknown outcome', () => {
+        const more = { ...words, more: 'Your changes are still here.' };
+        assert.equal(writeFailureLine({ code: 'unavailable' }, more), 'Couldn’t remove — check your connection and try again. Your changes are still here.');
+        assert.equal(writeFailureLine({ code: UNCONFIRMED_CODE }, more), UNCONFIRMED_LINE);
+    });
+    it('Admin’s save line asks the same question', () => {
+        assert.equal(saveFailureMessage({ code: 'permission-denied' }), `Couldn’t save — ${failureAdvice({ code: 'permission-denied' })}`);
+        assert.equal(saveFailureMessage({ code: 'unavailable' }), `Couldn’t save — ${failureAdvice({ code: 'unavailable' })}`);
+    });
+    it('the refusal advice is written in ONE place: no served module words it by hand', () => {
+        // Every served module sits at the root. Read from the folder, not git, so a downloaded archive runs it too.
+        const served = readdirSync(REPO_ROOT_URL).filter(f => f.endsWith('.js') && f !== 'claim-retry.js');
+        assert.ok(served.length > 50, 'found no served modules — run this from the repository');
+        const strays = served.filter(f => /you may have been signed out\. Please sign in again|please sign out and sign back in/i
+            .test(readFileSync(new URL(f, REPO_ROOT_URL), 'utf8')));
+        assert.deepEqual(strays, [], 'word a failed write through writeFailureLine / failureAdvice (claim-retry.js)');
+    });
 });

@@ -274,13 +274,17 @@ chooses (the trigger, the page opening to staff, was met on 20 Oct 2026).
   from. Needs train lengths, which are not published to passengers: see the open questions.
 
 **B. On and after 13 December — the at-a-glance page.** **Trigger:** the timetable starts.
-- **Next out, at the front of the page** — today's day type and the next six departures with a
-  countdown ("in 4 min"), full destination name, and (if the owner agrees to publish them) train
-  length and planned platform, with the change material retired to a tab. Works offline, so it is
-  useful on the gateline away from the boards. The page already changes over by itself: from 13
-  December it says "What changed" and "Until 12 Dec", and the lookup answers from the running
-  timetable (`timetablePhase` in `trains-change.js`); once the festive changes end it opens on
-  Stations, on the station the device looked at last.
+- **Next out, at the front of the page** — the next six departures with a countdown ("in 4 min"),
+  destination in full, line tag and first stops. **Prototyped 12 Dec 2026** (not merged; review page
+  https://claude.ai/artifact/JnXUJPVdrjiR11gEkd26nJ): follows the clock each minute, keeps an opened
+  row open, honours the railway day, Christmas and bank holidays, and stops when the books end.
+  **Owner, 12 Dec 2026: live running is better handled by Realtime Trains** (platforms, delays,
+  cancellations), which this card cannot know. Options, undecided: **A** keep it as the timetable,
+  labelled scheduled, with a "Live times, platforms and cancellations — Realtime Trains" button (the
+  recommendation: offline, line and stopping pattern are its own); **B** drop it for a "Live
+  departures" button alone; **C** live data in the app via Realtime Trains' API — an account and key,
+  a Cloud Function proxy, a CSP change, not offline; only if A or B leaves staff wanting more.
+  Platforms and lengths stay out (open question below). The prototype's code is not in the repo.
 - **The basic-hour clock** — a clock face with a dot at each repeating minute (:02 Birmingham, :06
   Oxford…) and a hand at the current minute. Tap a dot for that train.
 - **Where to?** — one button per destination: the next three trains, the minutes it usually leaves

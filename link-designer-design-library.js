@@ -38,7 +38,7 @@ import { isOlderDesign, olderDesigns, canKeepOnlyShortlist, keepOnlyShortlistMes
 import { formatDayMonthYear } from './date-format.js';
 import { parseDesignImport, summariseImport } from './link-designer-import.js';
 import { deletedLabel } from './link-designer-deletion.js';
-import { unconfirmedWriteLine } from './claim-retry.js';
+import { writeFailureLine } from './claim-retry.js';
 import { LOAD_FAILED_NO_MAKE } from './link-designer-action-words.js';
 
 /**
@@ -221,7 +221,7 @@ export function createDesignLibrary(ctx) {
                 'Check it against the sheet it came from.'].filter(Boolean).join(' '), queued ? '' : 'ok');
         } catch (err) {
             console.error('[Link Designer] Import failed:', err);
-            _importStatus(unconfirmedWriteLine(err, 'this design', 'the design list') ?? 'Couldn’t save the design — check your connection and try again.', 'bad');
+            _importStatus(writeFailureLine(err, { failed: 'Couldn’t save the design', what: 'this design', whereToCheck: 'the design list' }), 'bad');
         } finally {
             if (btn) btn.disabled = false;
         }
@@ -291,7 +291,7 @@ export function createDesignLibrary(ctx) {
                 : `“${restored.name}” restored.`, 'ok');
         } catch (err) {
             console.error('[Link Designer] Restore failed:', err);
-            _binStatus(unconfirmedWriteLine(err, 'this change', 'the design list') ?? 'Couldn’t restore that design — check your connection and try again.');
+            _binStatus(writeFailureLine(err, { failed: 'Couldn’t restore that design', what: 'this change', whereToCheck: 'the design list' }));
         } finally {
             _busy.delete(id);
         }
@@ -338,7 +338,7 @@ export function createDesignLibrary(ctx) {
             _binStatus(`“${d.name}” removed.`, 'ok');
         } catch (err) {
             console.error('[Link Designer] Permanent delete failed:', err);
-            _binStatus(unconfirmedWriteLine(err, 'this change', 'the design list') ?? 'Couldn’t remove that design — check your connection and try again.');
+            _binStatus(writeFailureLine(err, { failed: 'Couldn’t remove that design', what: 'this change', whereToCheck: 'the design list' }));
         }
     }
 

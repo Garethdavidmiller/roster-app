@@ -17,7 +17,7 @@ import { CONFIG, CONTACT_EMAIL_MAX, signInMembers, getMembersForGrade, contactEm
 import { getAllStaffContacts, saveStaffContact, deleteStaffContact, getAllPasswordStatus, resetMemberPassword,
          getResetRequests, clearResetRequest, withClaimRetry } from './firebase-client.js';
 import { isPasswordMigrated } from './auth-identity.js';
-import { unconfirmedWriteLine } from './claim-retry.js';
+import { isUnknownOutcome, writeFailureLine } from './claim-retry.js';
 import { _cardLoadError, _relativeTime } from './operations-reports.js';
 import { enhanceSelect } from './select-sheet.js';
 import { resetQuestion, resetFailure, resetOutcome } from './operations-reset.js';
@@ -244,9 +244,9 @@ export async function initAccountStatus() {
             } catch (e) {
                 console.error('[AccountStatus] email save failed', e);
                 // An UNKNOWN outcome says so and Save stays off — the gate would refuse a second (AUTH_AND_SESSIONS 21/22).
-                const unknown = unconfirmedWriteLine(e, 'this save', 'this list');
-                errorEl.textContent = unknown || 'Couldn’t save — check your connection and try again';
-                saveBtn.disabled = !!unknown; saveBtn.textContent = 'Save'; input.readOnly = false;
+                const unknown = isUnknownOutcome(e);
+                errorEl.textContent = writeFailureLine(e, { failed: 'Couldn’t save', what: 'this save', whereToCheck: 'this list' });
+                saveBtn.disabled = unknown; saveBtn.textContent = 'Save'; input.readOnly = false;
             }
         });
 
@@ -270,9 +270,10 @@ export async function initAccountStatus() {
         } catch (e) {
             console.error('[AccountStatus] email remove failed', e);
             // Never silent: it says which kind of failure.
-            const unknown = unconfirmedWriteLine(e, 'this removal', 'this list');
-            removeBtn.disabled = !!unknown; sayRemove(removeBtn, m.name);
-            const msg = Object.assign(document.createElement('span'), { className: 'email-set-error', textContent: unknown || 'Couldn’t remove — check your connection and try again' });
+            const unknown = isUnknownOutcome(e);
+            removeBtn.disabled = unknown; sayRemove(removeBtn, m.name);
+            const msg = Object.assign(document.createElement('span'), { className: 'email-set-error',
+                textContent: writeFailureLine(e, { failed: 'Couldn’t remove', what: 'this removal', whereToCheck: 'this list' }) });
             msg.setAttribute('role', 'alert'); msg.dataset.removeError = '';
             // Only ITS OWN earlier line: the first in the row may be the open edit form's.
             removeBtn.closest('.acct-row')?.querySelector('.email-set-error[data-remove-error]')?.remove();
@@ -473,11 +474,11 @@ export function createResetRequests({ attention, card: resetRequestsCard }) {
                     try { await withSlowSaveNotice(clearResetRequest(name)); initResetRequests(); }
                     catch (e) {
                         // An UNKNOWN outcome is said so, and the button stays off: the gate would refuse a second.
-                        const unknown = unconfirmedWriteLine(e, 'this clear', 'this list');
-                        /** @type {HTMLButtonElement} */ (btn).disabled = !!unknown;
+                        const unknown = isUnknownOutcome(e);
+                        /** @type {HTMLButtonElement} */ (btn).disabled = unknown;
                         const msg = document.createElement('span');
                         msg.className = 'rr-error'; msg.setAttribute('role', 'alert');
-                        msg.textContent = unknown || 'Couldn’t clear — check your connection and try again.';
+                        msg.textContent = writeFailureLine(e, { failed: 'Couldn’t clear', what: 'this clear', whereToCheck: 'this list' });
                         // The list may have been redrawn while the delete was out (a queued reload, a
                         // notification tap): report on the row that is on the page NOW, not the old one.
                         const live = row?.isConnected ? row
