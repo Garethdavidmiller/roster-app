@@ -79,9 +79,9 @@ export function foldBulkBar(win = window) {
  * so the sign-in screen wears it too. Only moved when the line is not already in order, so a focused control stays put.
  */
 function dressWeekNav() {
-    const nav = document.querySelector('.week-nav');
+    const nav = /** @type {HTMLElement|null} */ (document.querySelector('.week-nav'));
     if (!nav) return;
-    let sub = nav.querySelector(':scope > .sp-sub');
+    let sub = /** @type {HTMLElement|null} */ (nav.querySelector(':scope > .sp-sub'));
     if (!sub) { sub = el('div', 'sp-sub'); nav.append(sub); }
     // ITS NAME SAYS WHAT IT SHOWS (WCAG 2.5.3, the Satin check of 11 Dec 2026): Satin writes "Back to this week", or
     // "This week" while it is, where today's design writes "Today" (design/satin/shared/cards.css); both are in this name.
@@ -90,6 +90,39 @@ function dressWeekNav() {
     const want = [document.getElementById('fieldMemberTrigger'), document.getElementById('fieldMember'), today].filter(e => !!e);
     const have = [...sub.children];
     if (want.length !== have.length || want.some((e, i) => e !== have[i])) sub.append(...want);
+    fitWeekLine(nav, sub);
+    if (!nav.dataset.spFit) {
+        nav.dataset.spFit = '1';
+        // A rotation, the window, or larger text changes the room; a name or "Back to this week" changes the need, and
+        // reaches here through `watch` (its text is a DOM change).
+        new ResizeObserver(() => fitWeekLine(nav, /** @type {HTMLElement} */ (nav.querySelector(':scope > .sp-sub')))).observe(nav);
+    }
+}
+
+/**
+ * THE NAME AND "THIS WEEK" SHARE ONE LINE (owner, 12 Dec 2026: "Other names in admin sit on the same line as this week.
+ * It looks better"). Between the arrows a long name and its "● This week" did not fit (measured: a 23-letter name needs
+ * ~306px where a 412px phone leaves ~286), so the line wrapped. When they will not fit there, the line takes the card's
+ * whole width UNDER the arrows (`sp-sub--wide`; the arrows then stand beside the date alone), where they do. Only if
+ * even that is too narrow does the line wrap (design/satin/shared/cards.css, "never squeezed").
+ *
+ * The NEED is measured in one line whatever the mode (`sp-measuring` unwraps it for one read), so the two modes cannot
+ * flip each other: the answer depends on the name, the words and the room between the arrows, never on the layout it
+ * chooses.
+ * @param {HTMLElement} nav @param {HTMLElement|null} sub
+ */
+function fitWeekLine(nav, sub) {
+    if (!sub) return;
+    const prev = document.getElementById('prevWeekBtn'), next = document.getElementById('nextWeekBtn');
+    if (!prev || !next || !nav.clientWidth) return;
+    nav.classList.add('sp-measuring');
+    const shown = [...sub.children].filter(c => c instanceof HTMLElement && c.offsetParent !== null);
+    const gap = parseFloat(getComputedStyle(sub).columnGap) || 0;
+    const need = shown.reduce((w, c) => w + c.getBoundingClientRect().width, 0) + gap * Math.max(0, shown.length - 1);
+    nav.classList.remove('sp-measuring');
+    const colGap = parseFloat(getComputedStyle(nav).columnGap) || 0;
+    const room = nav.clientWidth - prev.offsetWidth - next.offsetWidth - 2 * colGap;
+    nav.classList.toggle('sp-sub--wide', need > room + 0.5);
 }
 
 /** Today's date in the week grid: its number in the navy pill, as the month's cell and Team's day head draw it. */
