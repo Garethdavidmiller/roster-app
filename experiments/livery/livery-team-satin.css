@@ -197,3 +197,23 @@ body.satinteam .team-table thead th {
   box-shadow: 0 0 0 1px var(--surface), 0 -2px 0 0 var(--surface), 0 1px 0 1px var(--border-light);
 }
 body.satinteam .team-table thead th.tv-name-col { z-index: 4; }
+
+/* ══ THE HELP PANEL'S KEY IS THE TILES IT EXPLAINS (the second Satin sweep, 11 Dec 2026) ════════════════════════════
+   The ? panel's swatches kept today's look — today's cell colours inside a 2px edge — beside tiles drawn as a tint of
+   their kind in an inset hairline. A key that does not match the cells it names teaches the wrong thing, so each
+   swatch is its tile in little: the same --k, the same 16% and 46%, Rest the same paper in its quiet outline. */
+body.satinteam .tv-key-dot {
+  --k: var(--border-mid);
+  border: 0; border-radius: 4px;
+  background: color-mix(in oklab, var(--k) 16%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+}
+body.satinteam .tv-key-dot--early  { --k: var(--orange); }
+body.satinteam .tv-key-dot--late   { --k: var(--blue-sky); }
+body.satinteam .tv-key-dot--night  { --k: var(--night); }
+body.satinteam .tv-key-dot--spare  { --k: var(--purple); }
+body.satinteam .tv-key-dot--rdw    { --k: var(--rdw); }
+body.satinteam .tv-key-dot--al     { --k: var(--al); }
+body.satinteam .tv-key-dot--absent { --k: var(--absence); }
+body.satinteam .tv-key-dot--other  { --k: var(--other); }
+body.satinteam .tv-key-dot--rest   { background: white; box-shadow: inset 0 0 0 1px var(--border-light); }

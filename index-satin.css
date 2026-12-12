@@ -316,6 +316,16 @@
     body.satinteam .btn-card-tips::before { content: ''; position: absolute; inset: -8px; }
     body.satinteam .team-table thead th { z-index: 3; box-shadow: 0 0 0 1px var(--surface), 0 -2px 0 0 var(--surface), 0 1px 0 1px var(--border-light); }
     body.satinteam .team-table thead th.tv-name-col { z-index: 4; }
+    body.satinteam .tv-key-dot { --k: var(--border-mid); border: 0; border-radius: 4px; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    body.satinteam .tv-key-dot--early { --k: var(--orange); }
+    body.satinteam .tv-key-dot--late { --k: var(--blue-sky); }
+    body.satinteam .tv-key-dot--night { --k: var(--night); }
+    body.satinteam .tv-key-dot--spare { --k: var(--purple); }
+    body.satinteam .tv-key-dot--rdw { --k: var(--rdw); }
+    body.satinteam .tv-key-dot--al { --k: var(--al); }
+    body.satinteam .tv-key-dot--absent { --k: var(--absence); }
+    body.satinteam .tv-key-dot--other { --k: var(--other); }
+    body.satinteam .tv-key-dot--rest { background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
     /* ── experiments/livery/livery-day-satin.css ── */
     body.satinday #dayDetailLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); }
     body.satinday #dayDetailContent { --k: var(--border-mid); --ink: var(--text-mid); }

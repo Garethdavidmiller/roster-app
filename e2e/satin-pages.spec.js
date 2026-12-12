@@ -2463,12 +2463,16 @@ test('satin pages: nothing on a Satin page is still drawn today\'s way', async (
 // that page's code draws it, and the same reading must find nothing left of today's on it.
 test('satin pages: the states the sweep found — notes, second acts, locked fields, the kinds of Other — wear Satin', async ({ page }, info) => {
     onPhone(info);
-    await seedSession(page, ADMIN);
+    await seedCalendarMember(page, ADMIN); await suppressCalendarNotices(page); await seedSession(page, ADMIN);
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     await switchOn(page);
     await stubUsageReads(page);
     /** @type {Array<[string, string]>} each page, and what its code would put on it */
     const states = [
+        // The Team View help's key (the second sweep): each swatch the tile it names, Rest its paper.
+        ['/', `<span class="team-info-key-item"><span id="sweepKeyAbsent" class="tv-key-dot tv-key-dot--absent"></span>Absent</span>
+            <span class="team-info-key-item"><span id="sweepKeyNight" class="tv-key-dot tv-key-dot--night"></span>Night</span>
+            <span class="team-info-key-item"><span id="sweepKeyRest" class="tv-key-dot tv-key-dot--rest"></span>Rest</span>`],
         ['/admin.html', `<p id="sweepNoteAmber" class="note-box note-box--amber">Check this first.</p>
             <p id="sweepNoteError" class="note-box note-box--error">That did not work.</p>
             <p id="sweepNoteGold" class="note-box note-box--gold">Worth knowing.</p>

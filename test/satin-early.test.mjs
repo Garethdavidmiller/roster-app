@@ -198,8 +198,11 @@ test('every waiting page names the page its own app module starts Satin as, and 
 // and the browser fetches in the order it reads: placed after Pay's 121 module preloads, Pay and the Calendar painted
 // at 16 seconds on a slow phone instead of 6 — for everybody, Satin or not. Only the CSP <meta> may come before it,
 // because a policy applies only to what follows it.
-test('satin-early.js comes before every stylesheet, preload and script on each page that loads it', () => {
-    for (const html of ['index.html', ...WAITING_PAGES.map(([h]) => h)]) {
+test('satin-early.js comes before every stylesheet, preload and script on each page that loads it', async () => {
+    // The five guides too (the second Satin sweep, 11 Dec 2026): each holds its contents back until guide-satin.js dresses
+    // it, which only works if <html> has `satin-early` before the first paint.
+    const { GUIDE_PAGES } = await import('../scripts/app-pages.mjs');
+    for (const html of ['index.html', ...WAITING_PAGES.map(([h]) => h), ...GUIDE_PAGES.map(g => g.file)]) {
         const src = readFileSync(new URL(`../${html}`, import.meta.url), 'utf8');
         const at = src.indexOf('<script src="./satin-early.js"');
         assert.ok(at > 0, `${html} loads satin-early.js`);

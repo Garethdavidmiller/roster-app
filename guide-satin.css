@@ -110,6 +110,10 @@
     }
     body.satinguide .sp-gname { white-space: normal; min-width: 0; line-height: 1.15; }
     body.satinguide .sp-gname .sp-w1, body.satinguide .sp-gname .sp-w2 { display: inline-block; white-space: nowrap; }
+    @keyframes sg-wait-show {
+        to { visibility: visible; }
+    }
+    html.satin-early body:not(.satinguide) > * { visibility: hidden; animation: sg-wait-show 0s 3s forwards; }
     /* ── experiments/livery/livery-emoji-satin.css ── */
     @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-0.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+1F1E6, U+1F1E7, U+1F1E8, U+1F1E9, U+1F1EA, U+1F1EB, U+1F1EC, U+1F1ED, U+1F1EE, U+1F1F0, U+1F1F1, U+1F1F2, U+1F1F3, U+1F1F4, U+1F1F5, U+1F1F7, U+1F1F8, U+1F1F9, U+1F1FA, U+1F1FB, U+1F1FD, U+1F1FF; }
     @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-1.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+1F6A9; }

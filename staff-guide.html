@@ -6,6 +6,10 @@
     <!-- CSP mirrors the firebase.json header so the GitHub Pages mirror (which cannot serve HTTP headers) gets the same policy, and the CSP travels with the HTML through the SW cache. GENERATED: edit the header in firebase.json and run npm run generate:copies, never this line. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/mammoth@1.13.1/; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://firebasestorage.googleapis.com https://europe-west2-myb-roster.cloudfunctions.net https://garethdavidmiller.github.io; img-src 'self' data: https://firebasestorage.googleapis.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
     <!-- A computer at the GitHub Pages mirror is sent to moved.html (mirror-gate.js), before anything else loads. -->
+    <!-- Satin's early class (satin-early.js): a CLASSIC, synchronous script, so on a device wearing the new design <html>
+         carries `satin-early` before the first paint, and the guide waits for guide-satin.js rather than showing today's
+         design first (livery-guides-satin.css → NO GLIMPSE OF TODAY'S GUIDE). No `data-satin-wait`: a guide has its own dress. -->
+    <script src="./satin-early.js"></script>
     <script src="./mirror-gate.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="only light">

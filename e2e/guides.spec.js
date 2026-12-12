@@ -2604,3 +2604,39 @@ test('fip: a link to a card near the end lights its own section\'s chip, through
         .toHaveAttribute('aria-current', 'true');
     await expect(page.locator('.chip-bar .chip[aria-current]')).toHaveCount(1);
 });
+
+// NO GLIMPSE OF TODAY'S GUIDE (the second Satin sweep, 11 Dec 2026). guide-satin.js is a module, so it dresses a guide
+// only once the page is parsed; on a Back press or a slow connection the guide was drawn in today's design first. Each
+// guide now loads satin-early.js first in its head and holds its contents back until `satinguide` arrives — and for no
+// more than 3 seconds, so a module that never comes still leaves the guide readable.
+test.describe('guides: the hold before the dress', () => {
+// The route must see the module: a service worker would serve it from its cache, past the route.
+test.use({ serviceWorkers: 'block' });
+for (const blocked of [false, true]) {
+    test(`guides: on a Satin device the guide is never shown in today's design first${blocked ? ', and shows anyway if its dress never comes' : ''}`, async ({ page }) => {
+        await page.addInitScript(() => localStorage.setItem('myb_satin_calendar', '1'));
+        /** @type {() => void} */ let release = () => {};
+        const held = new Promise(r => { release = () => r(undefined); });
+        await page.route('**/guide-satin.js', async route => {
+            if (blocked) return route.abort();
+            await held;
+            await route.continue();
+        });
+        // Not 'domcontentloaded': that waits for the module scripts, and this one is held.
+        await page.goto('/railcard-guide.html', { waitUntil: 'commit' });
+        const header = page.locator('.page-header');
+        await header.waitFor({ state: 'attached' });
+        const shown = () => header.evaluate(h => getComputedStyle(h).visibility);
+        expect(await page.evaluate(() => document.documentElement.classList.contains('satin-early')), 'premise: satin-early before the dress').toBe(true);
+        expect(await page.evaluate(() => document.body.classList.contains('satinguide')), 'premise: not yet dressed').toBe(false);
+        expect(await shown(), 'today\'s guide is held back while its dress is on its way').toBe('hidden');
+        if (blocked) {
+            await expect.poll(shown, { timeout: 5000, message: 'a dress that never comes leaves the guide readable' }).toBe('visible');
+        } else {
+            release();
+            await expect(page.locator('body')).toHaveClass(/\bsatinguide\b/);
+            expect(await shown(), 'dressed, the guide is shown at once').toBe('visible');
+        }
+    });
+}
+});
