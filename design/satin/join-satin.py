@@ -272,7 +272,7 @@ CAPS = {m[0]: int(m[1]) for m in re.findall(r"'([\w-]+-satin\.css)':\s*(\d+)", _
 # (`drop`), what its header adds (`extra`), what follows the screen block (`tail`), and what must stay hidden (`hidden`).
 CARD_PAGES = ['.satinadmin', '.satinsettings', '.satinnewlink', '.satintrains', '.satinpay', '.satinops', '.satinlinks']
 SHEETS = [
-    dict(parts=['shared/overlays', 'shared/nav', 'shared/cards', 'shared/desk', 'shared/emoji'], out='shared-satin.css',
+    dict(parts=['shared/overlays', 'shared/nav', 'shared/cards', 'admin/screen', 'shared/desk', 'shared/emoji'], out='shared-satin.css',
          what='on every app page: the pop-ups (notices, About, pickers, the document viewers), the menu, the sign-in screens, and '
               'the card pages\' recipe (Admin, Settings, New CEA Link, Trains, Pay, Operations and the Link Designer)',
          drop=['.satinguide', '.sp-docdate'], extra=PAPER,

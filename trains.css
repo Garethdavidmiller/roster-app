@@ -985,5 +985,7 @@ body:not(.auth-ready) #trainsMain { display: none; }
 
 /* A train's route, in words and colour, is the new design's (trains-routes.js; design/satin/trains/screen.css draws it).
    Today's design says a route where it always has — the grid's "via Amersham", an answer's "via High Wycombe". */
+/* SATIN-MOVE trains delete: today's design hiding what Satin adds */
 .tr-route-tags { display: none; }
+/* SATIN-MOVE trains delete: today's design hiding what Satin adds */
 .tr-pick-lines { display: none; }   /* a station's line dots: the new design's (trains-satin.css), never today's */

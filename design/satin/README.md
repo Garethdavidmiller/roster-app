@@ -11,6 +11,7 @@ edited by hand (`test/satin-join-fresh.test.mjs` fails if one drifts):
 | Folder | Served as | Holds |
 |---|---|---|
 | `shared/` | `shared-satin.css` (every app page) | `overlays` (pop-ups), `nav` (the menu), `cards` (the card pages' recipe), `desk` (computers), `emoji`; `print-masthead`, `print-notice` |
+| `admin/` | inside `shared-satin.css`, straight after `shared/cards` (Admin is the only card page with no sheet of its own) | `screen`: Admin's own parts — the week, the day grid, the bulk bar, the leave and absence pickers, the saved changes |
 | `index/` | `index-satin.css` (the Calendar and the Links Selector) | `calendar`, `team`, `day`, `leave`, `onwith`; `print` (the month and Team week on paper) |
 | `settings/` · `links-selector/` · `newlink/` · `trains/` · `paycalc/` · `operations/` · `link-designer/` | `<folder>-satin.css` | `screen`, and `print` where the page has Satin paper |
 | `guide/` | `guide-satin.css` (the five guides) | `screen`, `print` (and `shared/emoji`) |

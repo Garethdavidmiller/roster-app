@@ -32,7 +32,7 @@ async function openSignedOut(page, mode, path = '/') {
   await page.clock.setFixedTime(new Date(2027, 1, 10, 9, 0));
   await suppressCalendarNotices(page);
   const admin = path.includes('admin');
-  const css = admin ? ['../../design/satin/shared/cards.css', '../../design/satin/shared/overlays.css'] : ['../../design/satin/index/calendar.css', '../../design/satin/shared/overlays.css'];
+  const css = admin ? ['../../design/satin/shared/cards.css', '../../design/satin/admin/screen.css', '../../design/satin/shared/overlays.css'] : ['../../design/satin/index/calendar.css', '../../design/satin/shared/overlays.css'];
   await page.route('**/__v.css', r => r.fulfill({ status: 200, contentType: 'text/css', body: css.map(read).join('\n') }));
   await page.goto(path); await page.waitForSelector('#loginCard, .role-card:not(.hidden)', { timeout: 15000 }); await page.waitForTimeout(900);
   if (mode === 'satin') await page.evaluate(isAdmin => new Promise(done => {

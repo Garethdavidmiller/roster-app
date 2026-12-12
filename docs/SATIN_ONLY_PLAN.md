@@ -35,10 +35,12 @@ restyles it and adds what legacy lacks (page heads, the guides' door, chips move
 | Tests | ~8,500 lines of Satin e2e | The rest keeps legacy as its default (`e2e/fixtures.js`). On phones with Satin on (10 Dec): 227 failures, ~218 of them legacy-look assertions; desktop and WebKit not yet counted (Part 1, step 5) |
 | Screenshot baselines | 51 (`e2e/visual-baselines/`) | Legacy renders |
 
-**Laid out for removal (v29.04, v29.05).** Each page's Satin is its own files, named after the page's: its dress,
+**Laid out for removal (v29.04, v29.05, v29.10).** Each page's Satin is its own files, named after the page's: its dress,
 `satin-dress-<page>.js`, and its rules, `design/satin/<page>/` (`screen.css`, `print.css`), both gone with the page in
-Part 2. Two pages have no folder: Admin's rules are in the card recipe (`shared/cards.css`), the Calendar's are
-`index/`, shared with the Links Selector. `shared/` goes at step 10; the machinery (`satin-flag`, `-early`, `-boot*`,
+Part 2. Admin's rules are `admin/` since v29.10, joined into `shared-satin.css` straight after the card recipe
+(`shared/cards.css`) so their order is unchanged; the Calendar's are `index/`, shared with the Links Selector. **What
+of legacy exists only because of Satin** is marked `SATIN-MOVE` in the legacy file and listed by page in
+`test/satin-move-marks.test.mjs`: each page's PR deletes its own (and the test then lists one fewer). `shared/` goes at step 10; the machinery (`satin-flag`, `-early`, `-boot*`,
 `-common`, `-dress-cards`, the join) in Part 3. **The `body.satin*` classes keep their misleading names**
 (`satinadmin` is every card page's but the Selector's, `satinpage` the Calendar's and the Selector's): renaming them
 touches ~2,800 source selectors to tidy names that go with each page anyway. Each module's `BODY` lists a page's.

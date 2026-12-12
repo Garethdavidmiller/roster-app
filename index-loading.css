@@ -195,7 +195,9 @@
         /* The month's empty shape and the card the message sits on are the new design's (design/satin/index/calendar.css → THE
            MONTH, WITHHELD; calendar-renderer.js → buildGridPlaceholder). Here the ghost is not drawn, and the card adds no
            box of its own, so the panel is laid out exactly as it was. */
+        /* SATIN-MOVE calendar delete: today's design hiding what Satin adds */
         .calendar-pending .cp-ghost { display: none; }
+        /* SATIN-MOVE calendar delete: today's design hiding what Satin adds */
         .calendar-pending .cp-card { display: contents; }
         .calendar-pending-emoji { font-size: 34px; margin-bottom: 6px; }
         .calendar-pending h2 {
