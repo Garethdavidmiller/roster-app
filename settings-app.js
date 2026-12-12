@@ -9,7 +9,7 @@
  * overlay.
  */
 
-import { CONFIG, isValidEmail, isChilternWorkEmail, workEmailLocalPart, workEmailFrom, emailMayBeAnyDomain, teamMembers } from './roster-data.js';
+import { CONFIG, CONTACT_EMAIL_MAX, contactEmailProblem, workEmailLocalPart, workEmailFrom, emailMayBeAnyDomain, teamMembers } from './roster-data.js';
 import { payCalculatorPrices, sentPayReminder } from './pay-audience.js';
 import { formatDayMonthYear } from './date-format.js';
 import { getStaffContact, saveStaffContact, deleteStaffContact, withClaimRetry } from './firebase-client.js';
@@ -461,32 +461,31 @@ export function init() {
             const email = full(emailInput.value);
             setFeedback('', '');
 
-            if (!email) {
-                setFeedback('Please enter your work email address.', 'err');
-                emailInput.focus();
-                return;
-            }
-            if (!isValidEmail(email)) {
-                setFeedback('That doesn’t look like a valid email address.', 'err');
-                emailInput.focus();
-                return;
-            }
-            if (!anyDomain && !isChilternWorkEmail(email)) {
-                setFeedback(`Please use your Chiltern work email (ending @${CONFIG.WORK_EMAIL_DOMAIN}).`, 'err');
-                emailInput.focus();
-                return;
+            // ONE DECISION, worded here (contactEmailProblem, roster-data.js): Operations asks it too, and it is the rule's.
+            const problem = contactEmailProblem(email, currentUser);
+            if (problem) {
+                setFeedback({ 'empty': 'Please enter your work email address.',
+                    'too-long': `That address is too long. An email address can be up to ${CONTACT_EMAIL_MAX} characters.`,
+                    'invalid': 'That doesn’t look like a valid email address.',
+                    'not-chiltern': `Please use your Chiltern work email (ending @${CONFIG.WORK_EMAIL_DOMAIN}).` }[problem], 'err');
+                emailInput.focus(); return;
             }
 
             saveBtn.disabled    = true;
             saveBtn.textContent = 'Saving…';
+            // A CORRECTION TYPED WHILE THE SAVE IS OUT IS KEPT (an outside review, 12 Dec 2026): the answer used to put the
+            // OLD address back in the box under "✓ Saved". Anything typed since stays, and the card says it is not saved yet.
+            const typedAtSave = emailInput.value;
             try {
                 await sessionReady;
                 // withSlowSaveNotice: offline, a Firestore write settles only when the server answers,
                 // and "Saving…" alone read as a freeze (Admin has said why since v24.21).
                 await withSlowSaveNotice(saveStaffContact(currentUser, email));
                 const today = formatDayMonthYear(new Date());
-                emailInput.value = shown(email);
+                const typedSince = emailInput.value !== typedAtSave && full(emailInput.value).toLowerCase() !== email.toLowerCase();
+                if (!typedSince) emailInput.value = shown(email);
                 showSavedState(today, email);
+                if (typedSince) setFeedback(`Saved ${email}. The change you made since is not saved yet — select Save email to save it.`, 'pending');
             } catch (err) {
                 console.warn('[staffContact] Save failed:', err);
                 saveUnknown = !!unconfirmedWriteLine(err, 'the save', 'that your email is saved');

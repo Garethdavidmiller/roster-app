@@ -1311,7 +1311,10 @@ describe('staffContact', () => {
         await assertSucceeds(save(namedDb(OTHER), OTHER, 'someone@gmail.com'));
         await assertSucceeds(save(namedDb(OTHER), OTHER, 'someone@chilternrailways.co.uk'));
         await assertSucceeds(save(adminDb(), OTHER, 'someone@agency.example.co.uk'));
-        for (const bad of ['notanemail', 'a@b', 'a@b.c', 'some one@gmail.com', 'someone@gmail', ' someone@gmail.com']) {
+        await assertSucceeds(save(namedDb(OTHER), OTHER, "o'brien+roster@mail.example.ie"));
+        await assertSucceeds(save(namedDb(OTHER), OTHER, 'a'.repeat(186) + '@example.co.uk'));   // 200: the cap itself
+        for (const bad of ['notanemail', 'a@b', 'a@b.c', 'some one@gmail.com', 'someone@gmail', ' someone@gmail.com',
+            'test@domain..com', 'someone@mail..example.com', 'test@example.co.uk,', '.a@x.com', 'a..b@x.com', 'a@-x.com', 'a'.repeat(190) + '@example.co.uk']) {
             await assertFails(save(namedDb(OTHER), OTHER, bad));
         }
         await assertFails(save(namedDb(MEMBER), MEMBER, 'someone@gmail.com'));

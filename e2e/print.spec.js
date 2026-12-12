@@ -1516,6 +1516,9 @@ async function sheetWords(pdf) {
 for (const satin of [true, false]) for (const [view, title] of /** @type {const} */ ([['Compare', 'Every proposal side by side'], ['Mine', 'Your roster today beside']])) {
     test(`the Links Selector's ${view === 'Compare' ? 'Compare all' : 'With my roster'} prints from the first sheet, February 2027, ${satin ? 'Satin' : 'today\'s design'} @print`, async ({ page, browserName }) => {
         test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
+        // A FIXED TODAY (an outside review, 12 Dec 2026): the page opens on the current month and the loop below only steps
+        // FORWARD, so from March 2027 it could never reach February. December 2026 is when the review was made.
+        await page.clock.setFixedTime(new Date('2026-12-12T09:00:00Z'));
         await page.setViewportSize({ width: 1280, height: 900 });
         await seedSession(page, 'G. Miller');
         await page.addInitScript(v => localStorage.setItem('myb_satin_calendar', v), satin ? '1' : '0');
@@ -1528,8 +1531,9 @@ for (const satin of [true, false]) for (const [view, title] of /** @type {const}
         const head = page.locator('.month-year').first();
         for (let i = 0; i < 24 && !(await head.textContent() || '').includes('February 2027'); i++) await page.locator('#nextMonth').click();
         await expect(head).toContainText('February 2027');
+        // The view MUST be offered: skipping when it was not would pass the day it went missing (the same review).
         const btn = page.locator(`#selectorView${view}`);
-        test.skip(!(await btn.isVisible()), 'this view is not offered to the member');
+        await expect(btn, 'the admin is offered this view').toBeVisible();
         await btn.click();
         await expect(page.locator('.cmp-table')).toBeVisible();
         await page.evaluate(() => document.fonts.ready);

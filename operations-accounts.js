@@ -13,7 +13,7 @@
  * not carry the `admin` claim yet, and one refresh picks it up. Every write says when the server is slow to answer
  * (slow-save.js), and an UNKNOWN outcome says so and stays off (AUTH_AND_SESSIONS 21/22).
  */
-import { CONFIG, signInMembers, getMembersForGrade, isValidEmail, isChilternWorkEmail, workEmailFrom, emailMayBeAnyDomain, escapeHtml } from './roster-data.js';
+import { CONFIG, CONTACT_EMAIL_MAX, signInMembers, getMembersForGrade, contactEmailProblem, workEmailFrom, emailMayBeAnyDomain, escapeHtml } from './roster-data.js';
 import { getAllStaffContacts, saveStaffContact, deleteStaffContact, getAllPasswordStatus, resetMemberPassword,
          getResetRequests, clearResetRequest, withClaimRetry } from './firebase-client.js';
 import { isPasswordMigrated } from './auth-identity.js';
@@ -224,13 +224,17 @@ export async function initAccountStatus() {
             // The one completion rule Settings uses too (`workEmailFrom`, roster-data.js).
             const email = full(input.value);
             if (email) input.value = email;
-            if (!isValidEmail(email)) {
-                errorEl.textContent = 'Please enter a valid email address'; input.focus(); return;
+            // ONE DECISION, worded here (contactEmailProblem, roster-data.js): the one Settings asks, and the rule's.
+            const problem = contactEmailProblem(email, m.name);
+            if (problem) {
+                errorEl.textContent = problem === 'not-chiltern' ? `Use a Chiltern work email (@${CONFIG.WORK_EMAIL_DOMAIN})`
+                    : problem === 'too-long' ? `Too long — an email address can be up to ${CONTACT_EMAIL_MAX} characters`
+                    : 'Please enter a valid email address';
+                input.focus(); return;
             }
-            if (!anyDomain && !isChilternWorkEmail(email)) {
-                errorEl.textContent = `Use a Chiltern work email (@${CONFIG.WORK_EMAIL_DOMAIN})`; input.focus(); return;
-            }
-            saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; errorEl.textContent = '';
+            // The box is held while the save is out (an outside review, 12 Dec 2026): the row is redrawn when it lands,
+            // so a correction typed meanwhile would vanish under the address that was saved.
+            saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; errorEl.textContent = ''; input.readOnly = true;
             try {
                 // Every write here says when the server is slow to answer (slow-save.js).
                 await withSlowSaveNotice(saveStaffContact(m.name, email));
@@ -242,7 +246,7 @@ export async function initAccountStatus() {
                 // An UNKNOWN outcome says so and Save stays off — the gate would refuse a second (AUTH_AND_SESSIONS 21/22).
                 const unknown = unconfirmedWriteLine(e, 'this save', 'this list');
                 errorEl.textContent = unknown || 'Couldn’t save — check your connection and try again';
-                saveBtn.disabled = !!unknown; saveBtn.textContent = 'Save';
+                saveBtn.disabled = !!unknown; saveBtn.textContent = 'Save'; input.readOnly = false;
             }
         });
 

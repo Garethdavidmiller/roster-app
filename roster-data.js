@@ -6,7 +6,7 @@
 // Cache-Control: no-cache (firebase.json), and the service worker's cache name embeds APP_VERSION.
 
 /** Single source of truth for the app version. Update this on every commit that touches app behaviour. */
-export const APP_VERSION = '29.02';
+export const APP_VERSION = '29.03';
 
 // PERFORMANCE CACHES — at the top, above everything that reads them: a `const` read before its line has run
 // throws (the temporal dead zone) while this module is still loading.
@@ -833,13 +833,20 @@ export function avatarHue(name) {
 }
 
 /**
- * The single email validator: a local part, an @, a dotted domain, a TLD of two or more characters.
+ * The single email validator — the SHAPE of an address, letter for letter the pattern the staffContact rule in
+ * firestore.rules builds from `emailLocal()` and `emailDomain()` (firestore-contract-parity.test.mjs holds them equal).
+ * A local part of letters, digits and . _ % + ' - that never starts, ends or doubles a dot; an @; then labels of letters,
+ * digits and inner hyphens, one dot apart, ending in a run of two or more letters. So no spaces, commas, brackets or
+ * `domain..com` (an outside review, 12 Dec 2026: the looser `[^\s@]+@[^\s@]+\.…` took all three).
  * @param {string} v
  * @returns {boolean}
  */
 export function isValidEmail(v) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+    return /^[A-Za-z0-9_%+'-]+(?:\.[A-Za-z0-9_%+'-]+)*@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/.test(v);
 }
+
+/** The longest address a record may hold — the staffContact rule's `workEmail.size() <= 200` (the parity test). */
+export const CONTACT_EMAIL_MAX = 200;
 
 /**
  * A valid Chiltern WORK email: domain exactly `CONFIG.WORK_EMAIL_DOMAIN` (case-insensitive). The "@" anchor
@@ -867,16 +874,22 @@ export function emailMayBeAnyDomain(memberName) {
 }
 
 /**
- * Is this an email the member's record may hold? Any valid address for an Other Staff login
- * (`emailMayBeAnyDomain`), a Chiltern work email for everyone else (`isChilternWorkEmail`) — what the
- * staffContact rule in firestore.rules accepts.
- * @param {string} v  the full address
+ * WHAT IS WRONG WITH THIS ADDRESS FOR THIS RECORD, if anything — the ONE decision Settings and Operations both ask
+ * (an outside review, 12 Dec 2026: each screen made it for itself, which is how two screens drift), and exactly what the
+ * staffContact rule in firestore.rules accepts: no more than CONTACT_EMAIL_MAX characters, the shape `isValidEmail`
+ * checks, and Chiltern's domain unless the record is an Other Staff login's (`emailMayBeAnyDomain`). Each screen words
+ * the answer in its own voice; none decides it.
+ * @param {string} v  the full address, as it would be saved
  * @param {string|null|undefined} memberName  whose record it is
- * @returns {boolean}
+ * @returns {'empty'|'too-long'|'invalid'|'not-chiltern'|null}  null when the record may hold it
  */
-export function isAllowedContactEmail(v, memberName) {
-    if (typeof v !== 'string') return false;
-    return emailMayBeAnyDomain(memberName) ? isValidEmail(v.trim()) : isChilternWorkEmail(v);
+export function contactEmailProblem(v, memberName) {
+    const e = typeof v === 'string' ? v.trim() : '';
+    if (!e) return 'empty';
+    if (e.length > CONTACT_EMAIL_MAX) return 'too-long';
+    if (!isValidEmail(e)) return 'invalid';
+    if (!emailMayBeAnyDomain(memberName) && !isChilternWorkEmail(e)) return 'not-chiltern';
+    return null;
 }
 
 /**
