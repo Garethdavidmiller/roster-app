@@ -833,6 +833,9 @@
     body.satinadmin #bulkBar.sp-folded { padding-block: 8px; }
     body.satinadmin .sp-sub .fieldpick { height: auto; min-height: 28px; padding-block: 3px; }
     body.satinadmin .sp-sub .fieldpick-face { white-space: normal; overflow: visible; text-overflow: clip; }
+    body.satinadmin .week-nav .sp-sub { flex-wrap: wrap; justify-content: center; row-gap: 2px; }
+    body.satinadmin .sp-sub .fieldpick { max-width: 100%; }
+    body.satinadmin .sp-sub .fieldpick-face { overflow-wrap: anywhere; }
     body.satinadmin .note-box { --note-tone: var(--primary-blue); --note-wash: 5%; --note-edge: 13%; border: 0; border-radius: 10px; padding: 10px 12px; background: color-mix(in oklab, var(--note-tone) var(--note-wash), white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--note-tone) var(--note-edge), white); color: var(--text-dark); }
     body.satinadmin .note-box.note-box--gold { --note-tone: var(--primary-blue); }
     body.satinadmin .note-box.note-box--amber { --note-tone: var(--orange); --note-wash: 10%; --note-edge: 40%; }
