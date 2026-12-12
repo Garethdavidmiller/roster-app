@@ -178,3 +178,24 @@ test('every override type the client can create is permitted by firestore.rules'
     assert.deepEqual(missing, [],
         'override types the client can create but firestore.rules rejects — every save of that type fails');
 });
+
+// ── An Other Staff record's email (owner, 12 Dec 2026) ─────────────────────────────────────────
+// Only an Other Staff login may save an address that is not Chiltern's. The rules carry two copies
+// of client facts for it: the any-domain pattern, which must be `isValidEmail()`'s (or the client
+// offers a save the rules refuse, or refuses one they would take), and the names, which
+// generate:copies writes from teamMembers (generated-copies.test.mjs holds that list current).
+test('the rules accept any domain only for an Other Staff record, with isValidEmail\'s own pattern', async () => {
+    const { teamMembers, isOtherStaff } = await import('../roster-data.js');
+    const block = RULES.match(/match \/staffContact\/\{memberName\} \{([\s\S]*?)\n {4}\}/);
+    assert.ok(block, 'the staffContact block was not found in firestore.rules');
+    const m = block[1].match(/memberName in otherStaffNames\(\) &&\s*request\.resource\.data\.workEmail\.matches\('([^']+)'\)/);
+    assert.ok(m, 'the any-domain branch is no longer gated by `memberName in otherStaffNames()` — has it been reshaped?');
+    const rulesPattern = m[1].replace(/\\\\/g, '\\');
+    const client = read('roster-data.js').match(/export function isValidEmail\(v\) \{\s*return \/(.+?)\/\.test\(v\);/);
+    assert.ok(client, 'isValidEmail() was not found in roster-data.js');
+    assert.equal(rulesPattern, client[1], 'the rules\' any-domain pattern differs from isValidEmail()');
+    const names = RULES.match(/function otherStaffNames\(\) \{\s*return \[([^\]]*)\];/);
+    assert.ok(names, 'otherStaffNames() was not found in firestore.rules');
+    assert.deepEqual([...names[1].matchAll(/'([^']+)'/g)].map(x => x[1]).sort(),
+        teamMembers.filter(isOtherStaff).map(t => t.name).sort(), 'otherStaffNames() is not the Other Staff rows — run npm run generate:copies');
+});

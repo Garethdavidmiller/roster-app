@@ -124,7 +124,7 @@ Auto-prunes: docs older than **3 months** (Firestore doc + Storage file) are del
 **staffContact**
 ```
 memberName  Must match teamMembers[n].name exactly — used as the document ID
-workEmail   Work email address (5–200 chars; must be the `@chilternrailways.co.uk` domain — case-insensitive, anchored so look-alikes/subdomains are rejected, and no whitespace in the local part). Enforced by firestore.rules AND the client `isChilternWorkEmail()` (roster-data.js, single source `CONFIG.WORK_EMAIL_DOMAIN`); keep the two in sync
+workEmail   Work email address (5–200 chars; must be the `@chilternrailways.co.uk` domain — case-insensitive, anchored so look-alikes/subdomains are rejected, and no whitespace in the local part). Enforced by firestore.rules AND the client `isChilternWorkEmail()` (roster-data.js, single source `CONFIG.WORK_EMAIL_DOMAIN`); keep the two in sync. EXCEPT an Other Staff record (owner, 12 Dec 2026): any address `isValidEmail()` accepts, asked of the RECORD's name against the rules' generated `otherStaffNames()`, so the admin saving on their behalf is answered the same (`firestore-contract-parity.test.mjs`)
 updatedAt   Firestore server timestamp
 ```
 Read/write restricted: owner can read/write/delete their own doc; admin can read, write and delete any.

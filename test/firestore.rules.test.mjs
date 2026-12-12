@@ -1301,6 +1301,24 @@ describe('staffContact', () => {
         }
     });
 
+    // AN OTHER STAFF RECORD MAY HOLD ANY DOMAIN (owner, 12 Dec 2026) — and only one. The rule asks of the
+    // RECORD, so the admin saving on their behalf is answered the same; a rostered member, and the admin
+    // on a rostered member's behalf, are still held to Chiltern's.
+    test('an Other Staff record alone may save an address on another domain', async () => {
+        const OTHER = 'S. Fayombo';   // an `otherStaff: true` row of teamMembers
+        const save = (/** @type {any} */ db, /** @type {string} */ who, /** @type {string} */ workEmail) =>
+            setDoc(doc(db, 'staffContact', who), { memberName: who, workEmail, updatedAt: serverTimestamp() });
+        await assertSucceeds(save(namedDb(OTHER), OTHER, 'someone@gmail.com'));
+        await assertSucceeds(save(namedDb(OTHER), OTHER, 'someone@chilternrailways.co.uk'));
+        await assertSucceeds(save(adminDb(), OTHER, 'someone@agency.example.co.uk'));
+        for (const bad of ['notanemail', 'a@b', 'a@b.c', 'some one@gmail.com', 'someone@gmail', ' someone@gmail.com']) {
+            await assertFails(save(namedDb(OTHER), OTHER, bad));
+        }
+        await assertFails(save(namedDb(MEMBER), MEMBER, 'someone@gmail.com'));
+        await assertFails(save(adminDb(), MEMBER, 'someone@gmail.com'));
+        await assertFails(save(namedDb(MEMBER), OTHER, 'someone@gmail.com'));   // still nobody else's record
+    });
+
     test('cannot create with whitespace in the local part (mirrors client no-whitespace rule)', async () => {
         for (const bad of [
             'john smith@chilternrailways.co.uk',

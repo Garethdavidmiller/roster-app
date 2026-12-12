@@ -1,6 +1,6 @@
 # Operations Reference — Marylebone Roster
 
-*Last updated: December 2026 — v28.90 · Updated every 0.10 version*
+*Last updated: December 2026 — v29.00 · Updated every 0.10 version*
 
 How the app is run day to day: the steps and facts an operator or an editor needs. Referenced from
 `CLAUDE.md`. What changed at which version is in git, not here.
@@ -808,7 +808,10 @@ why if reached another way (owner, 24 Nov 2026).
    `{ name: 'A. Surname', currentWeek: 1, rosterType: 'main', role: 'Other Staff', hidden: true, otherStaff: true }`.
    `currentWeek` and `rosterType` are placeholders — the row is never drawn. Never put the name on a
    `CONFIG` role list: `validateTeamMembers` refuses it, because a role list carries that role's claim.
-2. **`npm run generate:roster-members`** in the same commit, bump, push, merge.
+2. **`npm run generate:roster-members`** and **`npm run generate:copies`** in the same commit, bump, push,
+   merge. The second writes their name into `otherStaffNames()` in `firestore.rules`: an Other Staff
+   login alone may save an email on a domain other than Chiltern's (owner, 12 Dec 2026), and without
+   it their own address is refused.
 3. **Once Deploy Firebase Functions has finished,** Operations → Staff Login Accounts → **Set up
    accounts**. A plain member login, password their surname.
 4. They sign in from the Calendar, choosing **Other Staff** in the grade list (it appears once the first
@@ -819,7 +822,7 @@ why if reached another way (owner, 24 Nov 2026).
 Leaving: remove the row (Removing a staff member, below — the managers' exception applies).
 
 **What the server sees:** a plain member (`{ name, member }`, no new claim), so the rules need nothing
-new — they read the roster and write only what any member writes for themselves. The grade narrows the
+new but the one list above (their email may be on any domain) — they read the roster and write only what any member writes for themselves. The grade narrows the
 PAGES on the client (`auth-policy.js`, `otherStaff`), the UX layer, not the boundary
 (AUTH_AND_SESSIONS 6).
 
