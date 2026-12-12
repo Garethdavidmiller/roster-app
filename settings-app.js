@@ -9,7 +9,7 @@
  * overlay.
  */
 
-import { CONFIG, isValidEmail, isChilternWorkEmail, workEmailLocalPart, workEmailFrom, teamMembers } from './roster-data.js';
+import { CONFIG, isValidEmail, isChilternWorkEmail, workEmailLocalPart, workEmailFrom, emailMayBeAnyDomain, teamMembers } from './roster-data.js';
 import { payCalculatorPrices, sentPayReminder } from './pay-audience.js';
 import { formatDayMonthYear } from './date-format.js';
 import { getStaffContact, saveStaffContact, deleteStaffContact, withClaimRetry } from './firebase-client.js';
@@ -21,7 +21,7 @@ import { startPage } from './page-start.js';
 import { initCardCollapse, confirmDialog } from './overlay.js';
 import { refusePrintKey } from './print-notice.js';
 import { summarise, shouldOpen } from './settings-status.js';
-import { CARD_TIPS } from './settings-tips.js';
+import { CARD_TIPS, cardTipsFor } from './settings-tips.js';
 import { initPasswordCard, passwordSaving } from './settings-password-card.js';
 import { captureInstallOffer, initDeviceCard } from './settings-install-card.js';
 import { setStatus } from './status-text.js';
@@ -329,9 +329,26 @@ export function init() {
 
         _cardHandles['work-email'] = initCardCollapse('contactToggleHeader', 'contactBody', 'contactChevron');
 
-        // The domain, beside the field rather than appended in silence on blur.
+        // AN OTHER STAFF LOGIN TYPES THE WHOLE ADDRESS, on any domain (owner, 12 Dec 2026): they need not have a
+        // Chiltern mailbox. For them the field is a plain email box — no domain beside it, nothing stripped or
+        // completed — and the save asks only that it is an address. Everyone else is held to Chiltern's, as the
+        // staffContact rule holds them (emailMayBeAnyDomain, roster-data.js).
+        const anyDomain = emailMayBeAnyDomain(currentUser);
+        /** What the field shows of a saved address. @param {string} v */
+        const shown = v => (anyDomain ? v : workEmailLocalPart(v));
+        /** The address to save from what is typed. @param {string} v */
+        const full  = v => (anyDomain ? v.trim() : workEmailFrom(v));
+
+        // The domain, beside the field rather than appended in silence on blur. Removed, not hidden, for an
+        // address on any domain, so the field is the row's last child and takes back its own right corners.
         const domainEl = document.getElementById('workEmailDomain');
-        if (domainEl) domainEl.textContent = '@' + CONFIG.WORK_EMAIL_DOMAIN;
+        if (domainEl && anyDomain) domainEl.remove();
+        else if (domainEl) domainEl.textContent = '@' + CONFIG.WORK_EMAIL_DOMAIN;
+        if (anyDomain) {
+            emailInput.placeholder = 'name@yourcompany.co.uk';
+            // The ? panel's first line says "Use your Chiltern work email": theirs says any domain will do.
+            initTipsLightbox(cardTipsFor({ anyDomainEmail: true }), { getIsAdmin: () => !!currentUser && navGatesFor(currentUser).isAdmin });
+        }
 
         // Guard against a slow Firestore load overwriting text the user has already typed.
         // Listen to both 'input' and 'change' — some browsers (Chrome on Android) fire
@@ -344,7 +361,7 @@ export function init() {
         // The field owns the LOCAL PART only — the domain sits beside it. Autofill and a
         // pasted address both arrive complete, so strip our own domain back off rather than
         // rendering it twice. 'change' as well as 'blur' because autofill fires change.
-        const stripDomain = () => { emailInput.value = workEmailLocalPart(emailInput.value); };
+        const stripDomain = () => { emailInput.value = shown(emailInput.value); };
         emailInput.addEventListener('change', stripDomain);
         emailInput.addEventListener('blur', () => {
             stripDomain();
@@ -353,7 +370,7 @@ export function init() {
         // left the tick beside it, reading as though the new address were saved before Save was pressed.
         let savedEmail = '';   // the full address the card last saw saved; '' when none is
         emailInput.addEventListener('input', () => {
-            if (feedback.classList.contains('ok') && workEmailFrom(emailInput.value).toLowerCase() !== savedEmail.toLowerCase()) setFeedback('', '');
+            if (feedback.classList.contains('ok') && full(emailInput.value).toLowerCase() !== savedEmail.toLowerCase()) setFeedback('', '');
         });
 
         function setFeedback(/** @type {string} */ msg, /** @type {string} */ state) {
@@ -373,7 +390,8 @@ export function init() {
         // after saving it says WHICH address is saved — which is the question a collapsed card
         // has to answer without being opened.
         const hintEl = document.getElementById('contactHint');
-        const WHY_HINT = 'Save your Chiltern work email for account recovery';
+        const WHY_HINT = anyDomain ? 'Save your work email for account recovery' : 'Save your Chiltern work email for account recovery';
+        if (hintEl && anyDomain) hintEl.textContent = WHY_HINT;   // the markup's words name Chiltern's domain
 
         // The hint takes the FULL address explicitly: the field holds only the local part now,
         // so reading it back would put a half-address on the collapsed card — which is the one
@@ -412,7 +430,7 @@ export function init() {
             // entirely (the saved state on screen is newer than this read) (v16.69 review fix).
             if (userSaved) return;
             if (data?.workEmail && !userHasTyped) {
-                emailInput.value = workEmailLocalPart(data.workEmail);
+                emailInput.value = shown(data.workEmail);
                 showSavedState(formatDate(data.updatedAt), data.workEmail);
             } else if (data?.workEmail && userHasTyped) {
                 // User started typing before the load finished — keep their input, and clear the loading
@@ -440,7 +458,7 @@ export function init() {
 
         saveBtn.addEventListener('click', async () => {
             let saveUnknown = false;   // the save's outcome is not known: the button stays off (below)
-            const email = workEmailFrom(emailInput.value);
+            const email = full(emailInput.value);
             setFeedback('', '');
 
             if (!email) {
@@ -453,7 +471,7 @@ export function init() {
                 emailInput.focus();
                 return;
             }
-            if (!isChilternWorkEmail(email)) {
+            if (!anyDomain && !isChilternWorkEmail(email)) {
                 setFeedback(`Please use your Chiltern work email (ending @${CONFIG.WORK_EMAIL_DOMAIN}).`, 'err');
                 emailInput.focus();
                 return;
@@ -467,7 +485,7 @@ export function init() {
                 // and "Saving…" alone read as a freeze (Admin has said why since v24.21).
                 await withSlowSaveNotice(saveStaffContact(currentUser, email));
                 const today = formatDayMonthYear(new Date());
-                emailInput.value = workEmailLocalPart(email);
+                emailInput.value = shown(email);
                 showSavedState(today, email);
             } catch (err) {
                 console.warn('[staffContact] Save failed:', err);

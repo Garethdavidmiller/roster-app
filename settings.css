@@ -296,6 +296,9 @@ body {
     border-top-right-radius: 0;
     border-bottom-right-radius: 0;
 }
+/* An address on any domain (an Other Staff login, owner 12 Dec 2026) has no suffix: settings-app.js removes it,
+   and the field, now the row's last child, is a whole field with all four corners. */
+.contact-email-row .contact-email-input:last-child { border-radius: var(--radius-field); }
 .contact-email-domain {
     display: flex;
     align-items: center;

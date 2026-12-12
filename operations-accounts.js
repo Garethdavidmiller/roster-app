@@ -13,7 +13,7 @@
  * not carry the `admin` claim yet, and one refresh picks it up. Every write says when the server is slow to answer
  * (slow-save.js), and an UNKNOWN outcome says so and stays off (AUTH_AND_SESSIONS 21/22).
  */
-import { CONFIG, signInMembers, getMembersForGrade, isValidEmail, isChilternWorkEmail, workEmailFrom, escapeHtml } from './roster-data.js';
+import { CONFIG, signInMembers, getMembersForGrade, isValidEmail, isChilternWorkEmail, workEmailFrom, emailMayBeAnyDomain, escapeHtml } from './roster-data.js';
 import { getAllStaffContacts, saveStaffContact, deleteStaffContact, getAllPasswordStatus, resetMemberPassword,
          getResetRequests, clearResetRequest, withClaimRetry } from './firebase-client.js';
 import { isPasswordMigrated } from './auth-identity.js';
@@ -185,10 +185,14 @@ export async function initAccountStatus() {
         form.setAttribute('role', 'group');
         form.setAttribute('aria-label', `Work email for ${m.name}`);
 
+        // AN OTHER STAFF LOGIN'S ADDRESS MAY BE ON ANY DOMAIN (owner, 12 Dec 2026), as the staffContact rule
+        // allows for their record alone: the whole address is typed, and nothing completes it to Chiltern's.
+        const anyDomain = emailMayBeAnyDomain(m.name);
+        const full = (/** @type {string} */ v) => (anyDomain ? v.trim() : workEmailFrom(v));
         const input = document.createElement('input');
         input.type = 'email';
         input.className = 'email-set-input';
-        input.placeholder = 'firstname.surname';
+        input.placeholder = anyDomain ? 'name@theircompany.co.uk' : 'firstname.surname';
         input.autocomplete = 'off';
         input.autocapitalize = 'off';
         input.spellcheck = false;
@@ -199,7 +203,7 @@ export async function initAccountStatus() {
         // whose `@` was deleted as it is, rather than adding the domain a second time.
         input.addEventListener('blur', () => {
             const v = input.value.trim();
-            if (v) input.value = workEmailFrom(v);
+            if (v) input.value = full(v);
         });
 
         const saveBtn = document.createElement('button');
@@ -218,12 +222,12 @@ export async function initAccountStatus() {
 
         saveBtn.addEventListener('click', async () => {
             // The one completion rule Settings uses too (`workEmailFrom`, roster-data.js).
-            const email = workEmailFrom(input.value);
+            const email = full(input.value);
             if (email) input.value = email;
             if (!isValidEmail(email)) {
                 errorEl.textContent = 'Please enter a valid email address'; input.focus(); return;
             }
-            if (!isChilternWorkEmail(email)) {
+            if (!anyDomain && !isChilternWorkEmail(email)) {
                 errorEl.textContent = `Use a Chiltern work email (@${CONFIG.WORK_EMAIL_DOMAIN})`; input.focus(); return;
             }
             saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; errorEl.textContent = '';
