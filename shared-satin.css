@@ -491,6 +491,7 @@
     body.satinadmin .shift-badge.badge-al { --k: var(--al); --ink: var(--al-text); }
     body.satinadmin .shift-badge.badge-sick { --k: var(--absence); --ink: var(--absence-text); }
     body.satinadmin .shift-badge.badge-other { --k: var(--other); --ink: var(--other-text); }
+    body.satinadmin .shift-badge.badge-unknown { --k: var(--text-light); --ink: var(--text-mid); border: 0; }
     body.satinadmin .day-row .col-base .shift-badge.badge-rest { background: white; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid); }
     body.satinadmin .day-row .col-base .shift-badge:not(.badge-rest) { background: white; }
     body.satinadmin .btn-save { border-radius: var(--radius-button); border: 0; box-shadow: none; opacity: 1; background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; }

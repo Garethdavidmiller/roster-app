@@ -31,6 +31,8 @@ body.satinday #dayDetailContent[data-kind="rdw"]   { --k: var(--rdw);      --ink
 body.satinday #dayDetailContent[data-kind="al"]    { --k: var(--al);       --ink: var(--al-text); }
 body.satinday #dayDetailContent[data-kind="sick"]  { --k: var(--absence);  --ink: var(--absence-text); }
 body.satinday #dayDetailContent[data-kind="other"] { --k: var(--other);    --ink: var(--other-text); }
+/* A value the app cannot read: the cell's mid grey (livery-page-satin.css), so its sheet is the day you tapped. */
+body.satinday #dayDetailContent[data-kind="unknown"] { --k: var(--text-light); --ink: var(--text-mid); }
 
 /* The ✕: a quiet circle. */
 body.satinday #dayDetailClose {
@@ -148,6 +150,9 @@ body.satinday .ddc-badge.badge-rdw   { --k: var(--rdw);      --ink: var(--rdw-te
 body.satinday .ddc-badge.badge-al    { --k: var(--al);       --ink: var(--al-text); }
 body.satinday .ddc-badge.badge-sick  { --k: var(--absence);  --ink: var(--absence-text); }
 body.satinday .ddc-badge.badge-other { --k: var(--other);    --ink: var(--other-text); }
+/* A value the app cannot read: the Calendar cell's mid-grey tile, without today's dashed amber edge (the third Satin
+   check, 12 Dec 2026) — a Satin wash with an old dashed box drawn round it. */
+body.satinday .ddc-badge.badge-unknown { --k: var(--text-light); --ink: var(--text-mid); border: 0; }
 body.satinday .ddc-badge.badge-rest  { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); --ink: var(--text-mid); }
 /* Struck through on its WORDS only: the emoji is the kind, and a line through it reads as damage. */
 body.satinday .ddc-pair > .ddc-badge:first-child > span:not([aria-hidden]) { text-decoration: line-through; text-decoration-thickness: 1.5px; }
