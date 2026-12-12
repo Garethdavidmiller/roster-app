@@ -336,13 +336,14 @@ const LATE_IDENTITY_RELOAD = 'myb_late_identity_reload';
  * because a reload IS a page load, and a start-up that stalls every time flashed the sign-in card away in a
  * loop. With nothing to count reloads by, the page asks instead (`guardNamedSession` → the card's Try again),
  * and a reload is the colleague's own tap — which no loop can make.
- * @param {number} now @returns {'reload'|'too-soon'|'no-memory'}
+ * @param {number} now @param {string} [key]  whose allowance: the late identity's (default) or the online event's
+ * @returns {'reload'|'too-soon'|'no-memory'}
  */
-export function lateReloadAllowed(now) {
+export function lateReloadAllowed(now, key = LATE_IDENTITY_RELOAD) {
     try {
-        const last = parseInt(sessionStorage.getItem(LATE_IDENTITY_RELOAD) || '0', 10) || 0;
+        const last = parseInt(sessionStorage.getItem(key) || '0', 10) || 0;
         if (now - last < LATE_RELOAD_GAP_MS) return 'too-soon';
-        sessionStorage.setItem(LATE_IDENTITY_RELOAD, String(now));
+        sessionStorage.setItem(key, String(now));
         return 'reload';
     } catch {
         return 'no-memory';
@@ -362,6 +363,13 @@ function sessionName(raw) {
 
 /** What the shared sign-in says once this page has signed the member out on this device. */
 export const SIGNED_OUT_NOTICE = 'You’ve been signed out on this device. Sign in again to carry on.';
+/** What the card says when the page's identity got NO ANSWER (`pending`): a dropped signal is not a sign-out, and
+ *  the session is kept (owner, 12 Dec 2026: on a train, a page "dropped out to the sign in screen"). It promises only
+ *  what the page does — Try again, and one reload when the browser says it is back online (review, 12 Dec 2026). */
+export const NO_CONNECTION_NOTICE = 'Can’t connect right now. You’re still signed in, so there’s no need to sign in again: press Try again when you have a signal.';
+/** sessionStorage key: when the page last reloaded because the browser came back online. Its own allowance, apart
+ *  from the late identity's, so one cannot use up the other. */
+const ONLINE_RELOAD = 'myb_online_reload';
 
 /**
  * Once the page's Firebase session settles: sign in again now if unconfirmed, and later if the account goes
@@ -383,8 +391,8 @@ export function guardNamedSession({ page, pageLabel, member, established, before
     // Loaded on demand: the Calendar and the Pay Calculator import this module for the sign-out
     // routines and never call this one, and the sign-in is 44 KB they would otherwise load at start.
     // Every page that DOES call it already has the module (it shows its own sign-in at load).
-    /** @type {(signedOut: boolean, back?: boolean) => void} */
-    const showSignIn = (signedOut, back = false) => { import('./login-overlay.js')
+    /** @type {(signedOut: boolean, back?: boolean, noAnswer?: boolean) => void} */
+    const showSignIn = (signedOut, back = false, noAnswer = false) => { import('./login-overlay.js')
         .then(({ initLoginOverlay, dismissLoginOverlay }) => {
             // BACK, ON A TAB THAT CANNOT RELOAD BY ITSELF (`lateReloadAllowed` → 'no-memory'): the card is
             // drawn again saying so, with Try again in place of "Back to calendar". Never under a sign-in in
@@ -394,8 +402,9 @@ export function guardNamedSession({ page, pageLabel, member, established, before
             if (back) { if (document.querySelector('#loginOverlay .login-back--busy')) return; dismissLoginOverlay(); }
             beforeSignIn();
             initLoginOverlay({ pageLabel, about, presetName: member,
-                notice: back ? LATE_IDENTITY_NOTICE : signedOut ? SIGNED_OUT_NOTICE : '', onSuccess: () => window.location.reload(),
-                alternative: back ? { label: 'Try again', hint: 'Opens the page again, now your sign-in is back.', onSelect: () => window.location.reload() } : null });
+                notice: back ? LATE_IDENTITY_NOTICE : signedOut ? SIGNED_OUT_NOTICE : noAnswer ? NO_CONNECTION_NOTICE : '', onSuccess: () => window.location.reload(),
+                alternative: back ? { label: 'Try again', hint: 'Opens the page again, now your sign-in is back.', onSelect: () => window.location.reload() }
+                    : noAnswer ? { label: 'Try again', hint: 'Opens the page again once you have a signal.', onSelect: () => window.location.reload() } : null });
         })
         .catch((err) => { console.error('[page-session] sign-in could not load:', err); window.location.reload(); }); };
     // The sign-in waits for the reset's history step to land: it pushes an entry of its own. This device's
@@ -411,7 +420,18 @@ export function guardNamedSession({ page, pageLabel, member, established, before
     // set-password step: the card writes its marker as the attempt starts (login-core.js
     // `holdPasswordMarker`).
     const holdForLateIdentity = () => {
-        showSignIn(false);
+        showSignIn(false, false, true);
+        // THE SIGNAL COMING BACK OPENS THE PAGE: a reload re-runs the sign-in the dropped connection stopped. Once per two
+        // minutes, on an allowance of its own (`ONLINE_RELOAD`) so it never uses up the late identity's; never over
+        // anything typed — a sign-in in flight, or a password half entered, keeps the card.
+        const onOnline = () => {
+            window.removeEventListener('online', onOnline);
+            const form = document.getElementById('loginOverlay');
+            if (form?.querySelector('.login-back--busy')
+                || [...(form?.querySelectorAll('input[type="password"]') ?? [])].some(i => /** @type {HTMLInputElement} */ (i).value)) return;
+            if (lateReloadAllowed(Date.now(), ONLINE_RELOAD) === 'reload') window.location.reload();
+        };
+        window.addEventListener('online', onOnline);
         const email = nameToEmail(member);
         const stop = onAuthStateChanged(auth, (/** @type {import('firebase/auth').User|null} */ user) => {
             if (!user || user.isAnonymous || user.email !== email) return;

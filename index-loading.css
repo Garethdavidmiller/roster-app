@@ -368,7 +368,7 @@
         /* The MEMBER variant's explanation. It stands alone rather than under a field, so it carries
            the room `.login-field`'s margin would have given it — without it the sentence sits ~10px
            off the button, where every card in this family leaves 14–24px. */
-        #calLockWhy { margin: 0 0 18px; }
+        #calLockWhy, #calNoConnWhy { margin: 0 0 18px; }
 
         /* The lock card is not part of a printed roster, nor does a locked page head its sheet with the member
            last chosen on this device. `calendar-unlocked` is the grant's (calendar-access.js), so this holds before

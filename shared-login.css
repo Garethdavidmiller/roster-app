@@ -206,7 +206,7 @@
     line-height: 1.4;
 }
 .login-error.visible { display: block; }
-#loginSubmit, #pwfSave, #calLockSubmit {
+#loginSubmit, #pwfSave, #calLockSubmit, #calNoConnRetry {
     width: 100%;
     padding: 13px;
     background: var(--primary-blue);
@@ -222,11 +222,15 @@
     margin-bottom: 16px;
 }
 @media (hover: hover) and (pointer: fine) {
-    #loginSubmit:hover, #pwfSave:hover, #calLockSubmit:hover { background: var(--primary-blue-dark); }
+    #loginSubmit:hover, #pwfSave:hover, #calLockSubmit:hover, #calNoConnRetry:hover { background: var(--primary-blue-dark); }
 }
-#loginSubmit:active, #pwfSave:active, #calLockSubmit:active { transform: scale(var(--press-scale)); }
+#loginSubmit:active, #pwfSave:active, #calLockSubmit:active, #calNoConnRetry:active { transform: scale(var(--press-scale)); }
 /* Disabled mid-sign-in or under the lock, it looks it; after :active, so a press does not scale. */
 #loginSubmit:disabled, #pwfSave:disabled, #calLockSubmit:disabled { opacity: .6; cursor: default; transform: none; }
+/* The no-connection card's Try again while its attempt is out: it looks busy, but stays enabled (calendar-lock-cards.js),
+   so a keyboard user keeps the focus they pressed it with. A lighter navy, NOT a fade — "Trying…" is still read, and
+   white over a 60% fade measured 4.4:1; this ground keeps it above 7:1. */
+#calNoConnRetry[aria-busy="true"] { background: color-mix(in oklab, var(--primary-blue) 78%, white); cursor: progress; transform: none; }
 /* The "— Select grade first —" state:
      · `white` is the FOCUS ceiling in the three-surface model, so a DISABLED control wearing it reads
        as the most active field; `--field-bg-disabled` is what every disabled field uses.

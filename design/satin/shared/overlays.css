@@ -443,7 +443,7 @@ body:is(.satinpage, .satinadmin) :is(#tipsLightboxContent, .dialog-lb-content).h
    under a hairline, a second section ("Can't get in?") with its quiet act; the way back a navy word, full width.
    Everything left-aligned on the 16px gutter; nothing repeats the masthead.
    THE WHOLE FAMILY wears it — today's four cards share one recipe (shared-login.css), and so do Satin's: the sign-in
-   form (#loginCard), the Calendar's "sign in again" (.cal-lock-card), the set-your-own-password step
+   form (#loginCard), the Calendar's "sign in again" and "no connection" (.cal-lock-card), the set-your-own-password step
    (#pwForceContent) and a page's "not for your login" (.role-card). ═══ */
 body:is(.satinpage, .satinadmin) :is(#loginOverlay, #pwForceOverlay):not(.login-overlay--inline) {
   top: calc(max(3px, env(safe-area-inset-top)) + 56px); background: var(--primary-blue);
@@ -498,6 +498,10 @@ body:is(.satinpage, .satinadmin) :is(#pwForceContent > .login-subtitle, .role-ca
 /* Locked, the Calendar's bottom bar goes with the rest of the workspace, as today's buttons do. */
 body.satinpage.calendar-locked .sp-bar { display: none; }
 body:is(.satinpage, .satinadmin) .cal-lock-card > .login-hint { margin: 14px 0 0; color: var(--text-dark); font-size: var(--type-body) !important; line-height: 1.4; text-align: left; }
+/* …and by id too: today's sheet spaces the cards' explanations by id (index-loading.css, `#calLockWhy, #calNoConnWhy`),
+   which out-ranked the rule above, so "sign in again" set its sentence hard under the head and 34px off its button.
+   Every card in the family is now the same: 14px under the head, 16px to the act. */
+body:is(.satinpage, .satinadmin) :is(#calLockWhy, #calNoConnWhy) { margin: 14px 0 0; }
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-about { padding: 0; background: none; border-radius: 0; }
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-about-line + .login-about-line { margin-top: 6px; }
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-about-link { display: inline-flex; min-height: 32px; align-items: center; color: var(--primary-blue); font-weight: 600; font-size: var(--type-label); }
@@ -532,8 +536,8 @@ body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-receipt { margin: 10px 0 0; }
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-receipt--ok { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-receipt--fail { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
-body:is(.satinpage, .satinadmin) :is(#loginSubmit, #pwfSave, #calLockSubmit) { min-height: 44px; padding: 0 16px; margin: 4px 0 0; font-weight: 600; width: 100%; }
-body:is(.satinpage, .satinadmin) .cal-lock-card > #calLockSubmit { margin-top: 16px; }
+body:is(.satinpage, .satinadmin) :is(#loginSubmit, #pwfSave, #calLockSubmit, #calNoConnRetry) { min-height: 44px; padding: 0 16px; margin: 4px 0 0; font-weight: 600; width: 100%; }
+body:is(.satinpage, .satinadmin) .cal-lock-card > :is(#calLockSubmit, #calNoConnRetry) { margin-top: 16px; }
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-status.visible { margin: 8px 0 0; color: var(--text-mid); font-size: var(--type-small); }
 /* "Can't get in?" — a second section, as Admin's are: a hairline across the sheet, its title in navy, its act the
    quiet button. One <button>, drawn as the title and the act. :not([hidden]), because once the request is sent the

@@ -16,18 +16,20 @@
  *
  * ONLY A NAMED SIGN-IN OPENS IT: THE STAFF PIN IS RETIRED (owner, 23 Nov 2026). Nothing held → the member
  * SIGN-IN card (`showSignInPanel`, login-overlay.js inline); a session whose identity did not restore → that
- * member's way back (`showMemberPanel`). No second door; a leftover `#staff-pin` means nothing. The cards
+ * member's way back (`showMemberPanel`) — or, when its silent sign-in got NO ANSWER, the card that says the connection
+ * is the problem and asks for no password (`showHeldCard`). No second door; a leftover `#staff-pin` means nothing. The cards
  * share ONE slot (`calendar-lock-slot.js`).
  */
 
 import { auth, onAuthStateChanged, currentUserAfterBoot } from './firebase-client.js';
 import { getSession, reconcileExpiredIdentity, ensureNamedSession, ACCESS_DECISION_BUDGET_MS } from './session.js';
-import { decideAccess } from './calendar-access-core.js';
+import { decideAccess, heldLockReason } from './calendar-access-core.js';
+import { getAuthSnapshot } from './auth-state.js';
 import { lockCardId, armSkeleton, showBootSkeleton, setWorkspaceHidden } from './calendar-lock-slot.js';
 // The two cards this gate can put where the Calendar goes. They DRAW; this file DECIDES —
 // the split is along the line this module's own header already stated. `initLockCards` below hands
 // them their dependencies; two are this file's, which they could not import back without a cycle.
-import { initLockCards, hideLockPanel, showSignInPanel,
+import { initLockCards, hideLockPanel, showSignInPanel, showNoConnectionPanel,
          showMemberPanel, dismissSignInForm, signInInFlight, afterSignInSettles } from './calendar-lock-cards.js';
 import { hasCalendarAccess, setCalendarAccess } from './calendar-access-state.js';
 
@@ -263,6 +265,33 @@ async function trySilentReauth(name) {
     } catch { return false; }
 }
 
+/** Why the held session is locked, asked NOW: the browser's own view and the auth store's (`heldLockReason`). */
+const lockReasonNow = () => { const a = getAuthSnapshot(); return heldLockReason({ online: globalThis.navigator?.onLine, authStatus: a.status, authError: a.error }); };
+
+/**
+ * The card for a held session the silent attempt did not open: the member's own come-back card on a REFUSAL, the
+ * no-connection card when NO ANSWER came (owner, 12 Dec 2026: a dropped signal asked for a password).
+ * @param {string} name @param {number} lock  The lock the card stands under; a retry may grant under it only.
+ */
+function showHeldCard(name, lock) {
+    if (lockReasonNow() === 'refused') { showMemberPanel(name); return; }
+    // "Sign in instead": the member's own sign-in is never more than a tap away, so a card that has the cause wrong
+    // (a captive portal, a reset check that will not answer) is never a dead end (CALENDAR_DATA.md 11).
+    showNoConnectionPanel(name, () => retryHeldSession(name, lock), () => { if (_accessEpoch === lock && getAccessType() === 'none') showMemberPanel(name); });
+}
+
+/**
+ * The no-connection card's Try again (and the browser's `online`): the same silent attempt as the boot. A success
+ * grants, a refusal swaps in the come-back card, and still no answer leaves the card up.
+ * @param {string} name @param {number} lock
+ */
+async function retryHeldSession(name, lock) {
+    const ok = await trySilentReauth(name);
+    if (_accessEpoch !== lock || getAccessType() !== 'none') return;
+    if (ok) { grantNamedOnceFree(); return; }
+    if (lockReasonNow() === 'refused') showMemberPanel(name);
+}
+
 /**
  * Re-lock a Calendar whose access has gone while it was open, and say why. A read failing with
  * `permission-denied` means the session expired or was revoked, NOT a poor network, and needs different
@@ -388,9 +417,16 @@ export async function initCalendarAccess({ onGranted, onEveryGrant = null, paint
     const heldNow = getAccessType();
     if (heldNow !== 'none') return heldNow;
     if (ok) { grant(); return 'named'; }
-    showMemberPanel(held.name);
+    // A REFUSAL gets the member's own sign-in; NO ANSWER (no connection, or still waiting) gets the card that
+    // says so and asks for no password (`showHeldCard`).
+    showHeldCard(held.name, lock);
     // `null` means the attempt is still in flight past the defer bound. A late success is still a
-    // success: honour it exactly the way the watcher honours a late restore.
-    if (ok === null) silent.then(late => { if (late && _accessEpoch === lock && getAccessType() === 'none') grantNamedOnceFree(); });
+    // success: honour it exactly the way the watcher honours a late restore. A late REFUSAL swaps the
+    // no-connection card for the come-back card: the answer has come, and it was no.
+    if (ok === null) silent.then(late => {
+        if (_accessEpoch !== lock || getAccessType() !== 'none') return;
+        if (late) grantNamedOnceFree();
+        else if (lockCardId() === 'calendarNoConnection' && lockReasonNow() === 'refused') showMemberPanel(held.name);
+    });
     return 'none';
 }
