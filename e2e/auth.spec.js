@@ -953,12 +953,18 @@ test('login overlay: Show is a plain button that names what it will do — never
 test('login overlay geometry is identical across every page that shows it', async ({ page }) => {
     // Every page that puts up the shared sign-in, from scripts/app-pages.mjs (v25.21: this list was five
     // by hand and had missed Trains and New link). Not the Calendar, which opens on its own front door.
-    // Not Settings either, since v29.18: it wears Satin's sign-in card, which step 10 of the Satin-only plan makes everyone's.
-    const PAGES = APP_PAGES.filter(p => p.file !== 'index.html' && p.file !== 'settings.html').map(p => p.url);
+    // The pages that have moved to Satin only (docs/SATIN_ONLY_PLAN.md Part 2) wear Satin's sign-in card, which step 10
+    // makes everyone's: they are held to EACH OTHER, the rest to Admin, so a leak on a moved page is still caught.
+    const MOVED = new Set(['settings.html', 'links-selector.html']);   // 2.1 and 2.2
+    const PAGES = APP_PAGES.filter(p => p.file !== 'index.html' && !MOVED.has(p.file)).map(p => p.url);
+    const SATIN_ONLY = APP_PAGES.filter(p => MOVED.has(p.file)).map(p => p.url);
     /** Measure the parts a page stylesheet could plausibly reach into. */
     const measure = async (/** @type {string} */ url) => {
         await page.goto(url);
         await page.locator('#loginOverlay.visible').waitFor();
+        // Satin's door head (48px) is added to the card a moment after it shows: measured before it, a moved page's card
+        // was 48px short on some loads and not others.
+        if (SATIN_ONLY.includes(url)) await page.locator('#loginCard > .sp-door-head').waitFor();
         return page.evaluate(() => {
             // The page's own explanation, set aside (above). Absent on every page but one.
             for (const id of ['loginAbout', 'loginFootnote']) {
@@ -987,6 +993,12 @@ test('login overlay geometry is identical across every page that shows it', asyn
     expect(baseline.card, 'the login card should render on admin.html').toBeTruthy();
     for (const url of PAGES.slice(1)) {
         expect(await measure(url), `login overlay on ${url} differs from ${PAGES[0]}`).toEqual(baseline);
+    }
+    expect(SATIN_ONLY.length, 'premise: the moved pages are compared with each other').toBeGreaterThan(1);
+    const satin = await measure(SATIN_ONLY[0]);
+    expect(satin.card, `the login card should render on ${SATIN_ONLY[0]}`).toBeTruthy();
+    for (const url of SATIN_ONLY.slice(1)) {
+        expect(await measure(url), `login overlay on ${url} differs from ${SATIN_ONLY[0]}`).toEqual(satin);
     }
 });
 
