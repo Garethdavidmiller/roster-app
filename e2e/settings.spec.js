@@ -436,7 +436,9 @@ for (const [label, configured, stripTone, chipTone, chips] of [
         for (const [id, words] of chips) {
             await expect(page.locator(`#${id}`)).toHaveText(words);
             await expect(page.locator(`#${id}`)).toHaveAttribute('data-tone', chipTone);
-            expect(await paintOf(page, `#${id}`), `${id} must wear the strip's colours`).toEqual(strip);
+            // Satin (Settings' only design since 2.1) tints the strip as a tile and a chip as a pill: the same meaning,
+            // the same hue family, not the same paint. satin-pages.spec.js → "the colour register" holds the hues.
+            expect((await paintOf(page, `#${id}`)).bg, `${id}: a chip with news is coloured, not the plain chip`).not.toBe((await paintOf(page, '#payDataStatusChip')).bg);
         }
     });
 }
@@ -966,34 +968,6 @@ test('settings: a member on the surname default has nothing to cancel back to', 
     await expect(page.locator('#pwCancelBtn')).toBeHidden();
 });
 
-// The joined email field is focused as ONE control beside the domain, and the domain is plain text when stacked.
-test('settings: the work email and its domain are focused as one field, and stacked the domain is text', async ({ page }, info) => {
-    test.skip(isTouchProject(info), 'a keyboard focus ring');
-    await openSettings(page, { configured: true, noPush: true });
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await page.locator('#contactChevron').click();
-    await page.locator('#workEmailSaveBtn').focus();
-    await page.keyboard.press('Shift+Tab');
-    await expect(page.locator('#workEmailInput')).toBeFocused();
-    const joined = await page.evaluate(() => {
-        const cs = (/** @type {string} */ id) => getComputedStyle(/** @type {HTMLElement} */ (document.getElementById(id)));
-        const row = getComputedStyle(/** @type {HTMLElement} */ (document.querySelector('.contact-email-row')));
-        return { rowOutline: row.outlineStyle, inputOutline: cs('workEmailInput').outlineStyle,
-            inputEdge: cs('workEmailInput').borderTopColor, domainEdge: cs('workEmailDomain').borderTopColor,
-            domainRing: cs('workEmailDomain').boxShadow !== 'none', domainFill: cs('workEmailDomain').backgroundColor };
-    });
-    expect(joined.rowOutline, 'the outline goes round the row').toBe('solid');
-    expect(joined.inputOutline, 'not round the input alone').toBe('none');
-    expect(joined.domainEdge, 'the domain\'s edge takes the focus colour with the input\'s').toBe(joined.inputEdge);
-    expect(joined.domainRing, 'the ring carries on round the domain').toBe(true);
-    await page.setViewportSize({ width: 360, height: 800 });
-    const stacked = await page.locator('#workEmailDomain').evaluate(el => {
-        const cs = getComputedStyle(el);
-        return { border: cs.borderTopStyle, fill: cs.backgroundColor };
-    });
-    expect(stacked, 'stacked under the field, the domain is the rest of the address, not a second box').toEqual({ border: 'none', fill: 'rgba(0, 0, 0, 0)' });
-});
-
 test('settings: a settled card ends where its siblings do — no empty line reserved at its foot', async ({ page }) => {
     await openSettings(page, { configured: true, noPush: true });
     await page.locator('#passwordChevron').click();
@@ -1007,18 +981,6 @@ test('settings: under a thumb each to-do in the summary is a 44px target', async
     const heights = await page.locator('#settingsSummaryItems a').evaluateAll(as => as.map(a => Math.round(a.getBoundingClientRect().height)));
     expect(heights.length).toBe(2);
     for (const h of heights) expect(h).toBeGreaterThanOrEqual(44);
-});
-
-test('settings: on a desktop the cards are 16px apart, as on Admin and Operations', async ({ page }, info) => {
-    test.skip(isTouchProject(info), 'a desktop layout');
-    await openSettings(page, { configured: true, noPush: true });
-    await page.setViewportSize({ width: 1280, height: 900 });
-    const gap = await page.evaluate(() => {
-        const a = /** @type {HTMLElement} */ (document.getElementById('contactCard')).getBoundingClientRect();
-        const b = /** @type {HTMLElement} */ (document.getElementById('passwordCard')).getBoundingClientRect();
-        return Math.round(b.top - a.bottom);
-    });
-    expect(gap).toBe(16);
 });
 
 // THE WORK EMAIL, START TO FINISH (settings review, Nov 2026): no test saved an address and then removed it,
@@ -1366,7 +1328,7 @@ for (const { who, arrange } of [
         const errors = collectFatalErrors(page);
         await arrange(page);
         await page.goto('/settings.html');
-        await expect(page.locator('#navMenuBtn')).toBeVisible();
+        await expect(page.locator('#settingsSummary')).toBeVisible();
         await expect(page.locator('#settingsSummary'), 'the page reported every card').not.toHaveAttribute('data-tone', 'checking');
         await expect(page.locator('#payDataCard')).toBeHidden();
         await expect(page.locator('#payDataLabel'), 'nor its section label, over nothing').toBeHidden();
@@ -1398,62 +1360,6 @@ test('settings: on a desktop the to-dos run along the strip, and each one opens 
     await expect.poll(() => cardOpen(page, 'contactBody'), { message: 'the link opens the card it names' }).toBe(true);
     await expect(page).toHaveURL(/#contactCard$/);
     await expect(page.locator('#contactCard')).toBeInViewport();
-});
-
-// SET1 — the Work Email explainer ran ~103 characters a line across the main column: the card's own
-// hint was capped at 68ch and its opening paragraph was not.
-test('settings: on a desktop the Work Email explainer keeps a reading measure', async ({ page }) => {
-    await openSettings(page, { configured: false, noPush: true });   // the email card opens itself
-    await page.setViewportSize({ width: 1366, height: 768 });
-    const m = await page.locator('#contactBody .card-explainer').evaluate(el => {
-        const probe = document.createElement('span');
-        probe.style.whiteSpace = 'nowrap';
-        probe.textContent = '0'.repeat(68);
-        el.appendChild(probe);
-        const cap = probe.getBoundingClientRect().width;
-        probe.remove();
-        return { width: el.getBoundingClientRect().width, cap, room: /** @type {HTMLElement} */ (el.parentElement).clientWidth };
-    });
-    expect(m.room - m.cap, 'the column is wider than the measure, so the cap is what holds the line').toBeGreaterThan(40);
-    expect(m.width).toBeLessThanOrEqual(m.cap + 1);
-});
-
-// The header shares the cards' column at EVERY width (whole-app review, Nov 2026). It was capped only from
-// 768px, so between 581 and 767 — a phone on its side, a foldable, a narrow window — it spanned the window
-// while the cards sat in a 560px column: at 700px the burger 60px left of them, the badge 60px right.
-test('settings: the header spans the cards\' column at every width, a phone on its side included', async ({ page }) => {
-    await seedSession(page);
-    for (const width of [375, 600, 700, 767, 768, 1024, 1366]) {
-        await page.setViewportSize({ width, height: 800 });
-        await page.goto('/settings.html');
-        await page.locator('.app .card').first().waitFor();
-        const m = await page.evaluate(() => {
-            const edges = (/** @type {string} */ sel) => {
-                const r = /** @type {HTMLElement} */ (document.querySelector(sel)).getBoundingClientRect();
-                return [Math.round(r.left), Math.round(r.right)];
-            };
-            return { header: edges('.app-header'), column: edges('.app') };
-        });
-        expect(m.header, `at ${width}px the header spans ${m.header}, the cards ${m.column}`).toEqual(m.column);
-    }
-});
-
-// The page gutter has ONE home now, shared.css (whole-app review, Nov 2026): every card page restated it, and Settings
-// no longer does. The card pages' values — 20px above, 10px below, 10px a side on a phone, 3vw from 769px — read off
-// Settings, the page that relies on the shared rule, so losing that rule cannot pass unseen.
-test('settings: the page keeps its gutter, from the shared rule', async ({ page }) => {
-    await seedSession(page);
-    for (const [width, side] of [[375, 10], [768, 10], [1280, 38.4]]) {
-        await page.setViewportSize({ width, height: 800 });
-        await page.goto('/settings.html');
-        const gutter = await page.evaluate(() => {
-            const s = getComputedStyle(document.body);
-            return [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(parseFloat);
-        });
-        // As numbers, to the hundredth: WebKit writes 3vw at 1280px as "38.400002px", Chromium as "38.4px".
-        ['top', 'right', 'bottom', 'left'].forEach((edge, i) =>
-            expect(gutter[i], `the ${edge} gutter at ${width}px`).toBeCloseTo([20, side, 10, side][i], 2));
-    }
 });
 
 // SET2 — "You'll get: …" was one run joined with " · ", so a line could end "· Pay" and the next start

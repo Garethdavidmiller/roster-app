@@ -148,9 +148,12 @@ async function settled(page, sel) {
     await page.evaluate(() => { /** @type {any} */ (window).__settle = undefined; });
 }
 
+const MOVED_TO_SATIN = new Set(['/settings.html']);
 for (const satin of [false, true]) {
     const design = satin ? 'Satin' : "today's design";
     for (const p of PAGES) {
+        // A page that has moved to Satin only has no today's design left to audit (Satin-only plan, from 2.1, v29.18).
+        if (!satin && MOVED_TO_SATIN.has(p.url)) continue;
         const sizes = [...IPHONES, ...(p.landscape ? [LANDSCAPE] : [])];
         test(`iPhone audit: ${p.page} in ${design} — no sideways scroll, no cut-off words, nothing too small, no zooming field, every sheet on screen`, async ({ page }, info) => {
             test.setTimeout(120_000);

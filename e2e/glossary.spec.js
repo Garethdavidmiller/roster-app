@@ -17,7 +17,7 @@ test.describe('the glossary', () => {
     test('the drawer opens it in the page\'s panel, every word on a line, and Back closes it on the same page', async ({ page }) => {
         const errors = collectFatalErrors(page);
         await seedSession(page, 'G. Miller');
-        await page.goto('/settings.html');
+        await page.goto('/admin.html');   // Admin, not Settings: Settings wears Satin only since v29.18 (plan 2.1), and the shared drawer keeps today's look until step 10.
         await page.locator('#navMenuBtn').click();
         await page.locator('.nav-panel-link--glossary').click();
         const panel = page.locator('#tipsLightbox');
@@ -29,7 +29,7 @@ test.describe('the glossary', () => {
         await expect(page.locator('.nav-panel.open, .nav-panel[aria-hidden="false"]'), 'the drawer has closed').toHaveCount(0);
         await page.goBack();
         await expect(panel).not.toHaveClass(/open/);
-        expect(new URL(page.url()).pathname, 'one Back closed the panel and stayed on the page').toBe('/settings.html');
+        expect(new URL(page.url()).pathname, 'one Back closed the panel and stayed on the page').toBe('/admin.html');
         expect(errors).toEqual([]);
     });
 

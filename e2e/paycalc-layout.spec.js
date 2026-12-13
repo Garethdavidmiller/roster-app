@@ -449,7 +449,7 @@ test('paycalc: every transition on the page takes its timing from the motion tok
     expect(found?.off, 'a timing written out by hand').toEqual([]);
 });
 
-test('paycalc: a card header is the shared header — edge, padding and hint as on Settings', async ({ page }) => {
+test('paycalc: a card header is the shared header — edge, padding and hint as on Operations', async ({ page }) => {
     // paycalc.css kept a copy of the header (padding and divider, the same values) and of the hint,
     // plus a 2px margin no other page has: Pay's hints sat 2px under their titles, every other card
     // page's at 0 (measured on Settings, Operations, Admin, Trains and Link Designer). A page-local copy is
@@ -457,19 +457,21 @@ test('paycalc: a card header is the shared header — edge, padding and hint as 
     await seedSession(page);
     await seedMember(page);
     await page.addInitScript(() => localStorage.setItem('myb_pc_ns_migrated', '1'));
+    // The hint's own margins, not its distance from the title: on a phone that distance follows how each header wraps
+    // (0 or 5px card by card, on Admin and Trains as on Pay), so it compared two layouts rather than two stylesheets.
     const header = () => page.locator('.card-header:has(.hint)').first().evaluate(h => {
-        const t = /** @type {Element} */ (h.querySelector('h2')).getBoundingClientRect();
         const hint = /** @type {Element} */ (h.querySelector('.hint'));
         const cs = getComputedStyle(h), hs = getComputedStyle(hint);
         return { padding: cs.padding, divider: `${cs.borderBottomWidth} ${cs.borderBottomStyle} ${cs.borderBottomColor}`,
-                 step: Math.round(hint.getBoundingClientRect().top - t.bottom), hint: `${hs.fontSize} ${hs.color}` };
+                 hintMargin: `${hs.marginTop} ${hs.marginBottom}`, hint: `${hs.fontSize} ${hs.color}` };
     });
-    await page.goto('/settings.html');
+    // Operations, not Settings: Settings wears Satin only since v29.18 (plan 2.1), and Pay keeps today's look until 2.8.
+    await page.goto('/operations.html');
     await expect(page.locator('.card-header:has(.hint)').first()).toBeVisible();
     const shared = await header();
     await page.goto('/paycalc.html');
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
-    expect(await header(), 'the Pay Calculator against Settings').toEqual(shared);
+    expect(await header(), 'the Pay Calculator against Operations').toEqual(shared);
 });
 
 test('paycalc: a banner\'s "view … card" link is a thumb-sized target, and takes no tap meant for the tick', async ({ page }, info) => {

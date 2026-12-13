@@ -1453,7 +1453,8 @@ for (const [file, name] of /** @type {const} */ ([['admin.html', 'Admin'], ['set
 
 test('a device on today\'s design prints each note as it did — the same words, centred, no masthead @print', async ({ page }) => {
     await seedSession(page, 'G. Miller');
-    for (const file of ['admin.html', 'settings.html', 'operations.html']) {
+    // Settings is not here: it moved to Satin only (SATIN_ONLY_PLAN.md 2.1), and prints Satin's paper on every device.
+    for (const file of ['admin.html', 'operations.html']) {
         await page.goto('/' + file);   // the suite's device: Satin switched off
         await expect(page.locator('main')).toBeAttached();
         const seen = await inPrint(page, () => {

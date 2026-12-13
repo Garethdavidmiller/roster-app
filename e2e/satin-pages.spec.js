@@ -529,7 +529,7 @@ test('satin pages: Settings in two equal columns on a computer, Your data under 
     expect(m.order.slice(-2), 'Your data\'s label and card at the foot of Your account').toEqual(['payDataLabel', 'payDataCard']);
 });
 
-// …BUT NOT WHILE YOUR ACCOUNT HAS OPENED ITSELF (the Satin review, 13 Dec 2026; satin-dress-settings.js → yourDataUnderAccount):
+// …BUT NOT WHILE YOUR ACCOUNT HAS OPENED ITSELF (the Satin review, 13 Dec 2026; settings-app.js → yourDataUnderAccount):
 // a work email not saved and a surname password open both sections, the left column ran twice the right's length and
 // Pay Calculator Data fell below the screen. Your data stays at the foot of the right column, where today's design has it.
 test('satin pages: Settings keeps Your data in the right column while Work Email or Password has opened itself', async ({ page }, info) => {
@@ -2210,7 +2210,8 @@ test('satin pages: every card page\'s sections are as tall as today\'s, give or 
         }
         return last;
     };
-    for (const url of ['/admin.html', '/settings.html', '/trains.html', '/paycalc.html', '/newlink.html', '/operations.html']) {
+    // Settings left at its move to Satin only (SATIN_ONLY_PLAN.md 2.1): it has no today's design to measure against.
+    for (const url of ['/admin.html', '/trains.html', '/paycalc.html', '/newlink.html', '/operations.html']) {
         await page.goto(url);
         await expect(page.locator('body'), `premise: ${url} is today's design`).not.toHaveClass(/satin/);
         const today = await measure();

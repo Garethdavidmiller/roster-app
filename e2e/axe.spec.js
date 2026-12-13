@@ -1083,7 +1083,9 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
             if (init) await page.addInitScript(init);
             await page.goto(url);
             await expect(page.locator(ready).first()).toBeVisible();
-            await page.locator('#navMenuBtn').click();
+            // A page that has moved to Satin only (Settings, SATIN_ONLY_PLAN.md 2.1) keeps its menu open down the left on a
+            // computer, with no ☰ to press; elsewhere the menu is opened first.
+            if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
             await page.locator('#navPanelBrand').click();
             await expect(page.locator('#iconLightbox .lightbox-badge')).toBeVisible();
             // The Links Selector draws the Calendar's grid behind the panel, so it takes the Calendar's exclusion (A11Y_BASELINE.md).

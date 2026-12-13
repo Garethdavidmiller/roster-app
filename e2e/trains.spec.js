@@ -832,7 +832,7 @@ test.describe('trains', () => {
         // C. Reen holds no role at all: what they get, every member gets. Until v24.81 the pill was
         // the admin's only and this same visit was sent back to the roster.
         await seedSession(page, 'C. Reen');
-        await page.goto('/settings.html');
+        await page.goto('/admin.html');   // Admin, not Settings: Settings wears Satin only since v29.18 (plan 2.1), and the shared drawer keeps today's look until step 10.
         await page.locator('#navMenuBtn').click();
         await page.locator('.nav-panel-pill--trains').click();
         await expect(page).toHaveURL(/trains\.html/);

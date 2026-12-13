@@ -22,9 +22,8 @@
  * satin-dress-<page>.js, named after the page's own files (paycalc, operations, link-designer, links-selector …). A page's
  * move to Satin only deletes its module and its line below, and nothing else here.
  */
-import { dressSubMasthead, chipsBesideTitlesOnResize, railWhenWide, startPrintMast } from './satin-common.js';
+import { dressSubMasthead, chipsBesideTitlesOnResize, railWhenWide, startPrintMast, watch, dressShared } from './satin-common.js';
 import * as admin from './satin-dress-admin.js';
-import * as settings from './satin-dress-settings.js';
 import * as selector from './satin-dress-links-selector.js';
 import * as newlink from './satin-dress-newlink.js';
 import * as trains from './satin-dress-trains.js';
@@ -36,7 +35,18 @@ export { satinSelectorTipWords } from './satin-dress-links-selector.js';
 
 /** Each card page's dress, by the name its app module starts it with (`startSatinPage('pay')`). */
 const PAGES = /** @type {Record<string, { BODY: string[], PRINT_MAST: boolean, start: () => void }>} */ ({
-    admin, settings, selector, newlink, trains, pay, ops, links,
+    admin, selector, newlink, trains, pay, ops, links,
+});
+
+/**
+ * THE PAGES THAT HAVE MOVED TO SATIN ONLY (docs/SATIN_ONLY_PLAN.md, Part 2). Their own markup now carries what their
+ * module used to add (the body classes, the page's head, each section's datum on its hint) and their own stylesheet
+ * their rules, so nothing of theirs is dressed. What every card page shares is still started here — the masthead's
+ * words, the menu as a rail, the pills beside titles, Satin's paper, the shared dress on each pass — until the shared
+ * layer itself moves (step 10). A page leaves PAGES and joins this table in the commit that deletes its module.
+ */
+const MOVED = /** @type {Record<string, { PRINT_MAST: boolean }>} */ ({
+    settings: { PRINT_MAST: true },   // 2.1, 13 Dec 2026
 });
 
 /**
@@ -51,6 +61,7 @@ export function startSatinPage(page) {
     dressSubMasthead();
     chipsBesideTitlesOnResize();
     railWhenWide();
-    if (dress?.PRINT_MAST) startPrintMast();   // the pages Satin's paper heads
-    dress?.start();
+    if ((dress ?? MOVED[page])?.PRINT_MAST) startPrintMast();   // the pages Satin's paper heads
+    if (dress) dress.start();
+    else if (MOVED[page]) watch(dressShared);
 }

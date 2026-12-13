@@ -289,10 +289,6 @@ SHEETS = [
                ' * the bar, the words drawn in each day, the inert copies of the arrows — and the moved arrows and name, as the\n'
                " * Calendar's own print rules hide them where they normally sit." + PAPER,
          tail=PRINT + paper('index/print')),
-    dict(parts=['settings/screen'], out='settings-satin.css', what='on Settings: what only Settings has',
-         drop=['.satinguide', '.satinsel', '.satinops', '.satinlinks'],
-         hidden=['body.satinsettings .btn-contact-remove', 'body.satinsettings .install-steps',
-                 'body.satinsettings #notifKinds .notif-kind']),
     dict(parts=['newlink/screen'], out='newlink-satin.css', what='on New CEA Link: what only New CEA Link has',
          extra=PAPER, tail=paper('newlink/print'),
          drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinops', '.satinlinks']),

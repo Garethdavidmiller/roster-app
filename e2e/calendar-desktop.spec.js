@@ -462,9 +462,10 @@ for (const [width, height] of [[768, 1024], [800, 1280], [1366, 768]]) {
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
         const calendar = await measure();
-        await page.goto('/settings.html');
+        // Admin, not Settings: Settings wears Satin only since v29.18 (plan 2.1), and the shared header keeps today's look until step 10 — the Calendar's with it (step 11).
+        await page.goto('/admin.html');
         await expect(page.locator('.app-header h1')).toBeVisible();
-        expect(calendar, `the Calendar's header against Settings' at ${width}px`).toEqual(await measure());
+        expect(calendar, `the Calendar's header against Admin's at ${width}px`).toEqual(await measure());
     });
 }
 

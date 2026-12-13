@@ -32,13 +32,20 @@ const KEYS = (() => {
     const body = /const PAGES = [\s\S]*?\*\/ \(\{([^}]*)\}\)/.exec(DISPATCHER)?.[1] ?? '';
     return body.split(',').map(s => s.trim()).filter(Boolean);
 })();
+/** The pages that have moved to Satin only (its MOVED table): no module of their own, but still STARTED by the dispatcher
+ *  (the shared dress) until the shared layer moves (docs/SATIN_ONLY_PLAN.md, step 10). */
+const MOVED = (() => {
+    const body = /const MOVED = [\s\S]*?\(\{([\s\S]*?)\}\);/.exec(DISPATCHER)?.[1] ?? '';
+    return [...body.matchAll(/^\s+([\w-]+):\s*\{/gm)].map(m => m[1]);
+})();
+/** Every name the dispatcher starts: a page it dresses, or one that has moved. */
+const STARTED = [...KEYS, ...MOVED];
 /** The modules that are not one card page's own: the dispatcher, the Calendar's and the guides'. */
 const NOT_A_CARD_PAGE = new Set(['satin-dress-cards.js', 'satin-dress-calendar.js', 'satin-dress-guides.js']);
 /** The card pages still wearing both designs, by key. A page that moves to Satin only leaves this list in the same
  *  commit that deletes its module (docs/SATIN_ONLY_PLAN.md, Part 2) — the list is the plan's progress, written down. */
 const CARD_PAGES = {
     admin: 'satin-dress-admin.js',
-    settings: 'satin-dress-settings.js',
     selector: 'satin-dress-links-selector.js',
     newlink: 'satin-dress-newlink.js',
     trains: 'satin-dress-trains.js',
@@ -78,14 +85,19 @@ test('no two card pages claim the same page class of their own', async () => {
     }
 });
 
+test('a page that has moved has no module, and is not also in the dress table', () => {
+    assert.ok(MOVED.includes('settings'), 'premise: Settings has moved (2.1)');
+    for (const k of MOVED) assert.ok(!KEYS.includes(k), `${k} is both moved and dressed`);
+});
+
 test('the dispatcher\'s pages, the early starter\'s and the names the app modules start Satin with are one list', async () => {
     const { BOOT_PAGES } = await import(new URL('satin-boot.js', ROOT).href);
-    assert.deepEqual([...BOOT_PAGES].sort(), [...KEYS].sort(), 'satin-boot.js must boot exactly the pages the dispatcher dresses');
+    assert.deepEqual([...BOOT_PAGES].sort(), [...STARTED].sort(), 'satin-boot.js must boot exactly the pages the dispatcher starts');
     const called = new Set();
     for (const f of readdirSync(ROOT).filter(f => f.endsWith('-app.js'))) {
         for (const m of read(f).matchAll(/import\('\.\/satin-dress-cards\.js'\)[^;]*?startSatinPage\('(\w+)'\)/g)) called.add(m[1]);
     }
-    assert.deepEqual([...called].sort(), [...KEYS].sort(), 'each card page\'s app module starts Satin with a name the dispatcher knows');
+    assert.deepEqual([...called].sort(), [...STARTED].sort(), 'each card page\'s app module starts Satin with a name the dispatcher knows');
 });
 
 // A page that still asks to WAIT (satin-early.js puts it behind Satin's loading sheet) for a dress nothing will start
@@ -94,5 +106,5 @@ test('the dispatcher\'s pages, the early starter\'s and the names the app module
 test('the pages that wait behind the loading sheet are exactly the pages the dispatcher dresses', () => {
     const waiting = readdirSync(ROOT).filter(f => f.endsWith('.html'))
         .flatMap(f => [...read(f).matchAll(/data-satin-wait="([^"]*)"/g)].map(m => m[1]));
-    assert.deepEqual([...waiting].sort(), [...KEYS].sort(), 'a page waits for a dress, or is dressed without waiting');
+    assert.deepEqual([...waiting].sort(), [...STARTED].sort(), 'a page waits for a dress, or is dressed without waiting');
 });
