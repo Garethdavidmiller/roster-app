@@ -69,7 +69,7 @@ import { satinWanted } from './satin-flag.js';
 import { CARD_TIPS, tipsOn } from './trains-tips.js';
 import { railwayToday, londonNow } from './trains-change.js';
 import { renderNext } from './trains-next-card.js';
-import { changesTitle, SIGN_IN_ABOUT, HEADLINES_SHOWN } from './trains-render.js';
+import { changesTitle, signInAbout, HEADLINES_SHOWN } from './trains-render.js';
 import { DEC_STOPS_KNOWN, LAST_STATION_KEY, phase, renderOverview, renderChanges, renderPattern, renderStationPicks, renderLast,
     renderStationCard, renderLookup, renderJump, lookupFollowsClock, chooseJourneyStation, askJourney, setText, el } from './trains-cards.js';
 import { dayKindOf } from './trains-journey.js';
@@ -109,7 +109,8 @@ export function init() {
 
     // The shared start-up (page-start.js), decided from the LOCAL session: the auth store is often still
     // initialising here, and a role-gated page must not treat "pending" as "allowed".
-    startPage({ page: 'trains', label: 'Trains', about: { ...SIGN_IN_ABOUT, footnote: SHARED_SCREEN },
+    const p = phase();
+    startPage({ page: 'trains', label: 'Trains', about: { ...signInAbout(p.started && p.phase !== 'ended'), footnote: SHARED_SCREEN },
         // No member: the sign-in, after the teardown — for no longer than `ACCESS_DECISION_BUDGET_MS`: it awaits
         // `authReady`, which never settles on a wedged auth store, and the card must still go up.
         beforeCard: () => Promise.race([

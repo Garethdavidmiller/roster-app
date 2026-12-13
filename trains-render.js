@@ -147,12 +147,20 @@ export function renderFurtherChanges(change, until) {
  * What the Trains sign-in card says (login-overlay.js → `about`): what the page is for, as every page's card
  * says it (login-core.js). Only a member's own sign-in opens this page (owner, 23 Nov 2026: the staff PIN's
  * line and link went with the PIN).
+ *
+ * WORDED FOR THE PHASE (owner, 13 Dec 2026). Before the change, and once both books have ended, the page is about the
+ * two timetables, "before and after". While the new one RUNS the page opens as that timetable (Next out, then
+ * Stations), so the card leads with it. The date is derived, and holds together: at 390px "13" ended a line and
+ * "December" began the next.
+ * @param {boolean} running  the new timetable is running — started and not ended (`timetablePhase`)
+ * @returns {{ lines: readonly string[] }}
  */
-export const SIGN_IN_ABOUT = Object.freeze({
-    // Its date is derived, and it holds in every phase — "before and after", not "what will change". The date
-    // holds together, as renderFurtherChanges's does: at 390px "13" ended a line and "December" began the next.
-    lines: Object.freeze([`Chiltern’s trains from Marylebone before and after the timetable change on ${dateWords(CHANGE_DATE).replace(' ', ' ')}: by station, by time, and where each train stops.`]),
-});
+export function signInAbout(running) {
+    const day = dateWords(CHANGE_DATE).replace(' ', ' ');
+    return Object.freeze({ lines: Object.freeze([running
+        ? `Chiltern’s trains from Marylebone in the timetable that started on ${day}: the next to leave, by station, and where each train stops.`
+        : `Chiltern’s trains from Marylebone before and after the timetable change on ${day}: by station, by time, and where each train stops.`]) });
+}
 
 const none = '<span class="tr-none"><span aria-hidden="true">—</span><span class="sr-only">none</span></span>';
 /** A December figure that cannot be known yet — a dash too, but never read aloud as "none". */
