@@ -38,7 +38,7 @@ test('every served Satin sheet is what join-satin.py writes from its sources', {
         const run = spawnSync('python3', ['-I', join(ROOT, 'design', 'satin', 'join-satin.py')], { cwd: scratch, encoding: 'utf8' });
         assert.equal(run.status, 0, `the join failed:\n${run.stderr}`);
         const written = [...run.stdout.matchAll(/^(\S+\.css): \d+ lines$/gm)].map(m => m[1]);
-        assert.ok(written.length >= 10, `premise: the join reported its sheets (${written.length}): ${run.stdout}`);
+        assert.ok(written.length > 0, `premise (one fewer each time a page moves to Satin only): the join reported its sheets (${written.length}): ${run.stdout}`);
         const stale = written.filter(f => readFileSync(join(scratch, f), 'utf8') !== readFileSync(join(ROOT, f), 'utf8'));
         assert.deepEqual(stale, [], 'these served sheets differ from what their sources join to — run '
             + '`python3 -I design/satin/join-satin.py` from the repository root and commit what it writes');
@@ -81,7 +81,7 @@ function preludes(css) {
 
 test('every served Satin sheet parses as rules: no prose escaped from a comment', () => {
     const sheets = readdirSync(ROOT).filter(f => f.endsWith('-satin.css'));
-    assert.ok(sheets.length >= 10, `premise: the served sheets are found (${sheets.length})`);
+    assert.ok(sheets.length > 0, `premise: the served sheets are found (${sheets.length})`);
     const bad = sheets.flatMap(f => preludes(readFileSync(join(ROOT, f), 'utf8'))
         .filter(p => /[;§]/.test(p) && !/^@(import|charset|namespace)\b/.test(p))
         .map(p => `${f}: "${p.slice(0, 90)}…"`));

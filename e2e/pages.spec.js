@@ -14,6 +14,15 @@ import { seedSession, seedMember, seedMemberSession, isTouchProject, scaleText, 
 import { teamMembers } from '../roster-data.js';
 import { APP_PAGES as APP_PAGES_LIST, GUIDE_PAGES, sheetFiles } from '../scripts/app-pages.mjs';
 
+// THE PAGES STILL WEARING TODAY'S DESIGN (docs/SATIN_ONLY_PLAN.md, Part 2). These tests hold today's shared layer — the
+// header, the cards, the drawer — on every page that still draws it. A page that has moved to Satin only draws Satin's,
+// which satin-pages.spec.js holds, so it leaves these lists; and a test that only needed SOME signed-in card page runs
+// on Admin, which moves last of the card pages (step 9).
+/** @type {Set<string>} */
+const MOVED = new Set(['settings.html']);   // 2.1, 13 Dec 2026
+const TODAYS_PAGES = APP_PAGES_LIST.filter(p => !MOVED.has(p.file));
+const TODAYS_HOST = '/admin.html';
+
 test('a card title\'s emoji sits inside its title, on its first line, and a wrapped title hangs from it', async ({ page }) => {
     // The emoji is every card title's FIRST element (card-header-parity.test.mjs), and shared.css
     // lays a title holding nothing else as a flex row, so a title that wraps keeps its words in one
@@ -36,7 +45,7 @@ test('a card title\'s emoji sits inside its title, on its first line, and a wrap
     await page.addInitScript(() => { localStorage.setItem('myb_links_welcome_seen', '1'); });
     const EMOJI = '.card-header h2 > span[aria-hidden="true"]:first-child';
     let measured = 0, wrapped = 0;
-    for (const p of APP_PAGES_LIST.filter(x => x.cards)) {
+    for (const p of TODAYS_PAGES.filter(x => x.cards)) {
         await page.goto(p.url);
         // SETTLED, not slept (test audit, 7 Nov 2026): a 700ms sleep let a slow runner measure a
         // page whose cards were not laid out yet, skip every title, and pass it. See the helper.
@@ -544,7 +553,7 @@ test('a long panel keeps its ✕ in reach as it scrolls, and pinning it moves no
 // The sign-in card's picker sheet set no colour on its ✕, so it was the browser's button text: black here, the system
 // blue in WebKit — where every other ✕ on white is grey. `.lb-close` now has one, from the surface's token.
 test('the picker sheet\'s ✕ wears the light ✕ colour, not the browser\'s', async ({ page }) => {
-    await page.goto('/settings.html');
+    await page.goto(TODAYS_HOST);
     await page.locator('#loginGradeTrigger').click();
     const close = page.locator('.picker-sheet .lb-close');
     await expect(close).toBeVisible();
@@ -643,7 +652,7 @@ test('from 1024px the app\'s name sits at the window\'s centre on every page, cl
     let checked = 0;
     for (const width of [1024, 1366]) {
         await page.setViewportSize({ width, height: 800 });
-        for (const p of APP_PAGES_LIST) {
+        for (const p of TODAYS_PAGES) {
             await page.goto(p.url);
             await waitForPageSettled(page);
             const m = await namePlace(page);
@@ -664,7 +673,7 @@ test('below 1024px the app\'s name keeps to the room between ☰ and the badge, 
         w.__E2E = Object.assign(w.__E2E || {}, { authUser: true });
     });
     // The narrowest headers at this width, and the widest badge: where a centred name met the badge.
-    for (const file of ['settings.html', 'newlink.html', 'operations.html']) {
+    for (const file of ['admin.html', 'newlink.html', 'operations.html']) {
         await page.goto(`/${file}`);
         await waitForPageSettled(page);
         await scaleText(page, 1.6);
@@ -782,7 +791,7 @@ test('a card header\'s hint runs its full width under a chip, on every card page
     for (const width of [320, 375, 412, 1280]) {
         await page.setViewportSize({ width, height: 900 });
         let measured = 0;
-        for (const p of APP_PAGES_LIST.filter(x => x.cards)) {
+        for (const p of TODAYS_PAGES.filter(x => x.cards)) {
             await page.goto(p.url);
             await waitForPageSettled(page);
             const found = await page.evaluate(() => [...document.querySelectorAll('.card-header-toggle, .card-header--row')]
@@ -803,7 +812,7 @@ test('a card header\'s hint runs its full width under a chip, on every card page
                     .toMatchObject({ full: true, under: true, alignedLeft: true });
             }
         }
-        if (width < 1280) expect(measured, `at ${width}px no header with a chip was measured — this proves nothing`).toBeGreaterThanOrEqual(8);
+        if (width < 1280) expect(measured, `at ${width}px no header with a chip was measured — this proves nothing`).toBeGreaterThanOrEqual(6);   // 8 until Settings' five left at its move to Satin only (2.1)
     }
 });
 
@@ -818,7 +827,7 @@ test('drawer: the guide search box looks the same on every card page while it is
     await seedSession(page, 'G. Miller');
     /** @type {Record<string, string>} */
     const looks = {};
-    for (const p of APP_PAGES_LIST.filter(x => x.cards)) {
+    for (const p of TODAYS_PAGES.filter(x => x.cards)) {
         await page.goto(p.url);
         await waitForPageSettled(page);
         await page.locator('#navMenuBtn').click();
@@ -928,7 +937,7 @@ test('every card page puts its first card the same distance under the header, at
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_links_welcome_seen', '1'); });
     /** @type {Record<string, number>} */
     const gaps = {};
-    for (const p of APP_PAGES_LIST.filter(x => x.cards)) {
+    for (const p of TODAYS_PAGES.filter(x => x.cards)) {
         await page.goto(p.url);
         await waitForPageSettled(page);
         gaps[p.file] = await page.evaluate(() => {
@@ -1061,7 +1070,7 @@ test('the drawer\'s panels balance their centred lines: no word alone on the las
     expect(lonely(refused), `a refused Circular's lines: ${refused}`).toBe(false);
 
     await seedSession(page, 'G. Miller');
-    await page.goto('/settings.html');
+    await page.goto(TODAYS_HOST);
     await page.locator('#navMenuBtn').click();
     const toggle = page.locator('#navGuidesToggle');
     if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
@@ -1080,7 +1089,7 @@ test('header: the burger and the sub-page logo answer a mouse', async ({ page },
     test.skip(isTouchProject(info), 'a hover is a fine pointer\'s');
     await seedSession(page, 'G. Miller');
     await page.setViewportSize({ width: 1366, height: 768 });
-    await page.goto('/settings.html');
+    await page.goto(TODAYS_HOST);
     const burger = page.locator('#navMenuBtn');
     await expect(burger).toBeVisible();
     const raised = await page.evaluate(() => {
@@ -1108,7 +1117,7 @@ test('header and cards: with reduced motion on, the logo does not grow and the a
     await seedSession(page, 'G. Miller');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 1366, height: 768 });
-    await page.goto('/settings.html');
+    await page.goto(TODAYS_HOST);
     const logo = page.locator('#appIcon');
     await logo.hover();
     expect(await logo.evaluate(el => getComputedStyle(el).transform), 'the logo under a mouse').toBe('none');
@@ -1166,7 +1175,7 @@ test('keyboard focus is visible on the navy surfaces the shared code draws', asy
     ])));
 
     // The sub-page header logo — Back to calendar, on the navy header beside the burger.
-    await page.goto('/settings.html');
+    await page.goto(TODAYS_HOST);
     await expect(page.locator('#appIcon')).toBeVisible();
     const light = await ringColourOf(page, '--focus-outline-light');
     const gold = await ringColourOf(page, '--focus-outline-gold');
@@ -1261,7 +1270,7 @@ test('App Notices: an empty archive shows its message, with no empty list left i
     await page.setViewportSize({ width: 1366, height: 900 });
     await seedSession(page);
     await page.addInitScript(() => localStorage.removeItem('myb_app_notices'));
-    await page.goto('/settings.html');
+    await page.goto(TODAYS_HOST);
     await page.locator('#navMenuBtn').click();
     const toggle = page.locator('#navGuidesToggle');
     if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
@@ -1294,7 +1303,7 @@ test('App Notices: an archive with a notice in it lists it', async ({ page }) =>
         id: 'e2e-filled', title: 'A notice you have read', section: 'Calendar', date: '2026-11-01',
         body: 'Its words.', archivedAt: new Date().toISOString(),
     }])));
-    await page.goto('/settings.html');
+    await page.goto(TODAYS_HOST);
     await page.locator('#navMenuBtn').click();
     const toggle = page.locator('#navGuidesToggle');
     if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
@@ -1462,7 +1471,7 @@ test('drawer: a REFUSED document read blames the session, not the signal', async
         /** @type {any} */ (window).__E2E = { authUser: true, docs: [], failGetDocs: 'permission-denied' };
     });
     await seedSession(page, 'G. Miller');
-    await page.goto('/settings.html');
+    await page.goto(TODAYS_HOST);
     await page.evaluate(() => document.getElementById('navMenuBtn')?.click());
     // Clicked through `evaluate`, not `locator.click`: on a phone viewport the drawer's document
     // links sit below the fold inside a scroll container, and even `force: true` refuses an element
@@ -1478,7 +1487,7 @@ test('drawer: a NETWORK failure still blames the network', async ({ page }) => {
         /** @type {any} */ (window).__E2E = { authUser: true, docs: [], failGetDocs: true };
     });
     await seedSession(page, 'G. Miller');
-    await page.goto('/settings.html');
+    await page.goto(TODAYS_HOST);
     await page.evaluate(() => document.getElementById('navMenuBtn')?.click());
     // Clicked through `evaluate`, not `locator.click`: on a phone viewport the drawer's document
     // links sit below the fold inside a scroll container, and even `force: true` refuses an element

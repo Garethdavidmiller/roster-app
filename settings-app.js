@@ -34,7 +34,6 @@ import { selectBackupKeys } from './paycalc-transfer.js';
 import { pcPrefix, setPaycalcNamespace } from './paycalc-migrations.js';
 import { payslipsShownTo } from './paycalc-periods.js';
 import { lsKeys } from './ls.js';
-import { satinWanted } from './satin-flag.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { initTipsLightbox } from './tips-lightbox.js';
 import { registerServiceWorker, reloadWhenNotBusy } from './sw-register.js';
@@ -47,9 +46,13 @@ import { markPageReady } from './perf-reporter.js';
  * own-password.js, paycalc-inventory.js).
  */
 export function init() {
-    // THE NEW DESIGN (Satin; satin-flag.js): on every device, from the first paint, so the sign-in screen wears it too. satin-dress-cards.js moves and annotates this page's own controls, never replaces one;
-    // a Satin that fails to start leaves today's page as it is.
-    if (satinWanted()) import('./satin-dress-cards.js').then(m => m.startSatinPage('settings')).catch(err => console.error('[satin] could not start:', err));
+    // THE NEW DESIGN IS THIS PAGE'S OWN (docs/SATIN_ONLY_PLAN.md 2.1): its markup carries the body classes, the head and
+    // each section's datum on its hint, and settings.css its rules. What every card page shares is still started by
+    // satin-dress-cards.js until the shared layer moves (step 10); where satin-early.js has already started it, this
+    // call does nothing. Your data's place is this page's own rule (yourDataUnderAccount, below).
+    Promise.all([import('./satin-dress-cards.js'), import('./satin-common.js')])
+        .then(([cards, common]) => { cards.startSatinPage('settings'); common.watch(yourDataUnderAccount); })
+        .catch(err => console.error('[satin] could not start:', err));
 
     // Listen for the browser's install offer NOW, before the sign-in wait (Sep 2026 review):
     // Chromium fires `beforeinstallprompt` once, early, and the Device card is wired only after
@@ -534,4 +537,31 @@ export function init() {
         // Android Back, focus trap). Do not re-wire it here — a duplicate handler used to
         // live in this function and left the nav-panel state flags out of sync.
     }
+}
+
+/**
+ * YOUR DATA STANDS UNDER YOUR ACCOUNT (owner, 10 Dec 2026, option A). On a computer Settings is two equal columns
+ * (settings.css → the new design's rules); with Your data in the right-hand one, under This device, a set-up account —
+ * its sections folded — had 163px on the left and 344px on the right. Under Your account the two stand 263 / 186. On a
+ * phone the order becomes Your account, Your data, This device: the member's own things, then this phone's.
+ *
+ * …UNLESS YOUR ACCOUNT HAS OPENED ITSELF (the Satin review, 13 Dec 2026). Work Email and Password open by themselves when
+ * they need the member (settings-status.js → `shouldOpen`); the left column then ran about twice the right's length and
+ * Pay Calculator Data fell below a 768px screen. While either chip says so — its tone `action`, `blocked` or `error`,
+ * set by this module with its words — Your data stays at the foot of the right column, where the markup puts it.
+ *
+ * Moved only when not already in place, and never while focus is inside it, so a control is not moved under the reader.
+ * Run on every change to the page (satin-common.js → watch), as the chips' tones arrive.
+ */
+const OPENS_ITSELF = ['action', 'blocked', 'error'];
+function yourDataUnderAccount() {
+    const main = document.querySelector('.col-main'), side = document.querySelector('.col-side');
+    const label = document.getElementById('payDataLabel'), card = document.getElementById('payDataCard');
+    if (!main || !side || !label || !card) return;
+    const accountOpen = ['contactStatusChip', 'passwordStatusChip']
+        .some(id => OPENS_ITSELF.includes(document.getElementById(id)?.dataset.tone ?? ''));
+    const to = accountOpen ? side : main;
+    if (label.parentElement === to && label.nextElementSibling === card && to.lastElementChild === card) return;
+    if (card.contains(document.activeElement)) return;
+    to.append(label, card);
 }

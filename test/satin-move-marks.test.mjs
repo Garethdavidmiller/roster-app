@@ -31,7 +31,6 @@ const PAGES = ['settings', 'links-selector', 'newlink', 'trains', 'operations', 
 
 /** THE CHECKLIST: page → what its move does with each tagged rule (the rule's selector, as written). */
 const EXPECTED = {
-    settings: ['delete .pw-tile'],
     'links-selector': ['delete .selector-was-time'],
     trains: ['delete .tr-route-tags', 'delete .tr-pick-lines'],
     operations: ['delete .error-tile'],
@@ -39,6 +38,10 @@ const EXPECTED = {
     shared: ['keep @media print', 'keep @media (min-width: 1200px)'],
     calendar: ['delete .calendar-pending .cp-ghost', 'delete .calendar-pending .cp-card'],
 };
+
+/** The pages that have MOVED (Part 2), by their own stylesheet: Satin's rules are the page's own there, under its body
+ *  class (`body.satinsettings …`), so a `.sp-` selector in them is the page's design, not a rule left behind. */
+const MOVED_SHEETS = new Set(['settings.css']);   // 2.1, 13 Dec 2026
 
 const MARK = /\/\*\s*SATIN-MOVE\s+(\S+)\s+(\S+?):[^]*?\*\//y;
 
@@ -103,6 +106,7 @@ test('the checklist: each page\'s tagged rules, as its move must find them', () 
 
 test('no untagged rule in today\'s stylesheets styles a part only Satin draws', () => {
     const untagged = all.filter(r => !r.tag && !r.selector.startsWith('@') && /(?<![\w-])\.sp-/.test(r.selector))
+        .filter(r => !(MOVED_SHEETS.has(r.f) && /^body\.satin[\w-]+[\s.:#[]/.test(r.selector)))
         .map(r => `${r.f}: ${r.selector}`);
     assert.deepEqual(untagged, [], 'tag each SATIN-MOVE <page> keep (or delete) and list it in EXPECTED');
 });

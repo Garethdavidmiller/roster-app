@@ -1357,7 +1357,7 @@ query. Three widths, each answering one fault the desktop report (9 Dec 2026) ph
   - **Trains — Find a train**: until a question is asked its answer column is empty, so the busiest stations stand in
     it; the answer takes it back once there is one (514 → 232px of card at 1920).
   - **New CEA Link — the 26 weeks' key** is a row across the card from 1024px, not a list a line each.
-  - **Settings — two equal columns**, Your data under Your account (satin-dress-settings.js → `yourDataUnderAccount`; today's
+  - **Settings — two equal columns**, Your data under Your account (settings-app.js → `yourDataUnderAccount`; today's
     design keeps its order). The narrow side column was chosen so the short device sections would not read as
     unfinished beside the forms; equal halves bring the forms to a reading width instead, and a set-up account's
     folded sections stand even (263 / 186px).
