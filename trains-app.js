@@ -65,7 +65,6 @@ import { initTipsLightbox } from './tips-lightbox.js';
 import { registerServiceWorker } from './sw-register.js';
 import { markPageReady } from './perf-reporter.js';
 import { STATIONS } from './trains-data.js';
-import { satinWanted } from './satin-flag.js';
 import { CARD_TIPS, tipsOn } from './trains-tips.js';
 import { railwayToday, londonNow } from './trains-change.js';
 import { renderNext } from './trains-next-card.js';
@@ -98,10 +97,10 @@ let overviewCard = { setOpen(/** @type {boolean} */ _open) {} };
 
 /** Coordinator body, invoked by trains-boot.js. Exported so a test can import without running. */
 export function init() {
-    // THE NEW DESIGN ON TRIAL (Satin; satin-flag.js): on a phone whose Settings switch is on, from the first paint, so the
-    // sign-in screen wears it too. satin-dress-cards.js dresses this page's own markup and never replaces a control; a Satin that
-    // fails to start leaves today's page as it is.
-    if (satinWanted()) import('./satin-dress-cards.js').then(m => m.startSatinPage('trains')).catch(err => console.error('[satin] could not start:', err));
+    // THE NEW DESIGN IS THIS PAGE'S OWN (docs/SATIN_ONLY_PLAN.md 2.4): its markup carries the body classes and the head,
+    // trains.css its rules. What every page shares is still started by satin-dress-cards.js until the shared layer moves
+    // (step 10); where satin-early.js has already started it, this call does nothing.
+    import('./satin-dress-cards.js').then(m => m.startSatinPage('trains')).catch(err => console.error('[satin] could not start:', err));
 
     registerServiceWorker();   // BEFORE the sign-in gate: a signed-out view must still take an update
     // Tear down a lingering Firebase identity whose local session has expired (or a retired staff PIN's session).

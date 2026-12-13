@@ -487,7 +487,7 @@ is the cure: **a colour is a meaning, and a meaning has one colour.**
 | **Kinds of day** | §3.2's `--k` per kind; Rest outlined | a shift, a day, or a choice *about* that kind of day (Prefer lates is Late's blue; Work Sundays is RDW's) | the month, Team, the day and leave sheets, Admin's week rows, the leave picker, Saved Changes, the type pills, New CEA Link's weeks and its "What it means if you…" choices, the Selector's month, **the roster review's days (each wears what the roster writes)** |
 | **Status** | green · orange · error red | done, more, new, **money that is yours** — needs doing, fewer, moved — failed, gone, destroys | Settings' and **Operations'** section tiles (from each section's own status), Trains' changes and answers, a guide's verdicts, receipts and errors, Pay's take-home, Holiday Pay Premium and back pay |
 | **Now** | gold | today, this week, the page you are on | today's ring and disc, "This week", You are here |
-| **A route** (Trains only) | Birmingham blue 243° · Oxford teal 192° · Aylesbury via High Wycombe violet 290° · via Amersham plum 326° · stopping trains slate · "Main line" navy — `--route-*`, `design/satin/trains/screen.css` | the line a train runs on, or the lines that call at a station | the grid's columns (a 3px bar, a 13% head, a 6% stripe, the dots), each answer's train (a dot, its time, the answer's 8% breath) and its stops drawn as the line, the tags under a change and a station's name. **Which route** is `trainRoute` (`trains-routes.js`), from the far end and route code, never typed per train |
+| **A route** (Trains only) | Birmingham blue 243° · Oxford teal 192° · Aylesbury via High Wycombe violet 290° · via Amersham plum 326° · stopping trains slate · "Main line" navy — `--route-*`, `trains.css` (Satin's part) | the line a train runs on, or the lines that call at a station | the grid's columns (a 3px bar, a 13% head, a 6% stripe, the dots), each answer's train (a dot, its time, the answer's 8% breath) and its stops drawn as the line, the tags under a change and a station's name. **Which route** is `trainRoute` (`trains-routes.js`), from the far end and route code, never typed per train |
 | **A page** | the page's own colour | that page, as a destination or as itself | the menu's tiles, a page's head, a notice's badge, **a page's bar in Operations' Usage** (it counts that page) — **never a meaning inside a page** |
 | **Structure** | navy, a breath of navy, paper | an action; a chosen item; nothing | buttons, chosen rows, the ground |
 
@@ -957,7 +957,7 @@ and TalkBack are a person's job, on a phone.
 ### 6.6 Trains is a card page
 
 Admin's recipe whole (§6.2) — the masthead, the head's tile (🚆, the page's raspberry), the one sheet, the
-sections under hairlines with their 14px titles and helper keys — and `design/satin/trains/screen.css` adds only what Trains
+sections under hairlines with their 14px titles and helper keys — and `trains.css`'s Satin part (its own since v29.21) adds only what Trains
 alone has (`trainssatin.spec.mjs`, 23 states, today's beside Satin's). **Owner, 8 Dec 2026: "highly and cohesively design
 and polish the trains page".**
 
@@ -1113,8 +1113,8 @@ the family sheet were the approval pack; `experiments/print/capture.spec.mjs` dr
 printout LOOKS, never WHAT prints: each page's own print stylesheet still decides what is hidden, where it breaks and the
 paper. Every rule is `@media print` under a Satin body class, so a device on today's design prints today's sheet, pixel for
 pixel (all eighteen documents compared). The sources are `design/satin/shared/print-masthead.css` (the masthead, joined into every sheet
-whose page prints with it), `design/satin/index/print.css`, `design/satin/paycalc/print.css`, `design/satin/trains/print.css`,
-`design/satin/guide/print.css` and `design/satin/shared/print-notice.css` (the Links Selector's paper is `links-selector.css`'s own since v29.19, New CEA Link's `newlink.css`'s since v29.20), appended
+whose page prints with it), `design/satin/index/print.css`, `design/satin/paycalc/print.css`,
+`design/satin/guide/print.css` and `design/satin/shared/print-notice.css` (the Links Selector's paper is `links-selector.css`'s own since v29.19, New CEA Link's `newlink.css`'s since v29.20, Trains' `trains.css`'s since v29.21), appended
 by the join after each sheet's screen block; the masthead and the note's paper are joined once, into `shared-satin.css`.
 
 | On paper | Is |

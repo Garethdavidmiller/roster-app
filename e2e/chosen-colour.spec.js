@@ -170,7 +170,9 @@ test('operations: the date picker\'s chosen day wears the page\'s colour', async
     expect(p.fg).toBe(await resolve(page, 'var(--page-accent-ink)'));
 });
 
-test('trains: the chosen timetable column is underlined in the page\'s colour', async ({ page }) => {
+// Satin only since its move (SATIN_ONLY_PLAN.md 2.4): a column wears its ROUTE's colour, so the chosen one is marked by a
+// deeper bar in that colour, not the page's. The rule that wins must be the route's, never navy.
+test('trains: the chosen timetable column is marked in its own route\'s colour', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-10-23T09:00:00Z'));
     await seedSession(page, 'C. Reen');
     await page.goto('/trains.html');
@@ -178,9 +180,16 @@ test('trains: the chosen timetable column is underlined in the page\'s colour', 
     const oxford = page.locator('#trPattern .tr-grid-colbtn', { hasText: /^:06/ });
     await oxford.click();
     await expect(oxford).toHaveAttribute('aria-pressed', 'true');
-    const head = page.locator('#trPattern .tr-grid thead th.tr-col-on').first();
+    const head = page.locator('#trPattern .tr-grid thead th.tr-col-on[data-route]').first();
     const { shadow } = await paint(head);
-    const accent = await resolve(page, 'var(--page-accent)');
-    expect(shadow, `the chosen column's heading is underlined in the page's colour (${accent})`).toContain(accent);
+    const route = await head.evaluate(th => {
+        const probe = th.appendChild(document.createElement('i'));
+        probe.style.background = 'var(--r)';
+        const c = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return c;
+    });
+    expect(shadow, `the chosen column's heading is marked in its route's colour (${route})`).toContain(route);
+    expect(shadow, 'a deeper bar than an unchosen column\'s').toContain('4px');
     expect(shadow).not.toContain(await resolve(page, 'var(--primary-blue)'));
 });

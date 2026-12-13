@@ -172,7 +172,10 @@ const CAPS = {
     // the Day control, the weekday totals and a station's card on the screen (css-tokens.md → "Larger text"). The
     // surface is this sheet's alone. A dead-rule sweep found nothing to delete first: every class the sheet styles
     // is emitted, the -- modifiers by template. The block's general argument went to the rules doc, not twice.
-    'trains.css':     1000,
+    // 1000 → 1300 (13 Dec 2026, at 1,224), MOVED, not grown: Trains' move to Satin only (docs/SATIN_ONLY_PLAN.md 2.4)
+    // brought its Satin part home — the 238 lines of trains-satin.css, which is deleted — and two rules of today's design
+    // that hid Satin's parts went. Measured + 50, rounded up. Its legacy rules leave with the shared layer (step 10).
+    'trains.css':     1300,
     // NEW at 1000 (13 Dec 2026, at 945), MOVED, not grown: New CEA Link's move to Satin only (docs/SATIN_ONLY_PLAN.md
     // 2.3) brought its Satin part home — the 203 lines of newlink-satin.css, which is deleted — so the page loads one sheet
     // of 945 lines where it loaded two of 742 and 203. Measured + 50, rounded up. Its legacy rules leave with the shared

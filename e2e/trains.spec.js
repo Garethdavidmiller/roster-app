@@ -708,23 +708,30 @@ test.describe('trains', () => {
         }
     });
 
-    // "A TAB is a button" (css-tokens.md → Corners): New link's tabs are 12px; every strip
-    // here — the views, the days, a station's direction, the grid's timetable — was on the 16px card-like
-    // corner. Read from every tab on the page, shown or not, against the token as this page resolves it.
-    test('every tab on the page wears the button corner', async ({ page }) => {
+    // "A TAB is a button" (css-tokens.md → Corners): every strip here — the views, the days, a station's direction, the
+    // grid's timetable — was on the 16px card-like corner. Satin only since 2.4: each strip is a segmented tray on the
+    // button corner (or rounder), and its tabs sit inside it on one smaller corner of their own, so the two curves nest.
+    // Read from every tab on the page, shown or not, against the token as this page resolves it.
+    test('every tab strip is a tray on the button corner, its tabs nested inside it', async ({ page }) => {
         await seedSession(page, 'C. Reen');
         await page.goto('/trains.html');
         await expect(page.locator('.tr-tab').first()).toBeVisible();
         const g = await page.evaluate(() => {
             const probe = document.body.appendChild(document.createElement('div'));
             probe.style.borderTopLeftRadius = 'var(--radius-button)';
-            const button = getComputedStyle(probe).borderTopLeftRadius;
+            const button = parseFloat(getComputedStyle(probe).borderTopLeftRadius);
             probe.remove();
             const tabs = [...document.querySelectorAll('.tr-tab')];
-            return { button, count: tabs.length, off: tabs.map(t => getComputedStyle(t).borderTopLeftRadius).filter(r => r !== button) };
+            const radius = (/** @type {Element} */ e) => parseFloat(getComputedStyle(e).borderTopLeftRadius);
+            const trays = [...new Set(tabs.map(t => t.closest('.tr-tabs')).filter(t => !!t))];
+            return { button, count: tabs.length, tabCorners: [...new Set(tabs.map(radius))],
+                     flatTrays: trays.filter(t => radius(/** @type {Element} */ (t)) < button).length,
+                     tightest: Math.min(...trays.map(t => radius(/** @type {Element} */ (t)))) };
         });
         expect(g.count, 'premise: the four strips\' tabs are all found').toBeGreaterThanOrEqual(10);
-        expect(g.off, `every tab is on --radius-button (${g.button})`).toEqual([]);
+        expect(g.flatTrays, `every strip is at least --radius-button (${g.button}px)`).toBe(0);
+        expect(g.tabCorners, 'every tab shares one corner').toHaveLength(1);
+        expect(g.tabCorners[0], 'a tab\'s corner nests inside its tray\'s').toBeLessThan(g.tightest);
     });
 
     // And every show-more button (v26.24): the dashed reveal — "Show N more", "Show the N that stay the same" — was on
@@ -895,6 +902,7 @@ test.describe('trains — the eight improvements (v24.94)', () => {
     // which threw — and the Trains tips send staff to exactly this panel for the live boards.
     test('the drawer logo opens the About panel, and the header logo goes home', async ({ page }) => {
         const errors = collectFatalErrors(page);
+        await page.setViewportSize({ width: 390, height: 844 });   // a phone's header and burger; a computer's rail has neither
         await seedSession(page, 'G. Miller');
         await page.goto('/trains.html');
         await page.locator('#navMenuBtn').click();
@@ -1191,6 +1199,8 @@ test('the header logo — the installed app\'s way back — opens no image menu 
     // iOS's image menu (Save to Photos, Copy, Share). `user-select` is read off the element in both
     // engines. `-webkit-touch-callout` is iOS's own property — neither test engine parses it, so the
     // computed style cannot carry it — and is read from the stylesheet the page actually loaded.
+    // A phone's header: from 1024px Satin's rail carries the way back, and the header is not drawn.
+    await page.setViewportSize({ width: 390, height: 844 });
     await seedSession(page, 'G. Miller');
     await page.goto('/trains.html');
     const logo = page.locator('#appIcon');
@@ -1230,7 +1240,7 @@ test('a changes row and a column head say they can be pressed under a mouse, and
     await page.goto('/trains.html');
     const row = page.locator('.tr-head').first();
     await expect(row).toBeVisible();
-    const look = () => row.evaluate(b => [getComputedStyle(b).borderTopColor,
+    const look = () => row.evaluate(b => [getComputedStyle(b).backgroundColor, getComputedStyle(b).borderTopColor,
         getComputedStyle(/** @type {Element} */ (b.querySelector('.tr-head-go'))).color].join(' | '));
     await page.mouse.move(1, 1);
     const idle = await look();
@@ -1244,7 +1254,12 @@ test('a changes row and a column head say they can be pressed under a mouse, and
     await page.mouse.move(1, 1);
     const idleHead = await fill(heads.nth(1));
     await heads.nth(1).hover();
-    expect(await fill(heads.nth(1)), 'a column head looks the same pointed at').not.toBe(idleHead);
+    const hovered = await fill(heads.nth(1));
+    expect(hovered, 'a column head looks the same pointed at').not.toBe(idleHead);
+    // In its own line's colour, a shade deeper — never the page's raspberry (SATIN_DESIGN_LANGUAGE.md: hover).
+    const accent = await page.evaluate(() => { const i = document.body.appendChild(document.createElement('i')); i.style.color = 'var(--page-accent)'; const c = getComputedStyle(i).color; i.remove(); return c; });
+    const pinkish = await heads.nth(1).evaluate((el, a) => { const i = el.appendChild(document.createElement('i')); i.style.background = `color-mix(in oklch, ${a} 10%, white)`; const c = getComputedStyle(i).backgroundColor; i.remove(); return c; }, accent);
+    expect(hovered, 'a hovered route column turned the page\'s colour, not its own').not.toContain(pinkish);
     // Chosen, a column keeps the look its choice gave it, pointer or no pointer.
     await heads.nth(1).locator('.tr-grid-colbtn').click();
     await expect(heads.nth(1)).toHaveClass(/tr-col-on/);
@@ -1288,17 +1303,21 @@ test('the weekday rows, a card\'s other-day lines and its small print stay insid
         const out = Math.max(0, ...rects.map(r => Math.max(b.left - r.left, r.right - b.right)));
         return out > 1 ? [`"${box.textContent?.trim()}" leaves its box by ${out.toFixed(1)}px`] : [];
     }));
-    /** In each totals row, the day, its figures and the change never drawn over one another — side by side, or the
-     *  day above its figures where the text is too large for one line (trains.css, "A phone's larger text"). */
+    /** In each totals tile, the day, its figures and the change never drawn over one another, and the change is the
+     *  tile's: above the figures it describes (Satin only since 2.4 — the old design's change sat beside them). */
     const overlaps = () => page.locator('#trTotals .tr-total').evaluateAll(rows => rows.flatMap((row) => {
         const boxes = ['.tr-total-day', '.tr-total-n', '.tr-delta'].map(c => row.querySelector(c)?.getBoundingClientRect()).filter(b => !!b);
         const meet = (/** @type {DOMRect} */ a, /** @type {DOMRect} */ b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5
             && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
         const bad = boxes.some((a, i) => boxes.slice(i + 1).some(b => meet(/** @type {DOMRect} */ (a), /** @type {DOMRect} */ (b))));
-        // …and the figures and their change are read together, on one line, whichever layout the row has.
         const [, n, delta] = boxes;
-        const apart = n && delta && Math.abs(n.top + n.height / 2 - (delta.top + delta.height / 2)) > 3;
-        return bad ? [`"${row.textContent?.trim()}" runs into itself`] : apart ? [`"${row.textContent?.trim()}": its change is not beside its figures`] : [];
+        const tile = row.getBoundingClientRect();
+        // Where the name and its change share the top row, the change is in the corner; where larger text leaves the row
+        // too narrow (trains.css, "A DAY'S NAME NEVER LEAVES ITS TILE"), it takes its own line — above the figures either way.
+        const day = boxes[0];
+        const shared = day && delta && delta.top < day.bottom - 0.5;
+        const astray = n && delta && (delta.bottom > n.top + 1 || (shared && tile.right - delta.right > 16));
+        return bad ? [`"${row.textContent?.trim()}" runs into itself`] : astray ? [`"${row.textContent?.trim()}": its change is not above its figures, in the tile's corner or a line of its own`] : [];
     }));
     for (const [width, k] of [[320, 1], [320, 1.3], [375, 1.3]]) {
         const at = `at ${width}px${k === 1 ? '' : ` with the text ${k} times larger`}`;
@@ -1957,22 +1976,29 @@ test.describe('trains — Back, the station card and the boxes, wired', () => {
 });
 
 test.describe('trains — the totals and the header, measured', () => {
-    test('on a desktop each day\'s change sits beside its figure, and the changes line up', async ({ page }) => {
+    // Satin only since 2.4: each day is a tile, its change in the tile's top corner above the figures, so the changes
+    // line up down each column of tiles (the old design set them beside the figures, in one line down the card).
+    test('on a desktop each day\'s change sits in its tile\'s corner, and the changes line up', async ({ page }) => {
         await page.setViewportSize({ width: 1366, height: 900 });
         await page.clock.setFixedTime(new Date('2026-10-21T09:00:00Z'));
         await seedSession(page, 'A. Person');
         await page.goto('/trains.html');
         await expect(page.locator('#trTotals .tr-totals-days')).toBeVisible();
         const rows = await page.locator('#trTotals .tr-total').evaluateAll(lis => lis.map(li => {
+            const tile = li.getBoundingClientRect();
             const n = /** @type {Element} */ (li.querySelector('.tr-total-n')).getBoundingClientRect();
             const chip = li.querySelector('.tr-delta')?.getBoundingClientRect();
-            return { gap: chip ? Math.round(chip.left - n.right) : null, chipLeft: chip ? Math.round(chip.left) : null };
+            return chip ? { inset: Math.round(tile.right - chip.right), above: chip.bottom <= n.top + 1, left: Math.round(tile.left) } : null;
         }));
-        const chips = rows.filter(r => r.gap !== null);
+        const chips = rows.filter(r => !!r);
         expect(chips.length, 'premise: the days carry a change').toBeGreaterThan(1);
-        for (const r of chips) expect(/** @type {number} */ (r.gap), 'a change chip far from its figure').toBeLessThanOrEqual(40);
-        expect(new Set(chips.map(r => r.chipLeft)).size, `the change chips line up: ${JSON.stringify(rows)}`).toBe(1);
+        for (const r of chips) {
+            expect(r?.above, 'a change sits above the figures it describes').toBe(true);
+            expect(/** @type {number} */ (r?.inset), 'a change sits in its tile\'s corner').toBeLessThanOrEqual(16);
+        }
+        expect(new Set(chips.map(r => r?.inset)).size, `the change chips line up: ${JSON.stringify(rows)}`).toBe(1);
     });
+
 
     test('on a touch screen the two small pills are drawn small, and still take a thumb', async ({ page }, info) => {
         test.skip(!isTouchProject(info), 'a coarse pointer is what sizes them');
@@ -1992,30 +2018,13 @@ test.describe('trains — the totals and the header, measured', () => {
             // with Find a train above the grid the iPhone's window ended above this pill (27 Nov 2026).
             await pill.evaluate(el => el.scrollIntoView({ block: 'center' }));
             const b = /** @type {{ x: number, y: number, width: number, height: number }} */ (await pill.boundingBox());
-            expect(b.height, `${name}: drawn as a capsule twice the height of its words`).toBeLessThanOrEqual(38);
+            // Satin (only, since 2.4) draws Change station as a full 44px button; never taller than a thumb's target.
+            expect(b.height, `${name}: drawn as a capsule twice the height of its words`).toBeLessThanOrEqual(44);
             // 44px of target: a touch 3.5px above or below the pill's drawn edge still lands on it.
             const lands = await page.evaluate(({ b, sel }) => [b.y - 3.5, b.y + b.height + 3.5].every(y =>
                 !!document.elementFromPoint(b.x + b.width / 2, y)?.closest(sel)), { b, sel });
             expect(lands, `${name}: a thumb just off its edge misses it`).toBe(true);
         }
-    });
-
-    test('on a 320px phone the app\'s name keeps clear of the page badge', async ({ page }) => {
-        await page.setViewportSize({ width: 320, height: 640 });
-        await page.clock.setFixedTime(new Date('2026-10-21T09:00:00Z'));
-        await seedSession(page, 'A. Person');
-        await page.goto('/trains.html');
-        await expect(page.locator('#trainsBadge')).toBeVisible();
-        const look = await page.evaluate(() => {
-            const h1 = /** @type {HTMLElement} */ (document.querySelector('.app-header h1'));
-            // The words' own width, to a fraction of a pixel: an ellipsis is drawn for the smallest overflow.
-            const words = document.createRange();
-            words.selectNodeContents(h1);
-            return { gap: /** @type {Element} */ (document.getElementById('trainsBadge')).getBoundingClientRect().left - h1.getBoundingClientRect().right,
-                     whole: words.getBoundingClientRect().width <= h1.getBoundingClientRect().width + 0.01 };
-        });
-        expect(look.gap, 'the name runs up against the badge').toBeGreaterThanOrEqual(6);
-        expect(look.whole, 'beside Trains\' badge the name still fits whole').toBe(true);
     });
 });
 

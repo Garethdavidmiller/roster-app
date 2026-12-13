@@ -50,9 +50,8 @@
   <link rel="stylesheet" href="./shared-cards.css">
   <link rel="stylesheet" href="./shared-satin.css">
   <link rel="stylesheet" href="./trains.css">
-  <link rel="stylesheet" href="./trains-satin.css">
 </head>
-<body spellcheck="false">
+<body spellcheck="false" class="satinadmin satintrains satinmast satinnav">
 
 <!-- Login overlay is injected by login-overlay.js (shared in-place sign-in) when not signed in. -->
 
@@ -91,7 +90,7 @@
             aria-label="Open navigation menu" aria-expanded="false">☰</button>
     <div class="app-header-brand">
         <img src="icon-v2-192.png" class="app-icon" id="appIcon" alt="Back to calendar" loading="eager">
-        <h1>Marylebone Roster</h1>
+        <h1><span class="sp-w1">Marylebone</span> <span class="sp-w2">Roster</span></h1>
     </div>
     <span class="badge-page" id="trainsBadge"><span class="badge-glyph" aria-hidden="true">🚆</span> Trains</span>
 </header>
@@ -105,6 +104,8 @@
     <span class="boot-placeholder-text">Loading…</span>
 </div>
 <main class="app" id="trainsMain">
+    <!-- THE PAGE'S HEAD (Satin; docs/SATIN_ONLY_PLAN.md 2.4): its tile, its name and its line. -->
+    <div class="sp-door-head sp-page-head"><span class="sp-ptile" aria-hidden="true" data-page="trains">🚆</span><h2 class="sp-door-title">Trains</h2><div class="sp-door-line">By station, by time, and where each train&nbsp;stops.</div></div>
 
     <!-- WHAT A SCREEN READER IS TOLD: one short line for each press — the list's day, a
          station's journey and its answer, the grid's chosen train — written by trains-app.js (`statusLine`). The cards
