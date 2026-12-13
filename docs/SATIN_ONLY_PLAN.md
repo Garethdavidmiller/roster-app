@@ -135,14 +135,12 @@ Satin is the default and the switch stays: who turns it off, and why, is this pe
    Its message names what it marks and points at the restore guide. Later merges never rewrite a tag.
 2. **A branch, `archive/legacy-design`**, at the same commit, never merged and never deleted: the same moment under a
    name people can browse on GitHub.
-3. **The restore guide, docs/archive/legacy-design/README.md** (not in the tree yet), written while legacy still runs,
+3. **The restore guide, docs/archive/legacy-design/README.md**, written while legacy still runs,
    for a reader who has only it: most likely a future Claude session, asked to bring legacy back.
-   - **What it looked like:** a screenshot of every page and its main states at 375px and 1280px, **and legacy's
-     printouts** (a PDF of each, `experiments/print/capture.spec.mjs` with Satin off: once a page's move takes its
-     legacy print look away, nothing else records it), from the **test fixtures**, never a real member's roster or pay, every colleague's name replaced
-     (`experiments/livery/anonymise.mjs`): `experiments/livery/states.spec.mjs` with `LEGACY=1`. The set is about
-     33 MB, so it is kept **as one zip on a GitHub release of the tag**, not in the tree: in the tree it would be in
-     every copy of the repo for good, and published on the Pages mirror, which serves the whole tree.
+   - **What it looked like:** every page and its main states on a phone and a computer, **and legacy's printouts**
+     (once a page's move takes its legacy print look away, nothing else records it), from the **test fixtures**, every
+     colleague's name replaced. About 50 MB, so **one zip on a GitHub release of the tag**, not in the tree: there it
+     would be in every copy of the repo for good, and published by the Pages mirror. The guide names the tools.
    - **How to bring it back:** *a page whose move has a fault*: revert that page's Part 2 PR (it goes back to Satin
      drawn over legacy); *legacy for staff*: revert 2.0 too (and step 10, the shared layer, if it has gone), which
      brings the switch back; *all of it*: revert Part 3, then Part 2's PRs newest first, 2.0 last. Each ends with
@@ -156,6 +154,8 @@ Satin is the default and the switch stays: who turns it off, and why, is this pe
    branch is deleted.
 5. **Size the test work, before 2.0:** run the desktop and WebKit lanes with Satin on, as the phone lane was on
    10 December, so each page's PR knows how many legacy-look tests it will rewrite.
+
+**Done, 13 December 2026:** steps 1–3, at v29.14 (the guide says where each is kept). Step 4 waits for 2.1.
 
 The tag and the archive branch are pushed to GitHub outside the working branch, so **each waits for the owner's
 go-ahead at the time** (CLAUDE.md → the development branch convention).

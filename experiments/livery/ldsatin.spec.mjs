@@ -3,6 +3,7 @@
 // the legacy links designer"). Each scene is photographed both ways to out/ld/<scene>-<mode>.png (gitignored), and
 // Satin's prints its dead space (e2e/satin-space.js) and anything still drawn today's way (e2e/satin-residue.js).
 // Run one scene with SC=<scene>, one mode with MODES=satin.
+import { anonymise } from './anonymise.mjs';
 import { test, pauseLinkDesigner } from '../../e2e/fixtures.js';
 import { seedSession, seedContractTargets, clickDialogConfirm, sheetAction } from '../../e2e/helpers.js';
 import { deadSpace } from '../../e2e/satin-space.js';
@@ -66,6 +67,7 @@ for (const [k, s] of Object.entries(S)) for (const mode of (process.env.MODES ||
         await open(page, mode === 'satin', s.o);
         if (s.a) { await s.a(page); await page.waitForTimeout(700); }
         if (s.shot !== 'view') await page.evaluate(() => scrollTo(0, 0));
+        await anonymise(page);   // every colleague's name replaced (the legacy design's picture pack is shared)
         await page.screenshot({ path: `${OUT}${k}-${mode}-${W}.png`, fullPage: s.shot === 'full' });
         // SEQ=1: the full page as screens, top to bottom (a long photo is shrunk past reading when viewed).
         if (process.env.SEQ && s.shot === 'full') {
