@@ -43,9 +43,11 @@ const S = {
     'signin': { o: { signedOut: true }, shot: 'view' },
     'generator': { a: async p => { await openCard(p, 'generatorCard'); await p.locator('#generatorCard').scrollIntoViewIfNeeded(); }, shot: 'full' },
     'built': { o: { design: false }, a: async p => { await openCard(p, 'generatorCard'); await p.locator('#genApplyBtn').click(); await clickDialogConfirm(p, '.dialog-overlay .dialog-btn-confirm').catch(() => {}); await p.waitForTimeout(1200); }, shot: 'full' },
-    'picker': { a: p => p.locator('#designPickerBtn, .design-picker-btn, [aria-haspopup="dialog"]').first().click(), shot: 'view' },
+    // The first VISIBLE one: on a computer, Satin's layout keeps a hidden copy of a control ahead of the shown one.
+    'picker': { a: p => p.locator('#designPickerBtn, .design-picker-btn, [aria-haspopup="dialog"]').filter({ visible: true }).first().click(), shot: 'view' },
     'tips': { a: p => p.locator('.btn-card-tips').first().click(), shot: 'view' },
-    'menu': { a: p => p.locator('#navMenuBtn').click(), shot: 'view' },
+    // Satin on a computer stands the drawer as a rail, with no ☰ to tap: the rail is the menu.
+    'menu': { a: async p => { const b = p.locator('#navMenuBtn'); if (await b.isVisible()) await b.click(); }, shot: 'view' },
     'cell': { a: async p => { await p.locator('.shift-cell-btn').nth(9).click(); await p.waitForTimeout(400); }, shot: 'view' },
     'paint': { a: async p => { await p.locator('.brush-chip.type-early').first().click(); await p.waitForTimeout(300); await p.locator('#brushBar').scrollIntoViewIfNeeded(); }, shot: 'view' },
     'more': { a: p => p.locator('#designMoreBtn').click(), shot: 'view' },

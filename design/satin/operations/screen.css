@@ -43,6 +43,11 @@ body.satinops :is(.huddle-file-label, .btn-action.btn-secondary) {
   background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue);
   font-size: var(--type-button); font-weight: 600;
 }
+/* Choose file sits in a section's row, under the section's 14px title: the body's size, never bigger (§5; the Satin review). */
+body.satinops .huddle-row .huddle-file-label { font-size: var(--type-body); }
+/* A COMPUTER'S SECTIONS MEET AT A HAIRLINE, NOT A GAP: today's two columns stack cards 16px apart (operations-review.css),
+   which under Satin's hairline-divided sections left ~30px of nothing at every section's foot, against a phone's 14. */
+@media (min-width: 1024px) { body.satinops :is(.ops-left-column, .ops-right-column) { gap: 0; } }
 body.satinops .huddle-file-label:has(+ .visually-hidden-file:focus-visible) { outline: var(--focus-outline); outline-offset: 2px; }
 
 /* A CHOSEN FILE IS A ROW, not a grey line (owner, 10 Dec 2026: "the file pickers in operations have never been styled by

@@ -304,7 +304,9 @@
     body.satinteam .grade-tabs { overflow: visible; }
     body.satinteam .grade-tab { position: relative; z-index: 1; }
     body.satinteam .grade-tab::before { inset: -7px 0; }
-    body.satinteam .team-table-wrap { margin-inline: -10px; }
+    @media (max-width: 1023px) {
+        body.satinteam .team-table-wrap { margin-inline: -10px; }
+    }
     @media (max-width: 1023px) {
         body.satinteam .team-table-wrap { border-bottom-left-radius: calc(var(--radius-panel) - var(--team-foot)); border-bottom-right-radius: calc(var(--radius-panel) - var(--team-foot)); }
     }
@@ -327,7 +329,7 @@
     body.satinteam .tv-key-dot--other { --k: var(--other); }
     body.satinteam .tv-key-dot--rest { background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
     /* ── design/satin/index/day.css ── */
-    body.satinday #dayDetailLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); }
+    body.satinday #dayDetailLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
     body.satinday #dayDetailContent { --k: var(--border-mid); --ink: var(--text-mid); }
     body.satinday #dayDetailContent { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); gap: 8px; }
     body.satinday #dayDetailContent[data-kind="early"] { --k: var(--orange); --ink: var(--orange-text); }
@@ -417,7 +419,7 @@
     body.satinday #dayDetailContent { --sheet-pad-x: 20px; padding-inline: 20px; }
     body.satinday .day-detail-actions > .day-detail-pay-btn, body.satinday .day-detail-actions > .day-detail-leave-btn, body.satinday .day-detail-actions > .day-detail-team-btn { flex: 1 1 100%; }
     /* ── design/satin/index/leave.css ── */
-    body.satinal #alLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); }
+    body.satinal #alLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
     body.satinal #alLightboxContent { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 8px; align-items: center; text-align: left; }
     body.satinal #alLightboxContent > * { grid-column: 1 / -1; }
     body.satinal #alLightboxClose { --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue); border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); font-size: var(--type-body); }

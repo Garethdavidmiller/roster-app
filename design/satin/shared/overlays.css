@@ -18,13 +18,15 @@
 
 /* ════ THE SHELL ═══════════════════════════════════════════════════════════════════════════════════════════════ */
 body:is(.satinpage, .satinadmin) .lb-overlay:is(#iconLightbox, #tipsLightbox, #monthJumpOverlay, #navNoticesLightbox,
-  #navComingSoonLightbox, .picker-sheet-overlay, .dp-overlay, .dialog-overlay),
+  #navComingSoonLightbox, .picker-sheet-overlay, .dp-overlay, .dialog-overlay,
+  #designMoreLb, #designBinLightbox, #designPickerLb),   /* the Link Designer's own three (the Satin review, 13 Dec 2026: today's frame) */
 body:is(.satinpage, .satinadmin) .lb-overlay:has(> .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), > .dialog-lb-content) {
   background: color-mix(in srgb, var(--primary-blue) 45%, transparent);
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 body:is(.satinpage, .satinadmin) :is(.picker-sheet, .dp-content, #tipsLightboxContent, #monthJumpCard, #iconLightboxContent,
-  .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), #navNoticesContent, #navComingSoonContent, .dialog-lb-content) {
+  .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), #navNoticesContent, #navComingSoonContent, .dialog-lb-content,
+  #designMoreContent, #designBinContent, #designPickerContent) {
   --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); --fade-ground: var(--surface);
   --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue);
   background: var(--surface); color: var(--text-dark); border: 0; border-radius: var(--radius-panel);
@@ -35,13 +37,15 @@ body:is(.satinpage, .satinadmin) :is(.picker-top, .picker-search, .tips-lb-top) 
 
 /* The ✕: the quiet circle, its reach 44 (down into the sheet where the sheet's edge stops it reaching up). */
 body:is(.satinpage, .satinadmin) :is(.picker-sheet, .dp-content, #tipsLightboxContent, #iconLightboxContent,
-  .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), #navNoticesContent, #navComingSoonContent) .lb-close {
+  .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), #navNoticesContent, #navComingSoonContent,
+  #designMoreContent, #designBinContent, #designPickerContent) .lb-close {
   width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%;
   display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white);
   color: var(--primary-blue); font-size: var(--type-body);
 }
 body:is(.satinpage, .satinadmin) :is(.picker-sheet, .dp-content, #tipsLightboxContent, #iconLightboxContent,
-  .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), #navNoticesContent, #navComingSoonContent) .lb-close::before { content: ''; position: absolute; inset: -4px; }
+  .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), #navNoticesContent, #navComingSoonContent,
+  #designMoreContent, #designBinContent, #designPickerContent) .lb-close::before { content: ''; position: absolute; inset: -4px; }
 body:is(.satinpage, .satinadmin) .picker-sheet .lb-close::before { inset: -4px -4px -13px; }
 
 /* ════ THE HEAD: the title, its one quiet line ═════════════════════════════════════════════════════════════════ */

@@ -10,7 +10,10 @@
        Remaining in leave's ink, and the existing low/none colours kept as ink;
      · NAVY ACTS: "Record leave" and "Leave dates" navy buttons, each led by its page's tile.
    Every line it says is unchanged. Tokens only. */
-body.satinal #alLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); }
+body.satinal #alLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent);
+  /* Dimmed, never blurred (§6.1): today's overlay blurs 6px, which only a phone's sheet rule took away, so on a
+     computer this sheet alone blurred the month and the rail behind it (the Satin review, 13 Dec 2026). */
+  -webkit-backdrop-filter: none; backdrop-filter: none; }
 body.satinal #alLightboxContent,
 body.satinal .lb-sheet #alLightboxContent {
   --sheet-ground: var(--surface); --sheet-grab: var(--border-mid);

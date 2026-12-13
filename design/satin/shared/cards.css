@@ -199,7 +199,8 @@ body.satinmast .sp-w1, body.satinmast .sp-w2 { display: inline-block; white-spac
 body.satinmast .sp-w2 { margin-left: 0; }
 
 /* (The card recipe's half of "THE THREE FOLDED SECTIONS, OPENED (owner: "the saved changes screen on" — the reasoning is in admin/screen.css.) */
-body.satinadmin .card:has(.card-collapsible-body.open) .card-year-chip { display: none; }
+/* Not a count (Operations' errors and reset requests): the open section does not say it again (the Satin review). */
+body.satinadmin .card:has(.card-collapsible-body.open) .card-year-chip:not(.errorlog-count-chip) { display: none; }
 
 /* (The card recipe's half of "Seams, measured on the first render of the sections" — the reasoning is in admin/screen.css.) */
 body.satinadmin .btn-card-tips, body.satinadmin .collapse-chevron { position: relative; }

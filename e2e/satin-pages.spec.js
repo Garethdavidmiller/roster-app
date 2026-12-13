@@ -379,6 +379,32 @@ const monthFit = page => page.evaluate(() => {
     };
 });
 
+// ADMIN'S UNSAVED BAR STANDS UNDER THE PAGE, NOT OVER THE RAIL (the Satin review, 13 Dec 2026; design/satin/shared/desk.css).
+// Fixed to the window's whole width and above the rail, it covered the rail's foot — the signed-in name and Sign out —
+// for as long as a change was waiting.
+test('satin pages: on a computer, Admin\'s Unsaved bar leaves the rail\'s Sign out uncovered', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a computer\'s rail');
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.goto('/admin.html');
+    await expect(page.locator('body')).toHaveClass(/satinadmin/);
+    const day = page.locator('.day-row:not(.is-sunday)').nth(2);
+    await page.locator(`#day-cb-${await day.getAttribute('data-date')}`).check({ force: true });
+    await day.locator('.pill-annual_leave').click();
+    await expect(page.locator('#stagedBar')).toBeVisible();
+    const signOut = page.locator('#navSignOutBtn');
+    await expect(signOut).toBeVisible();
+    const [bar, out] = await Promise.all([page.locator('#stagedBar').boundingBox(), signOut.boundingBox()]);
+    if (!bar || !out) throw new Error('no box for the bar or Sign out');
+    expect(bar.x, 'the bar starts right of Sign out').toBeGreaterThanOrEqual(out.x + out.width);
+    // And Sign out is what is drawn where it stands: nothing on top of it.
+    const top = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('#navSignOutBtn') !== null,
+        { x: out.x + out.width / 2, y: out.y + out.height / 2 });
+    expect(top, 'Sign out is the topmost thing at its own centre').toBe(true);
+});
+
 // FIND A TRAIN'S STATIONS FILL THE EMPTY COLUMN (owner, 10 Dec 2026; design/satin/trains/screen.css): beside the box until a
 // question is asked, under it once the answer needs the column.
 test('satin pages: Find a train\'s stations stand beside the box until there is an answer, then go back under it', async ({ page }, info) => {
