@@ -387,7 +387,7 @@ describe('guardNamedSession', () => {
         const about = optionOf(callArgs(src, 'startPage'), 'about');
         // `footnote` is read as a TOP-LEVEL option of the `about` object itself: anywhere deeper (a nested
         // `{ note: { footnote: … } }`) the card never reads it, and a regex over the text could not tell.
-        assert.ok(/^\{.*\.\.\.SIGN_IN_ABOUT\b/.test(about) && optionOf(about, 'footnote') === 'SHARED_SCREEN',
+        assert.ok(/^\{.*\.\.\.signInAbout\(/.test(about) && optionOf(about, 'footnote') === 'SHARED_SCREEN',
             `the cards Trains opens do not say what the page is, or end on the shared-screen line (about: ${about})`);
         const start = readFileSync(new URL('./page-start.js', REPO_ROOT_URL), 'utf8');
         assert.match(optionOf(callArgs(start, 'initLoginOverlay'), 'about'), /^spec\.about\b/, 'premise: the start-up\'s card at load carries the page\'s explanation');

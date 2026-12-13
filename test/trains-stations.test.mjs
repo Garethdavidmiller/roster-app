@@ -24,7 +24,7 @@ import { aRealDay, runsOn, onWeekday, weekdayGroups, weekdayWords, onWeekdayWord
 import { verdictFor, minutesWords, hourWords, hourNote, rateWords, balanceFacts, EDGE_SHIFT_MIN, JOURNEY_SHIFT_MIN } from '../trains-verdict.js';
 import { headlineChanges } from '../trains-headlines.js';
 import { renderHeadlines, renderStation, renderGrid, endWords, renderLookup as renderLookupHtml, renderTotals, renderLastTrains, renderPicks,
-    leadWords, changesTitle, renderFurtherChanges, SIGN_IN_ABOUT, HEADLINES_SHOWN, partialStopsNote, wholeNameHtml, wholeNamesHtml } from '../trains-render.js';
+    leadWords, changesTitle, renderFurtherChanges, signInAbout, HEADLINES_SHOWN, partialStopsNote, wholeNameHtml, wholeNamesHtml } from '../trains-render.js';
 import { changeLabel, timetablePhase, dateWords, JOURNEY_PLANNER_URL, daysLabel, serviceMinutes, parseTypedTime } from '../trains-change.js';
 import { CARD_TIPS } from '../trains-tips.js';
 import { lastTrains } from '../trains-stations.js';
@@ -1217,9 +1217,13 @@ describe('the whole-app fix (Nov 2026): the overview\'s words by date, and the s
     // link to the Calendar's PIN card went with it.
     test('the Trains sign-in card says what the page is for, and no longer sends anybody to a PIN', () => {
         // What the page is for comes first, as on every other page's card, its date held together.
-        assert.deepEqual(SIGN_IN_ABOUT.lines, ['Chiltern’s trains from Marylebone before and after the timetable change on 13\u00a0December: by station, by time, and where each train stops.']);
-        assert.equal('link' in SIGN_IN_ABOUT, false, 'the link to the Calendar\'s PIN card is gone');
-        assert.doesNotMatch(JSON.stringify(SIGN_IN_ABOUT), /PIN|staff-pin/);
+        assert.deepEqual(signInAbout(false).lines, ['Chiltern’s trains from Marylebone before and after the timetable change on 13\u00a0December: by station, by time, and where each train stops.']);
+        // While the new timetable runs, the card leads with it, as the page does (owner, 13 Dec 2026).
+        assert.deepEqual(signInAbout(true).lines, ['Chiltern’s trains from Marylebone in the timetable that started on 13\u00a0December: the next to leave, by station, and where each train stops.']);
+        for (const running of [false, true]) {
+            assert.equal('link' in signInAbout(running), false, 'the link to the Calendar\'s PIN card is gone');
+            assert.doesNotMatch(JSON.stringify(signInAbout(running)), /PIN|staff-pin/);
+        }
     });
 });
 

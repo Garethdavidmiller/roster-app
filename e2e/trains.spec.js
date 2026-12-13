@@ -2808,6 +2808,16 @@ test.describe('trains — Next out, and the page as the timetable', () => {
         await expect(page.locator('#trNext .tr-next-row')).toHaveCount(0);
     });
 
+    test('the sign-in card says what the page is in each phase: both timetables before, the running one from the change', async ({ page }) => {
+        for (const [when, words] of [['2026-11-16T10:00:00Z', 'before and after the timetable change on 13 December'],
+            ['2026-12-13T10:00:00Z', 'in the timetable that started on 13 December: the next to leave'],
+            ['2027-05-20T10:00:00Z', 'before and after the timetable change on 13 December']]) {
+            await page.clock.setFixedTime(new Date(when));
+            await page.goto('/trains.html');
+            await expect(page.locator('#loginOverlay'), `${when}: the card`).toContainText(words);
+        }
+    });
+
     test('from the change the page opens as the timetable: Stations chosen, the comparison folded on a first visit', async ({ page }) => {
         for (const [when, view, overviewOpen] of /** @type {const} */ ([['2026-11-16T10:00:00Z', 'changes', true], ['2026-12-13T10:00:00Z', 'stations', false]])) {
             await page.clock.setFixedTime(new Date(when));
