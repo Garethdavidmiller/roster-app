@@ -596,10 +596,7 @@ body:is(.satinpage, .satinadmin) #huddleViewerHeader {
 body:is(.satinpage, .satinadmin) #huddleViewerBody { background: var(--surface); flex: 0 1 auto; }
 body:is(.satinpage, .satinadmin) #huddleViewerBody:has(.huddle-open-prompt) { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
 body:is(.satinpage, .satinadmin) #huddleViewerHeader > .sp-ptile { grid-row: 1 / span 2; }
-body:is(.satinpage, .satinadmin) #huddleViewerTitle { grid-column: 2; grid-row: 1; align-self: end; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
-body:is(.satinpage, .satinadmin) #huddleViewerHeader:not(:has(.sp-docdate)) > #huddleViewerTitle { grid-row: 1 / span 2; align-self: center; }
-body:is(.satinpage, .satinadmin) #huddleViewerHeader > .sp-docdate { grid-column: 2; grid-row: 2; align-self: start; }
-body:is(.satinpage, .satinadmin) .sp-docdate { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
+body:is(.satinpage, .satinadmin) #huddleViewerTitle { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
 body:is(.satinpage, .satinadmin) #huddleViewerClose, body:is(.satinpage, .satinadmin) #docViewerClose {
   width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center;
   background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body);
@@ -677,7 +674,6 @@ body:is(.satinpage, .satinadmin) #docViewerTitle {
   margin: 0; padding: 0 44px 0 0; text-align: left; font-size: var(--type-large); letter-spacing: -0.02em; line-height: 1.25;
 }
 body:is(.satinpage, .satinadmin) #docViewerTitle > .sp-ptile { grid-row: 1 / span 2; }
-body:is(.satinpage, .satinadmin) #docViewerTitle > .sp-docdate { grid-column: 2; letter-spacing: 0; }
 body:is(.satinpage, .satinadmin) .doc-viewer-body { text-align: left; padding: 16px 0 0; }
 body:is(.satinpage, .satinadmin) :is(.doc-viewer-loading, .doc-viewer-empty) { margin: 0 0 12px; color: var(--text-mid); font-size: var(--type-body); line-height: 1.4; text-align: left; }
 body:is(.satinpage, .satinadmin) .doc-viewer-loading:empty { display: none; }

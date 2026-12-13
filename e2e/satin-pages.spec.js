@@ -442,15 +442,18 @@ test('satin pages: on a computer a Word Huddle is one centred column — title, 
     await expect(page.locator('#huddleViewerBody table')).toBeVisible({ timeout: 15_000 });
     const m = await page.evaluate(() => {
         const r = (/** @type {string} */ s) => /** @type {HTMLElement} */ (document.querySelector(s)).getBoundingClientRect();
-        const title = r('#huddleViewerTitle'), p = r('#huddleViewerBody p'), h2 = r('#huddleViewerBody h2'), wrap = r('#huddleViewerBody .huddle-table-wrap'), body = r('#huddleViewerBody');
+        const title = r('#huddleViewerTitle'), tile = r('#huddleViewerHeader > .sp-ptile'), p = r('#huddleViewerBody p'), h2 = r('#huddleViewerBody h2'), wrap = r('#huddleViewerBody .huddle-table-wrap'), body = r('#huddleViewerBody');
         const cs = getComputedStyle(/** @type {HTMLElement} */ (document.querySelector('#huddleViewerBody .huddle-table-wrap')));
-        return { titleL: title.left, pL: p.left, wrapL: wrap.left, h2R: h2.right, wrapR: wrap.right, bodyW: body.width, border: cs.borderLeftWidth };
+        return { titleMid: title.top + title.height / 2, tileMid: tile.top + tile.height / 2, titleL: title.left, pL: p.left, wrapL: wrap.left, h2R: h2.right, wrapR: wrap.right, bodyW: body.width, border: cs.borderLeftWidth };
     });
     expect(m.bodyW, 'a sheet of reading width, not the whole window').toBeLessThanOrEqual(760);
     expect(Math.abs(m.pL - m.wrapL), 'the table starts where the prose does').toBeLessThanOrEqual(1);
     expect(m.titleL, 'the title stands over the text, not 115px in from it').toBeLessThanOrEqual(m.pL + 56);
     expect(Math.abs(m.h2R - m.wrapR), 'a section\'s hairline runs as far as the table').toBeLessThanOrEqual(1);
     expect(m.border, 'the table\'s frame is a border the job column cannot cover').toBe('1px');
+    // The title sat at the TOP of the 📋 tile (owner, 13 Dec 2026): its centring rule named the retired date line, so the
+    // join dropped it with that line's rules.
+    expect(Math.abs(m.titleMid - m.tileMid), 'the title is level with its 📋 tile').toBeLessThanOrEqual(2);
 });
 
 // FIND A TRAIN'S STATIONS FILL THE EMPTY COLUMN (owner, 10 Dec 2026; design/satin/trains/screen.css): beside the box until a

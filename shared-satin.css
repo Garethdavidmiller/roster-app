@@ -241,7 +241,7 @@
     body.satinpage #huddleViewerBody, body.satinadmin #huddleViewerBody { background: var(--surface); flex: 0 1 auto; }
     body.satinpage #huddleViewerBody:has(.huddle-open-prompt), body.satinadmin #huddleViewerBody:has(.huddle-open-prompt) { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
     body.satinpage #huddleViewerHeader > .sp-ptile, body.satinadmin #huddleViewerHeader > .sp-ptile { grid-row: 1 / span 2; }
-    body.satinpage #huddleViewerTitle, body.satinadmin #huddleViewerTitle { grid-column: 2; grid-row: 1; align-self: end; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+    body.satinpage #huddleViewerTitle, body.satinadmin #huddleViewerTitle { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
     body.satinpage #huddleViewerClose, body.satinadmin #huddleViewerClose, body.satinpage #docViewerClose, body.satinadmin #docViewerClose { width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); }
     body.satinpage #huddleViewerClose, body.satinadmin #huddleViewerClose { grid-column: 3; grid-row: 1 / span 2; position: relative; top: auto; right: auto; }
     body.satinpage #huddleViewerClose:focus-visible, body.satinadmin #huddleViewerClose:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
