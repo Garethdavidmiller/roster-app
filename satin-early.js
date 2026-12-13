@@ -15,9 +15,11 @@
 //
 // ── IT MUST GIVE satin-flag.js's ANSWER ─────────────────────────────────────────────────────────────────────
 //
-// It asks `satinWanted()`'s question in its own words, because a classic script cannot import: is the switch's key
-// anything but '0' (SATIN_CALENDAR_KEY)? Satin is on by default since v28.77, off only where the switch turned it off. A disagreement would show a Satin splash
-// over today's Calendar, or the reverse, so test/satin-early.test.mjs runs this file against satin-flag.js.
+// It asks `satinWanted()`'s question in its own words, because a classic script cannot import: has the browser suite
+// asked for the previous design (`window.__E2E_LEGACY_DESIGN`, defined only by e2e/fixtures.js)? On every real device
+// the answer is no, so every device wears Satin (SATIN_ONLY_PLAN.md 2.0, 13 December 2026: the switch in Settings is
+// gone, and a key it left behind is not read). A disagreement would show a Satin splash over the previous design, or
+// the reverse, so test/satin-early.test.mjs runs this file against satin-flag.js.
 //
 // ── IT MUST BE FIRST IN THE HEAD ────────────────────────────────────────────────────────────────────────────
 //
@@ -27,17 +29,15 @@
 // loads it straight after the CSP <meta>, which must come first because a policy governs only what follows it
 // (test/satin-early.test.mjs holds the order).
 //
-// It only decides how the splash LOOKS: nothing reads the class for what is shown or who may see it. `localStorage`
-// throwing (a private Safari tab) is the default, on, as satin-flag.js reads it through ls.js.
+// It only decides how the splash LOOKS: nothing reads the class for what is shown or who may see it.
 // CSP: `script-src 'self'` forbids inline scripts, so this is a same-origin file; it is guarded on `document` so
 // loading it in a test without one is a no-op.
 (function () {
     'use strict';
     if (typeof document === 'undefined') return;
-    // On unless the switch was turned off ('0'), as satin-flag.js reads it; storage that cannot be read is the default, on,
-    // there as here (ls.js answers null) — the two must agree, or a Satin splash would cover today's page, or the reverse.
-    var on = true;
-    try { on = window.localStorage.getItem('myb_satin_calendar') !== '0'; } catch (_e) { /* the default */ }
+    // On, unless the browser suite asked for the previous design — as satin-flag.js reads it; the two must agree, or a
+    // Satin splash would cover the previous design's page, or the reverse.
+    var on = Reflect.get(window, '__E2E_LEGACY_DESIGN') !== true;
     try {
         if (on) document.documentElement.classList.add('satin-early');
         // A card page asks to wait behind Satin's loading sheet by marking THIS script (`data-satin-wait="pay"`); the
@@ -54,7 +54,7 @@
             // up front, and the browser queued Satin's few behind every one of them: fetched at high priority, they
             // come first. The lists are the starter's graph for each kind of page (its dress included), less what the page
             // preloads already (test/satin-early.test.mjs walks the imports and holds them equal).
-            var SATIN_BOOT_GRAPH = ['satin-flag.js', 'ls.js', 'display-mode.js', 'satin-common.js', 'nav-rail.js', 'overlay-panel-scroll.js']
+            var SATIN_BOOT_GRAPH = ['satin-flag.js', 'satin-common.js', 'nav-rail.js', 'overlay-panel-scroll.js']
                 .concat(page === 'calendar' ? ['satin-dress-calendar.js'] : ['satin-dress-cards.js', 'satin-dress-admin.js',
                     'satin-dress-settings.js', 'satin-dress-links-selector.js', 'satin-dress-newlink.js', 'satin-dress-trains.js',
                     'satin-dress-paycalc.js', 'satin-dress-operations.js', 'satin-dress-link-designer.js']);

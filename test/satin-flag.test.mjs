@@ -1,18 +1,17 @@
 // @ts-check
 // @lane unit
 /**
- * satin-flag.test.mjs — whether this device wears Satin, the new design, on every page and every device (satin-flag.js).
+ * satin-flag.test.mjs — every page wears Satin, the new design, on every device (satin-flag.js).
  *
- * Two things can go wrong, and they cost differently:
- *   · THE SWITCH SHOWN TO THE WRONG PERSON. Anybody signed in may have it (owner, 7 Dec 2026: "for everyone"), each for
- *     their own device; a sign-in screen wears the design before anybody is signed in.
- *   · NOBODY CAN TURN IT OFF. Satin is on by default since v28.77 (owner, 10 Dec 2026: "Turn Satin on by default. Leave
- *     the switch so it can be turned off"), so off is the one thing WRITTEN — '0' — and must outlast every reload.
+ * Since 2.0 of docs/SATIN_ONLY_PLAN.md (13 December 2026) there is no switch. Two things can go wrong:
+ *   · A DEVICE KEEPS THE PREVIOUS DESIGN. One that turned the old switch off still holds '0' under its key, and any
+ *     storage at all must leave it on Satin.
+ *   · THE TEST SEAM LEAKS. Only `window.__E2E_LEGACY_DESIGN === true`, which e2e/fixtures.js alone defines, may turn
+ *     Satin off; any other value of it is Satin.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { CONFIG, teamMembers } from '../roster-data.js';
 
 /** @type {Map<string, string>} */
 const store = new Map();
@@ -21,41 +20,33 @@ globalThis.localStorage = /** @type {any} */ ({
     setItem: (/** @type {string} */ k, /** @type {string} */ v) => { store.set(k, String(v)); },
     removeItem: (/** @type {string} */ k) => { store.delete(k); },
 });
-const { SATIN_CALENDAR_KEY, satinAllowed, satinCalendarOn, setSatinCalendar, satinWanted, isWindows, emojiOnWindows,
-    warmEmojiFont, notoEmojiUrls, NOTO_EMOJI_SUBSETS } = await import('../satin-flag.js');
+const { satinWanted, legacyForTests, isWindows, emojiOnWindows, warmEmojiFont, notoEmojiUrls, NOTO_EMOJI_SUBSETS } = await import('../satin-flag.js');
+const g = /** @type {any} */ (globalThis);
 
-const ADMIN = CONFIG.ADMIN_NAMES[0];
-// Somebody on the roster who is not an admin, chosen by property so no name is written here.
-const COLLEAGUE = teamMembers.find(m => !m.hidden && !CONFIG.ADMIN_NAMES.includes(m.name))?.name;
-
-test('anybody signed in may have the switch; nobody signed out', () => {
-    assert.ok(ADMIN && satinAllowed(ADMIN), 'the admin may');
-    assert.ok(COLLEAGUE, 'the roster has a member who is not an admin');
-    assert.equal(satinAllowed(COLLEAGUE), true, 'a colleague may (owner: "for everyone")');
-    assert.equal(satinAllowed(null), false, 'nobody signed in may not');
-    assert.equal(satinAllowed(''), false, 'an empty name may not');
-});
-
-test('on by default; off writes "0", which stays off; on again writes "1"', () => {
-    store.clear();
-    assert.equal(satinCalendarOn(), true, 'on by default: a device that never touched the switch');
-    setSatinCalendar(false);
-    assert.equal(store.get(SATIN_CALENDAR_KEY), '0', 'off is written, so it outlasts the default');
-    assert.equal(satinCalendarOn(), false);
-    setSatinCalendar(true);
-    assert.equal(store.get(SATIN_CALENDAR_KEY), '1');
-    assert.equal(satinCalendarOn(), true);
-    store.set(SATIN_CALENDAR_KEY, 'true');
-    assert.equal(satinCalendarOn(), true, 'anything but "0" is on');
+test('every device wears Satin, whatever the old switch left in storage — the "0" of a device that turned it off included', () => {
+    for (const v of [null, '0', '1', 'true', '']) {
+        store.clear();
+        if (v !== null) store.set('myb_satin_calendar', v);
+        assert.equal(satinWanted(), true, `key ${JSON.stringify(v)}: Satin`);
+    }
     store.clear();
 });
 
-test('a page wears Satin unless the switch is off, on any device — signed in or at the sign-in screen', () => {
-    store.clear();
-    assert.equal(satinWanted(), true, 'the default: a phone, a tablet and a computer alike');
-    setSatinCalendar(false);
-    assert.equal(satinWanted(), false, 'switched off: today\'s design');
-    store.clear();
+test('only the browser suite\'s seam, exactly true, turns Satin off', () => {
+    try {
+        g.__E2E_LEGACY_DESIGN = true;
+        assert.equal(legacyForTests(), true);
+        assert.equal(satinWanted(), false, 'the suite asked for the previous design');
+        for (const v of [false, 'true', 1, null, undefined]) {
+            g.__E2E_LEGACY_DESIGN = v;
+            assert.equal(satinWanted(), true, `${JSON.stringify(v)} is not true: Satin`);
+        }
+    } finally { delete g.__E2E_LEGACY_DESIGN; }
+});
+
+test('nothing in the app writes or deletes the old key, so reverting 2.0 gives a device its own choice back', () => {
+    const src = readFileSync(new URL('../satin-flag.js', import.meta.url), 'utf8');
+    assert.doesNotMatch(src, /localStorage|lsSet|lsDel|lsGet/, 'satin-flag.js does not touch storage at all');
 });
 
 test('Windows, and only Windows, brings its own emoji — asked of the platform where the browser names one', () => {
@@ -109,12 +100,3 @@ test('the warm-up asks for nothing offline, or where the person asked to save da
     assert.equal(asked.length, 0);
 });
 
-test('only exactly "0" is off — any other value is the default, on', () => {
-    store.set(SATIN_CALENDAR_KEY, '0');
-    assert.equal(satinCalendarOn(), false, '"0" is off');
-    for (const v of ['1', 'true', 'on', '', 'off', '00']) {
-        store.set(SATIN_CALENDAR_KEY, v);
-        assert.equal(satinCalendarOn(), true, `"${v}" must not switch Satin off`);
-    }
-    store.clear();
-});

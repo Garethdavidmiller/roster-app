@@ -272,6 +272,3 @@ body.satinsettings .pw-nudge:not([hidden]) { margin-bottom: 10px; }
 @media (min-width: 381px) {
   body.satinsettings .contact-email-row > .contact-email-domain { font-size: var(--type-body); font-weight: 400; }
 }
-/* The New Satin Design switch is a CONTROL, the section's one decision: its words at a field's size and ink, not a
-   13px grey aside like Show passwords. */
-body.satinsettings #satinBody .pw-show-row { margin: 4px 0 10px; color: var(--text-dark); font-size: var(--type-body); font-weight: 600; }

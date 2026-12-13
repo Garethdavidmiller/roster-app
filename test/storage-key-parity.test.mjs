@@ -76,7 +76,8 @@ function stripComments(src) {
  * @type {Record<string, { key: string, heldBy: string }>}
  */
 const CLASSIC_RESTATES = {
-    'satin-early.js': { key: 'myb_satin_calendar', heldBy: 'test/satin-early.test.mjs (SATIN_CALENDAR_KEY, on every device)' },
+    // Empty since 2.0 of SATIN_ONLY_PLAN.md (13 Dec 2026): satin-early.js read the Satin switch's key, and the switch is
+    // gone, so it reads no storage at all.
 };
 function sourceModules() {
     return readdirSync('.')

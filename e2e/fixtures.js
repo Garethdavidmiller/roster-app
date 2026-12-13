@@ -166,15 +166,32 @@ export function chooseNewLink(page, name) {
     _chosenLinks.set(page, name);
 }
 
+/**
+ * Let this page see what staff see: Satin, whatever the old switch's key says. Undoes the suite's default (the previous
+ * design, `test` → context, below) for one page. Call it BEFORE page.goto().
+ * @param {import('@playwright/test').Page} page
+ */
+export function asStaffSee(page) {
+    return page.addInitScript(() => { Object.defineProperty(window, '__E2E_LEGACY_DESIGN', { configurable: true, value: false }); });
+}
+
 export const test = base.extend({
-    // TODAY'S DESIGN IS THE SUITE'S DEFAULT, Satin each test's choice. Since v28.77 Satin is on by default for staff
-    // (satin-flag.js), but most of this suite was written for today's design, which stays selectable in Settings until it
-    // is removed: so a device here starts switched OFF ('0') unless a test switches it on (`switchOn`, or the key set
-    // to '1'). Only an absent key is set, so a test's own choice stands whichever init script runs first; set on the
-    // context, so a page a test opens itself gets it too. A fresh device's default is tested on a context of its own
-    // (satin-pages.spec.js → "a device that never touched the switch wears Satin").
+    // THE PREVIOUS DESIGN IS THE SUITE'S DEFAULT, Satin each test's choice. Staff get Satin on every device and cannot
+    // turn it off (satin-flag.js, SATIN_ONLY_PLAN.md 2.0), but most of this suite was written for the previous design,
+    // which stays in the code until each page's move takes it out. So the suite alone can still ask for it, through
+    // `window.__E2E_LEGACY_DESIGN`, the only thing satin-flag.js and satin-early.js let turn Satin off.
+    //
+    // It is a GETTER over the old switch's key, read when a page asks, not set once: a test asks for Satin by writing
+    // '1' (`switchOn`, or the key set itself) in an init script of its own, which runs AFTER this one, so a value fixed
+    // here would ignore it. Anything but '1' is the previous design, and storage that throws is too. A global of its own,
+    // not a field of `window.__E2E`, which 82 tests replace outright. A test that wants what a real device does — Satin,
+    // whatever its key says — redefines it (`asStaffSee`). Set on the context, so a page a test opens itself gets it too.
     context: async ({ context }, use) => {
-        await context.addInitScript(k => { try { if (localStorage.getItem(k) === null) localStorage.setItem(k, '0'); } catch { /* none */ } }, 'myb_satin_calendar');
+        await context.addInitScript(k => {
+            Object.defineProperty(window, '__E2E_LEGACY_DESIGN', { configurable: true, get() {
+                try { return localStorage.getItem(k) !== '1'; } catch { return true; }
+            } });
+        }, 'myb_satin_calendar');
         await use(context);
     },
     // Auto-apply the routes before any test navigates. Registering them inside the

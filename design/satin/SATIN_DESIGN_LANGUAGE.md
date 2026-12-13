@@ -28,16 +28,16 @@ examples, how to prove the result, and what to do when nothing here fits. Every 
 checked against the repository on 10 December 2026; if one has moved, fix this section in the same change.
 
 **How Satin reaches a page — two layers, one markup.** You write ordinary app markup with the **shared classes** below.
-Today's design draws them from the live stylesheets (`shared.css` and its parts, each page's own CSS). Satin — on by default
-since v28.77, off per device where Settings → New Satin Design turns it off (`localStorage` key `myb_satin_calendar`,
-`'0'` off) — adds body classes (`satinpage` on the
+Today's design draws them from the live stylesheets (`shared.css` and its parts, each page's own CSS). Satin — on every device,
+with no switch since 13 December 2026; only the browser suite can still ask for the previous design
+(`window.__E2E_LEGACY_DESIGN`, `e2e/fixtures.js`) — adds body classes (`satinpage` on the
 Calendar and Links Selector, `satinadmin satinmast` plus `satinpay`, `satinsettings`, `satinops`, `satintrains`,
 `satinnewlink` on the card pages; `satinday`, `satinal` for the day and leave sheets) and dresses the same elements from
 the sources in `design/satin/<served sheet>/` (one folder per served sheet: `shared/`, `index/`, `paycalc/` …), which
 [`join-satin.py`](join-satin.py) joins into the served `*-satin.css` files.
 So: **never edit a served `*-satin.css` by hand**; change the source under `design/satin/` and run
-`python3 -I design/satin/join-satin.py`. A screen built from the shared parts is Satin the moment the switch is on,
-and today's design the moment it is off — both must work.
+`python3 -I design/satin/join-satin.py`. A screen built from the shared parts is Satin on every device; the previous
+design under it must keep working only while its page has not yet moved (`docs/SATIN_ONLY_PLAN.md` Part 2).
 
 **Themes.** The app has **one theme, light**. There is no dark mode to support. The screen design is wrapped in
 `@media screen` by the join; paper has its own block, appended after it (§6.12). The colour meanings below are therefore one set, used everywhere.
@@ -865,7 +865,7 @@ help line stands **6px under its own field and 16px over the next one's name** (
 next field's); the email's `@chilternrailways.co.uk` is set in the address's own size and weight, not as a bold label; on
 a computer the **things to finish are pills to tap** — paper ringed in the summary's orange, 36px, each with its › — after
 their count, where they ran together as one line of words split by hairlines; the warning and the password tile stand
-10px apart; and the New Satin Design switch's words are a control's, 14px in full ink.
+10px apart.
 
 ### 6.3 The guides: the same values, through their own names
 
