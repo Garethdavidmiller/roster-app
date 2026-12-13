@@ -19,7 +19,7 @@ import { APP_PAGES as APP_PAGES_LIST, GUIDE_PAGES, sheetFiles } from '../scripts
 // which satin-pages.spec.js holds, so it leaves these lists; and a test that only needed SOME signed-in card page runs
 // on Admin, which moves last of the card pages (step 9).
 /** @type {Set<string>} */
-const MOVED = new Set(['settings.html']);   // 2.1, 13 Dec 2026
+const MOVED = new Set(['settings.html', 'links-selector.html']);   // 2.1 and 2.2, 13 Dec 2026
 const TODAYS_PAGES = APP_PAGES_LIST.filter(p => !MOVED.has(p.file));
 const TODAYS_HOST = '/admin.html';
 
@@ -709,7 +709,8 @@ test('below 1024px ☰ and the page badge stand in the same place on every sub-p
             });
             if (at) seen[p.file] = at;
         }
-        expect(Object.keys(seen).length, `at ${width}px too few pages showed their header`).toBeGreaterThan(6);
+        // More than 5: Settings and the Links Selector, Satin only (MOVED), draw Satin's masthead, whose badge is only its tile.
+        expect(Object.keys(seen).length, `at ${width}px too few pages showed their header`).toBeGreaterThan(5);
         expect(new Set(Object.values(seen)).size, `at ${width}px ☰ moves between pages: ${JSON.stringify(seen, null, 1)}`).toBe(1);
     }
 });
@@ -1775,7 +1776,13 @@ test('every focusable field wears the field ring when focused @a11y', async ({ p
                 const name = `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : '.' + String(el.className).split(' ')[0]}`;
                 if (document.activeElement !== el) { bad.push(`${name}: could not be focused, so it was not measured`); continue; }
                 await Promise.all(el.getAnimations().map(a => a.finished.catch(() => {})));
-                if (!getComputedStyle(el).boxShadow.includes(ring)) bad.push(`${name}: no --focus-ring`);
+                // A picker in a labelled ROW (the Links Selector's, Satin only since v29.19) has the row wear the ring, as an
+                // outline (links-selector.css → `.sp-choice > .control-group--stacked:has(.fieldpick:focus-visible)`).
+                const row = el.closest('.sp-choice > .control-group--stacked');
+                const rs = row && getComputedStyle(row);
+                if (rs ? rs.outlineStyle === 'none' || parseFloat(rs.outlineWidth) === 0 : !getComputedStyle(el).boxShadow.includes(ring)) {
+                    bad.push(`${name}: no ${row ? 'outline on its row' : '--focus-ring'}`);
+                }
                 el.blur();
             }
             return { measured: fields.length, bad };

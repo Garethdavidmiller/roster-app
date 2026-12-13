@@ -41,7 +41,7 @@ const EXPECTED = {
 
 /** The pages that have MOVED (Part 2), by their own stylesheet: Satin's rules are the page's own there, under its body
  *  class (`body.satinsettings …`), so a `.sp-` selector in them is the page's design, not a rule left behind. */
-const MOVED_SHEETS = new Set(['settings.css']);   // 2.1, 13 Dec 2026
+const MOVED_SHEETS = new Set(['settings.css', 'links-selector.css']);   // 2.1 and 2.2, 13 Dec 2026
 
 const MARK = /\/\*\s*SATIN-MOVE\s+(\S+)\s+(\S+?):[^]*?\*\//y;
 

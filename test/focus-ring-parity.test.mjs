@@ -87,7 +87,7 @@ const NO_INDICATOR_EXEMPT = [
     '.gen-obj input[type="checkbox"]:focus-visible',
     '.bp-mode-opt input[type="radio"]:focus-visible',
     '.hpp-mode-opt input[type="radio"]:focus-visible',
-    // The new design on trial (links-selector-satin.css): the Links Selector's two pickers are ROWS, and the row carries
+    // The new design (links-selector.css, its own since v29.19): the Links Selector's two pickers are ROWS, and the row carries
     // the ring (`.sp-choice > .control-group--stacked:has(.fieldpick:focus-visible)`), as the option rows above.
     'body.satinsel #selectorControls .fieldpick:focus-visible',
 ];

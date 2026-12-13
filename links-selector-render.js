@@ -55,7 +55,34 @@ const NO_MEMBER = Object.freeze({});
 function totalsList(totals) {
     return `<ul class="sel-totals-list">${totalsWords(totals).map(t =>
         `<li class="sel-total sel-total--${t.key}"><span class="sel-total-ico" aria-hidden="true">${t.icon}</span>`
-        + `<span>${escapeHtml(t.words)}</span></li>`).join('')}</ul>`;
+        + `${countOverWord(t.words)}</li>`).join('')}</ul>`;
+}
+
+/**
+ * A count as its figure over its word ("9" / "earlies"), as Satin draws a total (links-selector.css → `.sp-n`, `.sp-l`);
+ * words that do not start with a count stay as they are. Read aloud, it is still "9 earlies".
+ * @param {string} words e.g. "9 earlies"
+ * @returns {string} HTML
+ */
+function countOverWord(words) {
+    const m = words.trim().match(/^(\d+)\s+(.*)$/);
+    if (!m) return `<span>${escapeHtml(words)}</span>`;
+    return `<span class="sp-split"><b class="sp-n">${m[1]}</b> <span class="sp-l">${escapeHtml(m[2])}</span></span>`;
+}
+
+/**
+ * A worked time in a table cell: START OVER END where its column is too narrow for it on one line, as a day in the month
+ * draws it, and never broken at its dash. Its parts are spans; whether they stack is a container query in em
+ * (links-selector.css), so a time that fits stays on one line. The cell names its day in its own label, so nothing is
+ * lost to a screen reader. (The Links Selector pass, 8 Dec 2026: at 1.3x text, and with three columns on a 320px phone,
+ * "15:15-23:25" ran out of its cell into the next.)
+ * @param {string} shift e.g. "15:15-23:25"
+ * @returns {string} HTML
+ */
+function timeInCell(shift) {
+    const m = shift.trim().match(/^(\d\d:\d\d)-(\d\d:\d\d)$/);
+    if (!m) return `<span class="cmp-time">${escapeHtml(shift)}</span>`;
+    return `<span class="cmp-time sp-split"><span class="sp-t1">${m[1]}</span><span class="sp-dash">-</span><span class="sp-t2">${m[2]}</span></span>`;
 }
 
 /**
@@ -272,7 +299,7 @@ function tableCell(day, date, cover) {
     const sunday = date.getDay() === 0 && isWorkedShift(shift);
     // The emoji and the time on ONE line where the column has the room, the time under it where it has not: never the
     // time broken at its dash.
-    return { html: `<span class="cmp-ico" aria-hidden="true">${emoji}</span> <span class="cmp-time">${escapeHtml(shift)}</span>`,
+    return { html: `<span class="cmp-ico" aria-hidden="true">${emoji}</span> ${timeInCell(shift)}`,
         cls, label: sunday ? `${words}, overtime` : words };
 }
 

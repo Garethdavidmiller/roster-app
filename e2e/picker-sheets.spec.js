@@ -56,19 +56,31 @@ const PICKERS = [
         },
     },
     // The Links Selector draws the Calendar's month picker and day panel from its own copy of the markup, and both
-    // are the Calendar's sheets there too. Its month opens on January 2027, the link's first month.
+    // are the Calendar's sheets there too. It is Satin only since v29.19 (`satin`), so it is held to the Calendar in Satin. Its month opens on January 2027, the link's first month.
     {
         name: 'the Links Selector\'s month picker',
         panel: '#monthJumpCard', overlay: '#monthJumpOverlay', grab: '#monthJumpGrab', close: '#monthJumpCancel', opener: '.month-year',
-        go: openLinksSelector,
+        go: openLinksSelector, satin: true,
     },
     {
         name: 'the Links Selector\'s day panel',
         panel: '#dayDetailContent', overlay: '#dayDetailLightbox', grab: '#dayDetailGrab', close: '#dayDetailClose',
         opener: '.calendar-day[role="button"][data-detail-day^="Sunday 17"]',
-        go: openLinksSelector,
+        go: openLinksSelector, satin: true,
     },
 ];
+
+/** The Calendar's day panel's backdrop at 1280px, in Satin. @param {import('@playwright/test').Page} page */
+async function deskVeil(page) {
+    await page.addInitScript(() => localStorage.setItem('myb_satin_calendar', '1'));
+    await page.setViewportSize(DESK);
+    await page.clock.setFixedTime(new Date('2026-10-02T09:00:00Z'));
+    await seedCalendarMember(page);
+    await page.goto('/');
+    await page.locator('.calendar-day:not(.other-month)').nth(1).click();
+    await expect(page.locator('#dayDetailContent')).toHaveCSS('transform', OPEN);
+    return page.locator('#dayDetailContent').evaluate(el => getComputedStyle(/** @type {Element} */ (el.parentElement)).backdropFilter);
+}
 
 /** The Links Selector, signed in, past its first visit's ? panel. @param {import('@playwright/test').Page} page */
 async function openLinksSelector(page) {
@@ -123,8 +135,10 @@ const shape = (page, panel, grab) => page.evaluate(([p, g]) => {
         motion: [cs.transitionProperty, cs.transitionDuration, cs.transitionTimingFunction] };
 }, [panel, grab]);
 
-/** The day sheet's shape, the family's first member, at the phone size. @param {import('@playwright/test').Page} page */
-async function daySheetShape(page) {
+/** The day sheet's shape, the family's first member, at the phone size, in Satin where the picker's page has only Satin.
+ *  @param {import('@playwright/test').Page} page @param {boolean} [satin] */
+async function daySheetShape(page, satin = false) {
+    if (satin) await page.addInitScript(() => localStorage.setItem('myb_satin_calendar', '1'));
     await page.setViewportSize(PHONE);
     await page.clock.setFixedTime(new Date('2026-10-02T09:00:00Z'));
     await seedCalendarMember(page);
@@ -137,7 +151,7 @@ async function daySheetShape(page) {
 for (const p of PICKERS) {
     test.describe(`picker sheet: ${p.name}`, () => {
         test('on a phone it is a sheet on the bottom edge, full width, shaped, veiled and moving as the day sheet is', async ({ page, context }) => {
-            const day = await daySheetShape(await appTab(context));
+            const day = await daySheetShape(await appTab(context), p.satin);
             await openAt(page, p, PHONE);
             const it = await shape(page, p.panel, p.grab);
             expect([it.b, it.l, it.r], 'not on the bottom edge, across the width').toEqual([0, 0, 0]);
@@ -151,7 +165,9 @@ for (const p of PICKERS) {
             await expect(page.locator(p.grab)).toBeVisible();
         });
 
-        test('at 1280px it is the centred dialog it was, with no handle and the blurred backdrop', async ({ page }) => {
+        test('at 1280px it is the centred dialog it was, with no handle and the blurred backdrop', async ({ page, context }) => {
+            // A page that is Satin only wears the Calendar's backdrop in Satin, read off the Calendar's own day panel.
+            const veil = p.satin ? await deskVeil(await appTab(context)) : 'blur(6px)';
             await openAt(page, p, DESK);
             const g = await page.locator(p.panel).evaluate(el => {
                 const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
@@ -162,7 +178,7 @@ for (const p of PICKERS) {
             expect(g.w, 'it spans the window').toBeLessThan(500);
             expect(g.foot, 'its bottom corners are squared like a sheet').not.toBe('0px');
             expect(g.sheet, 'the stylesheet calls it a sheet').toBe('');
-            expect(g.veil).toBe('blur(6px)');
+            expect(g.veil).toBe(veil);
             await expect(page.locator(p.grab)).toBeHidden();
         });
 
@@ -225,7 +241,9 @@ for (const p of PICKERS) {
         test('under reduced motion it appears and goes without sliding', async ({ page }) => {
             await page.emulateMedia({ reducedMotion: 'reduce' });
             await openAt(page, p, PHONE);
-            await expect(page.locator(p.panel)).toHaveCSS('transition-duration', '0s');
+            // Satin's reduced motion is 0.01ms, not 0 (a transition that never runs fires no transitionend); either is no slide.
+            if (p.satin) expect(await page.locator(p.panel).evaluate(el => parseFloat(getComputedStyle(el).transitionDuration))).toBeLessThan(0.001);
+            else await expect(page.locator(p.panel)).toHaveCSS('transition-duration', '0s');
         });
     });
 }

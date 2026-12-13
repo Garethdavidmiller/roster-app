@@ -9,8 +9,6 @@ so each page carries only the rules it can show:
                         card pages' recipe (Admin, Settings, New CEA Link, Trains, Pay, Operations and the Link Designer);
   · index-satin.css     (a part of index.css: the Calendar and the Links Selector) — the month, Team Week View, the day
                         and leave sheets, On with you;
-  · settings-satin.css  (a part of settings.css) — what only Settings has;
-  · links-selector-satin.css (a part of links-selector.css) — what only the Links Selector has;
   · newlink-satin.css   (a part of newlink.css) — what only New CEA Link has;
   · trains-satin.css    (a part of trains.css) — what only Trains has;
   · paycalc-satin.css   (a part of paycalc.css) — what only the Pay Calculator has;
@@ -285,6 +283,8 @@ SHEETS = [
     dict(parts=['index/calendar', 'index/team', 'index/day', 'index/leave', 'index/onwith'], out='index-satin.css',
          what='on the Calendar and the Links Selector: the month, Team Week View, the day and leave sheets, On with you',
          drop=CARD_PAGES + ['.satinguide', '.satinsel'],
+         # The Links Selector's bar waits, hidden, until its first month is drawn (links-selector-app.js → dressSelector).
+         hidden=['body.spbar .sp-bar'],
          extra=' The print block at the end hides what satin-dress-calendar.js and satin-dress-cards.js ADDED to the page —\n'
                ' * the bar, the words drawn in each day, the inert copies of the arrows — and the moved arrows and name, as the\n'
                " * Calendar's own print rules hide them where they normally sit." + PAPER,
@@ -305,9 +305,6 @@ SHEETS = [
          extra=' The print block at the end is the Link Designer\'s printed sheet in Satin (design/satin/link-designer/print.css): the one\n'
                ' * sheet whose PAPER moves forward with the screen (owner, 9 Dec 2026).',
          tail=(SATIN / 'link-designer/print.css').read_text()),
-    dict(parts=['links-selector/screen'], out='links-selector-satin.css', what='on the Links Selector: what only the Selector has',
-         drop=CARD_PAGES + ['.satinguide'], hidden=['body.satinsel .selector-link-note'],
-         extra=PAPER, tail=paper('links-selector/print')),
     dict(parts=['guide/screen', 'shared/emoji'], out='guide-satin.css', what='on the five guides: their palette re-pointed and the shell as the app\'s',
          extra=PAPER, tail=(SATIN / 'guide/print.css').read_text(),
          drop=CARD_PAGES + ['.satinsel', '.satinpage']),

@@ -43,7 +43,6 @@ import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { initTipsLightbox } from './tips-lightbox.js';
 import { registerServiceWorker } from './sw-register.js';
 import { markPageReady, clearLoginStart } from './perf-reporter.js';
-import { satinWanted } from './satin-flag.js';
 import { enhanceSelect } from './select-sheet.js';
 import { wireSheetDrag } from './sheet-drag.js';
 import { liftDayAboveSheet } from './calendar-day-sheet.js';
@@ -100,7 +99,7 @@ function wordDecided() {
     const onward = document.getElementById('selectorOnwardWords');
     if (onward) onward.textContent = 'Read about the new link';
     const mine = document.getElementById('selectorTipMine')?.firstElementChild;
-    if (mine) mine.textContent = 'With my roster puts your roster today beside the new link';
+    if (mine) mine.textContent = 'With mine puts your roster today beside the new link';
     const toNewlink = document.getElementById('selectorNewlinkWords');
     if (toNewlink) toNewlink.textContent = 'Read about the new link on New CEA Link';
     document.getElementById('calendarDisplay')?.setAttribute('aria-label', 'The new link, month by month');
@@ -108,10 +107,14 @@ function wordDecided() {
 
 /** Coordinator body, invoked by links-selector-boot.js. Exported so a test can import without running. */
 export function init() {
-    // THE NEW DESIGN ON TRIAL (Satin; satin-flag.js): on a phone whose Settings switch is on, from the first paint, so
-    // the sign-in screen wears it too. satin-dress-cards.js moves and annotates this page's own controls, never replaces one;
-    // a Satin that fails to start leaves today's page as it is.
-    if (satinWanted()) import('./satin-dress-cards.js').then(m => { m.startSatinPage('selector'); m.satinSelectorTipWords(CARD_TIPS); }).catch(err => console.error('[satin] could not start:', err));
+    // THE NEW DESIGN IS THIS PAGE'S OWN (docs/SATIN_ONLY_PLAN.md 2.2): its markup carries the body classes, the head,
+    // the sheet, the labelled choices and the bar; links-selector.css its rules; its words are written in Satin's. What
+    // every page shares is still started by satin-dress-cards.js until the shared layer moves (step 10), and the
+    // Calendar's month dressing it borrows until the Calendar moves (step 11); where satin-early.js has already started
+    // it, the first call does nothing.
+    Promise.all([import('./satin-dress-cards.js'), import('./satin-common.js')])
+        .then(([cards, common]) => { cards.startSatinPage('selector'); dressSelector(common); })
+        .catch(err => console.error('[satin] could not start:', err));
 
     registerServiceWorker();   // BEFORE the sign-in gate, as every page: a signed-out view must still take an update
     reconcileExpiredIdentity().catch(() => {});   // it handles and logs its own failures
@@ -164,6 +167,69 @@ function showNotForYou(member) {
     document.getElementById('calendarLegend')?.remove();
     document.getElementById('selectorPrintHead')?.remove();   // nothing chosen to print
     document.getElementById('calendarDisplay')?.replaceChildren(card);
+    // The card alone, as a refusal page is everywhere: no sheet round it, no page head over it, and no views to choose.
+    const sheet = document.querySelector('.container > .sp-sheet');
+    if (sheet) sheet.replaceWith(...[...sheet.children].filter(c => c.id === 'selectorLinkNote' || c.id === 'calendarDisplay'));
+    document.getElementById('selectorBar')?.remove();
+}
+
+/** The width from which the Selector's controls are a row in the page, not the floating bar. */
+export const SELECTOR_ROW_QUERY = '(min-width: 1024px)';
+
+/**
+ * THE SELECTOR'S CONTROLS IN THE PAGE ON A COMPUTER (owner, 10 Dec 2026: "Do it", approving the prototype). On a phone
+ * Start and the four views are the floating bar, where a thumb is. From 1024px — where the Calendar's month and Admin's
+ * panel take their computer layout (design/satin/shared/desk.css) — the bar is a row in the sheet, straight under the
+ * proposal and week pickers and above the grid: Start the quiet act on its own, the views one segmented track. Laid
+ * over the grid, the bar covered the week under it (17–23 January at 1366 × 768); in the page, the duties get the
+ * screen to themselves. The same element moves, so every listener, name and state goes with it; the window can be
+ * narrowed or widened, so it moves back.
+ * @param {HTMLElement} bar the bar (`#selectorBar`)
+ * @param {HTMLElement} controls the pickers' block, `#selectorControls`
+ * @param {Window} [win]
+ */
+export function placeSelectorBar(bar, controls, win = window) {
+    const wide = win.matchMedia?.(SELECTOR_ROW_QUERY);
+    const place = () => {
+        const inPage = !!wide?.matches;
+        bar.classList.toggle('sp-selbar--inpage', inPage);
+        if (inPage) { if (controls.nextElementSibling !== bar) controls.after(bar); }
+        else if (bar.parentElement !== win.document.body) win.document.body.append(bar);
+    };
+    place();
+    wide?.addEventListener?.('change', place);
+}
+
+/**
+ * What the page still does at run time, on every change to it (satin-common.js → watch). The bar waits, hidden, until
+ * the first month is drawn — never behind the sign-in screen, never on a refusal — and then takes its place for the
+ * screen's width. The month's heading takes the arrows beside its name, and each day its cell's dress, by the Calendar's
+ * own month dressing, which the Selector borrows until the Calendar moves to Satin only (step 11). The day sheet takes
+ * the tapped day's kind.
+ * @param {typeof import('./satin-common.js')} common
+ */
+function dressSelector(common) {
+    const prev = document.getElementById('prevMonth'), next = document.getElementById('nextMonth');
+    const bar = document.getElementById('selectorBar'), controls = document.getElementById('selectorControls');
+    const display = document.getElementById('calendarDisplay');
+    const lastFocus = { el: /** @type {Element|null} */ (null) };
+    document.addEventListener('focusin', e => { lastFocus.el = /** @type {Element} */ (e.target); });
+    let placed = false;
+    common.watch(() => {
+        if (!controls?.isConnected || !display?.childElementCount) return;
+        if (!placed && bar && bar.isConnected) {
+            placed = true;
+            placeSelectorBar(bar, controls);
+            bar.hidden = false;
+        }
+        common.dressMonthPanels({ prev, next, lastFocus });
+        common.dressCells(display);
+        const sheet = document.getElementById('dayDetailContent');
+        if (sheet) {
+            const kind = common.daySheetKind(document.querySelector('.dd-open-day'), document.getElementById('dayDetailShiftWords')?.textContent ?? '');
+            if (sheet.dataset.kind !== kind) sheet.dataset.kind = kind;
+        }
+    });
 }
 
 /**

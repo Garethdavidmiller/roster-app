@@ -882,7 +882,7 @@ once. The glossary is the shared Tips panel and was already Satin (§6.1).
 ### 6.4 The Links Selector is the Calendar's sister
 
 It draws a proposal in the Calendar's own cells, so it takes the Satin Calendar whole — the sheet, the month heading
-with its arrow circles, the cells, the key, the bar along the foot — with the sub-pages' masthead, Team Week View's tiles for its tables and the shared pop-ups (`design/satin/links-selector/screen.css`,
+with its arrow circles, the cells, the key, the bar along the foot — with the sub-pages' masthead, Team Week View's tiles for its tables and the shared pop-ups (`links-selector.css`, its own since the move to Satin only, v29.19;
 `selectorsatin.spec.mjs`, 14 states). **It opens on its name** like a card page (§6.2 — owner, 9 Dec 2026: "Selector
 doesn't even have a heading"): today's names it in the masthead's badge, Satin's masthead carries only the tile, so the
 sheet leads with the head — 🗓️, "Links Selector", "The new CEA link, month by month, as the Calendar shows your
@@ -1114,7 +1114,7 @@ printout LOOKS, never WHAT prints: each page's own print stylesheet still decide
 paper. Every rule is `@media print` under a Satin body class, so a device on today's design prints today's sheet, pixel for
 pixel (all eighteen documents compared). The sources are `design/satin/shared/print-masthead.css` (the masthead, joined into every sheet
 whose page prints with it), `design/satin/index/print.css`, `design/satin/paycalc/print.css`, `design/satin/trains/print.css`,
-`design/satin/newlink/print.css`, `design/satin/guide/print.css`, `design/satin/links-selector/print.css` and `design/satin/shared/print-notice.css`, appended
+`design/satin/newlink/print.css`, `design/satin/guide/print.css` and `design/satin/shared/print-notice.css` (the Links Selector's paper is `links-selector.css`'s own since v29.19), appended
 by the join after each sheet's screen block; the masthead and the note's paper are joined once, into `shared-satin.css`.
 
 | On paper | Is |
@@ -1178,7 +1178,7 @@ page's app module — after that page's whole script and Firebase, 13–16 secon
 `satin-early.js` is the **first thing in every head**, straight after the CSP `<meta>`: placed after Pay's 121 module
 preloads it held the first paint back to 16 seconds instead of 6, for everybody (`test/satin-early.test.mjs` holds the
 order). Two rules follow for anything Satin dresses: **never take out a control the page has not yet found by id** (the
-Links Selector waits for its first month — `start` in `satin-dress-links-selector.js`), and **a page head follows a line the page sets later**
+Links Selector's month arrows waited for its first month; since v29.19 they wait, hidden, in its markup — `.sp-arrow-park`), and **a page head follows a line the page sets later**
 (`dressPageHead`).
 
 **Nothing moves once the page is shown** (the speed audit, 10 Dec 2026). The audit measured every page as it loads and
@@ -1412,8 +1412,9 @@ Before shipping, search every Tips panel, guide page and notice for **gold, yell
 edge** and check each still describes what the screen shows.
 
 **Approved by the owner, 8 December 2026** — the Links Selector ("Make all three word changes"). Shipped with the
-selector's Satin, in `satin-dress-cards.js` (`SELECTOR_BAR_WORDS`, `SELECTOR_LABEL_WORDS`, `SATIN_SELECTOR_TIPS`); today's
-page keeps today's words.
+selector's Satin; since its move to Satin only (v29.19) they are the page's own words, written in links-selector.html (the
+bar, the labels, About's tips), links-selector-tips.js (the ? panel) and links-selector-app.js (the tip that names the
+new link).
 
 | Says today | Says in Satin (approved) | Why |
 |---|---|---|

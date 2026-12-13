@@ -42,7 +42,7 @@ const DECIDED_SECTIONS = WINNER ? [
     ] },
     { heading: 'How to use it', items: [
         { icon: '1️⃣', html: `Choose the <strong>week</strong> you’d start on, from ${START_WORDS} (date not final). Who starts on which week is decided later, so try a few.` },
-        { icon: '⬇️', html: `Each Sunday you move on to the next week, and after week ${ROTATING_LINES} comes week 1. Swipe, or use ← Prev and Next →, or tap the month’s name to choose one.` },
+        { icon: '⬇️', html: `Each Sunday you move on to the next week, and after week ${ROTATING_LINES} comes week 1. Swipe, or use the ‹ › arrows beside the month, or tap the month’s name to choose one.` },
         { icon: '👆', html: 'Select a day to see its shift, its week and what it means. The 🚩 button goes back to the month the link starts.' },
         { icon: '🔗', html: 'The address keeps your choice, so you can send a colleague exactly what you see.' },
     ] },
@@ -54,14 +54,14 @@ const DECIDED_SECTIONS = WINNER ? [
         { icon: '🚫', html: 'No leave, absence or changed shift is shown: only the link itself.' },
     ] },
     { heading: 'The totals', items: [
-        { icon: '🔢', html: 'Under each month, and each year, is what it adds up to: <strong>earlies, lates, rest days and full weekends off</strong>, then nights, spare days and Sunday shifts where there are any. In With my roster they are rows at the bottom, one number for each column.' },
+        { icon: '🔢', html: 'Under each month, and each year, is what it adds up to: <strong>earlies, lates, rest days and full weekends off</strong>, then nights, spare days and Sunday shifts where there are any. In With mine they are rows at the bottom, one number for each column.' },
         { icon: '🛋️', html: 'A <strong>full weekend off</strong> is a Saturday and the Sunday after it, both rest days.' },
         { icon: '💼', html: 'Sunday shifts are counted on their own, because they are overtime, not among the earlies and lates.' },
         { icon: '🔍', html: 'They count only the week you chose to start on, and only the days from the start of the link, so try a few weeks.' },
     ] },
     { heading: 'Other ways to see it', items: [
         { icon: '📆', html: '<strong>Year</strong>, in the switch under the pickers, shows the whole year, a small month at a time, each day coloured by what it is. Select a month to see it day by day. <strong>Month</strong> goes back.' },
-        { icon: '👤', html: '<strong>With my roster</strong> puts your roster today beside the new link: your current pattern on the same dates, without leave or changed shifts. Your roster carries on as it is until the new link starts.' },
+        { icon: '👤', html: '<strong>With mine</strong> puts your roster today beside the new link: your current pattern on the same dates, without leave or changed shifts. Your roster carries on as it is until the new link starts.' },
         { icon: '🔁', html: 'The New CEA Link page sets it out in words and figures, beside the two other proposals that were on the shortlist. The 🔁 button at the top opens it.' },
     ] },
 ] : null;
@@ -78,7 +78,7 @@ export const CARD_TIPS = Object.freeze({
             { heading: 'How to use it', items: [
                 { icon: '1️⃣', html: 'Choose a <strong>proposal</strong> at the top.' },
                 { icon: '2️⃣', html: `Choose the <strong>week</strong> you’d start on, from ${START_WORDS} (date not final). Who starts on which week is decided later, so try a few.` },
-                { icon: '⬇️', html: `Each Sunday you move on to the next week, and after week ${ROTATING_LINES} comes week 1. Swipe, or use ← Prev and Next →, or tap the month’s name to choose one.` },
+                { icon: '⬇️', html: `Each Sunday you move on to the next week, and after week ${ROTATING_LINES} comes week 1. Swipe, or use the ‹ › arrows beside the month, or tap the month’s name to choose one.` },
                 { icon: '👆', html: 'Select a day to see its shift, its week and what it means. The 🚩 button goes back to the month the link starts.' },
                 { icon: '🔗', html: 'The address keeps your choice, so you can send a colleague exactly what you see.' },
             ] },
@@ -90,15 +90,15 @@ export const CARD_TIPS = Object.freeze({
                 { icon: '🚫', html: 'No leave, absence or changed shift is shown: a proposal has none.' },
             ] },
             { heading: 'The totals', items: [
-                { icon: '🔢', html: 'Under each month, and each year, is what it adds up to: <strong>earlies, lates, rest days and full weekends off</strong>, then nights, spare days and Sunday shifts where there are any. In Compare all and With my roster they are rows at the bottom, one number for each column.' },
+                { icon: '🔢', html: 'Under each month, and each year, is what it adds up to: <strong>earlies, lates, rest days and full weekends off</strong>, then nights, spare days and Sunday shifts where there are any. In Compare and With mine they are rows at the bottom, one number for each column.' },
                 { icon: '🛋️', html: 'A <strong>full weekend off</strong> is a Saturday and the Sunday after it, both rest days.' },
                 { icon: '💼', html: 'Sunday shifts are counted on their own, because they are overtime, not among the earlies and lates.' },
                 { icon: '🔍', html: 'They count only the week you chose to start on, and only the days from the start of the link, so try a few weeks before you decide.' },
             ] },
             { heading: 'To compare them', items: [
                 { icon: '📆', html: '<strong>Year</strong>, in the switch under the pickers, shows the proposal’s whole year, a small month at a time, each day coloured by what it is. Select a month to see it day by day. <strong>Month</strong> goes back.' },
-                { icon: '⚖️', html: '<strong>Compare all</strong> sets every proposal side by side: a row for each day, a column for each proposal, all from the week you chose. <strong>Month</strong> goes back.' },
-                { icon: '👤', html: '<strong>With my roster</strong> puts your roster today beside the proposal you chose: your current pattern on the same dates, without leave or changed shifts. Your roster carries on as it is until the new link starts.' },
+                { icon: '⚖️', html: '<strong>Compare</strong> sets every proposal side by side: a row for each day, a column for each proposal, all from the week you chose. <strong>Month</strong> goes back.' },
+                { icon: '👤', html: '<strong>With mine</strong> puts your roster today beside the proposal you chose: your current pattern on the same dates, without leave or changed shifts. Your roster carries on as it is until the new link starts.' },
                 { icon: '🔁', html: 'The New CEA Link page sets them out in words and figures. The 🔁 button at the top opens it on the proposal you are looking at.' },
             ] },
         ],
