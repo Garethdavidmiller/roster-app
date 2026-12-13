@@ -554,7 +554,8 @@ body.satinadmin .btn-delete.confirming {
    kind in capitals — so a month of changes was a long scroll of 80px tiles. Now two lines: the date at the card's 14px,
    then its kind in its own words (the label as written, as the week's chips are), the time beside it and the PDF tag
    last, so a wrap never parts a time from its kind. One 12px gap under the toolbar, not two. */
-body.satinadmin .override-cards { padding-top: 0; }
+/* The section's 16px sides, as its toolbar and leave box have; today's 14 put the tiles 2px proud of both (the Satin review). */
+body.satinadmin .override-cards { padding-top: 0; padding-inline: 16px; }
 body.satinadmin .override-card { padding: 6px 6px 6px 12px; min-height: 52px; }
 body.satinadmin .oc-date { font-size: var(--type-body); }
 body.satinadmin .oc-detail { gap: 4px 8px; margin-top: 2px; }

@@ -84,7 +84,8 @@ body.satinnav .nav-panel-guides-arrow { color: var(--text-light); }
 @media (pointer: coarse) {
   body.satinnav .nav-panel-guides-toggle { padding-block: 24px 5px; margin-block: -20px -1px; }
 }
-body.satinnav .nav-panel-link { color: var(--primary-blue); font-weight: 600; padding: 5px 8px 5px 6px; gap: 12px; }
+/* 8px in, so a Latest row's label starts where a page row's does (68px): its 32px tile against their 36 (the Satin review). */
+body.satinnav .nav-panel-link { color: var(--primary-blue); font-weight: 600; padding: 5px 8px 5px 8px; gap: 12px; }
 body.satinnav .nav-panel-link > span:first-child {
   flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-size: var(--type-medium);
   background: var(--nav-raised);

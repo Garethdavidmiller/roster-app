@@ -311,6 +311,13 @@ body.satinpay .result-card {
 /* Under 1024px `.pc-side` is `display: contents` (paycalc.css), so its 16px never reached the results: they ran 3px from
    the sheet's edge while every card above sat 16px in. The gutter is the card's own there. */
 @media (max-width: 1023px) { body.satinpay .result-card { margin: 4px 16px 2px; } }
+/* …and on a computer the same: the column gives no side inset, each child keeps its own 16px. The column's 16px on top
+   of the sections' own put "This tax year so far" and every card below it 32px in, under a take-home at 16 (the Satin
+   review, 13 Dec 2026), and narrowed the column until "Download backup" broke onto two lines. */
+@media (min-width: 1024px) {
+  body.satinpay .pc-side { padding-inline: 0; }
+  body.satinpay .result-card { margin-inline: 16px; }
+}
 body.satinpay .result-net {
   margin: 0; padding: 14px 14px 12px; border: 0; border-radius: 10px; text-align: left;
   background: color-mix(in oklab, var(--green) 16%, white);
@@ -380,7 +387,19 @@ body.satinpay :is(.bp-active-banner, .hpp-active-banner) {
   background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white);
   color: var(--success-text);
 }
+/* Each note a tile in its meaning (§6.7; the Satin review, 13 Dec 2026: both had become plain grey lines): the pension
+   note the breath of navy that informs, the absence caveat the warning's orange.
+   The tiles are drawn only while the breakdown is open: folded, it is clipped to no height, not hidden, and a tile left
+   on it is paper with nothing on it (satin-pages.spec.js). */
 body.satinpay .payslip-note { color: var(--text-mid); font-size: var(--type-small); background: none; border: 0; }
+body.satinpay .bd-body.open .payslip-note {
+  margin: 10px 0 0; padding: 8px 10px; border: 0; border-radius: 10px; box-shadow: none;
+  background: color-mix(in oklab, var(--primary-blue) 5%, white); color: var(--text-dark); font-size: var(--type-small);
+}
+body.satinpay .bd-body.open #absenceCaveat {
+  background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
+  color: var(--orange-text);
+}
 body.satinpay .check-actual { margin: 12px 0 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--border-light); background: none; }
 
 /* The bar along the foot: the Calendar's bar — navy, its hairline above, the figure white and tabular. */

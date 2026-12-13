@@ -31,6 +31,9 @@ export const SATIN_ADMIN_TIPS = /** @type {[string, string][]} */ ([
         'A ticked day with no type yet is shaded lightly, and saves nothing until it has one.'],
     ['A row already carrying a change is <strong>cream</strong>. Saving over one replaces what was there, so check the cream rows before you save.',
         'A row already carrying a change shows <strong>Saved</strong> beside its date. Saving over one replaces what was there, so check those rows before you save.'],
+    // Satin names the button by what it does (design/satin/admin/screen.css → #thisWeekBtn): the tip names it the same.
+    ['<strong>📍 Today</strong> brings you back to this week.',
+        '<strong>📍 Back to this week</strong> returns you to the current week.'],
 ]);
 
 /** ADMIN: who joins the week's quiet line; today's date in the navy pill; each folded section's datum on its hint. */

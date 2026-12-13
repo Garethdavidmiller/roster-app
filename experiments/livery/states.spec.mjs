@@ -69,7 +69,7 @@ const newlink = async (/** @type {Page} */ p) => { await seedMemberSession(p, ME
 const STATES = {
     // ── The Calendar ──
     'calendar-month': calendar,
-    'calendar-next-month': async p => { await calendar(p); await tap(p, '.sp-sub ~ * .nav-btn:last-child, #nextMonth, .calendar-header button:last-of-type'); },
+    'calendar-next-month': async p => { await calendar(p); await tap(p, '#nextMonth'); },   // only #nextMonth: Satin moves the arrows into the header, where `button:last-of-type` is the name picker
     'calendar-day-worked': async p => { await calendar(p); await tap(p, '.calendar-day.today'); },
     'calendar-day-rest': async p => { await calendar(p); await p.locator('.calendar-day:not(.other-month)', { hasText: 'Rest' }).first().click(); await p.waitForTimeout(450); },
     'calendar-day-leave': async p => { await calendar(p); await p.locator('.calendar-day:not(.other-month)', { hasText: 'AL' }).first().click(); await p.waitForTimeout(450); },
@@ -171,7 +171,9 @@ const STUCK = {
     'admin-scrolled': async p => { await admin(p); await p.evaluate(() => scrollBy(0, 700)); },
     'pay-total': async p => { await pay(p); await p.evaluate(() => scrollBy(0, 420)); },
     'trains-grid': async p => { await trains(p); await tap(p, '.tr-tab[data-view="grid"]'); await p.waitForTimeout(600); await p.evaluate(() => scrollBy(0, 1300)); },
-    'calendar-team': async p => { await calendar(p); await tap(p, '#teamViewBtn'); await p.waitForSelector('.team-table'); await p.evaluate(() => scrollBy(0, 600)); },
+    'calendar-team': async p => { await calendar(p); await tap(p, '#teamViewBtn'); await p.waitForSelector('.team-table');
+        // The table scrolls inside its own box as well as with the page: scroll both, or its held head and name column never show.
+        await p.evaluate(() => { scrollBy(0, 600); const w = document.querySelector('.team-table-wrap'); if (w) w.scrollTop = 400; }); },
     'newlink': async p => { await newlink(p); await p.evaluate(() => scrollBy(0, 700)); },
     'guide': async p => { await on(p); await p.goto('/staff-guide.html'); await p.waitForTimeout(600); await p.evaluate(() => scrollBy(0, 900)); },
     'tips': async p => { await admin(p); await tap(p, '#change-shift .btn-card-tips'); await p.evaluate(() => document.querySelector('.tips-lb-content, .lb-content')?.scrollBy(0, 400)); },
