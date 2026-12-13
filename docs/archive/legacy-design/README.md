@@ -54,7 +54,12 @@ published addresses.
 
 Which way depends on how far the removal (`SATIN_ONLY_PLAN.md`, Parts 2 and 3) has gone. **Every way ends with
 `npm run bump`**: a revert also undoes the version number, and a number lower than `main`'s is refused by CI and never
-reaches a phone.
+reaches a phone. Revert every step FIRST and bump ONCE, at the end: a bump between two
+reverts makes the next revert conflict on the version number alone (keep the newer number; nothing else in those two
+files is a step's). A bump that crosses a 0.10 line (29.19 to 29.20) also asks for the stamped documents to be reviewed
+and re-stamped before the commit hook will take it. Both found by the dry run of 13 December 2026, which followed this
+guide twice on a scratch branch: Settings back as Satin over legacy with its tests passing, then legacy with the
+switch off.
 
 | What is wanted | When | How | Cost |
 |---|---|---|---|

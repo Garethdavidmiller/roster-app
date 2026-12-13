@@ -60,9 +60,8 @@
   <link rel="stylesheet" href="./index-loading.css">
   <link rel="stylesheet" href="./index-satin.css">
   <link rel="stylesheet" href="./links-selector.css">
-  <link rel="stylesheet" href="./links-selector-satin.css">
 </head>
-<body spellcheck="false">
+<body spellcheck="false" class="satinpage satinsel satinday satinmast satinnav satinteam spbar">
 
 <!-- Login overlay is injected by login-overlay.js (shared in-place sign-in) when not signed in. -->
 
@@ -96,8 +95,8 @@
             <div class="lightbox-tip touch-only"><span>Swipe left / right to change month</span></div>
             <div class="lightbox-tip"><span>Select a day to see its details</span></div>
             <div class="lightbox-tip"><span>Year shows the whole year, a small month at a time</span></div>
-            <div class="lightbox-tip" id="selectorTipCompare"><span>Compare all shows every proposal side by side</span></div>
-            <div class="lightbox-tip" id="selectorTipMine"><span>With my roster puts your roster today beside a proposal</span></div>
+            <div class="lightbox-tip" id="selectorTipCompare"><span>Compare shows every proposal side by side</span></div>
+            <div class="lightbox-tip" id="selectorTipMine"><span>With mine puts your roster today beside a proposal</span></div>
             <div class="lightbox-tip keyboard-only"><span>Change month (in the grid: PgUp PgDn)</span><span class="lightbox-tip-key">← →</span></div>
             <div class="lightbox-tip keyboard-only"><span>Go to today’s month (before the link starts, its first month)</span><span class="lightbox-tip-key">T</span></div>
             <div class="lightbox-tip keyboard-only"><span>Print</span><span class="lightbox-tip-key">P</span></div>
@@ -165,55 +164,17 @@
                 aria-label="Open navigation menu" aria-expanded="false">☰</button>
         <div class="app-header-brand">
             <img src="icon-v2-192.png" class="app-icon" id="appIcon" alt="Back to calendar" loading="eager">
-            <h1>Marylebone Roster</h1>
+            <h1><span class="sp-w1">Marylebone</span> <span class="sp-w2">Roster</span></h1>
         </div>
         <!-- Short on a phone, as Operations' "Ops" (shared.css → .badge-name-short): the full name left the app's own name
              cut to "Marylebon…" at 320px. The drawer and About say it in full. -->
         <span class="badge-page" id="selectorBadge"><span class="badge-glyph" aria-hidden="true">🗓️</span> <span class="badge-name-short">Selector</span><span class="badge-name-full">Links Selector</span></span>
     </header>
 
-    <!-- The Calendar's controls, with the two choices where its name picker and quick actions are: which proposal, and the
-         line you would start on. Both selects are enhanced into the app's sheets (select-sheet.js), as the name picker is. -->
-    <nav class="controls" id="selectorControls" aria-label="Links Selector">
-        <div class="controls-row" id="navRow">
-            <div class="control-group">
-                <button type="button" id="prevMonth" aria-label="Prev month">← Prev</button>
-            </div>
-            <div class="control-group control-group--stacked">
-                <label for="selectorProposal" class="visually-hidden">Proposal</label>
-                <select id="selectorProposal"></select>
-            </div>
-            <div class="control-group">
-                <button type="button" id="nextMonth" aria-label="Next month">Next →</button>
-            </div>
-        </div>
-        <div class="controls-row">
-            <div class="control-group control-group--stacked">
-                <label for="selectorLine" class="visually-hidden">The week you start on</label>
-                <select id="selectorLine" class="selector-week-pick"></select>
-            </div>
-            <!-- The Calendar's gold 📍 Today button, for this page's anchor: the week the new link starts. Its date is written
-                 by links-selector-app.js from links-selector-core.js → STARTS, so it cannot disagree with the grid. The space
-                 after the flag is a no-break space INSIDE its span: the button is a flex row (index.css), which drops a space
-                 standing between two items, and "🚩17 Jan" ran together (5 Dec 2026). -->
-            <div class="control-group">
-                <button type="button" id="selectorStartBtn" class="today-btn"><span aria-hidden="true">🚩&nbsp;</span><span id="selectorStartDate">Start</span></button>
-            </div>
-        </div>
-        <!-- THE WAYS TO SEE IT (owner, 28 Nov 2026: Compare, then Compare with mine, each "not as the default view"): all named,
-             the one shown in the page's colour, as Team Week View's grade tabs are — a single button whose word flips to the view you are NOT on
-             (the Calendar's 👥 Team / 📅 Month) has to be decoded by somebody new to the page. A row of its own: beside the
-             week picker the two did not fit a 360px phone, and "Week 1 · cover week" is wider still. -->
-        <div class="controls-row selector-view-row">
-            <div class="selector-view" role="group" aria-label="How to see it">
-                <button type="button" class="selector-view-btn" id="selectorViewMonth" aria-pressed="true">Month</button>
-                <button type="button" class="selector-view-btn" id="selectorViewYear" aria-pressed="false">Year</button>
-                <button type="button" class="selector-view-btn" id="selectorViewCompare" aria-pressed="false">Compare all</button>
-                <button type="button" class="selector-view-btn" id="selectorViewMine" aria-pressed="false" hidden>With my roster</button>
-            </div>
-        </div>
-    </nav>
-
+    <!-- ONE SHEET (SATIN_DESIGN_LANGUAGE.md §6.4): the page's head, what is printed on paper, what this is, the two choices,
+         the month and its key. -->
+    <div class="sp-sheet">
+    <div class="sp-door-head sp-page-head"><span class="sp-ptile" aria-hidden="true" data-page="selector">🗓️</span><h2 class="sp-door-title">Links Selector</h2><div class="sp-door-line">The new CEA link, month by month, as the Calendar shows your&nbsp;roster.</div></div>
     <!-- WHAT THIS IS, above every month and never swiped away: a proposal on dates is the one thing on this page that
          could be read as somebody's real roster (links-selector-core.js). -->
     <!-- ON PAPER, WHAT IS ON IT: the controls do not print, so a printout would not say which proposal or line it shows. The
@@ -223,7 +184,6 @@
         <p class="selector-print-title">Marylebone Roster — Links Selector</p>
         <p class="selector-print-choice" id="selectorPrintChoice"></p>
     </div>
-
     <!-- …and the ? that explains it all (links-selector-tips.js): the app's own Tips button and panel, opened by itself
          on a first visit (links-selector-app.js). -->
     <div class="selector-note" id="selectorNoteBox">
@@ -234,7 +194,7 @@
                  page it opens named in that page's own teal pill, as the drawer names it. It opens New CEA Link on the
                  proposal shown (links-selector-app.js writes `?weeks=` and its code). -->
             <a class="selector-onward" id="selectorOnward" href="./newlink.html">
-                <span class="selector-onward-icon" aria-hidden="true">🔁</span>
+                <span class="selector-onward-icon sp-ptile" aria-hidden="true" data-page="newlink">🔁</span>
                 <span class="selector-onward-name"><span id="selectorOnwardWords">Read about each proposal</span><span class="visually-hidden" id="selectorOnwardFrom"></span></span>
                 <span class="selector-onward-meta">New CEA Link</span>
             </a>
@@ -244,6 +204,27 @@
     <!-- A shared link that named a proposal or a line this page could not show: said, with what is shown instead
          (links-selector-core.js → ignoredWords), until the next choice. -->
     <p class="selector-note selector-link-note" id="selectorLinkNote" role="status" hidden></p>
+    <!-- THE TWO CHOICES, labelled (the owner's shorter words, 8 Dec 2026: "You start on"): which proposal, and the line you
+         would start on. Both selects are enhanced into the app's sheets (select-sheet.js), as the name picker is. -->
+    <nav class="controls" id="selectorControls" aria-label="Links Selector">
+        <div class="sp-choice">
+            <div class="control-group control-group--stacked">
+                <label for="selectorProposal">Proposal</label>
+                <select id="selectorProposal"></select>
+            </div>
+            <div class="control-group control-group--stacked">
+                <label for="selectorLine">You start on</label>
+                <select id="selectorLine" class="selector-week-pick"></select>
+            </div>
+        </div>
+        <!-- THE MONTH'S ARROWS wait here, unseen, until the first month is drawn: the page wires them by id, then the
+             Calendar's month dressing (satin-common.js → dressMonthPanels) moves each into the month's heading, beside its
+             name, and back again as the month changes. Until the Calendar moves to Satin only (step 11), that move is its. -->
+        <div class="sp-arrow-park" hidden>
+            <button type="button" id="prevMonth" aria-label="Prev month">‹</button>
+            <button type="button" id="nextMonth" aria-label="Next month">›</button>
+        </div>
+    </nav>
 
     <main id="calendarDisplay" aria-label="A proposed roster, month by month"></main>
 
@@ -272,8 +253,24 @@
             <div class="legend-item" id="legend-christmas" style="display:none"><span class="legend-text"><span aria-hidden="true">🎄</span> Christmas Day</span></div>
         </div>
     </div>
+    </div>
 
 </div>
+
+<!-- THE BAR (SATIN_DESIGN_LANGUAGE.md §6.4): Start, the quiet act, then the four ways to see it, one choice. On a phone it
+     floats at the foot of the screen, where a thumb is; from 1024px it is a row in the sheet, straight under the two
+     choices (links-selector-app.js → placeSelectorBar). "Compare" and "With mine" are the owner's shorter words (8 Dec
+     2026), so each keeps to one line; each speaks a name that starts with what it shows (WCAG 2.5.3). The Start button's
+     date is written by links-selector-app.js from links-selector-core.js → STARTS, so it cannot disagree with the grid. -->
+<nav class="sp-bar sp-selbar" id="selectorBar" aria-label="Links Selector views" hidden>
+    <button type="button" id="selectorStartBtn" class="sp-start"><span aria-hidden="true" class="btn-ico">🚩</span><span id="selectorStartDate">Start</span></button>
+    <div class="sp-selviews" role="group" aria-label="View">
+        <button type="button" class="selector-view-btn" id="selectorViewMonth" aria-pressed="true"><span class="btn-ico" aria-hidden="true">📅</span><span>Month</span></button>
+        <button type="button" class="selector-view-btn" id="selectorViewYear" aria-pressed="false"><span class="btn-ico" aria-hidden="true">🗓️</span><span>Year</span></button>
+        <button type="button" class="selector-view-btn" id="selectorViewCompare" aria-pressed="false" aria-label="Compare all"><span class="btn-ico" aria-hidden="true">⚖️</span><span>Compare</span></button>
+        <button type="button" class="selector-view-btn" id="selectorViewMine" aria-pressed="false" aria-label="With mine: my roster beside the proposal" hidden><span class="btn-ico" aria-hidden="true">👤</span><span>With mine</span></button>
+    </div>
+</nav>
 
 <script type="module" src="./links-selector-boot.js"></script>
 </body>

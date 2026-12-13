@@ -126,14 +126,6 @@
    fits a colleague's name and cut this to "cover we…". It still gives way on a narrow phone, as the name picker does. */
 .controls .fieldpick.selector-week-pick { max-width: 260px; }
 
-/* ── THE CONTROLS CARD, ONE SET (owner, 28 Nov 2026: the top looked "messy") ───────────────────────────────────────
-   On a phone every row runs the card's width — the pickers take the room between their buttons — so the card has one
-   left edge and one right edge (css-tokens.md → "A card has ONE left edge"); wider, the Calendar's one compact row. */
-@media (max-width: 1023px) {
-    #selectorControls .controls-row > .control-group--stacked { flex: 1 1 0; min-width: 0; }
-    #selectorControls .controls-row > .control-group--stacked .fieldpick { width: 100%; max-width: none; }
-}
-
 /* ONCE ONE IS CHOSEN its name stands where the proposal picker was (links-selector-app.js): words, not a field, since
    there is nothing left to choose — a box drawn like the picker would look pressable and do nothing. At the picker's
    height, so the row between ← Prev and Next → does not move when the page changes over (6 Dec 2026). */
@@ -161,61 +153,13 @@
     text-wrap: balance;
 }
 
-/* THE VIEWS: one segmented switch (the Trains page's, trains.css → .tr-tabs--seg) in the pickers' grey well and at their
-   height, the one shown filled with the page's colour. Plain words, no emoji: each view is named once, here. */
-.selector-view {
-    display: flex;
-    gap: 2px;
-    padding: 3px;
-    border-radius: var(--radius-button);
-    background: var(--field-bg);
-}
-.controls .selector-view .selector-view-btn {
-    flex: 1 1 auto;
-    min-height: 38px;
-    padding: 4px 12px;
-    border: 0;
-    border-radius: calc(var(--radius-button) - 3px);
-    background: transparent;
-    box-shadow: none;
-    color: var(--text-mid);
-    font-size: var(--type-label);
-    font-weight: 600;
-    white-space: nowrap;
-    transition: background var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard);
-}
-.controls .selector-view .selector-view-btn[aria-pressed="true"] {
-    background: var(--page-accent);
-    color: var(--page-accent-ink);
-    font-weight: 700;
-    box-shadow: var(--shadow-1);
-}
-/* `hidden` still hides: the rule above gives the buttons a display through `.controls button`, and "With my roster" is
-   hidden for a reader with no roster line. */
-.controls .selector-view .selector-view-btn[hidden] { display: none; }
-.controls .selector-view .selector-view-btn:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
-@media (hover: hover) and (pointer: fine) {
-    .controls .selector-view .selector-view-btn:not([aria-pressed="true"]):hover { background: white; color: var(--primary-blue); }
-}
-/* On a phone the switch spans the card. */
-@media (max-width: 1023px) { .selector-view { width: 100%; } }
-/* A NARROW CARD CLOSES THE CONTROLS UP, asked of the card in em (css-tokens.md → "Larger text: ask the box"), not of the
-   screen (29 Nov 2026 polish): under a 360px screen rule a phone's larger text at 412px ran "With my roster" 49px off the
-   page, and at 320px "Middle Ground" was cut to "Middle Gro…" between Prev and Next. The switch may still wrap, never
-   overflow. */
+/* THE CONTROLS ARE A CONTAINER, so a narrow card is asked of the card in em (css-tokens.md → "Larger text: ask the box"),
+   not of the screen. Today's views and arrows that it closed up went with the move to Satin only (v29.19): the views are
+   in the bar, the arrows beside the month. */
 #selectorControls { container: selector-controls / inline-size; }
-.selector-view { flex-wrap: wrap; }
-@container selector-controls (max-width: 21em) {
-    #navRow { gap: 4px; }
-    #navRow #prevMonth, #navRow #nextMonth { padding-left: 8px; padding-right: 8px; }
-    #navRow .fieldpick { padding-left: 6px; }
-    .controls .selector-view .selector-view-btn { padding: 4px 5px; font-size: var(--type-small); }
-}
-/* ON A WIDE SCREEN THE CONTROLS ARE ONE ROW (index.css → "Controls: one compact row"); the switch takes a line of its own
-   under the pickers, so neither picker is squeezed. */
+/* ON A WIDE SCREEN THE CONTROLS WRAP (index.css → "Controls: one compact row"). */
 @media (min-width: 1024px) {
     .controls { flex-wrap: wrap; row-gap: 8px; }
-    .controls .selector-view-row { flex-basis: 100%; }
 }
 
 /* ── ⚖️ COMPARE: every proposal side by side (links-selector-render.js → buildSelectorTable) ──────────────────────
@@ -389,4 +333,251 @@ body.selector-year-active .selector-marker-key { display: none; }
     body.selector-compare-active .cmp-table tr.cmp-week { break-after: avoid; }
     body.selector-compare-active .cmp-table tbody.cmp-totals { break-inside: avoid; }
     body.selector-compare-active :is(.cmp-foot, #calendarLegend) { break-before: avoid; break-inside: avoid; }
+}
+
+/* ══ THE NEW DESIGN (Satin) — the Links Selector's own, since its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.2, 13 Dec 2026) ══
+ * What was links-selector-satin.css, joined from design/satin/links-selector/ (screen.css and print.css), now this
+ * page's own rules, in the same order and so the same cascade: it loaded straight after this file. The `body.satinsel`
+ * prefix is kept (as Settings kept `body.satinsettings`): the page's markup carries the class, and the Calendar's month
+ * rules it shares (index-satin.css) are scoped the same way until the Calendar moves (step 11). Screen first; then the
+ * Selector on Satin's paper, which changes how a sheet looks, never what prints (the rules above still decide that).
+ */
+@media screen {
+    /* ── design/satin/links-selector/screen.css ── */
+    body.satinsel #selectorBadge { --k: var(--blue-sky); padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0; }
+    body.satinsel #selectorBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold); }
+    body.satinsel .container > .app-header { margin: 0; }
+    body.satinsel .container { padding: 0; }
+    body.satinsel .sp-sheet { background: var(--surface); border-radius: var(--radius-panel); box-shadow: var(--shadow-3); margin: 0 0 8px; display: flex; flex-direction: column; }
+    body.satinsel .sp-sheet > *, body.satinsel .sp-sheet .calendar-container, body.satinsel .sp-sheet .legend { background: none; border-radius: 0; margin: 0; box-shadow: none; }
+    body.satinsel .sp-sheet > .legend { border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
+    body.satinsel #selectorNoteBox { position: relative; display: block; padding: 16px 16px 0; border: 0; }
+    body.satinsel .selector-note-body { display: block; padding: 12px 52px 12px 14px; border-radius: 14px; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
+    body.satinsel .selector-note-text { max-width: none; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; }
+    body.satinsel .selector-note-text strong { display: block; margin-bottom: 2px; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; letter-spacing: -0.01em; }
+    body.satinsel #selectorNoteBox .btn-card-tips { position: absolute; top: 24px; right: 24px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
+    body.satinsel #selectorNoteBox .btn-card-tips::before { content: ''; position: absolute; inset: -8px; }
+    body.satinsel #selectorNoteBox .btn-card-tips:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+    body.satinsel .selector-onward { align-items: center; gap: 10px; width: auto; max-width: none; min-height: 48px; margin: 10px -52px -12px -14px; padding: 0 14px; border-radius: 0 0 14px 14px; border-top: 1px solid color-mix(in oklab, var(--primary-blue) 13%, white); background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
+    body.satinsel .selector-onward::after { content: '›'; color: var(--primary-blue); font-size: 20px; font-weight: 600; line-height: 1; margin-left: 2px; }
+    body.satinsel .selector-onward .sp-ptile { width: 32px; height: 32px; font-size: var(--type-medium); border-radius: 10px; }
+    body.satinsel .selector-onward { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 10px; padding-block: 7px; align-content: center; }
+    body.satinsel .selector-onward .sp-ptile { grid-row: 1 / span 2; }
+    body.satinsel .selector-onward::after { grid-row: 1 / span 2; grid-column: 3; }
+    body.satinsel .selector-onward-name { grid-column: 2; min-width: 0; line-height: 1.25; }
+    body.satinsel .selector-onward-meta { grid-column: 2; grid-row: 2; justify-self: start; padding: 0; background: none; border-radius: 0; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.3; }
+    body.satinsel .selector-onward:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+    body.satinsel .selector-link-note:not([hidden]) { display: flex; gap: 8px; margin: 10px 16px 0; padding: 10px 12px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
+    body.satinsel #selectorControls { display: block; padding: 10px 16px 14px; border: 0; }
+    body.satinsel .sp-choice { display: grid; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinsel .sp-choice > .control-group--stacked { position: relative; display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; min-height: 46px; padding: 0 14px; margin: 0; width: auto; flex: none; overflow: clip; }
+    body.satinsel .sp-choice > .control-group--stacked + .control-group--stacked { border-top: 1px solid var(--border-light); }
+    body.satinsel .sp-choice label { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; clip-path: none; white-space: nowrap; flex: none; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.3; }
+    body.satinsel #selectorControls .fieldpick { position: static; width: auto !important; max-width: none !important; min-width: 0; height: auto; min-height: 30px; margin: 0; padding: 0; align-self: center; display: flex; align-items: center; justify-content: flex-end; background: none; background-image: none; border: 0; box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; letter-spacing: -0.01em; text-align: right; line-height: 1.2; }
+    body.satinsel #selectorControls .fieldpick .fieldpick-sizer { display: none; }
+    body.satinsel #selectorControls .fieldpick .fieldpick-face { text-align: right; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; max-width: 100%; }
+    body.satinsel #selectorControls .fieldpick .fieldpick-face::after { content: ''; display: inline-block; width: 0.72em; height: 0.72em; margin-left: 7px; vertical-align: 0; background: var(--caret-chevron) no-repeat center / contain; }
+    body.satinsel #selectorControls .fieldpick-native { max-width: 100%; }
+    body.satinsel #selectorControls .fieldpick::before { content: ''; position: absolute; inset: 0; }
+    body.satinsel #selectorControls .fieldpick:focus-visible { outline: none; }
+    body.satinsel .sp-choice > .control-group--stacked:has(.fieldpick:focus-visible) { outline: var(--focus-outline); outline-offset: -2px; border-radius: 14px; }
+    body.satinsel .calendar-container { padding-top: 12px; }
+    body.satinsel .calendar-header { grid-template-columns: 36px 1fr 36px; margin: 0 0 10px; }
+    body.satinsel .calendar-header > .sp-title { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+    body.satinsel .calendar-header button#prevMonth, body.satinsel .calendar-header button#nextMonth { position: relative; width: 36px; height: 36px; min-width: 0; padding: 0; font-size: 20px; box-shadow: none; }
+    body.satinsel .month-year { position: relative; }
+    body.satinsel .week-info { margin-top: 1px; }
+    body.satinsel .yr-title { font-size: 20px; letter-spacing: -0.02em; line-height: 1.15; color: var(--primary-blue); }
+    body.satinsel .calendar-day.selector-blank { background: transparent; border: 1px dashed var(--border-mid); }
+    body.satinsel .calendar-day.selector-blank .day-number { color: var(--text-light); }
+    body.satinsel .legend-color.selector-blank-key { background: transparent; border: 1px dashed var(--border-mid); }
+    body.satinsel .calendar-day.selector-was[data-kind="early"] { border-color: color-mix(in oklab, var(--orange) 62%, white); }
+    body.satinsel .calendar-day.selector-was[data-kind="late"] { border-color: color-mix(in oklab, var(--blue-sky) 62%, white); }
+    body.satinsel .calendar-day.selector-was[data-kind="night"] { border-color: color-mix(in oklab, var(--night) 62%, white); }
+    body.satinsel .calendar-day.selector-was[data-kind="spare"] { border-color: color-mix(in oklab, var(--purple) 62%, white); }
+    body.satinsel .calendar-day.selector-was[data-kind="rdw"] { border-color: color-mix(in oklab, var(--rdw) 62%, white); }
+    body.satinsel .calendar-day.selector-was[data-kind="al"] { border-color: color-mix(in oklab, var(--al) 62%, white); }
+    body.satinsel .calendar-day.selector-was[data-kind="sick"] { border-color: color-mix(in oklab, var(--absence) 62%, white); }
+    body.satinsel .calendar-day.selector-was[data-kind="other"] { border-color: color-mix(in oklab, var(--other) 62%, white); }
+    body.satinsel .calendar-day.selector-was .selector-was-time { display: block; margin-top: 18px; color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    body.satinsel .sel-totals { margin: 14px -12px 0; padding: 12px 16px 0; border-top: 1px solid var(--border-light); text-align: left; }
+    body.satinsel .sel-totals-head { margin: 0 0 10px; color: var(--text-mid); font-size: var(--type-small); text-wrap: pretty; }
+    body.satinsel .sel-totals-head strong { color: var(--text-dark); font-weight: 700; letter-spacing: -0.01em; }
+    body.satinsel .sel-totals-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; justify-content: stretch; }
+    body.satinsel .sel-total { --k: var(--border-mid); --ink: var(--text-dark); display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 6px; border-radius: 10px; background: color-mix(in oklab, var(--k) 12%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); font-size: var(--type-small); line-height: 1.25; }
+    body.satinsel .sel-total--early { --k: var(--orange); --ink: var(--orange-text); }
+    body.satinsel .sel-total--late { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+    body.satinsel .sel-total--night { --k: var(--night); --ink: var(--night); }
+    body.satinsel .sel-total--spare { --k: var(--purple); --ink: var(--purple); }
+    body.satinsel .sel-total--christmasLeave { --k: var(--al); --ink: var(--al-text); }
+    body.satinsel .sel-total--rest { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
+    body.satinsel .sel-total.sel-total--weekendsOff, body.satinsel .sel-total.sel-total--sunday { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinsel .sel-total-ico { grid-row: 1; grid-column: 1; font-size: var(--type-label); line-height: 1; }
+    body.satinsel .sel-total > .sp-split { display: contents; }
+    body.satinsel .sel-total .sp-n { grid-row: 1; grid-column: 2; color: var(--ink); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    body.satinsel .sel-total .sp-l { grid-row: 2; grid-column: 1 / -1; color: var(--text-mid); font-weight: 600; }
+    body.satinsel .sp-sheet > .legend { border-top: 1px solid var(--border-light); padding: 10px 14px 12px; }
+    body.satinsel .yr-months { gap: 16px 14px; }
+    body.satinsel .yr-name { margin: 0 0 2px; }
+    body.satinsel .yr-open { position: relative; padding: 0; margin: 0; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; }
+    body.satinsel .yr-open::after { content: '›'; color: var(--text-light); font-size: 17px; line-height: 1; }
+    body.satinsel .yr-open::before { content: ''; position: absolute; inset: -8px -10px; }
+    body.satinsel .yr-grid { border-spacing: 2px; }
+    body.satinsel .yr-grid th { color: var(--text-light); font-size: var(--type-badge); font-weight: 600; }
+    body.satinsel .yr-day { --k: var(--border-mid); height: 21px; border-radius: 7px; color: var(--text-dark); font-size: var(--type-badge); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    body.satinsel .yr-day.tv-early { --k: var(--orange); }
+    body.satinsel .yr-day.tv-late { --k: var(--blue-sky); }
+    body.satinsel .yr-day.tv-night { --k: var(--night); }
+    body.satinsel .yr-day.tv-spare { --k: var(--purple); }
+    body.satinsel .yr-day.tv-al { --k: var(--al); }
+    body.satinsel .yr-day.tv-rest { background: transparent; color: var(--text-light); box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinsel .yr-day.yr-blank { background: transparent; border: 1px dashed var(--border-mid); box-shadow: none; color: var(--text-light); }
+    body.satinsel .yr-day.yr-today { box-shadow: 0 0 0 2px var(--accent-gold); }
+    body.satinsel .cmp-table { border-spacing: 2px; }
+    body.satinsel .cmp-table thead th { padding: 6px 4px; border-radius: 7px; background: none; color: var(--text-mid); font-size: var(--type-badge); font-weight: 700; line-height: 1.2; }
+    body.satinsel .cmp-table thead th.tv-name-col { padding-left: 4px; color: var(--text-light); }
+    body.satinsel .cmp-table thead th { white-space: normal; text-wrap: balance; }
+    body.satinsel .cmp-table .cmp-time { display: block; container-type: inline-size; }
+    @container (max-width: 6.6em) {
+        body.satinsel .cmp-table .cmp-time .sp-dash { display: none; }
+        body.satinsel .cmp-table .cmp-time .sp-t1, body.satinsel .cmp-table .cmp-time .sp-t2 { display: block; }
+    }
+    body.satinsel .cmp-table thead th.cmp-chosen { background: color-mix(in oklab, var(--primary-blue) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); color: var(--primary-blue); }
+    body.satinsel .cmp-table thead th.cmp-mine { background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent-gold); color: var(--gold-text); }
+    body.satinsel .cmp-table .cmp-week th { padding: 12px 4px 3px; background: none; border: 0; border-radius: 0; color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0; }
+    body.satinsel .cmp-table .cmp-totals .cmp-week th { border-top: 1px solid var(--border-light); padding-top: 14px; }
+    body.satinsel .cmp-table tbody th.tv-name-col { font-size: var(--type-badge); }
+    body.satinsel .cmp-table .cmp-wd { color: var(--text-light); }
+    body.satinsel .cmp-table .cmp-dn { color: var(--text-dark); font-weight: 700; }
+    body.satinsel .cmp-table tbody th.cmp-today { box-shadow: 0 0 0 2px var(--surface), inset 3px 0 0 var(--accent-gold); }
+    body.satinsel .cmp-table .tv-cell { padding: 5px 3px; }
+    body.satinsel .cmp-table .tv-cell:empty { background: none; box-shadow: none; }
+    body.satinsel .cmp-table .cmp-blank { background: transparent; box-shadow: none; border: 1px dashed var(--border-mid); color: var(--text-light); font-weight: 600; }
+    body.satinsel .cmp-table .cmp-total-n { font-size: var(--type-body); }
+    body.satinsel .cmp-table .cmp-total-n:not([class*="tv-"]) { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinsel .cmp-table tbody th.cmp-total-name { color: var(--text-dark); }
+    body.satinsel .cmp-foot { color: var(--text-mid); font-size: var(--type-small); }
+    body.satinsel .selector-compare .calendar-header { margin-bottom: 4px; }
+    body.satinsel .selector-day-note { color: var(--text-mid); font-size: var(--type-small); margin-top: 2px; }
+    body.satinsel .sp-selbar { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 2px; }
+    body.satinsel .sp-selbar button[hidden] { display: none; }
+    body.satinsel .sp-selbar button { position: relative; color: var(--on-navy-muted); }
+    body.satinsel .sp-selbar button.sp-start { --k: var(--border-mid); color: white; margin-right: 4px; }
+    body.satinsel .sp-selbar button.sp-start::after { content: ''; position: absolute; right: -4px; top: 12px; bottom: 12px; width: 1px; background: var(--on-navy-hairline); }
+    body.satinsel .sp-selbar .selector-view-btn[aria-pressed="true"] { background: var(--on-navy-raised); color: white; }
+    body.satinsel .sp-selbar .selector-view-btn[aria-pressed="true"] { font-weight: 700; }
+    body.satinsel .sp-selbar .selector-view-btn[aria-pressed="true"] .btn-ico { background: color-mix(in oklab, var(--k) 48%, var(--primary-blue)); box-shadow: inset 0 0 0 1px color-mix(in oklab, white 55%, var(--k)); }
+    body.satinsel .sp-selbar button:focus-visible { outline: var(--focus-outline-light); outline-offset: -2px; }
+    body.satinsel .sp-selviews { display: contents; }
+    @media (min-width: 1024px) {
+        body.satinsel nav.sp-selbar.sp-selbar--inpage { position: static; inset: auto; transform: none; width: auto; max-width: none; height: auto; min-height: 0; align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0 16px 10px; padding: 0; background: none; box-shadow: none; border-radius: 0; grid-template-columns: none; }
+        body.satinsel .sp-selbar--inpage button.sp-start { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; flex: none; width: auto; height: 40px; min-height: 0; margin: 0; padding: 0 16px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
+        body.satinsel .sp-selbar--inpage button.sp-start::after { content: none; }
+        body.satinsel .sp-selbar--inpage button.sp-start .btn-ico { width: auto; height: auto; padding: 0; margin: 0; border-radius: 0; background: none; box-shadow: none; font-size: var(--type-label); }
+        body.satinsel .sp-selbar--inpage .sp-selviews { display: inline-grid; grid-auto-flow: column; gap: 2px; padding: 3px; flex: none; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border-radius: var(--radius-button); }
+        body.satinsel .sp-selbar--inpage .selector-view-btn { display: inline-flex; flex-direction: row; align-items: center; justify-content: center; height: 34px; min-height: 0; min-width: 0; margin: 0; padding: 0 16px; border: 0; border-radius: 10px; background: transparent; box-shadow: none; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
+        body.satinsel .sp-selbar--inpage .selector-view-btn::before { content: ''; position: absolute; inset: -5px 0; }
+        body.satinsel .sp-selbar--inpage .selector-view-btn[hidden] { display: none; }
+        body.satinsel .sp-selbar--inpage .selector-view-btn .btn-ico { display: none; }
+        body.satinsel .sp-selbar--inpage .selector-view-btn[aria-pressed="true"] { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1); }
+        body.satinsel .sp-selbar--inpage button:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+    }
+    body.satinsel .selector-year .calendar-header { margin-bottom: 14px; }
+    body.satinsel .yr-open { z-index: 1; }
+    body.satinsel .sel-totals-head strong { display: inline; font-size: var(--type-label); }
+    body.satinsel .sel-totals-head { margin-bottom: 8px; }
+    body.satinsel .sel-total { padding: 7px 9px 8px; }
+    body.satinsel .sel-total .sp-n { font-size: var(--type-large); }
+    body.satinsel .sel-total .sp-l { margin-top: 1px; line-height: 1.2; }
+    body.satinsel.satinmast .sp-w2 { margin-left: 0; }
+    body.satinsel .week-info { font-size: var(--type-label); }
+    /* ── `hidden` still hides ── */
+    body.satinsel .selector-link-note[hidden] { display: none; }
+}
+
+/* The Links Selector on paper (was design/satin/links-selector/print.css): its totals, the Year view and the two tables. Once joined into
+ * links-selector-satin.css; after index-satin.css, whose month and Team week paper (design/satin/index/print.css) the Selector
+ * already wears.
+ *
+ * SATIN ON PAPER, THE REST OF IT (owner, 11 Dec 2026: "design the rest of the printouts in highly designed, highly polished
+ * cohesive satin design"). The month printed in Satin from the first approval; what still printed in today's dress was the
+ * screen's ringed count pills, the grey week bands and filled totals of the two tables, and the Year view's heavy tiles.
+ * Each now takes a recipe the paper already has — the key's swatch and word, Team week's section rule, the month's tile —
+ * so a Selector sheet laid beside a roster reads as the same paper. Every rule is `@media print` and scoped to
+ * `body.satinsel`; it changes how a sheet looks, never what prints (links-selector.css still decides that).
+ */
+@media print {
+    /* ══ THE TOTALS — the key's recipe: a kind's emoji, its count in its ink, its word; no pill, no ring ══════════════ */
+    body.satinsel .sel-totals {
+        border: 0 !important; border-top: 1px solid var(--pr-hair) !important; border-radius: 0 !important;
+        background: white !important; box-shadow: none !important;
+        margin: 8px 0 0 !important; padding: 6px 0 0 !important; text-align: left !important;
+        break-inside: avoid;
+    }
+    body.satinsel .sel-totals-head { margin: 0 0 4px !important; font-size: 8.5pt !important; color: var(--pr-quiet) !important; text-align: left !important; }
+    body.satinsel .sel-totals-head strong { color: var(--pr-navy); }
+    body.satinsel .sel-totals-list { display: flex !important; flex-wrap: wrap; justify-content: flex-start !important; gap: 3px 16px !important; margin: 0 !important; padding: 0 !important; }
+    body.satinsel .sel-total {
+        --ink: var(--pr-ink);
+        display: inline-flex !important; align-items: baseline; gap: 4px;
+        background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important;
+        padding: 0 !important; min-height: 0 !important;
+        font-size: 9pt !important; color: var(--pr-ink) !important;
+    }
+    body.satinsel .sel-total .sel-total-ico { font-size: 8.5pt; }
+    body.satinsel .sel-total .sp-n { font-size: 11pt; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+    body.satinsel .sel-total .sp-l { color: var(--pr-ink); }
+    body.satinsel .sel-total--early { --ink: var(--orange-text); }
+    body.satinsel .sel-total--late  { --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+    body.satinsel .sel-total--spare { --ink: var(--purple); }
+    body.satinsel .sel-total--sunday { --ink: var(--rdw-text); }
+    body.satinsel .sel-total--rest,
+    body.satinsel .sel-total--weekendsOff { --ink: var(--pr-navy); }
+
+    /* ══ THE YEAR — twelve small months, each day the month's tile in miniature ═══════════════════════════════════ */
+    body.satinsel .selector-year { border: 0 !important; background: white !important; padding: 0 !important; }
+    body.satinsel .yr-name { margin: 0 0 3px !important; padding: 0 0 2px !important; border-bottom: 1pt solid var(--pr-navy) !important; }
+    body.satinsel .yr-name .yr-open {
+        padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important;
+        font-size: 10pt !important; font-weight: 700 !important; color: var(--pr-navy) !important; text-decoration: none !important;
+    }
+    body.satinsel .yr-grid thead th { font-size: 6.5pt !important; font-weight: 700 !important; color: var(--pr-quiet) !important; background: none !important; }
+    body.satinsel .yr-day {
+        --k: var(--border-mid); --ink: var(--pr-ink);
+        background: color-mix(in oklab, var(--k) 14%, white) !important;
+        box-shadow: none !important; border: 1px solid color-mix(in oklab, var(--k) 58%, white) !important;
+        border-radius: 3px !important; color: var(--ink) !important;
+        font-size: 7.5pt !important; font-weight: 700 !important; font-variant-numeric: tabular-nums;
+    }
+    body.satinsel .yr-day.tv-early { --k: var(--orange);   --ink: var(--orange-text); }
+    body.satinsel .yr-day.tv-late  { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+    body.satinsel .yr-day.tv-night { --k: var(--night);    --ink: var(--night); }
+    body.satinsel .yr-day.tv-spare { --k: var(--purple);   --ink: var(--purple); }
+    body.satinsel .yr-day.tv-rest  { background: white !important; border-color: var(--border-mid) !important; color: var(--pr-quiet) !important; font-weight: 600 !important; }
+    body.satinsel .yr-day.yr-blank { background: white !important; border: 1px dashed var(--pr-hair) !important; color: oklch(70% 0 0) !important; font-weight: 600 !important; }
+    body.satinsel .yr-day.today { border: 1.5pt solid var(--pr-gold) !important; }
+
+    /* ══ COMPARE ALL AND WITH MY ROSTER — Team week's table, with its weeks as ruled sections ══════════════════════ */
+    body.satinsel .cmp-wrap { border: 0 !important; box-shadow: none !important; background: white !important; }
+    body.satinsel .cmp-table tr.cmp-week > th {
+        background: white !important; box-shadow: none !important;
+        padding: 9px 2px 2px !important; border: 0 !important; border-bottom: 1pt solid var(--pr-navy) !important;
+        color: var(--pr-navy) !important; font-size: 8.5pt !important; font-weight: 700 !important; text-align: left !important;
+    }
+    body.satinsel .cmp-table th.cmp-day { font-variant-numeric: tabular-nums; }
+    body.satinsel .cmp-table .cmp-wd { color: var(--pr-quiet); font-weight: 600; }
+    body.satinsel .cmp-table .cmp-dn { color: var(--pr-navy); font-weight: 700; }
+    body.satinsel .cmp-table tr.cmp-before > * {
+        background: white !important; box-shadow: none !important; color: var(--pr-quiet) !important;
+        font-weight: 600 !important; border-bottom: 0.5pt solid var(--pr-hair) !important;
+    }
+    body.satinsel .cmp-table td.cmp-blank { border: 1px dashed var(--pr-hair) !important; border-radius: 3px; }
+    /* The totals: a figure in its kind's ink on the paper, beside the kind's name — a tile is a day, and a total is not. */
+    body.satinsel .cmp-table tr.cmp-total-row > td.cmp-total-n {
+        background: white !important; box-shadow: none !important;
+        color: var(--ink) !important; font-size: 10.5pt !important; font-weight: 700 !important; font-variant-numeric: tabular-nums;
+    }
+    body.satinsel .cmp-table tr.cmp-total-row > td.cmp-total-n.tv-rest { color: var(--pr-navy) !important; }
+    body.satinsel .cmp-table tr.cmp-total-row > th.cmp-total-name { font-weight: 600 !important; color: var(--pr-ink) !important; }
+    body.satinsel .cmp-foot { margin: 6px 0 0 !important; font-size: 8.5pt !important; line-height: 1.4; color: var(--pr-quiet) !important; }
 }

@@ -24,18 +24,15 @@
  */
 import { dressSubMasthead, chipsBesideTitlesOnResize, railWhenWide, startPrintMast, watch, dressShared } from './satin-common.js';
 import * as admin from './satin-dress-admin.js';
-import * as selector from './satin-dress-links-selector.js';
 import * as newlink from './satin-dress-newlink.js';
 import * as trains from './satin-dress-trains.js';
 import * as pay from './satin-dress-paycalc.js';
 import * as ops from './satin-dress-operations.js';
 import * as links from './satin-dress-link-designer.js';
-// The Links Selector's page passes its own Tips here (links-selector-app.js), so Admin never loads them.
-export { satinSelectorTipWords } from './satin-dress-links-selector.js';
 
 /** Each card page's dress, by the name its app module starts it with (`startSatinPage('pay')`). */
 const PAGES = /** @type {Record<string, { BODY: string[], PRINT_MAST: boolean, start: () => void }>} */ ({
-    admin, selector, newlink, trains, pay, ops, links,
+    admin, newlink, trains, pay, ops, links,
 });
 
 /**
@@ -47,6 +44,7 @@ const PAGES = /** @type {Record<string, { BODY: string[], PRINT_MAST: boolean, s
  */
 const MOVED = /** @type {Record<string, { PRINT_MAST: boolean }>} */ ({
     settings: { PRINT_MAST: true },   // 2.1, 13 Dec 2026
+    selector: { PRINT_MAST: true },   // 2.2, 13 Dec 2026
 });
 
 /**

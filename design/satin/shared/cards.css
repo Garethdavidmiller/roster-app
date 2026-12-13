@@ -345,7 +345,7 @@ body.satinsettings .card-header h2 > span[aria-hidden="true"] { margin-block: -6
    the head centred its words against the 40px tile, and a page's sheet began with its own padding. Now the head is
    the sheet's first thing on every page with no padding above it, the tile and the name share one top, and the line
    follows the name — so the name stands at the same height under the masthead wherever you are. The Links Selector
-   wears it too (satin-dress-links-selector.js → start). */
+   wears it too (its own markup, links-selector.html, since its move to Satin only). */
 body.satinadmin :is(main, main.app, .sp-sheet):has(> .sp-page-head) { padding-top: 0; }
 body:is(.satinadmin, .satinsel) .sp-page-head {
   display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: start;

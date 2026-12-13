@@ -83,8 +83,10 @@ test.describe('links selector', () => {
         await expect(page).toHaveTitle(/^February 2027 — Links Selector/);
         await expect(page, 'Next did not move the address\'s month').toHaveURL(/[?&]month=2027-02$/);
         // the Calendar's swipe: a drag right to left moves on a month
+        // In sight: since the move to Satin only (v29.19) the page's head and note put a phone's fold above the month's middle.
+        await page.locator('#calendarDisplay').scrollIntoViewIfNeeded();
         const box = /** @type {{ x: number, y: number, width: number, height: number }} */ (await page.locator('#calendarDisplay').boundingBox());
-        const y = box.y + box.height / 2;
+        const y = box.y + Math.min(box.height / 2, 200);
         for (let attempt = 0; attempt < 4; attempt++) {
             await page.mouse.move(box.x + box.width - 20, y);
             await page.mouse.down();
@@ -242,7 +244,7 @@ test.describe('links selector', () => {
         await page.goto('/links-selector.html?proposal=MB-26-V6&line=2');
         await expect(page.locator('#selectorStartDate')).toHaveText('17 Jan');
         // ← → change the month while no day has focus
-        await page.locator('h1').click();
+        await page.locator('.sp-page-head .sp-door-title').click();
         await page.keyboard.press('ArrowRight');
         await expect(page.locator('.month-year')).toHaveText('February 2027');
         await page.keyboard.press('ArrowLeft');
@@ -268,7 +270,7 @@ test.describe('links selector', () => {
         await page.keyboard.press('ArrowRight');
         await expect(page.locator('.month-year')).toHaveText('February 2027');
         await expect(page.locator(':focus')).toHaveClass(/calendar-day/);
-        await page.locator('h1').click();
+        await page.locator('.sp-page-head .sp-door-title').click();
         await page.keyboard.press('t');
         await expect(page.locator('.month-year')).toHaveText('January 2027');
     });
@@ -307,8 +309,10 @@ test.describe('links selector', () => {
         await page.locator('#nextMonth').click();
         await expect(shown('legend-easter')).toBeVisible();
         // a swipe back to February takes the 🐣 away, as the Calendar's swipe commit does
+        // In sight: since the move to Satin only (v29.19) the page's head and note put a phone's fold above the month's middle.
+        await page.locator('#calendarDisplay').scrollIntoViewIfNeeded();
         const box = /** @type {{ x: number, y: number, width: number, height: number }} */ (await page.locator('#calendarDisplay').boundingBox());
-        const y = box.y + box.height / 2;
+        const y = box.y + Math.min(box.height / 2, 200);
         for (let attempt = 0; attempt < 4; attempt++) {
             await page.mouse.move(box.x + 20, y);
             await page.mouse.down();
@@ -354,7 +358,8 @@ test.describe('links selector', () => {
         await page.goto('/links-selector.html');
         await expect(page.locator('#selectorNotForYou')).toBeVisible();
         await expect(page.locator('.calendar-day')).toHaveCount(0);
-        await page.locator('#navMenuBtn').click();
+        // Satin docks the drawer as a rail on a computer, with no burger: open it only where there is one.
+        if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
         // not even as the page they are on: a gated pill is drawn only for the people its page admits (nav-destinations.js)
         await expect(page.locator('.nav-panel-pill', { hasText: 'Links Selector' })).toHaveCount(0);
         await page.goto('/admin.html');
@@ -419,8 +424,14 @@ test.describe('links selector', () => {
         await page.goto('/links-selector.html?proposal=LC-26-T10&line=5');
         const lc = /** @type {any} */ (proposalById('proposal:LC-26-T10'));
         await page.emulateMedia({ media: 'print' });
-        await expect(page.locator('#selectorPrintHead')).toBeVisible();
         await expect(page.locator('#selectorPrintChoice')).toContainText(`Level Crossing (${lc.ref}) · starting in week 5 · a proposal, not a roster`);
+        // Satin's paper says it in its masthead (satin-common.js → printDocument), which takes the place of the page's own
+        // printed heading: the proposal its title, the reference and the week the line beneath.
+        await expect(page.locator('#selectorPrintHead')).toBeHidden();
+        await expect(page.locator('.pr-mast')).toBeVisible();
+        await expect(page.locator('.pr-mast .pr-title')).toHaveText('Level Crossing');
+        await expect(page.locator('.pr-mast .pr-sub')).toContainText(`${lc.ref}`);
+        await expect(page.locator('.pr-mast .pr-sub')).toContainText('starting in week 5');
         await expect(page.locator('#selectorNote')).toBeHidden();
     });
 
@@ -623,8 +634,9 @@ test.describe('links selector', () => {
         }
     });
 
-    // THE CONTROLS CLOSE UP IN A NARROW CARD, asked in em (29 Nov 2026 polish): under a screen-width rule a phone's larger
-    // text at 412px ran "With my roster" 49px off the page, and at 320px the proposal picker cut "Middle Ground" short.
+    // THE CONTROLS FIT A NARROW PHONE (29 Nov 2026 polish): under a screen-width rule a phone's larger text at 412px ran
+    // "With my roster" 49px off the page, and at 320px the proposal picker cut "Middle Ground" short. Since the move to Satin
+    // only (v29.19) the proposal is a labelled row of its own and the views are the bar along the foot of the screen.
     for (const [width, k] of /** @type {const} */ ([[320, 1], [412, 1.3]])) {
         test(`the controls fit a ${width}px phone${k > 1 ? ' with larger text' : ''}: every view on screen, the proposal named whole`, async ({ page }) => {
             await page.setViewportSize({ width, height: 800 });
@@ -633,16 +645,20 @@ test.describe('links selector', () => {
             await expect(page.locator('.month-year')).toHaveText('January 2027');
             if (k > 1) await scaleText(page, k);
             const fit = await page.evaluate(() => {
-                const face = /** @type {HTMLElement} */ (document.querySelector('#navRow .fieldpick-face'));
-                const views = [...document.querySelectorAll('.selector-view-btn:not([hidden])')].map(b => b.getBoundingClientRect().right);
+                const face = /** @type {HTMLElement} */ (document.querySelector('#selectorControls .fieldpick-face'));
+                const views = [...document.querySelectorAll('#selectorBar button:not([hidden])')];
                 return { page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-                    cut: face.scrollWidth - face.clientWidth, name: face.textContent?.trim(), right: Math.max(...views),
-                    edge: /** @type {HTMLElement} */ (document.getElementById('selectorControls')).getBoundingClientRect().right };
+                    cut: face.scrollWidth - face.clientWidth, name: face.textContent?.trim(),
+                    right: Math.max(...views.map(b => b.getBoundingClientRect().right)),
+                    // a view's words cut short in its column
+                    words: views.filter(b => [...b.querySelectorAll('span:not(.btn-ico)')].some(s => s.scrollWidth > s.clientWidth + 1)).map(b => b.id),
+                    edge: document.documentElement.clientWidth };
             });
             expect(fit.name, 'premise: the longest proposal name is the one shown').toBe('Middle Ground');
             expect(fit.page, 'the page scrolls sideways').toBeLessThanOrEqual(0);
             expect(fit.cut, 'the proposal\'s name is cut short').toBeLessThanOrEqual(0);
-            expect(fit.right, 'a view runs past the controls card').toBeLessThanOrEqual(fit.edge);
+            expect(fit.right, 'a view runs past the screen').toBeLessThanOrEqual(fit.edge);
+            expect(fit.words, 'a view\'s word is cut short').toEqual([]);
             // …and the totals keep their date on one line: "from 17 / January" broke at 320px.
             expect(await page.locator('.sel-totals-head').textContent()).toContain('from 17\u00a0January');
         });
@@ -883,8 +899,10 @@ test.describe('links selector', () => {
         await seedSession(page, ADMIN);
         await page.goto('/links-selector.html?proposal=MB-26-V6&line=1&view=year');
         await expect(page.locator('#selectorPrintChoice')).toContainText('the year 2027');
+        // In sight: since the move to Satin only (v29.19) the page's head and note put a phone's fold above the month's middle.
+        await page.locator('#calendarDisplay').scrollIntoViewIfNeeded();
         const box = /** @type {{ x: number, y: number, width: number, height: number }} */ (await page.locator('#calendarDisplay').boundingBox());
-        const y = box.y + Math.min(box.height / 2, 300);
+        const y = box.y + Math.min(box.height / 2, 200);
         for (let attempt = 0; attempt < 4; attempt++) {
             await page.mouse.move(box.x + box.width - 20, y);
             await page.mouse.down();

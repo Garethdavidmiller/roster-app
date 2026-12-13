@@ -165,7 +165,7 @@ export const STYLESHEET_PARTS = Object.freeze({
     'admin.css': Object.freeze(['admin.css', 'admin-bulk.css', 'admin-grid.css', 'admin-saved.css',
         'admin-leave.css', 'admin-layouts.css', 'admin-staged.css']),
     'settings.css': Object.freeze(['settings.css']),
-    'links-selector.css': Object.freeze(['links-selector.css', 'links-selector-satin.css']),
+    'links-selector.css': Object.freeze(['links-selector.css']),
     'newlink.css': Object.freeze(['newlink.css', 'newlink-satin.css']),
     'trains.css': Object.freeze(['trains.css', 'trains-satin.css']),
     'operations.css': Object.freeze(['operations.css', 'operations-roster.css', 'operations-review.css',

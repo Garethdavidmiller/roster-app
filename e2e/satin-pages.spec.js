@@ -505,14 +505,11 @@ test('satin pages: the 26 weeks\' key is a row across the card on a computer, so
 
 // SETTINGS IN TWO EQUAL COLUMNS (owner, 10 Dec 2026, option A; design/satin/settings/screen.css, satin-dress-cards.js →
 // yourDataUnderAccount): equal halves, Your data under Your account — and today's design keeps its own order.
-test('satin pages: Settings in two equal columns on a computer, Your data under Your account; today\'s design unchanged', async ({ page }, info) => {
+// Settings is Satin only since v29.18 (plan 2.1): it has no today's design left to compare.
+test('satin pages: Settings in two equal columns on a computer, Your data under Your account', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s columns');
     await page.setViewportSize({ width: 1366, height: 768 });
     await seedMemberSession(page, 'G. Miller');
-    await page.goto('/settings.html');
-    await expect(page.locator('#payDataCard')).toBeAttached();
-    expect(await page.evaluate(() => document.getElementById('payDataCard')?.parentElement?.className), 'today\'s design: Your data in the side column').toBe('col-side');
-    await switchOn(page);
     // A set-up account: its sections folded, as most members find them (the work email saved, the password changed).
     await page.addInitScript(() => { const e = /** @type {any} */ (globalThis).__E2E || (/** @type {any} */ (globalThis).__E2E = {});
         e.getDocData = { workEmail: 'g.miller@chilternrailways.co.uk', passwordSetAt: { toMillis: () => Date.parse('2026-08-01') } }; });
@@ -887,7 +884,7 @@ test('satin pages: the Links Selector wears it — Start and the views in the ba
 
 // ON A COMPUTER THE SELECTOR'S CONTROLS ARE A ROW IN THE PAGE (owner, 10 Dec 2026: "Do it", approving the prototype).
 // The phone's floating bar covered the week beneath it on a laptop; from 1024px the same bar is moved into the sheet,
-// under the proposal and week pickers (satin-dress-links-selector.js → placeSelectorBar), and back if the window narrows.
+// under the proposal and week pickers (links-selector-app.js → placeSelectorBar), and back if the window narrows.
 test('satin pages: on a computer the Links Selector\'s controls are a row under the pickers — and float again on a phone', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s layout, and a window narrowed to a phone\'s');
     await page.setViewportSize({ width: 1366, height: 768 });
@@ -1731,7 +1728,8 @@ test('satin pages: the colour register — Trains\' routes: each its own colour,
     }
 });
 
-test('satin pages: the colour register — before the new link starts, the Selector shows your days, dashed; today\'s design keeps the date', async ({ page }, info) => {
+// The Links Selector is Satin only since v29.19 (plan 2.2): it has no today's design left to keep the date alone.
+test('satin pages: the colour register — before the new link starts, the Selector shows your days, dashed', async ({ page }, info) => {
     onPhone(info);
     await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
     await seedSession(page, ADMIN);
@@ -1741,10 +1739,6 @@ test('satin pages: the colour register — before the new link starts, the Selec
     await expect(first, 'premise: the month opens before the link starts').toHaveCount(1);
     await expect(first).toHaveClass(/selector-was/);
     await expect(first).toHaveAttribute('data-kind', /^(early|late|night|rest|spare|rdw|al|sick|other)$/);
-    // Today's design: the date alone, as it always was.
-    await expect(first.locator('.selector-was-time')).toBeHidden();
-    await switchOn(page);
-    await page.reload();
     await expect(page.locator('body')).toHaveClass(/satinsel/);
     const was = page.locator('.calendar-day.selector-blank').first();
     await expect(was.locator('.selector-was-time')).toBeVisible();
