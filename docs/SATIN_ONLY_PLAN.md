@@ -124,9 +124,10 @@ Satin is the default and the switch stays: who turns it off, and why, is this pe
 - **What would stop the move to Satin only:** a colleague turning Satin off *and saying why*, to their manager or
   through **Report a bug** in the About panel. A reason is a fault to fix in Satin, not a vote for legacy. Only a
   reason Satin cannot answer argues for keeping legacy.
-- **A bug report says which design it came from** (done, decision 9).
 - **Counting the devices that turn it off: not now** (decision 2). The switch lives in `localStorage`, so a counter
   needs a new analytics id, the rules first in their own push (CLAUDE.md → "Workflows"). Devices, never names.
+- **Said so far:** *13 Dec 2026, Calendar*: mostly liked; some find the month less scannable. **Unchanged on purpose
+  (owner)**: they may need time. Ask again near the end; still said then, it is a fault to fix.
 
 ## Part 1 — preserve legacy, and prove it can come back
 

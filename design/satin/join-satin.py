@@ -275,7 +275,7 @@ SHEETS = [
     dict(parts=['shared/overlays', 'shared/nav', 'shared/cards', 'admin/screen', 'shared/desk', 'shared/emoji'], out='shared-satin.css',
          what='on every app page: the pop-ups (notices, About, pickers, the document viewers), the menu, the sign-in screens, and '
               'the card pages\' recipe (Admin, Settings, New CEA Link, Trains, Pay, Operations and the Link Designer)',
-         drop=['.satinguide', '.sp-docdate'], extra=PAPER,
+         drop=['.satinguide'], extra=PAPER,
          tail=SHARED_PRINT + paper('shared/print-masthead') + paper('shared/print-notice'),
          hidden=['body.satinnav .nav-panel-bell', 'body.satinadmin .al-banner', 'body.satinadmin .al-banner .stat-breakdown',
                  'body.satinadmin .al-banner-warning-msg', 'body.satinpage .dialog-btn', 'body.satinadmin .dialog-btn', 'body.satinpage .notice-cta', 'body.satinadmin .notice-cta',

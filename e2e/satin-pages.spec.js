@@ -405,6 +405,57 @@ test('satin pages: on a computer, Admin\'s Unsaved bar leaves the rail\'s Sign o
     expect(top, 'Sign out is the topmost thing at its own centre').toBe(true);
 });
 
+// THE RAIL SAYS IT SCROLLS (the Satin review, 13 Dec 2026; nav-rail.js). On a 1366×768 laptop the guides and their search
+// sit under the rail's fold; the drawer's "more below" fade was started only when the drawer OPENS, and a rail never does.
+test('satin pages: on a short computer screen the rail fades at its foot while there is more below, and not at the end', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a computer\'s rail');
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await seedCalendarMember(page, 'G. Miller');
+    await suppressCalendarNotices(page);
+    await switchOn(page);
+    await page.goto('/');
+    const body = page.locator('#navPanel .nav-panel-body');
+    await expect(body).toBeVisible();
+    const fits = await body.evaluate(b => b.scrollHeight <= b.clientHeight + 2);
+    expect(fits, 'premise: at 768px the rail has more than it shows').toBe(false);
+    await expect(body, 'the foot fades while there is more below').toHaveClass(/\bhas-more\b/);
+    await body.evaluate(b => { b.scrollTop = b.scrollHeight; });
+    await expect(body, 'and not once the end is reached').not.toHaveClass(/\bhas-more\b/);
+});
+
+// A WORD HUDDLE ON A COMPUTER READS AS ONE COLUMN (the owner, 13 Dec 2026: "the word file huddle on pc looks slightly
+// odd"; design/satin/shared/overlays.css). Full width, the head kept today's centred band while the plan took a phone's
+// 18px, the prose stopped at 68ch while a table ran the whole window, and the table's frame lost its left side
+// behind the job column.
+test('satin pages: on a computer a Word Huddle is one centred column — title, prose and table share its edges', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a computer\'s sheet');
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), authUser: true, huddleDoc: {
+        date: '2026-12-13', storageUrl: 'https://example.invalid/h.docx', fileType: 'docx', storagePath: 'huddles/2026-12-13.docx',
+        htmlContent: '<h1>Daily Huddle</h1><p>A plan for the day, long enough to wrap onto a second line in a column of reading width, and then some more words.</p>'
+            + '<h2>Staffing</h2><table><tr><td><p>Shift</p></td><td><p>Gate</p></td></tr><tr><td><p>06:20–14:20</p></td><td><p>Colleague</p></td></tr></table>' } }; });
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.goto('/');
+    await expect(page.locator('#calendarDisplay')).toBeVisible({ timeout: 15_000 });
+    await page.evaluate(() => { location.hash = '#huddle'; });
+    await expect(page.locator('#huddleViewerBody table')).toBeVisible({ timeout: 15_000 });
+    const m = await page.evaluate(() => {
+        const r = (/** @type {string} */ s) => /** @type {HTMLElement} */ (document.querySelector(s)).getBoundingClientRect();
+        const title = r('#huddleViewerTitle'), tile = r('#huddleViewerHeader > .sp-ptile'), p = r('#huddleViewerBody p'), h2 = r('#huddleViewerBody h2'), wrap = r('#huddleViewerBody .huddle-table-wrap'), body = r('#huddleViewerBody');
+        const cs = getComputedStyle(/** @type {HTMLElement} */ (document.querySelector('#huddleViewerBody .huddle-table-wrap')));
+        return { titleMid: title.top + title.height / 2, tileMid: tile.top + tile.height / 2, titleL: title.left, pL: p.left, wrapL: wrap.left, h2R: h2.right, wrapR: wrap.right, bodyW: body.width, border: cs.borderLeftWidth };
+    });
+    expect(m.bodyW, 'a sheet of reading width, not the whole window').toBeLessThanOrEqual(760);
+    expect(Math.abs(m.pL - m.wrapL), 'the table starts where the prose does').toBeLessThanOrEqual(1);
+    expect(m.titleL, 'the title stands over the text, not 115px in from it').toBeLessThanOrEqual(m.pL + 56);
+    expect(Math.abs(m.h2R - m.wrapR), 'a section\'s hairline runs as far as the table').toBeLessThanOrEqual(1);
+    expect(m.border, 'the table\'s frame is a border the job column cannot cover').toBe('1px');
+    // The title sat at the TOP of the 📋 tile (owner, 13 Dec 2026): its centring rule named the retired date line, so the
+    // join dropped it with that line's rules.
+    expect(Math.abs(m.titleMid - m.tileMid), 'the title is level with its 📋 tile').toBeLessThanOrEqual(2);
+});
+
 // FIND A TRAIN'S STATIONS FILL THE EMPTY COLUMN (owner, 10 Dec 2026; design/satin/trains/screen.css): beside the box until a
 // question is asked, under it once the answer needs the column.
 test('satin pages: Find a train\'s stations stand beside the box until there is an answer, then go back under it', async ({ page }, info) => {
@@ -463,8 +514,12 @@ test('satin pages: Settings in two equal columns on a computer, Your data under 
     await expect(page.locator('#payDataCard')).toBeAttached();
     expect(await page.evaluate(() => document.getElementById('payDataCard')?.parentElement?.className), 'today\'s design: Your data in the side column').toBe('col-side');
     await switchOn(page);
+    // A set-up account: its sections folded, as most members find them (the work email saved, the password changed).
+    await page.addInitScript(() => { const e = /** @type {any} */ (globalThis).__E2E || (/** @type {any} */ (globalThis).__E2E = {});
+        e.getDocData = { workEmail: 'g.miller@chilternrailways.co.uk', passwordSetAt: { toMillis: () => Date.parse('2026-08-01') } }; });
     await page.goto('/settings.html');
     await expect(page.locator('body')).toHaveClass(/satinsettings/);
+    await expect(page.locator('#passwordStatusChip')).toHaveText('✓ Password set');
     await expect(page.locator('.col-main > #payDataCard')).toBeAttached();
     const m = await page.evaluate(() => {
         const w = (/** @type {string} */ s) => Math.round(/** @type {HTMLElement} */ (document.querySelector(s)).getBoundingClientRect().width);
@@ -473,6 +528,24 @@ test('satin pages: Settings in two equal columns on a computer, Your data under 
     });
     expect(Math.abs(m.main - m.side), `the columns are equal (${m.main} and ${m.side}px)`).toBeLessThanOrEqual(1);
     expect(m.order.slice(-2), 'Your data\'s label and card at the foot of Your account').toEqual(['payDataLabel', 'payDataCard']);
+});
+
+// …BUT NOT WHILE YOUR ACCOUNT HAS OPENED ITSELF (the Satin review, 13 Dec 2026; satin-dress-settings.js → yourDataUnderAccount):
+// a work email not saved and a surname password open both sections, the left column ran twice the right's length and
+// Pay Calculator Data fell below the screen. Your data stays at the foot of the right column, where today's design has it.
+test('satin pages: Settings keeps Your data in the right column while Work Email or Password has opened itself', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a computer\'s columns');
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.goto('/settings.html');
+    await expect(page.locator('body')).toHaveClass(/satinsettings/);
+    await expect(page.locator('#contactStatusChip')).toHaveAttribute('data-tone', /^(action|blocked|error)$/);
+    await expect(page.locator('.col-side > #payDataCard')).toBeAttached();
+    const order = await page.evaluate(() => [...(/** @type {HTMLElement} */ (document.querySelector('.col-side'))).children].map(c => c.id).filter(Boolean));
+    expect(order.slice(-2), 'Your data\'s label and card at the foot of the right column').toEqual(['payDataLabel', 'payDataCard']);
+    const ends = await page.evaluate(() => ['.col-main', '.col-side'].map(sel => Math.round(/** @type {HTMLElement} */ (document.querySelector(sel)).getBoundingClientRect().height)));
+    expect(Math.abs(ends[0] - ends[1]), `the columns end closer than with Your data on the left (${ends.join(' / ')}px)`).toBeLessThan(Math.max(...ends) / 2);
 });
 
 // NOTHING MOVES ONCE A CARD PAGE IS SHOWN (the speed audit, 10 Dec 2026; SATIN_DESIGN_LANGUAGE.md §6.8). Satin dresses a
