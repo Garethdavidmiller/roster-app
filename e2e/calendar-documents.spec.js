@@ -177,7 +177,8 @@ test('huddle: a notification tapped with the drawer open, then the viewer closed
 test('huddle: opened from another page\'s drawer, Back returns to that page past no drawer entry', async ({ page }) => {
     await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true, huddleEmpty: true }; });
     await seedMemberSession(page, 'G. Miller');
-    await page.goto('/settings.html');
+    // Admin, not Settings: Settings wears Satin only since v29.18 (plan 2.1), and the shared drawer keeps today's look until step 10.
+    await page.goto('/admin.html');
     await expect(page.locator('#navMenuBtn[data-nav-panel-init]')).toBeAttached({ timeout: 15_000 });
     await page.evaluate(() => history.replaceState({ ...(history.state ?? {}), e2eBase: true }, ''));
     await page.locator('#navMenuBtn').click();
@@ -185,8 +186,8 @@ test('huddle: opened from another page\'s drawer, Back returns to that page past
     await expect(page.locator('#huddleViewerBody')).toContainText('No Daily Huddle has been uploaded yet', { timeout: 15_000 });
     await page.locator('#huddleViewerClose').click();
     await expect(page.locator('#huddleViewer')).not.toHaveClass(/visible/);
-    for (let i = 0; i < 4 && !page.url().includes('/settings.html'); i++) await page.goBack();
-    expect(page.url()).toContain('/settings.html');
+    for (let i = 0; i < 4 && !page.url().includes('/admin.html'); i++) await page.goBack();
+    expect(page.url()).toContain('/admin.html');
     expect(await page.evaluate(() => history.state), 'Back landed on the drawer\'s leftover entry, not the page')
         .toEqual(expect.objectContaining({ e2eBase: true }));
 });

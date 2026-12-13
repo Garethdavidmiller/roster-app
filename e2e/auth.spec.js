@@ -352,7 +352,8 @@ test('in-place sign-in: settings initialises (work-email card + nav identity) wi
     // the chevron, not the header (v17.50: the header is no longer role="button"). "true" — the card
     // defaults open on this 2-card page since v16.57.
     await expect(page.locator('#contactChevron')).toHaveAttribute('aria-expanded', 'true');
-    await page.locator('#navMenuBtn').click();
+    // Satin (v29.18) docks the drawer as a rail on a computer, with no burger: open it only where there is one.
+    if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
     await expect(page.locator('#navPanelAvatar')).toBeVisible();        // nav wired with identity
     await expect(page).toHaveURL(/settings\.html$/);
     expect(await page.evaluate(() => window.__noReload), 'page must not have reloaded').toBe(1);
@@ -740,7 +741,8 @@ for (const [status, words] of /** @type {const} */ ([
 // it — a textContent round trip would bring it back flattened, and nothing else would notice.
 test('reset request link: the line breaks after the question, and still does after a send', async ({ page }) => {
     await page.route('**/requestPasswordReset', route => route.abort());
-    await page.goto('/settings.html');
+    // Admin, not Settings: Settings wears Satin only since v29.18 (plan 2.1), and the shared sign-in card keeps today's look until step 10 (Satin draws this link as a chip).
+    await page.goto('/admin.html');
     const btn = page.locator('#loginResetRequest');
     /** @returns {Promise<{ n: number, q: number, ask: number, underlined: boolean }>} */
     const layout = () => btn.evaluate(b => {
@@ -951,7 +953,8 @@ test('login overlay: Show is a plain button that names what it will do — never
 test('login overlay geometry is identical across every page that shows it', async ({ page }) => {
     // Every page that puts up the shared sign-in, from scripts/app-pages.mjs (v25.21: this list was five
     // by hand and had missed Trains and New link). Not the Calendar, which opens on its own front door.
-    const PAGES = APP_PAGES.filter(p => p.file !== 'index.html').map(p => p.url);
+    // Not Settings either, since v29.18: it wears Satin's sign-in card, which step 10 of the Satin-only plan makes everyone's.
+    const PAGES = APP_PAGES.filter(p => p.file !== 'index.html' && p.file !== 'settings.html').map(p => p.url);
     /** Measure the parts a page stylesheet could plausibly reach into. */
     const measure = async (/** @type {string} */ url) => {
         await page.goto(url);
@@ -1534,7 +1537,7 @@ test.describe('an Other Staff login — the Calendar, Trains and Settings, under
         await withOtherStaff(page, NAME);
         await seedSession(page, NAME);
         await page.goto('/settings.html');
-        await expect(page.locator('#navMenuBtn')).toBeVisible();
+        await expect(page.locator('#settingsSummary')).toBeVisible();   // the page, not a refusal (no burger on a computer in Satin)
         await expect(page).toHaveURL(/settings\.html/);
         await page.goto('/trains.html');
         await expect(page).toHaveURL(/trains\.html/);
