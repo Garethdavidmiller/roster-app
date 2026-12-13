@@ -109,7 +109,10 @@ export function notoEmojiUrls() {
  */
 export function warmEmojiFont(nav = globalThis.navigator, whenIdle = idle, get = url => fetch(url)) {
     if (nav?.onLine === false || nav?.connection?.saveData) return;
-    whenIdle(() => { for (const url of notoEmojiUrls()) get(url).catch(() => {}); });
+    // Each piece is READ THROUGH, not only asked for: a response whose body is never read stays open, so the page never
+    // reached "nothing loading" (the visual tests' settle waited 30s on Settings, 13 Dec 2026), and a half-read font
+    // need not be kept by the HTTP cache. 208 KB, once, on Windows only.
+    whenIdle(() => { for (const url of notoEmojiUrls()) get(url).then(r => /** @type {Response|undefined} */ (r)?.arrayBuffer?.()).catch(() => {}); });
 }
 
 /** After the page has settled: requestIdleCallback where there is one (Safari has none), else a few seconds. @param {() => void} cb */

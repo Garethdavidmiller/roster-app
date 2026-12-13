@@ -93,6 +93,14 @@ test('on Windows the whole emoji set is fetched once the page is idle, so it dra
     await new Promise(r => setTimeout(r, 0));
 });
 
+test('the warm-up reads every piece to its end, so the page reaches "nothing loading" and the cache keeps a whole font', async () => {
+    // A response asked for and never read stays open: on 13 Dec 2026 the visual tests' settle waited 30s on Settings for it.
+    let read = 0;
+    warmEmojiFont({ onLine: true }, cb => cb(), async () => ({ arrayBuffer: async () => { read += 1; return new ArrayBuffer(0); } }));
+    await new Promise(r => setTimeout(r, 0));
+    assert.equal(read, NOTO_EMOJI_SUBSETS, 'every body read');
+});
+
 test('the warm-up asks for nothing offline, or where the person asked to save data', () => {
     const asked = [];
     warmEmojiFont({ onLine: false }, cb => cb(), async url => { asked.push(url); });
