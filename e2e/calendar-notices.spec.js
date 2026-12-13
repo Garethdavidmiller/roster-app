@@ -585,7 +585,7 @@ const COUNTDOWN_DAY = new Date('2026-12-10T09:00:00Z');
 // — nothing answered on this device — the day's timetable notice is the one on the screen, on a desk and on a phone.
 for (const [iso, lb, title] of [['2026-12-10T09:00:00Z', '#timetableCountdownNoticeLb', '3 days until the new timetable'],
                                 ['2026-12-12T09:00:00Z', '#timetableCountdownNoticeLb', 'The new timetable starts tomorrow'],
-                                ['2026-12-13T09:00:00Z', '#timetableLaunchNoticeLb', 'The new timetable starts today']]) {
+                                ['2026-12-13T09:00:00Z', '#timetableLaunchNoticeLb', 'The new timetable is now running']]) {
     test(`Timetable notices: first of every notice owed on ${iso.slice(0, 10)} — "${title}"`, async ({ page }) => {
         const errors = collectFatalErrors(page);
         await page.clock.setFixedTime(new Date(iso));
@@ -625,7 +625,7 @@ for (const [width, height] of [[360, 740], [375, 667]]) {
         expect(errors).toHaveLength(0);
     });
 
-    test(`Timetable launch: opens first on Sunday 13 December, "starts today", fits a ${width}x${height} phone without scrolling`, async ({ page }) => {
+    test(`Timetable launch: opens first on Sunday 13 December, "is now running" by 09:00, fits a ${width}x${height} phone without scrolling`, async ({ page }) => {
         const errors = collectFatalErrors(page);
         await page.setViewportSize({ width, height });
         await page.clock.setFixedTime(new Date('2026-12-13T09:00:00Z'));
@@ -634,7 +634,7 @@ for (const [width, height] of [[360, 740], [375, 667]]) {
         await page.goto('/');
         const notice = page.locator('#timetableLaunchNoticeLb');
         await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        await expect(page.getByRole('dialog', { name: 'The new timetable starts today' })).toBeVisible();
+        await expect(page.getByRole('dialog', { name: 'The new timetable is now running' })).toBeVisible();
         await waitForOverlayAtRest(page.locator('#timetableLaunchNoticeContent'));
         const fit = await page.locator('#timetableLaunchNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight);
         expect(fit, 'it fits without scrolling').toBeLessThanOrEqual(0);

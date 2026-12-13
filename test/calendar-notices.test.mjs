@@ -3442,8 +3442,10 @@ describe('34 · the countdown to the new timetable, once a day 8–12 Dec, and t
             }
         });
         assert.equal(timetableCountdownWords(new Date(2026, 11, 9, 9).getTime(), CHANGE), '4 days until the new timetable', 'the owner\'s "4 days", on the 9th');
+        // Until the railway day turns at 03:00 the old timetable is still running; from then it is the new one's.
+        for (const [h, m] of [[0, 0], [2, 59]]) assert.equal(timetableLaunchWords(new Date(2026, 11, 13, h, m).getTime(), CHANGE), 'The new timetable starts today');
+        for (const [h, m] of [[3, 0], [9, 0], [23, 59]]) assert.equal(timetableLaunchWords(new Date(2026, 11, 13, h, m).getTime(), CHANGE), 'The new timetable is now running');
         for (const [h, m] of [[0, 0], [23, 59]]) {
-            assert.equal(timetableLaunchWords(new Date(2026, 11, 13, h, m).getTime(), CHANGE), 'The new timetable starts today');
             assert.equal(timetableLaunchWords(new Date(2026, 11, 14, h, m).getTime(), CHANGE), 'The new timetable is now running');
             assert.equal(timetableLaunchWords(new Date(2026, 11, 15, h, m).getTime(), CHANGE), 'The new timetable is now running');
         }
@@ -3541,14 +3543,17 @@ describe('34 · the countdown to the new timetable, once a day 8–12 Dec, and t
         assert.deepEqual(opened(), [LAUNCH], 'the launch notice FIRST, the only one this load');
     });
 
-    test('the launch notice: "starts today" on the Sunday, "is now running" after, its record words that stay true, any answer ends it, and after the 15th it is done without being shown', async () => {
-        at(13);
+    test('the launch notice: "starts today" until 03:00 on the Sunday, "is now running" from then, its record words that stay true, any answer ends it, and after the 15th it is done without being shown', async () => {
+        at(13, 1);   // 01:00: the night's trains are still the old timetable's
         await wire(OWED);
         await settleAccess();
         let lb = lbOf(LAUNCH);
         assert.ok(lb, 'premise: it opened');
         lb._cfg.onOpen();
         assert.equal(_els.get('timetableLaunchTitle')?.textContent, 'The new timetable starts today');
+        at(13);      // 09:00: it is running (owner, 13 Dec 2026: "Today the new timetable is live")
+        lb._cfg.onOpen();
+        assert.equal(_els.get('timetableLaunchTitle')?.textContent, 'The new timetable is now running');
         const filed = _archived.find(r => r.id === 'timetable-launch-2026');
         assert.equal(filed?.section, 'Trains');
         assert.equal(filed?.date, '13 Dec 2026');

@@ -265,7 +265,7 @@ describe('timetablePhase — what the page calls things, on which day (v24.83)',
         assert.equal(at(2026, 12, 12, 23).countdown, 'Starts tomorrow');
     });
     test('from the change: the first column is the old timetable, by name', () => {
-        assert.deepEqual(at(2026, 12, 13, 0), { phase: 'running', started: true, countdown: 'Starts today', oldLabel: 'Until 12 Dec', newLabel: 'From 13 Dec', festive: true });
+        assert.deepEqual(at(2026, 12, 13, 0), { phase: 'running', started: true, countdown: 'Now running', oldLabel: 'Until 12 Dec', newLabel: 'From 13 Dec', festive: true });
         assert.equal(at(2026, 12, 20).countdown, 'Now running');
     });
     test('the Christmas note lasts through the 10th of January and not after', () => {
@@ -285,7 +285,9 @@ describe('timetablePhase — what the page calls things, on which day (v24.83)',
         const sun = page(new Date(2026, 11, 13, 0, 30));
         assert.deepEqual([sun.countdown, sun.phase, sun.started, sun.oldLabel], ['Starts today', 'before', false, 'Now']);
         assert.equal(page(new Date(2026, 11, 13, 2, 59)).countdown, 'Starts today');
-        assert.equal(page(new Date(2026, 11, 13, 3, 0)).countdown, 'Starts today');
+        // From 03:00 it is running, and says so (owner, 13 Dec 2026: "Today the new timetable is live").
+        assert.equal(page(new Date(2026, 11, 13, 3, 0)).countdown, 'Now running');
+        assert.equal(page(new Date(2026, 11, 13, 9, 0)).countdown, 'Now running');
         const mon = page(new Date(2026, 11, 14, 1, 0));
         assert.deepEqual([mon.countdown, mon.phase, mon.started], ['Now running', 'running', true]);
         assert.equal(page(new Date(2026, 11, 12, 0, 30)).countdown, 'Starts tomorrow', 'Saturday 00:30');

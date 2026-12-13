@@ -60,15 +60,18 @@ export const TIMETABLE_LAUNCH_RECORD = {
 };
 
 /**
- * The launch notice's title on the day it opens: "…starts today" on Sunday 13 December, "…is now running" after it.
- * Whole days between local midnights, as the countdown counts. @param {number} now  the moment it opens (ms)
+ * The launch notice's title on the day it opens: "…starts today" until the new timetable runs, "…is now running" from
+ * then. It runs from the RAILWAY day's turn, 03:00 on Sunday 13 December (trains-change.js → `railwayToday`): before it
+ * the night's trains are the old timetable's, and after it "starts today" read as not yet (owner, 13 Dec 2026: "Today
+ * the new timetable is live"). @param {number} now  the moment it opens (ms)
  * @param {Date} changeDay  local midnight on the day the new timetable runs
  * @returns {string}
  */
 export function timetableLaunchWords(now, changeDay) {
-    const today = new Date(now);
-    today.setHours(0, 0, 0, 0);
-    return today.getTime() <= changeDay.getTime() ? 'The new timetable starts today' : 'The new timetable is now running';
+    const railwayDay = new Date(now);
+    if (railwayDay.getHours() < 3) railwayDay.setDate(railwayDay.getDate() - 1);   // as railwayToday, which this module does not load
+    railwayDay.setHours(0, 0, 0, 0);
+    return railwayDay.getTime() < changeDay.getTime() ? 'The new timetable starts today' : 'The new timetable is now running';
 }
 
 /** "Posted 9 December 2026" for the day a notice opens — a daily notice is posted each day it comes. @param {number} now @returns {string} */

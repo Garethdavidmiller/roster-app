@@ -550,8 +550,8 @@ export function changeLabel(t, stations = {}, dir = 'dep', { started = false, wi
  *     plural).
  * `festive` keeps the Christmas note up until Chiltern's further changes end.
  * THE COUNTDOWN COUNTS CALENDAR DAYS (`calendarDay`) — its words name days a member reads against the
- * calendar (from the railway day, 00:30 Sunday said "Starts tomorrow"). Everything else follows the railway
- * day (`railwayToday`). The page passes both (trains-cards.js → `phase`).
+ * calendar (from the railway day, 00:30 Sunday said "Starts tomorrow") — until the timetable RUNS, which is the
+ * railway day's: "Now running" from 03:00 on the day. Everything else follows the railway day (`railwayToday`). The page passes both (trains-cards.js → `phase`).
  * @param {Date} today  the RAILWAY day (`railwayToday`)
  * @param {{ change: string, festiveUntil: string, validUntil: string }} dates  'YYYY-MM-DD' each
  * @param {Date} [calendarDay]  the calendar date the countdown's words count from (default `today`)
@@ -561,8 +561,10 @@ export function timetablePhase(today, { change, festiveUntil, validUntil }, cale
     const toChange = daysUntil(today, change);
     const phase = daysUntil(today, validUntil) < 0 ? 'ended' : toChange <= 0 ? 'running' : 'before';
     const away = daysUntil(calendarDay, change);
-    const countdown = phase === 'ended' ? 'Timetables ended'
-        : away > 1 ? `${away} days to go` : away === 1 ? 'Starts tomorrow' : away === 0 ? 'Starts today' : 'Now running';
+    // Running from the RAILWAY day's turn (03:00 on the day): it said "Starts today" all through the day it was running
+    // (owner, 13 Dec 2026: "Today the new timetable is live"). Before 03:00 the night's trains are still the old ones.
+    const countdown = phase === 'ended' ? 'Timetables ended' : toChange <= 0 ? 'Now running'
+        : away > 1 ? `${away} days to go` : away === 1 ? 'Starts tomorrow' : 'Starts today';
     return {
         phase, started: toChange <= 0, countdown,
         oldLabel: toChange <= 0 ? `Until ${dateWords(change, -1, { short: true })}` : 'Now',

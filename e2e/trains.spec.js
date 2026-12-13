@@ -1487,7 +1487,7 @@ test.describe('trains — the page turns as a whole', () => {
         await expect(page.locator('[data-day="SO"]')).toHaveAttribute('aria-pressed', 'true');
         await page.clock.setFixedTime(new Date('2026-12-13T03:30:00'));   // the change has come; the tab never slept
         await page.locator('[data-view="grid"]').click();
-        await expect(page.locator('#trCountdown')).toHaveText('Starts today');
+        await expect(page.locator('#trCountdown'), 'running from 03:00 (owner, 13 Dec 2026)').toHaveText('Now running');
         await expect(page.locator('#trLead')).toContainText('This page compares the timetable that ran until Saturday 12 December');
         await expect(page.locator('#trGridNow'), 'the grid\'s first timetable is named for what it now is').toHaveText('Until 12 Dec');
         await expect(page.locator('[data-day="SU"]'), 'the day turned too: no day tab was pressed').toHaveAttribute('aria-pressed', 'true');
@@ -1498,9 +1498,9 @@ test.describe('trains — the page turns as a whole', () => {
     // Back or the tab coming back into view, so a station computer's tab — never hidden — kept Saturday's
     // trains into Sunday morning: the lookup answered from them, and the countdown and day tab stayed put.
     // `runFor` is the page's own minute passing; Date stays where `setFixedTime` puts it.
-    // The countdown is not among what turns at 03:00 any more: it names the calendar day, so at 02:30 on the Sunday
-    // it already says "Starts today" — this test once expected "Starts tomorrow" there, which is the defect (it read
-    // as the Monday). It turns at midnight instead ("a page left open over midnight turns its countdown then").
+    // The countdown names the calendar day before the change, so at 02:30 on the Sunday it already says "Starts today" —
+    // this test once expected "Starts tomorrow" there, which is the defect (it read as the Monday). At 03:00, when the
+    // timetable starts running, it turns to "Now running" with the rest.
     test('a page left in view turns at 03:00 by itself: the day and the words with it', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-12-13T02:30:00'));   // still Saturday's railway day
         await seedSession(page, 'A. Person');   // an invented member: the page admits any named session
@@ -1510,7 +1510,7 @@ test.describe('trains — the page turns as a whole', () => {
         await expect(page.locator('#trLead')).toContainText('This page compares today’s timetable with the new one');
         await page.clock.setFixedTime(new Date('2026-12-13T03:30:00'));   // the change has come; nothing pressed, never hidden
         await page.clock.runFor(60_000);
-        await expect(page.locator('#trCountdown')).toHaveText('Starts today');
+        await expect(page.locator('#trCountdown'), 'running from 03:00 (owner, 13 Dec 2026)').toHaveText('Now running');
         await expect(page.locator('[data-day="SU"]'), 'the day turned without a press').toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('#trChangesHint')).toContainText('Sundays');
         await expect(page.locator('#trLead')).toContainText('This page compares the timetable that ran until Saturday 12 December');
