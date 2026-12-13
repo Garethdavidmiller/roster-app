@@ -2444,7 +2444,7 @@ test('guide search: the FIP guide\'s Vilnius–Riga conflict is flagged on its c
     await seedMemberSession(page, 'A. Person');
     await page.goto('/trains.html');
     await expect(page.locator('#trControls')).toBeVisible();
-    await page.locator('#navMenuBtn').click();
+    if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();   // a computer's rail shows the drawer already
     const input = page.locator('#navGuideSearchInput');
     await expect(input).toBeVisible();
     await input.click();     // the first focus loads the search
@@ -2466,7 +2466,7 @@ test('guide search: a result row shows its guide\'s emoji and not its heading\'s
     await seedMemberSession(page, 'A. Person');
     await page.goto('/trains.html');
     await expect(page.locator('#trControls')).toBeVisible();
-    await page.locator('#navMenuBtn').click();
+    if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();   // a computer's rail shows the drawer already
     const input = page.locator('#navGuideSearchInput');
     await input.click();
     for (const [q, id, title] of [['lithuania', 'country-lt', 'Lithuania'], ['international rail', 'booking-table', 'Can International Rail book it? Country by country']]) {
@@ -2484,7 +2484,7 @@ test('guide search: the Railcard guide\'s draft is flagged as the source not say
     await seedMemberSession(page, 'A. Person');
     await page.goto('/trains.html');
     await expect(page.locator('#trControls')).toBeVisible();
-    await page.locator('#navMenuBtn').click();
+    if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();   // a computer's rail shows the drawer already
     const input = page.locator('#navGuideSearchInput');
     await expect(input).toBeVisible();
     await input.click();     // the first focus loads the search

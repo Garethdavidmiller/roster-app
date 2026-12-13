@@ -455,7 +455,7 @@ test('satin pages: on a computer a Word Huddle is one centred column — title, 
     expect(Math.abs(m.titleMid - m.tileMid), 'the title is level with its 📋 tile').toBeLessThanOrEqual(2);
 });
 
-// FIND A TRAIN'S STATIONS FILL THE EMPTY COLUMN (owner, 10 Dec 2026; design/satin/trains/screen.css): beside the box until a
+// FIND A TRAIN'S STATIONS FILL THE EMPTY COLUMN (owner, 10 Dec 2026; trains.css, Satin's part): beside the box until a
 // question is asked, under it once the answer needs the column.
 test('satin pages: Find a train\'s stations stand beside the box until there is an answer, then go back under it', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s two columns');
@@ -1303,22 +1303,16 @@ test('satin pages: every masthead is 56px with the 40px menu circle — each pag
 });
 
 // TRAINS (owner, 8 Dec 2026: "highly and cohesively design and polish the trains page"). A card page, Admin's recipe;
-// trains-satin.css is only what it has. What it must never do: replace a control (the views, the day, the lookup keep
+// trains.css's Satin part is only what it has. What it must never do: replace a control (the views, the day, the lookup keep
 // their ids and still act), or lose the countdown — Admin moves a section's datum INTO its hint, and Trains rewrites
 // its hint on every redraw, which took a moved chip with it in the prototype. The chip is placed by the grid instead.
-test('satin pages: Trains — off, today\'s; on, the card page, its views and day still act, and the countdown survives a redraw', async ({ page }, info) => {
+// Satin only since 2.4 (SATIN_ONLY_PLAN.md): the half that read today's design with the switch off went with it.
+test('satin pages: Trains — the card page, its views and day still act, and the countdown survives a redraw', async ({ page }, info) => {
+    test.skip(!isTouchProject(info), 'the phone\'s layout; a computer\'s has tests of its own');
     await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
     await seedMemberSession(page, 'G. Miller');
-    await page.goto('/trains.html');
-    await expect(page.locator('#trChanges *').first()).toBeAttached();
-    await page.waitForTimeout(400);
-    await expect(page.locator('body')).not.toHaveClass(/satintrains/);
-    expect(await loaded(page, 'satin-dress-cards.js'), 'satin-dress-cards.js is not downloaded with the switch off').toBe(false);
-    if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
-
     const errors = collectFatalErrors(page);
-    await switchOn(page);
-    await page.reload();
+    await page.goto('/trains.html');
     await expect(page.locator('body')).toHaveClass(/satintrains/);
     await expect(page.locator('#trainsBadge'), 'one tile per page: the head\'s, not the masthead\'s too').toBeHidden();
     // The countdown: on the overview's header, beside its hint — never inside it.
@@ -1673,15 +1667,12 @@ test('satin pages: the colour register — Settings\' tiles are their status; Tr
 // route colours, "Yes"). A fifth family in the register, on Trains only: each route its own colour (livery-trains-
 // satin.css → THE ROUTES). What it must never do: colour a route with no words beside it (rule 6), give two routes one
 // colour, take a status colour, or reach today's design.
-test('satin pages: the colour register — Trains\' routes: each its own colour, always with its words; today\'s design has none', async ({ page }, info) => {
+// Satin only since 2.4: the half that found no tags in today's design went with it (print.spec.js keeps them off paper).
+test('satin pages: the colour register — Trains\' routes: each its own colour, always with its words', async ({ page }, info) => {
     onPhone(info);
     await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/trains.html');
-    await expect(page.locator('.tr-heads .tr-route-tag').first(), 'premise: the tags are in the markup').toBeAttached();
-    await expect(page.locator('.tr-heads .tr-route-tags').first(), 'today\'s design shows no tags').toBeHidden();
-    await switchOn(page);
-    await page.reload();
     await expect(page.locator('body')).toHaveClass(/satintrains/);
     // The tags: words first, the colour second — every one says its route, and wears a tint.
     const tags = page.locator('.tr-heads .tr-route-tag');
@@ -1930,7 +1921,7 @@ test('satin pages: every card page opens on its name — Pay, Settings, Trains a
         await expect(head).toBeInViewport();
         // Every folded section's chips lead its hint — none left in the header's corner, where the grid lays a stray chip
         // over the hint's first words (Pay's Year to Date has two, and on this first visit the second was left behind).
-        // Not Trains: its countdown stays put by design (satin-dress-trains.js → start), placed beside the hint by its stylesheet.
+        // Not Trains: its countdown stays put by design (trains-cards.js redraws that hint), placed beside it by its stylesheet.
         if (url !== '/trains.html') await expect(page.locator('.card-header-toggle .card-header-actions > .card-year-chip:not(:empty)'), `${url}: no chip left behind`).toHaveCount(0);
     }
 });
@@ -2198,8 +2189,8 @@ test('satin pages: every card page\'s sections are as tall as today\'s, give or 
         }
         return last;
     };
-    // Settings and New CEA Link left at their moves to Satin only (SATIN_ONLY_PLAN.md 2.1, 2.3): no today's design to measure against.
-    for (const url of ['/admin.html', '/trains.html', '/paycalc.html', '/operations.html']) {
+    // Settings, New CEA Link and Trains left at their moves to Satin only (SATIN_ONLY_PLAN.md 2.1, 2.3, 2.4): no today's design to measure against.
+    for (const url of ['/admin.html', '/paycalc.html', '/operations.html']) {
         await page.goto(url);
         await expect(page.locator('body'), `premise: ${url} is today's design`).not.toHaveClass(/satin/);
         const today = await measure();
@@ -3271,15 +3262,16 @@ test('satin pages: on a load where Satin is late, the card page waits behind the
     await switchOn(page);
     /** @type {() => void} */ let release = () => {};
     const held = new Promise(r => { release = () => r(undefined); });
-    // Both of Satin's ways in are held: the early start (satin-boot.js) and the module it and the page's own call share.
-    await page.route(/\/satin-(boot|page)\.js$/, async route => { await held; await route.continue(); });
-    await page.goto('/trains.html', { waitUntil: 'commit' });
+    // Every way in is held: the early start (satin-boot.js), the module it shares, and the dress the page's own script imports.
+    await page.route(/\/satin-(boot|page|dress-cards)\.js$/, async route => { await held; await route.continue(); });
+    // The Pay Calculator, a card page still dressed at load: Trains, which this used, is Satin in its own markup since 2.4.
+    await page.goto('/paycalc.html', { waitUntil: 'commit' });
     await expect(page.locator('main')).toHaveCount(1);
     await expect(page.locator('html')).toHaveClass(/\bsatin-early\b/);
     await expect(page.locator('body'), 'premise: Satin has not dressed it yet').not.toHaveClass(/satin/);
     expect(await page.locator('main').evaluate(e => getComputedStyle(e).visibility), 'today\'s page waits').toBe('hidden');
     release();
-    await expect(page.locator('body')).toHaveClass(/satintrains/);
+    await expect(page.locator('body')).toHaveClass(/satinpay/);
     await expect(page.locator('main')).toBeVisible();
 });
 

@@ -19,7 +19,7 @@ import { APP_PAGES as APP_PAGES_LIST, GUIDE_PAGES, sheetFiles } from '../scripts
 // which satin-pages.spec.js holds, so it leaves these lists; and a test that only needed SOME signed-in card page runs
 // on Admin, which moves last of the card pages (step 9).
 /** @type {Set<string>} */
-const MOVED = new Set(['settings.html', 'links-selector.html', 'newlink.html']);   // 2.1, 2.2 and 2.3, 13 Dec 2026
+const MOVED = new Set(['settings.html', 'links-selector.html', 'newlink.html', 'trains.html']);   // 2.1–2.4, 13 Dec 2026
 const TODAYS_PAGES = APP_PAGES_LIST.filter(p => !MOVED.has(p.file));
 const TODAYS_HOST = '/admin.html';
 
@@ -664,7 +664,7 @@ test('from 1024px the app\'s name sits at the window\'s centre on every page, cl
         }
     }
     // Two widths, every page still on today's design (TODAYS_PAGES): fewer as each page moves to Satin only.
-    expect(checked, 'too few pages showed their header — the test checked almost nothing').toBeGreaterThan(10);
+    expect(checked, 'too few pages showed their header — the test checked almost nothing').toBeGreaterThan(9);   // >10 until Trains left at 2.4
 });
 test('below 1024px the app\'s name keeps to the room between ☰ and the badge, in large text too', async ({ page }) => {
     await page.setViewportSize({ width: 800, height: 900 });
@@ -711,8 +711,8 @@ test('below 1024px ☰ and the page badge stand in the same place on every sub-p
             });
             if (at) seen[p.file] = at;
         }
-        // More than 4: the pages that are Satin only (MOVED) draw Satin's masthead, whose badge is only its tile.
-        expect(Object.keys(seen).length, `at ${width}px too few pages showed their header`).toBeGreaterThan(4);
+        // More than 3: the pages that are Satin only (MOVED) draw Satin's masthead, whose badge is only its tile.
+        expect(Object.keys(seen).length, `at ${width}px too few pages showed their header`).toBeGreaterThan(3);   // >4 until Trains left at 2.4
         expect(new Set(Object.values(seen)).size, `at ${width}px ☰ moves between pages: ${JSON.stringify(seen, null, 1)}`).toBe(1);
     }
 });
@@ -738,7 +738,7 @@ test('on a phone the app\'s name stops short of the badge, at the normal size an
         }
     }
     // Two widths, every card page that still shows its badge's words: fewer as each moves to Satin only (MOVED).
-    expect(checked, 'no header was measured — this proves nothing').toBeGreaterThanOrEqual(10);
+    expect(checked, 'no header was measured — this proves nothing').toBeGreaterThanOrEqual(8);   // 10 until Trains left at 2.4
 });
 
 test('no card\'s chip covers its title in larger text, on any card page', async ({ page }) => {
@@ -760,6 +760,10 @@ test('no card\'s chip covers its title in larger text, on any card page', async 
             await page.goto(p.url);
             await waitForPageSettled(page);
             await scaleText(page, k);
+            // A phone's larger text is set before the page draws, so Satin's pills are placed at that size; scaled here
+            // afterwards, the resize the page listens for asks it again (satin-common.js → chipsBesideTitlesOnResize).
+            await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+            await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
             const found = await page.evaluate(() => [...document.querySelectorAll('.card-header-toggle, .card-header--row')]
                 .map(h => {
                     const t = h.querySelector('h2');
@@ -816,7 +820,7 @@ test('a card header\'s hint runs its full width under a chip, on every card page
                     .toMatchObject({ full: true, under: true, alignedLeft: true });
             }
         }
-        if (width < 1280) expect(measured, `at ${width}px no header with a chip was measured — this proves nothing`).toBeGreaterThanOrEqual(6);   // 8 until Settings' five left at its move to Satin only (2.1)
+        if (width < 1280) expect(measured, `at ${width}px no header with a chip was measured — this proves nothing`).toBeGreaterThanOrEqual(5);   // 8 until Settings' five left at its move to Satin only (2.1), 6 until Trains' (2.4)
     }
 });
 
@@ -2560,14 +2564,16 @@ for (const width of [320, 360, 430]) {
 // NEW CEA LINK'S NAME ON A PHONE (owner, 28 Nov 2026: "Can you just call it Links on smaller devices rather than just the
 // emoji. Larger devices can have the full name"). Satin only since 2.3 (SATIN_ONLY_PLAN.md): the masthead carries the
 // page's tile alone, so the page's whole name is its head's title, at every width — and the app's name stays whole.
-for (const width of [340, 360, 390, 800]) {
-    test(`New CEA Link is named in full by its head at ${width}px, and the app's name stays whole @layout`, async ({ page }) => {
+// Trains joined at 2.4, where it replaced a check that the name kept clear of a badge Satin no longer shows.
+for (const [file, key, title, badge] of [['newlink.html', 'newlink', 'New CEA Link', '#newlinkBadge'], ['trains.html', 'trains', 'Trains', '#trainsBadge']])
+for (const width of [320, 340, 360, 390, 800]) {
+    test(`${title} is named in full by its head at ${width}px, and the app's name stays whole @layout`, async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.setViewportSize({ width, height: 800 });
-        await page.goto('/newlink.html');
-        await expect(page.locator('main > .sp-page-head .sp-door-title')).toHaveText('New CEA Link');
-        await expect(page.locator('main > .sp-page-head .sp-ptile[data-page="newlink"]')).toBeVisible();
-        await expect(page.locator('#newlinkBadge'), 'one tile per page: the head carries it').toBeHidden();
+        await page.goto(`/${file}`);
+        await expect(page.locator('main > .sp-page-head .sp-door-title')).toHaveText(title);
+        await expect(page.locator(`main > .sp-page-head .sp-ptile[data-page="${key}"]`)).toBeVisible();
+        await expect(page.locator(badge), 'one tile per page: the head carries it').toBeHidden();
         await page.waitForTimeout(100);   // the ResizeObserver's answer
         const cut = await page.locator('.app-header h1').evaluate(el => el.scrollWidth > el.clientWidth + 1);
         expect(cut, 'the app\'s name was cut').toBe(false);

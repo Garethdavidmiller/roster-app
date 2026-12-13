@@ -984,12 +984,6 @@ size or colour here would win over shared.css at equal specificity (until v24.93
 body:not(.auth-ready) #trainsMain { display: none; }
 #trainsMain[hidden] { display: none; }
 
-/* A train's route, in words and colour, is the new design's (trains-routes.js; design/satin/trains/screen.css draws it).
-   Today's design says a route where it always has — the grid's "via Amersham", an answer's "via High Wycombe". */
-/* SATIN-MOVE trains delete: today's design hiding what Satin adds */
-.tr-route-tags { display: none; }
-/* SATIN-MOVE trains delete: today's design hiding what Satin adds */
-.tr-pick-lines { display: none; }   /* a station's line dots: the new design's (trains-satin.css), never today's */
 
 /* Next out (13 Dec 2026): rows under hairlines that open like a station's journeys; the line's tag is Satin's alone. */
 .tr-next-list, .tr-next-stops { list-style: none; margin: 0; padding: 0; } .tr-next-row + .tr-next-row { border-top: 1px solid var(--border-light); }
@@ -998,3 +992,254 @@ body:not(.auth-ready) #trainsMain { display: none; }
 .tr-next-when, .tr-next-what { display: flex; flex-direction: column; min-width: 0; } .tr-next-line { display: none; } .tr-next-time { font-weight: 700; font-size: var(--type-large); color: var(--primary-blue); font-variant-numeric: tabular-nums; }
 .tr-next-dest { font-weight: 700; color: var(--text-dark); } .tr-next-in, .tr-next-day, .tr-next-calls, .tr-next-stops { font-size: var(--type-small); color: var(--text-mid); } .tr-next-in, .tr-next-day { white-space: nowrap; }
 .tr-next-stops { margin: 0 0 var(--space-2) 74px; color: var(--text-dark); } .tr-next-stops li { padding: 2px 0; } .tr-next-stop-time { display: inline-block; min-width: 44px; color: var(--text-mid); font-variant-numeric: tabular-nums; } #trNextMore { margin-top: var(--space-2); } .tr-next-live { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border-light); } .tr-next-live > .card-explainer { margin: 0 0 var(--space-2); } .tr-next-live-btn { gap: 6px; }
+
+/* ══ THE NEW DESIGN (Satin) — Trains' own, since its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.4, 13 Dec 2026) ══
+ * What was trains-satin.css, joined from design/satin/trains/ (screen.css and print.css), now this page's own rules, in
+ * the same order and so the same cascade: it loaded straight after this file. The `body.satintrains` and
+ * `body.satinadmin` prefixes are kept (as the pages before it kept theirs): the page's markup carries the classes, and
+ * the card pages' shared recipe (shared-satin.css) is scoped the same way until the shared layer moves (step 10).
+ * THE ROUTES (`--route-*`, `[data-route]`) are here now: trains-routes.js names the keys and its test reads this file.
+ * Screen first; then Trains on Satin's paper, which changes how a sheet looks, never what prints.
+ */
+@media screen {
+    /* ── design/satin/trains/screen.css ── */
+    body.satintrains main.app { background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 6px 0 6px; box-shadow: var(--shadow-3); }
+    body.satintrains .card-collapsible-body > .card-body { padding: 0; }
+    body.satintrains .card-body:not(.card-collapsible-body > .card-body) { padding: 4px 16px 18px; }
+    body.satintrains #trOverviewToggleHeader h2 { grid-column: 1; }
+    body.satintrains #trOverviewToggleHeader .hint { grid-column: 1 / -1; grid-row: 2; }
+    body.satintrains #trOverviewToggleHeader:not(.sp-chip-up) #trCountdown { grid-column: 1 / -1; grid-row: 2; justify-self: start; margin: 0; }
+    body.satintrains #trOverviewToggleHeader:not(.sp-chip-up) .hint { grid-row: 3; }
+    body.satintrains .card:has(.card-collapsible-body.open) #trCountdown:not(:empty) { display: inline-block; }
+    body.satintrains .tr-controls { display: grid; gap: 8px; margin: 0; padding: 14px 16px 12px; border-top: 1px solid var(--border-light); }
+    body.satintrains .tr-tabs:not(.tr-tabs--in-card) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; margin: 0; padding: 3px; border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satintrains .tr-tabs .tr-tab { min-height: 44px; margin: 0; padding: 6px 4px; border: 0; border-radius: 10px; background: none; box-shadow: none; font-size: var(--type-label); font-weight: 600; line-height: 1.2; }
+    body.satintrains .tr-tabs .tr-tab[aria-pressed="true"] { background: white; color: var(--primary-blue); font-weight: 700; }
+    body.satintrains .tr-tabs .tr-tab:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
+    body.satintrains .tr-day-row { display: block; }
+    body.satintrains .tr-tabs--seg { grid-template-columns: auto; grid-auto-columns: minmax(0, 1fr); }
+    body.satintrains .tr-seg-label { padding: 0 6px 0 9px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
+    body.satintrains .tr-view > .card:first-child { border-top: 1px solid var(--border-light); }
+    body.satintrains .tr-heads { gap: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); overflow: hidden; }
+    body.satintrains .tr-heads .tr-head:focus-visible { outline-offset: -3px; }
+    body.satintrains .tr-head { margin: 0; padding: 12px 14px; border: 0; border-radius: 0; background: none; box-shadow: none; min-height: 44px; }
+    body.satintrains .tr-heads > li + li .tr-head, body.satintrains .tr-heads > .tr-head + .tr-head { border-top: 1px solid var(--border-light); }
+    body.satintrains .tr-head-lead { color: var(--primary-blue); font-size: var(--type-button); letter-spacing: -0.01em; }
+    body.satintrains .tr-head-detail { color: var(--text-mid); font-size: var(--type-label); }
+    body.satintrains .tr-head-go { color: var(--primary-blue); font-size: 20px; font-weight: 600; }
+    body.satintrains .tr-heads .tr-head { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; text-align: left; }
+    body.satintrains .tr-heads .tr-head > .tr-chip { grid-column: 1; grid-row: 1 / span 2; align-self: start; width: 48px; min-height: 48px; box-sizing: border-box; margin: 0; display: grid; place-content: center; padding: 4px 2px; border-radius: 10px; text-align: center; white-space: normal; line-height: 1.15; font-size: var(--type-badge); font-weight: 700; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    body.satintrains .tr-heads .tr-head > .tr-chip .tr-chip-fig { display: block; font-size: var(--type-body); font-weight: 700; line-height: 1.1; }
+    body.satintrains .tr-heads .tr-head > .tr-chip .tr-chip-unit { display: block; font-size: var(--type-badge); font-weight: 600; }
+    body.satintrains .tr-heads .tr-head > .tr-head-text { grid-column: 2; }
+    body.satintrains .tr-heads .tr-head > .tr-head-go { grid-column: 3; grid-row: 1 / span 2; }
+    body.satintrains .tr-chip, body.satintrains .tr-delta { border-radius: 7px; font-size: var(--type-badge); font-weight: 700; padding: 2px 7px; }
+    body.satintrains .tr-more { min-height: 44px; border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
+    body.satintrains #trCountdown { background: var(--surface-sunken); color: var(--text-mid); box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satintrains .tr-tabs .tr-tab { text-wrap-style: balance; }
+    body.satintrains .card .tr-jr-first, body.satintrains .card .tr-answer { margin: 0 0 12px; padding: 12px 14px; border: 0; border-radius: 14px; }
+    body.satintrains .tr-jr-first .tr-jr-time { font-size: var(--type-xl); letter-spacing: -0.02em; color: var(--primary-blue); }
+    body.satintrains .tr-jr-time { color: var(--primary-blue); }
+    body.satintrains .tr-jr-ask { color: var(--primary-blue); font-size: var(--type-body); letter-spacing: -0.01em; }
+    body.satintrains .tr-jr-sched { border: 0; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satintrains .tr-head--plain, body.satintrains .tr-heads ~ .tr-head, body.satintrains .tr-find-result .tr-head { border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satintrains .tr-picks { gap: 6px; }
+    body.satintrains .tr-pick { min-height: 44px; padding: 6px 12px; border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
+    body.satintrains .tr-pick[aria-pressed="true"] { color: var(--primary-blue); }
+    body.satintrains .tr-picks-label, body.satintrains .tr-label { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
+    body.satintrains .tr-change-station { min-height: 36px; padding: 6px 12px; border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
+    body.satintrains .tr-tabs--in-card { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; margin: 12px 0; padding: 3px; border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satintrains .tr-verdict { margin: 0 0 12px; border: 0; border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); font-size: var(--type-button); }
+    body.satintrains .tr-verdict--more { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
+    body.satintrains .tr-verdict-also { color: var(--text-mid); font-size: var(--type-label); }
+    body.satintrains .tr-st-table thead th, body.satintrains .tr-trains thead th, body.satintrains .tr-last thead th { padding-block: 6px; background: var(--surface-sunken); color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; }
+    body.satintrains .tr-st-table thead th:first-child, body.satintrains .tr-trains thead th:first-child, body.satintrains .tr-last thead th:first-child { border-radius: 7px 0 0 7px; }
+    body.satintrains .tr-st-table thead th:last-child, body.satintrains .tr-trains thead th:last-child, body.satintrains .tr-last thead th:last-child { border-radius: 0 7px 7px 0; }
+    body.satintrains .tr-route { border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satintrains .tr-route-sum { min-height: 44px; }
+    body.satintrains .tr-route-sum::after { color: var(--primary-blue); }
+    body.satintrains .tr-grid thead th { background: var(--surface-sunken); }
+    body.satintrains #trNextCard { border-top: 0; }
+    body.satintrains .tr-tabs:not(.tr-tabs--in-card), body.satintrains .tr-tabs--in-card { gap: 4px; padding: 4px; border-radius: 14px; }
+    body.satintrains .tr-tabs .tr-tab { color: var(--text-dark); }
+    body.satintrains .tr-tabs .tr-tab[aria-pressed="true"] { box-shadow: 0 1px 2px color-mix(in srgb, var(--primary-blue) 16%, transparent), 0 0 0 1px var(--border-light); }
+    body.satintrains .tr-tabs:not(.tr-tabs--seg):not(.tr-tabs--in-card) .tr-tab { min-height: 64px; padding: 8px 6px; font-size: var(--type-label); line-height: 1.25; }
+    body.satintrains .tr-tab-icon { font-size: 20px; line-height: 1.2; margin-bottom: 2px; }
+    body.satintrains .card .tr-jr-first, body.satintrains .card .tr-answer { background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
+    body.satintrains .tr-grid .tr-col-on { background: color-mix(in oklab, var(--primary-blue) 7%, white); }
+    body.satintrains .tr-verdict--less, body.satintrains .tr-verdict--moved { background: color-mix(in oklab, var(--orange) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 34%, white); }
+    body.satintrains .tr-verdict { padding: 10px 12px 12px; }
+    body.satintrains .tr-chip, body.satintrains .tr-delta { --k: var(--border-mid); --ink: var(--text-mid); background: color-mix(in oklab, var(--k) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 34%, white); color: var(--ink); }
+    body.satintrains .tr-chip--new, body.satintrains .tr-delta--up { --k: var(--green); --ink: var(--success-text); }
+    body.satintrains .tr-chip--gone, body.satintrains .tr-delta--down { --k: var(--error-red); --ink: var(--error-text); }
+    body.satintrains .tr-chip--moved { --k: var(--orange); --ink: var(--orange-text); }
+    body.satintrains .tr-chip--rerouted { --k: var(--primary-blue); --ink: var(--primary-blue); }
+    body.satintrains .tr-chip--same { background: none; box-shadow: none; padding-inline: 0; --ink: var(--text-light); font-weight: 600; }
+    body.satintrains .tr-more, body.satintrains .tr-change-station, body.satintrains .tr-pick { min-height: 44px; padding: 8px 14px; border: 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
+    body.satintrains .tr-pick[aria-pressed="true"] { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-blue) 40%, white); font-weight: 700; }
+    body.satintrains .tr-pick[aria-pressed="true"]::before { content: '✓ '; content: '✓ ' / ''; }
+    body.satintrains #trGridMode { margin-top: 0; }
+    body.satintrains .tr-jr-stops > summary { min-height: 0; position: relative; }
+    body.satintrains .tr-jr-stops > summary::before { content: ''; position: absolute; inset: -14px -4px; }
+    body.satintrains .card .tr-jr-first { padding: 10px 14px 16px; }
+    body.satintrains .tr-grid-stick { border-bottom: 0; box-shadow: 0 1px 0 var(--border-light), 0 6px 12px -8px color-mix(in srgb, var(--primary-blue) 25%, transparent); }
+    @media (min-width: 1024px) {
+        body.satintrains .tr-tabs:not(.tr-tabs--seg):not(.tr-tabs--in-card) .tr-tab { min-height: 48px; }
+    }
+    @media (min-width: 1024px) {
+        body.satintrains .tr-find:has(> .tr-find-result:empty) { row-gap: 0; grid-template-rows: auto auto 1fr; }
+        body.satintrains .tr-find:has(> .tr-find-result:empty) > .tr-find-ask { display: contents; }
+        body.satintrains .tr-find:has(> .tr-find-result:empty) > .tr-find-ask > :not(.tr-jump) { grid-column: 1; }
+        body.satintrains .tr-find:has(> .tr-find-result:empty) .tr-jump { grid-column: 2; grid-row: 1 / span 3; align-self: start; }
+        body.satintrains .tr-find:has(> .tr-find-result:empty) .tr-jump > .tr-note { margin-top: 0; }
+    }
+    body.satintrains .tr-tabs--seg .tr-tab { min-height: 32px; padding-block: 4px; position: relative; }
+    body.satintrains .tr-tabs--seg .tr-tab::before { content: ''; position: absolute; inset: -7px -2px; }
+    body.satintrains { --route-bham: oklch(49% 0.135 243deg); --route-oxford: oklch(52% 0.095 192deg); --route-aylh: oklch(47% 0.150 290deg); --route-ayla: oklch(45% 0.140 326deg); --route-local: oklch(50% 0.030 250deg); --route-main: var(--primary-blue); }
+    body.satintrains [data-route="bham"], body.satintrains .tr-jr-list > li:has(> [data-route="bham"]) { --r: var(--route-bham); }
+    body.satintrains [data-route="oxford"], body.satintrains .tr-jr-list > li:has(> [data-route="oxford"]) { --r: var(--route-oxford); }
+    body.satintrains [data-route="aylh"], body.satintrains .tr-jr-list > li:has(> [data-route="aylh"]) { --r: var(--route-aylh); }
+    body.satintrains [data-route="ayla"], body.satintrains .tr-jr-list > li:has(> [data-route="ayla"]) { --r: var(--route-ayla); }
+    body.satintrains [data-route="local"], body.satintrains .tr-jr-list > li:has(> [data-route="local"]) { --r: var(--route-local); }
+    body.satintrains [data-route="main"] { --r: var(--route-main); }
+    body.satintrains [data-route], body.satintrains .tr-jr-list > li:has(> [data-route]) { --r-ink: color-mix(in oklab, var(--r) 70%, black); }
+    body.satintrains .tr-route-tags { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 3px 0 0; }
+    body.satintrains .tr-route-tag { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px 1px 6px; border-radius: 7px; background: color-mix(in oklab, var(--r) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--r) 34%, white); color: var(--r-ink); font-size: var(--type-badge); font-weight: 700; line-height: 1.35; white-space: nowrap; }
+    body.satintrains .tr-route-tag::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--r); }
+    body.satintrains .tr-heads .tr-head > .tr-head-text { grid-row: 1; }
+    body.satintrains .tr-heads .tr-head > .tr-route-tags { grid-column: 2; grid-row: 2; }
+    body.satintrains .tr-st-lines:not(:empty) { display: block; grid-column: 1 / -1; grid-row: 3; }
+    body.satintrains .tr-st-lines .tr-route-tags { margin-top: 5px; }
+    body.satintrains .tr-grid thead th[data-route], body.satintrains .tr-grid-stick-row > div[data-route] { background: color-mix(in oklab, var(--r) 13%, white); box-shadow: inset 0 3px 0 var(--r); }
+    body.satintrains .tr-grid thead th[data-route] .tr-grid-min, body.satintrains .tr-grid thead th[data-route] .tr-grid-end, body.satintrains .tr-grid-stick-row > div[data-route] .tr-grid-min, body.satintrains .tr-grid-stick-row > div[data-route] .tr-grid-end { color: var(--r-ink); }
+    body.satintrains .tr-grid thead th[data-route] .tr-grid-via, body.satintrains .tr-grid-stick-row > div[data-route] .tr-grid-via { color: var(--r-ink); }
+    body.satintrains .tr-grid tbody td[data-route] { background: color-mix(in oklab, var(--r) 6%, white); }
+    body.satintrains .tr-grid thead th[data-route].tr-col-on { background: color-mix(in oklab, var(--r) 24%, white); box-shadow: inset 0 4px 0 var(--r); }
+    body.satintrains .tr-grid tbody td[data-route].tr-col-on { background: color-mix(in oklab, var(--r) 12%, white); }
+    body.satintrains .tr-grid-band td { background: var(--surface-sunken); }
+    @media not (forced-colors: active) {
+        body.satintrains .tr-grid td[data-route] .tr-dot:not(.tr-dot--some, .tr-dot--new, .tr-dot--lost) { background: var(--r); }
+        body.satintrains .tr-grid td[data-route] .tr-dot--some { background: linear-gradient(90deg, var(--r) 50%, white 50%); box-shadow: inset 0 0 0 2px var(--r); }
+    }
+    body.satintrains .card .tr-jr-first[data-route] { background: color-mix(in oklab, var(--r) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--r) 30%, white); }
+    body.satintrains .tr-jr-first[data-route] .tr-jr-time, body.satintrains .tr-jr-list > li .tr-jr-time { color: var(--r-ink, var(--primary-blue)); }
+    body.satintrains .tr-jr-line[data-route]::before { content: ''; display: inline-block; width: 10px; height: 10px; margin: 0 8px 0 0; border-radius: 50%; background: var(--r); vertical-align: 0.05em; }
+    body.satintrains .tr-jr-first .tr-jr-line[data-route]::before { width: 12px; height: 12px; vertical-align: 0.15em; }
+    body.satintrains .tr-jr-stops > summary { color: var(--r-ink, var(--primary-blue)); }
+    body.satintrains .tr-jr-stoplist { margin-top: 8px; }
+    body.satintrains .tr-jr-stoplist li { position: relative; padding: 4px 0 4px 24px; border-bottom: 0; }
+    body.satintrains .tr-jr-stoplist li::before { content: ''; position: absolute; left: 6px; top: 0; bottom: 0; border-left: 3px solid var(--r, var(--primary-blue)); }
+    body.satintrains .tr-jr-stoplist li:first-child::before { top: 50%; }
+    body.satintrains .tr-jr-stoplist li:last-child::before { bottom: 50%; }
+    body.satintrains .tr-jr-stoplist li::after { content: ''; position: absolute; left: 2px; top: 50%; width: 11px; height: 11px; margin-top: -5.5px; box-sizing: border-box; border: 3px solid var(--r, var(--primary-blue)); border-radius: 50%; background: white; }
+    body.satintrains .tr-jr-stoplist li.tr-jr-here::after { width: 15px; height: 15px; margin-top: -7.5px; left: 0; border-width: 4px; background: var(--r-ink, var(--primary-blue)); }
+    body.satintrains .tr-jr-stoplist li.tr-jr-here { color: var(--r-ink, var(--primary-blue)); }
+    body.satintrains .tr-jr-stoplist .tr-near-time { display: inline-block; min-width: 3.1em; }
+    body.satintrains .tr-totals-days { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-width: none; padding: 0; background: none; border-radius: 0; }
+    body.satintrains .tr-total { grid-column: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "day delta" "n n"; gap: 2px 6px; padding: 10px 12px 12px; border: 0; border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satintrains .tr-total + .tr-total { border-top: 0; }
+    body.satintrains .tr-total:has(.tr-delta--up) { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
+    body.satintrains .tr-total:has(.tr-delta--down) { background: color-mix(in oklab, var(--orange) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 34%, white); }
+    body.satintrains .tr-total-day { grid-area: day; align-self: center; color: var(--text-dark); font-size: var(--type-label); }
+    body.satintrains .tr-total .tr-delta { grid-area: delta; justify-self: end; min-width: 0; background: white; }
+    body.satintrains .tr-total-n { grid-area: n; font-size: var(--type-body); }
+    body.satintrains .tr-total-n strong { font-size: var(--type-large); letter-spacing: -0.02em; }
+    body.satintrains .tr-total-was { min-width: 0; }
+    /* LARGER TEXT: A DAY'S NAME NEVER LEAVES ITS TILE. The name and its change share the tile's top row, which a 320px
+       phone at 1.3 times could not give "Saturdays" (8px over). The list asks its own width in em, as a card's header
+       does (shared-cards.css, "A CHIP NEVER SITS ON ITS TITLE"): the row needs "Saturdays" (4.6em), a chip (1.8em) and
+       the tile's 28px, so below 17em — MEASURED: 15.5em failed, 17.5em fitted — the change takes a line of its own
+       under the name, still above the figures it describes. Pinned by e2e/trains.spec.js → "the weekday rows…". */
+    body.satintrains .tr-totals-days { container: tr-totals / inline-size; }
+    @container tr-totals (max-width: 17em) {
+        body.satintrains .tr-total { grid-template-columns: minmax(0, 1fr); grid-template-areas: "day" "delta" "n"; }
+        body.satintrains .tr-total .tr-delta { justify-self: start; }
+    }
+    body.satintrains .tr-pick-lines { display: inline-flex; gap: 3px; margin-inline-start: 8px; vertical-align: 0.05em; }
+    body.satintrains .tr-pick-lines > i { width: 8px; height: 8px; border-radius: 50%; background: var(--r); }
+    body.satintrains .tr-trains tr[data-route] > td:first-child::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-inline-end: 7px; border-radius: 50%; background: var(--r); vertical-align: 0.1em; }
+    @container tr-last (max-width: 24.5em) {
+        body.satintrains .tr-last thead th { white-space: normal; }
+        body.satintrains .tr-last th, body.satintrains .tr-last td { padding-right: 6px; }
+    }
+    @container tr-last (max-width: 19.5em) {
+        body.satintrains .tr-last tbody th { overflow-wrap: anywhere; }
+        body.satintrains .tr-last td { white-space: normal; }
+    }
+    body.satintrains #trLast { overflow-x: auto; }
+    body.satintrains .tr-pick { white-space: normal; max-width: 100%; text-align: start; }
+    body.satintrains .tr-near li.tr-near-only { border-left: 0; padding-inline: 8px; border-radius: var(--radius-sm); border-bottom-color: transparent; background: color-mix(in oklab, var(--primary-blue) 7%, white); }
+    body.satintrains .tr-next-list { list-style: none; margin: 4px 0 0; padding: 0; }
+    body.satintrains .tr-next-row + .tr-next-row { box-shadow: 0 -1px 0 var(--border-light); }
+    body.satintrains .tr-next-row summary { display: grid; grid-template-columns: 68px minmax(0, 1fr) 14px; align-items: center; gap: 0 8px; min-height: 48px; padding: 6px 8px 6px 14px; cursor: pointer; list-style: none; border-radius: 0 var(--radius-button) var(--radius-button) 0; box-shadow: inset 4px 0 0 var(--r); text-align: left; justify-items: start; }
+    body.satintrains .tr-next-row summary::-webkit-details-marker { display: none; }
+    body.satintrains .tr-next-row summary::after { content: '›'; color: var(--primary-blue); font-size: 20px; font-weight: 700; justify-self: end; transition: rotate .15s; }
+    body.satintrains .tr-next-row details[open] summary::after { rotate: 90deg; }
+    body.satintrains .tr-next-row summary:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+    body.satintrains .tr-next-row:first-child summary { background: color-mix(in oklab, var(--r) 8%, white); box-shadow: inset 4px 0 0 var(--r), inset 0 0 0 1px color-mix(in oklab, var(--r) 30%, white); }
+    body.satintrains .tr-next-when { display: flex; flex-direction: column; gap: 2px; }
+    body.satintrains .tr-next-time { color: var(--r-ink); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    body.satintrains .tr-next-row:first-child .tr-next-time { font-size: var(--type-xl); }
+    body.satintrains .tr-next-in, body.satintrains .tr-next-day { align-self: flex-start; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; white-space: nowrap; }
+    body.satintrains .tr-next-in--soon { padding: 0 6px; border-radius: 7px; color: var(--gold-text); background: color-mix(in oklab, var(--accent-gold) 30%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent-gold) 60%, white); }
+    body.satintrains .tr-next-what { display: block; justify-self: stretch; min-width: 0; text-align: left; }
+    body.satintrains .tr-next-dest { display: block; color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; line-height: 1.25; }
+    body.satintrains .tr-next-line { display: block; margin: 6px 0 2px 32px; }
+    body.satintrains .tr-next-calls { display: block; margin-top: 1px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
+    body.satintrains .tr-next-stops { list-style: none; margin: 4px 0 10px 32px; padding: 0 0 0 14px; border-left: 3px solid var(--r); }
+    body.satintrains .tr-next-stops li { position: relative; padding: 3px 0; font-size: var(--type-label); color: var(--text-dark); }
+    body.satintrains .tr-next-stops li::before { content: ''; position: absolute; left: -22px; top: 7px; width: 9px; height: 9px; border-radius: 50%; background: white; border: 2px solid var(--r); }
+    body.satintrains .tr-next-stops li:last-child::before { background: var(--r); }
+    body.satintrains .tr-next-stops li:last-child { font-weight: 700; color: var(--primary-blue); }
+    body.satintrains .tr-next-stop-time { display: inline-block; min-width: 44px; color: var(--text-mid); font-variant-numeric: tabular-nums; }
+    body.satintrains #trNext > .card-explainer { margin: 0 0 10px; }
+    body.satintrains #trNextMore { margin-top: 10px; width: 100%; }
+    body.satintrains #trNext > .tr-next-stopped { margin: 12px 0 0; }
+    body.satintrains .tr-next-live { margin-top: 12px; padding-top: 12px; box-shadow: 0 -1px 0 var(--border-light); }
+    body.satintrains .tr-next-live > .card-explainer { margin: 0 0 8px; }
+    body.satintrains .tr-next-live-btn { gap: 8px; }
+    body.satintrains .tr-picks .tr-pick { padding: 8px 10px; font-size: var(--type-small); }
+    body.satintrains .tr-pick-lines { margin-inline-start: 6px; }
+    /* A mouse gets hover: the thing's own colour a shade deeper, never a new one (SATIN_DESIGN_LANGUAGE.md). Satin's
+       border: 0 had taken the changes row's hover edge with it, and a route column turned the page's raspberry
+       under the pointer, not its own line's colour. The chosen column keeps the look its choice gave it. */
+    @media (hover: hover) and (pointer: fine) {
+        body.satintrains .tr-head:hover { background: var(--surface-sunken); }
+        body.satintrains .tr-grid thead th[data-route].tr-grid-colhead:not(.tr-col-on):hover { background: color-mix(in oklab, var(--r) 20%, white); }
+    }
+}
+
+/* Trains on Satin's paper (ordinary Print) — was design/satin/trains/print.css, joined into trains-satin.css.
+ *
+ * SATIN ON PAPER (owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype and its approval pack;
+ * experiments/print/ holds the capture spec that drew every sheet before and after). Appended by join-satin.py OUTSIDE the
+ * sheet's `@media screen`, as the Link Designer's paper is (design/satin/link-designer/print.css). Every rule is `@media print` and scoped
+ * to a Satin body class, so a device switched to today's design prints today's sheet, pixel for pixel. It changes HOW a
+ * printout looks, never WHAT prints: each page's own print stylesheet still decides what is hidden, the breaks and the
+ * paper. The conventions are SATIN_DESIGN_LANGUAGE.md §6.12.
+ */
+/* ══ TRAINS AND NEW CEA LINK — ordinary Print, the family's look ════════════════════════════════════════════════════
+   Neither has a print button; both have deliberate print rules (trains.css, newlink.css), which still decide what prints.
+   Here: the masthead, sections open under a hairline instead of rounded cards, and the controls paper cannot press. */
+@media print {
+    body.satintrains { padding: 0 !important; }
+    body.satintrains .app { padding: 0 !important; }
+    body.satintrains :is(.sp-page-head, .sp-door-head) { display: none !important; }
+    body.satintrains .card {
+        border: 0 !important; border-top: 1px solid var(--pr-hair) !important; border-radius: 0 !important;
+        box-shadow: none !important; background: white !important; padding-left: 0 !important; padding-right: 0 !important;
+    }
+    body.satintrains .card .card-header { background: none !important; padding-left: 0 !important; padding-right: 0 !important; }
+    body.satintrains .card .card-header { break-after: avoid; }
+    body.satintrains .card .card-header h2 { color: var(--pr-navy) !important; font-size: 11pt !important; }
+    body.satintrains :is(.card-body, .card-collapsible-body) { padding-left: 0 !important; padding-right: 0 !important; }
+    body.satintrains .btn-card-tips { display: none !important; }
+    body.satintrains .app-header { display: none !important; }
+    /* Trains: "Show 4 more" is a press; an unasked Find box is a blank form field on paper. */
+    body.satintrains .tr-more { display: none !important; }
+    body.satintrains #trLookupCard:has(#trLookupInput:placeholder-shown) { display: none !important; }   /* Find a train, never asked; the Stations card keeps its search */
+    /* A route's tags and a station's line dots are drawn on screen only (the screen block): on paper they stay off, as
+       they always have — the rules that hid them for today's design went at the move (2.4) and had been hiding them
+       here too, so without this the sheet printed "Birmingham line" as loose words beside each change. */
+    body.satintrains .tr-route-tags, body.satintrains .tr-pick-lines { display: none; }
+}

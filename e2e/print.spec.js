@@ -910,54 +910,46 @@ test('New link: the best figure prints in the green pill its key promises @print
     expect(look.best.colour, 'and unlike a figure that is not the best').not.toBe(look.plain.colour);
 });
 
+// A ROUTE'S TAGS ARE THE SCREEN'S, NEVER THE PAPER'S (2.4). Satin draws them on screen only; the rules that hid them for
+// today's design went with Trains' move and had been keeping them off paper too, so the sheet printed "Birmingham line"
+// as loose words beside each change until trains.css's print block said so itself.
+test('trains: a route\'s tags show on screen and stay off paper @print', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-07-15T09:00:00Z'));   // before the new timetable: "What's changing" lists them
+    await seedSession(page, 'G. Miller');
+    await page.goto('/trains.html');
+    const tags = page.locator('.tr-route-tags');
+    await expect(tags.first()).toBeVisible();
+    const printed = await inPrint(page, () => [...document.querySelectorAll('.tr-route-tags, .tr-pick-lines')].filter(e => e.checkVisibility()).length);
+    expect(printed, 'no route tag or line dot prints').toBe(0);
+});
+
 // ── THE PAGE'S NAME IS ON THE SHEET (whole-app review, 10 Nov 2026) ─────────────────────────────
-// The header's title and the page badge's words are white, for the navy canvas, and print gives the
-// page a white body: on Trains and New link both printed white on white, so the sheet was headed by a
-// lone logo. Found while proving css-calendar-10. The Pay Calculator prints its own header and is not
-// one of these.
-// New CEA Link left at its move to Satin only (SATIN_ONLY_PLAN.md 2.3): Satin's paper heads its sheet instead, below.
-for (const pg of ['trains']) {
-    test(`${pg}: the printed header names the page, not white on white @print`, async ({ page }) => {
+// The header's title and badge were white, for the navy canvas, and print gives the page a white body: on Trains and New
+// CEA Link both printed white on white, so the sheet was headed by a lone logo. Since their moves to Satin only (2.3, 2.4)
+// the header does not print, and Satin's paper masthead names the page in navy on white instead (satin-common.js →
+// startPrintMast; SATIN_DESIGN_LANGUAGE.md §6.12). The Pay Calculator prints its own header and is not one of these.
+for (const [pg, ready, name] of [['newlink', '.nl-name-title', 'New CEA Link'], ['trains', '#trControls', 'Trains']]) {
+    test(`${pg}: Satin's paper masthead names the page, not white on white @print`, async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.goto(`/${pg}.html`);
-        await expect(page.locator('.app-header h1')).toBeVisible();
+        await expect(page.locator(ready).first()).toBeVisible();
         const look = await inPrint(page, () => {
-            const h1 = getComputedStyle(/** @type {Element} */ (document.querySelector('.app-header h1')));
-            const badge = getComputedStyle(/** @type {Element} */ (document.querySelector('.app-header .badge-page')));
+            const vis = (/** @type {string} */ s) => { const e = document.querySelector(s); return !!e && e.checkVisibility(); };
+            const title = document.querySelector('.pr-mast .pr-title');
             const probe = document.body.appendChild(document.createElement('div'));
-            probe.style.color = 'var(--primary-blue)';
+            probe.style.color = 'var(--pr-navy)';
             const navy = getComputedStyle(probe).color;
             probe.remove();
-            return { title: h1.color, navy, paper: getComputedStyle(document.body).backgroundColor,
-                     badgeKept: badge.printColorAdjust || badge.webkitPrintColorAdjust };
+            return { header: vis('.app-header'), mast: vis('.pr-mast'), words: title?.textContent?.trim() ?? '',
+                     colour: title ? getComputedStyle(title).color : '', navy, paper: getComputedStyle(document.body).backgroundColor };
         });
         expect(look.paper, 'premise: the sheet is white').toBe('rgb(255, 255, 255)');
-        expect(look.title, 'the title prints navy').toBe(look.navy);
-        expect(look.badgeKept, 'the badge keeps the fill its white words need').toBe('exact');
+        expect(look.header, 'the screen\'s header does not print').toBe(false);
+        expect(look.mast, 'Satin\'s masthead heads the sheet').toBe(true);
+        expect(look.words, 'and names the page').toContain(name);
+        expect(look.colour, 'in the paper\'s navy').toBe(look.navy);
     });
 }
-// New CEA Link's sheet, Satin only since 2.3: the header does not print, and Satin's paper masthead names the page in navy
-// on white instead (satin-common.js → startPrintMast; SATIN_DESIGN_LANGUAGE.md §6.12).
-test('newlink: Satin\'s paper masthead names the page, not white on white @print', async ({ page }) => {
-    await seedSession(page, 'G. Miller');
-    await page.goto('/newlink.html');
-    await expect(page.locator('.nl-name-title').first()).toBeVisible();
-    const look = await inPrint(page, () => {
-        const vis = (/** @type {string} */ s) => { const e = document.querySelector(s); return !!e && e.checkVisibility(); };
-        const title = document.querySelector('.pr-mast .pr-title');
-        const probe = document.body.appendChild(document.createElement('div'));
-        probe.style.color = 'var(--pr-navy)';
-        const navy = getComputedStyle(probe).color;
-        probe.remove();
-        return { header: vis('.app-header'), mast: vis('.pr-mast'), words: title?.textContent?.trim() ?? '',
-                 colour: title ? getComputedStyle(title).color : '', navy, paper: getComputedStyle(document.body).backgroundColor };
-    });
-    expect(look.paper, 'premise: the sheet is white').toBe('rgb(255, 255, 255)');
-    expect(look.header, 'the screen\'s header does not print').toBe(false);
-    expect(look.mast, 'Satin\'s masthead heads the sheet').toBe(true);
-    expect(look.words, 'and names the page').toContain('New CEA Link');
-    expect(look.colour, 'in the paper\'s navy').toBe(look.navy);
-});
 
 // ── PRINT THIS COUNTRY (v24.06) ─────────────────────────────────────────────────────────────────
 // The print review of 7 Sep 2026, item 1: "Most readers want France, not the book." The guide is 25 sheets and a

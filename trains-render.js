@@ -170,7 +170,7 @@ const dot = (kind, words) => `<span class="tr-dot${kind ? ` tr-dot--${kind}` : '
 
 /**
  * A change's chip words, its figure apart from its unit when it has one ("+6 a day" → "+6" and "a day"), so a design
- * can stack them in a tile (Satin: trains-satin.css). The words a reader and a screen reader get are unchanged: the
+ * can stack them in a tile (Satin: trains.css). The words a reader and a screen reader get are unchanged: the
  * two spans keep the space between them, and today's chip shows them on one line as before.
  * @param {string} text
  * @returns {string} escaped HTML

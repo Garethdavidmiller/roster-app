@@ -31,8 +31,6 @@ const PAGES = ['settings', 'links-selector', 'newlink', 'trains', 'operations', 
 
 /** THE CHECKLIST: page → what its move does with each tagged rule (the rule's selector, as written). */
 const EXPECTED = {
-    'links-selector': ['delete .selector-was-time'],
-    trains: ['delete .tr-route-tags', 'delete .tr-pick-lines'],
     operations: ['delete .error-tile'],
     guides: ['keep @media print', 'keep .sp-gprint', 'keep @media print'],
     shared: ['keep @media print', 'keep @media (min-width: 1200px)'],
@@ -41,7 +39,7 @@ const EXPECTED = {
 
 /** The pages that have MOVED (Part 2), by their own stylesheet: Satin's rules are the page's own there, under its body
  *  class (`body.satinsettings …`), so a `.sp-` selector in them is the page's design, not a rule left behind. */
-const MOVED_SHEETS = new Set(['settings.css', 'links-selector.css', 'newlink.css']);   // 2.1, 2.2 and 2.3, 13 Dec 2026
+const MOVED_SHEETS = new Set(['settings.css', 'links-selector.css', 'newlink.css', 'trains.css']);   // 2.1–2.4, 13 Dec 2026
 
 const MARK = /\/\*\s*SATIN-MOVE\s+(\S+)\s+(\S+?):[^]*?\*\//y;
 
