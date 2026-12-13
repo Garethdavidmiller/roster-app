@@ -1,60 +1,40 @@
 // @ts-check
 /**
- * satin-flag.js — whether this device wears the Satin design: every app page, the menu and pop-ups they share, the
- * sign-in screens and the guides. It began as a trial switch in Settings (owner, 7 Dec 2026) and is now ON BY DEFAULT
- * (below), the switch kept so today's design can be had back. Staff never meet the word "Satin": the card calls it the
- * new design.
+ * satin-flag.js — whether a page wears the Satin design: every app page, the menu and pop-ups they share, the sign-in
+ * screens and the guides. Staff never meet the word "Satin".
  *
- * Owns: whether this device has the design on, and who may have the switch at all.
+ * Owns: the one answer every page asks before it dresses itself, and the test-only way to the previous design.
  *
- * THE SWITCH LIVES ON THE DEVICE, not in the account (owner's choice): one `localStorage` key, read through ls.js, so it
- * needs no Firestore rule, no deploy order and nothing anyone else's device can see.
+ * EVERY DEVICE, ALWAYS (owner, 13 December 2026: "The new design is reliable", and Part 2.0 of docs/SATIN_ONLY_PLAN.md).
+ * It began as a trial switch in Settings (7 Dec), was on by default from v28.77 with the switch kept so the previous
+ * design could be had back, and the switch is now gone. A device that had turned it off still holds the key
+ * `myb_satin_calendar` = '0'; nothing reads it, and nothing deletes it either, so reverting this release gives that
+ * device its own choice back (SATIN_ONLY_PLAN.md → the settling window). Satin changes how a page LOOKS, never what it
+ * shows or who may see it (CALENDAR_DATA.md is untouched).
  *
- * ON BY DEFAULT (owner, 10 Dec 2026: "Turn Satin on by default. Leave the switch so it can be turned off"). Satin
- * replaces today's design; the switch stays, so anybody who wants today's back can have it while both exist. So OFF is
- * the one thing written — the key '0' — and anything else is on: no key (every device that never touched the switch,
- * and every device that had turned it off before this, when off removed the key), '1', or storage that cannot be read.
- * satin-early.js asks the same question in its own words (test/satin-early.test.mjs holds the two equal).
- *
- * ANYBODY SIGNED IN MAY HAVE IT, each for their own device: Settings shows the card to every signed-in member, and the
- * Calendar asks the same question before it loads anything. It is not a security boundary: Satin changes how the
- * Calendar LOOKS, never what it shows or who may see it (CALENDAR_DATA.md is untouched).
- *
- * EVERY DEVICE (owner, 9 Dec 2026: "create the app for larger screen sizes"): first phones only — the design was drawn
- * and measured at a phone's width (owner, 7 Dec 2026: "only apply satin to phones for now") — and now a tablet and a
- * computer too, with a layout of their own from 600px (design/satin/shared/desk.css: the room, the menu as a rail, the dock).
+ * THE PREVIOUS DESIGN IS STILL IN THE CODE, under Satin, until each page's own move takes it out, and most of the
+ * browser suite was written for it. So the suite alone can still ask for it: e2e/fixtures.js defines
+ * `window.__E2E_LEGACY_DESIGN` (true unless the test asked for Satin), and only that can turn Satin off. It is a global
+ * of its own, not a field of `window.__E2E`, because 82 tests replace that object outright and would wipe the flag.
+ * satin-early.js asks the same question in its own words (test/satin-early.test.mjs holds the two equal). It goes in
+ * Part 3, with this file.
  */
-import { lsGet, lsSet } from './ls.js';
-
-/** The device key: '0' when the switch is off; '1' or absent when it is on (on is the default). */
-export const SATIN_CALENDAR_KEY = 'myb_satin_calendar';
 
 /**
- * May this person have the switch? Anybody signed in (the Calendar opens to nobody else).
- * @param {string|null|undefined} name the signed-in name
+ * Has the browser suite asked for the previous design? Never true on a real device: only e2e/fixtures.js defines it.
  * @returns {boolean}
  */
-export function satinAllowed(name) {
-    return !!name;
-}
-
-/** Is the switch on, on this device? On unless it was turned off. @returns {boolean} */
-export function satinCalendarOn() {
-    return lsGet(SATIN_CALENDAR_KEY) !== '0';
-}
-
-/** Turn the switch on or off on this device: off is written, so it outlasts the default. @param {boolean} on */
-export function setSatinCalendar(on) {
-    lsSet(SATIN_CALENDAR_KEY, on ? '1' : '0');
+export function legacyForTests() {
+    return Reflect.get(globalThis, '__E2E_LEGACY_DESIGN') === true;
 }
 
 /**
- * Should a page wear Satin on this device? Yes unless the switch was turned off. The person is not asked: a page's
- * SIGN-IN screen wears the design too, before anybody is signed in.
+ * Should a page wear Satin? Yes, on every device, signed in or at the sign-in screen; no only where the browser suite
+ * asked for the previous design.
  * @returns {boolean}
  */
 export function satinWanted() {
-    return satinCalendarOn();
+    return !legacyForTests();
 }
 
 /**

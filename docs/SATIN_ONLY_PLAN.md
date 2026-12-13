@@ -1,7 +1,7 @@
 # SATIN_ONLY_PLAN.md — from "Satin by default" to "Satin only", with the old design kept recoverable
 
-*The plan for retiring today's design (called "legacy" below) now that Satin is every device's default (v28.77,
-11 December 2026; the switch in Settings still turns it off). Owner, 10 December 2026: Satin will replace legacy, and
+*The plan for retiring today's design (called "legacy" below) now that Satin is on every device (the default from v28.77;
+the switch in Settings went at 2.0, 13 December 2026). Owner, 10 December 2026: Satin will replace legacy, and
 **"it is really important that legacy design is preserved in history, in case people really hate the new design and
 demand for legacy to be brought back. This is very unlikely."** Not version-stamped; not a runtime asset.*
 
@@ -96,7 +96,6 @@ The way back gets dearer as Satin moves on, so the plan keeps it short for the w
 
 | When | The way back | What it takes |
 |---|---|---|
-| Part 0, the safety period | The switch in Settings | Seconds, on the staff member's own phone |
 | A page's move has a fault | Revert that page's PR: the page goes back to Satin drawn over legacy, as today | One PR through CI: under an hour, until Part 3 |
 | Staff want legacy back | Revert 2.0 as well, and the shared layer's PR (step 10) if it has gone: the switch returns, and every page not moved (or moved back) can wear legacy again | One PR undoing several: a few hours, until Part 3 |
 | After Part 3 | Restore from the tag, page by page | A day or more: every fix made to Satin since the tag is redone or let go |
@@ -114,20 +113,15 @@ had turned Satin off goes back to legacy without its owner doing anything.
 
 ---
 
-## Part 0 — the safety period (now)
+## Part 0 — the safety period (ended 13 December 2026)
 
-Satin is the default and the switch stays: who turns it off, and why, is this period's evidence.
+Satin was the default from v28.77 with the switch kept, so who turned it off, and why, was the evidence. **Ended
+early by the owner, 13 December 2026: "The new design is reliable"**, and the removal runs straight through, Calendar
+last (decision 1). It had been set to run to January, across the new timetable (it started that day), Christmas leave
+and the busiest Calendar weeks. **Said in it:** the Calendar, mostly liked; some find the month less scannable. Left
+unchanged on purpose (owner): they may need time. Ask again once it has settled; still said then, it is a fault to fix.
 
-- **Length: decided (owner, 11 December 2026):** to at least the **second week of January 2027**, so that it spans the
-  new timetable (13 December), Christmas leave and the busiest Calendar weeks, the conditions in which a design gets
-  judged. It also keeps removal work out of the Christmas fortnight.
-- **What would stop the move to Satin only:** a colleague turning Satin off *and saying why*, to their manager or
-  through **Report a bug** in the About panel. A reason is a fault to fix in Satin, not a vote for legacy. Only a
-  reason Satin cannot answer argues for keeping legacy.
-- **Counting the devices that turn it off: not now** (decision 2). The switch lives in `localStorage`, so a counter
-  needs a new analytics id, the rules first in their own push (CLAUDE.md → "Workflows"). Devices, never names.
-- **Said so far:** *13 Dec 2026, Calendar*: mostly liked; some find the month less scannable. **Unchanged on purpose
-  (owner)**: they may need time. Ask again near the end; still said then, it is a fault to fix.
+---
 
 ## Part 1 — preserve legacy, and prove it can come back
 
@@ -166,15 +160,17 @@ Satin is the default and the switch stays: who turns it off, and why, is this pe
 
 ## Part 2 — retire the switch, then remove legacy page by page
 
-**2.0 · Retire the switch (one PR).**
+**2.0 · Retire the switch (one PR). Built 13 December 2026, v29.17.**
 
 - The Settings card goes, and `satinWanted()` (and `satin-early.js`, which asks the same question) answers yes on
   every real device, whatever the phone had stored. The stored answer stays (the settling window says why).
-- A **test-only seam** (`window.__E2E.legacyDesign`, set by `e2e/fixtures.js` and read by `satin-early.js` and
-  `satin-flag.js`) keeps legacy reachable *for the suite alone*. The legacy-look tests then keep guarding legacy until
+- A **test-only seam** (`window.__E2E_LEGACY_DESIGN`, defined by `e2e/fixtures.js` and read by `satin-early.js` and
+  `satin-flag.js`) keeps legacy reachable *for the suite alone*. A global of its own, because 82 tests replace
+  `window.__E2E` outright; a getter over the old key, so a test still asks for Satin by writing `'1'`. The legacy-look tests then keep guarding legacy until
   each page's own PR deletes them. Without the seam, this PR would have to rewrite every one of them at once.
-- **Words that mention the switch** change with it: the Settings tips, the Team View notice (it has a wording for
-  each design), OPERATIONS_REFERENCE.md and KNOWN_LIMITATIONS.md.
+- **Words that mention the switch** change with it: the Settings card and its tips go; OPERATIONS_REFERENCE.md,
+  KNOWN_LIMITATIONS.md and the design guide. The Team View notice keeps both its wordings: the legacy one is the
+  Calendar's to delete (step 11).
 - **Devices that had turned Satin off are switched without asking, and without a notice** (owner, 11 December 2026:
   decision 3 — the one-line notice was offered and declined).
 
@@ -241,7 +237,7 @@ complaint about a moved page):
 
 | # | Decision | Recommendation |
 |---|---|---|
-| 1 | How long the safety period runs, and what ends it | **Decided (owner, 11 December 2026):** the second week of January 2027 at the earliest, *and* no open Satin complaint without a fix |
+| 1 | How long the safety period runs, and what ends it | **Changed (owner, 13 December 2026):** ended that day ("The new design is reliable"); straight through, Calendar last. Was: the second week of January |
 | 2 | Whether to count devices that turn Satin off | **Decided (owner, 11 December 2026):** not now — only if doubt remains at the end of the period |
 | 3 | A notice for devices that had turned Satin off, at 2.0 | **Decided (owner, 11 December 2026): no notice** — those devices are switched silently |
 | 4 | The page order in Part 2 | **Decided (owner, 11 December 2026):** as above, the Calendar last |
@@ -254,7 +250,7 @@ complaint about a moved page):
 ## Size
 
 Part 1: one session. Part 2: twelve PRs (2.0, then the eleven steps above): most a day each, Pay, Admin and the
-Calendar several days each. Part 3: one PR, no sooner than three weeks after the last page. On the recommended dates
-that is the second week of January for 2.0, the Calendar in early February, and late February at the earliest for
-Part 3, so legacy stays one revert away until then, and at the tag for good. Every step leaves the app working and
+Calendar several days each. Part 3: one PR, no sooner than three weeks after the last page. Started 13 December 2026,
+straight through (decision 1), so Part 3 is three weeks after the Calendar's move at the earliest: legacy stays one
+revert away until then, and at the tag for good. Every step leaves the app working and
 the suite green, so the work can stop at any point with nothing half-done reaching staff.

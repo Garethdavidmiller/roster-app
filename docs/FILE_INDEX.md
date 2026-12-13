@@ -219,7 +219,7 @@ roster-app/
 ├── notice-archive.js       ← the App Notices archive's rules and its never-throwing read. See also notice-archive.test.mjs.
 ├── notice-photo-viewer.js  ← a notice's photo, whole: one viewer a tap on any notice photo fills and opens over its notice. See also notice-photo-viewer.test.mjs.
 ├── guide-search.js         ← the PURE rules of cross-guide search, including the one tokeniser shared with the index generator. Tested by guide-search.test.mjs
-├── satin-dress-guides.js   ← the new design (Satin) on the five guides, on a phone whose switch is on (satin-flag.js): the class that switches on guide-satin.css, and the masthead and title moved as the prototype drew them. Driven by e2e/satin-pages.spec.js
+├── satin-dress-guides.js   ← the new design (Satin) on the five guides, on every device (satin-flag.js): the class that switches on guide-satin.css, and the masthead and title moved as the prototype drew them. Driven by e2e/satin-pages.spec.js
 ├── guide-index.js          ← GENERATED cross-guide search index — do NOT hand-edit; `npm run generate:guide-index` with any guide-content change. Pinned by guide-index-parity.test.mjs
 ├── nav-guide-search.js     ← the drawer's guide search box, lazy-loaded with the index on first focus
 ├── install-prompt.js ← the one-off "add to home screen" strip on the Calendar, plus `installRoute`; never shown with the notification prompt. Its header. See also install-route.test.mjs.
@@ -339,7 +339,7 @@ roster-app/
 ├── settings-password-card.js ← the Settings Password card: migration status and the change-password form; `passwordSaving()` holds the reload and sign-out. Driven by e2e/settings.spec.js
 ├── settings-install-card.js ← the Settings Install card, and the hold on the browser's install offer from page start. Driven by e2e/settings.spec.js
 ├── settings-boot.js        ← two-line bootstrap for settings.html (CSP blocks inline module scripts)
-├── satin-flag.js           ← the switch for trying Satin ("the new design"): this device's key, who may turn it on (anybody signed in), whether this device is a phone, and whether a page should wear it (`satinWanted`). Tested by satin-flag.test.mjs
+├── satin-flag.js           ← whether a page wears Satin ("the new design"): yes on every device since 2.0, no only where the browser suite asks (`legacyForTests`, `satinWanted`); Windows emoji; waiting for the dress. Tested by satin-flag.test.mjs
 ├── satin-dress-calendar.js ← the Satin Calendar, loaded by calendar-app.js only when satin-flag.js says so: the body classes that switch on index-satin.css and shared-satin.css, and the moves the design makes to the page's OWN controls (never replacements). Driven by e2e/satin-calendar.spec.js
 ├── satin-common.js         ← what every Satin page shares: the menu, the pop-ups, the sign-in cards, the sub-pages' masthead, and the watcher that keeps them dressed. Driven by e2e/satin-calendar.spec.js and e2e/satin-pages.spec.js
 ├── satin-dress-cards.js    ← Satin on every CARD page, loaded by each page's coordinator (and satin-boot.js) only when satin-flag.js says so: the dress every card page shares, then the page's own dress module by key. Driven by e2e/satin-pages.spec.js
@@ -1422,7 +1422,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `satin-dress-settings.js` — `BODY` · `PRINT_MAST` · `start`
 - `satin-dress-trains.js` — `BODY` · `PRINT_MAST` · `start`
 - `satin-early.js` — none
-- `satin-flag.js` — `SATIN_CALENDAR_KEY` · `satinAllowed` · `satinCalendarOn` · `setSatinCalendar` · `satinWanted` · `startWhenParsed` · `isWindows` · `emojiOnWindows` · `NOTO_EMOJI_SUBSETS` · `notoEmojiUrls` · `warmEmojiFont` · `afterSatinDressed`
+- `satin-flag.js` — `legacyForTests` · `satinWanted` · `startWhenParsed` · `isWindows` · `emojiOnWindows` · `NOTO_EMOJI_SUBSETS` · `notoEmojiUrls` · `warmEmojiFont` · `afterSatinDressed`
 - `select-sheet.js` — `readGroups` · `triggerLabel` · `widestOptionLabel` · `shouldOfferSearch` · `searchLabelFor` · `optionMatches` · `filterGroups` · `enhanceSelect` · `openOptionSheet` · `initSelectSheets`
 - `service-worker.js` — none
 - `session.js` — `terminalAuthEvent` · `AUTH_KEY` · `SESSION_MS` · `SESSION_VER` · `sessionReady` · `resolveSession` · `getFirebaseIdentity` · `firebaseSessionIsNamed` · `signedInAs` · `getFirebaseAuthError` · `AUTH_RESTORE_TIMEOUT_MS` · `restoreFirstAuthUser` · `primeAuth` · `ensureFirebaseSession` · `isTransientAuthError` · `ensureNamedSession` · `refreshClaimsIfStale` · `getSession` · `saveSession` · `clearSession` · `reconcileExpiredIdentity` · `renewWhenServerVouches` · `renewInstalledSession` · `releasePushForEndingHold` · `ACCESS_DECISION_BUDGET_MS`

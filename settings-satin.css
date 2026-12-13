@@ -114,7 +114,6 @@
     @media (min-width: 381px) {
         body.satinsettings .contact-email-row > .contact-email-domain { font-size: var(--type-body); font-weight: 400; }
     }
-    body.satinsettings #satinBody .pw-show-row { margin: 4px 0 10px; color: var(--text-dark); font-size: var(--type-body); font-weight: 600; }
     /* ── `hidden` still hides ── */
     body.satinsettings .btn-contact-remove[hidden], body.satinsettings .install-steps[hidden], body.satinsettings #notifKinds .notif-kind[hidden] { display: none; }
 }

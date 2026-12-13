@@ -34,20 +34,19 @@ const switchOn = page => page.addInitScript(k => localStorage.setItem(k, '1'), K
 /** Was this module downloaded on this page? @param {import('@playwright/test').Page} page @param {string} file */
 const loaded = (page, file) => page.evaluate(f => performance.getEntriesByType('resource').some(e => e.name.endsWith(`/${f}`)), file);
 
-// ON BY DEFAULT (owner, 10 Dec 2026: "Turn Satin on by default. Leave the switch so it can be turned off"). A device that
-// never touched the switch — no key at all — wears Satin on every page; the suite's own default is off (fixtures.js), so
-// this runs on a context of its own, with nothing set but a session.
-test('satin pages: a device that never touched the switch wears Satin; switched off, it keeps today\'s design', async ({ browser }, info) => {
+// EVERY DEVICE, NO SWITCH (SATIN_ONLY_PLAN.md 2.0; owner, 13 Dec 2026: "The new design is reliable"). A device that had
+// turned the old switch off still holds '0' under its key, and wears Satin all the same. The suite's own default is the
+// previous design (fixtures.js), so this runs on a context of its own, as a real device does.
+test('satin pages: every device wears Satin — one whose old switch was off included', async ({ browser }, info) => {
     const { context, page } = await freshBrowser(browser, info);
     await seedSession(page, ADMIN);
     await page.goto('/admin.html');
     await expect(page.locator('body'), 'no key: Satin').toHaveClass(/satinadmin/);
-    expect(await page.evaluate(() => localStorage.getItem('myb_satin_calendar')), 'premise: the switch was never touched').toBeNull();
     await page.evaluate(() => localStorage.setItem('myb_satin_calendar', '0'));
     await page.reload();
     await expect(page.locator('#thisWeekBtn')).toBeVisible();
-    await page.waitForTimeout(400);
-    await expect(page.locator('body'), 'switched off: today\'s design').not.toHaveClass(/satinadmin/);
+    await expect(page.locator('body'), 'the old switch\'s "off": Satin all the same').toHaveClass(/satinadmin/);
+    expect(await page.evaluate(() => localStorage.getItem('myb_satin_calendar')), 'and the old answer is kept, for a revert').toBe('0');
     await context.close();
 });
 
@@ -852,19 +851,16 @@ test('satin pages: Admin\'s sign-in screen wears it before anybody is signed in'
     await expect(page.locator('#loginCard .sp-door-line')).toHaveText('Admin');
 });
 
-test('satin pages: Settings wears it, and the switch on it still turns the design off', async ({ page }, info) => {
+test('satin pages: Settings wears it, and has no switch for the design', async ({ page }, info) => {
     onPhone(info);
     await seedMemberSession(page, 'G. Miller');
     await switchOn(page);
     await page.goto('/settings.html');
     await expect(page.locator('body')).toHaveClass(/satinsettings/);
     await expect(page.locator('main.app.sp-sheet')).toHaveCount(1);
-    await expect(page.locator('#satinCard')).toBeVisible();
-    await page.locator('#satinChevron').click();
-    const box = page.locator('#satinToggle');
-    await expect(box).toBeChecked();
-    await box.uncheck();
-    expect(await page.evaluate(k => localStorage.getItem(k), KEY), 'off is written, so it outlasts the default (v28.77)').toBe('0');
+    await expect(page.locator('#contactCard')).toBeVisible();
+    await expect(page.locator('#satinCard, #satinToggle'), 'the switch went at 2.0').toHaveCount(0);
+    await expect(page.locator('main'), 'nor any word of it').not.toContainText(/new design/i);
 });
 
 test('satin pages: the Links Selector wears it — Start and the views in the bar, the arrows beside the month', async ({ page }, info) => {
@@ -1653,13 +1649,16 @@ test('satin pages: the colour register — Settings\' tiles are their status; Tr
     onPhone(info);
     await seedMemberSession(page, 'G. Miller');
     await switchOn(page);
+    // A work email saved, the password still on its surname default.
+    await page.addInitScript(() => { const e = /** @type {any} */ (globalThis).__E2E || (/** @type {any} */ (globalThis).__E2E = {});
+        e.getDocData = { workEmail: 'g.miller@chilternrailways.co.uk' }; });
     await page.goto('/settings.html');
     await expect(page.locator('body')).toHaveClass(/satinsettings/);
-    // The password still on its surname default: a to-do, so its tile is the warning's; the design switch is on: done.
+    // The password a to-do, so its tile is the warning's; the email saved: done.
     await expect(page.locator('#passwordStatusChip')).toHaveAttribute('data-tone', /action|blocked/);
-    await expect(page.locator('#satinStatusChip')).toHaveAttribute('data-tone', 'ok');
+    await expect(page.locator('#contactStatusChip')).toHaveAttribute('data-tone', 'ok');
     const tile = (/** @type {string} */ id) => page.locator(`#${id} .card-header h2 > span[aria-hidden="true"]`);
-    const todo = await fill(tile('passwordCard')), done = await fill(tile('satinCard'));
+    const todo = await fill(tile('passwordCard')), done = await fill(tile('contactCard'));
     expect([todo, done]).not.toContain('none');
     // By hue: a to-do is the warning's warm tint (red above blue), done the good-news green (green highest).
     const rgb = (/** @type {string} */ c) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
@@ -3222,23 +3221,6 @@ test('satin pages: the masthead\'s name is two words, spoken and copied — and 
     await expect(page.locator('#periodSelectTrigger'), 'its spoken name holds the words it shows (WCAG 2.5.3)').toHaveAttribute('aria-label', new RegExp(shown.replace(/\s/g, '\\s')));
     await page.goto('/');
     await expect(page.locator('.header h1 .sp-name')).toHaveText(/^\s*Marylebone Roster\s*$/);
-});
-
-test('satin pages: the switch on Settings says what was stored — a write that is refused does not show as made', async ({ page }, info) => {
-    onPhone(info);
-    await seedSession(page, ADMIN);
-    await page.goto('/settings.html');
-    const box = page.locator('#satinToggle');
-    await page.locator('#satinToggleHeader').click();
-    await expect(box).toBeVisible();
-    // From here on the device refuses the switch's key, as Safari with site data blocked does.
-    await page.evaluate(() => {
-        const set = Storage.prototype.setItem;
-        Storage.prototype.setItem = function (k, v) { if (k === 'myb_satin_calendar') throw new DOMException('blocked', 'QuotaExceededError'); return set.call(this, k, v); };
-    });
-    await box.click({ force: true });   // a tap, not check(): check() refuses a box that does not stay ticked — which is the point
-    await expect(page.locator('#satinStatusChip'), 'nothing was stored, so the card says Off').toHaveText('Off');
-    await expect(box).not.toBeChecked();
 });
 
 // THE PAGE'S LINE FOLLOWS THE VOTE (owner, 10 Dec 2026: "Doesn't the new cea link title in Satin need updating now that a

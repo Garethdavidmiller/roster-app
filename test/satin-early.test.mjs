@@ -21,52 +21,59 @@ globalThis.localStorage = /** @type {any} */ ({
     setItem: (/** @type {string} */ k, /** @type {string} */ v) => { store.set(k, String(v)); },
     removeItem: (/** @type {string} */ k) => { store.delete(k); },
 });
-const { SATIN_CALENDAR_KEY, satinWanted } = await import('../satin-flag.js');
+const { satinWanted } = await import('../satin-flag.js');
 const SOURCE = readFileSync(new URL('../satin-early.js', import.meta.url), 'utf8');
+const g = /** @type {any} */ (globalThis);
 
 /**
  * Run satin-early.js on a fake page. @returns {boolean} whether it put the class on <html>
- * @param {{ coarse: boolean, w: number, h: number, storage?: any }} device
+ * @param {{ coarse: boolean, w: number, h: number, legacy?: unknown }} device `legacy`: the test seam's value, if set
  */
-function runEarly({ coarse, w, h, storage = globalThis.localStorage }) {
+function runEarly({ coarse, w, h, legacy }) {
     const classes = new Set();
+    /** @type {Record<string, unknown>} */
     const win = {
-        localStorage: storage,
+        localStorage: globalThis.localStorage,
         matchMedia: (/** @type {string} */ q) => ({ matches: q === '(pointer: coarse)' && coarse }),
         screen: { width: w, height: h },
     };
+    if (legacy !== undefined) win.__E2E_LEGACY_DESIGN = legacy;
     const document = { documentElement: { classList: { add: (/** @type {string} */ c) => classes.add(c) } } };
     vm.runInNewContext(SOURCE, { window: win, document });
     return classes.has('satin-early');
 }
 
-test('satin-early.js gives satin-flag.js\'s answer on every device, switch on and off', () => {
+test('satin-early.js gives satin-flag.js\'s answer on every device, whatever the old key holds and whatever the seam says', () => {
     const devices = [
         { coarse: true, w: 390, h: 844 }, { coarse: true, w: 844, h: 390 }, { coarse: true, w: 320, h: 568 },
-        { coarse: true, w: 600, h: 960 }, { coarse: true, w: 601, h: 960 }, { coarse: true, w: 744, h: 1133 },
+        { coarse: true, w: 600, h: 960 }, { coarse: true, w: 744, h: 1133 },
         { coarse: false, w: 390, h: 844 }, { coarse: false, w: 1920, h: 1080 },
     ];
     for (const value of [null, '1', '0', 'true']) {
-        store.clear();
-        if (value !== null) store.set(SATIN_CALENDAR_KEY, value);
-        for (const d of devices) {
-            const flag = satinWanted();
-            assert.equal(runEarly(d), flag, `switch ${value}, ${d.coarse ? 'touch' : 'mouse'} ${d.w}×${d.h}: satin-flag.js says ${flag}`);
+        for (const legacy of [undefined, true, false, 'true']) {
+            store.clear();
+            if (value !== null) store.set('myb_satin_calendar', value);
+            if (legacy === undefined) delete g.__E2E_LEGACY_DESIGN; else g.__E2E_LEGACY_DESIGN = legacy;
+            for (const d of devices) {
+                const flag = satinWanted();
+                assert.equal(runEarly({ ...d, legacy }), flag, `key ${value}, seam ${legacy}, ${d.coarse ? 'touch' : 'mouse'} ${d.w}×${d.h}: satin-flag.js says ${flag}`);
+            }
         }
     }
+    delete g.__E2E_LEGACY_DESIGN;
     store.clear();
 });
 
-test('storage that throws (a private Safari tab) is the default, on — satin-flag.js\'s answer there too — and no error', async () => {
-    const refusing = { getItem: () => { throw new Error('SecurityError'); } };
-    assert.equal(runEarly({ coarse: true, w: 390, h: 844, storage: refusing }), true, 'satin-early.js: on');
-    const saved = globalThis.localStorage;
-    globalThis.localStorage = /** @type {any} */ (refusing);
-    try { assert.equal(satinWanted(), true, 'satin-flag.js, reading through ls.js: on'); } finally { globalThis.localStorage = saved; }
+test('a real device — no seam — wears Satin, even one whose old switch was off; only the seam, exactly true, does not', () => {
+    store.set('myb_satin_calendar', '0');
+    assert.equal(runEarly({ coarse: true, w: 390, h: 844 }), true, 'the key a device that turned it off left behind is not read');
+    assert.equal(runEarly({ coarse: true, w: 390, h: 844, legacy: true }), false, 'the browser suite\'s seam');
+    store.clear();
 });
 
-test('it reads the key satin-flag.js writes', () => {
-    assert.match(SOURCE, new RegExp(`getItem\\('${SATIN_CALENDAR_KEY}'\\) !== '0'`), 'the switch\'s key: on unless exactly "0"');
+test('it reads no storage at all, so a private Safari tab cannot throw here', () => {
+    assert.doesNotMatch(SOURCE, /localStorage/, 'satin-early.js does not touch storage');
+    assert.match(SOURCE, /Reflect.get\(window, '__E2E_LEGACY_DESIGN'\) !== true/, 'the seam, exactly as satin-flag.js reads it');
 });
 
 // ── STARTING SATIN BEFORE THE PAGE'S OWN SCRIPT (owner, 10 Dec 2026: "Can we fix this?") ───────────────────────────
@@ -81,8 +88,9 @@ const { BOOT_PAGES, bootPage } = await import('../satin-boot.js');
  * added to <head> and the classes it put on <html>.
  * @param {string|null} wait  the tag's data-satin-wait, or null for a tag without one
  * @param {string|null} [boot] the tag's data-satin-boot
+ * @param {boolean} [legacy] the browser suite's seam asking for the previous design
  */
-function runEarlyOnPage(wait, boot = null) {
+function runEarlyOnPage(wait, boot = null, legacy = false) {
     /** @type {{ tag: string, attrs: Record<string, string> }[]} */
     const added = [];
     const make = (/** @type {string} */ tag) => {
@@ -97,7 +105,7 @@ function runEarlyOnPage(wait, boot = null) {
         createElement: make,
         head: { appendChild: (/** @type {any} */ n) => { added.push({ tag: n.tag, attrs: n.attrs }); } },
     };
-    vm.runInNewContext(SOURCE, { window: { localStorage: globalThis.localStorage }, document });
+    vm.runInNewContext(SOURCE, { window: { localStorage: globalThis.localStorage, ...(legacy ? { __E2E_LEGACY_DESIGN: true } : {}) }, document });
     return Object.assign(added, { classes });
 }
 
@@ -123,10 +131,11 @@ const bootGraph = (kind) => {
 };
 
 test('on a Satin device a page that names itself asks for its own starter and its dress, at high priority; otherwise nothing', () => {
-    store.set(SATIN_CALENDAR_KEY, '0');
-    assert.equal(runEarlyOnPage('pay').length, 0, 'switch off: a device on today\'s design fetches none of it');
-    assert.equal(runEarlyOnPage(null, 'calendar').length, 0, 'switch off: nor on the Calendar');
-    store.clear();   // the default: on
+    assert.equal(runEarlyOnPage('pay', null, true).length, 0, 'the suite\'s previous design fetches none of it');
+    assert.equal(runEarlyOnPage(null, 'calendar', true).length, 0, 'nor on the Calendar');
+    store.set('myb_satin_calendar', '0');   // a device that turned the old switch off: Satin, and its starter, all the same
+    assert.ok(runEarlyOnPage('pay').length > 0, 'the old key is not read');
+    store.clear();
     assert.equal(runEarlyOnPage(null).length, 0, 'a tag that names no page starts nothing');
     for (const [wait, boot, kind, html] of /** @type {const} */ ([['pay', null, 'card', 'paycalc.html'], ['trains', null, 'card', 'trains.html'], [null, 'calendar', 'calendar', 'index.html']])) {
         const added = runEarlyOnPage(wait, boot);
