@@ -426,7 +426,7 @@ test.describe('trains', () => {
         await expect(page.locator('[data-day="SO"]')).toBeFocused();
     });
 
-    test('the page opens on the answers (v24.92): the overview folds from the second visit, the lookup is first', async ({ page }) => {
+    test('the page opens on the answers (v24.92): the overview folds from the second visit, the lookup follows Next out', async ({ page }) => {
         await page.setViewportSize({ width: 393, height: 727 });
         await page.clock.setFixedTime(new Date('2026-10-23T09:00:00Z'));
         await seedSession(page, 'C. Reen');
@@ -461,17 +461,18 @@ test.describe('trains', () => {
         }), 'the lookup card precedes the tabs and every view, and belongs to none of them').toBe(true);
         await expect(page.locator('#trLookupBody')).toHaveClass(/\bopen\b/);
         const box = await page.locator('#trLookupInput').evaluate(e => Math.round(e.getBoundingClientRect().bottom));
-        // Until 10 January the Christmas line sits above the fold ON PURPOSE (v25.20): it is the one thing
-        // on the card a member must not miss. So it is not counted against the budget, and is held instead
-        // to being a short note, not a paragraph. The note's own cap allows for the renderer: 84px here (three
-        // lines), 105px on CI's runners (four), which set a 100px cap off. The first headline was held under
-        // 500px past it; the box comes first now, and its whole height is the budget (589px before v24.92).
+        // Until 10 January the Christmas line sits above a fold ON PURPOSE (v25.20): it is the one thing a member
+        // must not miss. It is held to being a short note, not a paragraph. The note's own cap allows for the
+        // renderer: 84px here (three lines), 105px on CI's runners (four), which set a 100px cap off.
         const christmas = await page.locator('#trFestive').evaluate(e => /** @type {HTMLElement} */ (e).hidden ? 0 : Math.round(e.getBoundingClientRect().height));
         expect(christmas, 'the Christmas line stays a short note, not a paragraph').toBeLessThan(130);
-        expect(box - christmas, 'the box is on the first screen with room for its answer').toBeLessThan(320);
-        // The first headline is still on the first screen, under the box.
+        // Since 13 Dec 2026 Next out is the first card (owner: the next trains, then the lookup), so the box's budget
+        // runs from Next out's foot: past it, only the folded overview's header and the lookup's own head.
+        const nextFoot = await page.locator('#trNextCard').evaluate(e => Math.round(e.getBoundingClientRect().bottom));
+        expect(box - nextFoot, 'the box comes straight after Next out, the folded overview between them').toBeLessThan(320);
+        // The first headline follows the box.
         const first = await page.locator('#trChanges .tr-head').first().evaluate(e => Math.round(e.getBoundingClientRect().top));
-        expect(first, 'the first headline is still on the first screen').toBeLessThan(727);
+        expect(first, 'the first headline follows the box').toBeGreaterThan(box);
         // Folded and opened again by its header, the card puts the cursor in the box.
         await page.locator('#trLookupToggleHeader').click();
         await expect(page.locator('#trLookupBody')).not.toHaveClass(/\bopen\b/);

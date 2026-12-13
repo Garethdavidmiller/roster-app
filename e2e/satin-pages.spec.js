@@ -2086,8 +2086,9 @@ test('satin pages: every card page opens the same way — its name in one place,
 // to 277 on a phone) while Satin's chip rows keep their height (378), so the same Satin card stands 77px past the rule
 // rather than 55 — 82 on CI's fonts. It went red at 18:00 on 12 Dec with nothing changed; most of the year looks like this.
 // THE STATION CHIPS' LINE DOTS (13 Dec 2026). Satin's busiest-station chips carry a dot per line (owner, 10 Dec 2026: Trains
-// redesigned in Satin with its route colours), so on a phone two long names take a row each: one 50px row more. This test
-// first saw the Stations card the day the page began opening on it (13 Dec 2026); before, it opened on What changed.
+// redesigned in Satin with its route colours). Set at 12px they pair up as today's do in Chromium, but WebKit's narrower
+// face fits today's 11px chips three rows to Satin's four: one 50px row more. This test first saw the Stations card the day
+// the page began opening on it (13 Dec 2026); before, it opened on What changed.
 const TALLER_BY_DECISION = { notificationsCard: 90, trStationsCard: 55 };
 test('satin pages: every card page\'s sections are as tall as today\'s, give or take a few pixels', async ({ page }, info) => {
     onPhone(info);

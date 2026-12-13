@@ -202,6 +202,8 @@
     body.satintrains .tr-next-live { margin-top: 12px; padding-top: 12px; box-shadow: 0 -1px 0 var(--border-light); }
     body.satintrains .tr-next-live > .card-explainer { margin: 0 0 8px; }
     body.satintrains .tr-next-live-btn { gap: 8px; }
+    body.satintrains .tr-picks .tr-pick { padding: 8px 10px; font-size: var(--type-small); }
+    body.satintrains .tr-pick-lines { margin-inline-start: 6px; }
 }
 
 /* design/satin/trains/print.css — Trains on paper (ordinary Print). Joined into trains-satin.css.
