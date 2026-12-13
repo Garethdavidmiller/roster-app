@@ -21,12 +21,19 @@
  *
  * ── OPEN ON THE ANSWERS ────────────────────────────────────────────────────────────────────────
  * On a phone the answers must not sit under the overview's prose: the overview opens collapsed from the
- * second visit (`OVERVIEW_SEEN_KEY`; the Christmas caveat, `#trFestive`, sits OUTSIDE the fold, so a folded
- * card still shows it), the station picker folds away once a station is chosen (`pickerOpen`), and a grid
+ * second visit (`OVERVIEW_SEEN_KEY`; the Christmas caveat, `#trFestive`, sits outside a fold — Next out's since
+ * 13 Dec 2026 — so a folded card still shows it), the station picker folds away once a station is chosen (`pickerOpen`), and a grid
  * column tap shows one train's stops alone (`gridCol`).
  *
+ * ── NEXT OUT, THEN THE TIMETABLE (owner, 13 Dec 2026) ───────────────────────────────────────────
+ * The first card is "Next out of Marylebone" (trains-next-card.js): the next six trains from the timetable running
+ * today, redrawn each minute, labelled as timetabled times, with live running handed to Realtime Trains. It carries
+ * the Christmas caveat above its fold. From the change the page opens as the timetable — on Stations, the overview
+ * folded on every visit — with What changed one tab away (`settled`; until 13 Dec 2026 that waited for the end of the
+ * festive changes).
+ *
  * ── FIND A TRAIN COMES FIRST (owner, Nov 2026) ─────────────────────────────────────────────────
- * At the gateline the lookup comes first: "Find a train" is OPEN, above the tabs, on every view and width —
+ * At the gateline the lookup comes first after Next out: "Find a train" is OPEN, above the tabs, on every view and width —
  * one box for "Aylesbury, after 17:15" (the first train there and the next two) or a time alone
  * (trains-cards.js → `renderLookup`). It follows the day tabs and the clock (a station with no time is "the
  * next train", redrawn as the minute turns — `lookupFollowsClock`); an "Or did you mean" chip puts that
@@ -61,6 +68,7 @@ import { STATIONS } from './trains-data.js';
 import { satinWanted } from './satin-flag.js';
 import { CARD_TIPS, tipsOn } from './trains-tips.js';
 import { railwayToday, londonNow } from './trains-change.js';
+import { renderNext } from './trains-next-card.js';
 import { changesTitle, SIGN_IN_ABOUT, HEADLINES_SHOWN } from './trains-render.js';
 import { DEC_STOPS_KNOWN, LAST_STATION_KEY, phase, renderOverview, renderChanges, renderPattern, renderStationPicks, renderLast,
     renderStationCard, renderLookup, renderJump, lookupFollowsClock, chooseJourneyStation, askJourney, setText, el } from './trains-cards.js';
@@ -80,6 +88,8 @@ const todayDay = () => dayKindOf(railwayToday());
 let dayPinned = false;   // set once a day tab is pressed: the chosen day then survives the tab's sleep
 /** The railway day and the phase the page last drew (`render`) — how a page left open notices either turn. */
 const drawn = { day: '', phase: '' };
+/** Next out's own state — "Show six more" pressed. */
+const nextState = { more: false };
 /** The day drawn for: the railway day (which timetable runs) AND the calendar date (the countdown's words), or
  *  a page left open over midnight says "Starts tomorrow" until 03:00 on the day itself. */
 const dayDrawn = () => `${railwayToday().toDateString()} · ${londonNow().toDateString()}`;
@@ -137,21 +147,23 @@ function start(member) {
     // title turns at the change, and a line about weeks that have ended goes, on a page left open too.
     initTipsLightbox(Object.defineProperties({}, Object.fromEntries(Object.keys(CARD_TIPS).map(key =>
         [key, { enumerable: true, get: () => tipsOn(railwayToday())[key] }]))), { getIsAdmin: () => isAdmin });
-    const cards = Object.fromEntries(['trOverview', 'trChanges', 'trLookup', 'trStations', 'trPattern', 'trLast'].map(id => [id,
+    const cards = Object.fromEntries(['trNext', 'trOverview', 'trChanges', 'trLookup', 'trStations', 'trPattern', 'trLast'].map(id => [id,
         // Opening the lookup puts the cursor in the box (`setOpen` runs this too, only ever with `false` here).
         initCardCollapse(`${id}ToggleHeader`, `${id}Body`, `${id}Chevron`, id === 'trLookup' ? (/** @type {boolean} */ open) => { if (open) el('trLookupInput')?.focus(); } : undefined)]));
     // OPEN ON THE ANSWERS (the header): collapsed from the second visit — except when both timetables have
     // ended, when its one message must be seen, which `render` sees to.
+    // From the change it is folded on every visit: the page is the timetable now, and what changed is one tap away.
     overviewCard = cards.trOverview;
-    if (lsGet(OVERVIEW_SEEN_KEY)) cards.trOverview.setOpen(false);
+    const p0 = phase();
+    if (lsGet(OVERVIEW_SEEN_KEY) || p0.started) cards.trOverview.setOpen(false);
     lsSet(OVERVIEW_SEEN_KEY, '1');
     // Find a train opens OPEN at every width (the header). Last trains starts folded: its header says it exists.
     cards.trLast.setOpen(false);
 
-    // Open on today's kind of day; once the festive changes are over, on STATIONS — the one this device
-    // asked about last, if any — as "what is changing" has become "the timetable".
-    const p0 = phase();
-    const settled = p0.started && !p0.festive && p0.phase !== 'ended';
+    // Open on today's kind of day; from the change, on STATIONS — the one this device asked about last, if any —
+    // as "what is changing" has become "the timetable" (owner, 13 Dec 2026: brought forward from the end of the
+    // festive changes; What changed stays a tab).
+    const settled = p0.started && p0.phase !== 'ended';
     const remembered = lsGet(LAST_STATION_KEY);
     const opensOn = settled && remembered && STATIONS[remembered] ? remembered : null;
     /** @type {PageState} */
@@ -166,6 +178,13 @@ function start(member) {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') render(state); });
     // …and one that is never hidden is asked each minute (the header), ON the minute, which "the next train" follows.
     onEachMinute(() => { if (document.visibilityState === 'visible' && !turnIfNewDay(state) && lookupFollowsClock()) renderLookup(state); });
+    // Next out follows the clock too, and its Show more is its own.
+    onEachMinute(() => { if (document.visibilityState === 'visible') renderNext(londonNow(), nextState); });
+    el('trNext')?.addEventListener('click', (e) => {
+        if (!/** @type {HTMLElement} */ (e.target).closest('#trNextMore')) return;
+        nextState.more = !nextState.more;
+        renderNext(londonNow(), nextState);
+    });
     // The error reporter, the usage and latency counts and the forced set-password step are the start-up's.
 }
 
@@ -190,9 +209,12 @@ function render(state) {
     // Both timetables ending is the overview's one message, so the card opens for it: on the first draw,
     // which a return visit had folded, and on the draw that finds the page has turned to it while open.
     if (p.phase === 'ended' && drawn.phase !== 'ended') overviewCard.setOpen(true);
+    // …and a page left open over the change folds it as the change arrives, as a fresh visit from that day does.
+    if (p.started && drawn.phase === 'before') overviewCard.setOpen(false);
     drawn.day = dayDrawn();
     drawn.phase = p.phase;
     renderOverview(p);
+    renderNext(londonNow(), nextState);
     // Find a train is on every view (trains.html), so it is drawn on every render, for the day chosen.
     renderLookup(state);
     renderJump(state, p);

@@ -118,6 +118,41 @@
          between a member and the first answer; the header carries everything it still needs to say. The one
          caveat a member must not miss — Christmas — sits between the header and the fold, so a folded card
          still shows it. -->
+    <!-- NEXT OUT (owner, 13 Dec 2026, option A of ROADMAP's "Next out"): the next trains to leave Marylebone, read
+         from the timetable running today, at the front of the page from the day the new timetable starts. Drawn by
+         trains-next-card.js each minute. It says what it is — TIMETABLED times — and hands live running (delays,
+         platforms, cancellations) to Realtime Trains, which knows it and this page cannot (owner, 12 Dec 2026).
+         The Christmas caveat (#trFestive) sits between the header and the fold, so a folded card still shows it. -->
+    <div class="card tr-next-card" id="trNextCard">
+        <div class="card-header card-header-toggle" id="trNextToggleHeader">
+            <div>
+                <h2><span aria-hidden="true">🕒</span> Next out of Marylebone</h2>
+                <span class="hint" id="trNextHint">The next trains, from the timetable</span>
+            </div>
+            <div class="card-header-actions">
+                <button type="button" class="btn-card-tips" data-card="next"
+                        aria-label="Tips for next out of Marylebone">?</button>
+                <span class="collapse-chevron open" id="trNextChevron">▾</span>
+            </div>
+        </div>
+        <!-- Chiltern's books say nothing about the further changes its timetable page announces for the
+             weeks after the change (until FURTHER_CHANGES_UNTIL). Shown until then, OUTSIDE the fold: inside
+             it, a folded card hid it, and nothing else on the page says it. It stood under the overview's header
+             until Next out became the page's first card (13 Dec 2026), and is said once, here. Worded by trains-app.js from the two dates (trains-render.js,
+             renderFurtherChanges): typed here, its dates and its "Christmas" would outlive the next books. -->
+        <p class="card-explainer tr-festive" id="trFestive" hidden></p>
+        <div class="card-collapsible-body open" id="trNextBody">
+            <div class="card-body">
+                <div id="trNext"></div>
+                <div class="tr-next-live">
+                    <p class="card-explainer" id="trNextLiveLead">Times from the timetable, not live. For delays, platforms and cancellations:</p>
+                    <a class="btn-action btn-secondary tr-next-live-btn" id="trNextLive" href="https://www.realtimetrains.co.uk/search/simple/gb-nr:MYB"
+                       target="_blank" rel="noopener noreferrer" aria-describedby="trNextLiveLead"><span aria-hidden="true">📡</span> Live departures on Realtime Trains <span aria-hidden="true">↗</span></a>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="card" id="trOverviewCard">
         <div class="card-header card-header-toggle" id="trOverviewToggleHeader">
             <div>
@@ -131,12 +166,6 @@
                 <span class="collapse-chevron open" id="trOverviewChevron">▾</span>
             </div>
         </div>
-        <!-- Chiltern's books say nothing about the further changes its timetable page announces for the
-             weeks after the change (until FURTHER_CHANGES_UNTIL). Shown until then, and OUTSIDE the fold:
-             inside it, from the second visit — when the card opens folded — nobody saw it, and nothing else
-             on the page says it. Worded by trains-app.js from the two dates (trains-render.js,
-             renderFurtherChanges): typed here, its dates and its "Christmas" would outlive the next books. -->
-        <p class="card-explainer tr-festive" id="trFestive" hidden></p>
         <div class="card-collapsible-body open" id="trOverviewBody">
             <!-- Three short lines, then the trains. A paragraph about the page, a totals table and two rows
                  of controls once stood between a reader and the first answer (v24.72–v24.77). -->

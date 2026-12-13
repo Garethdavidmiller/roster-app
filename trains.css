@@ -953,6 +953,7 @@ size or colour here would win over shared.css at equal specificity (until v24.93
     .app-header h1 { color: var(--primary-blue); }
     .badge-page { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
     .tr-controls, .btn-burger, .btn-card-tips, .tr-grid-stick, .tr-grid-tip, .tr-grid-swipe, .tr-change-station { display: none; }
+    #trNextToggleHeader, #trNextBody, .tr-next-card:has(> #trFestive[hidden]) { display: none; }   /* a countdown is stale on paper: Next out prints only its Christmas line */
     /* Find a train prints its question and its answer; what only a press can use goes, and "Scheduled" keeps its edge. */
     .tr-jump, .tr-find-eg, .tr-jr-others, .tr-jr-card { display: none; }
     /* And the rest only a press can use (6 Dec 2026): the station search with its chips and the line pointing at them, each
@@ -989,3 +990,11 @@ body:not(.auth-ready) #trainsMain { display: none; }
 .tr-route-tags { display: none; }
 /* SATIN-MOVE trains delete: today's design hiding what Satin adds */
 .tr-pick-lines { display: none; }   /* a station's line dots: the new design's (trains-satin.css), never today's */
+
+/* Next out (13 Dec 2026): rows under hairlines that open like a station's journeys; the line's tag is Satin's alone. */
+.tr-next-list, .tr-next-stops { list-style: none; margin: 0; padding: 0; } .tr-next-row + .tr-next-row { border-top: 1px solid var(--border-light); }
+.tr-next-row summary { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 0 10px; padding: var(--space-2) 0; cursor: pointer; list-style: none; } .tr-next-row summary::-webkit-details-marker { display: none; }
+.tr-next-row summary::after { content: '▾'; color: var(--text-light); align-self: center; } .tr-next-row details[open] > summary::after { transform: rotate(180deg); } .tr-next-row summary:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+.tr-next-when, .tr-next-what { display: flex; flex-direction: column; min-width: 0; } .tr-next-line { display: none; } .tr-next-time { font-weight: 700; font-size: var(--type-large); color: var(--primary-blue); font-variant-numeric: tabular-nums; }
+.tr-next-dest { font-weight: 700; color: var(--text-dark); } .tr-next-in, .tr-next-day, .tr-next-calls, .tr-next-stops { font-size: var(--type-small); color: var(--text-mid); } .tr-next-in, .tr-next-day { white-space: nowrap; }
+.tr-next-stops { margin: 0 0 var(--space-2) 74px; color: var(--text-dark); } .tr-next-stops li { padding: 2px 0; } .tr-next-stop-time { display: inline-block; min-width: 44px; color: var(--text-mid); font-variant-numeric: tabular-nums; } #trNextMore { margin-top: var(--space-2); } .tr-next-live { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border-light); } .tr-next-live > .card-explainer { margin: 0 0 var(--space-2); } .tr-next-live-btn { gap: 6px; }

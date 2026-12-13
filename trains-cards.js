@@ -63,6 +63,20 @@ const BANDS = stationBands(Object.values(TIMETABLES).flatMap(t => Object.values(
  *  open, and each was 40–75 ms of every press — on Stations, for a card that starts folded. */
 const HEADLINES = new Map(), LAST = new Map();
 
+/**
+ * The Christmas caveat (#trFestive): the further changes Chiltern's books leave out, led on Christmas Day by "no trains
+ * today".
+ * @returns {string} HTML
+ */
+function festiveLine() {
+    // No Chiltern train runs on Christmas Day (owner, 28 Nov 2026): said first, on the day, over the books'
+    // ordinary Friday — and only inside the festive weeks this note is worded for (the callers show it only then).
+    // "Today" is the CALENDAR's: from 00:00 to 03:00 on the 26th the railway day is still the 25th, and by the
+    // railway day the line stood on Boxing Day and was missing for Christmas Day's first three hours.
+    const christmas = holidayOf(londonNow()) === 'Christmas Day' ? `<strong>${NO_TRAINS_TODAY}</strong> ` : '';
+    return christmas + renderFurtherChanges(CHANGE_DATE, FURTHER_CHANGES_UNTIL);
+}
+
 /** The countdown chip, the opening line, the notes that depend on the date, and the three totals. @param {ReturnType<typeof phase>} p */
 export function renderOverview(p) {
     setText('trCountdown', p.countdown);
@@ -73,13 +87,8 @@ export function renderOverview(p) {
     if (partial) { partial.toggleAttribute('hidden', DEC_STOPS_KNOWN); partial.textContent = partialStopsNote(); }
     // Chiltern's further changes are not in its books; the note, worded from their dates, goes once they end.
     const festive = el('trFestive');
-    // No Chiltern train runs on Christmas Day (owner, 28 Nov 2026): said first, on the day, over the books'
-    // ordinary Friday — and only inside the festive weeks this note is worded for, or a later Christmas Day
-    // would reopen a note naming changes a year gone. "Today" is the CALENDAR's: from 00:00 to 03:00 on the
-    // 26th the railway day is still the 25th, and by the railway day the line stood on Boxing Day and was
-    // missing for Christmas Day's first three hours.
-    const christmas = p.festive && holidayOf(londonNow()) === 'Christmas Day' ? `<strong>${NO_TRAINS_TODAY}</strong> ` : '';
-    if (festive) { festive.hidden = !p.festive; setHTML(festive, christmas + renderFurtherChanges(CHANGE_DATE, FURTHER_CHANGES_UNTIL)); }
+    // It stands under Next out's header (trains.html), the page's first card.
+    if (festive) { festive.hidden = !p.festive; setHTML(festive, festiveLine()); }
     // "What changed … from 13 December" read as a change still going on; it happened ON the day (words review, Nov 2026).
     setText('trOverviewHint', p.started ? `What changed at Marylebone on ${dateWords(CHANGE_DATE)}` : `What changes at Marylebone from ${dateWords(CHANGE_DATE)}`);
     const ended = el('trEnded');   // the journey planner as a link; the static words named Chiltern's

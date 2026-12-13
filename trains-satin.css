@@ -73,7 +73,7 @@
     body.satintrains .tr-route-sum { min-height: 44px; }
     body.satintrains .tr-route-sum::after { color: var(--primary-blue); }
     body.satintrains .tr-grid thead th { background: var(--surface-sunken); }
-    body.satintrains #trOverviewCard { border-top: 0; }
+    body.satintrains #trNextCard { border-top: 0; }
     body.satintrains .tr-tabs:not(.tr-tabs--in-card), body.satintrains .tr-tabs--in-card { gap: 4px; padding: 4px; border-radius: 14px; }
     body.satintrains .tr-tabs .tr-tab { color: var(--text-dark); }
     body.satintrains .tr-tabs .tr-tab[aria-pressed="true"] { box-shadow: 0 1px 2px color-mix(in srgb, var(--primary-blue) 16%, transparent), 0 0 0 1px var(--border-light); }
@@ -173,6 +173,37 @@
     body.satintrains #trLast { overflow-x: auto; }
     body.satintrains .tr-pick { white-space: normal; max-width: 100%; text-align: start; }
     body.satintrains .tr-near li.tr-near-only { border-left: 0; padding-inline: 8px; border-radius: var(--radius-sm); border-bottom-color: transparent; background: color-mix(in oklab, var(--primary-blue) 7%, white); }
+    body.satintrains .tr-next-list { list-style: none; margin: 4px 0 0; padding: 0; }
+    body.satintrains .tr-next-row + .tr-next-row { box-shadow: 0 -1px 0 var(--border-light); }
+    body.satintrains .tr-next-row summary { display: grid; grid-template-columns: 68px minmax(0, 1fr) 14px; align-items: center; gap: 0 8px; min-height: 48px; padding: 6px 8px 6px 14px; cursor: pointer; list-style: none; border-radius: 0 var(--radius-button) var(--radius-button) 0; box-shadow: inset 4px 0 0 var(--r); text-align: left; justify-items: start; }
+    body.satintrains .tr-next-row summary::-webkit-details-marker { display: none; }
+    body.satintrains .tr-next-row summary::after { content: '›'; color: var(--primary-blue); font-size: 20px; font-weight: 700; justify-self: end; transition: rotate .15s; }
+    body.satintrains .tr-next-row details[open] summary::after { rotate: 90deg; }
+    body.satintrains .tr-next-row summary:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+    body.satintrains .tr-next-row:first-child summary { background: color-mix(in oklab, var(--r) 8%, white); box-shadow: inset 4px 0 0 var(--r), inset 0 0 0 1px color-mix(in oklab, var(--r) 30%, white); }
+    body.satintrains .tr-next-when { display: flex; flex-direction: column; gap: 2px; }
+    body.satintrains .tr-next-time { color: var(--r-ink); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    body.satintrains .tr-next-row:first-child .tr-next-time { font-size: var(--type-xl); }
+    body.satintrains .tr-next-in, body.satintrains .tr-next-day { align-self: flex-start; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; white-space: nowrap; }
+    body.satintrains .tr-next-in--soon { padding: 0 6px; border-radius: 7px; color: var(--gold-text); background: color-mix(in oklab, var(--accent-gold) 30%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent-gold) 60%, white); }
+    body.satintrains .tr-next-what { display: block; justify-self: stretch; min-width: 0; text-align: left; }
+    body.satintrains .tr-next-dest { display: block; color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; line-height: 1.25; }
+    body.satintrains .tr-next-line { display: block; margin: 6px 0 2px 32px; }
+    body.satintrains .tr-next-calls { display: block; margin-top: 1px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
+    body.satintrains .tr-next-stops { list-style: none; margin: 4px 0 10px 32px; padding: 0 0 0 14px; border-left: 3px solid var(--r); }
+    body.satintrains .tr-next-stops li { position: relative; padding: 3px 0; font-size: var(--type-label); color: var(--text-dark); }
+    body.satintrains .tr-next-stops li::before { content: ''; position: absolute; left: -22px; top: 7px; width: 9px; height: 9px; border-radius: 50%; background: white; border: 2px solid var(--r); }
+    body.satintrains .tr-next-stops li:last-child::before { background: var(--r); }
+    body.satintrains .tr-next-stops li:last-child { font-weight: 700; color: var(--primary-blue); }
+    body.satintrains .tr-next-stop-time { display: inline-block; min-width: 44px; color: var(--text-mid); font-variant-numeric: tabular-nums; }
+    body.satintrains #trNext > .card-explainer { margin: 0 0 10px; }
+    body.satintrains #trNextMore { margin-top: 10px; width: 100%; }
+    body.satintrains #trNext > .tr-next-stopped { margin: 12px 0 0; }
+    body.satintrains .tr-next-live { margin-top: 12px; padding-top: 12px; box-shadow: 0 -1px 0 var(--border-light); }
+    body.satintrains .tr-next-live > .card-explainer { margin: 0 0 8px; }
+    body.satintrains .tr-next-live-btn { gap: 8px; }
+    body.satintrains .tr-picks .tr-pick { padding: 8px 10px; font-size: var(--type-small); }
+    body.satintrains .tr-pick-lines { margin-inline-start: 6px; }
 }
 
 /* design/satin/trains/print.css — Trains on paper (ordinary Print). Joined into trains-satin.css.

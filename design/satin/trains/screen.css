@@ -141,8 +141,9 @@ body.satintrains .tr-route-sum::after { color: var(--primary-blue); }
 
 /* ── WHERE THEY STOP: the grid's head a sunken row, the chosen column a breath of navy, never raspberry ──────── */
 body.satintrains .tr-grid thead th { background: var(--surface-sunken); }
-/* The first section opens the sheet: no hairline above it (it ran out past the sheet's rounded top corners). */
-body.satintrains #trOverviewCard { border-top: 0; }
+/* The first section opens the sheet: no hairline above it (it ran out past the sheet's rounded top corners). Next out
+   since 13 Dec 2026; the overview, second now, takes the hairline every later section has. */
+body.satintrains #trNextCard { border-top: 0; }
 /* ══ COHESION PASS (owner, 8 Dec 2026: "compare to the design guide and other satin pages") ═══════════════════
    Measured against New CEA Link, the closest page, part by part; Trains now takes the same recipe for the same thing. */
 /* The tracks: New CEA Link's — 14px corner, 4px in, 4px between. */
@@ -382,3 +383,70 @@ body.satintrains .tr-near li.tr-near-only {
   border-left: 0; padding-inline: 8px; border-radius: var(--radius-sm); border-bottom-color: transparent;
   background: color-mix(in oklab, var(--primary-blue) 7%, white);
 }
+
+/* ── NEXT OUT (13 Dec 2026): the next trains to leave Marylebone, first on the page. The card-of-rows
+   recipe (§6.5): a hairline between rows. Each row wears its LINE — a 4px rail in the route's colour down its left
+   edge, as a line map draws it, and the time in the route's ink — so a glance down the list reads which lines are
+   coming. The first train sits in its route's breath (8%, edge 30%), as Find a train's first answer does. "Now" is
+   gold, the one colour that means now: a countdown of five minutes or less. ─────────────── */
+body.satintrains .tr-next-list { list-style: none; margin: 4px 0 0; padding: 0; }
+body.satintrains .tr-next-row + .tr-next-row { box-shadow: 0 -1px 0 var(--border-light); }
+body.satintrains .tr-next-row summary {
+  display: grid; grid-template-columns: 68px minmax(0, 1fr) 14px; align-items: center; gap: 0 8px;
+  min-height: 48px; padding: 6px 8px 6px 14px; cursor: pointer; list-style: none; border-radius: 0 var(--radius-button) var(--radius-button) 0;
+  box-shadow: inset 4px 0 0 var(--r); text-align: left; justify-items: start;
+}
+body.satintrains .tr-next-row summary::-webkit-details-marker { display: none; }
+body.satintrains .tr-next-row summary::after {
+  content: '›'; color: var(--primary-blue); font-size: 20px; font-weight: 700; justify-self: end; transition: rotate .15s;
+}
+body.satintrains .tr-next-row details[open] summary::after { rotate: 90deg; }
+body.satintrains .tr-next-row summary:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+body.satintrains .tr-next-row:first-child summary {
+  background: color-mix(in oklab, var(--r) 8%, white);
+  box-shadow: inset 4px 0 0 var(--r), inset 0 0 0 1px color-mix(in oklab, var(--r) 30%, white);
+}
+body.satintrains .tr-next-when { display: flex; flex-direction: column; gap: 2px; }
+body.satintrains .tr-next-time {
+  color: var(--r-ink); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums;
+}
+body.satintrains .tr-next-row:first-child .tr-next-time { font-size: var(--type-xl); }
+body.satintrains .tr-next-in, body.satintrains .tr-next-day {
+  align-self: flex-start; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; white-space: nowrap;
+}
+body.satintrains .tr-next-in--soon {
+  padding: 0 6px; border-radius: 7px; color: var(--gold-text);
+  background: color-mix(in oklab, var(--accent-gold) 30%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent-gold) 60%, white);
+}
+/* Plain lines, not a flex row: the destination with its line's tag after it, then the stops under them. */
+body.satintrains .tr-next-what { display: block; justify-self: stretch; min-width: 0; text-align: left; }
+body.satintrains .tr-next-dest { display: block; color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; line-height: 1.25; }
+body.satintrains .tr-next-line { display: block; margin: 6px 0 2px 32px; }   /* the opened row's line, its tag over the stops' rail (today's design hides it) */
+body.satintrains .tr-next-calls { display: block; margin-top: 1px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
+/* Every stop, opened: the line itself — a 3px rule in the route's colour through a ring at each station, as Find a
+   train's "Where it stops" draws it; the far end filled. */
+body.satintrains .tr-next-stops { list-style: none; margin: 4px 0 10px 32px; padding: 0 0 0 14px; border-left: 3px solid var(--r); }
+body.satintrains .tr-next-stops li { position: relative; padding: 3px 0; font-size: var(--type-label); color: var(--text-dark); }
+body.satintrains .tr-next-stops li::before {
+  content: ''; position: absolute; left: -22px; top: 7px; width: 9px; height: 9px; border-radius: 50%;
+  background: white; border: 2px solid var(--r);
+}
+body.satintrains .tr-next-stops li:last-child::before { background: var(--r); }
+body.satintrains .tr-next-stops li:last-child { font-weight: 700; color: var(--primary-blue); }
+body.satintrains .tr-next-stop-time { display: inline-block; min-width: 44px; color: var(--text-mid); font-variant-numeric: tabular-nums; }
+body.satintrains #trNext > .card-explainer { margin: 0 0 10px; }
+body.satintrains #trNextMore { margin-top: 10px; width: 100%; }
+
+body.satintrains #trNext > .tr-next-stopped { margin: 12px 0 0; }
+/* The card's foot: what the times are, then the way to live running — a hairline above it, as between rows. */
+body.satintrains .tr-next-live { margin-top: 12px; padding-top: 12px; box-shadow: 0 -1px 0 var(--border-light); }
+body.satintrains .tr-next-live > .card-explainer { margin: 0 0 8px; }
+/* The way out is the page's second act (shared cards.css: a breath of navy); its 📡 and ↗ say it leaves for a live
+   page, which tells it apart from Show more above it, the quiet sunken button that stays here. */
+body.satintrains .tr-next-live-btn { gap: 8px; }
+/* A ROW OF STATIONS TO CHOOSE is a list of chips, not a row of acts (13 Dec 2026): at the quiet act's 14px, with a dot per
+   line, two long names ("High Wycombe", "Haddenham & Thame Parkway") took a row each on a phone and the Stations card stood
+   one or two rows taller than today's. At 12px they pair up as today's 11px ones do; each stays a 44px target. */
+body.satintrains .tr-picks .tr-pick { padding: 8px 10px; font-size: var(--type-small); }
+body.satintrains .tr-pick-lines { margin-inline-start: 6px; }

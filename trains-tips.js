@@ -31,6 +31,10 @@
 import { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, LEAF_FALL } from './trains-data.js';
 import { MAX_SHIFT_MIN, NEAR_WINDOW_MIN, dateWords, daysUntil, JOURNEY_PLANNER_URL } from './trains-change.js';
 import { DAYTIME, renderFurtherChanges, changesTitle } from './trains-render.js';
+import { NEXT_COUNT } from './trains-next.js';
+
+/** How many trains Next out lists, in words. */
+const NEXT_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][NEXT_COUNT] ?? String(NEXT_COUNT);
 
 /** @typedef {{ icon: string, html: string, until?: string }} TipItem  until — the last railway day it holds, 'YYYY-MM-DD' */
 /** @typedef {{ heading?: string, items: TipItem[] }} TipSection */
@@ -41,6 +45,21 @@ import { DAYTIME, renderFurtherChanges, changesTitle } from './trains-render.js'
 
 /** @type {Record<string, TipPanel>} */
 export const CARD_TIPS = {
+    'next': {
+        title: 'Next out of Marylebone',
+        sections: [
+            {
+                items: [
+                    { icon: '🕒', html: `The next ${NEXT_WORDS} trains to leave <strong>Marylebone</strong>, from the timetable running today, with how long until each one goes. The list moves on by itself as the clock turns.` },
+                    { icon: '🚆', html: 'Each train shows where it ends, its line, and its first stops. Choose a train to see every stop with its time.' },
+                    { icon: '🌙', html: 'Just after midnight, a train still belongs to the evening before, as on the departure boards. When the day’s trains run out, the list carries on with the next morning’s, each marked with its day.' },
+                    { icon: '⚠️', html: '<strong>These are timetabled times, not live running.</strong> For a delay, a platform or a cancellation, use <strong>Live departures on Realtime Trains</strong> at the foot of the card. It opens Realtime Trains’ page for Marylebone.' },
+                    { icon: '🎄', html: `${renderFurtherChanges(CHANGE_DATE, FURTHER_CHANGES_UNTIL)} For those dates, check Realtime Trains or the journey planner.`, until: FURTHER_CHANGES_UNTIL },
+                ],
+            },
+        ],
+    },
+
     'overview': {
         title: 'New timetable',
         sections: [

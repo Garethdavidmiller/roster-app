@@ -483,6 +483,8 @@ roster-app/
 ├── trains-journey.js       ← PURE: the trains that answer a Find a train question, on one date — first, last, by, after, and the railway day. Tested by trains-journey.test.mjs
 ├── trains-question.js      ← PURE: the line typed into Find a train, read — station, direction, time and what it means; asks when unclear. Tested by trains-questions.test.mjs and trains-questions-generated.test.mjs
 ├── trains-tips.js          ← CARD_TIPS for trains.html's `?` panels, with the page's caveats and sources
+├── trains-next.js          ← PURE: "Next out" — the next trains to leave Marylebone from the clock, by the page's own rules (railway day, the timetable a date runs on, Christmas, the books' end). Tested by trains-next.test.mjs
+├── trains-next-card.js     ← draws Next out, the first card on trains.html: timetabled times, live running handed to Realtime Trains. Proven by e2e/trains.spec.js
 ├── newlink.html            ← the new link page: the three shortlisted proposals for the new CEA link (from January 2027), presented evenly, and the pack. Signed-in only, never the staff PIN
 ├── newlink.css             ← CSS for newlink.html
 ├── newlink-app.js          ← coordinator for newlink.html: the gate (`requirePage('newlink')`), session wiring and the two choices; decides nothing
@@ -876,6 +878,7 @@ roster-app/
 │   ├── trains-assemble.test.mjs ← the timetable builder (`assemble.py`) joins a continued train only to its ONE continuation, run on synthetic books. Skipped without python3
 │   ├── trains-change.test.mjs ← what the Trains page says changes, against hand-checked facts from the printed books
 │   ├── trains-journey.test.mjs ← the Trains lookup box: the reader, the station found, the trains that answer, on the real timetables
+│   ├── trains-next.test.mjs ← Next out: the next six, the railway day, the book a date runs on, the morning's trains marked, Christmas, the books' end
 │   ├── trains-questions.test.mjs ← every question in `trains-questions.mjs` (data: one line a typed question and its reading; its header says how to add one) through `parseQuestion`, and each reading answered
 │   ├── trains-questions-generated.test.mjs ← Find a train asked thousands of questions built from parts (seeded, fixed seeds): each read as its parts mean or said unread, unchanged by case, spaces or a trailing "?", the same time for the same words, and kept through a station chip
 │   ├── trains-stations.test.mjs ← the Trains page from a station, and its words
@@ -1450,8 +1453,10 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `trains-grid-mirror.js` — `syncGridMirror`
 - `trains-headlines.js` — `headlineChanges`
 - `trains-journey.js` — `dayDate` · `dayKindOf` · `railwayDateAsked` · `rowsOn` · `dayKindAsked` · `isoDate` · `addDays` · `journeyDate` · `christmasTrain` · `runsIntoChristmas` · `nightEnd` · `deadlineMinutes` · `journeyDateAt` · `dayWord` · `timetableOn` · `legs` · `viaMatters` · `JOURNEY_TRAINS` · `journey`
+- `trains-next-card.js` — `renderNext`
+- `trains-next.js` — `NEXT_COUNT` · `nextOut` · `countdownWords`
 - `trains-question.js` — `NAMED_DAYS` · `DATE_TYPED` · `parseQuestion` · `questionText` · `findStation`
-- `trains-render-journey.js` — `holidayOf` · `NO_TRAINS_CHRISTMAS` · `CHRISTMAS_ANSWER` · `holidayNote` · `DAY_WORDS` · `unreadNote` · `timeHint` · `MARYLEBONE_HINT` · `JOURNEY_HINT` · `journeyHint` · `renderJourney` · `renderChoice` · `renderWhichStation` · `renderNoStation`
+- `trains-render-journey.js` — `holidayOf` · `NO_TRAINS_CHRISTMAS` · `BOXING_DAY_LINE` · `CHRISTMAS_ANSWER` · `holidayNote` · `DAY_WORDS` · `unreadNote` · `timeHint` · `MARYLEBONE_HINT` · `JOURNEY_HINT` · `journeyHint` · `renderJourney` · `renderChoice` · `renderWhichStation` · `renderNoStation`
 - `trains-render.js` — `DAY_NAMES` · `wholeNameHtml` · `wholeNamesHtml` · `DAYTIME` · `changesTitle` · `HEADLINES_SHOWN` · `partialStopsNote` · `leadWords` · `renderFurtherChanges` · `SIGN_IN_ABOUT` · `chipWordsHtml` · `renderHeadlines` · `endWords` · `renderStation` · `renderGrid` · `renderTotals` · `renderPicks` · `renderLookup` · `renderLastTrains`
 - `trains-routes.js` — `ROUTES` · `trainRoute` · `stationRoutes` · `routeTag` · `routesAt` · `routeTagsHtml`
 - `trains-station-search.js` — `busiestStations` · `matchStations` · `townStations` · `searchOrder`
