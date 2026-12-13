@@ -42,9 +42,11 @@ export const NO_TRAINS_CHRISTMAS = 'No Chiltern trains run on Christmas Day.';
 /** The journey planner, as a link in a sentence. */
 const PLANNER = `<a href="${JOURNEY_PLANNER_URL}" target="_blank" rel="noopener noreferrer">the journey planner</a>`;
 
+/** Where Boxing Day's trains are — Christmas Day's answer after its "no trains", alone where a line above says that. */
+export const BOXING_DAY_LINE = `<p class="card-explainer tr-lead">For Boxing Day’s trains, check ${PLANNER}.</p>`;
+
 /** Christmas Day's whole answer, for a journey or a time alone: no train, and where Boxing Day's are. */
-export const CHRISTMAS_ANSWER = `<p class="tr-answer"><strong>${NO_TRAINS_CHRISTMAS}</strong></p>`
-    + `<p class="card-explainer tr-lead">For Boxing Day’s trains, check ${PLANNER}.</p>`;
+export const CHRISTMAS_ANSWER = `<p class="tr-answer"><strong>${NO_TRAINS_CHRISTMAS}</strong></p>` + BOXING_DAY_LINE;
 
 /**
  * On Boxing Day or a bank holiday the books hold an ordinary day's trains, so the answer says so first; '' on any other

@@ -1210,6 +1210,9 @@ it, an Other Staff login included.
 - **It turns over by itself on 13 December**: the first column reads "Until 12 Dec", a typed time is
   looked up in the running timetable, and a new end reads "Now goes on to …"; after `DEC_VALID_UNTIL`
   (15 May 2027) the page says both have ended. Check it live that morning (MAINTENANCE_CALENDAR).
+  **From the change it opens as the timetable** (owner, 13 Dec 2026): **Next out** first — the next six trains
+  from the running timetable, labelled as timetabled, with a button to Realtime Trains' live departures for
+  Marylebone (`trains-next-card.js`) — then Find a train, and the Stations tab, with the comparison folded.
 - **A weekday's figures are a Tuesday to Thursday's — and where the days disagree, the page says so.** A
   few weekday trains run only Monday and Friday, or only Tuesday to Thursday; the totals then give each
   its own row, and a station's card names the days its answer is for (`weekdayGroups`,

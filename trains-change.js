@@ -654,8 +654,8 @@ export function viaWords(via) {
  *
  * NO CAVEAT LINE BENEATH THE TABS, IN ANY PHASE (owner, 2 Nov 2026: "Can we lose the December times can still change
  * card. This is the confirmed final timetable."). Each later warning is already said on the page: "not live running" is
- * the overview's own first line (`#trLead`), the Christmas changes have `#trFestive` (outside the overview's fold — inside
- * it, a second visit never saw it), the end has `#trEnded` (with this link), and the `?` panel keeps the planner. From the
+ * the overview's own first line (`#trLead`), the Christmas changes have `#trFestive` (outside a fold — Next out's, the
+ * first card, since 13 Dec 2026; inside one, a second visit never saw it), the end has `#trEnded` (with this link), and the `?` panel keeps the planner. From the
  * end of the books, the lookup's answer and the station card open with a line of their own (trains-render.js →
  * `ENDED_NOTE`), as both would otherwise answer from the ended timetables in the present tense.
  */

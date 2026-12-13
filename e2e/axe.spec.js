@@ -1066,14 +1066,15 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     // than passing on nothing.
     // Each `ready` must be on screen whatever the DATE: the Trains page's used to be its changes list,
     // which the page stops opening on from 11 Jan 2027 (it opens on Stations, v24.96), so the scan
-    // timed out there. The totals render in every phase, after the drawer is wired.
+    // timed out there. Then the totals, until the overview began folding from the change (13 Dec 2026). Next out's
+    // header is drawn in every phase, after the drawer is wired.
     for (const [name, url, ready, init] of /** @type {Array<[string, string, string, (() => void)?]>} */ ([
         ['admin', '/admin.html', '.day-row'],
         ['operations', '/operations.html', '#huddleUploadCard'],
         ['paycalc', '/paycalc.html', '#settingsCard', () => localStorage.setItem('myb_pc_ns_migrated', '1')],
         ['settings', '/settings.html', '#contactToggleHeader'],
         ['links', '/link-designer.html', '#generatorToggleHeader', () => localStorage.setItem('myb_links_welcome_seen', '1')],
-        ['trains', '/trains.html', '#trTotals .tr-total'],
+        ['trains', '/trains.html', '#trNextHint'],
         ['newlink', '/newlink.html', '[data-persona="all"]'],
         ['selector', '/links-selector.html', '.calendar-grid', () => localStorage.setItem('myb_links_selector_welcome_seen', '1')],
     ])) {

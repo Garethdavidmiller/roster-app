@@ -191,6 +191,8 @@ test.describe('trains', () => {
     // and the Christmas line sat inside the fold — so from v25.13, which took away the line beneath the
     // tabs that had said it, a member who had opened the page once was never told again. The tests above
     // were all first visits. Both halves of its life: before the change, and through the festive weeks.
+    // Since 13 Dec 2026 the line stands under Next out's header, the page's first card, and Find a train follows
+    // Next out (owner: the timetable first, then the lookup).
     for (const [when, words] of [['2026-11-03T10:00:00Z', 'before the change'], ['2026-12-24T10:00:00Z', 'on Christmas Eve']]) {
         test(`a return visit still shows the Christmas line, with the overview folded — ${words}`, async ({ page }) => {
             await page.setViewportSize({ width: 390, height: 844 });
@@ -198,18 +200,18 @@ test.describe('trains', () => {
             await seedSession(page, 'C. Reen');
             await page.addInitScript(() => localStorage.setItem('myb_trains_overview_seen', '1'));
             await page.goto('/trains.html');
-            await expect(page.locator('#trChanges .tr-head').first()).toBeVisible();
+            await expect(page.locator('#trNext .tr-next-row').first()).toBeVisible();
             await expect(page.locator('#trOverviewBody')).not.toHaveClass(/\bopen\b/);
             await expect(page.locator('#trFestive')).toBeVisible();
             await expect(page.locator('#trFestive')).toBeInViewport();
             await expect(page.locator('#trFestive')).toContainText('Christmas and New Year times are not on this page.');
-            // And the fold still does its job: Find a train's box comes next, on the first screen (owner, Nov 2026:
-            // "once they're using the page at the gateline, the lookup should come first"), and the first headline
-            // is still on the first screen beneath it. It was held under 560px before the box came above it.
+            await expect(page.locator('#trNextCard #trFestive'), 'under Next out\'s header').toHaveCount(1);
+            await expect(page.getByText('Christmas and New Year times are not on this page.'), 'said once').toHaveCount(1);
+            // The line comes first, then the next trains, then Find a train.
             const top = (/** @type {string} */ sel) => page.locator(sel).first().evaluate(e => Math.round(e.getBoundingClientRect().top));
-            expect(await top('#trLookupInput'), 'the box is on the first screen, under the Christmas line').toBeLessThan(400);
-            expect(await top('#trLookupInput'), 'the Christmas line comes first').toBeGreaterThan(await top('#trFestive'));
-            expect(await top('#trChanges .tr-head'), 'the first headline is still on the first screen').toBeLessThan(844 - 60);
+            expect(await top('#trNext .tr-next-row'), 'the trains come under the Christmas line').toBeGreaterThan(await top('#trFestive'));
+            const nextBottom = await page.locator('#trNextCard').evaluate(e => Math.round(e.getBoundingClientRect().bottom));
+            expect(await top('#trLookupInput'), 'Find a train follows Next out').toBeGreaterThan(nextBottom);
         });
     }
 
@@ -868,7 +870,8 @@ test.describe('trains — the eight improvements (v24.94)', () => {
         await expect(page.locator('#trChangesTab')).toHaveText('What changed');
         await expect(caveat).toHaveCount(0);
         await expect(page.locator('#trChangesTitle')).toHaveText('What changed');
-        await expect(page.locator('[data-view="changes"]')).toHaveAttribute('aria-pressed', 'true');
+        // From the change the page is the timetable, so it opens on Stations (owner, 13 Dec 2026); What changed is a tab.
+        await expect(page.locator('[data-view="stations"]')).toHaveAttribute('aria-pressed', 'true');
         // Settled: not live running.
         await page.clock.setFixedTime(new Date('2027-01-11T09:00:00Z'));
         await seedSession(page, 'G. Miller');
@@ -1436,6 +1439,7 @@ test.describe('trains — the page turns as a whole', () => {
             await page.clock.setFixedTime(new Date(when));
             await seedSession(page, 'G. Miller');
             await page.goto('/trains.html');
+            await page.locator('[data-view="changes"]').click();   // from the change the page opens on Stations
             await expect(page.locator('#trChangesTab')).toHaveText(words);
             await expect(page.locator('#trViewChanges'), 'the section').toHaveAttribute('aria-label', words);
             await expect(page.locator('#trChangesTips'), 'its ?').toHaveAttribute('aria-label', `Tips for ${words.toLowerCase()}`);
@@ -2711,5 +2715,108 @@ test.describe('trains — the clock is London\'s on a device set to Paris', () =
         await nextAt(page, '2026-11-28T02:30:00Z');
         await expect(page.locator('[data-day="SX"]')).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('#trLookupResult .tr-jr-meta').first()).toContainText('Friday 27 November');
+    });
+});
+
+// NEXT OUT (owner, 13 Dec 2026: option A — the timetable, labelled as such, with live running handed to Realtime
+// Trains) and THE PAGE AS THE TIMETABLE from the change: it opens on Stations with the comparison folded.
+test.describe('trains — Next out, and the page as the timetable', () => {
+    /** The card's rows as "HH:MM station-name", read off the page. @param {import('@playwright/test').Page} page */
+    const rows = (page) => page.locator('#trNext .tr-next-row').evaluateAll(els => els.map(e =>
+        `${e.querySelector('.tr-next-time')?.textContent} ${e.querySelector('.tr-next-dest')?.textContent}`));
+    /** The same rows from the module, through the same entry point the page uses. @param {string} at @param {number} count */
+    const expected = async (at, count) => {
+        const { nextOut } = await import('../trains-next.js');
+        const { londonNow } = await import('../trains-change.js');
+        const { holidayOf } = await import('../trains-render-journey.js');
+        const { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } = await import('../trains-data.js');
+        const r = nextOut(londonNow(new Date(at)), { timetables: TIMETABLES, dates: { change: CHANGE_DATE, festiveUntil: FURTHER_CHANGES_UNTIL, validUntil: DEC_VALID_UNTIL }, count, holidayOf });
+        return r.trains.map(t => `${t.dep} ${STATIONS[t.to]}`);
+    };
+
+    test('the next six from the running timetable, counted down, with Show six more and the way to live running', async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-12-14T17:31:00Z'));
+        await seedSession(page, 'G. Miller');
+        const drawn = page.waitForResponse(res => new URL(res.url()).pathname.endsWith('/trains-next-card.js'));
+        await page.goto('/trains.html');
+        await drawn;   // the card's module (trains-next-card.js), loaded by trains-app.js
+        await expect(page.locator('#trNextHint')).toHaveText('It is 17:31 · Weekday timetable');
+        const six = await expected('2026-12-14T17:31:00Z', 6);
+        expect(six, 'premise: six trains').toHaveLength(6);
+        await expect.poll(() => rows(page)).toEqual(six);
+        await expect(page.locator('#trNext .tr-next-row').first().locator('.tr-next-in')).toHaveText('in 2 min');
+        await page.locator('#trNextMore').click();
+        await expect(page.locator('#trNextMore')).toHaveAttribute('aria-expanded', 'true');
+        await expect.poll(() => rows(page)).toEqual(await expected('2026-12-14T17:31:00Z', 12));
+        // Choosing a train opens every stop with its time.
+        await page.locator('#trNext .tr-next-row summary').nth(1).click();
+        await expect(page.locator('#trNext .tr-next-row').nth(1).locator('.tr-next-stops li').first()).toBeVisible();
+        // Labelled as the timetable, and live running is Realtime Trains', in a new tab.
+        const live = page.locator('#trNextLive');
+        await expect(page.locator('#trNextLiveLead')).toHaveText('Times from the timetable, not live. For delays, platforms and cancellations:');
+        await expect(live).toHaveText(/Live departures on Realtime Trains/);
+        await expect(live).toHaveAttribute('href', 'https://www.realtimetrains.co.uk/search/simple/gb-nr:MYB');
+        await expect(live).toHaveAttribute('target', '_blank');
+        await expect(live).toHaveAttribute('rel', /noopener/);
+        // Its ? says the same.
+        await page.locator('.btn-card-tips[data-card="next"]').click();
+        await expect(page.locator('#tipsLbTitle')).toHaveText('Next out of Marylebone');
+        await expect(page.locator('#tipsLbBody')).toContainText('These are timetabled times, not live running.');
+    });
+
+    test('it follows the clock, and a train opened to read its stops stays open through the minute', async ({ page }) => {
+        await page.clock.install({ time: new Date('2026-12-14T17:31:30Z') });
+        await seedSession(page, 'G. Miller');
+        await page.goto('/trains.html');
+        const first = page.locator('#trNext .tr-next-row').first();
+        await expect(first).toContainText('17:33');
+        await page.clock.runFor('00:31');
+        await expect(page.locator('#trNextHint')).toContainText('17:32');
+        await expect(first).toContainText('in 1 min');
+        await page.clock.runFor('01:00');
+        await expect(first).toContainText('Now');
+        await page.locator('#trNext .tr-next-row').nth(1).locator('summary').click();   // the 17:37's stops
+        await page.clock.runFor('01:00');                                               // 17:34: the 17:33 has gone
+        await expect(first).toContainText('17:37');
+        await expect(first.locator('details'), 'still open after the redraw').toHaveAttribute('open', '');
+    });
+
+    test('Show six more keeps the focus, and Show fewer stays once the longer list runs into Christmas', async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-12-24T22:30:00Z'));
+        await seedSession(page, 'G. Miller');
+        await page.goto('/trains.html');
+        const more = page.locator('#trNextMore');
+        await expect(more).toHaveText('Show six more');
+        await more.focus();
+        await page.keyboard.press('Enter');
+        await expect(more, 'the redrawn button, focused').toBeFocused();
+        await expect(page.locator('#trNext .tr-next-stopped'), 'premise: the longer list reaches Christmas Day').toContainText('The list ends with Christmas Eve’s last train.');
+        await expect(more).toHaveText('Show fewer');
+        await page.keyboard.press('Enter');
+        await expect(page.locator('#trNext .tr-next-row')).toHaveCount(6);
+    });
+
+    test('on Christmas Day it says there are no trains once, and where Boxing Day\'s are', async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-12-25T10:00:00Z'));
+        await seedSession(page, 'G. Miller');
+        await page.goto('/trains.html');
+        await expect(page.locator('#trNextHint')).toHaveText('It is 10:00 · Christmas Day');
+        await expect(page.locator('#trFestive')).toContainText('No Chiltern trains run today, Christmas Day.');
+        await expect(page.locator('#trNext')).toContainText('For Boxing Day’s trains, check the journey planner.');
+        await expect(page.locator('#trNextCard').getByText(/No Chiltern trains run/), 'said once').toHaveCount(1);
+        await expect(page.locator('#trNext .tr-next-row')).toHaveCount(0);
+    });
+
+    test('from the change the page opens as the timetable: Stations chosen, the comparison folded on a first visit', async ({ page }) => {
+        for (const [when, view, overviewOpen] of /** @type {const} */ ([['2026-11-16T10:00:00Z', 'changes', true], ['2026-12-13T10:00:00Z', 'stations', false]])) {
+            await page.clock.setFixedTime(new Date(when));
+            await seedSession(page, 'G. Miller');
+            await page.addInitScript(() => localStorage.removeItem('myb_trains_overview_seen'));
+            await page.goto('/trains.html');
+            await expect(page.locator(`[data-view="${view}"]`), `${when}: the view`).toHaveAttribute('aria-pressed', 'true');
+            const body = expect(page.locator('#trOverviewBody'), `${when}: the comparison`);
+            await (overviewOpen ? body.toHaveClass(/\bopen\b/) : body.not.toHaveClass(/\bopen\b/));
+            await expect(page.locator('[data-view="changes"]'), 'What changed is still a tab').toBeVisible();
+        }
     });
 });
