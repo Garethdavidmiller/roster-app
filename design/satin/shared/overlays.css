@@ -617,7 +617,18 @@ body:is(.satinpage, .satinadmin) #huddleViewerBody strong { color: var(--primary
 body:is(.satinpage, .satinadmin) #huddleViewerBody ul, body:is(.satinpage, .satinadmin) #huddleViewerBody ol { padding-left: 1.2em; margin: 0.35em 0; }
 body:is(.satinpage, .satinadmin) #huddleViewerBody li { margin: 0.2em 0; }
 body:is(.satinpage, .satinadmin) #huddleViewerBody li::marker { color: var(--primary-blue); }
-body:is(.satinpage, .satinadmin) #huddleViewerBody .huddle-table-wrap { border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--border-light); margin: 8px 0 4px; }
+/* The table's frame is a BORDER, not an inset shadow: the job column stays put on an opaque ground (above), and an
+   inset shadow is painted under it, so the frame's left side vanished behind the shift column. The scroll covers are
+   the sheet's own off-white, not today's white, which showed as a pale strip at the frame's right (the Huddle on a
+   computer, 13 Dec 2026). */
+body:is(.satinpage, .satinadmin) #huddleViewerBody .huddle-table-wrap {
+  border: 1px solid var(--border-light); border-radius: 10px; box-shadow: none; margin: 8px 0 4px;
+  background:
+    linear-gradient(to right, var(--surface) 30%, transparent) left / 24px 100% no-repeat local,
+    linear-gradient(to left, var(--surface) 30%, transparent) right / 24px 100% no-repeat local,
+    radial-gradient(farthest-side at 0% 50%, rgb(0 0 0 / .16), transparent) left / 8px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / .16), transparent) right / 8px 100% no-repeat scroll;
+}
 body:is(.satinpage, .satinadmin) #huddleViewerBody table { border: 0; margin: 0; font-size: var(--type-body); font-variant-numeric: tabular-nums; }
 body:is(.satinpage, .satinadmin) #huddleViewerBody :is(td, th) { border: 0; border-top: 1px solid var(--border-light); padding: 9px 10px; text-align: left; }
 body:is(.satinpage, .satinadmin) #huddleViewerBody tr:first-child > :is(td, th) { border-top: 0; }
@@ -638,6 +649,20 @@ body:is(.satinpage, .satinadmin) :is(.huddle-open-btn, .doc-open-btn) {
 body:is(.satinpage, .satinadmin) #huddleViewerBody .calendar-snapshot-note, body:is(.satinpage, .satinadmin) #huddleViewerBody .calendar-stale-note {
   margin: 12px 0 4px; padding: 10px 12px; border-radius: 10px; font-size: var(--type-label);
   background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); color: var(--primary-blue);
+}
+
+/* ON A COMPUTER, A SHEET OF READING WIDTH (the owner, 13 Dec 2026: "the word file huddle on pc looks slightly odd").
+   Full width, the head kept today's centred band while the body took a phone's 18px, so the title stood 115px in from
+   the text; the prose stopped at 68ch and its hairlines with it while a table ran the whole window. One column now,
+   centred over the dimmed page with a gap at its foot as at its head: head, prose, hairlines and tables share its edges,
+   and a table wider than it scrolls in its own box, as on a phone. */
+@media (min-width: 1024px) {
+  body:is(.satinpage, .satinadmin) #huddleViewer { align-items: center; padding-bottom: 24px; }
+  body:is(.satinpage, .satinadmin) :is(#huddleViewerHeader, #huddleViewerBody) {
+    width: min(760px, calc(100% - 48px)); box-sizing: border-box; padding-inline: 28px;
+  }
+  body:is(.satinpage, .satinadmin) #huddleViewerBody { border-radius: 0 0 var(--radius-panel) var(--radius-panel); padding-bottom: 24px; }
+  body:is(.satinpage, .satinadmin) #huddleViewerBody > :is(p, ul, ol, h1, h2, h3) { max-width: none; }
 }
 
 /* ════ THE CIRCULAR AND THE NEWSLETTER: a pop-up exactly as a notice is — the document's tile, its name as the title,

@@ -423,6 +423,36 @@ test('satin pages: on a short computer screen the rail fades at its foot while t
     await expect(body, 'and not once the end is reached').not.toHaveClass(/\bhas-more\b/);
 });
 
+// A WORD HUDDLE ON A COMPUTER READS AS ONE COLUMN (the owner, 13 Dec 2026: "the word file huddle on pc looks slightly
+// odd"; design/satin/shared/overlays.css). Full width, the head kept today's centred band while the plan took a phone's
+// 18px, the prose stopped at 68ch while a table ran the whole window, and the table's frame lost its left side
+// behind the job column.
+test('satin pages: on a computer a Word Huddle is one centred column — title, prose and table share its edges', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a computer\'s sheet');
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), authUser: true, huddleDoc: {
+        date: '2026-12-13', storageUrl: 'https://example.invalid/h.docx', fileType: 'docx', storagePath: 'huddles/2026-12-13.docx',
+        htmlContent: '<h1>Daily Huddle</h1><p>A plan for the day, long enough to wrap onto a second line in a column of reading width, and then some more words.</p>'
+            + '<h2>Staffing</h2><table><tr><td><p>Shift</p></td><td><p>Gate</p></td></tr><tr><td><p>06:20–14:20</p></td><td><p>Colleague</p></td></tr></table>' } }; });
+    await seedMemberSession(page, 'G. Miller');
+    await switchOn(page);
+    await page.goto('/');
+    await expect(page.locator('#calendarDisplay')).toBeVisible({ timeout: 15_000 });
+    await page.evaluate(() => { location.hash = '#huddle'; });
+    await expect(page.locator('#huddleViewerBody table')).toBeVisible({ timeout: 15_000 });
+    const m = await page.evaluate(() => {
+        const r = (/** @type {string} */ s) => /** @type {HTMLElement} */ (document.querySelector(s)).getBoundingClientRect();
+        const title = r('#huddleViewerTitle'), p = r('#huddleViewerBody p'), h2 = r('#huddleViewerBody h2'), wrap = r('#huddleViewerBody .huddle-table-wrap'), body = r('#huddleViewerBody');
+        const cs = getComputedStyle(/** @type {HTMLElement} */ (document.querySelector('#huddleViewerBody .huddle-table-wrap')));
+        return { titleL: title.left, pL: p.left, wrapL: wrap.left, h2R: h2.right, wrapR: wrap.right, bodyW: body.width, border: cs.borderLeftWidth };
+    });
+    expect(m.bodyW, 'a sheet of reading width, not the whole window').toBeLessThanOrEqual(760);
+    expect(Math.abs(m.pL - m.wrapL), 'the table starts where the prose does').toBeLessThanOrEqual(1);
+    expect(m.titleL, 'the title stands over the text, not 115px in from it').toBeLessThanOrEqual(m.pL + 56);
+    expect(Math.abs(m.h2R - m.wrapR), 'a section\'s hairline runs as far as the table').toBeLessThanOrEqual(1);
+    expect(m.border, 'the table\'s frame is a border the job column cannot cover').toBe('1px');
+});
+
 // FIND A TRAIN'S STATIONS FILL THE EMPTY COLUMN (owner, 10 Dec 2026; design/satin/trains/screen.css): beside the box until a
 // question is asked, under it once the answer needs the column.
 test('satin pages: Find a train\'s stations stand beside the box until there is an answer, then go back under it', async ({ page }, info) => {
