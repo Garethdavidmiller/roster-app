@@ -214,3 +214,14 @@ test('once a design is chosen, the Calendar no longer tells anyone the choice is
     if (CHOSEN === null) assert.ok(says, 'premise: while nothing is chosen the notice says so — if it has been retired, this test can go with it');
     else assert.ok(!says, `CHOSEN is ${CHOSEN}, but the Calendar's New link notice still says the choice is to come: reword or retire it (/new-notice)`);
 });
+
+// THE PAGE'S HEAD IS ITS OWN MARKUP (docs/SATIN_ONLY_PLAN.md 2.3), and its line follows the vote (owner, 10 Dec 2026).
+// newlink-app.js writes pageLine() over it as the page starts, so a page served another choice says so; the markup's copy
+// is what shows before then. Naming a design in CHOSEN (or moving STARTS) without the markup would draw the old line first.
+test('the page head\'s line in newlink.html is pageLine(), its last two words held together', () => {
+    const html = readFileSync(new URL('newlink.html', REPO_ROOT_URL), 'utf8');
+    const m = html.match(/<main[^>]*>\s*(?:<!--[^]*?-->\s*)*<div class="sp-door-head sp-page-head">[^]*?<div class="sp-door-line">([^<]*)<\/div><\/div>/);
+    assert.ok(m, 'newlink.html opens its <main> with the page head, the line last in it');
+    assert.equal(m[1].replace(/&nbsp;/g, ' '), config.pageLine().replace(/ (\S+)$/, ' $1'),
+        'the head in the markup says what newlink-config.js → pageLine() says');
+});

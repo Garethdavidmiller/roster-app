@@ -165,14 +165,12 @@ unchanged on purpose (owner): they may need time. Ask again once it has settled;
 - The Settings card goes, and `satinWanted()` (and `satin-early.js`, which asks the same question) answers yes on
   every real device, whatever the phone had stored. The stored answer stays (the settling window says why).
 - A **test-only seam** (`window.__E2E_LEGACY_DESIGN`, defined by `e2e/fixtures.js` and read by `satin-early.js` and
-  `satin-flag.js`) keeps legacy reachable *for the suite alone*. A global of its own, because 82 tests replace
-  `window.__E2E` outright; a getter over the old key, so a test still asks for Satin by writing `'1'`. The legacy-look tests then keep guarding legacy until
-  each page's own PR deletes them. Without the seam, this PR would have to rewrite every one of them at once.
+  `satin-flag.js`) keeps legacy reachable *for the suite alone*. The legacy-look tests keep guarding legacy until each page's own PR
+  deletes them (`e2e/fixtures.js` says why the seam is a global of its own). Without the seam, this PR would have to rewrite every one of them at once.
 - **Words that mention the switch** change with it: the Settings card and its tips go; OPERATIONS_REFERENCE.md,
   KNOWN_LIMITATIONS.md and the design guide. The Team View notice keeps both its wordings: the legacy one is the
   Calendar's to delete (step 11).
-- **Devices that had turned Satin off are switched without asking, and without a notice** (owner, 11 December 2026:
-  decision 3 — the one-line notice was offered and declined).
+- **Devices that had turned Satin off are switched without asking or a notice** (owner, 11 December 2026: decision 3).
 
 **2.1 onwards · One PR per page**, smallest and least used first, so the method is proven where a mistake costs least:
 
@@ -190,13 +188,15 @@ unchanged on purpose (owner): they may need time. Ask again once it has settled;
 | 10 | The shared layer: the drawer, pop-ups, sign-in card, loading sheet | `shared-*.css` and `overlay.js` reach every page, so they go once every card page has moved |
 | 11 | Calendar | Last because it is the most used, and the biggest: the splash, `satin-dress-calendar.js`, Team Week View, the day sheet |
 
-**Done (13 December 2026): 2.1 Settings (v29.18), the dry run (step 4), 2.2 Links Selector (v29.19).** Learned:
+**Done (13 December 2026): 2.1 Settings (v29.18), the dry run (step 4), 2.2 Links Selector (v29.19), 2.3 New CEA Link
+(v29.20).** Learned:
 - Rules keep their `body.satin<page>` prefix until step 10; the page keeps `data-satin-wait` and joins `MOVED` in
   satin-dress-cards.js.
 - What the dress built becomes markup only where nothing at run time decides it: the Selector's arrows still move into
   each month's heading (until step 11), so they wait hidden in the markup, and the bar's place stays script. What the
   dress waited for is still waited for.
 - Words the dress rewrote are written at the source.
+- A run-time line is in the markup and rewritten by the script; the test seam skips moved pages (fixtures.js).
 - A test that used the page only to host a shared part (sign-in card, drawer, header) moves to Admin.
 - Proof: every state and printout before and after, pixel for pixel. Restore: revert every step, then bump once.
 

@@ -344,7 +344,6 @@ roster-app/
 ├── satin-common.js         ← what every Satin page shares: the menu, the pop-ups, the sign-in cards, the sub-pages' masthead, and the watcher that keeps them dressed. Driven by e2e/satin-calendar.spec.js and e2e/satin-pages.spec.js
 ├── satin-dress-cards.js    ← Satin on every CARD page, loaded by each page's coordinator (and satin-boot.js) only when satin-flag.js says so: the dress every card page shares, then the page's own dress module by key. Driven by e2e/satin-pages.spec.js
 ├── satin-dress-admin.js    ← Satin on Admin alone: its head, tips, week navigation and bulk bar. Deleted with Admin's legacy design (SATIN_ONLY_PLAN.md)
-├── satin-dress-newlink.js  ← Satin on New CEA Link alone: its head and the onward tile to the Selector. Deleted with New CEA Link's legacy design
 ├── satin-dress-trains.js   ← Satin on Trains alone: its head. Deleted with Trains' legacy design
 ├── satin-dress-paycalc.js  ← Satin on the Pay Calculator alone: its head and the pay-period line. Deleted with Pay's legacy design
 ├── satin-dress-operations.js ← Satin on Operations alone: its head and the chips beside its hints. Deleted with Operations' legacy design
@@ -1413,7 +1412,6 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `satin-dress-cards.js` — `startSatinPage`
 - `satin-dress-guides.js` — `startSatinGuide`
 - `satin-dress-link-designer.js` — `BODY` · `PRINT_MAST` · `start`
-- `satin-dress-newlink.js` — `BODY` · `PRINT_MAST` · `start`
 - `satin-dress-operations.js` — `BODY` · `PRINT_MAST` · `start`
 - `satin-dress-paycalc.js` — `BODY` · `PRINT_MAST` · `start`
 - `satin-dress-trains.js` — `BODY` · `PRINT_MAST` · `start`

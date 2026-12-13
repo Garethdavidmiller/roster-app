@@ -46,7 +46,6 @@ const NOT_A_CARD_PAGE = new Set(['satin-dress-cards.js', 'satin-dress-calendar.j
  *  commit that deletes its module (docs/SATIN_ONLY_PLAN.md, Part 2) — the list is the plan's progress, written down. */
 const CARD_PAGES = {
     admin: 'satin-dress-admin.js',
-    newlink: 'satin-dress-newlink.js',
     trains: 'satin-dress-trains.js',
     pay: 'satin-dress-paycalc.js',
     ops: 'satin-dress-operations.js',

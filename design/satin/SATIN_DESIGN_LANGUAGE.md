@@ -913,7 +913,7 @@ the Links Selector's controls are a row under the pickers".
 ### 6.5 New CEA Link is a card page
 
 It takes Admin's recipe whole (§6.2) — the masthead, the head's tile (🔁, the page's teal), the one sheet,
-the sections under hairlines with their 14px titles and helper keys — and `design/satin/newlink/screen.css` adds only what it
+the sections under hairlines with their 14px titles and helper keys — and `newlink.css`'s Satin part (its own since v29.20) adds only what it
 alone has (`newlinksatin.spec.mjs`, 14 states, today's beside Satin's). **Approved by the owner, 8 Dec 2026 ("Do your
 suggestions"):**
 
@@ -1114,7 +1114,7 @@ printout LOOKS, never WHAT prints: each page's own print stylesheet still decide
 paper. Every rule is `@media print` under a Satin body class, so a device on today's design prints today's sheet, pixel for
 pixel (all eighteen documents compared). The sources are `design/satin/shared/print-masthead.css` (the masthead, joined into every sheet
 whose page prints with it), `design/satin/index/print.css`, `design/satin/paycalc/print.css`, `design/satin/trains/print.css`,
-`design/satin/newlink/print.css`, `design/satin/guide/print.css` and `design/satin/shared/print-notice.css` (the Links Selector's paper is `links-selector.css`'s own since v29.19), appended
+`design/satin/guide/print.css` and `design/satin/shared/print-notice.css` (the Links Selector's paper is `links-selector.css`'s own since v29.19, New CEA Link's `newlink.css`'s since v29.20), appended
 by the join after each sheet's screen block; the masthead and the note's paper are joined once, into `shared-satin.css`.
 
 | On paper | Is |

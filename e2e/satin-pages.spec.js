@@ -484,7 +484,7 @@ test('satin pages: Find a train\'s stations stand beside the box until there is 
     expect(after.jumpLeft, 'in the box\'s column').toBeLessThan(after.inputRight);
 });
 
-// THE 26 WEEKS' KEY ACROSS THE CARD ON A COMPUTER (owner, 10 Dec 2026; design/satin/newlink/screen.css).
+// THE 26 WEEKS' KEY ACROSS THE CARD ON A COMPUTER (owner, 10 Dec 2026; newlink.css, Satin's part).
 test('satin pages: the 26 weeks\' key is a row across the card on a computer, so the grids start higher', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s key; a phone keeps the list');
     await page.setViewportSize({ width: 1366, height: 768 });
@@ -1116,20 +1116,14 @@ test('satin pages: the Links Selector speaks the owner\'s shorter words, and eac
 });
 
 // NEW CEA LINK (owner, 8 Dec 2026: "Do your suggestions"): a card page in Admin's recipe, with what only it has
-// (newlink-satin.css; SATIN_DESIGN_LANGUAGE.md §6.5). Off, it is today's and loads no Satin module; on, its tile is in
-// the masthead, the way to the Links Selector leads with THAT page's tile on every draw, a chosen tile is raised paper
-// (never the page's solid teal), the costs are a warning's orange, and the grid's label is no warning at all.
-test('satin pages: New CEA Link — off, today\'s; on, the card page with its own tiles, choices and grid', async ({ page }, info) => {
+// (newlink.css, Satin's part; SATIN_DESIGN_LANGUAGE.md §6.5). Satin only since 2.3: its tile is in the page's head, the
+// way to the Links Selector leads with THAT page's tile on every draw, a chosen tile is raised paper (never the page's
+// solid teal), the costs are a warning's orange, and the grid's label is no warning at all.
+test('satin pages: New CEA Link — the card page with its own tiles, choices and grid', async ({ page }, info) => {
+    if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/newlink.html');
     await expect(page.locator('.nl-name-title')).toHaveCount(3);
-    await page.waitForTimeout(400);
-    await expect(page.locator('body')).not.toHaveClass(/satinnewlink/);
-    expect(await loaded(page, 'satin-dress-cards.js'), 'satin-dress-cards.js is not downloaded with the switch off').toBe(false);
-    if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
-
-    await switchOn(page);
-    await page.reload();
     await expect(page.locator('body')).toHaveClass(/satinadmin/);
     await expect(page.locator('body')).toHaveClass(/satinnewlink/);
     // One tile per page (owner, 10 Dec 2026): the page's head carries it, the masthead does not.
@@ -2204,8 +2198,8 @@ test('satin pages: every card page\'s sections are as tall as today\'s, give or 
         }
         return last;
     };
-    // Settings left at its move to Satin only (SATIN_ONLY_PLAN.md 2.1): it has no today's design to measure against.
-    for (const url of ['/admin.html', '/trains.html', '/paycalc.html', '/newlink.html', '/operations.html']) {
+    // Settings and New CEA Link left at their moves to Satin only (SATIN_ONLY_PLAN.md 2.1, 2.3): no today's design to measure against.
+    for (const url of ['/admin.html', '/trains.html', '/paycalc.html', '/operations.html']) {
         await page.goto(url);
         await expect(page.locator('body'), `premise: ${url} is today's design`).not.toHaveClass(/satin/);
         const today = await measure();
