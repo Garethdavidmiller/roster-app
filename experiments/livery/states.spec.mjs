@@ -26,6 +26,8 @@ const ADMIN = CONFIG.ADMIN_NAMES[0];
 const ME = 'G. Miller';
 // DESK=1 walks them on a computer (1366×768, a mouse) — the large-screen layout's own audit (owner, 9 Dec 2026).
 const DESK = !!process.env.DESK;
+// Satin stands the drawer as a rail on a computer; today's design keeps the burger at every width.
+const RAIL = DESK && !LEGACY;
 test.use(DESK ? { isMobile: false, hasTouch: false, deviceScaleFactor: 1 } : { isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
 
 /** The switch on, and every first-visit notice answered. @param {import('@playwright/test').Page} p */
@@ -54,7 +56,7 @@ const admin = async (/** @type {Page} */ p, docs = true) => {
         { id: 'd', memberName: 'G. Miller', date: '2026-12-29', type: 'sick', value: 'SICK', note: '' }] }); });
     await seedMemberSession(p, ME); await on(p); await p.goto('/admin.html'); await p.locator('.day-row').first().waitFor(); await p.waitForTimeout(500);
 };
-const settings = async (/** @type {Page} */ p) => { await seedMemberSession(p, ME); await on(p); await p.goto('/settings.html'); await p.locator('.sp-page-head').first().waitFor(); };
+const settings = async (/** @type {Page} */ p) => { await seedMemberSession(p, ME); await on(p); await p.goto('/settings.html'); await p.locator('.sp-page-head, #contactCard').first().waitFor(); };   // the head is Satin's; #contactCard both
 const pay = async (/** @type {Page} */ p) => {
     await p.clock.setFixedTime(new Date('2026-11-07T09:00:00Z')); await seedMemberSession(p, ME); await on(p); await p.goto('/paycalc.html'); await p.waitForTimeout(1800);
     const b = p.locator('#fillFromRosterBtn'); if (await b.isVisible().catch(() => false)) { await b.click(); await p.waitForTimeout(600); }
@@ -72,16 +74,16 @@ const STATES = {
     'calendar-day-rest': async p => { await calendar(p); await p.locator('.calendar-day:not(.other-month)', { hasText: 'Rest' }).first().click(); await p.waitForTimeout(450); },
     'calendar-day-leave': async p => { await calendar(p); await p.locator('.calendar-day:not(.other-month)', { hasText: 'AL' }).first().click(); await p.waitForTimeout(450); },
     'calendar-month-sheet': async p => { await calendar(p); await tap(p, '.month-year'); },
-    'calendar-name-sheet': async p => { await calendar(p); await tap(p, '.sp-sub .fieldpick'); },
+    'calendar-name-sheet': async p => { await calendar(p); await tap(p, '.sp-sub .fieldpick, :has(> #teamMemberSelect) > .fieldpick'); },   // Satin's sub-head, or today's own picker
     'calendar-team': async p => { await calendar(p); await tap(p, '#teamViewBtn'); await p.waitForSelector('.team-table'); },
     'calendar-leave': async p => { await calendar(p); await tap(p, '#alBtn'); },
-    // On a computer the masthead is the rail's head (design/satin/shared/desk.css): About opens from the rail's brand.
-    'calendar-about': async p => { await calendar(p); await tap(p, DESK ? '#navPanelBrand' : '.title-icon'); },
+    // Satin on a computer: the masthead is the rail's head (design/satin/shared/desk.css), so About opens from the rail's brand.
+    'calendar-about': async p => { await calendar(p); await tap(p, RAIL ? '#navPanelBrand' : '.title-icon'); },
     'calendar-signin': async p => { await on(p); await p.goto('/'); await p.locator('.cal-lock-card, #loginCard').first().waitFor(); await p.waitForTimeout(400); },
     'calendar-sync-failed': async p => { await calendar(p); await p.evaluate(() => { const h = document.querySelector('.calendar-header'); const c = document.createElement('button'); c.className = 'sync-chip sync-chip-error'; c.textContent = '⚠ Couldn’t update — try again'; h?.appendChild(c); }); },
-    // On a computer the menu is the rail, always shown: there is no ☰ to tap.
-    'menu': async p => { await calendar(p); if (!DESK) await tap(p, '#navMenuBtn'); },
-    'menu-notices': async p => { await calendar(p); if (!DESK) await tap(p, '#navMenuBtn'); await tap(p, '.nav-panel-link--notices'); },
+    // Satin on a computer: the menu is the rail, always shown, with no ☰ to tap. Today's design keeps the ☰ at every width.
+    'menu': async p => { await calendar(p); if (!RAIL) await tap(p, '#navMenuBtn'); },
+    'menu-notices': async p => { await calendar(p); if (!RAIL) await tap(p, '#navMenuBtn'); await tap(p, '.nav-panel-link--notices'); },
     // ── Admin ──
     'admin-week': p => admin(p),
     'admin-sections': async p => { await admin(p); await openCard(p, 'overridesCard'); await openCard(p, 'book-annual-leave'); await p.locator('#overridesChevron, #alChevron').evaluateAll(b => b.forEach(x => x.getAttribute('aria-expanded') === 'false' && /** @type {HTMLElement} */ (x).click())); await p.waitForTimeout(500); },
@@ -113,7 +115,7 @@ const STATES = {
     // ── The Links Selector ──
     'selector-month': selector,
     'selector-compare': async p => { await selector(p); await tap(p, '#selectorViewCompare'); },
-    'selector-help': async p => { await selector(p); await tap(p, '.sp-sheet .btn-card-tips, #selectorHelpBtn, .selector-help-btn'); },
+    'selector-help': async p => { await selector(p); await tap(p, '.sp-sheet .btn-card-tips, #selectorHelpBtn, .selector-help-btn, .btn-card-tips[data-card="selector"]'); },
     // ── New CEA Link ──
     'newlink': newlink,
     // ── Operations ──

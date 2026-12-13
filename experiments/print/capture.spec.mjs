@@ -20,6 +20,7 @@ async function settle(page, ready) {
 import { seedSession, seedMember } from '../../e2e/helpers.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { anonymise } from '../livery/anonymise.mjs';
 
 const OUT = process.env.OUT || '/tmp/print-out';
 mkdirSync(OUT, { recursive: true });
@@ -42,6 +43,9 @@ async function save(page, name, { margin } = {}) {
     await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    // Every colleague's name replaced, as the livery screenshots are: a pack of these PDFs is shared (the legacy
+    // design's picture pack, docs/archive/legacy-design/README.md), and the Team week prints the whole roster.
+    await anonymise(page);
     for (const bg of [true, false]) {
         const pdf = await page.pdf({ format: 'A4', preferCSSPageSize: true, printBackground: bg, displayHeaderFooter: false, scale: 1, ...(margin ? { margin } : {}) });
         writeFileSync(join(OUT, `${name}${bg ? '' : '.nobg'}.pdf`), pdf);

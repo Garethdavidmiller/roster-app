@@ -13,6 +13,9 @@ limitations, and the long "how we got here" narratives.
   left `docs/DECISIONS.md`. Where a live heading is cited from code, the live document keeps that heading
   with a one-line stub pointing here, so every quoted section pointer from code still lands on a live page
   (`doc-parity.test.mjs` checks that each one quotes words the named file still holds).
+- **One exception, a folder: `legacy-design/`** — how to bring back the app's design before Satin (the
+  guide `docs/SATIN_ONLY_PLAN.md` Part 1 asked for). It came from no live document; it is here because it
+  describes code that has left, or is leaving, the tree, and is kept at the tag `legacy-design-final`.
 - **When a rule here is still in force, the live place states it** — a module header, a rule file, a
   test, `CLAUDE.md` or a live document. If you find a rule that is only here, it has been lost: put it
   back in the live document that owns its subject, and leave the story here.
