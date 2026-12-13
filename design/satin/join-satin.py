@@ -9,7 +9,6 @@ so each page carries only the rules it can show:
                         card pages' recipe (Admin, Settings, New CEA Link, Trains, Pay, Operations and the Link Designer);
   · index-satin.css     (a part of index.css: the Calendar and the Links Selector) — the month, Team Week View, the day
                         and leave sheets, On with you;
-  · newlink-satin.css   (a part of newlink.css) — what only New CEA Link has;
   · trains-satin.css    (a part of trains.css) — what only Trains has;
   · paycalc-satin.css   (a part of paycalc.css) — what only the Pay Calculator has;
   · operations-satin.css (a part of operations.css) — what only Operations has;
@@ -289,9 +288,6 @@ SHEETS = [
                ' * the bar, the words drawn in each day, the inert copies of the arrows — and the moved arrows and name, as the\n'
                " * Calendar's own print rules hide them where they normally sit." + PAPER,
          tail=PRINT + paper('index/print')),
-    dict(parts=['newlink/screen'], out='newlink-satin.css', what='on New CEA Link: what only New CEA Link has',
-         extra=PAPER, tail=paper('newlink/print'),
-         drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinops', '.satinlinks']),
     dict(parts=['trains/screen'], out='trains-satin.css', what='on Trains: what only Trains has',
          extra=PAPER, tail=paper('trains/print'),
          drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinnewlink', '.satinops', '.satinlinks']),

@@ -8,9 +8,9 @@
  *
  * Owns: what every card page's dress shares — the sub-page masthead, chips beside titles, the rail on a wide screen and
  * Satin's paper masthead — and the table that hands each page to its own module. Each page's module owns its body
- * classes (which switch on shared-satin.css and the page's own satin part — settings-, links-selector-, newlink-,
- * trains-, paycalc-, operations- and link-designer-satin.css, all inert until then), its head, any approved words, and
- * the moves the design makes to that page's own elements.
+ * classes (which switch on shared-satin.css and the page's own satin part — trains-, paycalc-, operations- and
+ * link-designer-satin.css, all inert until then), its head, any approved words, and the moves the design makes to that
+ * page's own elements.
  *
  * THE RULE THAT KEEPS IT SAFE, as on the Calendar: every module MOVES and ANNOTATES the page's real controls, never
  * replaces one, so every id, handler and label is kept; what it adds is `aria-hidden`, but for the page's head (its
@@ -24,7 +24,6 @@
  */
 import { dressSubMasthead, chipsBesideTitlesOnResize, railWhenWide, startPrintMast, watch, dressShared } from './satin-common.js';
 import * as admin from './satin-dress-admin.js';
-import * as newlink from './satin-dress-newlink.js';
 import * as trains from './satin-dress-trains.js';
 import * as pay from './satin-dress-paycalc.js';
 import * as ops from './satin-dress-operations.js';
@@ -32,7 +31,7 @@ import * as links from './satin-dress-link-designer.js';
 
 /** Each card page's dress, by the name its app module starts it with (`startSatinPage('pay')`). */
 const PAGES = /** @type {Record<string, { BODY: string[], PRINT_MAST: boolean, start: () => void }>} */ ({
-    admin, newlink, trains, pay, ops, links,
+    admin, trains, pay, ops, links,
 });
 
 /**
@@ -45,6 +44,7 @@ const PAGES = /** @type {Record<string, { BODY: string[], PRINT_MAST: boolean, s
 const MOVED = /** @type {Record<string, { PRINT_MAST: boolean }>} */ ({
     settings: { PRINT_MAST: true },   // 2.1, 13 Dec 2026
     selector: { PRINT_MAST: true },   // 2.2, 13 Dec 2026
+    newlink: { PRINT_MAST: true },    // 2.3, 13 Dec 2026
 });
 
 /**

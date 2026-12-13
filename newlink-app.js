@@ -52,7 +52,6 @@ import { CARD_TIPS } from './newlink-tips.js';
 import { registerServiceWorker } from './sw-register.js';
 import { markPageReady, clearLoginStart } from './perf-reporter.js';
 import { initPdfViewer } from './pdf-viewer.js';
-import { satinWanted } from './satin-flag.js';
 import { isPlainClick } from './pdf-viewer-core.js';
 import { PROPOSALS } from './link-designer-proposals.js';
 import { COLUMNS, GAINS, COSTS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK } from './newlink-data.js';
@@ -87,12 +86,15 @@ const ABOUT = Object.freeze({
 
 /** Coordinator body, invoked by newlink-boot.js. Exported so a test can import without running. */
 export function init() {
-    // THE NEW DESIGN ON TRIAL (Satin; satin-flag.js): on a phone whose Settings switch is on, from the first paint, so the
-    // sign-in screen wears it too. satin-dress-cards.js dresses this page's own markup and never replaces a control; a Satin that
-    // fails to start leaves today's page as it is.
-    // The page head's line is the page's own (newlink-config.js → pageLine), handed over so Satin follows the vote too.
-    document.querySelector('main')?.setAttribute('data-sp-line', ABOUT.lines[0]);
-    if (satinWanted()) import('./satin-dress-cards.js').then(m => m.startSatinPage('newlink')).catch(err => console.error('[satin] could not start:', err));
+    // THE NEW DESIGN IS THIS PAGE'S OWN (docs/SATIN_ONLY_PLAN.md 2.3): its markup carries the body classes and the head,
+    // newlink.css its rules, and the way to the Links Selector leads with that page's tile as drawn (newlink-render.js).
+    // What every page shares is still started by satin-dress-cards.js until the shared layer moves (step 10); where
+    // satin-early.js has already started it, this call does nothing.
+    // The head's line follows the vote (newlink-config.js → pageLine): the markup holds today's, and this writes it from
+    // the page's own words, so a page served another choice (a test's) says so too. Its last two words held together.
+    const line = document.querySelector('main > .sp-page-head .sp-door-line');
+    if (line) line.textContent = ABOUT.lines[0].replace(/ (\S+)$/, '\u00a0$1');
+    import('./satin-dress-cards.js').then(m => m.startSatinPage('newlink')).catch(err => console.error('[satin] could not start:', err));
 
     registerServiceWorker();   // BEFORE the sign-in gate, as Operations/Trains: a signed-out view must still take an update
     // Tear down a lingering privileged Firebase identity whose local session has expired.
@@ -165,7 +167,11 @@ function showNotForYou(member) {
     // of, and Admin refuses it too.
     const row = teamMembers.find(m => m.name === member);
     const other = !!row && isOtherStaff(row);
-    el('newlinkMain')?.replaceChildren(roleCard('nlNotForYou', {
+    // The page's head stays (the card hides it, shared-satin.css), as the dress used to put it back: the sheet's top
+    // padding is set by whether the head is there, so without it the card drew 4px lower than it always has.
+    const main = el('newlinkMain');
+    const head = main?.querySelector(':scope > .sp-page-head');
+    main?.replaceChildren(...(head ? [head] : []), roleCard('nlNotForYou', {
         icon: '🔁',
         title: other ? 'The new link is for the CEA roster' : 'The new link doesn’t apply to your contract',
         why: other

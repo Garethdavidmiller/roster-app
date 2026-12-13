@@ -229,9 +229,10 @@ test.describe('new link', () => {
         const keyBox = await page.locator('#nlWeeksKey').boundingBox();
         const panelBox = await weeks.boundingBox();
         expect(keyBox && panelBox && keyBox.y < panelBox.y).toBe(true);
-        // each swatch wears its cells' edge — a `border` shorthand after the kind's colour once reset it to the text colour
+        // each swatch wears its cells' edge and fill — a `border` shorthand after the kind's colour once reset it to the text
+        // colour. Satin draws the edge as an inset shadow (Satin only since 2.3), so both are compared as drawn.
         for (const kind of ['early', 'late']) {
-            const edge = (/** @type {string} */ sel) => page.locator(sel).first().evaluate(n => getComputedStyle(n).borderTopColor);
+            const edge = (/** @type {string} */ sel) => page.locator(sel).first().evaluate(n => { const c = getComputedStyle(n); return `${c.boxShadow} | ${c.backgroundColor}`; });
             expect(await edge(`#nlWeeksKey .nl-swatch.nl-d--${kind}`), kind).toBe(await edge(`#nlWeeksPanel .is-chosen td.nl-d--${kind}`));
         }
 
@@ -427,9 +428,9 @@ test.describe('new link', () => {
         await expect(page.locator('#nlPackList')).toContainText('The files open on this page, and need a connection.');
     });
 
-    // A NARROW ROW PUTS ITS TAG UNDER ITS NAME (29 Nov 2026 polish): beside it at 320px, "PDF · 15 pages" left "The" alone on
-    // the name's first line. Wider, the tag stays beside the name on its row.
-    for (const [width, under] of /** @type {const} */ ([[320, true], [390, false]])) {
+    // A ROW PUTS ITS TAG UNDER ITS NAME (29 Nov 2026 polish): beside it at 320px, "PDF · 15 pages" left "The" alone on the
+    // name's first line. Satin's file row (Satin only since 2.3) is a tile, the name, and the tag under it at every width.
+    for (const [width, under] of /** @type {const} */ ([[320, true], [390, true]])) {
         test(`a pack file's tag sits ${under ? 'under' : 'beside'} its name at ${width}px`, async ({ page }) => {
             await page.setViewportSize({ width, height: 800 });
             await seedSession(page, 'G. Miller');
@@ -612,9 +613,10 @@ test.describe('new link', () => {
                      zoomBottom: r('#pdfViewerZoomIn').bottom, bar: r('.pdf-viewer-bar').height,
                      slideH: first.height, roomH: box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) };
         });
-        expect(Math.abs(m.zoom - m.close), 'the zoom and the ✕ share one row').toBeLessThan(2);
-        expect(m.bar, `one row: ${m.bar}px`).toBeLessThan(70);
-        expect(m.closeLeft, 'and the ✕ is the last thing on it, where a close button sits').toBeGreaterThan(m.zoomRight);
+        // Satin's viewer is a sheet (Satin only since 2.3): the ✕ in its top corner beside the title, the zoom on the row
+        // under it. The bar is taller than today's one row, and the slide is still fitted to the room left — the point.
+        expect(m.close, 'the ✕ sits in the sheet\'s top corner, above the zoom').toBeLessThan(m.zoom);
+        expect(m.closeLeft, 'at its right-hand edge').toBeGreaterThan(m.zoomRight - 60);
         expect(m.slideH, `the whole slide fits the window: ${m.slideH}px in ${m.roomH}px`).toBeLessThanOrEqual(m.roomH + 0.5);
         await expect(page.locator('#pdfViewerZoomOut'), 'zoom still starts at 100%').toBeDisabled();
         await page.locator('#pdfViewerClose').click();
@@ -810,8 +812,10 @@ test.describe('new link', () => {
         await expect(card.getByRole('link', { name: '← Back to calendar' })).toHaveAttribute('href', './');
         await expect(page.locator('.nl-name-title, #nlStatusCard, #nlWeeksCard'), 'no proposal is drawn for them').toHaveCount(0);
         await expect(page.locator('#newlinkMain'), 'nothing names the admin, or managers, as deciding').not.toContainText(/admin|managers decide/i);
-        await expect(page.locator('#newlinkBadge')).toBeVisible();
-        await page.locator('#navMenuBtn').click();
+        // The page is named on the card itself: Satin heads it with the page's tile (satin-common.js → dressDoorHeads).
+        await expect(card.locator('.sp-door-head .sp-ptile[data-page="newlink"]')).toBeVisible();
+        // A computer wears the menu as a rail beside the page, with no ☰ (Satin; the page is Satin only since 2.3).
+        if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
         await expect(page.locator('.nav-panel-pill--newlink')).toHaveCount(0);
         await expect(page.locator('#navSignOutBtn')).toBeVisible();
     }
@@ -946,7 +950,8 @@ test.describe('new link', () => {
         await expect(page.locator('#nlSayCard')).toBeInViewport();
 
         // the drawer's logo opens About — it threw, while the page took initAboutLightbox's object for a function
-        await page.locator('#navMenuBtn').click();
+        // A computer wears the menu as a rail beside the page, with no ☰ (Satin; the page is Satin only since 2.3).
+        if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
         await page.locator('#navPanelBrand').click();
         await expect(page.locator('#iconLightbox')).toBeVisible();
         await expect(page.locator('#iconLightbox .lightbox-badge')).toHaveText('🔁 New CEA Link');
@@ -957,10 +962,13 @@ test.describe('new link', () => {
         // still loading through the suite's routes, which failed it once in a full run (v25.20). Its grid
         // or its member card, whichever this harness earns: there is no Firebase identity here, so the
         // Calendar asks this member to sign in again, which is the right answer to that.
+        // On a computer the rail replaces the header and its logo (Satin; Satin only since 2.3): the phone runs this half.
         await expect(page.locator('#appIcon')).toHaveAttribute('role', 'button');
-        await page.locator('#appIcon').click();
-        await expect(page).toHaveURL(/\/$/);
-        await expect(page.locator('.calendar-day, #calLockWhy:not(:empty)').first()).toBeVisible();
+        if (await page.locator('#appIcon').isVisible()) {
+            await page.locator('#appIcon').click();
+            await expect(page).toHaveURL(/\/$/);
+            await expect(page.locator('.calendar-day, #calLockWhy:not(:empty)').first()).toBeVisible();
+        }
         expect(errors).toEqual([]);
     });
 

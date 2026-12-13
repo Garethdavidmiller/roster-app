@@ -370,7 +370,8 @@ test.describe('links selector', () => {
     test('the admin reaches it from the drawer', async ({ page }) => {
         await seedSession(page, ADMIN);
         await page.goto('/newlink.html');
-        await page.locator('#navMenuBtn').click();
+        // A computer wears the menu as a rail beside the page, with no ☰ (Satin; the page is Satin only since 2.3).
+        if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
         await page.locator('a.nav-panel-pill', { hasText: 'Links Selector' }).click();
         await expect(page).toHaveURL(/links-selector\.html/);
         await expect(page.locator('.calendar-grid')).toBeVisible();

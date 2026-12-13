@@ -173,6 +173,11 @@ const CAPS = {
     // surface is this sheet's alone. A dead-rule sweep found nothing to delete first: every class the sheet styles
     // is emitted, the -- modifiers by template. The block's general argument went to the rules doc, not twice.
     'trains.css':     1000,
+    // NEW at 1000 (13 Dec 2026, at 945), MOVED, not grown: New CEA Link's move to Satin only (docs/SATIN_ONLY_PLAN.md
+    // 2.3) brought its Satin part home — the 203 lines of newlink-satin.css, which is deleted — so the page loads one sheet
+    // of 945 lines where it loaded two of 742 and 203. Measured + 50, rounded up. Its legacy rules leave with the shared
+    // layer (step 10), and this comes down then.
+    'newlink.css':    1000,
     // NEW at 1000 (10 Dec 2026, at 909), a deliberate entry: the new design's every-page sheet, WRITTEN by
     // design/satin/join-satin.py from the design/satin/ sources, so it is cut there and re-joined, never
     // here. It crossed 900 with the laptop audit's rules, each on a surface every page draws (the sign-in family's

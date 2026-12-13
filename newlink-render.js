@@ -44,7 +44,7 @@ export const selectorHref = (p) => `${SELECTOR_URL}?proposal=${encodeURIComponen
  * @param {string} words @param {string} href @param {string} [hidden]
  */
 function selectorRow(words, href, hidden = '') {
-    return `<a class="nl-file nl-onward" href="${esc(href)}"><span class="nl-file-icon" aria-hidden="true">🗓️</span><span class="nl-file-name">${esc(words)}${hidden ? `<span class="visually-hidden">: ${esc(hidden)}</span>` : ''}</span><span class="nl-file-meta">Links Selector</span></a>`;
+    return `<a class="nl-file nl-onward" href="${esc(href)}"><span class="sp-ptile" aria-hidden="true" data-page="selector">🗓️</span><span class="nl-file-name">${esc(words)}${hidden ? `<span class="visually-hidden">: ${esc(hidden)}</span>` : ''}</span><span class="nl-file-meta">Links Selector</span></a>`;
 }
 
 /** @typedef {import('./newlink-data.js').Persona} Persona */

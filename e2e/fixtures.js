@@ -175,6 +175,9 @@ export function asStaffSee(page) {
     return page.addInitScript(() => { Object.defineProperty(window, '__E2E_LEGACY_DESIGN', { configurable: true, value: false }); });
 }
 
+/** The pages that have moved to Satin only (SATIN_ONLY_PLAN.md Part 2), by file: a page joins in the commit that moves it. */
+export const SATIN_ONLY_PAGES = Object.freeze(['settings.html', 'links-selector.html', 'newlink.html']);
+
 export const test = base.extend({
     // THE PREVIOUS DESIGN IS THE SUITE'S DEFAULT, Satin each test's choice. Staff get Satin on every device and cannot
     // turn it off (satin-flag.js, SATIN_ONLY_PLAN.md 2.0), but most of this suite was written for the previous design,
@@ -186,12 +189,18 @@ export const test = base.extend({
     // here would ignore it. Anything but '1' is the previous design, and storage that throws is too. A global of its own,
     // not a field of `window.__E2E`, which 82 tests replace outright. A test that wants what a real device does — Satin,
     // whatever its key says — redefines it (`asStaffSee`). Set on the context, so a page a test opens itself gets it too.
+    //
+    // A PAGE THAT IS SATIN ONLY (SATIN_ONLY_PLAN.md Part 2) is never asked for the previous design: it has none, and the
+    // seam would only switch off its early start (satin-early.js), so a test would see it load in an order no device
+    // does — New CEA Link scrolled to a proposal's weeks and then grew Satin's rail beside them, out of view (2.3).
     context: async ({ context }, use) => {
-        await context.addInitScript(k => {
+        await context.addInitScript(({ key, satinOnly }) => {
+            const moved = satinOnly.some(f => location.pathname.endsWith('/' + f));
             Object.defineProperty(window, '__E2E_LEGACY_DESIGN', { configurable: true, get() {
-                try { return localStorage.getItem(k) !== '1'; } catch { return true; }
+                if (moved) return false;
+                try { return localStorage.getItem(key) !== '1'; } catch { return true; }
             } });
-        }, 'myb_satin_calendar');
+        }, { key: 'myb_satin_calendar', satinOnly: [...SATIN_ONLY_PAGES] });
         await use(context);
     },
     // Auto-apply the routes before any test navigates. Registering them inside the

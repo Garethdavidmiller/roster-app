@@ -19,7 +19,7 @@ import { APP_PAGES as APP_PAGES_LIST, GUIDE_PAGES, sheetFiles } from '../scripts
 // which satin-pages.spec.js holds, so it leaves these lists; and a test that only needed SOME signed-in card page runs
 // on Admin, which moves last of the card pages (step 9).
 /** @type {Set<string>} */
-const MOVED = new Set(['settings.html', 'links-selector.html']);   // 2.1 and 2.2, 13 Dec 2026
+const MOVED = new Set(['settings.html', 'links-selector.html', 'newlink.html']);   // 2.1, 2.2 and 2.3, 13 Dec 2026
 const TODAYS_PAGES = APP_PAGES_LIST.filter(p => !MOVED.has(p.file));
 const TODAYS_HOST = '/admin.html';
 
@@ -663,7 +663,8 @@ test('from 1024px the app\'s name sits at the window\'s centre on every page, cl
             checked++;
         }
     }
-    expect(checked, 'too few pages showed their header — the test checked almost nothing').toBeGreaterThan(12);
+    // Two widths, every page still on today's design (TODAYS_PAGES): fewer as each page moves to Satin only.
+    expect(checked, 'too few pages showed their header — the test checked almost nothing').toBeGreaterThan(10);
 });
 test('below 1024px the app\'s name keeps to the room between ☰ and the badge, in large text too', async ({ page }) => {
     await page.setViewportSize({ width: 800, height: 900 });
@@ -672,8 +673,9 @@ test('below 1024px the app\'s name keeps to the room between ☰ and the badge, 
         const w = /** @type {any} */ (window);
         w.__E2E = Object.assign(w.__E2E || {}, { authUser: true });
     });
-    // The narrowest headers at this width, and the widest badge: where a centred name met the badge.
-    for (const file of ['admin.html', 'newlink.html', 'operations.html']) {
+    // The narrowest headers at this width, and the widest badge: where a centred name met the badge. New CEA Link's left
+    // at its move to Satin only (SATIN_ONLY_PLAN.md 2.3), whose masthead shows the badge as its tile alone.
+    for (const file of ['admin.html', 'operations.html']) {
         await page.goto(`/${file}`);
         await waitForPageSettled(page);
         await scaleText(page, 1.6);
@@ -709,8 +711,8 @@ test('below 1024px ☰ and the page badge stand in the same place on every sub-p
             });
             if (at) seen[p.file] = at;
         }
-        // More than 5: Settings and the Links Selector, Satin only (MOVED), draw Satin's masthead, whose badge is only its tile.
-        expect(Object.keys(seen).length, `at ${width}px too few pages showed their header`).toBeGreaterThan(5);
+        // More than 4: the pages that are Satin only (MOVED) draw Satin's masthead, whose badge is only its tile.
+        expect(Object.keys(seen).length, `at ${width}px too few pages showed their header`).toBeGreaterThan(4);
         expect(new Set(Object.values(seen)).size, `at ${width}px ☰ moves between pages: ${JSON.stringify(seen, null, 1)}`).toBe(1);
     }
 });
@@ -735,7 +737,8 @@ test('on a phone the app\'s name stops short of the badge, at the normal size an
             checked++;
         }
     }
-    expect(checked, 'no header was measured — this proves nothing').toBeGreaterThanOrEqual(12);
+    // Two widths, every card page that still shows its badge's words: fewer as each moves to Satin only (MOVED).
+    expect(checked, 'no header was measured — this proves nothing').toBeGreaterThanOrEqual(10);
 });
 
 test('no card\'s chip covers its title in larger text, on any card page', async ({ page }) => {
@@ -2554,26 +2557,19 @@ for (const width of [320, 360, 430]) {
     });
 }
 
-// NEW CEA LINK SAYS "New link" ON A PHONE (owner, 28 Nov 2026: "Can you just call it Links on smaller devices rather than just
-// the emoji. Larger devices can have the full name"; then "New link", once the Links Selector sat beside it in the menu, so
-// "Links" read as that page; at 320px "New link" is a letter too wide, so there the badge is its emoji and the name stays
-// whole, as every page's is): the short and full names Operations and the Links Selector carry,
-// so at a phone's width the badge keeps a word, and from 768px it says the page's full name. The app's name stays whole.
-for (const [width, words] of /** @type {const} */ ([[340, 'New link'], [360, 'New link'], [390, 'New link'], [800, 'New CEA Link']])) {
-    test(`New CEA Link's header badge reads "${words}" at ${width}px, and the app's name stays whole @layout`, async ({ page }) => {
+// NEW CEA LINK'S NAME ON A PHONE (owner, 28 Nov 2026: "Can you just call it Links on smaller devices rather than just the
+// emoji. Larger devices can have the full name"). Satin only since 2.3 (SATIN_ONLY_PLAN.md): the masthead carries the
+// page's tile alone, so the page's whole name is its head's title, at every width — and the app's name stays whole.
+for (const width of [340, 360, 390, 800]) {
+    test(`New CEA Link is named in full by its head at ${width}px, and the app's name stays whole @layout`, async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.setViewportSize({ width, height: 800 });
         await page.goto('/newlink.html');
-        const badge = page.locator('#newlinkBadge');
-        await expect(badge).toBeVisible();
+        await expect(page.locator('main > .sp-page-head .sp-door-title')).toHaveText('New CEA Link');
+        await expect(page.locator('main > .sp-page-head .sp-ptile[data-page="newlink"]')).toBeVisible();
+        await expect(page.locator('#newlinkBadge'), 'one tile per page: the head carries it').toBeHidden();
         await page.waitForTimeout(100);   // the ResizeObserver's answer
-        // What is DISPLAYED (`innerText`): both names are in the markup, and only one is ever shown.
-        // The badge is set in capitals by CSS, so the words are compared without case or line breaks.
-        await expect.poll(() => badge.evaluate(el => /** @type {HTMLElement} */ (el).innerText.replace(/\s+/g, ' ').trim().toLowerCase()),
-            { message: 'the badge says what it should at this width' }).toBe(`🔁 ${words.toLowerCase()}`);
-        const m = await page.locator('.app-header h1').evaluate(el => ({ cut: el.scrollWidth > el.clientWidth + 1,
-            tight: !!el.closest('.app-header')?.classList.contains('app-header--tight') }));
-        expect(m.cut, 'the app\'s name was cut').toBe(false);
-        expect(m.tight, 'the badge fell back to its emoji alone').toBe(false);
+        const cut = await page.locator('.app-header h1').evaluate(el => el.scrollWidth > el.clientWidth + 1);
+        expect(cut, 'the app\'s name was cut').toBe(false);
     });
 }

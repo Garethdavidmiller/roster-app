@@ -50,9 +50,8 @@
   <link rel="stylesheet" href="./shared-cards.css">
   <link rel="stylesheet" href="./shared-satin.css">
   <link rel="stylesheet" href="./newlink.css">
-  <link rel="stylesheet" href="./newlink-satin.css">
 </head>
-<body spellcheck="false">
+<body spellcheck="false" class="satinadmin satinnewlink satinmast satinnav">
 
 <!-- Login overlay is injected by login-overlay.js (shared in-place sign-in) when not signed in. -->
 
@@ -114,12 +113,16 @@
             aria-label="Open navigation menu" aria-expanded="false">☰</button>
     <div class="app-header-brand">
         <img src="icon-v2-192.png" class="app-icon" id="appIcon" alt="Back to calendar" loading="eager">
-        <h1>Marylebone Roster</h1>
+        <h1><span class="sp-w1">Marylebone</span> <span class="sp-w2">Roster</span></h1>
     </div>
     <span class="badge-page" id="newlinkBadge"><span class="badge-glyph" aria-hidden="true">🔁</span> <span class="badge-name-short">New link</span><span class="badge-name-full">New CEA Link</span></span>
 </header>
 
 <main class="app" id="newlinkMain">
+    <!-- THE PAGE'S HEAD (Satin; docs/SATIN_ONLY_PLAN.md 2.3): its tile, its name and its line. The line follows the vote —
+         newlink-config.js → pageLine, the first of the sign-in words too — and newlink-config.test.mjs holds this copy to
+         it, so naming a design there fails until this line says so. -->
+    <div class="sp-door-head sp-page-head"><span class="sp-ptile" aria-hidden="true" data-page="newlink">🔁</span><h2 class="sp-door-title">New CEA Link</h2><div class="sp-door-line">Balanced V6 is the new CEA link from January 2027. Read it beside the other two on the&nbsp;shortlist.</div></div>
 
     <!-- WHAT THIS IS — open and fixed: the one card that must be read before any other. -->
     <div class="card" id="nlStatusCard">

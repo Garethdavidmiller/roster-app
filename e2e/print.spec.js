@@ -915,7 +915,8 @@ test('New link: the best figure prints in the green pill its key promises @print
 // page a white body: on Trains and New link both printed white on white, so the sheet was headed by a
 // lone logo. Found while proving css-calendar-10. The Pay Calculator prints its own header and is not
 // one of these.
-for (const pg of ['trains', 'newlink']) {
+// New CEA Link left at its move to Satin only (SATIN_ONLY_PLAN.md 2.3): Satin's paper heads its sheet instead, below.
+for (const pg of ['trains']) {
     test(`${pg}: the printed header names the page, not white on white @print`, async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.goto(`/${pg}.html`);
@@ -935,6 +936,28 @@ for (const pg of ['trains', 'newlink']) {
         expect(look.badgeKept, 'the badge keeps the fill its white words need').toBe('exact');
     });
 }
+// New CEA Link's sheet, Satin only since 2.3: the header does not print, and Satin's paper masthead names the page in navy
+// on white instead (satin-common.js → startPrintMast; SATIN_DESIGN_LANGUAGE.md §6.12).
+test('newlink: Satin\'s paper masthead names the page, not white on white @print', async ({ page }) => {
+    await seedSession(page, 'G. Miller');
+    await page.goto('/newlink.html');
+    await expect(page.locator('.nl-name-title').first()).toBeVisible();
+    const look = await inPrint(page, () => {
+        const vis = (/** @type {string} */ s) => { const e = document.querySelector(s); return !!e && e.checkVisibility(); };
+        const title = document.querySelector('.pr-mast .pr-title');
+        const probe = document.body.appendChild(document.createElement('div'));
+        probe.style.color = 'var(--pr-navy)';
+        const navy = getComputedStyle(probe).color;
+        probe.remove();
+        return { header: vis('.app-header'), mast: vis('.pr-mast'), words: title?.textContent?.trim() ?? '',
+                 colour: title ? getComputedStyle(title).color : '', navy, paper: getComputedStyle(document.body).backgroundColor };
+    });
+    expect(look.paper, 'premise: the sheet is white').toBe('rgb(255, 255, 255)');
+    expect(look.header, 'the screen\'s header does not print').toBe(false);
+    expect(look.mast, 'Satin\'s masthead heads the sheet').toBe(true);
+    expect(look.words, 'and names the page').toContain('New CEA Link');
+    expect(look.colour, 'in the paper\'s navy').toBe(look.navy);
+});
 
 // ── PRINT THIS COUNTRY (v24.06) ─────────────────────────────────────────────────────────────────
 // The print review of 7 Sep 2026, item 1: "Most readers want France, not the book." The guide is 25 sheets and a
