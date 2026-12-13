@@ -304,9 +304,7 @@
     body.satinteam .grade-tabs { overflow: visible; }
     body.satinteam .grade-tab { position: relative; z-index: 1; }
     body.satinteam .grade-tab::before { inset: -7px 0; }
-    @media (max-width: 1023px) {
-        body.satinteam .team-table-wrap { margin-inline: -10px; }
-    }
+    body.satinteam .team-table-wrap { margin-inline: -10px; }
     @media (max-width: 1023px) {
         body.satinteam .team-table-wrap { border-bottom-left-radius: calc(var(--radius-panel) - var(--team-foot)); border-bottom-right-radius: calc(var(--radius-panel) - var(--team-foot)); }
     }

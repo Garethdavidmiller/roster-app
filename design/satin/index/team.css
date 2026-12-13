@@ -167,9 +167,7 @@ body.satinteam .grade-tab::before { inset: -7px 0; }
      · the name column is today's 88px, its names a step smaller (12px, where today's are 11) so "M. Campbell" and
        "M. Laurencin" stay whole; the three longest end in "…" as they do today.
    Satin now needs 357px where today needs 355. */
-/* A phone's only: the box runs to the card's sides so the sideways-scrolling table has the width. On a computer the
-   table fits, and the reach took Saturday's tiles to within 1px of the card's edge (the Satin review, 13 Dec 2026). */
-@media (max-width: 1023px) { body.satinteam .team-table-wrap { margin-inline: -10px; } }
+body.satinteam .team-table-wrap { margin-inline: -10px; }
 /* …and so it ends on the card's curve: the box runs to the card's sides and stops 6px above its foot, so a
    square-cornered box put the names' white corners outside the rounded sheet. The card's radius less that foot
    (`--team-foot`) is the curve inside it (the two touch at the sides). A computer's box has its own, in index-team.css. */
