@@ -87,7 +87,7 @@ const todayDay = () => dayKindOf(railwayToday());
 let dayPinned = false;   // set once a day tab is pressed: the chosen day then survives the tab's sleep
 /** The railway day and the phase the page last drew (`render`) — how a page left open notices either turn. */
 const drawn = { day: '', phase: '' };
-/** Next out's own state — "Show six more" pressed. */
+/** Next out's own state — "Show more" pressed. */
 const nextState = { more: false };
 /** The day drawn for: the railway day (which timetable runs) AND the calendar date (the countdown's words), or
  *  a page left open over midnight says "Starts tomorrow" until 03:00 on the day itself. */

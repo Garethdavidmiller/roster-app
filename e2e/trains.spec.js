@@ -2791,12 +2791,13 @@ test.describe('trains — Next out, and the page as the timetable', () => {
         await expect(first.locator('details'), 'still open after the redraw').toHaveAttribute('open', '');
     });
 
-    test('Show six more keeps the focus, and Show fewer stays once the longer list runs into Christmas', async ({ page }) => {
+    test('Show more keeps the focus, and Show fewer stays once the longer list runs into Christmas', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-12-24T22:30:00Z'));
         await seedSession(page, 'G. Miller');
         await page.goto('/trains.html');
         const more = page.locator('#trNextMore');
-        await expect(more).toHaveText('Show six more');
+        // Eight trains are left before Christmas Day: it offers the two it will add, never "six" (an outside review, 14 Dec 2026).
+        await expect(more).toHaveText('Show two more');
         await more.focus();
         await page.keyboard.press('Enter');
         await expect(more, 'the redrawn button, focused').toBeFocused();
@@ -2804,6 +2805,46 @@ test.describe('trains — Next out, and the page as the timetable', () => {
         await expect(more).toHaveText('Show fewer');
         await page.keyboard.press('Enter');
         await expect(page.locator('#trNext .tr-next-row')).toHaveCount(6);
+    });
+
+    // SHOW MORE ONLY WHERE THERE IS MORE (an outside review, 14 Dec 2026): at 22:40 on Christmas Eve exactly six trains were
+    // left, and "Show six more" added none. Now no button — and the six end with the line saying why.
+    test('with exactly six trains left there is no Show more, and the list says where it ends', async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-12-24T22:40:00Z'));
+        await seedSession(page, 'G. Miller');
+        await page.goto('/trains.html');
+        await expect.poll(() => rows(page)).toEqual(await expected('2026-12-24T22:40:00Z', 12));
+        await expect(page.locator('#trNext .tr-next-row')).toHaveCount(6);
+        await expect(page.locator('#trNextMore')).toHaveCount(0);
+        await expect(page.locator('#trNext .tr-next-stopped')).toContainText('The list ends with Christmas Eve’s last train.');
+    });
+
+    // THE CLOCK'S DAY IS THE CALENDAR'S (an outside review, 14 Dec 2026): the railway's Christmas Day runs to 03:00 on the
+    // 26th, and "It is 00:35 · Christmas Day" read as wrong. The trains it lists are still the railway day's: none.
+    test('just after midnight the clock line names the calendar day: Boxing Day on the 26th, Christmas Day on the 25th', async ({ page }) => {
+        for (const [at, words] of [['2026-12-26T00:35:00Z', 'It is 00:35 · Boxing Day'], ['2026-12-25T00:35:00Z', 'It is 00:35 · Christmas Day']]) {
+            await page.clock.setFixedTime(new Date(at));
+            await seedSession(page, 'G. Miller');
+            await page.goto('/trains.html');
+            await expect(page.locator('#trNextHint'), at).toHaveText(words);
+            await expect(page.locator('#trNext .tr-next-row'), `${at}: no trains run`).toHaveCount(0);
+        }
+    });
+
+    // A TRAIN OPENED BEFORE MIDNIGHT STAYS OPEN THROUGH IT (an outside review, 14 Dec 2026): its row was keyed by the words
+    // "Tomorrow", which became "Today" at 00:00, and the 05:55 folded shut. It is keyed by its date, time and destination.
+    test('a train opened at 23:59 stays open when its "Tomorrow" becomes "Today" at midnight', async ({ page }) => {
+        await page.clock.install({ time: new Date('2026-12-14T23:59:10Z') });
+        await seedSession(page, 'G. Miller');
+        await page.goto('/trains.html');
+        const row = page.locator('#trNext .tr-next-row', { hasText: '05:55' });
+        await expect(row.locator('.tr-next-day')).toHaveText('Tomorrow');
+        await row.locator('summary').click();
+        await expect(row.locator('details')).toHaveAttribute('open', '');
+        await page.clock.runFor('01:00');
+        await expect(page.locator('#trNextHint')).toContainText('00:00');
+        await expect(row.locator('.tr-next-day')).toHaveText('Today');
+        await expect(row.locator('details'), 'still open after midnight').toHaveAttribute('open', '');
     });
 
     test('on Christmas Day it says there are no trains once, and where Boxing Day\'s are', async ({ page }) => {

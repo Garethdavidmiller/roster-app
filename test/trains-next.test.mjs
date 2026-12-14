@@ -28,6 +28,17 @@ describe('Next out', () => {
         assert.equal(at('2026-12-14T17:31:00Z', 12).trains.length, 12, 'Show six more');
     });
 
+    // A train's date is what names it, with its time and end (an outside review, 14 Dec 2026): its words change at midnight
+    // ("Tomorrow" → "Today") while it is the same train, and the card keyed an opened row by those words.
+    test('a train keeps one date through midnight while its words change from Tomorrow to Today', () => {
+        const before = at('2026-12-14T23:59:00Z', 12).trains.find(t => t.dep === '05:55');
+        const after = at('2026-12-15T00:00:00Z', 12).trains.find(t => t.dep === '05:55');
+        assert.deepEqual([before?.day, after?.day], ['Tomorrow', 'Today']);
+        assert.equal(before?.date, '2026-12-15');
+        assert.equal(after?.date, before?.date);
+        assert.equal(at('2026-12-14T17:31:00Z').trains[0].date, '2026-12-14', 'today\'s trains carry today\'s date');
+    });
+
     test('from the timetable that DATE runs on: the old books until 12 December, December’s from the 13th', () => {
         const before = at('2026-12-12T10:00:00Z'), after = at('2026-12-13T10:00:00Z');
         assert.ok(before.trains.every(t => inBook('now', 'SO', t)), 'Saturday 12th: the old Saturday book');
