@@ -1,9 +1,10 @@
 /**
  * functions/documents.js — the DOCUMENT-AND-NOTIFICATION domain of the Cloud Functions: ingestHuddle (Power
  * Automate; ./huddle-ingest.js), getDocumentUrl, rotateDocumentLinks (./doc-link-rotation.js), the three
- * onDocumentCreated triggers, the scheduled pay reminder (./pay-reminder.js), the one-off timetable reminder
- * (sendTimetableReminder), the admin's Error Log notification (./error-log-notify.js), and their helpers (the
- * Huddle prune is ./huddle-retention.js).
+ * onDocumentCreated triggers, the scheduled pay reminder (./pay-reminder.js), the admin's Error Log notification
+ * (./error-log-notify.js), and their helpers (the Huddle prune is ./huddle-retention.js). The one-off timetable
+ * reminder (sendTimetableReminder) went out on 12 December 2026 and was retired after the change, as the owner
+ * decided on 7 November 2026; the deploy's `--force` deletes a function no longer exported.
  *
  * A FACTORY: `buildDocumentEndpoints(deps)` takes the shared infrastructure (secrets, VAPID public key,
  * STAFF_SITE_URL, readRawBody, size caps) as ARGUMENTS, so index.js stays the COMPOSITION ROOT
@@ -273,54 +274,6 @@ const sendPayReminderNotification = onSchedule(
 );
 
 // ============================================================================
-// sendTimetableReminder — the evening before Chiltern's timetable change
-// ============================================================================
-/**
- * Runs daily at 18:00 London time and sends on ONE evening: the day before TIMETABLE_CHANGE, when
- * every subscribed device is told that the times change from Sunday and the tap lands on the Trains
- * page. Daily with a date guard rather than a yearly cron, so a forgotten function cannot fire on
- * the same calendar day of some later year; the next timetable change moves the one constant.
- * A broadcast by design — the question in .claude/rules/notifications.md ("would I be happy for all
- * 50 staff to read this?") answers itself for a timetable every member will be asked about.
- */
-const TIMETABLE_CHANGE = Object.freeze({ year: 2026, month: 11, day: 13 });   // Sunday 13 December 2026 (month 0-based)
-// The push's words come from the constant, so moving it moves the guard AND the sentence. documents-endpoints.test.mjs
-// also holds this date equal to trains-data.js's CHANGE_DATE, and to a Sunday (the headline says so). The Settings
-// Notifications card keeps a client copy (notif-card-core.js, listing "Timetable changes" only until this send),
-// held to this one and to the 18:00 schedule below by notif-card-core.test.mjs — move all three together.
-const MONTH_WORDS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const TIMETABLE_CHANGE_WORDS = `${TIMETABLE_CHANGE.day} ${MONTH_WORDS[TIMETABLE_CHANGE.month]}`;
-const sendTimetableReminder = onSchedule(
-    {
-        schedule:  '0 18 * * *',
-        timeZone:  'Europe/London',
-        region:    REGION,
-        secrets:   [VAPID_PRIVATE_KEY],
-    },
-    async () => {
-        try {
-            const { year, month, day } = nowInLondon();
-            const eve = new Date(Date.UTC(TIMETABLE_CHANGE.year, TIMETABLE_CHANGE.month, TIMETABLE_CHANGE.day - 1));
-            if (year !== eve.getUTCFullYear() || month !== eve.getUTCMonth() || day !== eve.getUTCDate()) {
-                console.log('[timetable] Not the evening before the change — skipping');
-                return;
-            }
-            setupWebPush(VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY);
-            const accepted = await fanOutPush(buildPushPayload({
-                feature: 'timetable',
-                body:    `Chiltern’s times change on ${TIMETABLE_CHANGE_WORDS}. Tap to see what changes at Marylebone.`,
-                baseUrl: STAFF_SITE_URL,
-                url:     `${STAFF_SITE_URL}/trains.html`,
-            }), '[timetable]');
-            logAccepted('[timetable] Timetable reminder', accepted);
-        } catch (err) {
-            console.error('[timetable] Unhandled error:', err);
-            throw err;
-        }
-    }
-);
-
-// ============================================================================
 // sendErrorLogNotification — the admin's Error Log notification
 // ============================================================================
 /**
@@ -498,7 +451,7 @@ const sendErrorLogNotification = onSchedule(
         },
     );
 
-    return { ingestHuddle, getDocumentUrl, rotateDocumentLinks, onHuddleCreated, onCircularCreated, onNewsletterCreated, sendPayReminderNotification, sendTimetableReminder, sendErrorLogNotification };
+    return { ingestHuddle, getDocumentUrl, rotateDocumentLinks, onHuddleCreated, onCircularCreated, onNewsletterCreated, sendPayReminderNotification, sendErrorLogNotification };
 }
 
 module.exports = { buildDocumentEndpoints };

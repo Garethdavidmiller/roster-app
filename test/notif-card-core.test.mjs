@@ -12,8 +12,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { notifCardWords, timetableListed, homeScreenLabel, punctuateKinds,
-    TIMETABLE_CHANGE, TIMETABLE_SEND_HOUR } from '../notif-card-core.js';
+import { notifCardWords, homeScreenLabel, punctuateKinds } from '../notif-card-core.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -141,33 +140,16 @@ describe('a blocked device is told the route that exists on it — never assumin
     });
 });
 
-describe('the timetable change is listed until its one reminder is sent, and never after', () => {
-    // December is GMT, so London's clock is UTC's: the eve of Sunday 13 December 2026 is the 12th.
-    const at = (/** @type {string} */ iso) => timetableListed(new Date(iso));
-    test('before the evening, and AT the send', () => {
-        assert.equal(at('2026-11-22T10:00:00Z'), true);
-        assert.equal(at('2026-12-12T17:59:00Z'), true);
-        assert.equal(at('2026-12-12T18:00:00Z'), true, 'up to and including the send');
-    });
-    test('after the send, on the day of the change, and in a later year', () => {
-        assert.equal(at('2026-12-12T18:01:00Z'), false);
-        assert.equal(at('2026-12-13T09:00:00Z'), false);
-        assert.equal(at('2027-12-11T09:00:00Z'), false, 'the same calendar day a year on is AFTER it');
-    });
-    test('London\'s date, not the phone\'s zone: 23:30 UTC on the 12th is still the 12th in London', () => {
-        assert.equal(at('2026-12-12T23:30:00Z'), false, 'past 18:00 London');
-        assert.equal(at('2026-12-11T23:30:00Z'), true);
-    });
-    test('the client copy is the date and hour the server sends on (functions/documents.js)', () => {
-        const fn = readFileSync(new URL('./functions/documents.js', REPO_ROOT_URL), 'utf8');
-        const m = /const TIMETABLE_CHANGE = Object\.freeze\(\{ year: (\d{4}), month: (\d{1,2}), day: (\d{1,2}) \}\)/.exec(fn);
-        assert.ok(m, 'premise: TIMETABLE_CHANGE is where this test expects it');
-        assert.deepEqual({ year: Number(m[1]), month: Number(m[2]), day: Number(m[3]) }, { ...TIMETABLE_CHANGE },
-            'the card would list a change the server is not sending, or stop listing one it is');
-        const run = /const sendTimetableReminder = onSchedule\(\s*\{\s*schedule:\s*'(\d+) (\d+) \* \* \*',\s*timeZone:\s*'Europe\/London'/.exec(fn);
-        assert.ok(run, 'premise: the reminder\'s daily London schedule was found');
-        assert.equal(Number(run[2]), TIMETABLE_SEND_HOUR, 'the card stops listing it at a different hour from the send');
-        assert.equal(Number(run[1]), 0, 'the send is on the hour');
+// THE ONE-OFF TIMETABLE REMINDER IS RETIRED (owner, 7 Nov 2026: once the 13 December change had passed). It went at
+// 18:00 on 12 December 2026, and the card listed "Timetable changes" only until then. Removed together — the card's item,
+// the server's function and its feature — so the card never again promises a notification nothing sends.
+describe('the retired timetable reminder: nothing lists it, nothing sends it', () => {
+    test('Settings lists no timetable item, and the server has no timetable feature or sender', () => {
+        const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
+        assert.doesNotMatch(read('./settings.html'), /id="notifKindTimetable"|data-kind="Timetable changes"/);
+        assert.doesNotMatch(read('./settings-tips.js'), /Timetable changes/);
+        assert.doesNotMatch(read('./functions/push-notices.js'), /^\s*timetable\s*:/m);
+        assert.doesNotMatch(read('./functions/documents.js'), /const sendTimetableReminder\b/);
     });
 });
 

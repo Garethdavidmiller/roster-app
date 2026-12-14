@@ -80,13 +80,12 @@ function installDom() {
         notifDeniedMsg: el('notifDeniedMsg'), notifHintPay: el('notifHintPay', { hidden: true }),
         notifKinds: el('notifKinds'), notifKindsLead: el('notifKindsLead', { textContent: 'You’ll get:' }),
         notifKindPay: el('notifKindPay', { hidden: true, textContent: 'Pay reminder ·' }),
-        notifKindTimetable: el('notifKindTimetable', { textContent: 'Timetable changes ·' }),
         notifKindResetRequests: el('notifKindResetRequests', { hidden: true, textContent: 'Reset requests ·' }),
         notifKindErrorLog: el('notifKindErrorLog', { hidden: true, textContent: 'Error Log' }),
     };
     const kinds = [el('k1', { textContent: 'Daily Huddle ·' }), el('k2', { textContent: 'Weekly Retail Circular ·' }),
         el('k3', { textContent: 'Marylebone Newsletter ·' }), els.notifKindPay, el('k5', { textContent: 'Password reset ·' }),
-        els.notifKindTimetable, els.notifKindResetRequests, els.notifKindErrorLog];
+        els.notifKindResetRequests, els.notifKindErrorLog];
     const body = el('body');
     globalThis.document = /** @type {any} */ ({
         visibilityState: 'visible', body, activeElement: body,
@@ -328,22 +327,16 @@ describe('on the Pages mirror', () => {
 });
 
 describe('what the card lists', () => {
-    test('the timetable change while it is due, and the list ends on a kind', async () => {
-        await openCard({ now: () => new Date('2026-12-01T12:00:00Z') });
-        assert.equal(els.notifKindTimetable.hidden, false);
-        assert.equal(els.notifKindTimetable.textContent, 'Timetable changes');
+    test('a member\'s list ends on a kind — no stray separator after the last one shown', async () => {
+        await openCard();
         assert.equal(kinds[2].textContent, 'Marylebone Newsletter ·');
-    });
-    test('after its reminder is sent, no timetable item — and no stray separator', async () => {
-        await openCard({ now: () => new Date('2026-12-13T08:00:00Z') });
-        assert.equal(els.notifKindTimetable.hidden, true);
         assert.equal(kinds[4].textContent, 'Password reset', 'the last kind shown carries no "·"');
     });
     test('the admin-only kinds are listed to the admin alone, and the list still ends on a kind', async () => {
-        await openCard({ now: () => new Date('2026-12-13T08:00:00Z') });
+        await openCard();
         assert.deepEqual([els.notifKindResetRequests.hidden, els.notifKindErrorLog.hidden], [true, true], 'listed to a member who is never sent them');
         kinds = installDom();
-        await openCard({ adminNotices: true, now: () => new Date('2026-12-13T08:00:00Z') });
+        await openCard({ adminNotices: true });
         assert.deepEqual([els.notifKindResetRequests.hidden, els.notifKindErrorLog.hidden], [false, false]);
         assert.deepEqual(kinds.filter(k => !k.hidden).map(k => k.textContent).slice(-3), ['Password reset ·', 'Reset requests ·', 'Error Log']);
     });

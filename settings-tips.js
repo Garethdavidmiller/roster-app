@@ -12,8 +12,6 @@
  * `tips-content.test.mjs`, so the figure cannot be interpolated from MIN_PASSWORD_LENGTH.
  */
 
-import { timetableListed } from './notif-card-core.js';
-
 /** Tips content keyed by the `data-card` attribute on each `.btn-card-tips` button. */
 export const CARD_TIPS = {
     'password': {
@@ -49,7 +47,6 @@ export const CARD_TIPS = {
                 { icon: '🗞️', html: '<strong>Marylebone Newsletter</strong> — when a new one is posted.' },
                 { icon: '💷', html: '<strong>Pay reminder</strong> — for CEA and CES colleagues: on the cut-off Saturday, six days before payday, to enter your hours.' },
                 { icon: '🔑', html: '<strong>Password reset</strong> — only if the admin resets your password, so you know to sign in again.' },
-                { icon: '🚆', html: '<strong>Timetable changes</strong> — the evening before Chiltern’s timetable changes, with what changes at Marylebone.' },
                 // The admin's alone, as the card lists them (notif-card.js, `adminNotices`): tips-lightbox.js drops an
                 // `adminOnly` item for everyone else.
                 { icon: '🙋', adminOnly: true, html: '<strong>Reset requests</strong> — when a colleague asks for a password reset from the sign-in card.' },
@@ -96,8 +93,6 @@ export const CARD_TIPS = {
         ],
     },
 };
-// Timetable changes are listed only while one is scheduled, as the card lists them (notif-card-core.js).
-if (!timetableListed()) for (const s of CARD_TIPS.notifications?.sections ?? []) s.items = s.items.filter(it => it.icon !== '🚆');
 
 /** An Other Staff login's first Work Email tip: their address may be on any domain (owner, 12 Dec 2026). */
 const ANY_DOMAIN_EMAIL_TIP = { icon: '✉️', html: 'Type your <strong>whole work email address</strong>. It does not have to be a Chiltern one.' };

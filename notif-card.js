@@ -40,7 +40,7 @@
 
 import { notifSupported, peekNotifState, getNotifState, enableNotifications, disableNotifications,
     notifOffByChoice, isIOS, isStandalonePWA, onPagesMirror } from './notif.js';
-import { notifCardWords, homeScreenLabel, timetableListed, punctuateKinds,
+import { notifCardWords, homeScreenLabel, punctuateKinds,
     STILL_ASKING_LINE, ENABLE_FAILED_LINE } from './notif-card-core.js';
 import { initCardCollapse } from './overlay.js';
 
@@ -62,19 +62,18 @@ const ASK_LIMIT_MS = 15_000;
  * @param {Promise<boolean>} [opts.sessionReady] the page's `sessionReady` (session.js): Enable's subscribe
  *   waits for it (the permission request does not), and the once-per-open re-registration runs when it resolves true.
  * @param {number} [opts.askLimitMs] how long Enable waits on an unanswered permission question.
- * @param {() => Date} [opts.now] the clock the timetable item is listed by.
  * @returns {{ setOpen(open: boolean): void }} the card's collapse handle, so a caller can open it once
  *   it knows the state warrants it.
  */
 export function initNotificationsCard({ onState, payReminders = false, adminNotices = false, sessionReady = Promise.resolve(false),
-    askLimitMs = ASK_LIMIT_MS, now = () => new Date() } = {}) {
+    askLimitMs = ASK_LIMIT_MS } = {}) {
     const statusMsg  = /** @type {HTMLElement|null} */ (document.getElementById('notifStatusMsg'));
     const enableBtn  = /** @type {HTMLButtonElement|null} */ (document.getElementById('notifEnableBtn'));
     const disableBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('notifDisableBtn'));
     const deniedMsg  = /** @type {HTMLElement|null} */ (document.getElementById('notifDeniedMsg'));
 
     // What the card lists — before the support check, because the subtitle shows on every device. The
-    // pay reminder only to the members it is sent to; the timetable change only while one is due.
+    // pay reminder only to the members it is sent to; the admin's two only to the admin.
     for (const id of ['notifHintPay', 'notifKindPay']) {
         const el = document.getElementById(id);
         if (el) el.hidden = !payReminders;
@@ -83,8 +82,6 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
         const el = document.getElementById(id);
         if (el) el.hidden = !adminNotices;
     }
-    const timetable = document.getElementById('notifKindTimetable');
-    if (timetable) timetable.hidden = !timetableListed(now());
     const shownKinds = [...document.querySelectorAll('#notifKinds .notif-kind')].filter(el => !(/** @type {HTMLElement} */ (el)).hidden);
     punctuateKinds(shownKinds.map(el => el.textContent ?? '')).forEach((text, i) => { shownKinds[i].textContent = text; });
 

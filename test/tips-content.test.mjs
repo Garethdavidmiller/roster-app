@@ -73,14 +73,7 @@ describe('every tips module is checked', () => {
     });
 });
 
-// settings-tips.js lists Timetable changes only while one is due (`timetableListed`, notif-card-core.js),
-// as the card does at runtime; settings.html carries the card's kind in its markup either way. So the
-// settings panel is read as it stands while a change is due — the state in which both list it — and
-// the runtime filter is asserted on its own below. Without this the comparison would change its answer
-// on the evening before the change date.
 const NOTIF_CARD_CORE = await import('../notif-card-core.js');
-let timetableDue = true;
-mock.module('../notif-card-core.js', { namedExports: { ...NOTIF_CARD_CORE, timetableListed: () => timetableDue } });
 
 /** @type {Record<string, any>} */
 const TIPS = {};
@@ -271,7 +264,7 @@ describe('operations — the document cards promise only what the app does', () 
 
 // ── WHAT SETTINGS SAYS YOU WILL GET (Nov 2026 review) ───────────────────────────────────────────
 // The Notifications card lists the kinds of notification a member agrees to; its ? panel lists them
-// again. The card gained "Timetable changes" at v24.97 and the panel did not, under a comment insisting
+// again. The card gained "Timetable changes" at v24.97 (retired 14 Dec 2026) and the panel did not, under a comment insisting
 // it named every kind. Each list is held to the other: every kind on the card is named in the panel's
 // "What you'll get", and the panel names nothing the card does not. The panel's name must END with the
 // card's, which allowed a short form on the card; since 17 Nov 2026 it gives the two documents their
@@ -294,23 +287,6 @@ describe('settings — the ? panel names the notifications the card lists', () =
     test('the panel names nothing the card does not', () => {
         const extra = named.filter(n => !card.some(k => n.endsWith(k)));
         assert.deepEqual(extra, [], `the ? panel lists ${extra.join(', ')}; the card does not`);
-    });
-});
-
-// ── …AND THE TIMETABLE CHANGE ONLY WHILE ONE IS DUE ─────────────────────────────────────────────
-// The card stops listing Timetable changes once the change has passed (notif-card-core.js), and the ?
-// panel drops its item at the same moment, by the same function — run here both ways.
-describe('settings — the ? panel lists the timetable change exactly while the card does', () => {
-    /** @param {any} tips */
-    const trains = (tips) => tips.notifications.sections.flatMap((/** @type {any} */ s) => s.items)
-        .filter((/** @type {any} */ i) => i.icon === '🚆');
-    test('while a change is due, the panel names it', () => {
-        assert.equal(trains(TIPS['settings-tips.js']).length, 1);
-    });
-    test('once it has passed, the panel says nothing of it', async () => {
-        timetableDue = false;
-        try { assert.deepEqual(trains((await import('../settings-tips.js?timetable-passed')).CARD_TIPS), []); }
-        finally { timetableDue = true; }
     });
 });
 
@@ -368,8 +344,8 @@ describe('the pay reminder is promised only to the grades it is sent to, everywh
         assert.doesNotMatch(shownToAll, /\bpay\b/i, `the subtitle promises the pay reminder to everybody: "${shownToAll}"`);
     });
     // Since 22 Nov 2026 the status lines name no kind at all: they point at the list above them, which is
-    // the member's own (the pay reminder shown only to those it is sent to, the timetable change only
-    // while one is due). A line that named the pay reminder would promise it to everybody again. Driven
+    // the member's own (the pay reminder shown only to those it is sent to; the one-off timetable change was
+    // listed until its reminder went, retired 14 Dec 2026). A line that named the pay reminder would promise it to everybody again. Driven
     // through the real `notifCardWords` for every device it can meet (29 Nov 2026), rather than read as
     // two exact literals from its source — which broke on every rewording and could not see a new state.
     test('Settings: the status lines promise nothing the member\'s own list does not', () => {
@@ -400,8 +376,8 @@ describe('the pay reminder is promised only to the grades it is sent to, everywh
         if (/pay reminder/i.test(line)) for (const g of grades) assert.match(line, new RegExp(`\\b${g}\\b`), `the guide promises it without saying it is for ${g}: ${line}`);
     });
     // ONE WORDING (owner, 26 Nov 2026): the card, the Calendar's strip and the guide. The guide had drifted from
-    // it, and promised "a timetable change" with no end, which Settings stops listing once its reminder has gone
-    // (`timetableListed`) — so from the day after, the guide promised a notification nobody was sent (4 Dec 2026).
+    // it, and promised "a timetable change" with no end, which Settings stopped listing once its one reminder had gone
+    // — so from the day after, the guide promised a notification nobody was sent (4 Dec 2026).
     // Held to the card's OWN words, read from the card, so a rewording there moves this with it — the pay piece
     // included (5 Dec 2026), which says when the reminder comes instead of naming "the pay reminder" unexplained.
     test('the Staff Guide promises in the card\'s words, and no timetable change it cannot date', () => {

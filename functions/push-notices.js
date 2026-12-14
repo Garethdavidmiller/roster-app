@@ -36,9 +36,6 @@ const NOTIFICATION_FEATURES = {
     // a person and says their credential changed. A DEFAULT HEADLINE, unlike the other events, because
     // it only ever says one thing, so its wording lives here with the emoji, tag and budgets.
     passwordReset: { emoji: '🔑', tag: 'password-reset', defaultHeadline: 'Password reset — set a new one', hashPath: '/settings.html' },
-    // A broadcast, ONCE: the evening before Chiltern's timetable change, a fixed headline like
-    // passwordReset's. Sent by sendTimetableReminder (documents.js), guarded to the one date.
-    timetable:  { emoji: '🚆', tag: 'timetable', defaultHeadline: 'Timetable — new times from Sunday', hashPath: '/trains.html' },
     // Admin-only — the Error Log is the admin's to read. One stable tag, so the newest notice REPLACES
     // the last: its headline counts what reached the log since. The words are
     // functions/error-log-notice.js's; the sender is functions/error-log-notify.js.
