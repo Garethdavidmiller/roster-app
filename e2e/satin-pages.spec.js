@@ -2695,14 +2695,9 @@ test('satin pages: the Link Designer wears it — its head, masthead, cells and 
     const errors = collectFatalErrors(page);
     await seedSession(page, ADMIN);
     await seedDesigns(page);
+    // Satin only since 2.6 (SATIN_ONLY_PLAN.md): the half that read today's page with the switch off went with it.
     await page.goto('/link-designer.html');
     await expect(page.locator('.shift-cell-btn').first()).toBeVisible();
-    await page.waitForTimeout(400);
-    await expect(page.locator('body'), 'off: today\'s page').not.toHaveClass(/satinlinks/);
-    expect(await loaded(page, 'satin-dress-cards.js'), 'off: no Satin module is downloaded').toBe(false);
-
-    await switchOn(page);
-    await page.reload();
     await expect(page.locator('body')).toHaveClass(/satinlinks/);
     const head = page.locator('main > .sp-page-head');
     await expect(head.locator('.sp-door-title')).toHaveText('Link Designer');

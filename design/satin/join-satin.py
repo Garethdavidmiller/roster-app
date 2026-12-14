@@ -10,7 +10,6 @@ so each page carries only the rules it can show:
   · index-satin.css     (a part of index.css: the Calendar and the Links Selector) — the month, Team Week View, the day
                         and leave sheets, On with you;
   · paycalc-satin.css   (a part of paycalc.css) — what only the Pay Calculator has;
-  · link-designer-satin.css (a part of the Link Designer's sheet) — what only the Link Designer has, and its paper;
   · guide-satin.css     (beside guide-shell.css on the five guides, which load no app stylesheet).
 The sources under design/satin/<served sheet>/ stay the source — their comments hold the reasoning — so a change to Satin
 is made there and joined again; the served files are never edited by hand.
@@ -289,11 +288,6 @@ SHEETS = [
     dict(parts=['paycalc/screen'], out='paycalc-satin.css', what='on the Pay Calculator: what only Pay has',
          extra=PAPER, tail=paper('paycalc/print'),
          drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinnewlink', '.satintrains', '.satinops', '.satinlinks']),
-    dict(parts=['link-designer/screen'], out='link-designer-satin.css', what='on the Link Designer: what only the Link Designer has',
-         drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinnewlink', '.satintrains', '.satinpay', '.satinops'],
-         extra=' The print block at the end is the Link Designer\'s printed sheet in Satin (design/satin/link-designer/print.css): the one\n'
-               ' * sheet whose PAPER moves forward with the screen (owner, 9 Dec 2026).',
-         tail=(SATIN / 'link-designer/print.css').read_text()),
     dict(parts=['guide/screen', 'shared/emoji'], out='guide-satin.css', what='on the five guides: their palette re-pointed and the shell as the app\'s',
          extra=PAPER, tail=(SATIN / 'guide/print.css').read_text(),
          drop=CARD_PAGES + ['.satinsel', '.satinpage']),

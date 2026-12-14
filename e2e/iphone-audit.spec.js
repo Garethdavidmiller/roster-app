@@ -148,7 +148,7 @@ async function settled(page, sel) {
     await page.evaluate(() => { /** @type {any} */ (window).__settle = undefined; });
 }
 
-const MOVED_TO_SATIN = new Set(['/settings.html', '/links-selector.html', '/newlink.html', '/trains.html', '/operations.html']);
+const MOVED_TO_SATIN = new Set(['/settings.html', '/links-selector.html', '/newlink.html', '/trains.html', '/operations.html', '/link-designer.html']);
 for (const satin of [false, true]) {
     const design = satin ? 'Satin' : "today's design";
     for (const p of PAGES) {

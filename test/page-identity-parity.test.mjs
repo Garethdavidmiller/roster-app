@@ -255,6 +255,13 @@ const MEANING = {
             'body.satinops .roster-entry-flavour.is-on',
         ],
     },
+    'link-designer.css': {
+        // Satin's own since 2.6 (SATIN_ONLY_PLAN.md), at the end of link-designer.css.
+        'Satin: a BRUSH is the shift type it paints, filled in that type\'s colour (Rest grey), as the grid cells it paints': [
+            'body.satinlinks .brush-chip--active', 'body.satinlinks .brush-chip[aria-pressed="true"]',
+            'body.satinlinks .brush-chip--active.type-rd', 'body.satinlinks .brush-chip[aria-pressed="true"].type-rd',
+        ],
+    },
     'index.css': {
         // THE NEW DESIGN ON TRIAL (Satin; satin-flag.js; owner, 7 Dec 2026): its sheets match nothing until a phone's switch
         // is on. Satin's language says a choice differently, by design (design/satin/SATIN_DESIGN_LANGUAGE.md): gold

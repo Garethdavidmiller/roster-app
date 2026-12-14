@@ -345,7 +345,6 @@ roster-app/
 ├── satin-dress-cards.js    ← Satin on every CARD page, loaded by each page's coordinator (and satin-boot.js) only when satin-flag.js says so: the dress every card page shares, then the page's own dress module by key. Driven by e2e/satin-pages.spec.js
 ├── satin-dress-admin.js    ← Satin on Admin alone: its head, tips, week navigation and bulk bar. Deleted with Admin's legacy design (SATIN_ONLY_PLAN.md)
 ├── satin-dress-paycalc.js  ← Satin on the Pay Calculator alone: its head and the pay-period line. Deleted with Pay's legacy design
-├── satin-dress-link-designer.js ← Satin on the Link Designer alone: its head. Deleted with the Link Designer's legacy design
 ├── satin-early.js          ← CLASSIC (non-module) script, FIRST in the head of index.html and every card page: puts `satin-early` on <html> before the first paint on a device that will wear Satin, and adds the page's starter: satin-boot.js on a card page, satin-boot-calendar.js on the Calendar. It must give satin-flag.js's answer: tested by satin-early.test.mjs
 ├── satin-boot.js           ← starts THE NEW DESIGN (Satin) on a card page WITHOUT waiting for the page's own script (added by satin-early.js on a Satin device only); it imports satin-dress-cards.js statically, never with import()
 ├── satin-boot-calendar.js  ← the Calendar's own early start: imports satin-dress-calendar.js statically, so the page is dressed before the instant copy is drawn and the splash lifts on it (added by satin-early.js on a Satin device only)
@@ -1409,7 +1408,6 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `satin-dress-calendar.js` — `startSatinCalendar`
 - `satin-dress-cards.js` — `startSatinPage`
 - `satin-dress-guides.js` — `startSatinGuide`
-- `satin-dress-link-designer.js` — `BODY` · `PRINT_MAST` · `start`
 - `satin-dress-paycalc.js` — `BODY` · `PRINT_MAST` · `start`
 - `satin-early.js` — none
 - `satin-flag.js` — `legacyForTests` · `satinWanted` · `startWhenParsed` · `isWindows` · `emojiOnWindows` · `NOTO_EMOJI_SUBSETS` · `notoEmojiUrls` · `warmEmojiFont` · `afterSatinDressed`

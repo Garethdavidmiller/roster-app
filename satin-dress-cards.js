@@ -8,8 +8,8 @@
  *
  * Owns: what every card page's dress shares — the sub-page masthead, chips beside titles, the rail on a wide screen and
  * Satin's paper masthead — and the table that hands each page to its own module. Each page's module owns its body
- * classes (which switch on shared-satin.css and the page's own satin part — paycalc- and link-designer-satin.css,
- * both inert until then), its head, any approved words, and the moves the design makes to that
+ * classes (which switch on shared-satin.css and the page's own satin part — paycalc-satin.css, inert until
+ * then), its head, any approved words, and the moves the design makes to that
  * page's own elements.
  *
  * THE RULE THAT KEEPS IT SAFE, as on the Calendar: every module MOVES and ANNOTATES the page's real controls, never
@@ -25,11 +25,10 @@
 import { dressSubMasthead, chipsBesideTitlesOnResize, railWhenWide, startPrintMast, watch, dressShared } from './satin-common.js';
 import * as admin from './satin-dress-admin.js';
 import * as pay from './satin-dress-paycalc.js';
-import * as links from './satin-dress-link-designer.js';
 
 /** Each card page's dress, by the name its app module starts it with (`startSatinPage('pay')`). */
 const PAGES = /** @type {Record<string, { BODY: string[], PRINT_MAST: boolean, start: () => void }>} */ ({
-    admin, pay, links,
+    admin, pay,
 });
 
 /**
@@ -45,6 +44,7 @@ const MOVED = /** @type {Record<string, { PRINT_MAST: boolean }>} */ ({
     newlink: { PRINT_MAST: true },    // 2.3, 13 Dec 2026
     trains: { PRINT_MAST: true },     // 2.4, 13 Dec 2026
     ops: { PRINT_MAST: true },        // 2.5, 13 Dec 2026
+    links: { PRINT_MAST: false },     // 2.6, 14 Dec 2026: its paper keeps its own masthead (link-designer-print-masthead.js)
 });
 
 /**
