@@ -26,6 +26,7 @@ import { readFileSync } from 'node:fs';
 import { test as base, expect } from '@playwright/test';
 // The key the app keeps the latest Newsletter's date under — the app's own constant, so there is one spelling.
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
+import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
 
 // The Firebase SDK stub — every gstatic entrypoint is served this one module. It is a real file
 // (test-fixtures/e2e-firebase-stub.js, whose header says what it answers) so ESLint and the type-checker
@@ -177,7 +178,7 @@ export function asStaffSee(page) {
 
 /** The pages that have moved to Satin only (SATIN_ONLY_PLAN.md Part 2), by file: a page joins in the commit that moves it. */
 export const SATIN_ONLY_PAGES = Object.freeze(['settings.html', 'links-selector.html', 'newlink.html', 'trains.html',
-    'operations.html', 'link-designer.html']);
+    'operations.html', 'link-designer.html', ...GUIDE_PAGES.map(g => g.file)]);
 
 export const test = base.extend({
     // THE PREVIOUS DESIGN IS THE SUITE'S DEFAULT, Satin each test's choice. Staff get Satin on every device and cannot

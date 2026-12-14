@@ -178,14 +178,14 @@ unchanged on purpose (owner): they may need time. Ask again once it has settled;
 | 4 | Trains | Static data, many states |
 | 5 | Operations | Admin-only audience, many cards |
 | 6 | Link Designer | Paused for staff: the least exposure of any page that writes |
-| 7 | The five guides | One shell (`guide-shell.css`; Satin's `design/satin/guide/` and `satin-dress-guides.js`) |
+| 7 | The five guides | One shell (`guide-shell.css`; Satin's folder and dress module, both gone at 2.7) |
 | 8 | Pay Calculator | Money: `npm run test:payslip-local` before and after |
 | 9 | Admin | Every write path; the week grid is the densest screen |
 | 10 | The shared layer: the drawer, pop-ups, sign-in card, loading sheet | `shared-*.css` and `overlay.js` reach every page, so they go once every card page has moved |
 | 11 | Calendar | Last because it is the most used, and the biggest: the splash, `satin-dress-calendar.js`, Team Week View, the day sheet |
 
 **Done (13–14 December 2026): 2.1 Settings (v29.18), the dry run (step 4), 2.2 Links Selector (v29.19), 2.3 New CEA Link
-(v29.20), 2.4 Trains (v29.21), 2.5 Operations (v29.22), 2.6 Link Designer (v29.23).** Learned:
+(v29.20), 2.4 Trains (v29.21), 2.5 Operations (v29.22), 2.6 Link Designer (v29.23), 2.7 the guides (v29.24).** Learned:
 - Rules keep their `body.satin<page>` prefix until step 10; the page keeps `data-satin-wait` and joins `MOVED` in
   satin-dress-cards.js.
 - What the dress built becomes markup only where nothing at run time decides it (the Selector's arrows still move into
@@ -195,6 +195,7 @@ unchanged on purpose (owner): they may need time. Ask again once it has settled;
 - A test that used the page only to host a shared part (sign-in card, drawer, header) moves to Admin.
 - A page's tests meet Satin for the first time at its move, and find what Satin lacked (2.4: three gaps, each now guarded).
 - A page of several sheets takes Satin's rules at the end of its last, so the cascade is unchanged (2.5).
+- A page whose early start only hid today's design (the guides) drops `satin-early.js` with its dress (2.7).
 - Proof: every state and printout before and after, pixel for pixel. Restore: revert every step, then bump once.
 
 **Each page's PR does the same six things:**

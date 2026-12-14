@@ -9,8 +9,8 @@ so each page carries only the rules it can show:
                         card pages' recipe (Admin, Settings, New CEA Link, Trains, Pay, Operations and the Link Designer);
   · index-satin.css     (a part of index.css: the Calendar and the Links Selector) — the month, Team Week View, the day
                         and leave sheets, On with you;
-  · paycalc-satin.css   (a part of paycalc.css) — what only the Pay Calculator has;
-  · guide-satin.css     (beside guide-shell.css on the five guides, which load no app stylesheet).
+  · paycalc-satin.css   (a part of paycalc.css) — what only the Pay Calculator has.
+(The five guides' Satin is guide-shell.css's own since v29.24, docs/SATIN_ONLY_PLAN.md 2.7.)
 The sources under design/satin/<served sheet>/ stay the source — their comments hold the reasoning — so a change to Satin
 is made there and joined again; the served files are never edited by hand.
 
@@ -176,7 +176,7 @@ HEAD = '''/*
  * Settings → New Satin Design (satin-flag.js: off only where the switch's key reads '0').
  *
  * Every rule is scoped to a body class a Satin module adds (satin-dress-calendar.js on the Calendar, satin-dress-cards.js on the card
- * pages and the Links Selector, satin-dress-guides.js on the guides), so on a device that turned Satin off these rules match
+ * pages and the Links Selector), so on a device that turned Satin off these rules match
  * nothing. They are parts of the page's own stylesheet so the offline cache holds them and they apply with the page's
  * first paint, not a moment after it.
  *
@@ -288,9 +288,6 @@ SHEETS = [
     dict(parts=['paycalc/screen'], out='paycalc-satin.css', what='on the Pay Calculator: what only Pay has',
          extra=PAPER, tail=paper('paycalc/print'),
          drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinnewlink', '.satintrains', '.satinops', '.satinlinks']),
-    dict(parts=['guide/screen', 'shared/emoji'], out='guide-satin.css', what='on the five guides: their palette re-pointed and the shell as the app\'s',
-         extra=PAPER, tail=(SATIN / 'guide/print.css').read_text(),
-         drop=CARD_PAGES + ['.satinsel', '.satinpage']),
 ]
 for spec in SHEETS:
     build(**spec)

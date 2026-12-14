@@ -67,9 +67,9 @@ paths:
   the Firebase redirect and the stub — or it breaks old links for the larger half of the staff.
 - Guide pages use **no inline `<script>` or `onclick` handlers** — Firebase Hosting CSP
   (`script-src 'self'`) blocks them. All guide JS is in external files, and every guide loads the same
-  three: `guide-back.js`, `guide-print.js` and the chip bar's `guide-chips.js` — and, first of them, the new design's
-  `satin-dress-guides.js` (a module that does nothing only where the browser suite asks for the previous design; `guide-satin.css` beside the
-  page's own CSS, screen only). The FIP guide alone
+  three: `guide-back.js`, `guide-print.js` (which also gives a Windows PC the app's emoji) and the chip bar's
+  `guide-chips.js`. The new design (Satin) is the guides' only design since v29.24: each wears `satinguide` and draws the
+  app's masthead and its own door in its markup, and Satin's rules end `guide-shell.css`. The FIP guide alone
   loads a fourth, `fip-guide.js`, AFTER `guide-chips.js`: its country finder, the opening of a country's
   `<details>` on a jump or deep link, and its print preparation. **Every guide has a chip bar and
   `guide-chips.js` alone drives it**: nothing else measures a guide's sticky stack, and a second copy

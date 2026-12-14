@@ -13,6 +13,13 @@
 // prepare in fip-guide.js runs before this for the same reason. Nothing here prepares anything;
 // it only decides between printing and explaining.
 import { printOrExplain, openInSafari, PRINT_UNAVAILABLE_TEXT, OPEN_IN_SAFARI_LABEL } from './print-guard.js';
+import { emojiOnWindows } from './satin-flag.js';
+
+// SATIN'S EMOJI ON A WINDOWS PC (moved here with the guides' move to Satin only, docs/SATIN_ONLY_PLAN.md 2.7, v29.24): Windows
+// draws its own flat emoji, so there the guides, as every page, take the app's Noto set (`html.sp-win`, the emoji block at the
+// end of guide-shell.css). satin-dress-guides.js did this while it dressed each guide; a guide's own module does it now,
+// because it is a question only the browser can answer. guide-print.js because every guide loads it as a module.
+try { emojiOnWindows(); } catch (err) { console.error('[guide] emoji:', err); }
 
 const NOTICE_ID = 'printUnavailable';
 

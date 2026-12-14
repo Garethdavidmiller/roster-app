@@ -2,7 +2,7 @@
 /**
  * satin-pages.spec.js — the new design (Satin) on the rest of the pages that were designed (owner, 7 Dec 2026: "make
  * the rest of the currently designed work live"): Admin, Settings and the Links Selector (satin-dress-cards.js), the menu,
- * pop-ups and sign-in screens every page shares (satin-common.js), and the guides (satin-dress-guides.js). The Calendar's own
+ * pop-ups and sign-in screens every page shares (satin-common.js), and the guides (their own markup since v29.24). The Calendar's own
  * tests are satin-calendar.spec.js.
  *
  * What it must never do, first:
@@ -50,7 +50,7 @@ test('satin pages: every device wears Satin — one whose old switch was off inc
     await context.close();
 });
 
-test('satin pages: off, Admin and a guide are today\'s, and no Satin module is downloaded', async ({ page }) => {
+test('satin pages: off, Admin is today\'s, and no Satin module is downloaded', async ({ page }) => {
     await seedSession(page, ADMIN);
     await page.goto('/admin.html');
     await expect(page.locator('#thisWeekBtn')).toBeVisible();
@@ -59,10 +59,7 @@ test('satin pages: off, Admin and a guide are today\'s, and no Satin module is d
     await expect(page.locator('.week-nav .sp-sub')).toHaveCount(0);
     expect(await loaded(page, 'satin-dress-cards.js'), 'satin-dress-cards.js is not downloaded with the switch off').toBe(false);
     expect(await loaded(page, 'satin-common.js')).toBe(false);
-    await page.goto('/railcard-guide.html');
-    await page.waitForTimeout(300);
-    await expect(page.locator('body')).not.toHaveClass(/satinguide/);
-    await expect(page.locator('.sp-gdoor')).toHaveCount(0);
+    // Not a guide: the five are Satin only since their move (docs/SATIN_ONLY_PLAN.md 2.7), with no previous design to show.
 });
 
 test('satin pages: a computer wears it, with the menu as a rail beside the page — shown, and never hidden from a screen reader', async ({ page }, info) => {
@@ -923,10 +920,8 @@ test('satin pages: on a computer the Links Selector\'s controls are a row under 
 
 test('satin pages: a guide wears it, and its back link and PDF button keep their labels', async ({ page }, info) => {
     onPhone(info);
-    await switchOn(page);
     await page.goto('/railcard-guide.html?from=admin.html');
     await expect(page.locator('body')).toHaveClass(/satinguide/);
-    expect(await loaded(page, 'satin-dress-guides.js')).toBe(true);
     await expect(page.locator('.sp-gdoor h1')).toHaveText('Railcard Guide');
     await expect(page.locator('.sp-gdoor .sp-gq')).toHaveText('Which railcard gives what discount');
     // guide-back.js ran after the move: the arrow names, and goes to, the page it came from.

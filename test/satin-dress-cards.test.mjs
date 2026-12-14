@@ -41,7 +41,7 @@ const MOVED = (() => {
 /** Every name the dispatcher starts: a page it dresses, or one that has moved. */
 const STARTED = [...KEYS, ...MOVED];
 /** The modules that are not one card page's own: the dispatcher, the Calendar's and the guides'. */
-const NOT_A_CARD_PAGE = new Set(['satin-dress-cards.js', 'satin-dress-calendar.js', 'satin-dress-guides.js']);
+const NOT_A_CARD_PAGE = new Set(['satin-dress-cards.js', 'satin-dress-calendar.js']);
 /** The card pages still wearing both designs, by key. A page that moves to Satin only leaves this list in the same
  *  commit that deletes its module (docs/SATIN_ONLY_PLAN.md, Part 2) — the list is the plan's progress, written down. */
 const CARD_PAGES = {

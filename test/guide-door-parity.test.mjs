@@ -1,0 +1,53 @@
+// @lane hygiene
+// @ts-check
+/**
+ * THE GUIDE'S DOOR SAYS WHAT THE MENU SAYS (Satin only, docs/SATIN_ONLY_PLAN.md 2.7, v29.24).
+ *
+ * Until the guides moved, satin-dress-guides.js built each guide's door at run time from `NAV_GUIDES` (nav-destinations.js):
+ * the tile the menu shows, the title it names, and the question it answers as the door's quiet line, so the two could
+ * never say different things. The door is markup now, a copy in each guide's HTML, and a copy drifts. This holds each
+ * guide's door to the menu's own row, and holds the masthead and the paper banner to the shape guide-shell.css styles.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { NAV_GUIDES } from '../nav-destinations.js';
+
+const decode = (/** @type {string} */ s) => s.replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').trim();
+
+const guides = NAV_GUIDES.filter(g => /^\.\/[^/]+-guide\.html$/.test(g.url));
+
+test('every guide in the menu is read here', () => {
+    assert.equal(guides.length, 5, `expected the five guides in NAV_GUIDES, read ${guides.length}`);
+});
+
+for (const g of guides) {
+    const file = g.url.slice(2);
+    const html = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+
+    test(`${file}: its door shows the menu's tile, title and question`, () => {
+        const door = html.match(/<section class="sp-gdoor" aria-labelledby="spGuideTitle">([\s\S]*?)<\/section>/);
+        assert.ok(door, `${file} has no .sp-gdoor section named by its title`);
+        const tile = door[1].match(/<span class="sp-gtile" aria-hidden="true">([^<]+)<\/span>/);
+        assert.equal(tile?.[1], g.icon, `${file}: the door's tile is the menu's`);
+        const h1 = door[1].match(/<h1 id="spGuideTitle">([^<]+)<\/h1>/);
+        assert.equal(decode(h1?.[1] ?? ''), g.label, `${file}: the door's title is the menu's`);
+        const q = door[1].match(/<p class="sp-gq">([^<]+)<\/p>/);
+        assert.equal(decode(q?.[1] ?? ''), g.sub, `${file}: the door's question is the menu's line for it`);
+        assert.match(door[1], /<button id="savePdfBtn" class="btn-print btn-pdf"[^>]*aria-label="[^"]+">⤓<\/button>/,
+            `${file}: PDF is the door's circle, keeping its spoken label`);
+    });
+
+    test(`${file}: the masthead is the app's, and paper keeps the guide's banner`, () => {
+        assert.match(html, /<body[^>]*class="satinguide"/, `${file}: the body wears Satin from the first paint`);
+        const hdr = html.match(/<header class="page-header[^"]*">([\s\S]*?)<\/header>/);
+        assert.ok(hdr, `${file} has no page header`);
+        assert.match(hdr[1], /class="btn-back" aria-label="[^"]+">‹<\/a>/, `${file}: back keeps its label`);
+        assert.match(hdr[1], /<div class="sp-gbrand" aria-hidden="true"><img src="\.\/icon-v2-192\.png" alt=""><span class="sp-gname"><span class="sp-w1">Marylebone<\/span> <span class="sp-w2">Roster<\/span><\/span><\/div>/,
+            `${file}: the app's icon and its name in two words`);
+        const paper = hdr[1].match(/<div class="sp-gprint" aria-hidden="true">([\s\S]*?)<\/div>\s*$/);
+        assert.ok(paper, `${file}: the paper banner closes the header`);
+        assert.ok(decode(paper[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')).includes(g.label), `${file}: the paper banner names the guide`);
+        assert.doesNotMatch(paper[1], /\sid=/, `${file}: the paper banner repeats no id`);
+    });
+}

@@ -415,7 +415,7 @@ test('locked: the drawer refuses a Circular tap without opening a tab', async ({
 
 test('a public guide loads with no member sign-in', async ({ page }) => {
     await page.goto('/railcard-guide.html');
-    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.locator('#spGuideTitle'), 'the guide\'s title, in its door').toBeVisible();
     await expect(page.locator('#calendarLock')).toHaveCount(0);
 });
 
