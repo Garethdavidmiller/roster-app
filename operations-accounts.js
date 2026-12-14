@@ -73,6 +73,7 @@ export async function initAccountStatus() {
     };
     /** @type {HTMLElement} */ let summaryEl;
     /** @type {HTMLElement} */ let listEl;
+    /** @type {HTMLElement|null} */ let parkedEl = null;   // whose email form the filter is hiding (`parked`)
 
     /** A row button's words and its name change TOGETHER, and the name LEADS with the words (WCAG 2.5.3:
      *  a voice user says what they see). @param {Element} btn @param {string} text @param {string} name */
@@ -86,6 +87,8 @@ export async function initAccountStatus() {
     // still out (an outside review, 14 Dec 2026): it stays where it is, so its answer, a failure included, has somewhere to
     // be said. Opening another member's form beside it is fine; the two never touch.
     function closeAllEmailForms() {
+        for (const [name, f] of parked) if (!('saving' in f.dataset)) parked.delete(name);
+        sayParked();
         listEl.querySelectorAll('.email-set-form:not([data-saving])').forEach(f => {
             const r = /** @type {HTMLElement|null} */ (f.closest('.acct-row'));
             f.remove();
@@ -128,12 +131,12 @@ export async function initAccountStatus() {
      * Carry an email form from a row being replaced into its new row, typing, caret and all: a form whose save is out
      * must stay where its answer — a failure included — can be said, and a half-typed address is the admin's work.
      * Returns what puts the caret back, to run once the new row is in the page.
-     * @param {HTMLElement} old @param {HTMLElement} row @param {string} name
+     * @param {HTMLElement|null|undefined} keep the form, from the row going or from `parked` @param {HTMLElement} row @param {string} name
      * @returns {() => void}
      */
-    function carryForm(old, row, name) {
-        const keep = /** @type {HTMLElement|null} */ (old.querySelector('.email-set-form'));
+    function carryForm(keep, row, name) {
         if (!keep) return () => {};
+        parked.delete(name);
         // Moving a box takes the focus out of it, so a box being typed in gets it back, where the typing was.
         const typing = keep.contains(document.activeElement) ? /** @type {HTMLInputElement} */ (document.activeElement) : null;
         const at = typing && 'selectionStart' in typing ? [typing.selectionStart, typing.selectionEnd] : null;
@@ -147,18 +150,42 @@ export async function initAccountStatus() {
         };
     }
 
+    /**
+     * The open email forms of members the filter has stopped listing, by member (an outside review, 14 Dec 2026). A grade
+     * filter that left a colleague out threw their form away with their row — a half-typed address, or a save still on
+     * a slow connection whose failure then went to a form nobody could see, so on All grades again the address was gone
+     * and nothing said it had not saved. Parked, the form goes on working (its save still answers into it), comes back
+     * with the row, and the note under the counts says whose is waiting.
+     * @type {Map<string, HTMLElement>}
+     */
+    const parked = new Map();
+    function sayParked() {
+        if (!parkedEl) return;
+        const names = [...parked.keys()];
+        parkedEl.hidden = !names.length;
+        parkedEl.textContent = !names.length ? ''
+            : `The email form for ${names.join(', ')} is kept while this grade is shown, and any answer to its save is waiting in it. Choose All grades to see it.`;
+    }
+
     function renderForGrade(/** @type {string} */ grade) {
         const pool = poolFor(grade);
         renderSummary(pool);
-        // The rows going, by member, so an open form — one being saved above all — comes across (`carryForm`).
+        // The rows going, by member, so an open form — one being saved above all — comes across (`carryForm`), and the
+        // form of a member this grade does not list is parked until their row is back (`parked`).
         const old = new Map([...listEl.querySelectorAll('.acct-row')].map(r => [/** @type {HTMLElement} */ (r).dataset.member, /** @type {HTMLElement} */ (r)]));
+        const listed = new Set(pool.map(m => m.name));
+        for (const [name, row] of old) {
+            const form = /** @type {HTMLElement|null} */ (row.querySelector('.email-set-form'));
+            if (form && name && !listed.has(name)) { form.remove(); parked.set(name, form); }
+        }
         listEl.innerHTML = '';
         const restore = pool.map(m => {
-            const row = buildRow(m), was = old.get(m.name);
-            const put = was ? carryForm(was, row, m.name) : () => {};
+            const row = buildRow(m);
+            const put = carryForm(old.get(m.name)?.querySelector('.email-set-form') ?? parked.get(m.name), row, m.name);
             listEl.appendChild(row);
             return put;
         });
+        sayParked();
         restore.forEach(put => put());
     }
 
@@ -175,7 +202,7 @@ export async function initAccountStatus() {
         const old = rowOf(name), m = eligible.find(e => e.name === name);
         if (!old || !m) return null;
         const row = buildRow(m);
-        const put = carryForm(old, row, name);
+        const put = carryForm(/** @type {HTMLElement|null} */ (old.querySelector('.email-set-form')), row, name);
         old.replaceWith(row);
         put();
         return row;
@@ -334,6 +361,7 @@ export async function initAccountStatus() {
                 emailMap.set(m.name, email);
                 const was = document.activeElement;
                 form.remove();
+                if (parked.get(m.name) === form) { parked.delete(m.name); sayParked(); }
                 redrawMember(m.name);
                 if (focusWasHere(was)) focusEmailBtnOf(m.name);
             } catch (e) {
@@ -493,6 +521,12 @@ export async function initAccountStatus() {
         summaryEl.className = 'acct-summary';
         summaryEl.setAttribute('aria-live', 'polite');
         content.appendChild(summaryEl);
+
+        parkedEl = document.createElement('p');
+        parkedEl.className = 'acct-parked-note note-box note-box--amber';
+        parkedEl.setAttribute('role', 'status');
+        parkedEl.hidden = true;
+        content.appendChild(parkedEl);
 
         listEl = document.createElement('div');
         listEl.className = 'acct-status-list';
