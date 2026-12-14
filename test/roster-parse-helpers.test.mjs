@@ -1588,7 +1588,7 @@ describe('buildPushPayload', () => {
             assert.throws(() => buildPushPayload({ feature, body: 'x' }), /No url for notification feature/, feature);
             assert.throws(() => buildPushPayload({ feature, body: 'x', baseUrl: '' }), /No url/, `${feature}, empty base`);
         }
-        assert.equal(buildPushPayload({ feature: 'timetable', body: 'x', url: `${BASE}/trains.html` }).url, `${BASE}/trains.html`,
+        assert.equal(buildPushPayload({ feature: 'passwordReset', body: 'x', url: `${BASE}/trains.html` }).url, `${BASE}/trains.html`,
             'an explicit url still needs no base');
     });
 

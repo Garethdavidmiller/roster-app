@@ -116,7 +116,7 @@ describe('the url is the worker\'s, not the payload\'s', () => {
     test('no open window → a new one, re-based onto this scope', async () => {
         const { opened } = await tap({ windows: [], url: 'https://elsewhere.example/paycalc.html' });
         assert.deepEqual(opened, [`${SCOPE}paycalc.html`]);
-        // The timetable push (v24.94) names the main address; a mirror install lands on ITS trains page.
+        // A push names the main address; a mirror install lands on ITS page (the timetable push of 12 Dec 2026 did).
         const { opened: trains } = await tap({ windows: [], url: 'https://myb-roster.web.app/trains.html' });
         assert.deepEqual(trains, [`${SCOPE}trains.html`]);
     });

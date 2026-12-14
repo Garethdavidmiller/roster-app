@@ -39,7 +39,6 @@ const DEPLOY_SURFACE = [
     'onCircularCreated',
     'onNewsletterCreated',
     'sendPayReminderNotification',
-    'sendTimetableReminder',
     // v26.04 — the admin's Error Log notification, every fifteen minutes. SCHEDULED, so nothing calls it:
     // lost in a refactor, the admin would simply stop being told, which reads exactly like a quiet log.
     'sendErrorLogNotification',
@@ -115,7 +114,9 @@ test('every handler that reaches setupWebPush declares the VAPID_PRIVATE_KEY sec
             if (/=\s*on(?:Request|Schedule|Document\w+)\(/.test(d.body.slice(0, 120)) && calls(d.body)) pushers.push(d.name);
         }
     }
-    assert.ok(pushers.length >= 6, `found only ${pushers.length} pushing handlers — the scan is checking nothing: ${pushers}`);
+    // Five since the one-off timetable reminder retired (14 Dec 2026): the three documents' triggers and the two password
+    // handlers. Fewer means the scan has stopped finding them, not that they have gone.
+    assert.ok(pushers.length >= 5, `found only ${pushers.length} pushing handlers — the scan is checking nothing: ${pushers}`);
     for (const name of pushers) {
         assert.ok(index[name], `${name} reaches setupWebPush but is not an exported function`);
         const keys = ((index[name].__endpoint || {}).secretEnvironmentVariables || []).map((/** @type {any} */ s) => s.key);

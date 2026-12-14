@@ -3,11 +3,12 @@
  * notif-card-core.js — what the Settings Notifications card SAYS, for each state this device can be in.
  *
  * Owns: the card's words and the state it reports to the Settings summary (`notifCardWords`), which kinds of
- * notification it lists (the timetable change only while one is due — `timetableListed`), the installed app's
- * name under its icon (`homeScreenLabel`), and the separators between the listed kinds (`punctuateKinds`).
+ * notification it lists, the installed app's name under its icon (`homeScreenLabel`), and the separators between
+ * the listed kinds (`punctuateKinds`). (It listed the one-off timetable change too, until its reminder went on
+ * 12 December 2026; the reminder and its item were retired after the change, owner, 7 Nov 2026.)
  * Does NOT own: any read. The permission, subscription and platform are read by notif-card.js through
  * notif.js and handed in. What a card state MEANS to the summary is settings-status.js's.
- * Edit here for: a wording change, a new state, or the next timetable change's date.
+ * Edit here for: a wording change or a new state.
  *
  * The words are a pure function of plain inputs because each state has been wrong at least once (a Disable
  * read back as "stopped", a blocked phone told to tap a padlock it did not have, an iPhone given the install
@@ -21,44 +22,6 @@
  */
 import { installNeed } from './settings-status.js';
 import { MAIN_ADDRESS } from './mirror-move-words.js';
-
-/**
- * The next timetable change — a CLIENT COPY of `TIMETABLE_CHANGE` in functions/documents.js, which sends the
- * one-off reminder the evening before (month 0-based, as there). Held equal by notif-card-core.test.mjs,
- * which reads the function file as text.
- */
-export const TIMETABLE_CHANGE = Object.freeze({ year: 2026, month: 11, day: 13 });   // Sunday 13 December 2026
-/** The hour, London time, of `sendTimetableReminder`'s daily run (its schedule, '0 18 * * *'). Pinned
- *  to that schedule by the same test. */
-export const TIMETABLE_SEND_HOUR = 18;
-
-/** London's calendar date and minute-of-day at `now`, whatever zone the phone is set to.
- *  @param {Date} now @returns {{ ymd: number, minute: number }} */
-function londonNow(now) {
-    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
-        timeZone: 'Europe/London', year: 'numeric', month: 'numeric', day: 'numeric',
-        hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
-    }).formatToParts(now).map(p => [p.type, p.value]));
-    return {
-        ymd: Number(parts.year) * 10000 + Number(parts.month) * 100 + Number(parts.day),
-        minute: Number(parts.hour) * 60 + Number(parts.minute),
-    };
-}
-
-/**
- * Is the timetable reminder still to come? It is sent ONCE, at 18:00 London on the evening before the change,
- * so the card lists "Timetable changes" up to and including that send and never after — a member turning
- * notifications on later agrees only to what they will be sent (owner, 22 Nov 2026). The next change moves
- * `TIMETABLE_CHANGE` and the item returns by itself.
- * @param {Date} [now]
- * @returns {boolean}
- */
-export function timetableListed(now = new Date()) {
-    const eve = new Date(Date.UTC(TIMETABLE_CHANGE.year, TIMETABLE_CHANGE.month, TIMETABLE_CHANGE.day - 1));
-    const eveYmd = eve.getUTCFullYear() * 10000 + (eve.getUTCMonth() + 1) * 100 + eve.getUTCDate();
-    const { ymd, minute } = londonNow(now);
-    return ymd < eveYmd || (ymd === eveYmd && minute <= TIMETABLE_SEND_HOUR * 60);
-}
 
 /**
  * The installed app's name as it appears under its icon, READ from the page's `<meta
@@ -75,7 +38,7 @@ export function homeScreenLabel(doc) {
 
 /**
  * Each listed kind with its separator: " ·" after every one but the last. A kind is one unbreakable run with
- * its separator inside it (settings.html), so hiding the LAST kind (the timetable change, once sent) would
+ * its separator inside it (settings.html), so hiding the LAST kind (the Error Log, to anyone but the admin) would
  * otherwise leave a stray "·".
  * @param {string[]} kinds the kinds being shown, in order, with or without separators
  * @returns {string[]}

@@ -2153,8 +2153,8 @@ test('satin pages: every card page opens the same way — its name in one place,
 // (📋 Huddle, 📰 Circular…) where today runs one sentence, and on a phone the chips wrap to rows: 80px, 55 past the rule
 // below. It may grow by that and no more; every other section on every page keeps today's height — the password's tile
 // included, once its help lines hugged their fields (the second pass).
-// THE ALLOWANCE IS SET WITHOUT THE TIMETABLE ITEM (12 Dec 2026). "Timetable changes" is listed only until its one reminder
-// goes at 18:00 the evening before a change (`timetableListed`). Without it today's one-sentence list loses a line (298px
+// THE ALLOWANCE IS SET WITHOUT THE TIMETABLE ITEM (12 Dec 2026). "Timetable changes" was listed only until its one reminder
+// went at 18:00 the evening before the change, and is retired since (14 Dec 2026). Without it today's one-sentence list loses a line (298px
 // to 277 on a phone) while Satin's chip rows keep their height (378), so the same Satin card stands 77px past the rule
 // rather than 55 — 82 on CI's fonts. It went red at 18:00 on 12 Dec with nothing changed; most of the year looks like this.
 // THE STATION CHIPS' LINE DOTS (13 Dec 2026). Satin's busiest-station chips carry a dot per line (owner, 10 Dec 2026: Trains

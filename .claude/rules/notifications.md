@@ -52,7 +52,6 @@ change, and reliably on Android and iOS (emoji render inline). The icon is alway
 | Pay reminder | 💷 | Pay nav pill / paycalc | `pay-reminder` | event |
 | Password reset request | 🙋 | Operations "Password Reset Requests" card | `reset-request` | event |
 | Password was reset | 🔑 | Settings "Password" card | `password-reset` | event |
-| Timetable change (one-off) | 🚆 | Trains nav pill / page badge | `timetable` | event |
 | New Error Log entries (admin only) | 🐛 | Operations "Needs attention" strip → Error Log | `error-log` | event |
 
 A new notifying feature: the checklist at the end.
@@ -72,7 +71,7 @@ the Huddle is sent the **evening before** for the next day's plan, so **never** 
 | Circular | `📰 Latest Weekly Retail Circular` | `The latest retail update. Tap to read it.` |
 | Newsletter | `🗞️ Latest Marylebone Newsletter` | `News from around Marylebone. Tap to read it.` |
 
-**2. Event reminder** (pay, the reset queue, a password reset, the timetable) — a
+**2. Event reminder** (pay, the reset queue, a password reset) — a
 time-sensitive event. "Latest" does not apply; lead with the event and its urgency:
 
 - Title: **`<emoji> <Event> — <urgency>`**
@@ -84,14 +83,13 @@ time-sensitive event. "Latest" does not apply; lead with the event and its urgen
 | Pay | `💷 Pay cut-off today — payday Friday` | `Shifts up to today are paid on 11 December. Tap to open the Pay Calculator.` |
 | Reset request | `🙋 Reset requests — 2 waiting` | `N. Surname asked for a password reset. 1 other waiting.` |
 | Password was reset | `🔑 Password reset — set a new one` | `The admin reset your password. Sign in again, then choose your own.` |
-| Timetable change | `🚆 Timetable — new times from Sunday` | `Chiltern’s times change on 13 December. Tap to see what changes at Marylebone.` |
 | Error Log | `🐛 Error Log — 3 new` | `1 error and 2 slow saves. Tap to open the Error Log.` |
 | Error Log, a flood | `🐛 Error Log — 100+ new` | `At least 100 new entries. Tap to open the Error Log.` — the count is the UNRESOLVED entries among the first 100, so it can be 1 ("At least 1 new entry"); all resolved sends nothing |
 
 ## Who receives it — broadcast or targeted
 
-**Broadcasts** (`fanOutPush`, every subscribed device): the three documents and the one-off timetable
-reminder. **Everything else is targeted** (`sendTargetedPush`, to named uids only) — the pay reminder
+**Broadcasts** (`fanOutPush`, every subscribed device): the three documents. (The one-off timetable
+reminder of 12 December 2026 was one too; it was retired after the change, 14 Dec 2026.) **Everything else is targeted** (`sendTargetedPush`, to named uids only) — the pay reminder
 to CEA and CES members only, the grades the Pay Calculator prices (owner, 10 Nov 2026;
 `functions/pay-reminder.js`), and the rest because of what it SAYS:
 
@@ -221,7 +219,7 @@ hope — but write to fit; a clipped deadline is worse than none.
 A push service holds a notice for a phone that is off, and web-push's default is FOUR WEEKS — long
 enough for "Pay cut-off today" to arrive days late. Every send passes a TTL from `PUSH_TTL_BY_TAG`
 (`functions/push.js`, via `pushSendOptions`): documents 36–72 h, pay 12 h, the reset
-queue 6 h, password-reset 7 days, the timetable reminder 30 h (not 24 h), the Error Log notice 24 h,
+queue 6 h, password-reset 7 days, the Error Log notice 24 h,
 anything unlisted one day — each value's reason is its comment there. **A new
 notification feature adds its tag there**, or it gets a day; `push-transport.test.mjs` fails on a
 feature with no TTL.
@@ -263,9 +261,10 @@ round.
   of collapsed cards). A tap while Operations is ALREADY open re-reads the queue, and the hash is
   stripped once followed, so the next tap is a hash change rather than a repeat that fires nothing —
   `DEEP_LINK_CARDS` in `operations-app.js`.
-- Timetable change → `trains.html`. A BROADCAST by design, sent ONCE by `sendTimetableReminder`
-  (`functions/documents.js`, whose comment says why it is a date-guarded daily run and passes the
-  "all 50 staff" test); the next change moves the one constant, `TIMETABLE_CHANGE`.
+- Timetable change → `trains.html`. No sender today: `sendTimetableReminder` broadcast it ONCE, the evening
+  before the 13 December 2026 change, and was retired after it (owner, 7 Nov 2026). A daily run guarded to one
+  date, rather than a yearly cron, so a forgotten function could not fire on a later year — the shape to reuse if
+  a later change wants one (git history holds it). The page stays allowed, so a tap on that notification lands.
 - New link → `newlink.html`. No sender today: the one push to it, before the vote (26 Nov 2026), was removed once
   it had gone (27 Nov 2026). The page stays allowed, so a tap on that notification still lands there, and the next
   push to the page needs no change here.

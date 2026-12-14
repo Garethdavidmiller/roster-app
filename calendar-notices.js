@@ -691,7 +691,7 @@ export function initCalendarNotices({ after } = {}) {
     // ── The new timetable starts on Sunday 13 December (owner, 23 Oct 2026; brought forward to 16 Nov 2026)
     // ── Runs to the end of Saturday the 12th; members only; a ONE-OFF (every dismissal marks it done). Its
     // words NAME THE DATE on every line ("this weekend" named the wrong weekend on a Sunday). A
-    // Saturday-evening push goes too (functions/documents.js, sendTimetableReminder).
+    // Saturday-evening push went too (sendTimetableReminder, retired after the change, 14 Dec 2026).
     // AFTER THE OTHERS UNTIL ITS FINAL WEEK, then FIRST (owner, 16 Nov 2026): until 6 December it waits for
     // the install notice where that is this device's (`installRoute()`) — never for one the device will not get. It
     // waited for the New link "vote now" notice too, until that was retired for the result (8 Dec 2026), which posted in

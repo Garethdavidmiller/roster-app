@@ -248,7 +248,7 @@ succeeds but no push is sent. To re-enable: set it to `false`, redeploy Function
 `/roster-app` sub-path is needed, because the service worker re-bases onto its own scope.
 
 **Did a broadcast reach anyone?** Cloud Logging, for the sending function (`ingestHuddle` or
-`onHuddleCreated`, `onCircularCreated`, `onNewsletterCreated`, `sendTimetableReminder`): the transport
+`onHuddleCreated`, `onCircularCreated`, `onNewsletterCreated`): the transport
 logs `Fan-out complete — N of M subscription(s) accepted`, and the sender `… — N subscription(s)
 accepted`, or the warning `… — no subscription accepted it` when N is 0. Accepted means the push service
 took it, not that a phone showed it.
@@ -710,8 +710,8 @@ Scheduler → the job named after the function → Pause) stops it everywhere, b
 Functions deploy re-creates it. To end it for good, remove `sendErrorLogNotification` from the builder's
 return in `documents.js` and from `functions-surface.test.mjs`, and deploy.
 
-**What it costs.** About $0.10 a month while it is the fourth Cloud Scheduler job (three are free per
-billing account); free again when the timetable reminder retires. Its 96 runs a day sit far inside the
+**What it costs.** Nothing once the timetable reminder's job is gone (retired 14 Dec 2026): it is one of three
+Cloud Scheduler jobs, and three are free per billing account — about $0.10 a month while it was the fourth. Its 96 runs a day sit far inside the
 free allowances. Rules: `functions/error-log-notice.js`; sender: `functions/error-log-notify.js`; its
 record: DATA_MODEL.md → `errorLogNotice`.
 
@@ -1233,17 +1233,14 @@ it, an Other Staff login included.
 
 ### The one-off timetable push, and the Calendar's timetable notice
 
-Two reminders run themselves before the change:
+Reminders ran themselves before the 13 December 2026 change:
 
-- **Saturday 12 December 2026, 18:00 London** — `sendTimetableReminder` (`functions/documents.js`) sends
-  ONE broadcast push to every subscribed device, "🚆 Timetable — new times from Sunday", landing on Trains.
-  A DAILY schedule with a one-date guard: other evenings log "Not the evening before the change —
-  skipping". **Did it go?** The log says "Timetable reminder — N subscription(s) accepted" (or warns "no
-  subscription accepted it"). **To stop it beforehand:** GCP console → Cloud Scheduler → the job named
-  after the function → Pause — and pause again after any Functions deploy before the 12th, which
-  re-creates it enabled. Permanently: delete it from the builder's return in `documents.js` and from
-  `functions-surface.test.mjs`, and deploy. The next change moves `TIMETABLE_CHANGE` there (the test holds
-  the headline's "from Sunday" to a Sunday).
+- **Saturday 12 December 2026, 18:00 London** — `sendTimetableReminder` sent ONE broadcast push to every
+  subscribed device, "🚆 Timetable — new times from Sunday", landing on Trains. **Retired after the change**
+  (owner, 7 Nov 2026; removed 14 Dec 2026): the function, its `timetable` feature and TTL, and Settings'
+  "Timetable changes" line went together, and the Functions deploy's `--force` deleted its Cloud Scheduler job.
+  Its shape — a DAILY schedule with a one-date guard, so a forgotten function cannot fire on a later year — is
+  in git history for a later change that wants one.
 - **16 November to 12 December** — the Calendar notice `timetable-soon-2026` (`calendar-notices.js`),
   once per signed-in member, retiring itself on the 13th. Until 6 December it comes after the install
   notice (a phone or tablet in a browser) and the New link notice; from Sunday 6 December it goes first
