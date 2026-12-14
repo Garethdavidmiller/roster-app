@@ -69,9 +69,8 @@
     <link rel="stylesheet" href="./operations-accounts.css">
     <link rel="stylesheet" href="./operations-leave.css">
     <link rel="stylesheet" href="./operations-reports.css">
-    <link rel="stylesheet" href="./operations-satin.css">
 </head>
-<body spellcheck="false">
+<body spellcheck="false" class="satinadmin satinops satinmast satinnav">
 
 <!-- About lightbox — opened from the drawer's logo; the header icon goes back to the Calendar -->
 <div id="iconLightbox" class="lb-overlay" role="dialog" aria-label="About Marylebone Roster" aria-modal="true">
@@ -116,12 +115,14 @@
             aria-label="Open navigation menu" aria-expanded="false">☰</button>
     <div class="app-header-brand">
         <img src="icon-v2-192.png" class="app-icon" id="appIcon" alt="Back to calendar" loading="eager">
-        <h1>Marylebone Roster</h1>
+        <h1><span class="sp-w1">Marylebone</span> <span class="sp-w2">Roster</span></h1>
     </div>
     <span class="badge-page" id="opsBadge"><span class="badge-glyph" aria-hidden="true">🔧</span> <span class="badge-name-short">Ops</span><span class="badge-name-full">Operations</span></span>
 </header>
 
 <main class="container">
+    <!-- THE PAGE'S HEAD (Satin; docs/SATIN_ONLY_PLAN.md 2.5): its tile, its name and its line. -->
+    <div class="sp-door-head sp-page-head"><span class="sp-ptile" aria-hidden="true" data-page="ops">🔧</span><h2 class="sp-door-title">Operations</h2><div class="sp-door-line">The admin’s&nbsp;tools.</div></div>
 
     <!-- Needs attention (v22.03) — an INDEX of exceptional card states, rendered by
          operations-attention.js from what the cards themselves report. Hidden (absent, not empty)
@@ -147,10 +148,9 @@
                      is the two facts an admin does not already have: the file types, and where
                      staff will read it. -->
                 <h2><span aria-hidden="true">📋</span> Daily Huddle</h2>
-                <span class="hint">PDF or Word — staff open the latest from <span class="nav-path">☰ → Daily Huddle</span></span>
+                <div class="sp-hintline"><span class="card-year-chip ops-status-chip" id="huddleDateChip"></span><span class="hint">PDF or Word — staff open the latest from <span class="nav-path">☰ → Daily Huddle</span></span></div>
             </div>
             <div class="card-header-actions">
-                <span class="card-year-chip ops-status-chip" id="huddleDateChip"></span>
                 <button type="button" class="btn-card-tips" data-card="daily-huddle" aria-label="Tips for Daily Huddle">?</button>
                 <span class="collapse-chevron" id="huddleChevron">▾</span>
             </div>
@@ -174,10 +174,9 @@
         <div class="card-header card-header-toggle" id="circularUploadToggleHeader">
             <div>
                 <h2><span aria-hidden="true">📰</span> Weekly Retail Circular</h2>
-                <span class="hint">PDF or Word — staff open it from <span class="nav-path">☰ → Weekly Retail Circular</span></span>
+                <div class="sp-hintline"><span class="card-year-chip ops-status-chip" id="circularDateChip"></span><span class="hint">PDF or Word — staff open it from <span class="nav-path">☰ → Weekly Retail Circular</span></span></div>
             </div>
             <div class="card-header-actions">
-                <span class="card-year-chip ops-status-chip" id="circularDateChip"></span>
                 <button type="button" class="btn-card-tips" data-card="weekly-circular" aria-label="Tips for Weekly Retail Circular">?</button>
                 <span class="collapse-chevron" id="circularUploadChevron">▾</span>
             </div>
@@ -201,10 +200,9 @@
         <div class="card-header card-header-toggle" id="newsletterUploadToggleHeader">
             <div>
                 <h2><span aria-hidden="true">🗞️</span> Marylebone Newsletter</h2>
-                <span class="hint" id="newsletterUploadHint">PDF or Word — staff open it from <span class="nav-path">☰ → Marylebone Newsletter</span> for six weeks after its date</span>
+                <div class="sp-hintline"><span class="card-year-chip ops-status-chip" id="newsletterDateChip"></span><span class="hint" id="newsletterUploadHint">PDF or Word — staff open it from <span class="nav-path">☰ → Marylebone Newsletter</span> for six weeks after its date</span></div>
             </div>
             <div class="card-header-actions">
-                <span class="card-year-chip ops-status-chip" id="newsletterDateChip"></span>
                 <button type="button" class="btn-card-tips" data-card="newsletter" aria-label="Tips for Marylebone Newsletter">?</button>
                 <span class="collapse-chevron" id="newsletterUploadChevron">▾</span>
             </div>
@@ -346,10 +344,9 @@
         <div class="card-header card-header-toggle" id="resetRequestsToggleHeader">
             <div>
                 <h2><span aria-hidden="true">🙋</span> Password Reset Requests</h2>
-                <span class="hint">Staff who selected “Can’t get in?” on the sign-in card to ask for a reset. Requests aren’t verified, so <strong>confirm with them before resetting</strong></span>
+                <div class="sp-hintline"><span class="card-year-chip errorlog-count-chip" id="resetRequestsCountChip"></span><span class="hint">Staff who selected “Can’t get in?” on the sign-in card to ask for a reset. Requests aren’t verified, so <strong>confirm with them before resetting</strong></span></div>
             </div>
             <div class="card-header-actions">
-                <span class="card-year-chip errorlog-count-chip" id="resetRequestsCountChip"></span>
                 <button type="button" class="btn-card-tips" data-card="reset-requests" aria-label="Tips for Password Reset Requests">?</button>
                 <span class="collapse-chevron" id="resetRequestsChevron">▾</span>
             </div>
@@ -385,10 +382,9 @@
         <div class="card-header card-header-toggle" id="authSetupToggleHeader">
             <div>
                 <h2><span aria-hidden="true">🔐</span> Staff Login Accounts</h2>
-                <span class="hint">Create or update the accounts staff sign in with</span>
+                <div class="sp-hintline"><span class="card-year-chip ops-status-chip" id="authSetupStatusChip"></span><span class="hint">Create or update the accounts staff sign in with</span></div>
             </div>
             <div class="card-header-actions">
-                <span class="card-year-chip ops-status-chip" id="authSetupStatusChip"></span>
                 <button type="button" class="btn-card-tips" data-card="staff-login" aria-label="Tips for Staff Login Accounts">?</button>
                 <span class="collapse-chevron" id="authSetupChevron">▾</span>
             </div>
@@ -418,10 +414,9 @@
         <div class="card-header card-header-toggle" id="errorLogToggleHeader">
             <div>
                 <h2><span aria-hidden="true">🐛</span> Error Log</h2>
-                <span class="hint">Problems the app hit on any page — use ⎘ Copy details to grab them</span>
+                <div class="sp-hintline"><span class="card-year-chip errorlog-count-chip" id="errorLogCountChip"></span><span class="hint">Problems the app hit on any page — use ⎘ Copy details to grab them</span></div>
             </div>
             <div class="card-header-actions">
-                <span class="card-year-chip errorlog-count-chip" id="errorLogCountChip"></span>
                 <button type="button" class="btn-card-tips" data-card="error-log" aria-label="Tips for Error Log">?</button>
                 <span class="collapse-chevron" id="errorLogChevron">▾</span>
             </div>
@@ -443,10 +438,9 @@
                      device, not an account. Fixing the label and leaving the card's own subtitle
                      saying "accounts" would have left the contradiction in the more prominent of the
                      two. -->
-                <span class="hint">Anonymous usage — how much the roster is used, how many accounts have signed in, and which pages get opened</span>
+                <div class="sp-hintline"><span class="card-year-chip ops-status-chip" id="usageStatusChip"></span><span class="hint">Anonymous usage — how much the roster is used, how many accounts have signed in, and which pages get opened</span></div>
             </div>
             <div class="card-header-actions">
-                <span class="card-year-chip ops-status-chip" id="usageStatusChip"></span>
                 <button type="button" class="btn-card-tips" data-card="usage" aria-label="Tips for Usage">?</button>
                 <span class="collapse-chevron" id="usageChevron">▾</span>
             </div>
@@ -463,10 +457,9 @@
         <div class="card-header card-header-toggle" id="pageSpeedToggleHeader">
             <div>
                 <h2><span aria-hidden="true">⚡</span> App Speed</h2>
-                <span class="hint">How quickly pages open for staff — anonymous, no names</span>
+                <div class="sp-hintline"><span class="card-year-chip ops-status-chip" id="pageSpeedStatusChip"></span><span class="hint">How quickly pages open for staff — anonymous, no names</span></div>
             </div>
             <div class="card-header-actions">
-                <span class="card-year-chip ops-status-chip" id="pageSpeedStatusChip"></span>
                 <button type="button" class="btn-card-tips" data-card="page-speed" aria-label="Tips for App Speed">?</button>
                 <span class="collapse-chevron" id="pageSpeedChevron">▾</span>
             </div>

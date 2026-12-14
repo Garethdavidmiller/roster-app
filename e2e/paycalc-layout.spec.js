@@ -465,13 +465,13 @@ test('paycalc: a card header is the shared header — edge, padding and hint as 
         return { padding: cs.padding, divider: `${cs.borderBottomWidth} ${cs.borderBottomStyle} ${cs.borderBottomColor}`,
                  hintMargin: `${hs.marginTop} ${hs.marginBottom}`, hint: `${hs.fontSize} ${hs.color}` };
     });
-    // Operations, not Settings: Settings wears Satin only since v29.18 (plan 2.1), and Pay keeps today's look until 2.8.
-    await page.goto('/operations.html');
+    // Admin: Settings and Operations wear Satin only since v29.18 and v29.22 (plan 2.1, 2.5), and Pay keeps today's look until 2.8.
+    await page.goto('/admin.html');
     await expect(page.locator('.card-header:has(.hint)').first()).toBeVisible();
     const shared = await header();
     await page.goto('/paycalc.html');
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
-    expect(await header(), 'the Pay Calculator against Operations').toEqual(shared);
+    expect(await header(), 'the Pay Calculator against Admin').toEqual(shared);
 });
 
 test('paycalc: a banner\'s "view … card" link is a thumb-sized target, and takes no tap meant for the tick', async ({ page }, info) => {

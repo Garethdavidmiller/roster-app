@@ -56,9 +56,6 @@ replaced, not every legacy rule.
 
 - **Calendar (step 11):** the month withheld (v28.87) draws its ghost and card in both designs (`calendar-renderer.js`
   → `buildGhostMonth`, `.cp-card`), and legacy hides them with two rules in `index-loading.css`. Those two rules go.
-- **Settings (2.1):** legacy flattens the password tile away (`settings.css` → `.pw-tile { display: contents }`), and
-  the notification chips draw their words from `data-kind` / `data-e` over the span's own text set at no size. In a
-  Satin-only page the tile is styled directly and the chips are written as chips by `notif-card.js`.
 
 The dress is the cost of being able to switch. It is why Satin has had timing faults (a title shown once in legacy's
 words, then shortened a frame later) and why the tests have to check each page in both designs. **A Satin-only app
@@ -140,8 +137,7 @@ unchanged on purpose (owner): they may need time. Ask again once it has settled;
 5. **The test work, sized (13 December 2026):** the suite with Satin forced on, at v29.13. **Computer**, Chrome's
    engine: 435 of 2,217 fail; Safari's engine 432 of 2,437 (the same tests: the design, not the browser).
    **iPhone**, Safari's engine: 237 of 2,437. Each failure is a test of legacy's look that the page's PR rewrites or
-   deletes. Safari's run cut each test to 20 seconds, so a slow pass can count as a failure. Chrome's run left out
-   the Link Designer's specs, measured in Safari only.
+   deletes (Safari's run, at 20 seconds a test, may overcount; the Link Designer was measured in Safari only).
 
    | Step | Page | Computer | iPhone |
    |---|---|---|---|
@@ -189,15 +185,16 @@ unchanged on purpose (owner): they may need time. Ask again once it has settled;
 | 11 | Calendar | Last because it is the most used, and the biggest: the splash, `satin-dress-calendar.js`, Team Week View, the day sheet |
 
 **Done (13 December 2026): 2.1 Settings (v29.18), the dry run (step 4), 2.2 Links Selector (v29.19), 2.3 New CEA Link
-(v29.20), 2.4 Trains (v29.21).** Learned:
+(v29.20), 2.4 Trains (v29.21), 2.5 Operations (v29.22).** Learned:
 - Rules keep their `body.satin<page>` prefix until step 10; the page keeps `data-satin-wait` and joins `MOVED` in
   satin-dress-cards.js.
-- What the dress built becomes markup only where nothing at run time decides it: the Selector's arrows still move into
-  each month's heading (until step 11), so they wait hidden in the markup, and the bar's place stays script. What the
-  dress waited for is still waited for.
+- What the dress built becomes markup only where nothing at run time decides it (the Selector's arrows still move into
+  each month's heading until step 11, so they wait hidden in the markup). What the dress waited for is still waited for.
 - Words the dress rewrote are written at the source.
 - A run-time line is in the markup and rewritten by the script; the test seam skips moved pages (fixtures.js).
 - A test that used the page only to host a shared part (sign-in card, drawer, header) moves to Admin.
+- A page's tests meet Satin for the first time at its move, and find what Satin lacked (2.4: three gaps, each now guarded).
+- A page of several sheets takes Satin's rules at the end of its last, so the cascade is unchanged (2.5).
 - Proof: every state and printout before and after, pixel for pixel. Restore: revert every step, then bump once.
 
 **Each page's PR does the same six things:**

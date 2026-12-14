@@ -294,9 +294,15 @@ test('operations: App speed’s month switch shows each month’s own figures', 
 
     await thisBtn.click();
     await expect(speed).toContainText('71 sign-ins this month');
-    // A touch target on a coarse pointer, not a 26px pill: the app's compact 36px tier.
+    // A touch target on a coarse pointer, not a 26px pill. Satin (only, since 2.5) draws the segment 32px tall and its
+    // ::before reaches 6px above and below it, so a thumb landing just off the drawn edge still presses it.
     if (isTouchProject(testInfo)) {
-        expect(await thisBtn.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(36);
+        const lands = await thisBtn.evaluate(el => {
+            el.scrollIntoView({ block: 'center' });   // a point off the screen hits nothing at all
+            const b = el.getBoundingClientRect();
+            return [b.top - 5, b.bottom + 5].every(y => document.elementFromPoint(b.left + b.width / 2, y)?.closest('.speed-toggle-btn') === el);
+        });
+        expect(lands, 'a thumb 5px off the drawn edge misses the month').toBe(true);
     }
 });
 
@@ -410,7 +416,8 @@ test('operations: App speed labels sit over their numbers, bars stay with their 
                 above: bar.getBoundingClientRect().top - /** @type {Element} */ (bar.previousElementSibling).getBoundingClientRect().bottom,
                 below: /** @type {Element} */ (bar.nextElementSibling).getBoundingClientRect().top - bar.getBoundingClientRect().bottom,
             }));
-        const sentenceLefts = [...root.querySelectorAll('.speed-verdict-text')].map(t => Math.round(t.getBoundingClientRect().left));
+        // The panels with a figure: Satin (only, since 2.5) draws an empty panel's dash narrow and quiet, by design.
+        const sentenceLefts = [...root.querySelectorAll('.speed-verdict:not(.speed-verdict--none) .speed-verdict-text')].map(t => Math.round(t.getBoundingClientRect().left));
         const counts = [...root.querySelectorAll('.speed-verdict-count')].map(c => getComputedStyle(c).display);
         const size = (/** @type {string} */ sel) => parseFloat(getComputedStyle(/** @type {Element} */ (root.querySelector(sel))).fontSize);
         return { labels, bottoms, bars, sentenceLefts, counts,
@@ -421,7 +428,7 @@ test('operations: App speed labels sit over their numbers, bars stay with their 
     expect(m.bars.length).toBeGreaterThan(0);
     for (const { above, below } of m.bars) expect(below, `a bar ${above}px under its panel and ${below}px over the next heading`).toBeGreaterThanOrEqual(2 * above);
     expect(new Set(m.sentenceLefts).size, `panel sentences start at ${m.sentenceLefts}`).toBe(1);
-    expect(m.sentenceLefts.length).toBe(4);
+    expect(m.sentenceLefts.length, 'premise: the three panels with figures').toBe(3);
     expect(m.counts.length).toBe(3);
     for (const d of m.counts) expect(d, 'below 480px the count takes a line of its own').toBe('block');
     // One step per rank: section, then moment, then the closer-look label.
@@ -612,15 +619,18 @@ test('operations: at a desk a long work email is read whole, on a line of its ow
         expect(m.clippedBy, `${width}: no ancestor cuts any of it`).toEqual([]);
         expect(m.underHead, `${width}: the row cannot hold it beside the head, so its line is under it`).toBe(true);
         expect(m.lines, `${width}: where it has the row's width, at most two lines`).toBeLessThanOrEqual(2);
-        // …and at 1024, where it needs two, they break at the @ — the 📧 held to the name before it.
-        if (width === 1024) expect(m.breaksAtTheAt, '1024: name@ on one line, the domain on the next').toBe(true);
+        // …and where it needs two, they break at the @ — the 📧 held to the name before it. (Satin's row, only since 2.5, holds
+        // it on one line at 1024.)
+        if (m.lines > 1) expect(m.breaksAtTheAt, `${width}: name@ on one line, the domain on the next`).toBe(true);
         expect(m.removeInRow, `${width}: Remove stays inside the row`).toBe(true);
         const others = await page.evaluate((long) => [...document.querySelectorAll('.acct-row')]
             .filter(r => !(r.textContent ?? '').includes(long)).map(r => {
                 const head = /** @type {HTMLElement} */ (r.querySelector('.acct-row-head')).getBoundingClientRect();
                 const mail = /** @type {HTMLElement} */ (r.querySelector('.acct-row-email')).getBoundingClientRect();
                 const em = /** @type {HTMLElement} */ (r.querySelector('.acct-email'));
-                return { oneLine: Math.abs(head.top - mail.top) < 4 && mail.left > head.right && r.getBoundingClientRect().height < 50,
+                // One ROW (Satin's, only since 2.5: its 44px buttons make it 51px, and a long name's second line sits it a few
+                // pixels higher than its email) — the same rule as "with a mouse, each account is ONE line" below.
+                return { oneLine: Math.abs(head.top - mail.top) < 8 && mail.left > head.right && r.getBoundingClientRect().height < 64,
                          whole: em.scrollWidth <= em.clientWidth && em.clientWidth > 0 };
             }), LONG_EMAIL);
         expect(others.length, `${width}: premise: the card lists the roster`).toBeGreaterThan(10);
@@ -906,8 +916,10 @@ test('operations usage: every section is a heading one rank under the card, at A
     await expect(card.locator('h4')).toHaveText(/Documents & guides — opens/);
     await expect(card.locator('p.usage-section-label')).toHaveCount(0);
     const size = (/** @type {string} */ sel) => card.locator(sel).first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
-    expect(await size('h3')).toBe(13);
-    expect(await size('h4')).toBe(12);
+    // Satin's ranks (only, since 2.5): a section at the body's size, a sub-section at the label's — App Speed's own.
+    const token = (/** @type {string} */ name) => page.evaluate(n => { const i = document.body.appendChild(document.createElement('i')); i.style.fontSize = `var(${n})`; const v = parseFloat(getComputedStyle(i).fontSize); i.remove(); return v; }, name);
+    expect(await size('h3')).toBe(await token('--type-body'));
+    expect(await size('h4')).toBe(await token('--type-label'));
     // One divider between two sections, drawn by the heading — never a second one by a wrapper, and
     // never hard against the text above it.
     const gaps = await card.evaluate(root => [...root.querySelectorAll('h3.speed-subhead--rule')].map(h => {
@@ -2315,9 +2327,9 @@ test('operations: uploading a recent issue brings the ☰ button back on this de
     // The open drawer's Latest list, read off the screen — "not offered" is the Huddle and the Circular
     // SHOWING without it, so it cannot pass on a drawer that has not opened yet.
     const latest = page.locator('#navPanel .nav-panel-links').first().locator('.nav-panel-link').filter({ visible: true });
-    await page.locator('#navMenuBtn').click();
+    if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();   // a computer's rail is the menu already
     await expect(latest, 'premise: July’s issue is not offered').toHaveText([/Daily Huddle/, /Weekly Retail Circular/]);
-    await page.locator('#navPanelClose').click();
+    if (await page.locator('#navPanelClose').isVisible()) await page.locator('#navPanelClose').click();
 
     const upload = async (/** @type {string} */ iso) => {
         await page.evaluate(() => document.getElementById('newsletterUploadBody')?.classList.add('open'));
@@ -2327,12 +2339,12 @@ test('operations: uploading a recent issue brings the ☰ button back on this de
         await expect(page.locator('#newsletterFeedback')).toContainText('Newsletter uploaded for');
     };
     await upload(isoDaysAgo(60));   // a back issue, filed for the record
-    await page.locator('#navMenuBtn').click();
+    if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();   // a computer's rail is the menu already
     await expect(latest, 'an issue too old for the menu was offered').toHaveText([/Daily Huddle/, /Weekly Retail Circular/]);
-    await page.locator('#navPanelClose').click();
+    if (await page.locator('#navPanelClose').isVisible()) await page.locator('#navPanelClose').click();
 
     await upload(isoDaysAgo(1));
-    await page.locator('#navMenuBtn').click();
+    if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();   // a computer's rail is the menu already
     await expect(row, 'the issue just uploaded is not on this device’s menu').toBeVisible();
 });
 
@@ -3026,7 +3038,11 @@ test('operations: the review table Skip button is not the success colour', async
         getComputedStyle(/** @type {Element} */ (document.querySelector('.roster-choice-btn--skip.is-chosen'))).backgroundColor,
         getComputedStyle(/** @type {Element} */ (document.querySelector('.roster-choice-btn[data-opt="0"].is-chosen'))).backgroundColor,
     ]);
-    expect(skipBg, 'Skip must not wear the colour that means "this will be saved"').not.toBe(valueBg);
+    // Satin (only, since 2.5): a choice you picked is raised paper, Skip or a value alike — so neither wears the green
+    // that means "this will be saved", which is the rule this test has always held.
+    const success = await page.evaluate(() => { const i = document.body.appendChild(document.createElement('i')); i.style.background = 'var(--success-green)'; const c = getComputedStyle(i).backgroundColor; i.remove(); return c; });
+    expect(skipBg, 'Skip must not wear the colour that means "this will be saved"').not.toBe(success);
+    expect(valueBg, 'premise: the chosen value is drawn').not.toBe('rgba(0, 0, 0, 0)');
 });
 
 // ── Needs attention strip (v22.03) ───────────────────────────────────────────────────────────
@@ -3066,7 +3082,8 @@ test('operations: a clean page says, in one green line, that nothing needs atten
     await expect(page.locator('#attentionStrip')).toHaveAttribute('data-tone', 'all-set');
     const green = await page.evaluate(() => {
         const probe = document.createElement('div');
-        probe.style.backgroundColor = 'var(--success-green-bg)';
+        // Satin's all-set strip (only, since 2.5): a breath of the app's green on white, as its other strips.
+        probe.style.backgroundColor = 'color-mix(in oklab, var(--green) 9%, white)';
         document.body.append(probe);
         const c = getComputedStyle(probe).backgroundColor; probe.remove(); return c;
     });
@@ -3299,56 +3316,8 @@ test('operations: at 320px the work-email Save under its field is the field\'s w
     expect(Math.abs((save?.width ?? 0) - (input?.width ?? 0)), `Save ${save?.width}px under a ${input?.width}px field`).toBeLessThanOrEqual(1);
 });
 
-/**
- * THE PAGE BADGE SHORTENS ON A PHONE, AND THE POINT IS PROPORTION, NOT OVERFLOW.
- *
- * v22.23 spelled this badge "Operations" in full on every width. Nothing overflowed, nothing
- * collided, and no test failed — which is precisely why it shipped: the check that was run asked
- * whether it FITS. It does. Measured on a phone it rendered 104px against a 126px "Marylebone
- * Roster", so the section label was 83% the width of the app's own name and read as loud as it,
- * which is what the owner reported from a real handset.
- *
- * So this asserts the CONTRACT (which form renders on which side of the 768px desktop-header line)
- * rather than a ratio threshold, because a threshold is a number nobody can defend. The ratio is
- * recorded in the failure message instead, so a regression says how bad it got.
- */
-test('operations: the page badge is short on a phone and full on desktop, and never crowds the title', async ({ page }) => {
-    const read = async (w) => {
-        await page.setViewportSize({ width: w, height: 800 });
-        await seedSession(page, 'G. Miller');
-        await page.goto('/operations.html');
-        await page.locator('#opsBadge').waitFor({ state: 'visible' });
-        return page.evaluate(() => {
-            const badge = document.getElementById('opsBadge');
-            const h1 = document.querySelector('.app-header-brand h1');
-            const hdr = document.querySelector('.app-header');
-            const bb = badge.getBoundingClientRect(), tb = h1.getBoundingClientRect(), hb = hdr.getBoundingClientRect();
-            return {
-                text: badge.innerText.replace(/\s+/g, ' ').trim(),
-                bw: Math.round(bb.width), tw: Math.round(tb.width),
-                over: Math.round(bb.right) > Math.round(hb.right) + 1,
-                coll: Math.round(tb.right) > Math.round(bb.left),
-                doc: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-            };
-        });
-    };
-
-    // Below the 768px desktop-header line: the short form, and it must stay a modest fraction of
-    // the title. 0.42 measured; 0.6 is the line at which it starts reading as a competing heading.
-    for (const w of [320, 360, 390, 412, 767]) {
-        const r = await read(w);
-        expect(r.text, `@${w}px the badge should read "Ops", not the full word`).toMatch(/^🔧\s*OPS$/i);
-        expect(r.over || r.coll || r.doc, `@${w}px the header overflowed or collided`).toBe(false);
-        expect(r.bw / r.tw, `@${w}px badge ${r.bw}px vs title ${r.tw}px — it is crowding the app name`).toBeLessThan(0.6);
-    }
-
-    // At and above it there is room to spare, and the full word is clearer.
-    for (const w of [768, 1280]) {
-        const r = await read(w);
-        expect(r.text, `@${w}px the badge should read "Operations" in full`).toMatch(/^🔧\s*OPERATIONS$/i);
-        expect(r.over || r.coll || r.doc, `@${w}px the header overflowed or collided`).toBe(false);
-    }
-});
+// The page badge's short and full forms went with today's design (SATIN_ONLY_PLAN.md 2.5): Satin's masthead shows the
+// page's tile alone and the page's head names it in full, at every width (pages.spec.js → "is named in full by its head").
 
 test('operations: no App Speed row label is truncated at phone width', async ({ page }) => {
     /*
@@ -4413,8 +4382,10 @@ test('operations: the account-gap lines and their remedies are readable, and non
             .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
         const faded = [...root.querySelectorAll('*')].filter(el => parseFloat(getComputedStyle(el).opacity) < 1).map(el => el.className);
         const ratios = [...root.querySelectorAll('.auth-gap-line, .auth-gap-fix')].map(el => {
-            const line = /** @type {Element} */ (el.closest('.auth-gap-line'));
-            const [hi, lo] = [lum(rgb(getComputedStyle(el).color)), lum(rgb(getComputedStyle(line).backgroundColor))].sort((x, y) => y - x);
+            // The paper the words sit on: the first ancestor that paints one (Satin leaves the line itself clear, on its box's tint).
+            let bg = /** @type {Element|null} */ (el.closest('.auth-gap-line'));
+            while (bg && getComputedStyle(bg).backgroundColor === 'rgba(0, 0, 0, 0)') bg = bg.parentElement;
+            const [hi, lo] = [lum(rgb(getComputedStyle(el).color)), lum(rgb(bg ? getComputedStyle(bg).backgroundColor : 'white'))].sort((x, y) => y - x);
             return [el.className, Math.round((hi + 0.05) / (lo + 0.05) * 100) / 100];
         });
         return { faded, ratios };
@@ -4726,12 +4697,15 @@ test('operations: with a mouse, each account is ONE line, its email at one x dow
     const rows = await page.evaluate(() => [...document.querySelectorAll('.acct-row')].map(r => {
         const head = /** @type {HTMLElement} */ (r.querySelector('.acct-row-head')).getBoundingClientRect();
         const mail = /** @type {HTMLElement} */ (r.querySelector('.acct-row-email')).getBoundingClientRect();
-        return { h: Math.round(r.getBoundingClientRect().height), sameLine: Math.abs(head.top - mail.top) < 4 && mail.left > head.right,
+        // Satin (only, since 2.5) centres the head on its 44px buttons, so a long name that takes two lines sits a few
+        // pixels higher than its email: still one row, read across.
+        return { h: Math.round(r.getBoundingClientRect().height), sameLine: Math.abs(head.top - mail.top) < 8 && mail.left > head.right,
                  mailX: Math.round(mail.left) };
     }));
     expect(rows.length, 'premise: the card lists the roster').toBeGreaterThan(10);
-    expect(rows.filter(r => !r.sameLine).length, 'every member is one line: name, password and Reset, then the email').toBe(0);
-    expect(Math.max(...rows.map(r => r.h)), 'so no row is two lines tall').toBeLessThan(50);
+    expect(rows.filter(r => !r.sameLine).length, 'every member is one row: name, password and Reset, then the email').toBe(0);
+    // Satin's rows are its 44px buttons and their padding (51px); a long name's second line adds one line, never another row.
+    expect(Math.max(...rows.map(r => r.h)), 'so no row is two rows tall').toBeLessThan(64);
     expect(new Set(rows.map(r => r.mailX)).size, 'every email starts at the same x').toBe(1);
     // Not a control, so nothing changes under the pointer.
     const row = page.locator('.acct-row').nth(3);
@@ -4787,7 +4761,10 @@ test('operations: the small things on a desk — the file button matches its fie
     const edge = (/** @type {import('@playwright/test').Locator} */ loc) => loc.evaluate(el => {
         const cs = getComputedStyle(el); return { radius: cs.borderTopLeftRadius, width: cs.borderTopWidth, colour: cs.borderTopColor };
     });
-    expect(await edge(label), '"Choose file" wears the corner and edge of the date field beside it').toEqual(await edge(field));
+    // The corner and the edge's width; Satin (only, since 2.5) draws both edges as an inset shadow, and the button's words
+    // are navy where the date's are ink, so the border's own colour (currentColor) is not the edge any more.
+    const shape = async (/** @type {import('@playwright/test').Locator} */ loc) => { const e = await edge(loc); return { radius: e.radius, width: e.width }; };
+    expect(await shape(label), '"Choose file" wears the corner and edge of the date field beside it').toEqual(await shape(field));
     // Where the engine has it: `pretty` is progressive, and an engine without it wraps as before. Safari's
     // engine (the one with `hanging-punctuation`) wraps normally by design: shared.css → --wrap-prose.
     if (await page.evaluate(() => CSS.supports('text-wrap-style', 'pretty') && !CSS.supports('hanging-punctuation', 'first'))) {
@@ -6350,7 +6327,7 @@ test('operations annual leave sheet: unsaved answers ask before Clear, and befor
     const armed = () => page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
     expect(await armed(), 'answers on screen arm the leave-page warning').toBe(true);
     // A drawer link asks, and a Cancel stays.
-    await page.locator('#navMenuBtn').click();
+    if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();   // a computer's rail is the menu already
     await page.locator('.nav-panel-pill--calendar').click();
     await expect(page.locator('.lb-overlay.open .dialog-message')).toHaveText('Your unsaved changes on this page will be lost.');
     await page.locator('.lb-overlay.open .dialog-btn-cancel').click();
@@ -6421,6 +6398,7 @@ test('operations annual leave sheet: Check again, a new copy of the file and the
 test('operations annual leave sheet: the header logo asks before leaving unsaved answers, as the drawer does', async ({ page }) => {
     // A phone never shows the browser's own question, and the logo was the one way off the page that did
     // not ask (page-session.js → leaveAfterAsking). "Leave" must not meet that question a second time.
+    await page.setViewportSize({ width: 390, height: 844 });   // a phone's header: from 1200px (RAIL_MIN_WIDTH) Satin's rail is the way off instead
     const fx = await alSheetFixture();
     await openAlSheet(page, fx.records, { writesLand: true });
     const a = await confirmA(page, fx);

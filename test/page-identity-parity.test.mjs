@@ -241,6 +241,19 @@ const MEANING = {
         'a choice the review has BLOCKED: sunken, because it cannot be acted on': [
             '.roster-blocked .roster-choice-btn.is-chosen', '.roster-blocked .roster-choice-btn[data-swap].is-chosen',
         ],
+        // Satin's own since 2.5 (SATIN_ONLY_PLAN.md), at the end of operations-reports.css: the same meanings, said Satin's way.
+        'Satin: a reading or a period you picked is RAISED PAPER in a sunken track, as the grade tabs — a leave answer\'s words in leave\'s colour': [
+            'body.satinops .speed-toggle-btn--on', 'body.satinops .roster-choice-btn.is-chosen',
+            'body.satinops .roster-choice-btn--skip.is-chosen', 'body.satinops .roster-choice-btn[data-swap].is-chosen',
+        ],
+        'Satin: a choice the review has BLOCKED: no fill at all, because it cannot be acted on': [
+            'body.satinops .roster-blocked .roster-choice-btn.is-chosen', 'body.satinops .roster-blocked .roster-choice-btn--skip.is-chosen',
+            'body.satinops .roster-blocked .roster-choice-btn[data-swap].is-chosen',
+        ],
+        'Satin: a shift TYPE or an Other flavour: the colour is the kind of day, as on Admin': [
+            'body.satinops .roster-entry-pill.is-on[data-entry-type]', 'body.satinops .roster-entry-pill.is-on[data-entry-type="correction"]',
+            'body.satinops .roster-entry-flavour.is-on',
+        ],
     },
     'index.css': {
         // THE NEW DESIGN ON TRIAL (Satin; satin-flag.js; owner, 7 Dec 2026): its sheets match nothing until a phone's switch

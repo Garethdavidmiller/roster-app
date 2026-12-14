@@ -163,7 +163,10 @@ export function chipsBesideTitles() {
         const chip = [...h.querySelectorAll('.card-year-chip')].filter(c => c instanceof HTMLElement).find(c => !c.hidden && (c.textContent ?? '').trim() && c.getClientRects().length > 0);
         if (title && chip) { withChip.push(title); h.classList.add('sp-chip-up'); } else h.classList.remove('sp-chip-up');
     }
-    const fits = withChip.every(title => title.getBoundingClientRect().height <= (parseFloat(getComputedStyle(title).lineHeight) || 18) * 1.5);
+    // One line AND the whole of it: a one-word title cannot wrap, so squeezed beside its pill it runs on under it — Operations'
+    // "📊 Usage" under "0 this month" at 320px in larger text (plan 2.5, 13 Dec 2026), one line high and three pixels too wide.
+    const fits = withChip.every(title => title.getBoundingClientRect().height <= (parseFloat(getComputedStyle(title).lineHeight) || 18) * 1.5
+                                      && title.scrollWidth <= title.clientWidth + 1);
     if (!fits) for (const title of withChip) title.closest('.card-header-toggle')?.classList.remove('sp-chip-up');
 }
 

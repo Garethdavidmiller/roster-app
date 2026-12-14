@@ -152,7 +152,9 @@ const CAPS = {
     'operations-review.css':   350,   // the roster review's rows, the form inputs, the widths
     'operations-accounts.css': 550,   // work email, account status, account setup, error log, reset requests
     'operations-leave.css':    250,   // the Annual Leave sheet card
-    'operations-reports.css':  650,   // Usage and App Speed, the touch targets
+    // Moved, not grown (SATIN_ONLY_PLAN.md 2.5, 13 Dec 2026): the page's last part brought Operations' Satin part home — the
+    // 368 lines of operations-satin.css, which is deleted — at its end, so the cascade is the one it had. 922, + 50, rounded up.
+    'operations-reports.css':  1000,  // Usage and App Speed, the touch targets, then Operations' Satin rules
     // 2100 → 1950 on 8 Nov 2026, brought DOWN (2,099 measured lines to 1,891): changelog comments cut
     // to their reasons, and rules that shared.css's `.hidden` or an identical twin already set.
     // 1950 → 1925 (24 Nov 2026, at 1,890): the refusal card's parts moved to shared.css (`.role-card`), Admin's too.

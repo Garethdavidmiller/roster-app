@@ -363,6 +363,8 @@ test('operations date fields: each sits beside its file button, and no field is 
                 outside: tr.left < row.left - 1 || tr.right > row.right + 1,
                 covered: !!btn && btn.left < tr.right - 1 && btn.right > tr.left + 1 && btn.top < tr.bottom - 1 && btn.bottom > tr.top + 1,
                 oneLine: !!btn && Math.abs(btn.top - tr.top) < 2 && btn.left >= tr.right,
+                // Satin (only, since 2.5) stacks the two at full width where one line would squeeze the date.
+                stacked: !!btn && btn.top >= tr.bottom - 1 && Math.abs(btn.left - tr.left) < 2 && Math.abs(btn.right - tr.right) < 2,
             };
         }));
         expect(fields.map(f => f.text), 'four short dates: the three documents, then the roster week')
@@ -371,12 +373,10 @@ test('operations date fields: each sits beside its file button, and no field is 
         const broken = fields.filter(f => f.clipped || f.outside || f.covered)
             .map(f => `"${f.text}"${f.clipped ? ' runs out of its box' : ''}${f.outside ? ' leaves its row' : ''}${f.covered ? ' is covered by its button' : ''}`);
         expect(broken, `at ${width}px and ${scale}× text:\n  ${broken.join('\n  ')}`).toEqual([]);
-        // 360px and up: one line. Measured: the widest short date needs about 170px, the gap 10 and "Choose file" 109,
-        // so about 290px; a 360px phone gives the row 308, a 320px one 268 — that one wraps, cleanly.
-        if (scale === 1 && width >= 360) {
-            expect(fields.map(f => f.oneLine), `at ${width}px every date keeps its file button on the same line`)
-                .toEqual([true, true, true, true]);
-        }
+        // A date and its file button share a line, or stack at the row's full width (Satin's tray, since 2.5) — never a
+        // button left half beside a squeezed date.
+        expect(fields.map(f => f.oneLine || f.stacked), `at ${width}px and ${scale}× text each date and its file button share a line or stack cleanly`)
+            .toEqual([true, true, true, true]);
     }
 });
 
@@ -413,8 +413,15 @@ test('operations upload cards: the Weekly Roster card\'s controls match the othe
         expect(new Set(m.heights.map(h => h.split(' ').pop())), `at ${width}px every upload control is one height: ${m.heights.join(', ')}`).toEqual(new Set(['44']));
         expect(m.weights[0], 'the menu\'s words weigh what the date\'s do').toBe(m.weights[1]);
         expect(m.labels, 'every document and roster file button says the same thing').toEqual(['Choose file', 'Choose file', 'Choose file', 'Choose file']);
-        expect(Math.abs(m.week.top - m.file.top), `at ${width}px the week keeps its file button beside it`).toBeLessThan(2);
-        if (width >= 768) expect(Math.abs(m.menu.top - m.week.top), `at ${width}px the menu, week and button share one line`).toBeLessThan(2);
+        // Satin (only, since 2.5): the three share a line where the card is wide enough; else the menu takes the row above
+        // at the row's full width, and the week keeps its button beside it — or, on a narrow phone, the two stack at full width.
+        const beside = Math.abs(m.week.top - m.file.top) < 2;
+        const stacked = m.file.top >= m.week.top + m.week.h - 1 && Math.abs(m.file.left - m.week.left) < 2 && Math.abs(m.file.right - m.week.right) < 2;
+        expect(beside || stacked, `at ${width}px the week and its file button share a line or stack cleanly`).toBe(true);
+        const menuInLine = Math.abs(m.menu.top - m.week.top) < 2;
+        const menuAbove = m.menu.top + m.menu.h <= m.week.top + 1 && Math.abs(m.menu.left - m.week.left) < 2 && Math.abs(m.menu.right - m.file.right) < 2;
+        expect(menuInLine || menuAbove, `at ${width}px the menu shares the line or spans the row above`).toBe(true);
+        if (width >= 768) expect(beside, `at ${width}px the week keeps its file button beside it`).toBe(true);
     }
 });
 

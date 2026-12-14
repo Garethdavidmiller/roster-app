@@ -286,7 +286,7 @@ test('nav drawer: every pill label starts on the same x, including the current p
      * is actually resolved at that instant. Under load — the full two-project run, not this test
      * alone — 📅 came back 4px in against everyone else's 16 and the spread crossed the tolerance.
      *
-     * The outlier is what identifies it: the page under test is operations.html, so the CURRENT
+     * The outlier is what identifies it: the page under test was operations.html (Admin since v29.22), so the CURRENT
      * pill is Ops. If the "you are here" dot were misaligning anything it would be that one. It was
      * Calendar, which is not current and whose only distinguishing feature is its emoji — i.e. the
      * measurement, not the layout. Padding is static CSS and cannot vary between runs.
@@ -298,7 +298,8 @@ test('nav drawer: every pill label starts on the same x, including the current p
     const INK_TOLERANCE_PX = 3;
     await seedSession(page);
     await seedMember(page);
-    await page.goto('/operations.html');   // a page whose pill is IN the row, so a current pill exists
+    // Admin, not Operations: Operations wears Satin only since v29.22 (plan 2.5), whose drawer is a rail on a computer.
+    await page.goto('/admin.html');   // a page whose pill is IN the row, so a current pill exists
     await page.locator('#navMenuBtn').click();
     await expect(page.locator('.nav-panel-pill').first()).toBeVisible();
     // Fonts first: an unresolved webfont measures a fallback's ink, not Inter's.
