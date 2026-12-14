@@ -6,7 +6,7 @@
 //   Anything under docs/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '29.23';
+const APP_VERSION = '29.24';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -488,7 +488,6 @@ const MANAGED_FILES = [
     'fip-guide.html', 'staff-guide.html',
     'railcard-guide.html', 'rangers-guide.html',
     'guide-chips.js', 'guide-print.js', 'guide-back.js', 'fip-guide.js', 'legacy-redirect.js', 'guide-shell.css',
-    'satin-dress-guides.js', 'guide-satin.css',
     'staff-guide.css', 'paycalc-guide.css', 'railcard-guide.css', 'rangers-guide.css', 'fip-guide.css', 'guide-doc.css',
     'purify.es.mjs',
     'moved.html', 'mirror-moved.css',
@@ -528,9 +527,7 @@ const SUPPLEMENTARY_ASSETS = [
     "./guide-print.js",
     "./guide-back.js",
     "./fip-guide.js",
-    "./satin-dress-guides.js",
     "./guide-shell.css",
-    "./guide-satin.css",
     "./staff-guide.css",
     "./paycalc-guide.css",
     "./railcard-guide.css",

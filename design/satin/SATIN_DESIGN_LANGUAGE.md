@@ -869,7 +869,7 @@ their count, where they ran together as one line of words split by hairlines; th
 
 ### 6.3 The guides: the same values, through their own names
 
-The guides load no app stylesheet, so Satin reaches them in `design/satin/guide/screen.css` (body.satinguide, screen only —
+The guides load no app stylesheet, so Satin reaches them at the end of `guide-shell.css`, the guides' own since v29.24 (body.satinguide, screen only —
 their paper is recoloured, never re-spaced, §6.12): their palette names (`--amber-bg`, `--green-bg`, `--info-bg` …) re-pointed to Satin's meanings and
 mixes, so all five change together; the pinned bar the app's masthead (back a quiet circle, the app's tile and name — no
 guide tile, its head carries it), the sheet opening on the guide's head (a card page's: 40px tile, 18px title 14px under the masthead; the question it answers, PDF a quiet
@@ -1115,7 +1115,7 @@ printout LOOKS, never WHAT prints: each page's own print stylesheet still decide
 paper. Every rule is `@media print` under a Satin body class, so a device on today's design prints today's sheet, pixel for
 pixel (all eighteen documents compared). The sources are `design/satin/shared/print-masthead.css` (the masthead, joined into every sheet
 whose page prints with it), `design/satin/index/print.css`, `design/satin/paycalc/print.css`,
-`design/satin/guide/print.css` and `design/satin/shared/print-notice.css` (the Links Selector's paper is `links-selector.css`'s own since v29.19, New CEA Link's `newlink.css`'s since v29.20, Trains' `trains.css`'s since v29.21), appended
+`design/satin/shared/print-notice.css` (the guides' paper is the end of `guide-shell.css` since v29.24, the Links Selector's paper is `links-selector.css`'s own since v29.19, New CEA Link's `newlink.css`'s since v29.20, Trains' `trains.css`'s since v29.21), appended
 by the join after each sheet's screen block; the masthead and the note's paper are joined once, into `shared-satin.css`.
 
 | On paper | Is |

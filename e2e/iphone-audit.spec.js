@@ -21,6 +21,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { seedMemberSession, seedSession } from './helpers.js';
+import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
 
 const STAFF = 'C. Francisco-Charles';   // a member with a long name, on the main link
 const ADMIN = 'G. Miller';
@@ -148,7 +149,8 @@ async function settled(page, sel) {
     await page.evaluate(() => { /** @type {any} */ (window).__settle = undefined; });
 }
 
-const MOVED_TO_SATIN = new Set(['/settings.html', '/links-selector.html', '/newlink.html', '/trains.html', '/operations.html', '/link-designer.html']);
+const MOVED_TO_SATIN = new Set(['/settings.html', '/links-selector.html', '/newlink.html', '/trains.html', '/operations.html', '/link-designer.html',
+    ...GUIDE_PAGES.map(g => g.url)]);   // 2.1–2.7
 for (const satin of [false, true]) {
     const design = satin ? 'Satin' : "today's design";
     for (const p of PAGES) {

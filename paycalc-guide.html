@@ -6,10 +6,6 @@
     <!-- CSP mirrors the firebase.json header so the GitHub Pages mirror (which cannot serve HTTP headers) gets the same policy, and the CSP travels with the HTML through the SW cache. GENERATED: edit the header in firebase.json and run npm run generate:copies, never this line. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/mammoth@1.13.1/; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://firebasestorage.googleapis.com https://europe-west2-myb-roster.cloudfunctions.net https://garethdavidmiller.github.io; img-src 'self' data: https://firebasestorage.googleapis.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
     <!-- A computer at the GitHub Pages mirror is sent to moved.html (mirror-gate.js), before anything else loads. -->
-    <!-- Satin's early class (satin-early.js): a CLASSIC, synchronous script, so on a device wearing the new design <html>
-         carries `satin-early` before the first paint, and the guide waits for satin-dress-guides.js rather than showing today's
-         design first (design/satin/guide/screen.css → NO GLIMPSE OF TODAY'S GUIDE). No `data-satin-wait`: a guide has its own dress. -->
-    <script src="./satin-early.js"></script>
     <script src="./mirror-gate.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="only light">
@@ -35,18 +31,26 @@
     <link rel="stylesheet" href="./guide-shell.css">
     <link rel="stylesheet" href="./guide-doc.css">
     <link rel="stylesheet" href="./paycalc-guide.css">
-    <link rel="stylesheet" href="./guide-satin.css">
 </head>
-<body spellcheck="false">
+<body spellcheck="false" class="satinguide">
 
+<!-- THE MASTHEAD AND THE DOOR, as every page's (Satin only since v29.24, docs/SATIN_ONLY_PLAN.md 2.7; satin-dress-guides.js
+     built them until then). The bar is the app's: back, its icon and name. The guide's tile, title and the question it answers
+     (the menu's own line, NAV_GUIDES `sub` in nav-destinations.js; test/guide-door-parity.test.mjs holds them equal) open the sheet
+     below it. Paper keeps the guide's own banner, `.sp-gprint`, which guide-shell.css shows in print only. -->
 <header class="page-header no-print">
-    <a href="./paycalc.html" class="btn-back" aria-label="Back to Pay Calculator">←</a>
-    <div>
+    <a href="./paycalc.html" class="btn-back" aria-label="Back to Pay Calculator">‹</a>
+    <div class="sp-gbrand" aria-hidden="true"><img src="./icon-v2-192.png" alt=""><span class="sp-gname"><span class="sp-w1">Marylebone</span> <span class="sp-w2">Roster</span></span></div>
+    <div class="sp-gprint" aria-hidden="true">
         <h1><span aria-hidden="true">💷</span> Pay Calculator Guide</h1>
         <div class="sub">Chiltern Railways&nbsp;· MYB Station</div>
     </div>
-    <button id="savePdfBtn" class="btn-print btn-pdf" type="button" aria-label="PDF — save or print this guide">⤓ PDF</button>
 </header>
+<section class="sp-gdoor" aria-labelledby="spGuideTitle">
+    <span class="sp-gtile" aria-hidden="true">💷</span>
+    <div><h1 id="spGuideTitle">Pay Calculator Guide</h1><p class="sp-gq">Estimating your take-home, and your payslip lines</p></div>
+    <button id="savePdfBtn" class="btn-print btn-pdf" type="button" aria-label="PDF — save or print this guide">⤓</button>
+</section>
 
 <nav class="chip-bar" aria-label="Jump to section">
     <button class="chip" type="button" data-target="pg-what-it-does">What it does</button>
@@ -224,7 +228,6 @@
 
 </main>
 
-<script type="module" src="./satin-dress-guides.js"></script>
 <script src="./guide-back.js" defer></script>
 
 <script type="module" src="./guide-print.js"></script>

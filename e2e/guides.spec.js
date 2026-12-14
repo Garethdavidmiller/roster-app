@@ -102,7 +102,7 @@ async function landHeld(/** @type {import('@playwright/test').Page} */ page, /**
 async function nudgeAsReader(page, info, by = 30) {
     if (isTouchProject(info)) {
         const title = /** @type {{ x: number, y: number, width: number, height: number }} */ (
-            await page.locator('.page-header h1').boundingBox());
+            await page.locator('.page-header .sp-gbrand').boundingBox());   // the masthead's name: inert, as the title was
         await page.touchscreen.tap(title.x + title.width / 2, title.y + title.height / 2);
         await page.evaluate((px) => window.scrollBy(0, px), by);
     } else {
@@ -312,7 +312,7 @@ test('guides: on a document guide, once the page has landed, a later change to t
     expect(top, 'and still on the screen').toBeGreaterThanOrEqual(0);
     // The header is in the flow, so growing it moves the page under it, and the browser's scroll anchoring then
     // keeps what is on screen where it was: the reader's view is the heading's place on the screen, not scrollY.
-    await page.evaluate(() => { /** @type {HTMLElement} */ (document.querySelector('.page-header h1')).style.fontSize = '24px'; });
+    await page.evaluate(() => { /** @type {HTMLElement} */ (document.querySelector('.page-header')).style.paddingBottom = '24px'; });
     await settleFrames(page);
     const after = await underStack(page, 'sg-change-a-shift');
     expect(after.hdr, 'premise: the header grew').toBeGreaterThan(hdr);
@@ -702,13 +702,14 @@ for (const { file, id, width } of [
     });
 }
 
-// THE CHOSEN CHIP IS GOLD, WITH NAVY WORDS, ON EVERY GUIDE (owner, 12 Nov 2026 — v25.83). It was navy, the app's
-// colour for a button that DOES something; the guides take their own gold accent instead (guide-shell.css). Read
-// off a chip each guide's own script has just lit, once its fade has finished, against the shell's tokens
-// resolved on the same page: a rule that LOSES — a guide's own `.chip`, the hover — shows here, and would not in
-// a read of the stylesheet. One test per guide in GUIDE_PAGES, so a sixth guide is held to it without an edit.
+// THE CHOSEN CHIP IS WHERE YOU ARE, AS SATIN CHOOSES IN A LIST, ON EVERY GUIDE. Gold from v25.83 (owner, 12 Nov 2026);
+// Satin keeps gold for "now" alone, so the chip you are at takes a breath of navy, navy words, a navy edge, and bolder
+// words, never colour alone (the Satin accessibility pass, 10 Dec 2026). Read off a chip each guide's own script has
+// just lit, once its fade has finished, against the shell's tokens resolved on the same page: a rule that LOSES — a
+// guide's own `.chip`, the hover — shows here, and would not in a read of the stylesheet. One test per guide in
+// GUIDE_PAGES, so a sixth guide is held to it without an edit.
 for (const { file } of GUIDE_PAGES) {
-    test(`guides: the chosen section chip is gold with navy words (${file})`, async ({ page }) => {
+    test(`guides: the chosen section chip is a breath of navy with navy words (${file})`, async ({ page }) => {
         await page.goto(`/${file}`);
         await page.waitForFunction(() => document.fonts.status === 'loaded');
         const chip = page.locator('.chip-bar .chip').nth(1);
@@ -716,17 +717,21 @@ for (const { file } of GUIDE_PAGES) {
         await expect(chip, 'premise: the tapped chip is the chosen one').toHaveAttribute('aria-current', 'true');
         const c = await chip.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished.catch(() => {}))).then(() => {
             const probe = document.createElement('span');
-            probe.style.cssText = 'background: var(--gold); color: var(--navy)';
+            probe.style.cssText = 'background: color-mix(in oklab, var(--navy) 9%, white); color: var(--navy); border-top: 1px solid var(--gold)';
             document.body.append(probe);
             const want = getComputedStyle(probe);
             const got = getComputedStyle(el);
-            const seen = { fill: got.backgroundColor, ink: got.color, gold: want.backgroundColor, navy: want.color };
+            const seen = { fill: got.backgroundColor, ink: got.color, edge: got.boxShadow, weight: got.fontWeight,
+                breath: want.backgroundColor, navy: want.color, gold: want.borderTopColor };
             probe.remove();
             return seen;
         }));
-        expect(c.gold, 'premise: the shell\'s gold token resolved on this page').not.toBe('rgba(0, 0, 0, 0)');
-        expect(c.fill, 'the chosen chip is filled gold').toBe(c.gold);
+        expect(c.navy, 'premise: the shell\'s navy token resolved on this page').not.toBe('rgba(0, 0, 0, 0)');
+        expect(c.fill, 'the chosen chip is a breath of navy').toBe(c.breath);
+        expect(c.fill, 'never gold, which is "now"').not.toBe(c.gold);
         expect(c.ink, 'with navy words').toBe(c.navy);
+        expect(c.edge, 'inside a navy edge').toContain(c.navy);
+        expect(c.weight, 'and bolder: never by colour alone').toBe('700');
     });
 }
 
@@ -837,13 +842,15 @@ test('fip: the finder is the app\'s field, the chips under it are the bar\'s, an
         const els = ['.chip-bar .chip:last-child', '.cf-popular a', '.country-jump a:not(.not-fip)']
             .map(sel => /** @type {HTMLElement} */ (document.querySelector(sel)));
         await Promise.all(els.flatMap(el => el.getAnimations().map(a => a.finished.catch(() => {}))));
+        // Satin's guide chip: sunken paper inside a hairline, no CSS edge, its 12px corner. A link chip keeps its navy
+        // words (a link says so by its colour), so the words are not compared: the chip is.
         const [bar, popular, jump] = els.map(el => {
             const s = getComputedStyle(el);
-            return { fill: s.backgroundColor, edge: s.borderTopColor, corner: s.borderTopLeftRadius, ink: s.color, weight: s.fontWeight, size: s.fontSize };
+            return { fill: s.backgroundColor, edge: s.borderTopWidth, hairline: s.boxShadow, corner: s.borderTopLeftRadius };
         });
-        return { bar, popular, jump };
+        return { bar, popular, jump, chosen: els[0].hasAttribute('aria-current') };
     });
-    expect(chips.bar.fill, 'premise: the bar chip read is not the chosen one').toBe('rgb(255, 255, 255)');
+    expect(chips.chosen, 'premise: the bar chip read is not the chosen one').toBe(false);
     expect(chips.popular, 'a "Popular from Marylebone" chip is the bar\'s chip').toEqual(chips.bar);
     expect(chips.jump, 'a country chip is the bar\'s chip').toEqual(chips.bar);
 
@@ -1338,7 +1345,9 @@ test('guides: from 800px the header\'s ← and ⤓ PDF sit on the content column
                 const c = /** @type {HTMLElement} */ (document.querySelector(sel));
                 const cs = getComputedStyle(c), r = c.getBoundingClientRect();
                 const back = /** @type {HTMLElement} */ (document.querySelector('.page-header .btn-back')).getBoundingClientRect();
-                const pdf = /** @type {HTMLElement} */ (document.querySelector('.page-header .btn-pdf')).getBoundingClientRect();
+                // Satin: the ⤓ is the door's, with the guide's tile at the door's other edge (Satin only, 2.7).
+                const pdf = /** @type {HTMLElement} */ (document.querySelector('.sp-gdoor .btn-pdf')).getBoundingClientRect();
+                const tile = /** @type {HTMLElement} */ (document.querySelector('.sp-gdoor .sp-gtile')).getBoundingClientRect();
                 const band = /** @type {HTMLElement} */ (document.querySelector('.page-header')).getBoundingClientRect();
                 // The amber source banner between the header and the chips (railcard, rangers, fip) too —
                 // EVERY line of it: the FIP banner's title sat on the column while its paragraph, whose own
@@ -1349,10 +1358,11 @@ test('guides: from 800px the header\'s ← and ⤓ PDF sit on the content column
                     return [b.left, b.right];
                 });
                 return { textLeft: r.left + parseFloat(cs.paddingLeft), textRight: r.right - parseFloat(cs.paddingRight),
-                         back: back.left, pdf: pdf.right, bandLeft: band.left, bandRight: band.right, banner };
+                         back: back.left, pdf: pdf.right, tile: tile.left, bandLeft: band.left, bandRight: band.right, banner };
             }, column);
             expect(Math.abs(m.back - m.textLeft), `${guide} at ${width}px: ← at ${m.back}, the text at ${m.textLeft}`).toBeLessThanOrEqual(1);
             expect(Math.abs(m.pdf - m.textRight), `${guide} at ${width}px: ⤓ PDF ends at ${m.pdf}, the text at ${m.textRight}`).toBeLessThanOrEqual(1);
+            expect(Math.abs(m.tile - m.textLeft), `${guide} at ${width}px: the door's tile at ${m.tile}, the text at ${m.textLeft}`).toBeLessThanOrEqual(1);
             expect([m.bandLeft, m.bandRight], `${guide} at ${width}px: the navy band stays full-bleed`).toEqual([0, width]);
             for (const [i, line] of m.banner.entries()) {
                 expect(Math.abs(line[0] - m.textLeft) + Math.abs(line[1] - m.textRight),
@@ -1521,7 +1531,10 @@ test('railcard: on a desktop the quick-check type steps up to fill its cards, an
             expect(step, `${card.name} at ${width}px: the note grows on a desktop`).toBeGreaterThan(1.15);
             expect(Math.abs(card.head / phone[i].head - step), `${card.name} at ${width}px: the head grows by the note's factor`).toBeLessThan(0.01);
             expect(Math.abs(card.cards / phone[i].cards - step), `${card.name} at ${width}px: the card list grows by the note's factor`).toBeLessThan(0.01);
-            expect(card.empty, `${card.name} at ${width}px: the widest line stops ${Math.round(card.empty * 100)}% short of the card's edge`).toBeLessThan(0.15);
+            // 17%, not the 15% this was set at: in Satin (2.7) the card's 4px bar and 1px edge became an inset hairline that
+            // takes no room, so its words have 5px more to fill — CI's render measured 15.5% on one card where it had been
+            // just under 15% (here, 4–8%). The intent holds: the type steps up to fill the card, and ~20% was the failure.
+            expect(card.empty, `${card.name} at ${width}px: the widest line stops ${Math.round(card.empty * 100)}% short of the card's edge`).toBeLessThan(0.17);
         });
     }
     // Paper keeps the size its sheet was composed at, 12.5px, at any width: the desktop step is `screen` only,
@@ -1660,26 +1673,22 @@ test('pay guide: each rate wears the colours of its row\'s badge on the Pay page
     }
 });
 
-// NIGHT IS THE OUTLINED BADGE, IN THE KEY AS IN THE APP (whole-app review, Nov 2026). The app draws 🦉 Night white, with
-// its colour as the words and a 2px edge; the Staff Guide's key drew it filled, so a reader learnt a Night badge the
-// Calendar never shows. Read off the app's own badge — built from its classes on an app page — and off the key's.
-test('staff guide: the badge key draws Night as the app does — white, with an outline in its colour', async ({ page }) => {
+// THE KEY DRAWS EACH KIND AS SATIN'S CALENDAR DOES (whole-app review, Nov 2026; Satin only since 2.7). A key that does not
+// match the calendar beside it teaches a badge the Calendar never shows: the Satin calendar draws each kind as a TILE,
+// its tint, its edge, its ink, and Rest outlined and empty (SATIN_DESIGN_LANGUAGE.md §3.2). Night, once the one
+// outlined badge, is a tile like the rest.
+test('staff guide: the badge key draws each kind as a tile, Rest outlined and empty', async ({ page }) => {
     const look = (/** @type {string} */ sel) => page.locator(sel).first().evaluate(el => {
         const c = getComputedStyle(el);
-        return { fill: c.backgroundColor, edge: `${c.borderTopStyle} ${c.borderTopWidth}`, wordsWearTheEdge: c.color === c.borderTopColor };
+        return { fill: c.backgroundColor, ink: c.color, border: c.borderTopStyle, edge: c.boxShadow };
     });
-    await page.goto('/settings.html');
-    await page.evaluate(() => {
-        const badge = document.createElement('span');
-        badge.className = 'shift-badge badge-night';
-        badge.id = 'appNight';
-        badge.textContent = '🦉 Night';
-        document.body.append(badge);
-    });
-    const app = await look('#appNight');
-    expect(app, 'premise: the app\'s Night badge is white, edged in its own colour').toEqual({ fill: 'rgb(255, 255, 255)', edge: 'solid 2px', wordsWearTheEdge: true });
     await page.goto('/staff-guide.html');
-    expect(await look('.badge-grid .sb-night'), 'the key\'s Night badge').toEqual(app);
+    const night = await look('.badge-grid .sb-night');
+    expect(night.border, 'no CSS border: the edge is an inset that takes no room').toBe('none');
+    expect(night.edge, 'its edge').not.toBe('none');
+    expect(night.fill, 'a tint, not white').not.toBe('rgb(255, 255, 255)');
+    expect(night.fill, 'and not its ink filled solid').not.toBe(night.ink);
+    expect(await look('.badge-grid .sb-rest'), 'Rest is outlined and empty').toMatchObject({ fill: 'rgb(255, 255, 255)', border: 'none' });
     // …and it stays the size of the filled badges beside it: its padding gives back the edge.
     const heights = await page.locator('.badge-grid .sb').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().height)));
     expect(new Set(heights).size, `the key's badges are one height: ${heights}`).toBe(1);
@@ -1834,23 +1843,19 @@ test('rangers: a status badge keeps to one line at the ordinary size, and wraps 
 });
 
 // The ← had no hover on four guides, and on the Railcard guide that page's `a:hover` (amber, meant for
-// links in the text) reached it — amber on navy, ~3.3:1 (desktop audit, Nov 2026). One hover now, the
-// shell's, read off the rendered arrow under a real mouse.
-test('guides: the ← answers a mouse with one hover on every guide, never a page\'s link colour', async ({ page }, info) => {
+// links in the text) reached it — amber on navy, ~3.3:1 (desktop audit, Nov 2026). In Satin the ‹ is a quiet circle on
+// the navy, and a mouse over it deepens the circle as it does the card pages' menu button, its words staying white. Read
+// off the rendered control under a real mouse (found at the move, 2.7: the circle had no hover at all).
+test('guides: the ‹ answers a mouse with one hover on every guide, never a page\'s link colour', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a hover is a fine pointer\'s');
     for (const guide of GUIDE_PAGES.map(p => p.file.replace(/\.html$/, ''))) {
         await page.goto(`/${guide}.html`);
-        const gold = await page.evaluate(() => {
-            const probe = document.createElement('span');
-            probe.style.color = 'var(--gold)';
-            document.body.append(probe);
-            const c = getComputedStyle(probe).color;
-            probe.remove();
-            return c;
-        });
         const back = page.locator('.page-header .btn-back');
+        const rest = await back.evaluate(el => getComputedStyle(el).backgroundColor);
         await back.hover();
-        await expect.poll(() => back.evaluate(el => getComputedStyle(el).color), { message: `${guide}: the ← on hover` }).toBe(gold);
+        await expect.poll(() => back.evaluate(el => getComputedStyle(el).backgroundColor), { message: `${guide}: the ‹ on hover` }).toBe('rgba(255, 255, 255, 0.16)');
+        expect(rest, `${guide}: premise: the circle deepens from its resting fill`).not.toBe('rgba(255, 255, 255, 0.16)');
+        expect(await back.evaluate(el => getComputedStyle(el).color), `${guide}: its words stay white`).toBe('rgb(255, 255, 255)');
     }
 });
 
@@ -2137,14 +2142,26 @@ test('guides: each side of the page takes its own safe-area inset', async ({ pag
     for (const { file, column } of cardGuides()) {
         const guide = file.replace(/\.html$/, '');
         await page.goto(`/${guide}.html`);
-        const [col, banner] = await page.evaluate((column) => [column, '.source-banner'].map(sel => {
+        // The column pads by its insets; Satin's door pads by them too, and the source banner, a tile, keeps its MARGIN off
+        // them (found at the move, 2.7: both kept a plain 16px, so a cut-out on one edge covered their tiles).
+        const [col, door, banner] = await page.evaluate((column) => [[column, 'padding'], ['.sp-gdoor', 'padding'], ['.source-banner', 'margin']].map(([sel, box]) => {
             const el = document.querySelector(sel);
             if (!el) return null;
             const cs = getComputedStyle(el);
-            return [cs.paddingLeft, cs.paddingRight];
+            return [cs.getPropertyValue(`${box}-left`), cs.getPropertyValue(`${box}-right`)];
         }), column);
         expect(col, `${guide}: the content column`).toEqual(['16px', '44px']);
+        // The door is centred over the column on a wide screen, so there it is held to clearing each inset.
+        expect(parseFloat(door?.[0] ?? '0'), `${guide}: the door's left`).toBeGreaterThanOrEqual(16);
+        expect(parseFloat(door?.[1] ?? '0'), `${guide}: the door's right, past the 44px cut-out`).toBeGreaterThanOrEqual(44);
         if (banner) expect(banner, `${guide}: the source banner`).toEqual(['16px', '44px']);
+    }
+    // …and on a phone held on its side, where the cut-out is: the door's own sides, exactly.
+    await page.setViewportSize({ width: 740, height: 360 });
+    for (const { file } of GUIDE_PAGES) {
+        await page.goto(`/${file}`);
+        const door = await page.locator('.sp-gdoor').evaluate(el => [getComputedStyle(el).paddingLeft, getComputedStyle(el).paddingRight]);
+        expect(door, `${file} on a phone on its side: the door`).toEqual(['16px', '44px']);
     }
 });
 
@@ -2306,7 +2323,7 @@ const KEEPS_ITS_OWN_SIZE = {
     '.sb, .pay-rate': 'the app\'s own shift and rate badges, drawn at the app\'s size',
     '.rc-name, .rr-name, .not-fip-name': 'card names',
     '.fare-price, .qc-tok': 'a fare, and the quick check\'s symbols',
-    '.pay-emoji, .nav-tip-icon': 'emoji',
+    '.pay-emoji, .nav-tip-icon, .sp-gtile': 'emoji — the door\'s tile among them',
 };
 for (const { file } of GUIDE_PAGES) {
     test(`guides: every word on ${file} is in one of the app's three sizes on screen, labels aside`, async ({ page }) => {
@@ -2354,10 +2371,11 @@ test('guides: the three sizes are the screen\'s, and every printed sheet keeps i
         ['rangers-guide.html', '.rr-notes p', '14px', '13px'],
         ['fip-guide.html', '.two-up .card p', '14px', '12px'],
         ['rangers-guide.html', '.rr-notes h3', '14px', '13px'],
-        // The section heading, a step above the card title on screen (polish pass, 29 Nov 2026): at 11px in sentence
-        // case it read smaller than the words under it. Paper keeps the size each sheet was composed at.
-        ['railcard-guide.html', 'main h2', '15px', '11px'],
-        ['staff-guide.html', '.cols h2', '15px', '10px'],
+        // The section heading, above the card title on screen (polish pass, 29 Nov 2026): at 11px in sentence case it read
+        // smaller than the words under it. Satin's guides set it at 18px under a hairline, every Satin section's title
+        // (SATIN_DESIGN_LANGUAGE.md §6.3). Paper keeps the size each sheet was composed at.
+        ['railcard-guide.html', 'main h2', '18px', '11px'],
+        ['staff-guide.html', '.cols h2', '18px', '10px'],
     ]);
     for (const [file, sel, screen, paper] of CASES) {
         await page.emulateMedia({ media: 'screen' });
@@ -2605,38 +2623,27 @@ test('fip: a link to a card near the end lights its own section\'s chip, through
     await expect(page.locator('.chip-bar .chip[aria-current]')).toHaveCount(1);
 });
 
-// NO GLIMPSE OF TODAY'S GUIDE (the second Satin sweep, 11 Dec 2026). satin-dress-guides.js is a module, so it dresses a guide
-// only once the page is parsed; on a Back press or a slow connection the guide was drawn in today's design first. Each
-// guide now loads satin-early.js first in its head and holds its contents back until `satinguide` arrives — and for no
-// more than 3 seconds, so a module that never comes still leaves the guide readable.
-test.describe('guides: the hold before the dress', () => {
-// The route must see the module: a service worker would serve it from its cache, past the route.
+// A GUIDE IS SATIN FROM ITS FIRST PAINT, WITH NO SCRIPT AT ALL (Satin only, docs/SATIN_ONLY_PLAN.md 2.7, v29.24). Until the
+// move a module dressed each guide once the page was parsed, so on a Back press or a slow connection the guide showed in the
+// previous design first, and the head held its contents back for up to 3 seconds while it waited (the second Satin sweep,
+// 11 Dec 2026). The masthead, the door and the body class are the guide's markup now: with every script refused, the guide is
+// still drawn in Satin, its title in the door and the bar the app's.
+test.describe('guides: Satin with no script', () => {
+// The route must see every script: a service worker would serve them from its cache, past the route.
 test.use({ serviceWorkers: 'block' });
-for (const blocked of [false, true]) {
-    test(`guides: on a Satin device the guide is never shown in today's design first${blocked ? ', and shows anyway if its dress never comes' : ''}`, async ({ page }) => {
-        await page.addInitScript(() => localStorage.setItem('myb_satin_calendar', '1'));
-        /** @type {() => void} */ let release = () => {};
-        const held = new Promise(r => { release = () => r(undefined); });
-        await page.route('**/satin-dress-guides.js', async route => {
-            if (blocked) return route.abort();
-            await held;
-            await route.continue();
-        });
-        // Not 'domcontentloaded': that waits for the module scripts, and this one is held.
-        await page.goto('/railcard-guide.html', { waitUntil: 'commit' });
-        const header = page.locator('.page-header');
-        await header.waitFor({ state: 'attached' });
-        const shown = () => header.evaluate(h => getComputedStyle(h).visibility);
-        expect(await page.evaluate(() => document.documentElement.classList.contains('satin-early')), 'premise: satin-early before the dress').toBe(true);
-        expect(await page.evaluate(() => document.body.classList.contains('satinguide')), 'premise: not yet dressed').toBe(false);
-        expect(await shown(), 'today\'s guide is held back while its dress is on its way').toBe('hidden');
-        if (blocked) {
-            await expect.poll(shown, { timeout: 5000, message: 'a dress that never comes leaves the guide readable' }).toBe('visible');
-        } else {
-            release();
-            await expect(page.locator('body')).toHaveClass(/\bsatinguide\b/);
-            expect(await shown(), 'dressed, the guide is shown at once').toBe('visible');
-        }
+for (const { file } of GUIDE_PAGES) {
+    test(`guides: ${file} wears Satin with every script refused`, async ({ page }) => {
+        await page.route('**/*.js', route => route.abort());
+        await page.goto(`/${file}`);
+        await expect(page.locator('body')).toHaveClass(/\bsatinguide\b/);
+        await expect(page.locator('html')).not.toHaveClass(/satin-early/);
+        await expect(page.locator('.page-header')).toBeVisible();
+        await expect(page.locator('.page-header .sp-gbrand'), 'the bar is the app\'s').toBeVisible();
+        await expect(page.locator('.page-header .sp-gprint'), 'the paper banner waits for paper').toBeHidden();
+        await expect(page.locator('.sp-gdoor h1#spGuideTitle'), 'the guide\'s title opens the sheet').toBeVisible();
+        await expect(page.locator('.sp-gdoor .sp-gq')).toBeVisible();
+        const door = await page.locator('.sp-gdoor').evaluate(d => getComputedStyle(d).display);
+        expect(door, 'the door is laid out by Satin\'s rules, not left as a plain block').toBe('grid');
     });
 }
 });
