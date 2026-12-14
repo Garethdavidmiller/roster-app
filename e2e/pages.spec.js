@@ -1372,6 +1372,10 @@ test('Tips: a long panel title stays clear of the panel\'s ✕ on a small phone'
     await page.goto('/operations.html');
     await page.locator('.btn-card-tips[data-card="reset-requests"]').click();
     await expect(page.locator('#tipsLbTitle')).toHaveText(/Password Reset Requests/);
+    // Measured AT REST: the panel opens with a scale that overshoots (about 1.01x) before it settles, and a box
+    // measured mid-way is scaled while its padding is not, so a frame of the opening read 0.3px past the ✕ (CI,
+    // 14 Dec 2026). At rest the room ends level with the ✕'s target.
+    await page.waitForFunction(() => document.getElementById('tipsLbTitle')?.closest('.lb-content')?.getAnimations().length === 0);
     const m = await page.evaluate(() => {
         const title = /** @type {HTMLElement} */ (document.getElementById('tipsLbTitle'));
         const range = document.createRange();
