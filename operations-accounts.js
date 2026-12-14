@@ -82,27 +82,79 @@ export async function initAccountStatus() {
     const sayReset = (/** @type {Element} */ btn, /** @type {string} */ nm) => say(btn, 'Reset', `Reset ${nm}’s password to their surname default`);
     const sayRemove = (/** @type {Element} */ btn, /** @type {string} */ nm) => say(btn, 'Remove', `Remove email for ${nm}`);
 
-    // Close every open email form and restore each Set/Edit button to its resting label.
+    // Close every open email form and restore each Set/Edit button to its resting label — except a form whose save is
+    // still out (an outside review, 14 Dec 2026): it stays where it is, so its answer, a failure included, has somewhere to
+    // be said. Opening another member's form beside it is fine; the two never touch.
     function closeAllEmailForms() {
-        listEl.querySelectorAll('.email-set-form').forEach(f => f.remove());
-        listEl.querySelectorAll('.acct-row').forEach(r => {
-            const b = r.querySelector('.email-set-btn');
-            if (b) sayEmail(b, /** @type {HTMLElement} */ (r).dataset.member || '');
+        listEl.querySelectorAll('.email-set-form:not([data-saving])').forEach(f => {
+            const r = /** @type {HTMLElement|null} */ (f.closest('.acct-row'));
+            f.remove();
+            const b = r?.querySelector('.email-set-btn:not(.email-set-btn--remove)');
+            if (r && b) sayEmail(b, r.dataset.member || '');
         });
     }
 
-    function renderForGrade(/** @type {string} */ grade) {
-        // A grade's logins as the sign-in card lists them (`getMembersForGrade`), never a second rule of "which grade".
+    /** The members a grade's filter lists — a grade's logins as the sign-in card lists them (`getMembersForGrade`),
+     *  never a second rule of "which grade". @param {string} grade */
+    function poolFor(grade) {
         const inGrade = new Set(getMembersForGrade(grade).map(m => m.name));
-        const pool = grade ? eligible.filter(m => inGrade.has(m.name)) : eligible;
+        return grade ? eligible.filter(m => inGrade.has(m.name)) : eligible;
+    }
+
+    /** The counts over the list. @param {any[]} pool */
+    function renderSummary(pool) {
         const withEmail = pool.filter(m => emailMap.has(m.name)).length;
         const withPw    = pool.filter(m => migrated(m.name)).length;
         summaryEl.innerHTML =
             `<span class="acct-stat"><span class="acct-stat-num">${withEmail}</span>/${pool.length} work email</span>` +
             `<span class="acct-stat"><span class="acct-stat-num">${withPw}</span>/${pool.length} own password</span>`;
+    }
+
+    function renderForGrade(/** @type {string} */ grade) {
+        const pool = poolFor(grade);
+        renderSummary(pool);
         listEl.innerHTML = '';
         pool.forEach(m => listEl.appendChild(buildRow(m)));
     }
+
+    /**
+     * Redraw ONE member's row, and the counts, once a write about them has landed — never the whole list (an outside
+     * review, 14 Dec 2026). The admin may have opened another colleague's form while this save was out on a slow
+     * connection, and redrawing every row took that half-typed address away. A form still open on THIS member's row (one
+     * opened again after its save started, or the Edit form under a removal) is carried into the new row, typing and all.
+     * @param {string} name
+     * @returns {HTMLElement|null}  the new row, or null where the filter does not list them
+     */
+    function redrawMember(name) {
+        renderSummary(poolFor(filterSelect.value));
+        const old = rowOf(name), m = eligible.find(e => e.name === name);
+        if (!old || !m) return null;
+        const row = buildRow(m);
+        const keep = /** @type {HTMLElement|null} */ (old.querySelector('.email-set-form'));
+        // Moving a box takes the focus out of it, so a box being typed in gets it back, where the typing was.
+        const typing = keep?.contains(document.activeElement) ? /** @type {HTMLInputElement} */ (document.activeElement) : null;
+        const at = typing && 'selectionStart' in typing ? [typing.selectionStart, typing.selectionEnd] : null;
+        if (keep) {
+            row.querySelector('.acct-row-email')?.after(keep);
+            const b = /** @type {HTMLButtonElement|null} */ (row.querySelector('.email-set-btn:not(.email-set-btn--remove)'));
+            if (b) { say(b, 'Cancel', `Cancel editing the email for ${name}`); b.disabled = 'saving' in keep.dataset; }
+        }
+        old.replaceWith(row);
+        if (typing) {
+            typing.focus({ preventScroll: true });
+            if (at) try { typing.setSelectionRange(at[0], at[1]); } catch { /* a type="email" box may refuse a selection */ }
+        }
+        return row;
+    }
+
+    /** This member's row as the list holds it NOW. @param {string} name */
+    const rowOf = (name) => /** @type {HTMLElement|undefined} */ ([...listEl.querySelectorAll('.acct-row')]
+        .find(r => /** @type {HTMLElement} */ (r).dataset.member === name));
+
+    /** Focus may follow a landed write to the member's new row only from where the write left it: the page, or a button or
+     *  form of that row now gone. Never out of a box the admin has moved on to — that is where they are typing.
+     *  Asked AFTER the redraw, when what has gone is gone. @param {Element|null} was  the focused element as the write landed */
+    const focusWasHere = (was) => !was || was === document.body || !was.isConnected;
 
     function buildRow(/** @type {any} */ m) {
         const row = document.createElement('div');
@@ -235,25 +287,39 @@ export async function initAccountStatus() {
             // The box is held while the save is out (an outside review, 12 Dec 2026): the row is redrawn when it lands,
             // so a correction typed meanwhile would vanish under the address that was saved.
             saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; errorEl.textContent = ''; input.readOnly = true;
+            // While it is out the form stays open whatever else is opened (`closeAllEmailForms`), and its row's Cancel
+            // is held: a save cannot be called back.
+            form.dataset.saving = '';
+            const heldBtn = /** @type {HTMLButtonElement|null|undefined} */ (rowOf(m.name)?.querySelector('.email-set-btn:not(.email-set-btn--remove)'));
+            if (heldBtn) heldBtn.disabled = true;
             try {
                 // Every write here says when the server is slow to answer (slow-save.js).
                 await withSlowSaveNotice(saveStaffContact(m.name, email));
                 emailMap.set(m.name, email);
-                renderForGrade(filterSelect.value);
-                focusEmailBtnOf(m.name);
+                const was = document.activeElement;
+                form.remove();
+                redrawMember(m.name);
+                if (focusWasHere(was)) focusEmailBtnOf(m.name);
             } catch (e) {
                 console.error('[AccountStatus] email save failed', e);
                 // An UNKNOWN outcome says so and Save stays off — the gate would refuse a second (AUTH_AND_SESSIONS 21/22).
                 const unknown = isUnknownOutcome(e);
                 errorEl.textContent = writeFailureLine(e, { failed: 'Couldn’t save', what: 'this save', whereToCheck: 'this list' });
                 saveBtn.disabled = unknown; saveBtn.textContent = 'Save'; input.readOnly = false;
+                delete form.dataset.saving;
+                const btn = /** @type {HTMLButtonElement|null|undefined} */ (rowOf(m.name)?.querySelector('.email-set-btn:not(.email-set-btn--remove)'));
+                if (btn) btn.disabled = false;
             }
         });
 
         input.addEventListener('keydown', e => {   // not the Enter that accepts an input method's suggestion, which saved half-typed text
             if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); saveBtn.click(); }
             // Focus back to the button that opened the form, not to the page.
-            if (e.key === 'Escape') { form.remove(); sayEmail(setBtn, m.name); setBtn.focus(); }
+            // The row's button as it is NOW: the row may have been redrawn around this form (`redrawMember`).
+            if (e.key === 'Escape' && !('saving' in form.dataset)) {
+                const btn = /** @type {HTMLElement|null|undefined} */ (rowOf(m.name)?.querySelector('.email-set-btn:not(.email-set-btn--remove)')) ?? setBtn;
+                form.remove(); sayEmail(btn, m.name); btn.focus();
+            }
         });
     }
 
@@ -265,8 +331,9 @@ export async function initAccountStatus() {
         try {
             await withSlowSaveNotice(deleteStaffContact(m.name));
             emailMap.delete(m.name);
-            renderForGrade(filterSelect.value);
-            focusEmailBtnOf(m.name);
+            const was = document.activeElement;
+            redrawMember(m.name);
+            if (focusWasHere(was)) focusEmailBtnOf(m.name);
         } catch (e) {
             console.error('[AccountStatus] email remove failed', e);
             // Never silent: it says which kind of failure.
@@ -336,7 +403,8 @@ export async function initAccountStatus() {
             // The re-draw destroys this button; focus that was on it (or had already fallen to the
             // page, as it does from a disabled button) follows the row rather than vanishing.
             const follow = document.activeElement === btn || document.activeElement === document.body;
-            renderForGrade(filterSelect.value);   // re-rendered — and a row on its default looks just as it did, so it says so (whole-app review)
+            // This member's row alone, as for an email (`redrawMember`): another row may hold a form being typed in.
+            redrawMember(name);   // and a row on its default looks just as it did, so it says so (whole-app review)
             const again = resetBtnOf(name);
             if (again) { sayDone(again); if (follow) again.focus(); }
         } catch (e) {

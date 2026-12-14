@@ -22,7 +22,7 @@ import { addDays, christmasTrain, dayKindOf, dayWord, rowsOn, timetableOn } from
 import { parseStops } from './trains-stations.js';
 import { trainRoute } from './trains-routes.js';
 
-/** How many trains the card shows, and how many "Show more" adds. */
+/** How many trains the card shows, and the most "Show more" adds. */
 export const NEXT_COUNT = 6;
 
 /** @typedef {import('./trains-data.js').TrainRow} TrainRow */
@@ -33,11 +33,15 @@ export const NEXT_COUNT = 6;
  * @property {import('./trains-routes.js').RouteKey} route
  * @property {number} inMinutes  minutes from now until it leaves
  * @property {string|null} day  null: the railway day now running; else 'Tomorrow', 'Today' (after midnight) or 'Sat 26 Dec'
+ * @property {string} date  the railway day it runs on, 'YYYY-MM-DD' — what identifies it, with `dep` and `to`, while `day`,
+ *   the words, change under it: "Tomorrow" becomes "Today" at midnight (an outside review, 14 Dec 2026)
  * @property {ReadonlyArray<{ crs: string, time: string }>} stops  every stop after Marylebone
  */
 
 /** A clock time as 'HH:MM'. @param {Date} d */
 const clockOf = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+/** A date as 'YYYY-MM-DD', on its own clock (never `toISOString`, which is UTC's). @param {Date} d */
+const dateOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /**
  * The next `count` trains out of Marylebone from `now`.
@@ -72,7 +76,7 @@ export function nextOut(now, { timetables, dates, count = NEXT_COUNT, holidayOf 
         for (const [m, r] of rows) {
             if (trains.length >= count) break;
             trains.push({ dep: r[0], to: r[1], route: trainRoute(r[1], r[2]), inMinutes: m - from,
-                day: k === 0 ? null : dayLabel(date, now), stops: parseStops(r) });
+                day: k === 0 ? null : dayLabel(date, now), date: dateOf(date), stops: parseStops(r) });
         }
     }
     return { trains, ended: first.ended, christmas, festive: first.festive, kind: dayKindOf(today),

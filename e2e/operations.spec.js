@@ -1203,6 +1203,36 @@ test('operations account status: the email box is held while its save is out, an
     await expect(row).toContainText('a.b@chilternrailways.co.uk');
 });
 
+// ANOTHER COLLEAGUE'S HALF-TYPED EMAIL SURVIVES A SAVE LANDING (an outside review, 14 Dec 2026): the admin saved A's
+// address on a slow connection, opened B's form and began typing, and A's save then redrew the whole list, B's form
+// with it. Now only A's row is redrawn; B's form, its typing and its focus stay. A's form stays open while its save is
+// out, so its answer still has somewhere to be said.
+test('operations account status: a save landing on one row leaves another row\'s half-typed email alone', async ({ page, context }) => {
+    await page.addInitScript(() => {
+        /** @type {any} */ (window).__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [], passwordStatus: [], resetRequests: [] } };
+    });
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    const [a, b] = [page.locator('.acct-row').nth(0), page.locator('.acct-row').nth(1)];
+    await a.locator('.email-set-btn').first().click();
+    await a.locator('.email-set-form input').fill('first.colleague');
+    await context.setOffline(true);
+    await a.locator('.email-set-save').click();
+    await expect(a.locator('.email-set-save')).toHaveText('Saving…');
+    await b.locator('.email-set-btn').first().click();
+    await expect(a.locator('.email-set-form'), 'a form whose save is out stays open beside another').toHaveCount(1);
+    const draft = b.locator('.email-set-form input');
+    await draft.fill('second.coll');
+    await context.setOffline(false);
+    await expect(a).toContainText('first.colleague@chilternrailways.co.uk');
+    await expect(a.locator('.email-set-form')).toHaveCount(0);
+    await expect(draft, 'the other colleague\'s typing is still there').toHaveValue('second.coll');
+    await expect(draft, 'and the admin is still typing in it').toBeFocused();
+    await draft.pressSequentially('eague');
+    await expect(draft).toHaveValue('second.colleague');
+});
+
 // The Enter that accepts an input method's suggestion is left to it (sign-in audit E4, 13 Nov 2026): the inline form
 // saved half-typed text on it. Sent as the browser sends it — `isComposing` — and a plain Enter afterwards still saves.
 test('operations account status: the Enter that accepts an input method\'s suggestion does not save the email', async ({ page }) => {
