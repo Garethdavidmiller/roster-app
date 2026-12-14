@@ -1014,11 +1014,13 @@ test('operations usage: the sign-in section holds its place while the figures lo
     expect(Math.abs((after?.y ?? 0) - (before?.y ?? 0))).toBeLessThanOrEqual(1);
 });
 
-// The month toggle clips to its pill (`overflow: hidden`) and its two buttons fill it edge to edge, so
+// The month toggle clipped to its pill (`overflow: hidden`) and its two buttons filled it edge to edge, so
 // the shared focus ring — drawn 2px OUTSIDE a button — was cut away but for a hairline at the seam: a
 // keyboard user on "Last month" saw almost nothing. Geometry, because a focus state is in no
-// screenshot baseline: wherever the ring is drawn, it must lie inside the box that clips it.
-test('operations usage: the month toggle draws its focus ring inside the pill that clips it', async ({ page }) => {
+// screenshot baseline. Satin only since 2.5: the tray no longer clips at all (each month reaches 6px past
+// it for a thumb, operations-reports.css), so the ring is whole wherever it is drawn — and if a clip ever
+// comes back, the ring must lie inside it, as before.
+test('operations usage: the month toggle\'s focus ring is never cut away by the tray', async ({ page }) => {
     const card = await openUsageCard(page);
     for (const label of ['This month', 'Last month']) {
         const btn = card.locator('.speed-toggle-btn', { hasText: label });
@@ -1038,8 +1040,7 @@ test('operations usage: the month toggle draws its focus ring inside the pill th
             };
         });
         expect(g.ring, `${label}: a keyboard focus draws a ring`).toBe(true);
-        expect(g.clips, 'premise: the toggle clips to its pill').toBe('hidden');
-        expect(g.inside, `${label}: the focus ring is drawn where the pill cuts it away`).toBe(true);
+        expect(g.clips === 'visible' || g.inside, `${label}: the tray clips (${g.clips}) and the focus ring is drawn where it cuts it away`).toBe(true);
     }
 });
 
