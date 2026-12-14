@@ -1,6 +1,6 @@
 # KNOWN_LIMITATIONS.md — Intentional constraints and deferred work
 
-*Last updated: December 2026 — v29.20 · Updated every 0.10 version*
+*Last updated: December 2026 — v29.30 · Updated every 0.10 version*
 
 These are documented decisions, not oversights. Read before filing a bug or suggesting a fix.
 
@@ -52,6 +52,13 @@ durable lesson in the module header or contract that owns it, and any decision i
   needs Satin passes the suite unseen: the start-up error on the way to "We've moved" did (v28.83, caught only by `npm
   run test:live`). A test of anything that runs for every device asks for Satin itself. **Closes** page by page, as
   each move stops its tests asking.
+
+## The Link Designer's own tests fail since Satin became the only look (found 14 Dec 2026)
+
+20 of its specs (the `-paused` projects, run only nightly — last before v29.17) fail. Most assert the old look; three
+look real: the grid overruns its card by 26px at 769px, the day headers no longer fit at 768px, and a printed rotation
+spills onto a second sheet. Nobody on staff meets it while the page is paused. **What would close it:** fixing the three
+and updating the rest before it reopens.
 
 ## A searchable dropdown shows fewer matches above a phone keyboard — an owner decision (29 Nov 2026)
 

@@ -2750,7 +2750,7 @@ test.describe('trains — Next out, and the page as the timetable', () => {
         const drawn = page.waitForResponse(res => new URL(res.url()).pathname.endsWith('/trains-next-card.js'));
         await page.goto('/trains.html');
         await drawn;   // the card's module (trains-next-card.js), loaded by trains-app.js
-        await expect(page.locator('#trNextHint')).toHaveText('It is 17:31 · Weekday timetable');
+        await expect(page.locator('#trNextHint')).toHaveText('It is 17:31 · Weekday timetable · Scheduled times only');
         const six = await expected('2026-12-14T17:31:00Z', 6);
         expect(six, 'premise: six trains').toHaveLength(6);
         await expect.poll(() => rows(page)).toEqual(six);
@@ -2845,6 +2845,21 @@ test.describe('trains — Next out, and the page as the timetable', () => {
         await expect(page.locator('#trNextHint')).toContainText('00:00');
         await expect(row.locator('.tr-next-day')).toHaveText('Today');
         await expect(row.locator('details'), 'still open after midnight').toHaveAttribute('open', '');
+    });
+
+    // A HOLIDAY'S LIST IS FOR REFERENCE, NOT COUNTED DOWN (an outside review of v29.28, 14 Dec 2026). At 13:00 on Boxing
+    // Day the card said, rightly, that these are an ordinary Saturday's trains — and then "13:02 Birmingham Moor Street,
+    // in 2 min" under it, which on the gateline reads as a train leaving. The rows now say whose times they are instead.
+    test('on Boxing Day the ordinary Saturday\'s trains are shown without a countdown, and the clock line says so', async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-12-26T13:00:00Z'));
+        await seedSession(page, 'G. Miller');
+        await page.goto('/trains.html');
+        await expect(page.locator('#trNextHint')).toHaveText('It is 13:00 · Boxing Day · Usual Saturday times shown');
+        await expect(page.locator('#trNext')).toContainText('Boxing Day’s trains are not on this page');
+        const rowsShown = page.locator('#trNext .tr-next-row');
+        await expect.poll(() => rowsShown.count(), { message: 'premise: the ordinary Saturday\'s trains are listed' }).toBeGreaterThan(0);
+        await expect(page.locator('#trNext .tr-next-in'), 'a countdown under a holiday\'s reference times').toHaveCount(0);
+        await expect(rowsShown.first().locator('.tr-next-day')).toHaveText('Usual Saturday');
     });
 
     test('on Christmas Day it says there are no trains once, and where Boxing Day\'s are', async ({ page }) => {

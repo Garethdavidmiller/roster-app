@@ -1233,6 +1233,48 @@ test('operations account status: a save landing on one row leaves another row\'s
     await expect(draft).toHaveValue('second.colleague');
 });
 
+// A GRADE FILTER DOES NOT THROW AWAY A FORM IT HIDES (an outside review of v29.28, 14 Dec 2026). The admin saved a
+// colleague's address on a slow connection, chose a grade that does not list them, and the save then failed: back on
+// All grades the address was gone and nothing said it had not saved. The form is now parked while its row is hidden —
+// its save still answers into it — a note under the counts says whose is waiting, and it comes back with the row.
+test('operations account status: an email form hidden by the grade filter keeps its address and its failure', async ({ page, context }) => {
+    await page.addInitScript(() => {
+        /** @type {any} */ (window).__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [], passwordStatus: [], resetRequests: [] } };
+    });
+    await page.route(/getAccountSetupGaps|getSignInStats/, route => route.abort('failed'));   // hermetic
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    const filter = page.locator('#acctGradeFilter');
+    const choose = (/** @type {string} */ v) => filter.evaluate((el, val) => {
+        /** @type {HTMLSelectElement} */ (el).value = val; el.dispatchEvent(new Event('change'));
+    }, v);
+    // A grade, and a colleague it does not list.
+    await choose('CES');
+    const ces = new Set(await page.locator('.acct-row').evaluateAll(rs => rs.map(r => /** @type {HTMLElement} */ (r).dataset.member)));
+    await choose('');
+    const name = await page.locator('.acct-row').evaluateAll((rs, inCes) => rs.map(r => /** @type {HTMLElement} */ (r).dataset.member)
+        .find(n => !inCes.includes(n)), [...ces]);
+    const row = page.locator(`.acct-row[data-member="${name}"]`);
+    await row.locator('.email-set-btn').first().click();
+    await row.locator('.email-set-form input').fill('slow.save');
+    await context.setOffline(true);
+    await row.locator('.email-set-save').click();
+    await expect(row.locator('.email-set-save')).toHaveText('Saving…');
+    await choose('CES');
+    await expect(row, 'premise: the grade does not list them').toHaveCount(0);
+    const note = page.locator('.acct-parked-note');
+    await expect(note, 'nothing said a form was waiting').toBeVisible();
+    await expect(note).toContainText(String(name));
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.queuedSetRefusal = 'unavailable'; });
+    await context.setOffline(false);                                      // the save fails while hidden
+    await choose('');
+    await expect(row.locator('.email-set-form input'), 'the address was thrown away').toHaveValue('slow.save@chilternrailways.co.uk');
+    await expect(row.locator('.email-set-error'), 'nothing said it had not saved').not.toBeEmpty();
+    await expect(row.locator('.email-set-save'), 'and it can be tried again').toBeEnabled();
+    await expect(note).toBeHidden();
+});
+
 // The Enter that accepts an input method's suggestion is left to it (sign-in audit E4, 13 Nov 2026): the inline form
 // saved half-typed text on it. Sent as the browser sends it — `isComposing` — and a plain Enter afterwards still saves.
 test('operations account status: the Enter that accepts an input method\'s suggestion does not save the email', async ({ page }) => {
