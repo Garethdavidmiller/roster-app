@@ -47,7 +47,6 @@ const NOT_A_CARD_PAGE = new Set(['satin-dress-cards.js', 'satin-dress-calendar.j
 const CARD_PAGES = {
     admin: 'satin-dress-admin.js',
     pay: 'satin-dress-paycalc.js',
-    links: 'satin-dress-link-designer.js',
 };
 
 test('the dispatcher imports every card page\'s dress module on disk, and every one it imports is in its table', () => {

@@ -1084,9 +1084,9 @@ chips, a long Tips sheet).
 (Owner, 9 Dec 2026: "apply the highly designed, highly polished satin design to the links designer including every state
 and button. It must be an obvious improvement on the legacy links designer… use colour the way the rest of the satin
 design does, eliminate unnecessary padding particularly white padding… Presumably we will need to update the style of
-the output sheets".) Admin's recipe, loaded (§6.2); `link-designer-satin.css` is only what the Link Designer draws, and
-its printout is Satin's too — the one page whose print is (`design/satin/link-designer/print.css`, appended outside the join's
-`@media screen`).
+the output sheets".) Admin's recipe, loaded (§6.2); its own Satin rules (the end of `link-designer.css`, the page's own since v29.23) are
+only what the Link Designer draws, and its printout is Satin's too — the first page whose print was (the `@media print`
+block after that `@media screen`).
 
 | The Link Designer's part | Is Satin's |
 |---|---|

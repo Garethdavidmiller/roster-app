@@ -186,9 +186,8 @@
     <link rel="stylesheet" href="shared-cards.css">
     <link rel="stylesheet" href="shared-satin.css">
     <link rel="stylesheet" href="link-designer.css">
-    <link rel="stylesheet" href="./link-designer-satin.css">
 </head>
-<body spellcheck="false">
+<body spellcheck="false" class="satinadmin satinlinks satinmast satinnav">
 
 <!-- About lightbox -->
 <div id="iconLightbox" class="lb-overlay" role="dialog" aria-label="About Marylebone Roster" aria-modal="true">
@@ -357,7 +356,7 @@
             aria-label="Open navigation menu" aria-expanded="false">☰</button>
     <div class="app-header-brand">
         <img src="icon-v2-192.png" class="app-icon" id="appIcon" alt="Back to calendar" loading="eager">
-        <h1>Marylebone Roster</h1>
+        <h1><span class="sp-w1">Marylebone</span> <span class="sp-w2">Roster</span></h1>
     </div>
     <div class="header-end">
         <span class="badge-page" id="linksBadge"><span class="badge-glyph" aria-hidden="true">📐</span> Link Designer</span>
@@ -365,6 +364,9 @@
 </header>
 
 <main class="container">
+    <!-- THE PAGE'S HEAD (Satin; docs/SATIN_ONLY_PLAN.md 2.6): its tile, its name and its line, the first sentence of
+         "How the Link Designer works" shortened to the clause. -->
+    <div class="sp-door-head sp-page-head"><span class="sp-ptile" aria-hidden="true" data-page="links">📐</span><h2 class="sp-door-title">Link Designer</h2><div class="sp-door-line">Design a link: the rota everyone works through in turn, one line a&nbsp;week.</div></div>
 
     <!-- ==================== LINK DESIGN GRID ==================== -->
     <div class="card" id="linksGridCard">

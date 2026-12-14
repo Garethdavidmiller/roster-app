@@ -20,7 +20,7 @@ import { RAIL_MIN_WIDTH } from '../satin-common.js';
 // which satin-pages.spec.js holds, so it leaves these lists; and a test that only needed SOME signed-in card page runs
 // on Admin, which moves last of the card pages (step 9).
 /** @type {Set<string>} */
-const MOVED = new Set(['settings.html', 'links-selector.html', 'newlink.html', 'trains.html', 'operations.html']);   // 2.1–2.5, 13 Dec 2026
+const MOVED = new Set(['settings.html', 'links-selector.html', 'newlink.html', 'trains.html', 'operations.html', 'link-designer.html']);   // 2.1–2.6, 13–14 Dec 2026
 const TODAYS_PAGES = APP_PAGES_LIST.filter(p => !MOVED.has(p.file));
 const TODAYS_HOST = '/admin.html';
 
@@ -106,7 +106,9 @@ test('a card title\'s emoji sits inside its title, on its first line, and a wrap
 for (const [label, url, appJs] of [
     ['admin', '/admin.html', 'admin'],
     ['operations', '/operations.html', 'operations'],
-    ['links', '/link-designer.html', 'links'],
+    // The page's scripts are link-designer-app.js and -boot.js: until 2.6 this named links-*.js, so nothing was held
+    // back on this page and the test passed only because today's design showed the placeholder beside the sign-in card.
+    ['links', '/link-designer.html', 'link-designer'],
 ]) {
     test(`${label}: a boot placeholder stands in for the blank page, and goes when the page is ready`, async ({ page }) => {
         // These three hide `.container` until `body.auth-ready`, and their HEADER with it — so
@@ -673,7 +675,7 @@ test('from 1024px the app\'s name sits at the window\'s centre on every page, cl
         }
     }
     // Two widths, every page still on today's design (TODAYS_PAGES): fewer as each page moves to Satin only.
-    expect(checked, 'too few pages showed their header — the test checked almost nothing').toBeGreaterThan(7);   // >10 until Trains left at 2.4, >9 until Operations at 2.5
+    expect(checked, 'too few pages showed their header — the test checked almost nothing').toBeGreaterThan(5);   // >10 until Trains left at 2.4, >9 until Operations at 2.5, >7 until the Link Designer at 2.6
 });
 test('below 1024px the app\'s name keeps to the room between ☰ and the badge, in large text too', async ({ page }) => {
     await page.setViewportSize({ width: 800, height: 900 });
@@ -720,8 +722,8 @@ test('below 1024px ☰ and the page badge stand in the same place on every sub-p
             });
             if (at) seen[p.file] = at;
         }
-        // More than 2: the pages that are Satin only (MOVED) draw Satin's masthead, whose badge is only its tile.
-        expect(Object.keys(seen).length, `at ${width}px too few pages showed their header`).toBeGreaterThan(2);   // >4 until Trains left at 2.4, >3 until Operations at 2.5
+        // More than 1: the pages that are Satin only (MOVED) draw Satin's masthead, whose badge is only its tile.
+        expect(Object.keys(seen).length, `at ${width}px too few pages showed their header`).toBeGreaterThan(1);   // >4 until Trains left at 2.4, >3 until Operations at 2.5, >2 until the Link Designer at 2.6
         expect(new Set(Object.values(seen)).size, `at ${width}px ☰ moves between pages: ${JSON.stringify(seen, null, 1)}`).toBe(1);
     }
 });
@@ -747,7 +749,7 @@ test('on a phone the app\'s name stops short of the badge, at the normal size an
         }
     }
     // Two widths, every card page that still shows its badge's words: fewer as each moves to Satin only (MOVED).
-    expect(checked, 'no header was measured — this proves nothing').toBeGreaterThanOrEqual(6);   // 10 until Trains left at 2.4, 8 until Operations at 2.5
+    expect(checked, 'no header was measured — this proves nothing').toBeGreaterThanOrEqual(4);   // 10 until Trains left at 2.4, 8 until Operations at 2.5, 6 until the Link Designer at 2.6
 });
 
 test('no card\'s chip covers its title in larger text, on any card page', async ({ page }) => {

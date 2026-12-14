@@ -184,8 +184,8 @@ unchanged on purpose (owner): they may need time. Ask again once it has settled;
 | 10 | The shared layer: the drawer, pop-ups, sign-in card, loading sheet | `shared-*.css` and `overlay.js` reach every page, so they go once every card page has moved |
 | 11 | Calendar | Last because it is the most used, and the biggest: the splash, `satin-dress-calendar.js`, Team Week View, the day sheet |
 
-**Done (13 December 2026): 2.1 Settings (v29.18), the dry run (step 4), 2.2 Links Selector (v29.19), 2.3 New CEA Link
-(v29.20), 2.4 Trains (v29.21), 2.5 Operations (v29.22).** Learned:
+**Done (13–14 December 2026): 2.1 Settings (v29.18), the dry run (step 4), 2.2 Links Selector (v29.19), 2.3 New CEA Link
+(v29.20), 2.4 Trains (v29.21), 2.5 Operations (v29.22), 2.6 Link Designer (v29.23).** Learned:
 - Rules keep their `body.satin<page>` prefix until step 10; the page keeps `data-satin-wait` and joins `MOVED` in
   satin-dress-cards.js.
 - What the dress built becomes markup only where nothing at run time decides it (the Selector's arrows still move into
