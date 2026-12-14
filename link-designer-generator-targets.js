@@ -200,6 +200,19 @@ export function createTargetPanel(deps) {
     const _copyTable = () => ({
         slots: genSlots.map((/** @type {import('./link-designer-target-hours.js').TargetSlot} */ sl) => ({ ...sl })), spareLines: genSpareLines,
     });
+    /**
+     * The table is now the setup a save just wrote — AS SENT, not as it stands when the write lands (slow-save audit,
+     * 14 Dec 2026). The table stays editable while a save is out; copying it at the landing marked an edit made
+     * meanwhile as saved, so "changed since" went quiet over numbers nobody had saved. Edited meanwhile, it keeps the
+     * setup's id and drops its name, as any edit does (header rule 2).
+     * @param {{ slots: any[], spareLines: any }} sent  `_copyTable()` taken just before the write
+     * @param {string} name @param {string} id
+     */
+    const _savedAs = (sent, name, id) => {
+        const editedSince = !sameTargetTable({ slots: genSlots, spareLines: genSpareLines }, sent);
+        saveGenTargets('edited', editedSince ? '' : name, id);
+        genOriginTable = sent;
+    };
     /** Has the table been changed since it was loaded? */
     const _tableChanged = () =>
         !!genOriginTable && !sameTargetTable({ slots: genSlots, spareLines: genSpareLines }, genOriginTable);
@@ -645,7 +658,8 @@ export function createTargetPanel(deps) {
             // `createdBy` passes through UNCHANGED — the rules refuse an update that moves it, so ownership survives
             // every overwrite including the admin's. The write lands only on the version the picker showed
             // (`writeIfUnchanged`, link-designer-target-sets-store.js).
-            const _payload = targetSetPayload({ name: set.name, slots: genSlots, spareLines: genSpareLines },
+            const sent = _copyTable();   // what this save writes — the table can change while it is out (`_savedAs`)
+            const _payload = targetSetPayload({ name: set.name, slots: sent.slots, spareLines: sent.spareLines },
                 set.createdBy, currentUser ?? '', serverTimestamp());
             const r = await _heldWrite(`Saving “${set.name}”…`, () => setStore.writeIfUnchanged(set, _payload));
             if (!r.ok) {
@@ -666,8 +680,7 @@ export function createTargetPanel(deps) {
             }
             // The table IS this set again, so the row stops saying "changed since". Through saveGenTargets so the
             // attribution is STORED too (the delete handler's rule).
-            saveGenTargets('edited', set.name, set.id);
-            genOriginTable = _copyTable();
+            _savedAs(sent, set.name, set.id);
             await loadTargetSets();
         });
 
@@ -697,8 +710,9 @@ export function createTargetPanel(deps) {
             // withSlowSaveNotice: past SLOW_SAVE_MS the page says the setup is held and waiting (slow-save.js). The
             // buttons stay held: the create can still land, so freeing them invites a second setup of the same name
             // (owner, 24 Nov 2026).
+            const sent = _copyTable();   // as Save changes: the table as written, not as it stands at the landing
             const r = await _heldWrite(`Saving “${name.trim()}”…`, () => withSlowSaveNotice(writeWithClaimRetry(() => addDoc(SETS_COL,
-                targetSetPayload({ name, slots: genSlots, spareLines: genSpareLines },
+                targetSetPayload({ name, slots: sent.slots, spareLines: sent.spareLines },
                     author, author, serverTimestamp())))));
             if (!r.ok) {
                 if (_setHint) _setHint.textContent = _failLine(r.err, 'the new setup', 'saving a staffing setup',
@@ -708,8 +722,7 @@ export function createTargetPanel(deps) {
             // Select the set just created: the picker sorts by name, so otherwise the selection lands on whatever sorts
             // first — the save looks lost, and Save changes points at another designer's set.
             const ref = r.value;
-            saveGenTargets('edited', name.trim(), ref?.id ?? '');   // stored, as above
-            genOriginTable = _copyTable();
+            _savedAs(sent, name.trim(), ref?.id ?? '');   // stored, as above
             await loadTargetSets(ref?.id ?? '');
         });
 

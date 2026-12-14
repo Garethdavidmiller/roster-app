@@ -656,6 +656,42 @@ async function startPasswordSave(page) {
     await expect(page.locator('#pwSaveBtn')).toHaveText('Saving…');
 }
 
+// THE PASSWORD SET IS THE ONE THE PASSWORD MANAGER FILES (a slow-save audit, 14 Dec 2026). The change sends what the
+// boxes held at the press; on success the form is submitted for the password manager, with whatever the boxes hold
+// THEN. A correction typed while the save was out was filed as the new password — one the account never had, and a
+// lockout at the next sign-in. The boxes are held read-only until the answer is in, and let go after it.
+test('settings: the password boxes cannot change while a password change is on its way', async ({ page }) => {
+    await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { .../** @type {any} */ (window).__E2E,
+        authUser: true, authUserEmail: 'g.miller@myb-roster.local', hangPasswordWrite: true }; });
+    await openSettings(page, { configured: false, noPush: true });
+    await startPasswordSave(page);
+    await expect.poll(() => page.evaluate(() => typeof /** @type {any} */ (window).__E2E_releasePasswordWrite),
+        { message: 'premise: the change was sent' }).toBe('function');
+    const sent = await page.locator('#pwNew').inputValue();
+    for (const id of ['#pwCurrent', '#pwNew', '#pwConfirm']) {
+        await page.locator(id).click();
+        await page.keyboard.type('X');
+        await expect(page.locator(id), `${id} is held while the change is out`).toHaveJSProperty('readOnly', true);
+    }
+    await expect(page.locator('#pwNew'), 'the password the manager would file is the one sent').toHaveValue(sent);
+    await page.evaluate(() => /** @type {any} */ (window).__E2E_releasePasswordWrite(true));
+    await expect(page.locator('#pwFeedback')).toContainText('Password updated');
+    await expect(page.locator('#pwNew'), 'and let go once it has landed').toHaveJSProperty('readOnly', false);
+});
+
+// A refusal lets go of the boxes too, so the member can correct what was refused.
+test('settings: a refused password change gives the boxes back to correct', async ({ page }) => {
+    await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { .../** @type {any} */ (window).__E2E,
+        authUser: true, authUserEmail: 'g.miller@myb-roster.local', updateFailCode: 'auth/internal-error' }; });
+    await openSettings(page, { configured: false, noPush: true });
+    await page.locator('#pwCurrent').fill('miller');
+    await page.locator('#pwNew').fill('a-real-password-9');
+    await page.locator('#pwConfirm').fill('a-real-password-9');
+    await page.locator('#pwSaveBtn').click();
+    await expect(page.locator('#pwFeedback')).toHaveText('Your password wasn’t updated — try again shortly.');
+    for (const id of ['#pwCurrent', '#pwNew', '#pwConfirm']) await expect(page.locator(id)).toHaveJSProperty('readOnly', false);
+});
+
 test('settings: while a password CHANGE is on its way, a tap waits and signing out asks — the change is counted', async ({ page }) => {
     await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { .../** @type {any} */ (window).__E2E,
         authUser: true, authUserEmail: 'g.miller@myb-roster.local', hangPasswordWrite: true }; });

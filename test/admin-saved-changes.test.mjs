@@ -80,11 +80,15 @@ let _checked = [];
 function makeEl(/** @type {string} */ id) {
     /** @type {string[]} */ const classes = [];
     /** @type {any[]} */    let kids = [];
-    let own = '';
+    let own = '', html = '';
     const node = {
         id,
         value: '',
-        innerHTML: '',
+        // A REBUILT LIST HAS NO TICKED BOXES, as in a browser: replacing the body's markup destroys the old
+        // checkboxes. The renderer now carries ticks across a rebuild by id (slow-save audit, 14 Dec 2026), and asks
+        // the body afterwards — a fake still answering with the old ticks would report a selection nothing holds.
+        get innerHTML() { return html; },
+        set innerHTML(v) { html = String(v ?? ''); if (id === 'overrideTableBody') _checked = []; },
         disabled: false,
         hidden: false,
         dataset: /** @type {Record<string, string>} */ ({}),

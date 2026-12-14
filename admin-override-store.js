@@ -71,21 +71,21 @@ export function onAllowanceFiguresSettled(fn) {
 // ── INJECTED RENDERERS ────────────────────────────────────────────────────────
 /** @type {() => void} */            let _renderTable    = () => {};
 /** @type {() => void} */            let _renderWeekGrid = () => {};
-/** @type {() => boolean} */         let _hasStagedEdits = () => false;
+/** @type {() => boolean} */         let _holdsWork = () => false;
 /** @type {() => void} */            let _onAfterLoad    = () => {};
 
 /**
  * @param {object} deps
  * @param {() => void} deps.renderTable
  * @param {() => void} deps.renderWeekGrid
- * @param {() => boolean} deps.hasStagedEdits
+ * @param {() => boolean} deps.holdsWork  the admin has work on the week grid: staged rows, or the bulk bar's ticks and type
  * @param {() => void} deps.onAfterLoad  refreshes the AL/absence banners after a load
  * @returns {void}
  */
-export function initOverrideStore({ renderTable, renderWeekGrid, hasStagedEdits, onAfterLoad }) {
+export function initOverrideStore({ renderTable, renderWeekGrid, holdsWork, onAfterLoad }) {
     _renderTable    = renderTable;
     _renderWeekGrid = renderWeekGrid;
-    _hasStagedEdits = hasStagedEdits;
+    _holdsWork = holdsWork;
     _onAfterLoad    = onAfterLoad;
 }
 
@@ -637,11 +637,12 @@ async function _loadOverridesInner(opts) {
         _allOverrides.sort((a, b) => String(b.date).localeCompare(String(a.date)));
         _renderTable();
         const fieldDate = /** @type {HTMLInputElement|null} */ (document.getElementById('fieldDate'));
-        // Do NOT re-render over staged edits: on a slow first load the admin can already have
+        // Do NOT re-render over the admin's work: on a slow first load the admin can already have
         // selected pills, and an unconditional renderWeekGrid() here discarded them while
-        // userMadeChanges stayed true. The cache is updated either way; edits re-sync on the next
-        // save/navigation.
-        if (fieldMember?.value && fieldDate?.value && !_hasStagedEdits()) _renderWeekGrid();
+        // userMadeChanges stayed true. Ticked days and a bulk bar in use count too (`holdsWork`,
+        // admin-overrides.js) — a redraw unticks and resets them. The cache is updated either way;
+        // the week re-syncs on the next save/navigation.
+        if (fieldMember?.value && fieldDate?.value && !_holdsWork()) _renderWeekGrid();
         _onAfterLoad();
     } catch (err) {
         console.error('[Admin] Load failed:', err);
@@ -649,7 +650,7 @@ async function _loadOverridesInner(opts) {
         // The week grid is the DEFAULT focused card, so repaint it into its own failed state rather than
         // leave "Loading…" over a load that has stopped — unless edits are staged: those rows belong to
         // a member already loaded, and a failed refresh must not wipe them (review A10).
-        if (!_hasStagedEdits()) _renderWeekGrid();
+        if (!_holdsWork()) _renderWeekGrid();
         // …and the leave cards redraw too, so a range preview waiting on this member says the read failed rather than
         // "Still loading" over a load that has stopped (admin-range-booking.js asks `loadFailedFor`).
         _onAfterLoad();

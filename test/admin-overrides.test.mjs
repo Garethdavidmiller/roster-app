@@ -2051,7 +2051,7 @@ describe('the week grid follows a range booking and a leave-year move', () => {
                 : id === 'fieldDate' ? { value: days[0] } : null) });
         ow.initOwnWrite({ build: (/** @type {any} */ c) => { for (const d of shownDays) c.appendChild(drawRow(member, d)); },
             redraw: () => {}, recount: () => {}, markChanged: () => {},
-            hasStagedEdits: () => grid.rows.some((/** @type {any} */ r) => rs.isStagedRow(r)) });
+            holdsWork: () => grid.rows.some((/** @type {any} */ r) => rs.isStagedRow(r)) });
     };
     const rowOf = (/** @type {string} */ date) => grid.querySelector(`"${date}"`);
     /** Stage a change on the day's row, as a pill tap does. @param {string} date @param {string} type */
@@ -2066,7 +2066,7 @@ describe('the week grid follows a range booking and a leave-year move', () => {
     });
     afterEach(() => {
         global.document = realDocument;
-        ow.initOwnWrite({ build: () => {}, redraw: () => {}, recount: () => {}, hasStagedEdits: () => false, markChanged: () => {} });
+        ow.initOwnWrite({ build: () => {}, redraw: () => {}, recount: () => {}, holdsWork: () => false, markChanged: () => {} });
         mockAuth.currentUser = null; _commitsThatLand = null; _failNextGetDocs = 0;
     });
 

@@ -652,14 +652,15 @@ describe('a run tells the page, and a failed one says why in words', () => {
 // the REAL card with a fake DOM of its own (it asks more of one than the setup card does) and fakes only
 // at the Firebase boundary. The member is picked by position from `signInMembers()`, never written down.
 
-/** Does one simple selector (`.a.b`, `tag`, `tag:disabled`) match? @param {any} el @param {string} sel */
+/** Does one simple selector (`.a.b`, `tag`, `tag:disabled`, `.a:not(.b)`) match? @param {any} el @param {string} sel */
 function matches(el, sel) {
-    const m = /^([a-z]*)((?:\.[\w-]+)*)(:disabled)?$/i.exec(sel.trim());
+    const m = /^([a-z]*)((?:\.[\w-]+)*)(:disabled)?(?::not\(\.([\w-]+)\))?$/i.exec(sel.trim());
     if (!m) throw new Error(`the fake DOM cannot read the selector "${sel}"`);
-    const [, tag, cls, disabled] = m;
+    const [, tag, cls, disabled, not] = m;
     if (tag && el.tag !== tag) return false;
     const have = String(el.className).split(/\s+/);
     if (cls && !cls.split('.').filter(Boolean).every(c => have.includes(c))) return false;
+    if (not && have.includes(not)) return false;
     return !disabled || el.disabled === true;
 }
 
@@ -676,6 +677,13 @@ function acctEl(tag = 'div') {
         append(/** @type {any[]} */ ...kids) { for (const k of kids) if (k && typeof k === 'object') k._parent = this; this.children.push(...kids); },
         appendChild(/** @type {any} */ k) { k._parent = this; this.children.push(k); return k; },
         remove() { if (this._parent) this._parent.children = this._parent.children.filter((/** @type {any} */ c) => c !== this); },
+        // A redraw carries an open email form into the member's new row (`carryForm`, operations-accounts.js):
+        // it asks whether focus is inside the form, and places it after the row's email line.
+        contains(/** @type {any} */ n) { for (let x = n; x; x = x._parent) if (x === this) return true; return false; },
+        after(/** @type {any} */ k) {
+            k.remove?.(); const sibs = this._parent?.children; if (!sibs) return;
+            sibs.splice(sibs.indexOf(this) + 1, 0, k); k._parent = this._parent;
+        },
         setAttribute(/** @type {string} */ k, /** @type {string} */ v) { this.attrs[k] = String(v); },
         removeAttribute(/** @type {string} */ k) { delete this.attrs[k]; },
         getAttribute(/** @type {string} */ k) { return this.attrs[k] ?? null; },
@@ -752,6 +760,8 @@ describe('Account status is read again on demand, so a reset member stops readin
         acct.content.querySelector('select').value = '';
         await acct.content.querySelector('select').fire('change');
         assert.equal(chipOf(WHO).textContent, 'Default');
+        // …and that filter redraw carries the open form across, rather than dropping it (slow-save audit, 14 Dec 2026).
+        assert.equal(acct.content.querySelectorAll('.email-set-form').length, 1, 'the redraw dropped (or doubled) the open form');
     });
 
     test('a refresh that cannot read keeps the rows as they were, and throws nothing', async () => {

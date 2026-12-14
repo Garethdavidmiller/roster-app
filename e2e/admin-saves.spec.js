@@ -676,6 +676,36 @@ test('admin: an absence over a day a colleague has changed since is refused, nam
     expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length), "the colleague's leave was overwritten").toBe(0);
 });
 
+// A SLOW BOOKING LEAVES THE NEXT RANGE ALONE (slow-save audit, 14 Dec 2026). The picker stays live while a booking
+// is sending, so the admin can already be picking the same member's next dates when it lands. Its landing cleared
+// "the range" — the new one — and pulled Change a Shift back to the booked week. It now does both only while the
+// card still shows the range it booked (admin-range-booking.js).
+test('admin: a booking that lands late keeps the next range the admin has started picking', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-08-27T09:00:00Z'));
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    await page.locator('#fieldMember').selectOption('G. Miller');
+    await page.locator('#sickToggleHeader').click();
+    await page.locator('#sickRpNext').click();
+    const tue = page.locator('#sickRpGrid .rp-day[data-iso="2026-09-08"]');
+    await tue.click();
+    await tue.click();
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.holdCommits = true; });
+    await clickInView(page.locator('#sickSaveBtn'));
+    await expect.poll(() => page.evaluate(() => (/** @type {any} */ (window).__E2E._held || []).length),
+        { message: 'premise: the absence is sending' }).toBe(1);
+    const weekBefore = await page.locator('#fieldDate').inputValue();
+    const thu = page.locator('#sickRpGrid .rp-day[data-iso="2026-09-10"]');
+    await thu.click();                                   // the next absence, picked while the first is out
+    await thu.click();
+    await expect(thu, 'premise: the next day is picked').toHaveAttribute('aria-pressed', 'true');
+    await page.evaluate(() => /** @type {any} */ (window).__E2E.releaseCommits());
+    await expect(page.locator('#sickFeedback')).toContainText('Recorded', { timeout: 10000 });
+    await expect(thu, 'the next range was cleared by the first one landing').toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#fieldDate'), 'Change a Shift was pulled to the booked week').toHaveValue(weekBefore);
+});
+
 test('admin: a booked period a colleague has since changed is not deleted, and the admin is told', async ({ page }) => {
     await page.clock.setFixedTime(LEAVE_LIST_DAY);   // the list must open on 2026, where the booking is
     await seedMemberSession(page, 'G. Miller');
@@ -763,6 +793,92 @@ test('admin: deleting a saved change for another day of the week keeps the stage
     expect(await writtenDays(page)).toEqual(['2026-08-28 sick']);
     expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths), 'and the leave stays deleted')
         .toEqual([`overrides/${OWN_MON}`]);
+});
+
+// TICKS AND THE BULK BAR ARE WORK TOO (slow-save audit, 14 Dec 2026). With nothing STAGED, a landed own write
+// redrew the whole week — which unticks every day and resets the bulk bar. A manager who ticked days and chose a
+// type while a delete was out lost both the moment it landed, and Apply went dead under them. Now only the days
+// the write touched are redrawn whenever the admin has ANY work on the week (`holdsWork`, admin-overrides.js).
+test('admin: ticked days and the bulk bar\'s type and time survive a saved change being deleted', async ({ page }) => {
+    await openWeekWithMondayLeave(page);
+    const monday = weekRow(page, '2026-08-24');
+    await expect(monday.locator('.overwrite-badge')).toContainText('Saved');
+    for (const date of ['2026-08-25', '2026-08-26']) await clickInView(weekRow(page, date).locator('.day-cb'));
+    await clickInView(page.locator('#bulkTypePills .pill-rdw'));
+    await page.locator('#bulkStart').fill('06:30');
+    await expect(page.locator('#bulkSelCount'), 'premise').toHaveText('2 days selected');
+    await page.locator('#overridesToggleHeader').click();
+    await deleteSavedChange(page, OWN_MON);
+    await expect(page.locator('#listFeedback')).toContainText('Deleted: G. Miller');
+    await expect(monday, 'the deleted leave still showed as saved').not.toHaveClass(/has-override/);
+    for (const date of ['2026-08-25', '2026-08-26']) {
+        await expect(weekRow(page, date).locator('.day-cb'), `${date} was unticked`).toBeChecked();
+    }
+    await expect(page.locator('#bulkTypePills .pill-rdw'), 'the chosen type was reset').toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#bulkStart'), 'the typed time was cleared').toHaveValue('06:30');
+    await expect(page.locator('#bulkSelCount')).toHaveText('2 days selected');
+});
+
+test('admin: days ticked before a type is chosen survive a saved change being deleted', async ({ page }) => {
+    await openWeekWithMondayLeave(page);
+    await expect(weekRow(page, '2026-08-24').locator('.overwrite-badge')).toContainText('Saved');
+    for (const date of ['2026-08-25', '2026-08-26']) await clickInView(weekRow(page, date).locator('.day-cb'));   // days first
+    await page.locator('#overridesToggleHeader').click();
+    await deleteSavedChange(page, OWN_MON);
+    await expect(page.locator('#listFeedback')).toContainText('Deleted: G. Miller');
+    await expect(weekRow(page, '2026-08-24'), 'the deleted leave still showed as saved').not.toHaveClass(/has-override/);
+    for (const date of ['2026-08-25', '2026-08-26']) {
+        await expect(weekRow(page, date).locator('.day-cb'), `${date} was unticked`).toBeChecked();
+    }
+});
+
+test('admin: the bulk bar\'s type and time survive a delete with no day ticked yet', async ({ page }) => {
+    await openWeekWithMondayLeave(page);
+    await expect(weekRow(page, '2026-08-24').locator('.overwrite-badge')).toContainText('Saved');
+    await clickInView(page.locator('#bulkTypePills .pill-rdw'));   // type first, days next: a natural order
+    await page.locator('#bulkStart').fill('06:30');
+    await page.locator('#overridesToggleHeader').click();
+    await deleteSavedChange(page, OWN_MON);
+    await expect(page.locator('#listFeedback')).toContainText('Deleted: G. Miller');
+    await expect(weekRow(page, '2026-08-24'), 'the deleted leave still showed as saved').not.toHaveClass(/has-override/);
+    await expect(page.locator('#bulkTypePills .pill-rdw'), 'the chosen type was reset').toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#bulkStart'), 'the typed time was cleared').toHaveValue('06:30');
+});
+
+// THE SAVED CHANGES TICKS GO WITH THE RECORDS (slow-save audit, 14 Dec 2026). The list is rebuilt whenever a load or
+// a write lands, and was rebuilt unticked: a manager who ticked a row, and armed "Delete selected", while an earlier
+// delete was still sending lost both the moment it landed. Rows still listed are ticked again by id (renderTable).
+test('admin: a ticked saved change, and an armed Delete selected, survive another delete landing', async ({ page }) => {
+    await openWeekWithMondayLeave(page, [{ id: OWN_FRI, memberName: 'G. Miller', date: '2026-08-28', type: 'annual_leave', value: 'AL', note: '', source: 'manual' }]);
+    await page.locator('#overridesToggleHeader').click();
+    const friTick = page.locator(`#overrideTableBody .row-select[data-id="${OWN_FRI}"]`);
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.txHold = true; });   // the Monday delete is slow
+    await deleteSavedChange(page, OWN_MON);
+    await clickInView(friTick);                         // meanwhile, Friday ticked…
+    const bulk = page.locator('#bulkDeleteBtn');
+    await clickInView(bulk);                            // …and Delete selected armed
+    await expect(bulk, 'premise: armed').toHaveClass(/confirming/);
+    await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.txHold = false; e.releaseTx(); });
+    await expect(page.locator('#listFeedback')).toContainText('Deleted: G. Miller', { timeout: 10000 });
+    await expect(page.locator(`#overrideTableBody .row-select[data-id="${OWN_MON}"]`), 'premise: the list was rebuilt').toHaveCount(0);
+    await expect(friTick, 'the tick was thrown away').toBeChecked();
+    await expect(bulk, 'Delete selected was disarmed').toHaveClass(/confirming/);
+});
+
+// A SLOW DELETE DOES NOT TAKE FOCUS BACK (slow-save audit, 14 Dec 2026). A delete hands focus on as it lands — to the
+// ✕ now in its place — for the keyboard user still on it. One that lands after the admin has gone on to type
+// elsewhere pulled focus out from under them mid-word. It now hands focus on only while nothing else holds it.
+test('admin: a saved-change delete that lands late leaves focus where the admin has moved it', async ({ page }) => {
+    await openWeekWithMondayLeave(page, [{ id: OWN_FRI, memberName: 'G. Miller', date: '2026-08-28', type: 'annual_leave', value: 'AL', note: '', source: 'manual' }]);
+    await page.locator('#overridesToggleHeader').click();
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.txHold = true; });
+    await deleteSavedChange(page, OWN_MON);
+    const time = page.locator('#bulkStart');
+    await clickInView(page.locator('#bulkTypePills .pill-rdw'));
+    await time.focus();                                  // the admin goes on to type a time meanwhile
+    await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.txHold = false; e.releaseTx(); });
+    await expect(page.locator('#listFeedback')).toContainText('Deleted: G. Miller', { timeout: 10000 });
+    await expect(time, 'the landing took focus away').toBeFocused();
 });
 
 // THIS DEVICE'S OWN UNSENT SAVE GOES FIRST (v25.95). A save made offline waits in the device's queue and

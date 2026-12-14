@@ -22,7 +22,7 @@ import { TYPES, PILL_TYPES } from './admin-shift-types.js';
 import { initSavedChanges, renderTable, resetTableMemberFilter } from './admin-saved-changes.js';
 import { initWeekEditor, renderWeekGrid, buildWeekGridInto, updateWeekNavLabel, updateSaveBtn,
          resetStagedRows, _hasStagedEdits, setSaveInFlight, isSaveInFlight, sendingDays, NOT_ON_ROSTER_LINE } from './admin-week-editor.js';
-import { resetBulkPills } from './admin-bulk-bar.js';
+import { resetBulkPills, bulkWorkOnScreen } from './admin-bulk-bar.js';
 import { stagedDayChanges } from './admin-day-change.js';
 export { TYPES, PILL_TYPES, renderTable, resetTableMemberFilter,
          renderWeekGrid, buildWeekGridInto, updateWeekNavLabel, updateSaveBtn, resetBulkPills, _hasStagedEdits, setSaveInFlight, isSaveInFlight, sendingDays,
@@ -107,7 +107,9 @@ export function initOverrides({ currentUser, currentIsAdmin, currentIsManager = 
         memberDateMap: buildMemberDateMap,
     });
     // The page's OWN writes other than the week's save bring the grid into line through this (admin-own-write.js).
-    initOwnWrite({ build: buildWeekGridInto, redraw: renderWeekGrid, recount: updateSaveBtn, hasStagedEdits: _hasStagedEdits, markChanged: () => _markChanged() });
+    // ANY work on the week keeps a background redraw off it: staged rows, or the bulk bar's ticks and type (admin-bulk-bar.js).
+    const holdsWork = () => _hasStagedEdits() || bulkWorkOnScreen();
+    initOwnWrite({ build: buildWeekGridInto, redraw: renderWeekGrid, recount: updateSaveBtn, holdsWork, markChanged: () => _markChanged() });
     initSavedChanges({
         currentIsAdmin, currentIsManager, showError,
         onEditRow, onAfterSave: () => _onAfterSave(),
@@ -117,7 +119,7 @@ export function initOverrides({ currentUser, currentIsAdmin, currentIsManager = 
     });
     initOverrideStore({
         renderTable, renderWeekGrid,
-        hasStagedEdits: _hasStagedEdits,
+        holdsWork,
         onAfterLoad: () => _onAfterSave(),
     });
     _showError      = showError;

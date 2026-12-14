@@ -219,7 +219,7 @@ async function freshStore() {
     store.initOverrideStore({
         renderTable:    () => { calls.table += 1; },
         renderWeekGrid: () => { calls.grid  += 1; },
-        hasStagedEdits: () => staged,
+        holdsWork: () => staged,
         onAfterLoad:    () => { calls.after += 1; },
     });
     return { store, calls, stage: (/** @type {boolean} */ v) => { staged = v; } };
@@ -1299,7 +1299,7 @@ describe('the stored allowances ride with every load', () => {
         _allowanceHandler = async () => figuresGate.promise;
         const { store } = await freshStore();
         /** @type {Array<number|null>} */ const seen = [];
-        store.initOverrideStore({ renderTable: () => {}, renderWeekGrid: () => {}, hasStagedEdits: () => false,
+        store.initOverrideStore({ renderTable: () => {}, renderWeekGrid: () => {}, holdsWork: () => false,
             onAfterLoad: () => { seen.push(figures.storedAllowance('A. One', 2026)); } });
         _handler = async () => [row('a1', 'A. One', '2026-09-01')];
         const load = store.loadOverrides({ member: 'A. One' });

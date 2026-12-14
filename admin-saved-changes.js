@@ -36,7 +36,7 @@ import { unconfirmedWriteLine, failureAdvice } from './claim-retry.js';
 import { withSlowSaveNotice } from './slow-save.js';
 import { withClearedDays } from './admin-own-write.js';
 // The two-tap ✕ and the feedback line's fade, shared with the Recorded-dates lists (their headers say why).
-import { twoTap, disarmConfirm } from './two-tap.js';
+import { twoTap, disarmConfirm, focusStillWith } from './two-tap.js';
 import { holdFeedback, fadeFeedback } from './feedback-line.js';
 
 const BULK_DELETE_CHUNK = 200;   // per transaction — under Firestore's 500, as the range booking's are
@@ -128,13 +128,14 @@ export function renderTable() {
     const tableBody          = document.getElementById('overrideTableBody');
     const listCount          = document.getElementById('listCount');
     const overridesMonthFilter = /** @type {HTMLSelectElement|null} */ (document.getElementById('overridesMonthFilter'));
-    const selectAllOverrides = /** @type {HTMLInputElement|null} */ (document.getElementById('selectAllOverrides'));
-    const bulkDeleteBtn      = /** @type {HTMLButtonElement|null} */ (document.getElementById('bulkDeleteBtn'));
     const countChip          = document.getElementById('overridesCountChip');
     const selectedMember     = fieldMember?.value;
-    // THE TOOLBAR STARTS AGAIN WITH THE ROWS, which are rebuilt unticked — before either exit below.
-    if (selectAllOverrides) { selectAllOverrides.checked = false; selectAllOverrides.indeterminate = false; }
-    if (bulkDeleteBtn) { bulkDeleteBtn.style.display = 'none'; if (bulkDeleteBtn.classList.contains('confirming')) disarmConfirm(bulkDeleteBtn, 'Delete selected'); }
+    // THE TICKS GO WITH THE RECORDS (slow-save audit, 14 Dec 2026): this runs whenever a load or write lands, and an
+    // unticked rebuild threw away a selection and an armed "Delete N?". Re-ticked by id; armed only if all came back.
+    const ticked = new Set([...(tableBody?.querySelectorAll('.row-select:checked') ?? [])]
+        .map(cb => /** @type {HTMLElement} */ (cb).dataset.id ?? ''));
+    /** @param {number} kept the ticked rows listed again */
+    const settleToolbar = (kept) => _updateBulkDeleteVisibility(kept !== ticked.size);
     // The header's invariant: `coversAllStaff()` is the LIST's question; `hasOverrideAuthorityFor` every WRITE's.
     const showAll            = _tableShowAllOverrides && coversAllStaff();
     // One member on screen → named once, at the top. Keyed on the FILTER (with nobody selected the rows are everyone's).
@@ -158,6 +159,7 @@ export function renderTable() {
         if (listCount) listCount.textContent = failed ? 'Error' : 'Loading…';
         if (countChip) countChip.textContent = '';
         if (tableBody) tableBody.innerHTML = unreadListHtml(failed, globalThis.navigator?.onLine === false);
+        settleToolbar(0);
         return;
     }
 
@@ -192,6 +194,7 @@ export function renderTable() {
 
     if (!rows.length) {
         if (tableBody) tableBody.innerHTML = emptyListHtml(memberFilter, !!monthFilter);
+        settleToolbar(0);
         return;
     }
 
@@ -205,14 +208,21 @@ export function renderTable() {
         card.innerHTML = savedChangeCardHtml(o, formatDisplay);
         if (tableBody) tableBody.appendChild(card);
     });
+    let kept = 0;
+    if (ticked.size) tableBody?.querySelectorAll('.row-select').forEach(cb => {
+        const box = /** @type {HTMLInputElement} */ (cb);
+        if (ticked.has(box.dataset.id ?? '')) { box.checked = true; kept++; }
+    });
+    settleToolbar(kept);
 }
 
-function _updateBulkDeleteVisibility() {
+/** The bulk toolbar after the ticks changed. @param {boolean} [disarm] false only when the very same rows are ticked */
+function _updateBulkDeleteVisibility(disarm = true) {
     const tableBody          = document.getElementById('overrideTableBody');
     const bulkDeleteBtn      = document.getElementById('bulkDeleteBtn');
     const selectAllOverrides = /** @type {HTMLInputElement|null} */ (document.getElementById('selectAllOverrides'));
     const checkedCount = tableBody?.querySelectorAll('.row-select:checked').length ?? 0;
-    if (bulkDeleteBtn) { bulkDeleteBtn.style.display = checkedCount > 0 ? 'inline-block' : 'none'; if (bulkDeleteBtn.classList.contains('confirming')) disarmConfirm(bulkDeleteBtn, 'Delete selected'); }   // a changed selection disarms
+    if (bulkDeleteBtn) { bulkDeleteBtn.style.display = checkedCount > 0 ? 'inline-block' : 'none'; if (disarm && bulkDeleteBtn.classList.contains('confirming')) disarmConfirm(bulkDeleteBtn, 'Delete selected'); }   // a changed selection disarms
     if (selectAllOverrides) {
         const total = tableBody?.querySelectorAll('.row-select').length ?? 0;
         selectAllOverrides.checked       = total > 0 && checkedCount === total;
@@ -289,12 +299,12 @@ async function _deleteRow(btn, confirmed, atPress) {
             _sayList(withClearedDays(`✓ Deleted: ${deleted.memberName} — ${formatDisplay(deleted.date)} (${typeMeta ? typeMeta.label : deleted.type})${_olderCopies(ids.length - 1)}`, cleared),
                 'success', cleared.length ? 0 : 6000);   // a cleared change is said until the next message, not for six seconds
         }
-        if (hadFocus) _refocusAfterDelete(pos);
+        if (hadFocus && focusStillWith(btn)) _refocusAfterDelete(pos);
     } catch (err) {
         console.error('[Admin] Delete failed:', err);
         btn.disabled = false;
         disarmConfirm(btn, '✕');
-        if (hadFocus) btn.focus();
+        if (hadFocus && focusStillWith(btn)) btn.focus();
         _sayList(deleteFailureLine(err, 'Could not delete'), 'error');   // one wording for every delete (admin-override-store.js)
     }
 }
@@ -405,7 +415,7 @@ function _initOverridesTable() {
             bulkDeleteBtn.disabled = false;
             disarmConfirm(bulkDeleteBtn, 'Delete selected');
         }
-        if (hadFocus) refocus?.focus();
+        if (hadFocus && focusStillWith(bulkDeleteBtn)) refocus?.focus();
     }
 
     if (overridesMonthFilter) {

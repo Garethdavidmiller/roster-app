@@ -1113,7 +1113,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-booked-periods.js` — `periodDelete` · `splitAtYearEnd` · `bookedYears` · `pickBookedYear` · `createBookedPeriods`
 - `admin-boot.js` — none
 - `admin-bulk-apply.js` — `bulkApplyWaitingFor` · `bulkSkippedLine`
-- `admin-bulk-bar.js` — `updateBulkSelCount` · `resetBulkPills` · `initBulkBar`
+- `admin-bulk-bar.js` — `updateBulkSelCount` · `bulkWorkOnScreen` · `resetBulkPills` · `initBulkBar`
 - `admin-confirm-bar.js` — `createConfirmBar`
 - `admin-day-change.js` — `shownValue` · `nowShows` · `stagedDayChanges` · `previewChanges` · `stagedCountWords` · `gridPreviewHtml`
 - `admin-day-pills.js` — `restrictDayPills`
@@ -1452,7 +1452,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `trains-tips.js` — `CARD_TIPS` · `tipsOn`
 - `trains-verdict.js` — `EDGE_SHIFT_MIN` · `JOURNEY_SHIFT_MIN` · `verdictFor` · `balanceFacts` · `hourChanged` · `rateWords` · `sameRegularity` · `hourWords` · `hourNote` · `minutesWords` · `andList`
 - `trains-weekdays.js` — `WEEKDAYS` · `REAL_DAY` · `runsOn` · `daysCode` · `aRealDay` · `onWeekday` · `weekdayGroups` · `weekdayWords` · `onWeekdayWords`
-- `two-tap.js` — `TWO_TAP_MIN_MS` · `twoTap` · `disarmConfirm`
+- `two-tap.js` — `TWO_TAP_MIN_MS` · `twoTap` · `disarmConfirm` · `focusStillWith`
 - `typed-since.js` — `watchTyping`
 - `unsaved-draft.js` — `DRAFT_PREFIX` · `DRAFT_MAX_AGE_MS` · `draftKey` · `encodeDraft` · `decodeDraft` · `restoreQuestion` · `draftBaseline` · `weekRestoredLine` · `createDraftSlot`
 - `upload-commit.js` — `resolveUploadCommit`

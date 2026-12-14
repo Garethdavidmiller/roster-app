@@ -95,8 +95,16 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
         if (settled) settled.hidden = false;
         changeBtn?.focus();
     });
-    /** A save is on its way, or no longer — Cancel waits for it. @param {boolean} on */
-    const setSaving = (on) => { _passwordSaving = on; if (cancelBtn) cancelBtn.disabled = on; };
+    /** A save is on its way, or no longer — Cancel waits for it, and so do the three boxes (a slow-save audit,
+     *  14 Dec 2026): the password SET is the one read at the press, and a correction typed while it was out was then
+     *  filed by the password manager (`onWriteConfirmed` → `requestSubmit`) as one the account never had — locking
+     *  the member out. Held read-only, not disabled, so a disabled field neither drops out of that submit nor loses
+     *  the caret's place. A late answer lets go of them as it lands (`onIndeterminate`). @param {boolean} on */
+    const setSaving = (on) => {
+        _passwordSaving = on;
+        if (cancelBtn) cancelBtn.disabled = on;
+        for (const el of [curEl, newEl, confEl]) el.readOnly = on;
+    };
 
     // THE FORM IS FOR THE PASSWORD MANAGER (the sign-in card's shape): it files a new password under the
     // username in the SAME form — this member's roster name. It never goes anywhere: every submit is

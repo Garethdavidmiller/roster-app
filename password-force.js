@@ -242,6 +242,7 @@ function _show(member, { askCurrent = false } = {}) {
             const startFocus = document.activeElement;   // see the caret, in `finally`
             saveBtn.disabled = true;
             saveBtn.textContent = 'Saving…';
+            holdFields(true);
             /** Where the caret goes after a refusal. @type {HTMLElement|null} */
             let refocus = null;
             try {
@@ -289,6 +290,7 @@ function _show(member, { askCurrent = false } = {}) {
                 if (!_indeterminate) {
                     saveBtn.disabled = false;
                     saveBtn.textContent = 'Set password →';
+                    holdFields(false);
                 }
                 // Only where the member left it (Settings' card does the same): a field they have
                 // moved to while the save was out keeps them.
@@ -296,6 +298,12 @@ function _show(member, { askCurrent = false } = {}) {
                 if (refocus && (here === startFocus || here === saveBtn || here === document.body || !here)) refocus.focus();
             }
         });
+
+        /** The three boxes are held while a save is out (a slow-save audit, 14 Dec 2026), as Settings' card holds
+         *  them: the password SET is the one read at the press, and a correction typed meanwhile was then filed by
+         *  the password manager (`onWriteConfirmed` → `requestSubmit`) as one the account never had. Read-only,
+         *  not disabled, so the boxes still go with that submit. @param {boolean} on */
+        function holdFields(on) { for (const el of [curEl, newEl, confEl]) if (el) el.readOnly = on; }
 
         /** The write completed: finish the flow. Shared by the in-time and the LATE success paths. */
         function onWriteConfirmed() {
@@ -337,6 +345,7 @@ function _show(member, { askCurrent = false } = {}) {
                 _indeterminate = false;
                 saveBtn.disabled = false;
                 saveBtn.textContent = 'Set password →';
+                holdFields(false);
                 setError('Your password wasn’t updated — try again.');
             });
         }

@@ -110,11 +110,56 @@ export async function initAccountStatus() {
             `<span class="acct-stat"><span class="acct-stat-num">${withPw}</span>/${pool.length} own password</span>`;
     }
 
+    /**
+     * What is still on its way, by member: a password reset or an email removal. A redraw rebuilds a row from the maps,
+     * and a rebuilt row drew Reset or Remove ready to press while the first was still out — so a second reset could go
+     * — and the answer then landed on the button of a row that had gone, saying nothing (a slow-save audit, 14 Dec
+     * 2026). `buildRow` draws a member who is busy as busy, and each answer finds the row as it is NOW.
+     * @type {Map<string, { reset?: boolean, remove?: boolean }>}
+     */
+    const busy = new Map();
+    /** @param {string} name @param {'reset'|'remove'} what @param {boolean} on */
+    const setBusy = (name, what, on) => {
+        const b = { ...busy.get(name), [what]: on };
+        if (b.reset || b.remove) busy.set(name, b); else busy.delete(name);
+    };
+
+    /**
+     * Carry an email form from a row being replaced into its new row, typing, caret and all: a form whose save is out
+     * must stay where its answer — a failure included — can be said, and a half-typed address is the admin's work.
+     * Returns what puts the caret back, to run once the new row is in the page.
+     * @param {HTMLElement} old @param {HTMLElement} row @param {string} name
+     * @returns {() => void}
+     */
+    function carryForm(old, row, name) {
+        const keep = /** @type {HTMLElement|null} */ (old.querySelector('.email-set-form'));
+        if (!keep) return () => {};
+        // Moving a box takes the focus out of it, so a box being typed in gets it back, where the typing was.
+        const typing = keep.contains(document.activeElement) ? /** @type {HTMLInputElement} */ (document.activeElement) : null;
+        const at = typing && 'selectionStart' in typing ? [typing.selectionStart, typing.selectionEnd] : null;
+        row.querySelector('.acct-row-email')?.after(keep);
+        const b = /** @type {HTMLButtonElement|null} */ (row.querySelector('.email-set-btn:not(.email-set-btn--remove)'));
+        if (b) { say(b, 'Cancel', `Cancel editing the email for ${name}`); b.disabled = 'saving' in keep.dataset; }
+        return () => {
+            if (!typing) return;
+            typing.focus({ preventScroll: true });
+            if (at) try { typing.setSelectionRange(at[0], at[1]); } catch { /* a type="email" box may refuse a selection */ }
+        };
+    }
+
     function renderForGrade(/** @type {string} */ grade) {
         const pool = poolFor(grade);
         renderSummary(pool);
+        // The rows going, by member, so an open form — one being saved above all — comes across (`carryForm`).
+        const old = new Map([...listEl.querySelectorAll('.acct-row')].map(r => [/** @type {HTMLElement} */ (r).dataset.member, /** @type {HTMLElement} */ (r)]));
         listEl.innerHTML = '';
-        pool.forEach(m => listEl.appendChild(buildRow(m)));
+        const restore = pool.map(m => {
+            const row = buildRow(m), was = old.get(m.name);
+            const put = was ? carryForm(was, row, m.name) : () => {};
+            listEl.appendChild(row);
+            return put;
+        });
+        restore.forEach(put => put());
     }
 
     /**
@@ -130,20 +175,9 @@ export async function initAccountStatus() {
         const old = rowOf(name), m = eligible.find(e => e.name === name);
         if (!old || !m) return null;
         const row = buildRow(m);
-        const keep = /** @type {HTMLElement|null} */ (old.querySelector('.email-set-form'));
-        // Moving a box takes the focus out of it, so a box being typed in gets it back, where the typing was.
-        const typing = keep?.contains(document.activeElement) ? /** @type {HTMLInputElement} */ (document.activeElement) : null;
-        const at = typing && 'selectionStart' in typing ? [typing.selectionStart, typing.selectionEnd] : null;
-        if (keep) {
-            row.querySelector('.acct-row-email')?.after(keep);
-            const b = /** @type {HTMLButtonElement|null} */ (row.querySelector('.email-set-btn:not(.email-set-btn--remove)'));
-            if (b) { say(b, 'Cancel', `Cancel editing the email for ${name}`); b.disabled = 'saving' in keep.dataset; }
-        }
+        const put = carryForm(old, row, name);
         old.replaceWith(row);
-        if (typing) {
-            typing.focus({ preventScroll: true });
-            if (at) try { typing.setSelectionRange(at[0], at[1]); } catch { /* a type="email" box may refuse a selection */ }
-        }
+        put();
         return row;
     }
 
@@ -183,6 +217,7 @@ export async function initAccountStatus() {
         resetBtn.type = 'button';
         resetBtn.className = 'btn-acct-reset';
         sayReset(resetBtn, m.name);
+        if (busy.get(m.name)?.reset) { resetBtn.disabled = true; say(resetBtn, 'Resetting…', `Resetting ${m.name}’s password`); }
         resetBtn.addEventListener('click', () => doReset(m.name, resetBtn));
         head.appendChild(resetBtn);
         row.appendChild(head);
@@ -212,6 +247,7 @@ export async function initAccountStatus() {
             removeBtn.type = 'button';
             removeBtn.className = 'email-set-btn email-set-btn--remove';
             sayRemove(removeBtn, m.name);
+            if (busy.get(m.name)?.remove) { removeBtn.disabled = true; say(removeBtn, 'Removing…', `Removing the email for ${m.name}`); }
             removeBtn.addEventListener('click', () => removeEmail(m, removeBtn));
             emailLine.appendChild(removeBtn);
         }
@@ -328,23 +364,29 @@ export async function initAccountStatus() {
         if (!twoTap(removeBtn, 'Remove?', 'Remove', `Remove? Press again to remove the email for ${m.name}`)) return;
         // Disarmed as the delete starts, or its timer would put "Remove" back over "Removing…".
         disarmConfirm(removeBtn, 'Remove'); removeBtn.disabled = true; say(removeBtn, 'Removing…', `Removing the email for ${m.name}`);
+        setBusy(m.name, 'remove', true);
         try {
             await withSlowSaveNotice(deleteStaffContact(m.name));
+            setBusy(m.name, 'remove', false);
             emailMap.delete(m.name);
             const was = document.activeElement;
             redrawMember(m.name);
             if (focusWasHere(was)) focusEmailBtnOf(m.name);
         } catch (e) {
             console.error('[AccountStatus] email remove failed', e);
-            // Never silent: it says which kind of failure.
+            setBusy(m.name, 'remove', false);
+            // Never silent: it says which kind of failure, on the member's row as the list holds it NOW — a redraw while
+            // it was out (the grade filter, another write about them) replaced the row it started from.
+            const row = rowOf(m.name) ?? removeBtn.closest('.acct-row');
+            const btn = /** @type {HTMLButtonElement} */ (row?.querySelector('.email-set-btn--remove') ?? removeBtn);
             const unknown = isUnknownOutcome(e);
-            removeBtn.disabled = unknown; sayRemove(removeBtn, m.name);
+            btn.disabled = unknown; sayRemove(btn, m.name);
             const msg = Object.assign(document.createElement('span'), { className: 'email-set-error',
                 textContent: writeFailureLine(e, { failed: 'Couldn’t remove', what: 'this removal', whereToCheck: 'this list' }) });
             msg.setAttribute('role', 'alert'); msg.dataset.removeError = '';
             // Only ITS OWN earlier line: the first in the row may be the open edit form's.
-            removeBtn.closest('.acct-row')?.querySelector('.email-set-error[data-remove-error]')?.remove();
-            removeBtn.closest('.acct-row')?.append(msg);
+            row?.querySelector('.email-set-error[data-remove-error]')?.remove();
+            row?.append(msg);
         }
     }
 
@@ -375,18 +417,23 @@ export async function initAccountStatus() {
         const { confirmed, option: lostDevice } = await confirmWithOption(resetQuestion(name));
         if (!confirmed) return;
         btn.disabled = true; say(btn, 'Resetting…', `Resetting ${name}’s password`);
+        setBusy(name, 'reset', true);
         /** @type {any} */ let result;
         try {
             result = await resetMemberPassword(name, { lostDevice });
         } catch (e) {
             console.warn('[Operations] resetMemberPassword failed:', e);
-            // A timeout or a refusal offers no Retry: one may have landed, the other cannot change.
+            setBusy(name, 'reset', false);
+            // A timeout or a refusal offers no Retry: one may have landed, the other cannot change. Said on the row's
+            // Reset as the list holds it NOW: "Try again" alone on a button that had gone said nothing.
             const { retry, note } = resetFailure(name, e);
-            btn.disabled = false;
-            if (retry) say(btn, 'Try again', `Try again: reset ${name}’s password`); else sayReset(btn, name);
+            const live = /** @type {HTMLButtonElement} */ (resetBtnOf(name) ?? btn);
+            live.disabled = false;
+            if (retry) say(live, 'Try again', `Try again: reset ${name}’s password`); else sayReset(live, name);
             if (note) report(name, note);
             return;
         }
+        setBusy(name, 'reset', false);
         // Built from the stages the answer reports — null when the row's receipt below says it all.
         const outcome = resetOutcome(name, result, { lostDevice });
         if (outcome) {
@@ -409,7 +456,8 @@ export async function initAccountStatus() {
             if (again) { sayDone(again); if (follow) again.focus(); }
         } catch (e) {
             console.warn('[Operations] status refresh after reset failed (reset itself succeeded):', e);
-            sayDone(btn);
+            const live = /** @type {HTMLButtonElement} */ (resetBtnOf(name) ?? btn);
+            live.disabled = false; sayDone(live);
         }
     }
 

@@ -124,6 +124,9 @@ async function initErrorLog(opts = {}) {
         // _syncResolveAllBtn below), so it never goes stale.
         const _countChip = document.getElementById('errorLogCountChip');
         const _setCountChip = () => {
+            // A resolve pressed in THIS list can land after the card has read again; the newer read owns the
+            // chip and the strip then, and this list's count would overwrite theirs (slow-save audit, 14 Dec 2026).
+            if (superseded()) return;
             // Diagnostics are listed and resolvable, but never COUNTED as errors.
             const n = unresolvedShown.filter(e => !isDiagnosticEntry(e)).length;
             if (_countChip) _countChip.textContent = attentionBadge(n, truncated);

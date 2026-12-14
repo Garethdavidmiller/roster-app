@@ -24,7 +24,7 @@ import { carriedFrom } from './leave-year.js';
 import { computePeriodDeleteIds, withOutrankedManualCopies } from './override-utils.js';
 import { isChristmasClosureDate } from './christmas-leave.js';
 import { namedDays } from './admin-period-dates.js';
-import { twoTap, disarmConfirm } from './two-tap.js';
+import { twoTap, disarmConfirm, focusStillWith } from './two-tap.js';
 
 /**
  * What a row's ✕ deletes, and the line that says so. The records are `computePeriodDeleteIds`' — less leave
@@ -354,7 +354,7 @@ export function createBookedPeriods(deps) {
                     .then((outcome) => {
                         disarmConfirm(btn, '✕');
                         // It ASKED (the over-allowance bar): focus is the bar's now, and its Cancel hands it back.
-                        if (outcome === 'asked' || !hadFocus) return;
+                        if (outcome === 'asked' || !hadFocus || !focusStillWith(btn)) return;   // gone on elsewhere meanwhile (two-tap.js)
                         // Still here (refused, or failed): back to this ✕. Gone: the ✕ now in its
                         // place, the year chip, or — the list emptied and hid — the line saying why.
                         if (!box.hidden && body.contains(btn)) { btn.focus(); return; }

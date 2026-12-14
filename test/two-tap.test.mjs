@@ -15,7 +15,7 @@
 
 import { describe, it, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { twoTap, disarmConfirm, TWO_TAP_MIN_MS } from '../two-tap.js';
+import { twoTap, disarmConfirm, focusStillWith, TWO_TAP_MIN_MS } from '../two-tap.js';
 import { holdFeedback, fadeFeedback } from '../feedback-line.js';
 
 let _now = 1000;
@@ -132,4 +132,17 @@ describe('feedback-line — one fade per line, cancelled by every later write', 
     it('a missing line is no error', () => {
         assert.doesNotThrow(() => { holdFeedback(null); fadeFeedback(undefined, 'feedback', 10); });
     });
+});
+
+describe('focusStillWith — a landing hands focus on only while nothing else holds it', () => {
+    /** A button in a document whose focused element is `active` ('btn' for the button itself). @param {any} active */
+    const at = (active) => {
+        const body = {}, doc = { body, activeElement: /** @type {any} */ (null) }, btn = /** @type {any} */ ({ ownerDocument: doc });
+        doc.activeElement = active === 'btn' ? btn : active === 'body' ? body : active;
+        return btn;
+    };
+    it('on the control: yes', () => assert.equal(focusStillWith(at('btn')), true));
+    it('dropped to <body> (the control was disabled or redrawn): yes', () => assert.equal(focusStillWith(at('body')), true));
+    it('nothing focused at all: yes', () => assert.equal(focusStillWith(at(null)), true));
+    it('the admin has gone on to another box: no — focus is theirs', () => assert.equal(focusStillWith(at({ id: 'bulkStart' })), false));
 });
