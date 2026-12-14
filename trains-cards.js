@@ -74,7 +74,10 @@ function festiveLine() {
     // "Today" is the CALENDAR's: from 00:00 to 03:00 on the 26th the railway day is still the 25th, and by the
     // railway day the line stood on Boxing Day and was missing for Christmas Day's first three hours.
     const christmas = holidayOf(londonNow()) === 'Christmas Day' ? `<strong>${NO_TRAINS_TODAY}</strong> ` : '';
-    return christmas + renderFurtherChanges(CHANGE_DATE, FURTHER_CHANGES_UNTIL);
+    // …and where those days' trains ARE, one tap away (owner, 14 Dec 2026): the line said what the page lacks and left
+    // the colleague on the gateline to find the planner for themselves.
+    return christmas + renderFurtherChanges(CHANGE_DATE, FURTHER_CHANGES_UNTIL)
+        + ` For those days, check <a href="${JOURNEY_PLANNER_URL}" target="_blank" rel="noopener noreferrer">the journey planner</a>.`;
 }
 
 /** The countdown chip, the opening line, the notes that depend on the date, and the three totals. @param {ReturnType<typeof phase>} p */
