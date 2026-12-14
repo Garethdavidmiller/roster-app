@@ -1531,7 +1531,10 @@ test('railcard: on a desktop the quick-check type steps up to fill its cards, an
             expect(step, `${card.name} at ${width}px: the note grows on a desktop`).toBeGreaterThan(1.15);
             expect(Math.abs(card.head / phone[i].head - step), `${card.name} at ${width}px: the head grows by the note's factor`).toBeLessThan(0.01);
             expect(Math.abs(card.cards / phone[i].cards - step), `${card.name} at ${width}px: the card list grows by the note's factor`).toBeLessThan(0.01);
-            expect(card.empty, `${card.name} at ${width}px: the widest line stops ${Math.round(card.empty * 100)}% short of the card's edge`).toBeLessThan(0.15);
+            // 17%, not the 15% this was set at: in Satin (2.7) the card's 4px bar and 1px edge became an inset hairline that
+            // takes no room, so its words have 5px more to fill — CI's render measured 15.5% on one card where it had been
+            // just under 15% (here, 4–8%). The intent holds: the type steps up to fill the card, and ~20% was the failure.
+            expect(card.empty, `${card.name} at ${width}px: the widest line stops ${Math.round(card.empty * 100)}% short of the card's edge`).toBeLessThan(0.17);
         });
     }
     // Paper keeps the size its sheet was composed at, 12.5px, at any width: the desktop step is `screen` only,
