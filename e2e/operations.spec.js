@@ -1493,6 +1493,34 @@ test('operations account status: a reset that lands keeps focus on that row\'s R
     await expect(again, 'the re-drawn list took focus with it').toBeFocused();
 });
 
+// A RESET STILL ON ITS WAY SURVIVES A REDRAW, AND ITS FAILURE IS SAID (a slow-save audit, 14 Dec 2026). The grade filter
+// rebuilds every row; a reset out at the time came back with Reset ready to press again — a second reset — and its
+// failure then said "Try again" on a button that had gone, so nothing on screen said it had failed.
+test('operations account status: a reset out during a redraw stays "Resetting…", and its failure is said on the row', async ({ page }) => {
+    await page.addInitScript(() => {
+        /** @type {any} */ (window).__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [], passwordStatus: [], resetRequests: [] } };
+    });
+    await page.route(/getAccountSetupGaps|getSignInStats/, route => route.abort('failed'));   // hermetic
+    /** @type {(() => void)|null} */ let fail = null;
+    await page.route('**/resetMemberPassword', route => { fail = () => route.abort('failed'); });
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    const name = await page.locator('.acct-row').nth(1).getAttribute('data-member');
+    const reset = page.locator(`.acct-row[data-member="${name}"] .btn-acct-reset`);
+    await reset.click();
+    await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
+    await expect(reset).toHaveText('Resetting…');
+    await expect.poll(() => fail !== null, { message: 'premise: the reset was sent' }).toBe(true);
+    // The whole list is redrawn under it: the filter, chosen again.
+    await page.locator('#acctGradeFilter').evaluate((/** @type {HTMLSelectElement} */ el) => el.dispatchEvent(new Event('change')));
+    await expect(reset, 'the redrawn row still says it is resetting').toHaveText('Resetting…');
+    await expect(reset, 'and offers no second reset').toBeDisabled();
+    /** @type {any} */ (fail)();
+    await expect(reset, 'the failure is said on the row as it is now').toHaveText('Try again');
+    await expect(reset).toBeEnabled();
+});
+
 // WCAG 2.5.3 again: each file input's name must hold the words of the label that stands for it on
 // screen ("Choose file" on the four upload cards, "Choose leave file"). They were "Choose huddle PDF or Word
 // document" and the like, so "click Choose file" reached nothing. axe does not test inputs for this,
@@ -1752,6 +1780,33 @@ test('operations error log: "Resolve all shown" signed out mid-write is unconfir
     await expect(page.locator('.error-log-toolbar')).toContainText('signed out before this batch of resolves was confirmed');
     await expect(all).toBeDisabled();
     await expect(all).not.toContainText('try again');
+});
+
+// ── A RESOLVE FROM AN OLDER LIST DOES NOT SPEAK FOR THE NEWER ONE (slow-save audit, 14 Dec 2026) ──
+// A row's Resolve counts down the list it was pressed in. When it lands after the card has read again (a
+// notification tap), that list is gone — and its count went on into the chip and the attention strip, over a
+// newer list that says something else.
+test('operations error log: a Resolve that lands after a re-read leaves the newer count alone', async ({ page }) => {
+    await stubErrorLog(page, ERR_ROWS);
+    await holdResolves(page);
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html#error-log');
+    const chip = page.locator('#errorLogCountChip');
+    await expect(chip).toHaveText('3');
+    await page.locator('.error-row').first().locator('.error-resolve-btn').click();   // e0 — held
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__E2E.calls.length)).toBe(1);
+    // A fourth error arrives, and the card reads again (the notification tap's re-read).
+    await page.evaluate(() => {
+        const w = /** @type {any} */ (window);
+        w.__E2E.errorRows = [...w.__E2E.errorRows, { id: 'e3', message: 'boom three' }];
+        location.hash = '#elsewhere';
+        location.hash = '#error-log';
+    });
+    await expect(chip, 'premise: the newer read').toHaveText('4');
+    await page.evaluate(() => /** @type {any} */ (window).__E2E.calls[0].res());     // the old list's Resolve lands
+    await page.waitForTimeout(300);
+    await expect(chip, 'the older list\'s count overwrote the newer one').toHaveText('4');
+    await expect(page.locator('#attentionStrip .attn-item')).toHaveText(/Unresolved errors\s*4/);
 });
 
 // ── "RESOLVE ALL SHOWN" NAMES THE ROWS THAT FAILED (Nov 2026 review) ────────────────────────────

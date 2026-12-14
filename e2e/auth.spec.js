@@ -1172,6 +1172,30 @@ test('forced overlay: a write that outlives its deadline is reported as UNCONFIR
     await expect(page.locator('#pwfEscape')).toBeVisible();
 });
 
+// The boxes are held while the change is out, as Settings' card holds them (a slow-save audit, 14 Dec 2026): on
+// success the password manager files what the boxes hold, so a correction typed meanwhile would be filed as a
+// password the account never had. Held through an unconfirmed outcome too; a late FAILURE gives them back.
+test('forced overlay: the password boxes cannot change while the change is out, and a late failure gives them back', async ({ page }) => {
+    test.setTimeout(45_000);
+    await forcePasswordSet(page);
+    await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true, authUserEmail: 'g.miller@myb-roster.local', hangPasswordWrite: true }; });
+    await page.goto('/settings.html');
+    await signInThroughOverlay(page, 'G. Miller');
+    await page.locator('#pwForceOverlay.visible').waitFor({ timeout: 8000 });
+    await page.locator('#pwfNew').fill('a-real-password-1');
+    await page.locator('#pwfConfirm').fill('a-real-password-1');
+    await page.locator('#pwfSave').click();
+    await expect(page.locator('#pwfSave')).not.toHaveText('Set password →');
+    await page.locator('#pwfNew').click();
+    await page.keyboard.type('X');
+    await expect(page.locator('#pwfNew')).toHaveValue('a-real-password-1');
+    await expect(page.locator('#pwfError')).toContainText('couldn’t confirm', { timeout: 15_000 });
+    await expect(page.locator('#pwfConfirm'), 'still held while the outcome is unknown').toHaveJSProperty('readOnly', true);
+    await page.evaluate(() => window.__E2E_releasePasswordWrite(false));
+    await expect(page.locator('#pwfError')).toHaveText('Your password wasn’t updated — try again.');
+    await expect(page.locator('#pwfNew')).toHaveJSProperty('readOnly', false);
+});
+
 test('forced overlay: a LATE SUCCESS finishes the flow instead of stranding the member', async ({ page }) => {
     test.setTimeout(45_000);
     await forcePasswordSet(page);

@@ -157,7 +157,7 @@ beforeEach(() => {
         build: (/** @type {any} */ c) => { for (const d of WEEK) c.appendChild(drawRow(d, cache.get(d) ?? null)); },
         redraw: () => { redraws++; },
         recount: () => { recounts++; },
-        hasStagedEdits: () => grid.rows.some((/** @type {any} */ r) => isStagedRow(r)),
+        holdsWork: () => grid.rows.some((/** @type {any} */ r) => isStagedRow(r)),
         markChanged: () => { marks++; },
     });
 });

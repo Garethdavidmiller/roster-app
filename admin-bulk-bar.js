@@ -73,6 +73,19 @@ function _leftAloneBy(type) {
 
 // ── BULK BAR ──────────────────────────────────────────────────────────────────
 /**
+ * True when the bar holds the admin's own choices: a day ticked (the choice of days for Apply, which stages nothing),
+ * a type pressed, or a time typed. A full redraw of the week unticks every day and calls `resetBulkPills`, so a
+ * BACKGROUND one — a load landing, or one of the page's own writes (admin-own-write.js) — asks this beside the staged
+ * rows (`holdsWork`, admin-overrides.js): a manager who ticked Mon–Fri and chose a type while a slow delete was out
+ * lost both the moment it landed (slow-save audit, 14 Dec 2026). The unsaved-changes guard does not: a tick is not data.
+ * @returns {boolean}
+ */
+export function bulkWorkOnScreen() {
+    const typed = (/** @type {string} */ id) => !!(/** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value);
+    return !!document.getElementById('weekGrid')?.querySelector('.day-cb:checked') || !!_bulkActiveType || typed('bulkStart') || typed('bulkEnd');
+}
+
+/**
  * Clears the active bulk-bar type pill, hides the time inputs, resets values, and recounts the
  * "N days selected" line — here, because a week SWIPE settles by calling this on a fresh panel.
  */

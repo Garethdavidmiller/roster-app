@@ -316,9 +316,12 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
              * `afterConfirm` APPENDS beneath the first run's report rather than replacing it, keeping the
              * "reset — tell them" names the admin is the only person able to act on. The re-run's "already
              * existed" list is the whole roster again, so it is left out of the appended part.
-             * @param {any} data @param {boolean} [afterConfirm]
+             * @param {any} data @param {HTMLElement|null} [afterConfirm]  the Confirm that was pressed, which goes —
+             *        THAT one, never "the" Confirm by id: a confirm still out when the admin runs Set up accounts again
+             *        lands under the newer preview, and removing by id took the newer preview's Confirm with it
+             *        (slow-save audit, 14 Dec 2026)
              */
-            const renderResult = (data, afterConfirm = false) => {
+            const renderResult = (data, afterConfirm = null) => {
                 const { created = [], skipped = [], reclaimed = [], disabled = [], failed = [], demoted = [],
                         orphanSweepFailed = false, orphanDryRun = false, orphansToDisable = [], orphanUids = [],
                         confirmSkipped = [], notPreviewed = [], disabledLeaverPushRemoved = 0 } = data;
@@ -353,7 +356,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                 if (!lines.length && !orphanDryRun) lines.push('Nothing to do — all accounts already up to date.');
 
                 const html = lines.map(l => `<p class="auth-result-line">${escapeHtml(l)}</p>`).join('');
-                if (afterConfirm) { document.getElementById('authConfirmOrphans')?.remove(); resultEl.insertAdjacentHTML('beforeend', html); }
+                if (afterConfirm) { afterConfirm.remove(); resultEl.insertAdjacentHTML('beforeend', html); }
                 else resultEl.innerHTML = html;
 
                 // B4 dry-run: the server previewed which accounts WOULD be disabled — require an
@@ -380,7 +383,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                             confirmBtn.disabled = true;
                             confirmBtn.textContent = 'Disabling…';
                             try {
-                                renderResult(await doSetup({ removeOrphans: true, confirmOrphanRemoval: true, confirmUids: previewedUids }), true);
+                                renderResult(await doSetup({ removeOrphans: true, confirmOrphanRemoval: true, confirmUids: previewedUids }), confirmBtn);
                                 loadGaps().catch(() => {});   // the leavers line above should now clear (loadGaps shows its own failures)
                             } catch (e) {
                                 // Re-enable so a transient/expired-token failure (the dry-run may be

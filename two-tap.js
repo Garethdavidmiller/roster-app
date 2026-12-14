@@ -2,8 +2,8 @@
 /**
  * two-tap.js — the two-tap destructive control: tap once to arm ("Delete?"), tap again to confirm.
  *
- * Owns: `twoTap` (the one way to arm a control, and whether a tap confirms), `disarmConfirm`, and
- * `TWO_TAP_MIN_MS`.
+ * Owns: `twoTap` (the one way to arm a control, and whether a tap confirms), `disarmConfirm`,
+ * `focusStillWith` and `TWO_TAP_MIN_MS`.
  * Does NOT own: what the action does, or the feedback line it reports on (feedback-line.js).
  * Used by: the Recorded-dates lists (admin-booked-periods.js), Saved Changes (admin-saved-changes.js) and
  * Operations' email Remove (operations-app.js). Tested by two-tap.test.mjs, and through each list.
@@ -100,4 +100,18 @@ export function disarmConfirm(btn, idleText) {
     btn.classList.remove('confirming');
     btn.textContent = idleText;
     if (btn.dataset.idleLabel) btn.setAttribute('aria-label', btn.dataset.idleLabel);
+}
+
+/**
+ * Whether focus is still the control's to hand on when its action lands: on the control itself, or on nothing
+ * (disabled while it worked, or removed by a redraw, it drops to <body>). Each delete hands focus on as it lands —
+ * to the ✕ now in its place — so a keyboard user is not left at the top of the page; but a slow delete can land
+ * after the admin has gone on to type somewhere else, and pulling focus away mid-word lost the next keys
+ * (slow-save audit, 14 Dec 2026). Ask this AT THE LANDING, beside what the press recorded.
+ * @param {HTMLElement} btn
+ * @returns {boolean}
+ */
+export function focusStillWith(btn) {
+    const active = btn.ownerDocument?.activeElement;
+    return !active || active === btn || active === btn.ownerDocument.body;
 }

@@ -407,8 +407,11 @@ export function createRangeBookingSection(cfg) {
             // A SAVE THAT LANDS LATE MAY FIND THE PAGE MOVED ON (slow, or held offline until the signal came
             // back, while the admin went on to somebody else). The range and the jump belong to the member it
             // was for — only while the card is still on them; otherwise the dates being picked for the next
-            // person would be cleared, and the page pulled back.
-            const stillHere = cfg.memberSelect.value === member;
+            // person would be cleared, and the page pulled back. And only while the card still shows THIS
+            // range: the picker stays live during a save, so an admin can already be picking the same member's
+            // next range when a slow one lands — clearing it then, and pulling Change a Shift to the old week,
+            // threw that work away (slow-save audit, 14 Dec 2026).
+            const stillHere = cfg.memberSelect.value === member && String(getDates()) === String(dates);
             if (stillHere) {
                 // The range clears; the MONTH stays (owner's decided default, 10 Nov 2026): moving the picker
                 // back to today would cross a year after a next-year booking, and switch the banner above to

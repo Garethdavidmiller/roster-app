@@ -58,14 +58,14 @@ const _deps = {
     /** @type {(container: HTMLElement, dateStr: string) => void} */ build: () => {},
     /** @type {() => void} */ redraw: () => {},
     /** @type {() => void} */ recount: () => {},
-    /** @type {() => boolean} */ hasStagedEdits: () => false,
+    /** @type {() => boolean} */ holdsWork: () => false,
     /** @type {() => void} */ markChanged: () => {},
 };
 
 /**
  * Wire the week grid in — by `initOverrides` (admin-overrides.js), beside the editor and the list.
  * @param {{ build: (container: HTMLElement, dateStr: string) => void, redraw: () => void, recount: () => void,
- *           hasStagedEdits: () => boolean, markChanged: () => void }} deps  `build` draws a week into a
+ *           holdsWork: () => boolean, markChanged: () => void }} deps  `build` draws a week into a
  *        container (`buildWeekGridInto`), `redraw` the whole grid (`renderWeekGrid`), `recount` the Save
  *        button and its bars (`updateSaveBtn`); `markChanged` says the staged rows changed, as a tap does
  * @returns {void}
@@ -97,7 +97,9 @@ export function syncWeekAfterOwnWrite(rows) {
     const member = /** @type {HTMLSelectElement|null} */ (document.getElementById('fieldMember'))?.value;
     const week   = /** @type {HTMLInputElement|null} */ (document.getElementById('fieldDate'))?.value;
     if (!member || !week) return [];
-    if (!_deps.hasStagedEdits()) { _deps.redraw(); return []; }
+    // Nothing of the admin's on screen: a full redraw costs nothing. Anything — a staged change, a ticked day, the bulk
+    // bar in use (`holdsWork`, admin-overrides.js) — and only the days the write touched are redrawn, because a full one unticks and resets.
+    if (!_deps.holdsWork()) { _deps.redraw(); return []; }
     const dates = new Set([...rows].filter(r => r && typeof r === 'object' && r.memberName === member && r.date).map(r => String(r.date)));
     if (!grid || !dates.size) return [];
     const fresh = document.createElement('div');

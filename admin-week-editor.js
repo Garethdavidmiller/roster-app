@@ -7,8 +7,8 @@
  *
  * ── STAGED IS NOT SAVED, AND THE DIFFERENCE IS LOAD-BEARING ─────────────────────────────────────
  *
- * `hasStagedEdits` is the reason a background refresh does not repaint over an admin mid-edit, and
- * it counts BOTH directions: a row given a type that is not an unchanged prefill (a staged change)
+ * `hasStagedEdits` (with the bulk bar's ticks and type, `bulkWorkOnScreen`) keeps a background refresh off an admin
+ * mid-edit, and it counts BOTH directions: a row given a type that is not an unchanged prefill (a staged change)
  * and a prefilled row with its type taken away (a staged REMOVAL). Counting only the first lets a
  * refresh discard staged removals while the page still believes it has unsaved changes.
  *

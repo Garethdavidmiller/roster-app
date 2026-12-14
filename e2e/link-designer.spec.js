@@ -1950,6 +1950,29 @@ test('links sets: Save as new writes a set owned as the signed-in designer', asy
     expect(written.spareLines).toBe(5);             // the untouched default table is what was saved
 });
 
+// A SAVE MARKS SAVED WHAT IT SENT (slow-save audit, 14 Dec 2026). The table stays editable while a setup is saving;
+// the landing took the table AS IT STOOD THEN as the setup, so an edit made meanwhile read as saved — and Use setup
+// replaced it without the "Replace these shift times?" question that guards every other unsaved edit.
+test('links sets: an edit made while Save as new is out is still an unsaved change when it lands', async ({ page }) => {
+    await openLinksWithTargetSets(page);
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.addDocHold = true; });
+    await page.locator('#genSetSaveAsBtn').click();
+    await page.locator('.dialog-input').fill('Weekend trial');
+    await clickDialogConfirm(page);
+    await expect(page.locator('#genSetHint'), 'premise: the save is out').toContainText('Saving');
+    await page.locator('#genSpareLines').fill('7');                 // edited meanwhile
+    await page.locator('#genSpareLines').dispatchEvent('change');
+    await page.evaluate(() => /** @type {any} */ (window).__E2E.releaseAddDoc());
+    await expect.poll(() => page.evaluate(() => (/** @type {any} */ (window).__E2E.setWrites || [])
+        .filter((/** @type {any} */ w) => w.added && String(w.path).includes('linkTargetSets')).map((/** @type {any} */ w) => w.data.spareLines)))
+        .toEqual([5]);                                               // what was sent: the table before the edit
+    await expect(page.locator('#genSetHint')).not.toContainText('Saving');
+    await expect(page.locator('#genSpareLines')).toHaveValue('7');
+    await page.locator('#genSetSelect').selectOption('ts-silva');
+    await page.locator('#genSetLoadBtn').click();
+    await expect(page.getByText('Replace these shift times?'), 'the edit was taken as saved, and replaced without asking').toBeVisible();
+});
+
 test('links sets: the admin is told the set is somebody else\'s, not that it is theirs', async ({ page }) => {
     // The v21.06 defect, and it needed the ADMIN'S seat to see: `canOverwriteTargetSet` answers
     // "may I write this?", the hint asked it and printed "yours to change. Others can load it but
