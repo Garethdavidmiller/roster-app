@@ -332,7 +332,17 @@ test('operations — roster review table, every row state (mobile 390)', async (
         getComputedStyle(/** @type {Element} */ (document.querySelector('.roster-choice-btn--skip.is-chosen'))).backgroundColor,
         getComputedStyle(/** @type {Element} */ (document.querySelector('.roster-choice-btn[data-opt="0"].is-chosen'))).backgroundColor,
     ]);
-    expect(skipBg, 'Skip must not wear the colour that means "this will be saved"').not.toBe(valueBg);
+    // SATIN ONLY SINCE 2.5 (SATIN_ONLY_PLAN.md): a reading you pick is raised paper in its track, Skip included, so the
+    // two fills are the same by design; what must never happen is Skip wearing the green that means "this will be saved".
+    const saveGreen = await page.evaluate(() => {
+        const probe = document.body.appendChild(document.createElement('i'));
+        probe.style.background = 'var(--success-green)';
+        const c = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return c;
+    });
+    expect(skipBg, 'Skip must not wear the colour that means "this will be saved"').not.toBe(saveGreen);
+    expect(valueBg, 'premise: a chosen reading is drawn').not.toBe('rgba(0, 0, 0, 0)');
 
     await expect(page.locator('#rosterReviewSection')).toHaveScreenshot('operations-roster-review.png');
 });
@@ -570,7 +580,12 @@ test('links — auto-generator card, objectives on and off (desktop 1280)', asyn
     // Resolved through a canvas so `oklch()`, `oklab()` and `rgb()` are all compared as sRGB —
     // getComputedStyle hands back whichever notation the author used, and these three surfaces are
     // declared in two different ones.
-    const rowStyles = await page.evaluate(() => {
+    //
+    // SATIN ONLY SINCE 2.6 (SATIN_ONLY_PLAN.md): the objectives are a flat list on the card, every row the same, and an
+    // objective's state is told by its TICK — a sign, not more tint (SATIN_DESIGN_LANGUAGE.md §3.4). So what was asserted
+    // of the rows is asserted of the tick box: on and off must differ, and the difference must be one an eye sees at once
+    // (a filled navy box against an empty one), measured as sRGB through a canvas as before.
+    const ticks = await page.evaluate(() => {
         const lum = (/** @type {string} */ c) => {
             const cv = document.createElement('canvas');
             cv.width = cv.height = 1;
@@ -580,33 +595,19 @@ test('links — auto-generator card, objectives on and off (desktop 1280)', asyn
             const d = ctx.getImageData(0, 0, 1, 1).data;
             return (d[0] + d[1] + d[2]) / 3;
         };
-        const cs = (/** @type {string} */ sel) => {
+        const box = (/** @type {string} */ sel) => {
             const el = document.querySelector(sel);
             if (!el) return null;
-            const s = getComputedStyle(el);
-            return { bg: s.backgroundColor, lum: lum(s.backgroundColor), border: s.borderTopColor, shadow: s.boxShadow };
+            const bg = getComputedStyle(el).backgroundColor;
+            return { bg, lum: lum(bg) };
         };
-        const panel = getComputedStyle(/** @type {Element} */ (document.querySelector('.gen-objectives'))).backgroundColor;
-        return {
-            on: cs('.gen-obj:has(input:checked)'),
-            off: cs('.gen-obj:not(:has(input:checked))'),
-            panelLum: lum(panel),
-        };
+        return { on: box('.gen-obj input[type="checkbox"]:checked'), off: box('.gen-obj input[type="checkbox"]:not(:checked)') };
     });
-    expect(rowStyles.on, 'a checked objective row must exist').not.toBeNull();
-    expect(rowStyles.off, 'an unchecked objective row must exist').not.toBeNull();
-    expect(rowStyles.on.bg, 'checked and unchecked rows must not share a fill').not.toBe(rowStyles.off.bg);
-    expect(rowStyles.on.border, 'checked and unchecked rows must not share a border').not.toBe(rowStyles.off.border);
-    expect(rowStyles.on.shadow, 'the checked row carries the lift').not.toBe('none');
-    // ON brightens, OFF recedes — the app's three-surface cue (css-tokens.md), the direction v19.63
-    // had backwards.
-    expect(rowStyles.on.lum, 'a checked row must be BRIGHTER than an unchecked one, not dimmer')
-        .toBeGreaterThan(rowStyles.off.lum);
-    // And it has to clear the panel by enough to be seen. 0.7% of L was the shipped value; 2% of
-    // 255 is ~5, comfortably under the real gap (white over `--bg-faint`) and comfortably over the
-    // gap that produced the bug.
-    expect(rowStyles.on.lum - rowStyles.panelLum, 'the checked fill must be visible against the panel it sits on')
-        .toBeGreaterThan(5);
+    expect(ticks.on, 'a checked objective must exist').not.toBeNull();
+    expect(ticks.off, 'an unchecked objective must exist').not.toBeNull();
+    expect(ticks.on.bg, 'checked and unchecked ticks must not share a fill').not.toBe(ticks.off.bg);
+    expect(ticks.off.lum - ticks.on.lum, 'a checked tick is filled, an unchecked one empty: the step must be one an eye sees at once')
+        .toBeGreaterThan(100);
 
     await settle(page, '.gen-objectives');
     await expect(page.locator('#generatorCard')).toHaveScreenshot('link-designer-generator.png');
