@@ -17,7 +17,7 @@
    A short window keeps the phone's layout (under 500px tall: a phone on its side, or a laptop zoomed to 150%, which is
    853 × 433 to the page), and the phone's sheet stops at its 720px cap — so it stood against the LEFT edge with the
    navy empty to its right. Centring asks only for width; the rest of the room still waits for the height.
-   One step more particular than each page's own sheet rule (design/satin/settings/screen.css and its siblings), which load
+   One step more particular than each page's own sheet rule (settings.css and its siblings), which load
    after this one and set the phone's `margin: 0 0 16px`. */
 @media (min-width: 600px) {
   body.satinnav.satinmast .app-header,
@@ -82,7 +82,7 @@
   body.satinnav.satinpay main > .guide-footer-link { grid-row: 3; }
   body.satinnav.satinpay main > .disclaimer { grid-row: 4; }
   /* Settings' things to finish stand in ONE row here (settings.css), so the phone's stacked rows — a hairline over each
-     — drew short orphan lines above the second and third. In a row each is a pill of its own (design/satin/settings/screen.css,
+     — drew short orphan lines above the second and third. In a row each is a pill of its own (settings.css,
      the second pass), which divides them: no hairline at all, and the box's words centred in its height. */
   body.satinnav.satinsettings .settings-summary { align-items: center; padding-block: 4px; }
   body.satinnav.satinsettings .settings-summary-items { margin: 0; }

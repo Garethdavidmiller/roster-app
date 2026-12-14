@@ -758,7 +758,7 @@ body {
  * print rules above still decide that).
  */
 @media screen {
-    /* ── design/satin/newlink/screen.css ── */
+    /* ── was design/satin/newlink/screen.css (Satin's rules, this page's own since its move) ── */
     body.satinnewlink main.app { background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 4px 0 6px; box-shadow: var(--shadow-3); gap: 0; }
     body.satinnewlink #nlStatusCard { border-top: 0; }
     body.satinnewlink .card-collapsible-body > .card-body { padding: 2px 0 8px; }

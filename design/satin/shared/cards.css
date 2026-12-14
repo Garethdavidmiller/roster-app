@@ -102,7 +102,7 @@ body.satinadmin .card-header-toggle { padding-bottom: 16px; }
 
 /* A section's title: 14px, bold and navy (owner, 9 Dec 2026, of today's beside E and F: "Do your suggestions") — the
    size of today's card titles, a step under the page's 18px name, the weight and the colour saying "title" over prose's
-   14px/400. Every card page; Settings' section tiles step down with it (design/satin/settings/screen.css). */
+   14px/400. Every card page; Settings' section tiles step down with it (settings.css). */
 body.satinadmin .card-header h2 {
   font-size: var(--type-body); letter-spacing: -0.01em; line-height: 1.25; color: var(--primary-blue);
 }

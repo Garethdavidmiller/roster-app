@@ -7,7 +7,6 @@
  * no other card.
  */
 import { sessionReady } from './session.js';
-import { satinWanted } from './satin-flag.js';
 import { withClaimRetry, getUsageStats, getSignInStats } from './firebase-client.js';
 import { escapeHtml } from './roster-data.js';
 import { PRIVACY_FOOTER, PAGE_META, OPEN_META, staffPageIds, withEveryStaffPage, _cardLoadError, _monthToggle, _usageMonthLabel } from './operations-reports.js';
@@ -53,9 +52,9 @@ async function initUsageCard() {
         }
         accounts.appendChild(_stat(stats.accountsLast30, 'last 30 days'));
         content.appendChild(accounts);
-        // The folded row's chip, in Satin (operations-status-chips.js's rule: today's headers stay as they are): this
-        // month's figure, a plain fact, so the sunken neutral pill.
-        const chip = satinWanted() ? document.getElementById('usageStatusChip') : null;
+        // The folded row's chip (operations-status-chips.js's rule): this month's figure, a plain fact, so the sunken
+        // neutral pill.
+        const chip = document.getElementById('usageStatusChip');
         if (chip) chip.textContent = `${Number(stats.accountsThisMonth || 0).toLocaleString('en-GB')} this month`;
         // No note here: "counts twice… a trend, not a headcount" is the card's own ? panel, which exists for
         // the standing caveats — dense grey micro-copy is what makes a card read as cluttered.
@@ -95,7 +94,7 @@ async function initUsageCard() {
                 const row = document.createElement('div');
                 row.className = 'usage-bar-row';
                 // Which page the bar counts, as an attribute (never markup), so Satin can draw it in that page's
-                // drawer colour (design/satin/operations/screen.css). An unknown key is only ever a value, never parsed.
+                // drawer colour (operations-reports.css). An unknown key is only ever a value, never parsed.
                 row.dataset.page = page;
                 row.innerHTML =
                     // The label WRAPS rather than ellipsising (`.usage-bar-label` in operations.css says

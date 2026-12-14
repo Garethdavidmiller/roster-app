@@ -438,7 +438,7 @@ body {
 }
 
 /* ══ THE NEW DESIGN (Satin) — Settings' own, since its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.1, 13 Dec 2026) ══
-   These rules were design/satin/settings/screen.css, joined into settings-satin.css, which this page no longer loads.
+   These rules were settings.css, joined into settings-satin.css, which this page no longer loads.
    They keep their `body.satinsettings` prefix, now a class in settings.html's own markup: the card recipe they sit on
    (shared-satin.css) is still scoped to body classes until the shared layer moves (step 10), and a rule here that lost
    its prefix would fall below it. Last in the file, as the separate sheet was last on the page. Screen only, as before:
@@ -474,7 +474,7 @@ body {
     /* TWO EQUAL COLUMNS ON A COMPUTER (owner, 10 Dec 2026: "This page needs work on desktop"; option A chosen). Today's
        design holds the right column to 320–400px (settings.css → Desktop), so at 1920 the account forms ran 1,160px wide
        while every device line wrapped in four. Equal halves bring each form to a reading width (~600px) and give the device
-       sections room. Your data stands under Your account (satin-dress-settings.js → start), so a set-up account — its
+       sections room. Your data stands under Your account (settings-app.js → yourDataUnderAccount), so a set-up account — its
        sections folded — has two even columns (263 / 186px, where it was 163 / 344). satin-pages.spec.js → "Settings in
        two equal columns…". */
     @media (min-width: 1024px) {
@@ -683,7 +683,7 @@ body {
     /* ALL SET IS ONE SLIM LINE (owner, 10 Dec 2026: "This 'you're all set' box appears a lot throughout the app and is quite
        thickly padded"). The all-clear wore the to-do list's box — 12px above and below one line, 46px of green for three
        words. With nothing to list it is a band: 7px above and below, the line's own height between. The to-do box keeps its
-       room, because it holds rows to tap. Operations' "Nothing needs your attention" is the same (design/satin/operations/screen.css). */
+       room, because it holds rows to tap. Operations' "Nothing needs your attention" is the same (operations-reports.css). */
     body.satinsettings .settings-summary[data-tone="all-set"] { padding: 7px 12px; border-radius: 10px; }
     body.satinsettings .settings-summary[data-tone="all-set"] .status-strip-line { font-size: var(--type-label); line-height: 1.4; }
 
