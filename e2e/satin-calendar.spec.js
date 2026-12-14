@@ -168,6 +168,38 @@ test('satin: a computer with the switch on wears it — the menu a rail, the bar
     await expect(page.locator('.calendar-day.today')).toHaveCount(1);
 });
 
+// ONE LINE FOR EVERY DAY'S WORD (owner, 14 Dec 2026: "rest and AL do not sit in line with early, late etc but do on a
+// phone. Makes it harder to scan"). Where a day's words are centred in its tile — a computer, an upright tablet — a
+// working day centres three lines and Rest or AL one, so the one word sat a line and a half below "Early" and "Late"
+// across the same week. Every day's first word now starts at one height in its tile, on each size that centres them,
+// including the short laptop whose six-week month sets the times smaller.
+for (const [label, width, height] of /** @type {const} */ ([['a computer', 1366, 900], ['a short laptop', 1280, 650], ['an upright tablet', 820, 1180]])) {
+    test(`satin: on ${label}, Rest and AL sit on the same line as Early and Late`, async ({ page }, info) => {
+        test.skip(isTouchProject(info), 'the centred tiles of desk.css; a phone sets every word at the top already');
+        await page.clock.setFixedTime(new Date('2027-01-12T09:00:00Z'));   // a six-week month, for the short laptop's rule
+        await page.setViewportSize({ width, height });
+        await seedMemberSession(page, 'G. Miller');
+        await switchOn(page);
+        await page.addInitScript(() => {
+            const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
+            w.__E2E.docs = ['2027-01-05', '2027-01-06', '2027-01-13'].map((date, i) =>
+                ({ id: 'al' + i, memberName: 'G. Miller', date, type: 'annual_leave', value: 'AL', note: '' }));
+        });
+        await openCalendar(page);
+        await page.evaluate(() => document.fonts.ready);
+        const offsets = await page.evaluate(() => [...document.querySelectorAll('#calendarDisplay .calendar-day:not(.other-month)')]
+            .flatMap(d => {
+                const first = d.querySelector('.sf-body > .sf-kind, .sf-body > .sf-word');
+                return first ? [{ kind: first.classList.contains('sf-kind') ? 'kind' : 'word',
+                    off: first.getBoundingClientRect().top - d.getBoundingClientRect().top }] : [];
+            }));
+        const kinds = offsets.filter(o => o.kind === 'kind'), words = offsets.filter(o => o.kind === 'word');
+        expect(kinds.length > 3 && words.length > 3, 'the month holds working days and one-word days both').toBe(true);
+        const tops = offsets.map(o => o.off);
+        expect(Math.max(...tops) - Math.min(...tops), 'every day\'s first word starts at one height in its tile').toBeLessThanOrEqual(1);
+    });
+}
+
 // Wider than 600px the leave pop-up is a DIALOG, with no grab handle in its first row — and the year card fell into
 // that empty row, above the title, the ✕ over its next-year arrow (found on a computer, the full audit, 9 Dec 2026).
 for (const width of [700, 1366]) test(`satin: the leave pop-up reads title, then year, with the ✕ clear of the arrows, at ${width}px`, async ({ page }, info) => {

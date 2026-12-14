@@ -881,6 +881,7 @@
         body.satinpage:not(.sp-rail) #calendarDisplay .calendar-day:not(.other-month), body.satinpage:not(.sp-rail) #calendarSnapshot .calendar-day:not(.other-month) { display: flex; flex-direction: column; justify-content: center; }
         body.satinpage:not(.sp-rail) #calendarDisplay .sf-body, body.satinpage:not(.sp-rail) #calendarSnapshot .sf-body { margin-top: 10px; padding-bottom: 0; }
         body.satinpage:not(.sp-rail) #calendarDisplay .sf-start, body.satinpage:not(.sp-rail) #calendarDisplay .sf-end, body.satinpage:not(.sp-rail) #calendarSnapshot .sf-start, body.satinpage:not(.sp-rail) #calendarSnapshot .sf-end { font-size: var(--type-medium); line-height: 1.2; }
+        body.satinpage:not(.sp-rail) #calendarDisplay .sf-body:has(> .sf-word:only-child)::after, body.satinpage:not(.sp-rail) #calendarSnapshot .sf-body:has(> .sf-word:only-child)::after { font-size: var(--type-medium); line-height: 1.2; }
     }
     @media (min-width: 1024px) {
         body.satinnav.satinadmin main.container > .sp-page-head, body.satinnav.satinadmin main.app > .sp-page-head { grid-column: 1 / -1; grid-row: 1; }
@@ -905,6 +906,9 @@
         body.satinpay.sp-rail:has(> #navPanel) #stickyTotal { left: calc(50% + (var(--rail-w) + 16px) / 2); width: min(var(--content-max-width), calc(100vw - var(--rail-w) - 64px)); }
         body.satinadmin.sp-rail:has(> #navPanel) #stagedBar, body.satinadmin.sp-rail:has(> #navPanel) #alConfirmBar { left: calc(var(--rail-w) + 40px); right: 24px; }
     }
+    @media (min-width: 600px) and (min-height: 900px), (min-width: 1024px) {
+        body.satinpage #calendarDisplay .sf-body:has(> .sf-word:only-child)::after, body.satinpage #calendarSnapshot .sf-body:has(> .sf-word:only-child)::after { content: '0\A 0'; white-space: pre; visibility: hidden; font-weight: 600; }
+    }
     @media (min-width: 1024px) {
         body.satinnav.satinpage > .container { max-width: 1040px; flex: none; }
         body.satinnav.satinpage #calendarDisplay, body.satinnav.satinpage .calendar-container { flex: none; }
@@ -913,6 +917,7 @@
         body.satinnav.satinpage #calendarDisplay .calendar-day:not(.other-month), body.satinnav.satinpage #calendarSnapshot .calendar-day:not(.other-month) { display: flex; flex-direction: column; justify-content: center; }
         body.satinnav.satinpage #calendarDisplay .sf-body, body.satinnav.satinpage #calendarSnapshot .sf-body { margin-top: 10px; padding-bottom: 0; }
         body.satinnav.satinpage #calendarDisplay .sf-start, body.satinnav.satinpage #calendarDisplay .sf-end, body.satinnav.satinpage #calendarSnapshot .sf-start, body.satinnav.satinpage #calendarSnapshot .sf-end { font-size: var(--type-medium); line-height: 1.2; }
+        body.satinnav.satinpage #calendarDisplay .sf-body:has(> .sf-word:only-child)::after, body.satinnav.satinpage #calendarSnapshot .sf-body:has(> .sf-word:only-child)::after { font-size: var(--type-medium); line-height: 1.2; }
         body.satinnav.satinpage #calendarDisplay .day-number, body.satinnav.satinpage #calendarSnapshot .day-number { top: 7px; left: 8px; font-size: var(--type-small); }
         body.satinnav.satinpage #calendarDisplay .calendar-day.today .day-number, body.satinnav.satinpage #calendarSnapshot .calendar-day.today .day-number { top: 5px; left: 6px; }
         body.satinnav.satinpage #calendarDisplay .sf-glyph, body.satinnav.satinpage #calendarDisplay .sf-corner, body.satinnav.satinpage #calendarSnapshot .sf-glyph, body.satinnav.satinpage #calendarSnapshot .sf-corner { top: 7px; right: 8px; font-size: var(--type-small); }
@@ -925,6 +930,7 @@
     }
     @media (min-width: 1600px) and (min-height: 1000px) {
         body.satinnav.satinpage #calendarDisplay .sf-start, body.satinnav.satinpage #calendarDisplay .sf-end, body.satinnav.satinpage #calendarSnapshot .sf-start, body.satinnav.satinpage #calendarSnapshot .sf-end { font-size: var(--type-large); }
+        body.satinnav.satinpage #calendarDisplay .sf-body:has(> .sf-word:only-child)::after, body.satinnav.satinpage #calendarSnapshot .sf-body:has(> .sf-word:only-child)::after { font-size: var(--type-large); }
         body.satinnav.satinpage #calendarDisplay .sf-kind, body.satinnav.satinpage #calendarDisplay .sf-word, body.satinnav.satinpage #calendarDisplay .day-number, body.satinnav.satinpage #calendarDisplay .sf-glyph, body.satinnav.satinpage #calendarDisplay .sf-corner, body.satinnav.satinpage #calendarSnapshot .sf-kind, body.satinnav.satinpage #calendarSnapshot .sf-word, body.satinnav.satinpage #calendarSnapshot .day-number, body.satinnav.satinpage #calendarSnapshot .sf-glyph, body.satinnav.satinpage #calendarSnapshot .sf-corner { font-size: var(--type-body); }
         body.satinnav.satinpage #calendarDisplay .calendar-day.christmas-day:not(.calendar-fetching *):has(.sf-end, .sf-raw)::after, body.satinnav.satinpage #calendarSnapshot .calendar-day.christmas-day:not(.calendar-fetching *):has(.sf-end, .sf-raw)::after { font-size: var(--type-body) !important; }
     }
@@ -940,6 +946,7 @@
         body.satinnav.satinpage #calendarDisplay .calendar-grid:has(> :nth-child(43)) .calendar-day, body.satinnav.satinpage #calendarDisplay .cp-ghost:has(> :nth-child(49)) .cp-d, body.satinnav.satinpage #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .calendar-day, body.satinnav.satinpage #calendarSnapshot .cp-ghost:has(> :nth-child(49)) .cp-d { aspect-ratio: 9 / 4; min-height: 56px; }
         body.satinnav.satinpage #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-body, body.satinnav.satinpage #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .sf-body { margin-top: 0; }
         body.satinnav.satinpage #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-start, body.satinnav.satinpage #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-end, body.satinnav.satinpage #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .sf-start, body.satinnav.satinpage #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .sf-end { font-size: var(--type-body); line-height: 1.1; }
+        body.satinnav.satinpage #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-body:has(> .sf-word:only-child)::after, body.satinnav.satinpage #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .sf-body:has(> .sf-word:only-child)::after { font-size: var(--type-body); line-height: 1.1; }
     }
     @media (min-width: 1600px) {
         body.sp-rail:has(> #navPanel) { --sub-page-max-width: 1320px; }
