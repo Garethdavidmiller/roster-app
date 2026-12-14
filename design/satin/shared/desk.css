@@ -68,6 +68,7 @@
   body.satinpage:not(.sp-rail) :is(#calendarDisplay, #calendarSnapshot) .calendar-day:not(.other-month) { display: flex; flex-direction: column; justify-content: center; }
   body.satinpage:not(.sp-rail) :is(#calendarDisplay, #calendarSnapshot) .sf-body { margin-top: 10px; padding-bottom: 0; }
   body.satinpage:not(.sp-rail) :is(#calendarDisplay, #calendarSnapshot) :is(.sf-start, .sf-end) { font-size: var(--type-medium); line-height: 1.2; }
+  body.satinpage:not(.sp-rail) :is(#calendarDisplay, #calendarSnapshot) .sf-body:has(> .sf-word:only-child)::after { font-size: var(--type-medium); line-height: 1.2; }
 }
 
 /* ═══ TWO COLUMNS — 1024px and up, where Admin, Settings and Operations already split ══════════════════════════════
@@ -133,6 +134,19 @@
   }
 }
 
+/* ═══ ONE LINE FOR EVERY DAY'S WORD WHERE THE DAY IS CENTRED (owner, 14 Dec 2026: "rest and AL do not sit in line with
+   early, late etc but do on a phone. Makes it harder to scan"). On a computer, and an upright tablet, a day's words are
+   centred in its tile (below), and a working day centres three lines (its kind and two times) where Rest, AL or Spare
+   centre one, so their word sat a line and a half lower than "Early" and "Late" across the same week. A phone sets every
+   word at the top, on one line. Here a one-word day keeps the two time lines' room, unseen, so its word lands where a
+   working day's kind does: the room is two lines in the times' own size, set beside each rule that sizes the times below,
+   so it stays exact at every size and under larger text. Unseen and outside the reading order: the day's name says it. */
+@media (min-width: 600px) and (min-height: 900px), (min-width: 1024px) {
+  body.satinpage :is(#calendarDisplay, #calendarSnapshot) .sf-body:has(> .sf-word:only-child)::after {
+    content: '0\A 0'; white-space: pre; visibility: hidden; font-weight: 600;
+  }
+}
+
 /* ═══ THE MONTH ON A COMPUTER — 1024px and up ════════════════════════════════════════════════════════════════════
    Today's computer layout stretches the month to the window's height (index-layouts.css), so at 1920 × 1080 each day was a
    190 × 155px box with a few words in it (owner, 9 Dec 2026: "the boxes are huge for the day"). Here the month is as tall
@@ -147,6 +161,7 @@
   body.satinnav.satinpage :is(#calendarDisplay, #calendarSnapshot) .calendar-day:not(.other-month) { display: flex; flex-direction: column; justify-content: center; }
   body.satinnav.satinpage :is(#calendarDisplay, #calendarSnapshot) .sf-body { margin-top: 10px; padding-bottom: 0; }
   body.satinnav.satinpage :is(#calendarDisplay, #calendarSnapshot) :is(.sf-start, .sf-end) { font-size: var(--type-medium); line-height: 1.2; }
+  body.satinnav.satinpage :is(#calendarDisplay, #calendarSnapshot) .sf-body:has(> .sf-word:only-child)::after { font-size: var(--type-medium); line-height: 1.2; }
   body.satinnav.satinpage :is(#calendarDisplay, #calendarSnapshot) .day-number { top: 7px; left: 8px; font-size: var(--type-small); }
   body.satinnav.satinpage :is(#calendarDisplay, #calendarSnapshot) .calendar-day.today .day-number { top: 5px; left: 6px; }
   body.satinnav.satinpage :is(#calendarDisplay, #calendarSnapshot) :is(.sf-glyph, .sf-corner) { top: 7px; right: 8px; font-size: var(--type-small); }
@@ -168,6 +183,7 @@
 }
 @media (min-width: 1600px) and (min-height: 1000px) {
   body.satinnav.satinpage :is(#calendarDisplay, #calendarSnapshot) :is(.sf-start, .sf-end) { font-size: var(--type-large); }
+  body.satinnav.satinpage :is(#calendarDisplay, #calendarSnapshot) .sf-body:has(> .sf-word:only-child)::after { font-size: var(--type-large); }
   body.satinnav.satinpage :is(#calendarDisplay, #calendarSnapshot) :is(.sf-kind, .sf-word, .day-number, .sf-glyph, .sf-corner) { font-size: var(--type-body); }
   body.satinnav.satinpage :is(#calendarDisplay, #calendarSnapshot) .calendar-day.christmas-day:not(.calendar-fetching *):has(.sf-end, .sf-raw)::after { font-size: var(--type-body) !important; }
 }
@@ -197,6 +213,7 @@
   body.satinnav.satinpage :is(#calendarDisplay, #calendarSnapshot) :is(.calendar-grid:has(> :nth-child(43)) .calendar-day, .cp-ghost:has(> :nth-child(49)) .cp-d) { aspect-ratio: 9 / 4; min-height: 56px; }
   body.satinnav.satinpage :is(#calendarDisplay, #calendarSnapshot) .calendar-grid:has(> :nth-child(43)) .sf-body { margin-top: 0; }
   body.satinnav.satinpage :is(#calendarDisplay, #calendarSnapshot) .calendar-grid:has(> :nth-child(43)) :is(.sf-start, .sf-end) { font-size: var(--type-body); line-height: 1.1; }
+  body.satinnav.satinpage :is(#calendarDisplay, #calendarSnapshot) .calendar-grid:has(> :nth-child(43)) .sf-body:has(> .sf-word:only-child)::after { font-size: var(--type-body); line-height: 1.1; }
 }
 
 /* ═══ A BIG MONITOR — 1600px and up ═════════════════════════════════════════════════════════════════════════════════
