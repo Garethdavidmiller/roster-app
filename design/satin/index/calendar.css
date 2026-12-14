@@ -651,7 +651,7 @@ body.spsub .sp-sub .fieldpick {
    names `.cp-d` beside `.calendar-day`), with no times, words or numbers — and the message is one card over its middle:
    the emoji in Satin's tile, the heading in navy, one line under it. A wait shows it is working: a slim bar, a segment
    travelling along it, still under reduced motion. "Couldn't check" is GREY, not red — the app could not ask; nothing is
-   wrong with anybody's roster (the colour register's rule for a check that could not run, design/satin/operations/screen.css). */
+   wrong with anybody's roster (the colour register's rule for a check that could not run, operations-reports.css, Operations' own). */
 body.satinpage .calendar-pending {
   position: relative; max-width: none; margin: 0; padding: 0; background: none; border-radius: 0; text-align: center;
 }

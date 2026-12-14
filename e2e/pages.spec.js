@@ -13,13 +13,14 @@ import { seedSession, seedMember, seedMemberSession, isTouchProject, scaleText, 
     openRosterReview, stubUsageReads, stubPerfReads, clickInView } from './helpers.js';
 import { teamMembers } from '../roster-data.js';
 import { APP_PAGES as APP_PAGES_LIST, GUIDE_PAGES, sheetFiles } from '../scripts/app-pages.mjs';
+import { RAIL_MIN_WIDTH } from '../satin-common.js';
 
 // THE PAGES STILL WEARING TODAY'S DESIGN (docs/SATIN_ONLY_PLAN.md, Part 2). These tests hold today's shared layer — the
 // header, the cards, the drawer — on every page that still draws it. A page that has moved to Satin only draws Satin's,
 // which satin-pages.spec.js holds, so it leaves these lists; and a test that only needed SOME signed-in card page runs
 // on Admin, which moves last of the card pages (step 9).
 /** @type {Set<string>} */
-const MOVED = new Set(['settings.html', 'links-selector.html', 'newlink.html', 'trains.html']);   // 2.1–2.4, 13 Dec 2026
+const MOVED = new Set(['settings.html', 'links-selector.html', 'newlink.html', 'trains.html', 'operations.html']);   // 2.1–2.5, 13 Dec 2026
 const TODAYS_PAGES = APP_PAGES_LIST.filter(p => !MOVED.has(p.file));
 const TODAYS_HOST = '/admin.html';
 
@@ -94,7 +95,8 @@ test('a card title\'s emoji sits inside its title, on its first line, and a wrap
             expect(f.onFirstLine, `${p.url}: "${f.title}" — the emoji sits between the lines rather than on the first ('align-items: baseline' in shared.css)`).toBe(true);
         }
     }
-    expect(measured, 'the walk must reach real card titles, or it proves nothing').toBeGreaterThan(20);
+    // 15 at 2.5: the walk covers only the pages still on today's design (TODAYS_PAGES), fewer as each moves to Satin only.
+    expect(measured, 'the walk must reach real card titles, or it proves nothing').toBeGreaterThan(10);   // >20 until Operations left at 2.5
     expect(wrapped, 'no title wrapped at 320px, so the hanging checks never ran — "Holiday Pay Premium (HPP)" did when this was written').toBeGreaterThan(0);
 });
 
@@ -131,7 +133,9 @@ for (const [label, url, appJs] of [
         await page.goto(url);
         await expect(page.locator('.container')).toBeVisible({ timeout: 15000 });
         await expect(page.locator('#bootPlaceholder')).toBeHidden();
-        await expect(page.locator('.app-header'), 'the header arrives with the page').toBeVisible();
+        // A page that is Satin only (MOVED) draws no header on a computer: the rail is its way round, and arrives instead.
+        const railed = MOVED.has(url.slice(1)) && (page.viewportSize()?.width ?? 0) >= RAIL_MIN_WIDTH;
+        await expect(page.locator(railed ? 'body.sp-rail #navPanel' : '.app-header'), 'the header arrives with the page').toBeVisible();
     });
 
     test(`${label}: the header spans the page's band at every width, as it did inside it`, async ({ page }) => {
@@ -144,6 +148,9 @@ for (const [label, url, appJs] of [
         await expect(page.locator('.container')).toBeVisible({ timeout: 15000 });
         for (const width of [375, 767, 768, 1023, 1024, 1280, 1920]) {
             await page.setViewportSize({ width, height: 800 });
+            // The rail follows the window's width a frame later (satin-common.js → railWhenWide, a media-query listener).
+            const railed = MOVED.has(url.slice(1)) && width >= RAIL_MIN_WIDTH;
+            await expect(page.locator('body.sp-rail')).toHaveCount(railed ? 1 : 0);
             const m = await page.evaluate(() => {
                 const edges = (/** @type {string} */ sel) => {
                     const r = /** @type {HTMLElement} */ (document.querySelector(sel)).getBoundingClientRect();
@@ -151,6 +158,8 @@ for (const [label, url, appJs] of [
                 };
                 return { header: edges('.app-header'), band: edges('main.container') };
             });
+            // On a computer a Satin-only page (MOVED) has the rail and no header: nothing there to span.
+            if (railed) { expect(m.header, `at ${width}px the rail replaces the header`).toEqual([0, 0]); continue; }
             expect(m.header, `at ${width}px the header spans ${m.header}, the page ${m.band}`).toEqual(m.band);
         }
     });
@@ -664,7 +673,7 @@ test('from 1024px the app\'s name sits at the window\'s centre on every page, cl
         }
     }
     // Two widths, every page still on today's design (TODAYS_PAGES): fewer as each page moves to Satin only.
-    expect(checked, 'too few pages showed their header — the test checked almost nothing').toBeGreaterThan(9);   // >10 until Trains left at 2.4
+    expect(checked, 'too few pages showed their header — the test checked almost nothing').toBeGreaterThan(7);   // >10 until Trains left at 2.4, >9 until Operations at 2.5
 });
 test('below 1024px the app\'s name keeps to the room between ☰ and the badge, in large text too', async ({ page }) => {
     await page.setViewportSize({ width: 800, height: 900 });
@@ -674,8 +683,8 @@ test('below 1024px the app\'s name keeps to the room between ☰ and the badge, 
         w.__E2E = Object.assign(w.__E2E || {}, { authUser: true });
     });
     // The narrowest headers at this width, and the widest badge: where a centred name met the badge. New CEA Link's left
-    // at its move to Satin only (SATIN_ONLY_PLAN.md 2.3), whose masthead shows the badge as its tile alone.
-    for (const file of ['admin.html', 'operations.html']) {
+    // at its move to Satin only (SATIN_ONLY_PLAN.md 2.3), whose masthead shows the badge as its tile alone, and Operations at 2.5.
+    for (const file of ['admin.html']) {
         await page.goto(`/${file}`);
         await waitForPageSettled(page);
         await scaleText(page, 1.6);
@@ -711,8 +720,8 @@ test('below 1024px ☰ and the page badge stand in the same place on every sub-p
             });
             if (at) seen[p.file] = at;
         }
-        // More than 3: the pages that are Satin only (MOVED) draw Satin's masthead, whose badge is only its tile.
-        expect(Object.keys(seen).length, `at ${width}px too few pages showed their header`).toBeGreaterThan(3);   // >4 until Trains left at 2.4
+        // More than 2: the pages that are Satin only (MOVED) draw Satin's masthead, whose badge is only its tile.
+        expect(Object.keys(seen).length, `at ${width}px too few pages showed their header`).toBeGreaterThan(2);   // >4 until Trains left at 2.4, >3 until Operations at 2.5
         expect(new Set(Object.values(seen)).size, `at ${width}px ☰ moves between pages: ${JSON.stringify(seen, null, 1)}`).toBe(1);
     }
 });
@@ -738,7 +747,7 @@ test('on a phone the app\'s name stops short of the badge, at the normal size an
         }
     }
     // Two widths, every card page that still shows its badge's words: fewer as each moves to Satin only (MOVED).
-    expect(checked, 'no header was measured — this proves nothing').toBeGreaterThanOrEqual(8);   // 10 until Trains left at 2.4
+    expect(checked, 'no header was measured — this proves nothing').toBeGreaterThanOrEqual(6);   // 10 until Trains left at 2.4, 8 until Operations at 2.5
 });
 
 test('no card\'s chip covers its title in larger text, on any card page', async ({ page }) => {
@@ -2565,10 +2574,12 @@ for (const width of [320, 360, 430]) {
 // emoji. Larger devices can have the full name"). Satin only since 2.3 (SATIN_ONLY_PLAN.md): the masthead carries the
 // page's tile alone, so the page's whole name is its head's title, at every width — and the app's name stays whole.
 // Trains joined at 2.4, where it replaced a check that the name kept clear of a badge Satin no longer shows.
-for (const [file, key, title, badge] of [['newlink.html', 'newlink', 'New CEA Link', '#newlinkBadge'], ['trains.html', 'trains', 'Trains', '#trainsBadge']])
+for (const [file, key, title, badge] of [['newlink.html', 'newlink', 'New CEA Link', '#newlinkBadge'], ['trains.html', 'trains', 'Trains', '#trainsBadge'],
+    ['operations.html', 'ops', 'Operations', '#opsBadge']])
 for (const width of [320, 340, 360, 390, 800]) {
     test(`${title} is named in full by its head at ${width}px, and the app's name stays whole @layout`, async ({ page }) => {
         await seedSession(page, 'G. Miller');
+        await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { authUser: true }); });   // Operations asks for the admin's account
         await page.setViewportSize({ width, height: 800 });
         await page.goto(`/${file}`);
         await expect(page.locator('main > .sp-page-head .sp-door-title')).toHaveText(title);

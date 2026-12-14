@@ -955,7 +955,7 @@ test('login overlay geometry is identical across every page that shows it', asyn
     // by hand and had missed Trains and New link). Not the Calendar, which opens on its own front door.
     // The pages that have moved to Satin only (docs/SATIN_ONLY_PLAN.md Part 2) wear Satin's sign-in card, which step 10
     // makes everyone's: they are held to EACH OTHER, the rest to Admin, so a leak on a moved page is still caught.
-    const MOVED = new Set(['settings.html', 'links-selector.html', 'newlink.html', 'trains.html']);   // 2.1–2.4
+    const MOVED = new Set(['settings.html', 'links-selector.html', 'newlink.html', 'trains.html', 'operations.html']);   // 2.1–2.5
     const PAGES = APP_PAGES.filter(p => p.file !== 'index.html' && !MOVED.has(p.file)).map(p => p.url);
     const SATIN_ONLY = APP_PAGES.filter(p => MOVED.has(p.file)).map(p => p.url);
     /** Measure the parts a page stylesheet could plausibly reach into. */

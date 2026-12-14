@@ -2189,8 +2189,9 @@ test('satin pages: every card page\'s sections are as tall as today\'s, give or 
         }
         return last;
     };
-    // Settings, New CEA Link and Trains left at their moves to Satin only (SATIN_ONLY_PLAN.md 2.1, 2.3, 2.4): no today's design to measure against.
-    for (const url of ['/admin.html', '/paycalc.html', '/operations.html']) {
+    // Settings, New CEA Link, Trains and Operations left at their moves to Satin only (SATIN_ONLY_PLAN.md 2.1, 2.3–2.5): no
+    // today's design to measure against.
+    for (const url of ['/admin.html', '/paycalc.html']) {
         await page.goto(url);
         await expect(page.locator('body'), `premise: ${url} is today's design`).not.toHaveClass(/satin/);
         const today = await measure();
@@ -2497,14 +2498,9 @@ test('satin pages: Operations wears it — its head, tile, labels and strip; its
         w.__E2E = Object.assign(w.__E2E || {}, { docsByPath: { resetRequests: [
             { id: 'S. Silva', memberName: 'S. Silva', requestedAt: Date.now() - 3600e3, count: 2, provisioned: true }] } });
     });
+    // Satin only since 2.5 (SATIN_ONLY_PLAN.md): the half that read today's page with the switch off went with it.
     await page.goto('/operations.html');
     await expect(page.locator('#huddleUploadCard')).toBeVisible();
-    await page.waitForTimeout(400);
-    await expect(page.locator('body'), 'off: today\'s page').not.toHaveClass(/satinops/);
-    expect(await loaded(page, 'satin-dress-cards.js'), 'off: no Satin module is downloaded').toBe(false);
-
-    await switchOn(page);
-    await page.reload();
     await expect(page.locator('body')).toHaveClass(/satinops/);
     const head = page.locator('main > .sp-page-head');
     await expect(head.locator('.sp-door-title')).toHaveText('Operations');
@@ -3579,14 +3575,7 @@ test('satin pages: an App Speed month with no Usable timings leaves its chip bla
     await expect(page.locator('#pageSpeedStatusChip')).toBeHidden();
 });
 
-test('today\'s design keeps the reports\' folded rows as they were — no chip', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('myb_satin_calendar', '0'));
-    await stubUsageReads(page);
-    await seedSession(page, ADMIN);
-    await page.goto('/operations.html');
-    await expect(page.locator('#usageContent')).toContainText('this month');
-    await expect(page.locator('#usageStatusChip')).toHaveText('');
-});
+// Today's design kept the reports' folded rows with no chip; it went from Operations at its move to Satin only (2.5).
 
 // PRINT'S HINT IS THE ROW'S SECOND LINE (owner, 11 Dec 2026, from a phone: "Why the white space between print calendar and the
 // lighter words below it?"): it sat under the whole row, a tile's height below its title. Now it sits straight under the

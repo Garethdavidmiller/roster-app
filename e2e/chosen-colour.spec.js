@@ -108,10 +108,13 @@ test('operations: a guarded row\'s swap answer wears leave\'s colour, not the re
     const yes = guarded.locator('[data-swap="yes"]');
     await yes.click();
     await expect(yes).toHaveAttribute('aria-pressed', 'true');
+    // Satin only since its move (SATIN_ONLY_PLAN.md 2.5): a chosen answer is raised paper, as every chosen reading in the
+    // review is, and the swap answer's words are leave's colour — so it is told from a chosen reading by its words.
     const on = await paint(yes);
-    expect(on.bg).toBe(await resolve(page, 'var(--al-deep)'));
+    expect(on.fg, 'the chosen swap answer\'s words are leave\'s colour').toBe(await resolve(page, 'var(--al-text)'));
     expect(on.bg, 'the review\'s green is for choosing a reading of the roster, not for answering about leave')
         .not.toBe(await resolve(page, 'var(--success-green)'));
+    expect(on.bg, 'raised paper').toBe(await resolve(page, 'white'));
 });
 
 test('admin: the week picker\'s chosen day and week, and the leave range, wear the page\'s colour', async ({ page }) => {
@@ -159,15 +162,23 @@ test('admin: the week picker\'s chosen day and week, and the leave range, wear t
     expect(hueGap(await hueOf(page, inside), accentHue), `a day inside the range is painted ${inside} — not a tint of the page's colour`).toBeLessThan(15);
 });
 
-test('operations: the date picker\'s chosen day wears the page\'s colour', async ({ page }) => {
+// Satin only since its move (SATIN_ONLY_PLAN.md 2.5): the chosen day is a navy RING on the paper (shared-satin.css), its
+// figure navy — not a filled disc — so the colour is read off the ring's shadow and the words.
+test('operations: the date picker\'s chosen day is Satin\'s navy ring', async ({ page }) => {
     await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { authUser: true, docs: [] }; });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
     await page.evaluate(() => document.getElementById('circularUploadBody')?.classList.add('open'));
     await page.locator('#circularUploadBody .date-trigger').click();
-    const p = await paint(page.locator('.dp-day.dp-sel'));
-    expect(p.bg).toBe(await resolve(page, 'var(--page-accent)'));
-    expect(p.fg).toBe(await resolve(page, 'var(--page-accent-ink)'));
+    const sel = page.locator('.dp-day.dp-sel');
+    const navy = await resolve(page, 'var(--primary-blue)');
+    const p = await paint(sel);
+    // Today keeps its own gold figure on its disc when it is the chosen day too (shared-satin.css): the ring says chosen.
+    const isToday = await sel.evaluate(el => el.classList.contains('dp-today'));
+    expect(p.fg, 'the chosen day\'s figure').toBe(isToday ? await resolve(page, 'var(--accent-gold)') : navy);
+    const ring = await sel.evaluate(el => getComputedStyle(el, '::before').boxShadow);
+    expect(ring, 'the ring round it').toContain(navy);
+    expect(ring).toContain('inset');
 });
 
 // Satin only since its move (SATIN_ONLY_PLAN.md 2.4): a column wears its ROUTE's colour, so the chosen one is marked by a

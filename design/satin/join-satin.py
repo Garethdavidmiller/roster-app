@@ -10,7 +10,6 @@ so each page carries only the rules it can show:
   · index-satin.css     (a part of index.css: the Calendar and the Links Selector) — the month, Team Week View, the day
                         and leave sheets, On with you;
   · paycalc-satin.css   (a part of paycalc.css) — what only the Pay Calculator has;
-  · operations-satin.css (a part of operations.css) — what only Operations has;
   · link-designer-satin.css (a part of the Link Designer's sheet) — what only the Link Designer has, and its paper;
   · guide-satin.css     (beside guide-shell.css on the five guides, which load no app stylesheet).
 The sources under design/satin/<served sheet>/ stay the source — their comments hold the reasoning — so a change to Satin
@@ -290,8 +289,6 @@ SHEETS = [
     dict(parts=['paycalc/screen'], out='paycalc-satin.css', what='on the Pay Calculator: what only Pay has',
          extra=PAPER, tail=paper('paycalc/print'),
          drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinnewlink', '.satintrains', '.satinops', '.satinlinks']),
-    dict(parts=['operations/screen'], out='operations-satin.css', what='on Operations: what only Operations has',
-         drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinnewlink', '.satintrains', '.satinpay', '.satinlinks']),
     dict(parts=['link-designer/screen'], out='link-designer-satin.css', what='on the Link Designer: what only the Link Designer has',
          drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinnewlink', '.satintrains', '.satinpay', '.satinops'],
          extra=' The print block at the end is the Link Designer\'s printed sheet in Satin (design/satin/link-designer/print.css): the one\n'

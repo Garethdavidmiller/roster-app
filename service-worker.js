@@ -6,7 +6,7 @@
 //   Anything under docs/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '29.21';
+const APP_VERSION = '29.22';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -108,7 +108,6 @@ const APP_FILES = [
     'operations-reports.css',
     'operations-review.css',
     'operations-roster.css',
-    'operations-satin.css',
     'operations.css',
     'paycalc-fields.css',
     'paycalc-hours.css',
@@ -429,7 +428,6 @@ const APP_FILES = [
     'satin-dress-calendar.js',
     'satin-dress-cards.js',
     'satin-dress-link-designer.js',
-    'satin-dress-operations.js',
     'satin-dress-paycalc.js',
     'satin-early.js',
     'satin-flag.js',

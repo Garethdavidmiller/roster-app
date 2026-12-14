@@ -40,7 +40,6 @@ import { initTipsLightbox } from './tips-lightbox.js';
 import { CARD_TIPS } from './operations-tips.js';
 import { registerServiceWorker, reloadWhenNotBusy } from './sw-register.js';
 import { writesInFlight } from './slow-save.js';
-import { satinWanted } from './satin-flag.js';
 import { initStatusChips } from './operations-status-chips.js';
 
 
@@ -50,10 +49,11 @@ import { initStatusChips } from './operations-status-chips.js';
  * call), so a test can import this module WITHOUT running it. The login and forbidden paths return early.
  */
 export function init() {
-    // THE NEW DESIGN ON TRIAL (Satin; satin-flag.js): on a phone whose Settings switch is on, from the first paint, so the
-    // sign-in screen wears it too. satin-dress-cards.js dresses this page's own markup and never replaces a control; a Satin that
-    // fails to start leaves today's page as it is. `init` runs again after an in-place sign-in: the start is once only.
-    if (satinWanted()) import('./satin-dress-cards.js').then(m => m.startSatinPage('ops')).catch(err => console.error('[satin] could not start:', err));
+    // SATIN ONLY since 2.5 (docs/SATIN_ONLY_PLAN.md): the page's markup carries its head, classes and each section's datum
+    // on its hint, and its stylesheet the rules. What every card page shares is still started by satin-dress-cards.js until
+    // the shared layer moves (step 10); where satin-early.js has already started it, this call does nothing. `init` runs
+    // again after an in-place sign-in: the start is once only.
+    import('./satin-dress-cards.js').then(m => m.startSatinPage('ops')).catch(err => console.error('[satin] could not start:', err));
 
     // Register the service worker UNCONDITIONALLY, before the access gate: a signed-out or non-admin
     // visit returns early below and would otherwise never register or update it.
@@ -116,11 +116,11 @@ export function init() {
         onSignOut:   () => signOutAndLeave({ to: './' }), beforeSignOut: askBeforeSignOut(alSheetUnsaved),
     });
 
-    // Each folded section's state on its row, in Satin (operations-status-chips.js): today's headers stay as they are.
-    const chips = satinWanted() ? initStatusChips({ ready: sessionReady,
-        fetchLatest: { huddle: getLatestHuddle, circular: getLatestCircular, newsletter: getLatestNewsletter } }) : null;
-    initHuddleUpload({ currentUser, afterUpload: () => chips?.uploaded('huddle') });
-    initDocumentUploadCards({ currentUser, afterUpload: kind => chips?.uploaded(kind) });
+    // Each folded section's state on its row (operations-status-chips.js).
+    const chips = initStatusChips({ ready: sessionReady,
+        fetchLatest: { huddle: getLatestHuddle, circular: getLatestCircular, newsletter: getLatestNewsletter } });
+    initHuddleUpload({ currentUser, afterUpload: () => chips.uploaded('huddle') });
+    initDocumentUploadCards({ currentUser, afterUpload: kind => chips.uploaded(kind) });
     initDocLinksCard({ auth, askToConfirm: confirmDialog });
     initAlSheetCard();
 

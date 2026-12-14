@@ -13,7 +13,7 @@ edited by hand (`test/satin-join-fresh.test.mjs` fails if one drifts):
 | `shared/` | `shared-satin.css` (every app page) | `overlays` (pop-ups), `nav` (the menu), `cards` (the card pages' recipe), `desk` (computers), `emoji`; `print-masthead`, `print-notice` |
 | `admin/` | inside `shared-satin.css`, straight after `shared/cards` (Admin is the only card page with no sheet of its own) | `screen`: Admin's own parts — the week, the day grid, the bulk bar, the leave and absence pickers, the saved changes |
 | `index/` | `index-satin.css` (the Calendar and the Links Selector) | `calendar`, `team`, `day`, `leave`, `onwith`; `print` (the month and Team week on paper) |
-| `settings/` · `links-selector/` · `newlink/` · `trains/` · `paycalc/` · `operations/` · `link-designer/` | `<folder>-satin.css` | `screen`, and `print` where the page has Satin paper |
+| `paycalc/` · `link-designer/` | `<folder>-satin.css` | `screen`, and `print` where the page has Satin paper. A page that has moved to Satin only (Settings, the Links Selector, New CEA Link, Trains, Operations — `docs/SATIN_ONLY_PLAN.md`) has no folder here: its rules are its own stylesheet's |
 | `guide/` | `guide-satin.css` (the five guides) | `screen`, `print` (and `shared/emoji`) |
 
 Each source is commented: the comments are the design's reasoning, and the join leaves them behind. The rules every

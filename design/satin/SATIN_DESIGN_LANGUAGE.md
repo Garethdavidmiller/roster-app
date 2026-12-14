@@ -1023,7 +1023,8 @@ some satin design work"; the prototype approved: "Do the redesign you mentioned"
 
 (Owner, 9 Dec 2026: "start satin design work in operations please. It must be highly designed. Cohesive. Consistent
 and polished… Check all of the page, states and buttons".) Admin's recipe, loaded (§6.2), and nothing invented: every
-part of Operations takes a part another Satin page already has. `operations-satin.css` is only what Operations draws.
+part of Operations takes a part another Satin page already has. Its own Satin rules (the end of `operations-reports.css`,
+the page's own since v29.22) are only what Operations draws.
 
 | Operations' part | Is Satin's |
 |---|---|

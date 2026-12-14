@@ -235,7 +235,9 @@ describe('operations — the document cards promise only what the app does', () 
     const tips = TIPS['operations-tips.js'];
 
     test('the Huddle header says staff open the latest, not today\'s', () => {
-        const hint = /Daily Huddle<\/h2>\s*<span class="hint">(.*)<\/span>\s*<\/div>/.exec(readFileSync('operations.html', 'utf8'))?.[1];
+        // Since Operations' move to Satin only (2.5) the hint shares its line with the section's datum (`.sp-hintline`).
+        const hint = /Daily Huddle<\/h2>\s*(?:<div class="sp-hintline"><span class="card-year-chip[^"]*" id="\w+"><\/span>)?<span class="hint">(.*)<\/span>(?:<\/div>)?\s*<\/div>/
+            .exec(readFileSync('operations.html', 'utf8'))?.[1];
         assert.ok(hint, 'premise: the Daily Huddle card\'s header hint was found');
         assert.match(hint, /the latest/);
         assert.doesNotMatch(hint, /today|tomorrow/i);
