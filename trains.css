@@ -1002,7 +1002,7 @@ body:not(.auth-ready) #trainsMain { display: none; }
  * Screen first; then Trains on Satin's paper, which changes how a sheet looks, never what prints.
  */
 @media screen {
-    /* ── design/satin/trains/screen.css ── */
+    /* ── was design/satin/trains/screen.css (Satin's rules, this page's own since its move) ── */
     body.satintrains main.app { background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 6px 0 6px; box-shadow: var(--shadow-3); }
     body.satintrains .card-collapsible-body > .card-body { padding: 0; }
     body.satintrains .card-body:not(.card-collapsible-body > .card-body) { padding: 4px 16px 18px; }

@@ -500,7 +500,7 @@ test('satin pages: the 26 weeks\' key is a row across the card on a computer, so
     expect(m.gridFromTop, 'the first grid starts within 240px of the card\'s top (309px as a list)').toBeLessThanOrEqual(240);
 });
 
-// SETTINGS IN TWO EQUAL COLUMNS (owner, 10 Dec 2026, option A; design/satin/settings/screen.css, satin-dress-cards.js →
+// SETTINGS IN TWO EQUAL COLUMNS (owner, 10 Dec 2026, option A; settings.css, satin-dress-cards.js →
 // yourDataUnderAccount): equal halves, Your data under Your account — and today's design keeps its own order.
 // Settings is Satin only since v29.18 (plan 2.1): it has no today's design left to compare.
 test('satin pages: Settings in two equal columns on a computer, Your data under Your account', async ({ page }, info) => {

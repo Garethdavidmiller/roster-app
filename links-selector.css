@@ -339,7 +339,7 @@ body.selector-year-active .selector-marker-key { display: none; }
  * Selector on Satin's paper, which changes how a sheet looks, never what prints (the rules above still decide that).
  */
 @media screen {
-    /* ── design/satin/links-selector/screen.css ── */
+    /* ── was design/satin/links-selector/screen.css (Satin's rules, this page's own since its move) ── */
     body.satinsel #selectorBadge { --k: var(--blue-sky); padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0; }
     body.satinsel #selectorBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold); }
     body.satinsel .container > .app-header { margin: 0; }
