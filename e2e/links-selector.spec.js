@@ -382,7 +382,7 @@ test.describe('links selector', () => {
         await page.goto('/links-selector.html?proposal=XX-99&line=4#top');
         const note = page.locator('#selectorLinkNote');
         await expect(note).toBeVisible();
-        await expect(note).toHaveText('The link you opened names a proposal that isn’t on the shortlist, so this shows Balanced V6.');
+        await expect(note).toHaveText('The address you opened names a proposal that isn’t on the shortlist, so this shows Balanced V6.');
         // the address is put right at once, so a link copied now is the view on screen; the hash is the page's, not ours
         await expect(page).toHaveURL(/\?proposal=MB-26-V6&line=4&month=2027-01#top$/);
         await page.locator('#selectorLine').selectOption('9');
@@ -426,9 +426,9 @@ test.describe('links selector', () => {
         await page.goto('/links-selector.html?proposal=LC-26-T10&line=5');
         const lc = /** @type {any} */ (proposalById('proposal:LC-26-T10'));
         await page.emulateMedia({ media: 'print' });
+        // The words the page writes for paper (#selectorPrintChoice), which are never shown themselves: the printed
+        // masthead reads them (satin-common.js → printDocument) — the proposal its title, the reference and week beneath.
         await expect(page.locator('#selectorPrintChoice')).toContainText(`Level Crossing (${lc.ref}) · starting in week 5 · a proposal, not a roster`);
-        // Satin's paper says it in its masthead (satin-common.js → printDocument), which takes the place of the page's own
-        // printed heading: the proposal its title, the reference and the week the line beneath.
         await expect(page.locator('#selectorPrintHead')).toBeHidden();
         await expect(page.locator('.pr-mast')).toBeVisible();
         await expect(page.locator('.pr-mast .pr-title')).toHaveText('Level Crossing');
@@ -618,17 +618,29 @@ test.describe('links selector', () => {
         await page.goto('/links-selector.html?proposal=MB-26-V6&line=2&view=compare');
         await page.locator('#nextMonth').click();   // February: a full month of times
         await expect(page.locator('.cmp-table')).toBeVisible();
+        // A TIME IS READ BY ITS LINES OF TEXT, not its box: `.cmp-time` is a block, which reports one box however many
+        // lines it holds (the audit of 15 Dec 2026). Each half is one line; on two lines the halves STACK, start over
+        // end, with the dash gone — never "15:15-" on one line and "23:25" on the next.
         const fit = await page.evaluate(() => {
             const t = /** @type {HTMLElement} */ (document.querySelector('.cmp-table'));
-            const times = [...document.querySelectorAll('.cmp-time')].map(e => e.getClientRects().length);
+            const lines = (/** @type {Element|null} */ e) => { if (!e) return 0; const r = document.createRange(); r.selectNodeContents(e);
+                return new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top))).size; };
+            const times = [...document.querySelectorAll('.cmp-time')].map(e => {
+                const t1 = e.querySelector('.sp-t1'), t2 = e.querySelector('.sp-t2'), dash = e.querySelector('.sp-dash');
+                const stacked = !!t1 && !!t2 && Math.round(t1.getBoundingClientRect().top) !== Math.round(t2.getBoundingClientRect().top);
+                return { halves: lines(t1) <= 1 && lines(t2) <= 1, stacked, dashShown: !!dash && getComputedStyle(dash).display !== 'none' };
+            });
             return { page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
                 table: t.getBoundingClientRect().right - /** @type {HTMLElement} */ (t.parentElement).getBoundingClientRect().right,
-                broken: times.filter(n => n > 1).length, times: times.length };
+                split: times.filter(x => !x.halves).length, brokenAtDash: times.filter(x => x.stacked && x.dashShown).length,
+                stacked: times.filter(x => x.stacked).length, times: times.length };
         });
         expect(fit.page, 'the page scrolls sideways').toBeLessThanOrEqual(0);
         expect(fit.table, 'the table runs past its card').toBeLessThanOrEqual(0.5);
         expect(fit.times, 'premise: February has times to draw').toBeGreaterThan(20);
-        expect(fit.broken, 'a time wrapped onto two lines').toBe(0);
+        expect(fit.stacked, 'premise: at 320px the times stack, start over end').toBeGreaterThan(0);
+        expect(fit.split, 'half a time wrapped onto two lines').toBe(0);
+        expect(fit.brokenAtDash, 'a time broken at its dash').toBe(0);
         // and every view control is on the screen
         for (const id of ['#selectorViewMonth', '#selectorViewCompare', '#selectorStartBtn']) {
             const box = /** @type {any} */ (await page.locator(id).boundingBox());
@@ -649,8 +661,16 @@ test.describe('links selector', () => {
             const fit = await page.evaluate(() => {
                 const face = /** @type {HTMLElement} */ (document.querySelector('#selectorControls .fieldpick-face'));
                 const views = [...document.querySelectorAll('#selectorBar button:not([hidden])')];
+                // A WORD BROKEN, read by its own lines: Satin's face wraps rather than overflows, so its widths always
+                // agree (the audit of 15 Dec 2026) — "Middle Ground" over two lines is fine, "Midd / le" is not.
+                const text = /** @type {Text} */ ([...face.childNodes].find(n => n.nodeType === Node.TEXT_NODE && n.textContent?.trim()));
+                let cut = 0;
+                for (const m of (text?.textContent ?? '').matchAll(/\S+/g)) {
+                    const r = document.createRange(); r.setStart(text, m.index); r.setEnd(text, m.index + m[0].length);
+                    if (new Set([...r.getClientRects()].map(x => Math.round(x.top))).size > 1) cut++;
+                }
                 return { page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-                    cut: face.scrollWidth - face.clientWidth, name: face.textContent?.trim(),
+                    cut, name: face.textContent?.trim(),
                     right: Math.max(...views.map(b => b.getBoundingClientRect().right)),
                     // a view's words cut short in its column
                     words: views.filter(b => [...b.querySelectorAll('span:not(.btn-ico)')].some(s => s.scrollWidth > s.clientWidth + 1)).map(b => b.id),
@@ -658,7 +678,7 @@ test.describe('links selector', () => {
             });
             expect(fit.name, 'premise: the longest proposal name is the one shown').toBe('Middle Ground');
             expect(fit.page, 'the page scrolls sideways').toBeLessThanOrEqual(0);
-            expect(fit.cut, 'the proposal\'s name is cut short').toBeLessThanOrEqual(0);
+            expect(fit.cut, 'a word of the proposal\'s name is broken across lines').toBe(0);
             expect(fit.right, 'a view runs past the screen').toBeLessThanOrEqual(fit.edge);
             expect(fit.words, 'a view\'s word is cut short').toEqual([]);
             // …and the totals keep their date on one line: "from 17 / January" broke at 320px.
@@ -869,6 +889,7 @@ test.describe('links selector', () => {
         const me = /** @type {any} */ (teamMembers.find(m => !m.managerOnly && !m.hidden && Array.from({ length: 31 }, (_, i) => i + 1)
             .every(d => (getBaseShift(m, new Date(2027, 0, d)) === 'SPARE') === (d < 17 && getBaseShift(m, new Date(2027, 0, d)) === 'SPARE'))
             && Array.from({ length: 16 }, (_, i) => getBaseShift(m, new Date(2027, 0, i + 1))).includes('SPARE')));
+        expect(me, 'premise: a member whose only spare days in January 2027 come before the 17th').toBeTruthy();
         const v6 = /** @type {any} */ (proposalById('proposal:MB-26-V6'));
         expect(Array.from({ length: 15 }, (_, i) => /** @type {any} */ (dayOn(v6, 2, new Date(2027, 0, 17 + i))).shift)).not.toContain('SPARE');
         await seedSession(page, me.name);
@@ -989,13 +1010,19 @@ test.describe('links selector — once one is chosen', () => {
             // a link sent before the vote: another proposal, Compare all, a week and a month
             await page.goto(`/links-selector.html?proposal=${other.code}&line=7&view=compare&month=2027-02`);
             await expect(page.locator('#selectorChosenName')).toHaveText(name);
-            // labelled for what it is — between ← Prev and Next →, a bare name read as the next proposal along
-            await expect(page.locator('#selectorChosenName').locator('xpath=preceding-sibling::*[1]')).toHaveText('The new link');
+            // labelled for what it is — a bare name read as the next proposal along (6 Dec 2026) — by the row's own label,
+            // which names nothing hidden: it has left the select it labelled
+            await expect(page.locator('#selectorChosenLabel')).toHaveText('The new link');
+            await expect(page.locator('#selectorChosenLabel')).not.toHaveAttribute('for', /./);
+            await expect(page.locator('.control-group', { has: page.locator('#selectorChosenName') }).locator('label'), 'one row: what it is, then its name')
+                .toHaveText('The new link');
+            // and every word that would have said "proposal" says the new link, the With mine button's spoken name included
+            await expect(page.locator('#selectorViewMine')).toHaveAttribute('aria-label', 'With mine: my roster beside the new link');
             await expect(page.locator('#selectorProposalTrigger')).toHaveCount(0);   // the picker is never built: nothing to choose
             await expect(page.locator('#selectorControls .fieldpick')).toHaveCount(1);   // the week's picker alone
             await expect(page.locator('#selectorViewCompare')).toBeHidden();
             await expect(page.locator('#selectorViewMonth')).toHaveAttribute('aria-pressed', 'true');
-            await expect(page.locator('#selectorLinkNote')).toHaveText(`The link you opened names another proposal. ${name} was chosen as the new link, so this shows it.`);
+            await expect(page.locator('#selectorLinkNote')).toHaveText(`The address you opened names another proposal. ${name} was chosen as the new link, so this shows it. It shows the month, not the view the address asked for.`);
             await expect(page.locator('#selectorNote')).toContainText('The new link, not on your roster yet.');
             await expect(page.locator('#selectorNote')).not.toContainText(/proposal/i);
             await expect(page).toHaveURL(new RegExp(`\\?proposal=${won.code}&line=7&month=2027-02$`));
@@ -1035,5 +1062,212 @@ test.describe('links selector — once one is chosen', () => {
         await expect(page.locator('#selectorViewCompare')).toBeVisible();
         await expect(page.locator('#selectorNote')).toContainText('A proposal, not your roster.');
         await expect(page.locator('#selectorOnwardWords')).toHaveText('Read about each proposal');
+    });
+});
+
+// ── THE AUDIT OF 15 DEC 2026 ─────────────────────────────────────────────────────────────────────────────────────────
+// Each test drives one finding of the line-by-line check through the real page: paper, High Contrast, the page with
+// Satin failed, a refused reader's About, the keyboard on a day before the start, and the words a view change keeps.
+test.describe('links selector — paper, High Contrast and the edges', () => {
+    test.beforeEach(async ({ page }) => {
+        await page.addInitScript((key) => localStorage.setItem(key, '1'), WELCOME_KEY);
+    });
+
+    /** A colour's chroma, by drawing it: CSS colour functions (oklab, color-mix) all reach a canvas as sRGB. */
+    const chroma = async (/** @type {import('@playwright/test').Page} */ page, /** @type {string} */ colour) => page.evaluate((c) => {
+        const x = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d'));
+        x.fillStyle = c; x.fillRect(0, 0, 1, 1);
+        const [r, g, b] = x.getImageData(0, 0, 1, 1).data;
+        return Math.max(r, g, b) - Math.min(r, g, b);
+    }, colour);
+
+    test('the printed Year marks today, as its key promises, and prints Christmas leave in leave\'s colour', async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2027-03-10T09:00:00Z'));
+        await seedSession(page, ADMIN);
+        await page.goto('/links-selector.html?proposal=MB-26-V6&line=3&view=year&month=2027-03');
+        await expect(page.locator('.yr-day.yr-today')).toHaveCount(1);
+        await page.emulateMedia({ media: 'print' });
+        await expect(page.locator('#selectorLegendToday')).toBeVisible();
+        const today = await page.locator('.yr-day.yr-today').evaluate(e => { const c = getComputedStyle(e); return { w: parseFloat(c.borderTopWidth), colour: c.borderTopColor }; });
+        expect(today.w, 'today\'s square carries the printed gold edge').toBeGreaterThanOrEqual(1.9);
+        expect(await chroma(page, today.colour), 'gold, not a grey hairline').toBeGreaterThan(80);
+        // 25 December 2027 falls on a working day of week 3's line for some proposal week; whichever it is, an AL square
+        // prints in leave's tint as the key does, never the neutral grey of a day with no kind.
+        const al = page.locator('.yr-day.tv-al').first();
+        await expect(al, 'premise: the year has a day of Christmas leave').toHaveCount(1);
+        const ground = await al.evaluate(e => getComputedStyle(e).borderTopColor);
+        expect(await chroma(page, ground), 'Christmas leave prints teal, as its key').toBeGreaterThan(20);
+    });
+
+    for (const view of ['compare', 'mine']) {
+        test(`printed ${view === 'compare' ? 'Compare' : 'With mine'} marks today's date, as its key promises`, async ({ page }) => {
+            await page.clock.setFixedTime(new Date('2027-01-20T09:00:00Z'));
+            await seedSession(page, ADMIN);
+            await page.goto(`/links-selector.html?proposal=MB-26-V6&line=2&view=${view}&month=2027-01`);
+            await expect(page.locator('th.cmp-today')).toHaveCount(1);
+            await page.emulateMedia({ media: 'print' });
+            await expect(page.locator('#selectorLegendToday')).toBeVisible();
+            const edge = await page.locator('th.cmp-today').evaluate(e => { const c = getComputedStyle(e); return { w: parseFloat(c.borderLeftWidth), colour: c.borderLeftColor }; });
+            expect(edge.w, 'today\'s date carries a printed edge').toBeGreaterThanOrEqual(1.9);
+            expect(await chroma(page, edge.colour), 'in gold').toBeGreaterThan(80);
+        });
+    }
+
+    test('on paper the reader\'s own days before the link are as quiet as on screen — never as loud as the proposal\'s', async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
+        await seedSession(page, ADMIN);
+        await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+        await expect(page.locator('.selector-was-time').first(), 'premise: the admin has a roster to show before the 17th').toBeVisible();
+        await page.emulateMedia({ media: 'print' });
+        const sizes = await page.evaluate(() => ({
+            was: parseFloat(getComputedStyle(/** @type {Element} */ (document.querySelector('.selector-was-time'))).fontSize),
+            proposal: parseFloat(getComputedStyle(/** @type {Element} */ (document.querySelector('.calendar-day[role="button"] .shift-time, .calendar-day[role="button"] .day-number'))).fontSize),
+        }));
+        expect(sizes.was, 'the reader\'s own day prints small').toBeLessThanOrEqual(11);
+        expect(sizes.was).toBeLessThan(sizes.proposal);
+        await expect(page.locator('#selectorLegendBlank .legend-text'), 'and the key says what those days are').toHaveText('Your roster, before the new link');
+    });
+
+    test('in High Contrast the chosen column, your own column and today stay told apart', async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2027-01-20T09:00:00Z'));
+        await seedSession(page, ADMIN);
+        await page.goto('/links-selector.html?proposal=MB-26-V6&line=2&view=mine&month=2027-01');
+        await expect(page.locator('th.cmp-mine')).toHaveCount(1);
+        await page.emulateMedia({ forcedColors: 'active' });
+        const marks = await page.evaluate(() => {
+            const st = (/** @type {string} */ sel) => getComputedStyle(/** @type {Element} */ (document.querySelector(sel)));
+            return { chosen: st('thead th.cmp-chosen').outlineStyle, mine: st('thead th.cmp-mine').outlineStyle,
+                today: parseFloat(st('th.cmp-today').borderLeftWidth) };
+        });
+        expect(marks.chosen).toBe('solid');
+        expect(marks.mine, 'your own roster dashed, so the two heads differ').toBe('dashed');
+        expect(marks.today).toBeGreaterThanOrEqual(3);
+        await page.getByRole('button', { name: 'Year', exact: true }).click();
+        await expect(page.locator('.yr-day.yr-today')).toHaveCount(1);
+        expect(await page.locator('.yr-day.yr-today').evaluate(e => getComputedStyle(e).outlineStyle)).toBe('solid');
+    });
+
+    test('at 320px the month\'s totals stay inside the sheet', async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 700 });
+        await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
+        await seedSession(page, ADMIN);
+        await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+        await expect(page.locator('.sel-totals')).toBeVisible();
+        const over = await page.evaluate(() => {
+            const t = /** @type {Element} */ (document.querySelector('.sel-totals')).getBoundingClientRect();
+            const box = /** @type {Element} */ (document.getElementById('calendarDisplay')).getBoundingClientRect();
+            return Math.max(box.left - t.left, t.right - box.right);
+        });
+        expect(over, 'the totals run past the sheet and are clipped').toBeLessThanOrEqual(0.5);
+    });
+
+    test('if Satin cannot start, the arrows, Start and the views are still there — and the failure is not swallowed', async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
+        /** @type {string[]} */ const failures = [];
+        page.on('pageerror', e => failures.push(e.message));
+        await page.route('**/satin-common.js', route => route.abort());
+        await seedSession(page, ADMIN);
+        await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+        await expect(page.locator('.calendar-grid')).toBeVisible();
+        for (const id of ['#prevMonth', '#nextMonth', '#selectorStartBtn', '#selectorViewYear']) await expect(page.locator(id), id).toBeVisible();
+        await page.locator('#nextMonth').click();
+        await expect(page.locator('.month-year')).toHaveText('February 2027');
+        await expect.poll(() => failures.length, 'the failed start reaches the page\'s error handlers').toBeGreaterThan(0);
+    });
+
+    test('a colleague the page refuses is offered no way to New CEA Link, which would refuse them too', async ({ page }) => {
+        const bilingual = /** @type {any} */ (teamMembers.find(m => m.bilingualContract && !m.hidden));
+        expect(bilingual, 'premise: a colleague on a bilingual contract').toBeTruthy();
+        await seedSession(page, bilingual.name);
+        await page.goto('/links-selector.html');
+        await expect(page.locator('#selectorNotForYou')).toBeVisible();
+        await expect(page.locator('#selectorNewlinkLink'), 'About offers no way to a second refusal').toHaveCount(0);
+        await expect(page.locator('#selectorNotForYouNewlink')).toHaveCount(0);
+        await expect(page.locator('#selectorLinkNote')).toHaveCount(0);
+        // the landmark names what it holds: the card, not a month
+        await expect(page.locator('#calendarDisplay')).toHaveAttribute('aria-label', /doesn’t apply to your contract/);
+    });
+
+    test('back in the app, the keyboard stays on the day before the start it was on', async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
+        await seedSession(page, ADMIN);
+        await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+        await page.locator('.calendar-day.selector-blank[data-blank-day="5"]').focus();
+        await page.evaluate(() => {
+            Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+            document.dispatchEvent(new Event('visibilitychange'));
+            Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+            document.dispatchEvent(new Event('visibilitychange'));
+        });
+        await expect(page.locator('.calendar-day.selector-blank[data-blank-day="5"]')).toBeFocused();
+    });
+
+    test('printing from the browser stamps the time it is printed, not the last redraw\'s', async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2027-03-10T09:00:00Z'));
+        await seedSession(page, ADMIN);
+        await page.goto('/links-selector.html?proposal=MB-26-V6&line=3');
+        await expect(page.locator('.pr-mast')).toBeAttached();
+        await page.clock.setFixedTime(new Date('2027-03-10T09:40:00Z'));
+        // Read in the same turn as the event, as the browser takes its snapshot: no frame for the masthead to catch up in.
+        const printed = await page.evaluate(() => {
+            window.dispatchEvent(new Event('beforeprint'));
+            return document.querySelector('.pr-mast .pr-printed')?.textContent ?? '';
+        });
+        expect(printed).toContain('09:40');
+    });
+
+    test('Start says it goes to the month, and opening a month from the Year puts the keyboard in its grid', async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2027-03-10T09:00:00Z'));
+        await seedSession(page, ADMIN);
+        await page.goto('/links-selector.html?proposal=MB-26-V6&line=3&view=year&month=2027-03');
+        await expect(page.locator('#selectorStartBtn')).toHaveAttribute('aria-label', /go to the month the new link starts$/);
+        await page.locator('.yr-open[data-month="5"]').click();
+        await expect(page.locator('.month-year')).toHaveText('June 2027');
+        await expect(page.locator('.calendar-grid .calendar-day[tabindex="0"]')).toBeFocused();
+    });
+
+    test('a view the address asked for but cannot have is said; a change of view keeps the note, a new choice clears it', async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
+        await seedSession(page, ADMIN);
+        await page.goto('/links-selector.html?proposal=MB-26-V6&line=4&view=weeks');
+        const note = page.locator('#selectorLinkNote');
+        await expect(note).toHaveText('The address you opened asks for a view that isn’t here for you, so this shows the month.');
+        await page.locator('#selectorViewYear').click();
+        await expect(page.locator('.yr-months')).toBeVisible();
+        await expect(note, 'still true, so still up').toBeVisible();
+        await page.locator('#selectorLine').selectOption('9');
+        await expect(note).toBeHidden();
+    });
+
+    test('With mine\'s heading names whose weeks they are: the proposal\'s, not yours', async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
+        await seedSession(page, ADMIN);
+        await page.goto('/links-selector.html?proposal=MB-26-V6&line=2&view=mine&month=2027-02');
+        await expect(page.locator('.week-info-text')).toHaveText(/^Balanced V6 weeks \d/);
+        await page.locator('#selectorViewCompare').click();
+        await expect(page.locator('.week-info-text'), 'Compare\'s columns all run on them').toHaveText(/^Weeks \d/);
+    });
+
+    test('a page left open past midnight moves today with the date', async ({ page }) => {
+        await page.clock.install({ time: new Date('2027-03-10T23:59:00') });
+        await seedSession(page, ADMIN);
+        await page.goto('/links-selector.html?proposal=MB-26-V6&line=3&month=2027-03');
+        await expect(page.locator('.calendar-day.today')).toHaveAttribute('data-detail-day', /^Wednesday 10 March/);
+        await page.clock.runFor(2 * 60 * 1000);
+        await expect(page.locator('.calendar-day.today')).toHaveAttribute('data-detail-day', /^Thursday 11 March/);
+    });
+
+    test('on a phone the views are the bar at the foot of the screen, and a tap there changes the view', async ({ page }) => {
+        await page.setViewportSize({ width: 375, height: 720 });
+        await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
+        await seedSession(page, ADMIN);
+        await page.goto('/links-selector.html?proposal=MB-26-V6&line=3');
+        const bar = page.locator('#selectorBar');
+        await expect(bar).toBeVisible();
+        const box = /** @type {{ y: number, height: number }} */ (await bar.boundingBox());
+        expect(box.y + box.height, 'the bar stands on the foot of the screen').toBeGreaterThan(720 - 2);
+        await bar.locator('#selectorViewYear').tap().catch(() => bar.locator('#selectorViewYear').click());
+        await expect(page.locator('.yr-months')).toBeVisible();
+        await expect(page.locator('#selectorViewYear')).toHaveAttribute('aria-pressed', 'true');
     });
 });

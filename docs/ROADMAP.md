@@ -137,7 +137,7 @@ Larger screens have their own layout since v28.63 — the menu a rail, the Calen
 the type a step up, and Windows' emoji drawn in Noto Color Emoji. Its rules are
 `design/satin/SATIN_DESIGN_LANGUAGE.md`; the prototype stylesheets there are joined into the served ones by
 `join-satin.py` (never edited by hand). Under way: **Satin only** (`docs/SATIN_ONLY_PLAN.md`) — legacy preserved at a tag and proved
-restorable, then removed page by page: Settings (v29.18), the Links Selector (v29.19) New CEA Link (v29.20), Trains (v29.21), Operations (v29.22), the Link Designer (v29.23), the five guides (v29.24), the Pay Calculator (v29.34) and Admin (v29.39) — every card page — and the layer they share (v29.41) so far,
+restorable, then removed page by page: Settings (v29.18), the Links Selector (v29.19) New CEA Link (v29.20), Trains (v29.21), Operations (v29.22), the Link Designer (v29.23), the five guides (v29.24), the Pay Calculator (v29.34) and Admin (v29.39) — every card page — and the layer they share (v29.43) so far,
 the Calendar last, with a three-week settling window before the machinery goes (owner, 11 December 2026). Still owed: a screen-reader pass.
 `KNOWN_LIMITATIONS.md` says what a member meets meanwhile.
 

@@ -176,12 +176,11 @@
     <div class="sp-door-head sp-page-head"><span class="sp-ptile" aria-hidden="true" data-page="selector">🗓️</span><h2 class="sp-door-title">Links Selector</h2><div class="sp-door-line">The new CEA link, month by month, as the Calendar shows your&nbsp;roster.</div></div>
     <!-- WHAT THIS IS, above every month and never swiped away: a proposal on dates is the one thing on this page that
          could be read as somebody's real roster (links-selector-core.js). -->
-    <!-- ON PAPER, WHAT IS ON IT: the controls do not print, so a printout would not say which proposal or line it shows. The
-         Calendar prints its title, the date and the member (index.css → .header::before/::after); this is the same, written
-         by links-selector-app.js and shown only in print. The ref is the pack sheet's, so the paper can be matched to it. -->
-    <div class="selector-print-head" id="selectorPrintHead" aria-hidden="true">
-        <p class="selector-print-title">Marylebone Roster — Links Selector</p>
-        <p class="selector-print-choice" id="selectorPrintChoice"></p>
+    <!-- ON PAPER, WHAT IS ON IT: the controls do not print, so a printout would not say which proposal or line it shows.
+         links-selector-app.js writes the choice here, and the printed masthead reads it (satin-common.js → the print
+         masthead): never shown itself, on screen or paper. The ref is the pack sheet's, so the paper can be matched to it. -->
+    <div id="selectorPrintHead" hidden>
+        <p id="selectorPrintChoice"></p>
     </div>
     <!-- …and the ? that explains it all (links-selector-tips.js): the app's own Tips button and panel, opened by itself
          on a first visit (links-selector-app.js). -->

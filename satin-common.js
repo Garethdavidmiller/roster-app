@@ -570,6 +570,16 @@ function buildPrintMast() {
     if (host.firstElementChild !== mast) host.prepend(mast);
 }
 
+/**
+ * Bring the printed masthead up to date NOW, where this page started one — for a page that has just written what it reads
+ * (links-selector-app.js stamps the print time in its own `beforeprint`, which may run after the one below, and the
+ * observer's rebuild waits a frame the print snapshot does not). A page with no masthead is left alone.
+ */
+export function refreshPrintMast() {
+    if (!document.body.dataset.printMast) return;
+    try { buildPrintMast(); } catch (err) { console.error('[satin] print masthead failed:', err); }
+}
+
 /** Start the printed masthead on this page: built now, kept current, and rebuilt at `beforeprint`. */
 export function startPrintMast() {
     if (document.body.dataset.printMast) return;

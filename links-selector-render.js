@@ -17,7 +17,8 @@
  *
  * ── WHAT IS DIFFERENT, ON PURPOSE ──────────────────────────────────────────────────────────────
  *
- * - Days before the link starts are BLANK (links-selector-core.js): a date, never today's roster.
+ * - Days before the link starts have no proposal day (links-selector-core.js): a date inside a dashed edge, with the
+ *   reader's OWN roster that day drawn quietly in it where they have a roster line (`opts.mine`), never a proposal's.
  * - The header names the proposal's WEEKS ("Weeks 3–7"), where the Calendar names the roster's.
  * - No "As rostered" and no "changed from": nothing is recorded against a proposal.
  * - A cover-week spare day and a Sunday shift carry a day-panel line saying what they are (`data-detail-cover`,
@@ -25,7 +26,7 @@
  *
  * ── COMPARE: THE PROPOSALS SIDE BY SIDE (owner, 28 Nov 2026: "Do 2, not as the default view") ───────────────────
  *
- * `buildSelectorTable` draws the same month for every proposal (or, for "Compare with mine", the reader's roster beside
+ * `buildSelectorTable` draws the same month for every proposal (or, for With mine, the reader's roster beside
  * one), from the same starting week, as ONE TABLE: dates down the side, a column per proposal, so a row reads "this
  * day, under each". Team Week View's orientation scrolled sideways on a phone and split one day's answers across rows.
  * Its cells ARE Team Week View's (index.css → `.tv-cell`, `.tv-*`) with its words, so a Compare cell reads as a
@@ -36,12 +37,9 @@ import { MONTH_NAMES, isSameDay, isBankHoliday, isChristmasDay, isEasterSunday, 
 import { createCalendarHeader, createDayCell, dayCellParts, dayCellName, dayMarkers } from './calendar-renderer.js';
 import { shiftWords, splitShiftLine, CHRISTMAS_LEAVE_WORDS } from './shift-words.js';
 import { ROTATING_LINES } from './link-designer-design.js';
-import { dayOn, rosterDayOn, monthLines, isCoverLine, compareRows, countedDates, dayTotals, totalsWords, totalsRows } from './links-selector-core.js';
-import { DAY_NAMES, DAY_NAMES_FULL } from './date-format.js';
-
-// The app's one list of day names (date-format.js), as the Calendar's grid reads it.
-const FULL_DAY_NAMES = DAY_NAMES_FULL;
-const SHORT_DAY_NAMES = DAY_NAMES;
+import { dayOn, rosterDayOn, monthLines, isCoverLine, compareRows, countedDates, dayTotals, totalsWords, totalsRows, monthParam, dayKind } from './links-selector-core.js';
+import { DAY_NAMES as SHORT_DAY_NAMES, DAY_NAMES_FULL as FULL_DAY_NAMES } from './date-format.js';
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** No member is drawn, so no member's `permanentShift` forces a badge: every worked day wears its time's own kind. */
 const NO_MEMBER = Object.freeze({});
@@ -133,17 +131,17 @@ function cellName(date, shift, christmasLeave, markers) {
  * @param {number} startLine
  * @param {number} year
  * @param {number} month 0-indexed
- * @param {{ onDayDetail?: (cell: HTMLElement) => void, today?: Date, mine?: any }} [opts]  `mine`: the reader's own
- *   teamMembers row, when they have a roster — a day before the new link starts then carries what their roster has
- *   that day (`rosterDayOn`, the base roster "With mine" draws), as `data-kind` and a time a design may show (Satin:
- *   the register's dashed edge in the day's colour). Today's design keeps the date alone (links-selector.css).
+ * @param {{ onDayDetail?: (cell: HTMLElement) => void, today?: Date, mine?: TeamMember|null }} [opts]  `mine`: the
+ *   reader's own teamMembers row, when they have a roster — a day before the new link starts then carries what their
+ *   roster has that day (`rosterDayOn`, the base roster With mine draws), as `data-kind` (the dashed edge in the day's
+ *   colour, links-selector.css) and its times or word, quietly under the date.
  * @returns {HTMLElement}
  */
 export function buildSelectorMonth(proposal, proposalName, startLine, year, month, opts = {}) {
     const today = opts.today ?? new Date();
     const container = document.createElement('div');
     container.className = 'calendar-container';
-    container.dataset.selectorMonth = `${year}-${String(month + 1).padStart(2, '0')}`;
+    container.dataset.selectorMonth = monthParam({ year, month });
 
     const lines = monthLines(startLine, year, month);
     const header = document.createElement('div');
@@ -188,12 +186,13 @@ export function buildSelectorMonth(proposal, proposalName, startLine, year, mont
         const monthYear = `${MONTH_NAMES[month]} ${year}`;
 
         if (day.blank) {
-            // A date and nothing else: today's link still runs, and this page does not draw it. Still a stop for the
-            // Calendar's arrow keys (calendar-keyboard.js), so it can be focused and says why it is empty; Enter opens
-            // nothing.
+            // No proposal day: today's link still runs. The date, and the reader's own roster that day where they have a
+            // roster line, quietly. Still a stop for the Calendar's arrow keys (calendar-keyboard.js), so it can be
+            // focused and says what it is; Enter opens nothing. `blankDay` lets a redraw give the keyboard back to it.
             cell.className = 'calendar-day selector-blank';
+            cell.dataset.blankDay = String(d);
             const was = opts.mine ? rosterDayOn(opts.mine, date).shift : '';
-            const wasWords = was ? shiftWords(was, opts.mine, false) : '';
+            const wasWords = was ? shiftWords(was, opts.mine ?? NO_MEMBER, false) : '';
             cell.setAttribute('aria-label', `${FULL_DAY_NAMES[date.getDay()]} ${d} — before the new link starts${wasWords ? ` · your roster today: ${wasWords}` : ''} — ${monthYear}`);
             cell.setAttribute('role', 'img');
             cell.setAttribute('tabindex', '-1');
@@ -204,8 +203,7 @@ export function buildSelectorMonth(proposal, proposalName, startLine, year, mont
                 cell.dataset.kind = shiftBadgeParts(was, opts.mine).cls.replace(/^badge-/, '');
                 const [from, to] = /^\d\d:\d\d-\d\d:\d\d$/.test(was) ? was.split('-') : [];
                 // The month cell's own short word for a day with no times (the Calendar's "Rest", "AL", "Spare").
-                const word = { rest: 'Rest', al: 'AL', spare: 'Spare', sick: 'Absent', rdw: 'RDW' }[cell.dataset.kind] ?? splitShiftLine(wasWords).words;
-                wasHtml = `<span class="selector-was-time" aria-hidden="true">${from ? `${from}<br>${to}` : escapeHtml(word)}</span>`;
+                wasHtml = `<span class="selector-was-time" aria-hidden="true">${from ? `${from}<br>${to}` : escapeHtml(shiftBadgeParts(was, opts.mine).word)}</span>`;
             }
             cell.innerHTML = `<div class="day-number">${d}</div>${wasHtml}`;
             grid.appendChild(cell);
@@ -218,7 +216,7 @@ export function buildSelectorMonth(proposal, proposalName, startLine, year, mont
         const isEaster = isEasterSunday(date), isPay = isPayday(date), isCutoff = isCutoffDate(date);
         const markers = dayMarkers({ isToday, isBH, isXmas, isEaster, isPay, isCutoff });
         const extras = markers.map(m => m.label).join(', ');
-        const words = christmasLeave ? 'Annual Leave' : shiftWords(shift, NO_MEMBER, false);
+        const words = shiftWords(shift, NO_MEMBER, false);   // 'Annual Leave' on Christmas leave too: its shift is 'AL'
 
         cell.className = `calendar-day ${getShiftClass(shift)}`;
         cell.setAttribute('role', 'button');
@@ -276,8 +274,9 @@ const TOTAL_FILL = Object.freeze(/** @type {Record<string, string>} */ ({ early:
     spare: 'tv-spare', rest: 'tv-rest', christmasLeave: 'tv-al' }));
 
 /**
- * One column of a side-by-side table: a proposal from the chosen week, or the reader's own roster today.
- * @typedef {{ key: string, name: string, kind: 'proposal'|'mine', chosen?: boolean,
+ * One column of a side-by-side table: a proposal from the chosen week, or the reader's own roster today, whose row
+ * (`member`) decides a worked day's kind as the Calendar does (`dayKind`: a fixed early or late wins over the time).
+ * @typedef {{ name: string, kind: 'proposal'|'mine', chosen?: boolean, member?: TeamMember|null,
  *   dayAt: (date: Date) => import('./links-selector-core.js').SelectorDay, isCover?: (line: number) => boolean }} TableColumn
  */
 
@@ -285,17 +284,18 @@ const TOTAL_FILL = Object.freeze(/** @type {Record<string, string>} */ ({ early:
  * One day of one column as a cell: Team Week View's text, colour class and spoken words — a cover week's spare day and
  * a Sunday shift say what they are, because a cell is all there is.
  * @param {import('./links-selector-core.js').SelectorDay} day @param {Date} date @param {boolean} cover
+ * @param {TeamMember|null} [member] the column's roster row, for With mine's own column
  * @returns {{ html: string, cls: string, label: string }}
  */
-function tableCell(day, date, cover) {
+function tableCell(day, date, cover, member = null) {
     if (day.blank) return { html: '', cls: '', label: '' };
     const { shift, christmasLeave } = day;
-    const cls = TV_CLASS[/** @type {keyof typeof TV_CLASS} */ (getShiftClass(shift))] ?? '';
+    const cls = TV_CLASS[/** @type {keyof typeof TV_CLASS} */ (dayKind(shift, member))] ?? '';
     if (shift === 'RD' || shift === 'OFF') return { html: '–', cls, label: 'Rest day' };
     if (shift === 'SPARE') return { html: '📋 Spare', cls, label: cover ? 'Spare, a cover week' : 'Spare day' };
     if (shift === 'AL') return { html: '🏖️ AL', cls, label: christmasLeave ? CHRISTMAS_LEAVE_WORDS : 'Annual Leave' };
-    const { emoji } = shiftBadgeParts(shift);
-    const words = shiftWords(shift, NO_MEMBER, false);
+    const { emoji } = shiftBadgeParts(shift, member ?? undefined);
+    const words = shiftWords(shift, member ?? NO_MEMBER, false);
     const sunday = date.getDay() === 0 && isWorkedShift(shift);
     // The emoji and the time on ONE line where the column has the room, the time under it where it has not: never the
     // time broken at its dash.
@@ -306,22 +306,24 @@ function tableCell(day, date, cover) {
 /**
  * The same month in every column, side by side: a `.calendar-container` with the Calendar's heading and one table — a
  * row per date, a column per `columns` entry — that the swipe moves like a month. Compare gives every proposal;
- * "Compare with mine" the reader's roster and the chosen proposal.
+ * With mine the reader's roster and the chosen proposal.
  * @param {ReadonlyArray<TableColumn>} columns in order
  * @param {number} startLine @param {number} year @param {number} month 0-indexed
- * @param {{ today?: Date, caption: string }} opts
+ * @param {{ today?: Date, caption: string, weeksOf?: string }} opts  `weeksOf`: whose weeks the heading names, where not
+ *   every column runs on them — With mine's ("Balanced V6 weeks 2–4"), since your own roster runs on its own weeks
  * @returns {HTMLElement}
  */
 export function buildSelectorTable(columns, startLine, year, month, opts) {
     const today = opts.today ?? new Date();
     const container = document.createElement('div');
     container.className = 'calendar-container selector-compare';
-    container.dataset.selectorMonth = `${year}-${String(month + 1).padStart(2, '0')}`;
+    container.dataset.selectorMonth = monthParam({ year, month });
 
     const lines = monthLines(startLine, year, month);
     const header = document.createElement('div');
     header.className = 'calendar-header';
-    header.innerHTML = createCalendarHeader(lines?.first ?? '', lines?.last ?? '', lines ? 'Week' : '', month, year, ROTATING_LINES);
+    const weekWord = opts.weeksOf ? `${escapeHtml(opts.weeksOf)} week` : 'Week';
+    header.innerHTML = createCalendarHeader(lines?.first ?? '', lines?.last ?? '', lines ? weekWord : '', month, year, ROTATING_LINES);
     container.appendChild(header);
 
     const monthName = MONTH_NAMES[month];
@@ -356,7 +358,7 @@ export function buildSelectorTable(columns, startLine, year, month, opts) {
             const isCover = !day.blank && day.shift === 'SPARE' && !!c.isCover?.(day.line);
             if (!day.blank && date.getDay() === 0 && isWorkedShift(day.shift)) sundayWorked = true;
             if (isCover) cover = true;
-            const cell = tableCell(day, date, isCover);
+            const cell = tableCell(day, date, isCover, c.member);
             return `<td class="tv-cell ${cell.cls}${colClass(c)}" aria-label="${escapeHtml(`${c.name}: ${cell.label}`)}">${cell.html}</td>`;
         }).join('');
         return `<tr>${dayHead}${cells}</tr>`;
@@ -375,7 +377,7 @@ export function buildSelectorTable(columns, startLine, year, month, opts) {
     // A row per count and a number per column, headed like a week: the numbers for one count sit side by side, as the days do.
     const totalsRow = dates.length ? `<tbody class="cmp-totals"><tr class="cmp-week"><th scope="rowgroup" colspan="${span + 1}">`
         + `${escapeHtml(monthName)} in total${from ? `, ${escapeHtml(from)}` : ''}</th></tr>`
-        + totalsRows(columns.map(c => dayTotals(c.dayAt, dates))).map(r =>
+        + totalsRows(columns.map(c => dayTotals(c.dayAt, dates, c.member))).map(r =>
             `<tr class="cmp-total-row cmp-total--${r.key}"><th scope="row" class="tv-name-col cmp-total-name">`
             + `${r.icon ? `<span class="cmp-total-ico" aria-hidden="true">${r.icon}</span> ` : ''}${escapeHtml(r.label)}</th>`
             + r.counts.map((n, i) => `<td class="tv-cell cmp-total-n ${TOTAL_FILL[r.key] ?? ''}${colClass(columns[i])}">${n}</td>`).join('')
@@ -400,7 +402,7 @@ export function buildSelectorTable(columns, startLine, year, month, opts) {
  * ONE PROPOSAL'S WHOLE YEAR (owner, 28 Nov 2026: "do exactly the same with year view"): twelve small months, every day
  * coloured by kind in the app's colours (Team Week View's `.tv-*` fills — early orange, late blue, a pair that stays
  * apart for common colour-blindness), so the RHYTHM shows. A small cell cannot carry a time, so it says it aloud
- * (`aria-label`), and a month's name opens that month. Days before the start are blank.
+ * (`aria-label`), and a month's name opens that month. Days before the start are blank: a year is the proposal's alone.
  * @param {{ code: string, patterns: Record<string, Record<string, string>> }} proposal
  * @param {number} startLine @param {number} year
  * @param {{ today?: Date, firstMonth?: number, lastMonth?: number }} [opts] the months of the year the page can show
@@ -434,7 +436,9 @@ export function buildSelectorYear(proposal, startLine, year, opts = {}) {
                 cells += `<td class="yr-day yr-blank" aria-label="${weekday} ${d}: before the new link starts">${d}</td>`;
             } else {
                 const cls = TV_CLASS[/** @type {keyof typeof TV_CLASS} */ (getShiftClass(day.shift))] ?? '';
-                const words = day.christmasLeave ? CHRISTMAS_LEAVE_WORDS : shiftWords(day.shift, NO_MEMBER, false);
+                // A cover week's spare day says so, as Compare's cell does (tableCell): "Spare" alone teaches nothing.
+                const words = day.christmasLeave ? CHRISTMAS_LEAVE_WORDS
+                    : day.shift === 'SPARE' && isCoverLine(proposal, day.line) ? 'Spare, a cover week' : shiftWords(day.shift, NO_MEMBER, false);
                 const sunday = date.getDay() === 0 && isWorkedShift(day.shift) ? ', overtime' : '';
                 cells += `<td class="yr-day ${cls}${isToday}" aria-label="${weekday} ${d}: ${escapeHtml(words)}${sunday}">${d}</td>`;
             }
