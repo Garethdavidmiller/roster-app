@@ -241,13 +241,15 @@ test('settings: an email typed before the saved one loads is kept — and the ca
     await expect(page.locator('#workEmailRemoveBtn'), 'and the saved address can be removed').toBeVisible();
 });
 
-for (const [label, missingId, chipId, noPush, forcePush] of [
+for (const [label, missingId, chipId, noPush, forcePush, bodyId] of [
     // `noPush` false for notifications ON PURPOSE: with push unsupported the card answers 'n/a' at
     // the SUPPORT check and never reaches the markup guard, so the test would pass without
     // exercising anything. Push has to be available for the guard to be the thing that fires.
-    ['notifications', 'notifStatusMsg',  'notifStatusChip',    false, true],
-    ['work email',    'workEmailInput',  'contactStatusChip',  true,  false],
-    ['password',      'pwCurrent',       'passwordStatusChip', true,  false],
+    // Notifications reports DURING its own wiring, before its collapse handle is stored, and its card still opens (15 Dec
+    // 2026); the other two bail before their collapse is wired, so there is no card to open.
+    ['notifications', 'notifStatusMsg',  'notifStatusChip',    false, true,  'notifBody'],
+    ['work email',    'workEmailInput',  'contactStatusChip',  true,  false, null],
+    ['password',      'pwCurrent',       'passwordStatusChip', true,  false, null],
 ]) {
     test(`settings: a broken ${label} card must not freeze the whole summary`, async ({ page }) => {
         // Each card bails when its markup is missing. Bailing SILENTLY leaves that card `unknown`,
@@ -266,6 +268,7 @@ for (const [label, missingId, chipId, noPush, forcePush] of [
         await expect(page.locator('#settingsSummary')).toHaveAttribute('data-tone', 'error');
         await expect(page.locator('#settingsSummaryLine')).toHaveText('Some settings couldn’t be checked — check your connection, then reopen Settings.');
         await expect(page.locator(`#${chipId}`)).toHaveText(/couldn/i);
+        if (bodyId) expect(await cardOpen(page, bodyId), `the ${label} card that could not be checked opens itself`).toBe(true);
     });
 }
 
@@ -361,6 +364,21 @@ test('settings: a correction typed while a save is out stays in the box, and the
     expect(written).toEqual(['g.millr@chilternrailways.co.uk', 'g.miller@chilternrailways.co.uk']);
 });
 
+// …AND "NOT SAVED YET" GOES WHEN IT STOPS BEING TRUE (15 Dec 2026): typed back to the saved address, the box holds what is
+// saved, and the line stayed saying it did not.
+test('settings: "not saved yet" goes once the box is typed back to the saved address', async ({ page, context }) => {
+    await openSettings(page, { configured: false, noPush: true });
+    await context.setOffline(true);
+    await page.locator('#workEmailInput').fill('g.millr');
+    await page.locator('#workEmailSaveBtn').click();
+    await expect(page.locator('#workEmailSaveBtn')).toHaveText('Saving…');
+    await page.locator('#workEmailInput').fill('g.miller');
+    await context.setOffline(false);
+    await expect(page.locator('#contactFeedback')).toContainText('not saved yet');
+    await page.locator('#workEmailInput').fill('g.millr');
+    await expect(page.locator('#contactFeedback')).toHaveText('');
+});
+
 // …AND AN ADDRESS TYPED WHILE A REMOVAL IS OUT IS KEPT TOO (an outside review, 12 Dec 2026): the removal's answer used to
 // empty the box under a replacement the member had started typing. Now the replacement stays, the saved one is gone, and
 // the card says the new one is not saved yet.
@@ -386,6 +404,25 @@ test('settings: an address typed while a removal is out stays in the box, and th
 
 // ONE DECISION, worded here (an outside review, 12 Dec 2026): an address over the rule's cap is refused before it is sent,
 // with words that say why — it used to pass here and come back from the server as "please sign out and sign back in".
+// A REFUSAL READS AS ONE (15 Dec 2026): the page's rules coloured `.error`, and the card sets `err`, so a refused address
+// was drawn in the quiet grey of "Saving…", with no tile. Read against the token on this page, so a rule that loses shows.
+test('settings: a refused address is drawn in the error\'s colour, on its tile', async ({ page }) => {
+    await openSettings(page, { configured: false, noPush: true });
+    await page.locator('#workEmailInput').fill('not an address');
+    await page.locator('#workEmailSaveBtn').click();
+    const feedback = page.locator('#contactFeedback');
+    await expect(feedback).toHaveClass(/\berr\b/);
+    const got = await feedback.evaluate(el => {
+        const probe = document.body.appendChild(document.createElement('div'));
+        probe.style.color = 'var(--error-text)'; probe.style.backgroundColor = 'var(--error-bg)';
+        const want = getComputedStyle(probe); const w = { color: want.color, bg: want.backgroundColor }; probe.remove();
+        const cs = getComputedStyle(el);
+        return { color: cs.color, bg: cs.backgroundColor, want: w };
+    });
+    expect(got.color, 'the words are the error\'s ink').toBe(got.want.color);
+    expect(got.bg, 'on the error\'s tile').toBe(got.want.bg);
+});
+
 test('settings: an address over 200 characters is refused here, saying so', async ({ page }) => {
     await openSettings(page, { configured: false, noPush: true });
     await page.locator('#workEmailInput').fill('a'.repeat(190));
@@ -396,6 +433,28 @@ test('settings: an address over 200 characters is refused here, saying so', asyn
     await expect(page.locator('#contactFeedback')).toHaveText('That doesn’t look like a valid email address.');
     const written = await page.evaluate(() => (/** @type {any} */ (window).__E2E.setWrites || []).filter((/** @type {any} */ w) => /staffContact/.test(w.path)));
     expect(written, 'nothing was sent').toEqual([]);
+});
+
+// THE SUMMARY SPEAKS ONLY WHEN IT CHANGES (15 Dec 2026). Its line is a live region, and every card's report rewrote it:
+// a screen reader heard the same line again for each card that answered. Every write to the line is caught AS IT IS
+// MADE — its own `textContent` setter, which setStatus always goes through (a MutationObserver batches a task's writes
+// into one call, and could not see a repeat) — and what the line then says is recorded: no two in a row may match.
+test('settings: the summary line is rewritten only when what it says changes', async ({ page }) => {
+    await page.addInitScript(() => {
+        const w = /** @type {any} */ (window); w.__summaryWrites = [];
+        const desc = /** @type {PropertyDescriptor} */ (Object.getOwnPropertyDescriptor(Node.prototype, 'textContent'));
+        document.addEventListener('DOMContentLoaded', () => {
+            const line = /** @type {HTMLElement} */ (document.getElementById('settingsSummaryLine'));
+            Object.defineProperty(line, 'textContent', { configurable: true, get() { return desc.get?.call(this); },
+                set(v) { desc.set?.call(this, v); queueMicrotask(() => w.__summaryWrites.push(desc.get?.call(line))); } });
+        }, { once: true });
+    });
+    await openSettings(page, { configured: true, noPush: true });
+    await expect(page.locator('#settingsSummaryLine')).not.toHaveText(/Checking/i);
+    await expect(page.locator('#passwordStatusChip')).toHaveText('✓ Password set');
+    const said = /** @type {string[]} */ (await page.evaluate(() => /** @type {any} */ (window).__summaryWrites));
+    expect(said.length, 'premise: the line was written').toBeGreaterThan(0);
+    expect(said.filter((t, i) => i > 0 && t === said[i - 1]), `a line said twice in a row: ${JSON.stringify(said)}`).toEqual([]);
 });
 
 test('settings: a card that needs attention opens ITSELF, and is named at the top', async ({ page }) => {
@@ -691,6 +750,28 @@ test('settings: a refused password change gives the boxes back to correct', asyn
     await expect(page.locator('#pwFeedback')).toHaveText('Your password wasn’t updated — try again shortly.');
     for (const id of ['#pwCurrent', '#pwNew', '#pwConfirm']) await expect(page.locator(id)).toHaveJSProperty('readOnly', false);
 });
+
+// "STILL SAVING…" ENDS WITH THE REAL ANSWER (15 Dec 2026). A change that passes its deadline is not called a failure: it
+// may land. When it does, the card says the password is updated; when it fails, it says why — the reason the click's own
+// failure would have given — never "try again" over a connection that is down.
+for (const [label, ok, says] of [
+    ['a late success', true,  /Password updated/],
+    ['a late failure', false, /^Couldn’t connect — check your connection and try again\.$/],
+]) {
+    test(`settings: a password change that outlives its deadline — ${label} — ends with what happened`, async ({ page }) => {
+        test.setTimeout(45_000);
+        await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { .../** @type {any} */ (window).__E2E,
+            authUser: true, authUserEmail: 'g.miller@myb-roster.local', hangPasswordWrite: true }; });
+        await openSettings(page, { configured: false, noPush: true });
+        await startPasswordSave(page);
+        await expect(page.locator('#pwSaveBtn')).toHaveText('Still saving…', { timeout: 15_000 });
+        await expect(page.locator('#pwFeedback')).toContainText('couldn’t confirm');
+        await page.evaluate((v) => /** @type {any} */ (window).__E2E_releasePasswordWrite(v), ok);
+        await expect(page.locator('#pwFeedback')).toHaveText(says);
+        await expect(page.locator('#pwSaveBtn')).toHaveText('Set password');
+        await expect(page.locator('#pwSaveBtn')).toBeEnabled();
+    });
+}
 
 test('settings: while a password CHANGE is on its way, a tap waits and signing out asks — the change is counted', async ({ page }) => {
     await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { .../** @type {any} */ (window).__E2E,
