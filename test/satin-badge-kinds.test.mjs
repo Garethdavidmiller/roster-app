@@ -5,7 +5,7 @@
  *
  * `shared-header.css` gives each kind of shift its badge (`.badge-early` … `.badge-unknown`). Satin re-dresses them as
  * its tile, one rule per kind, in each family that shows a badge: the day sheet's `.ddc-badge` (index-satin.css) and
- * Admin's `.shift-badge` (shared-satin.css). A kind a family leaves out keeps TODAY'S badge inside the Satin page —
+ * Admin's `.shift-badge` (admin.css, Admin's own since its move to Satin only, SATIN_ONLY_PLAN.md 2.9). A kind a family leaves out keeps TODAY'S badge inside the Satin page —
  * which is how the unreadable value's white badge with its dashed amber edge survived two Satin sweeps (the third
  * Satin check, 12 Dec 2026). So the list of kinds is read from shared-header.css, never written here.
  */
@@ -21,7 +21,7 @@ test('shared-header.css still names the shift kinds this test reads', () => {
     for (const k of ['badge-rest', 'badge-early', 'badge-other', 'badge-unknown']) assert.ok(KINDS.includes(k), `${k} not found`);
 });
 
-for (const [file, family] of [['index-satin.css', 'body.satinday .ddc-badge'], ['shared-satin.css', 'body.satinadmin .shift-badge']]) {
+for (const [file, family] of [['index-satin.css', 'body.satinday .ddc-badge'], ['admin.css', 'body.satinadmin .shift-badge']]) {
     test(`${family} dresses every kind of shift badge`, () => {
         const css = read(file);
         const esc = family.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

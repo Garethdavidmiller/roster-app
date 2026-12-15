@@ -55,7 +55,7 @@
             // come first. The lists are the starter's graph for each kind of page (its dress included), less what the page
             // preloads already (test/satin-early.test.mjs walks the imports and holds them equal).
             var SATIN_BOOT_GRAPH = ['satin-flag.js', 'satin-common.js', 'nav-rail.js', 'overlay-panel-scroll.js']
-                .concat(page === 'calendar' ? ['satin-dress-calendar.js'] : ['satin-dress-cards.js', 'satin-dress-admin.js']);
+                .concat(page === 'calendar' ? ['satin-dress-calendar.js'] : ['satin-dress-cards.js']);
             for (var i = 0; i < SATIN_BOOT_GRAPH.length; i++) {
                 var pre = document.createElement('link');
                 pre.rel = 'modulepreload';

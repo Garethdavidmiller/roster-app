@@ -18,17 +18,19 @@ export const CARD_TIPS = {
             { heading: 'One shift', items: [
                 { icon: '1️⃣', html: 'Select a <strong>staff member</strong> and <strong>week</strong> at the top.', adminOnly: true },
                 { icon: '1️⃣', html: 'Select the <strong>week</strong> at the top, using the arrows or the date picker.', staffOnly: true },
-                // GOLD, the app's word for that colour — a reader compares it with the screen, and admin.css draws it.
-                { icon: '2️⃣', html: 'Tick a day, then choose its type (a day with a saved change shows its types already). The row turns <strong>gold</strong>, with a gold edge, to show it is ready to save; select <strong>Save changes</strong> when you have finished.' },
-                { icon: '☑️', html: 'A ticked day with no type yet has the gold edge only, and saves nothing until it has one.' },
+                // THE WORDS DESCRIBE WHAT THE SCREEN DRAWS (owner, 6 Dec 2026: "Approve the Tips wording changes"): a reader
+                // compares them with the row, and admin.css draws it — a day takes the tint of what it will become. Satin's
+                // words since Admin's move to Satin only (docs/SATIN_ONLY_PLAN.md 2.9); until then its dress swapped them in.
+                { icon: '2️⃣', html: 'Tick a day, then choose its type (a day with a saved change shows its types already). The row takes the colour of what it will become — teal for leave, and so on — to show it is ready to save; select <strong>Save changes</strong> when you have finished.' },
+                { icon: '☑️', html: 'A ticked day with no type yet is shaded lightly, and saves nothing until it has one.' },
                 // Three of the six pills are off on a Sunday, and Other offers Spare alone there; 25 and 26 December have no Other pill
                 // (admin-day-pills.js), so "any day" needs this. admin-day-pills.test.mjs holds these words to the row.
                 { icon: '🗓️', html: 'A <strong>Sunday</strong> offers only <strong>RDW</strong>, <strong>Rest Day</strong> and, under <strong>Other</strong>, <strong>Spare</strong>. Sundays are not contracted, so leave and absence cannot be recorded on one and a worked Sunday is always RDW. <strong>Christmas Day</strong> and <strong>Boxing Day</strong> can’t be an Other day (training, meetings and the rest) or a Spare turn.' },
-                { icon: '🎨', html: 'A row already carrying a change is <strong>cream</strong>. Saving over one replaces what was there, so check the cream rows before you save.' },
+                { icon: '🎨', html: 'A row already carrying a change shows <strong>Saved</strong> beside its date. Saving over one replaces what was there, so check those rows before you save.' },
                 // Owner, 10 Nov 2026: a tick chooses a day for Apply, and never removes anything.
                 { icon: '🗑️', html: 'To remove a saved change, select its type again — the day reads <strong>⚠ Removing</strong> — then <strong>Save changes</strong>. A tick only chooses a day for <strong>Apply</strong>.' },
-                // Both ways, for both pointers: a mouse cannot swipe.
-                { icon: '↔️', html: 'Move between weeks with <strong>‹</strong> and <strong>›</strong>, or swipe the week sideways on a phone. <strong>📍 Today</strong> brings you back to this week.' },
+                // Both ways, for both pointers: a mouse cannot swipe. The button is named by what it does, as admin.css writes it.
+                { icon: '↔️', html: 'Move between weeks with <strong>‹</strong> and <strong>›</strong>, or swipe the week sideways on a phone. <strong>📍 Back to this week</strong> returns you to the current week.' },
             ]},
             { heading: 'Several days at once', items: [
                 { icon: '1️⃣', html: 'Use <strong>Mon–Fri</strong>, <strong>Working days</strong> or <strong>All 7</strong> — or tick the days you want individually.' },

@@ -299,7 +299,8 @@ export async function openGuideLink(page, label) {
  * @param {import('@playwright/test').Page} page
  */
 export async function openReference(page) {
-    await page.locator('#navMenuBtn').click();
+    // On a computer a Satin page's menu is the rail, always open (every card page's since Admin's move, SATIN_ONLY_PLAN.md 2.9).
+    if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
     const toggle = page.locator('#navGuidesToggle');
     if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
 }

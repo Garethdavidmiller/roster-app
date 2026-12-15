@@ -4,14 +4,13 @@
  * Run: node scripts/run-tests.mjs test/satin-admin-rules.test.mjs   (part of `npm run test:hygiene`)
  *
  * Until v29.10 Admin's Satin rules lived inside the recipe every card page shares (design/satin/shared/cards.css),
- * because the recipe began as Admin's dress. Every other page's rules were a folder of their own, so when that page
- * moves to Satin only (docs/SATIN_ONLY_PLAN.md, Part 2) its folder is carried across; Admin's would have had to be
- * picked out of the recipe line by line. They now live in design/satin/admin/screen.css, joined straight after the
- * recipe, and this test keeps them there: a rule in the recipe whose every selector names something only Admin draws
- * belongs in Admin's file.
+ * because the recipe began as Admin's dress. They were then a folder of their own, joined straight after the recipe,
+ * so that Admin's move to Satin only (docs/SATIN_ONLY_PLAN.md 2.9) could carry them across whole; since that move they
+ * open admin.css. This test keeps the recipe clean until the shared layer moves (step 10): a rule in it whose every
+ * selector names something only Admin draws belongs in Admin's own sheet, which only Admin loads.
  *
  * "Only Admin draws it" is worked out, not listed: a class or id is Admin's when every served page and module that
- * mentions it is Admin's own (admin.html, admin-*.js, satin-dress-admin.js). A name that nothing mentions (built at
+ * mentions it is Admin's own (admin.html, admin-*.js). A name that nothing mentions (built at
  * run time) is no evidence either way and is passed over; so is a name the Calendar also uses (`.week-nav`, the shift
  * badges), which the recipe may style. A rule that styles a shared part AND Admin's (the section header and
  * `#change-shift`'s) is the recipe's and stays.
@@ -24,8 +23,8 @@ import { join, resolve } from 'node:path';
 const ROOT = resolve(import.meta.dirname, '..');
 const RECIPE = join(ROOT, 'design/satin/shared/cards.css');
 
-/** Admin's own files: the page, its modules, its dress. @param {string} f */
-const isAdminFile = f => f === 'admin.html' || f.startsWith('admin-') || f === 'satin-dress-admin.js';
+/** Admin's own files: the page and its modules. @param {string} f */
+const isAdminFile = f => f === 'admin.html' || f.startsWith('admin-');
 
 /** Every served page and module at the root, with its text. */
 const served = readdirSync(ROOT).filter(f => /\.(html|js)$/.test(f) && f !== 'service-worker.js')
@@ -74,8 +73,8 @@ function adminOnly(name) {
 test('the card recipe holds no rule that styles only what Admin draws', () => {
     const misplaced = selectorsOf(readFileSync(RECIPE, 'utf8'))
         .filter(list => parts(list).every(p => names(p).some(n => adminOnly(n) === true)));
-    assert.deepEqual(misplaced, [], 'these rules name only Admin\'s own parts: move them to design/satin/admin/screen.css '
-        + '(joined straight after the recipe, so their order is unchanged), then run python3 -I design/satin/join-satin.py');
+    assert.deepEqual(misplaced, [], 'these rules name only Admin\'s own parts: move them to the Satin block that opens '
+        + 'admin.css (so their order is unchanged: the recipe loads just before it), then run python3 -I design/satin/join-satin.py');
 });
 
 test('premise: the check can tell Admin\'s names from shared ones', () => {
@@ -83,6 +82,6 @@ test('premise: the check can tell Admin\'s names from shared ones', () => {
     assert.equal(adminOnly('#thisWeekBtn'), true);
     assert.equal(adminOnly('.card-header'), false, 'every card page draws a section header');
     assert.equal(adminOnly('.btn-card-tips'), false);
-    assert.ok(selectorsOf(readFileSync(join(ROOT, 'design/satin/admin/screen.css'), 'utf8')).length > 300,
-        'Admin\'s file holds its rules');
+    assert.ok(selectorsOf(readFileSync(join(ROOT, 'admin.css'), 'utf8')).filter(s => s.includes('body.satinadmin')).length > 300,
+        'Admin\'s sheet holds its Satin rules');
 });

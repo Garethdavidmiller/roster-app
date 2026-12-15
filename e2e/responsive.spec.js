@@ -214,10 +214,14 @@ test('admin week label fits at 375px for every week across 13 months', async ({ 
 
     // ONE LINE, NOT MERELY "NOT CUT OFF" (23 Nov 2026): the label now wraps rather than ellipsising, so a
     // label too long for 375px would no longer overflow — it would take a second line and grow the row.
-    // The height is what says it still fits on one: the row keeps its 44px here.
+    // The height is what says it still fits on one: the row keeps its 44px here. THE WORDS ARE MEASURED, not the box's
+    // scroll width: Satin (Admin's only design since 2.9) gives the label a reach 4px past its sides, which the scroll
+    // width counts, and draws it unclipped.
     const measure = () => page.evaluate(() => {
         const el = document.getElementById('weekNavLabel');
-        return { text: el.textContent, sw: el.scrollWidth, cw: el.clientWidth, h: Math.round(el.getBoundingClientRect().height) };
+        const r = document.createRange(); r.selectNodeContents(el);
+        const sw = Math.ceil(Math.max(0, ...[...r.getClientRects()].map(x => x.width)));
+        return { text: el.textContent, sw, cw: el.clientWidth, h: Math.round(el.getBoundingClientRect().height) };
     });
     const first = await measure();
     await page.locator('#nextWeekBtn').click();
@@ -230,7 +234,9 @@ test('admin week label fits at 375px for every week across 13 months', async ({ 
         const out = [];
         for (let i = 0; i < 55; i++) {
             btn.click();
-            out.push({ text: el.textContent, sw: el.scrollWidth, cw: el.clientWidth, h: Math.round(el.getBoundingClientRect().height) });
+            const r = document.createRange(); r.selectNodeContents(el);
+            const sw = Math.ceil(Math.max(0, ...[...r.getClientRects()].map(x => x.width)));
+            out.push({ text: el.textContent, sw, cw: el.clientWidth, h: Math.round(el.getBoundingClientRect().height) });
         }
         return out;
     });
@@ -269,7 +275,8 @@ test('admin week label at 320px: every week of a year whole, on at most two line
                     if (Math.round(r.getBoundingClientRect().top) === tops[1]) return (node.data.slice(i)); }
                 return '';
             })();
-            out.push({ text: el.textContent, cut: el.scrollWidth > el.clientWidth, lines: tops.length, second });
+            // Cut off: the words' widest line wider than the box (Satin's reach makes the box's scroll width 4px wider).
+            out.push({ text: el.textContent, cut: Math.max(0, ...rects.map(x => x.width)) > el.clientWidth + 0.5, lines: tops.length, second });
             btn.click();
         }
         return out;
@@ -280,7 +287,9 @@ test('admin week label at 320px: every week of a year whole, on at most two line
     expect(split, `week labels split inside a date at 320px:\n${split.join('\n')}`).toEqual([]);
     const bad = weeks.filter(w => w.cut || w.lines > 2).map(w => `${w.text} (${w.cut ? 'cut off' : `${w.lines} lines`})`);
     expect(bad, `week labels cut off, or over two lines, at 320px:\n${bad.join('\n')}`).toEqual([]);
-    expect(weeks.some(w => w.lines === 2), 'premise: at 320px some weeks need the second line').toBe(true);
+    // (Today's design needed the second line for some weeks at 320px, a premise asked here until Admin's move to Satin only,
+    // 2.9: Satin's week heading has the card's width between its arrows, and every week of the year fits one line.)
+    expect(weeks.length, 'premise: a whole year of weeks was walked').toBe(52);
 });
 
 test('admin week label: a week in this year names its year too; at 320px only the year may take a second line', async ({ page }) => {
@@ -323,7 +332,9 @@ test('admin week label across New Year names the year it starts in, and still fi
     await page.goto('/admin.html?date=2026-12-28');
     const label = page.locator('#weekNavLabel');
     await expect(label).toHaveText('27 Dec 2026–2 Jan');
-    const fit = await label.evaluate(el => ({ sw: el.scrollWidth, cw: el.clientWidth }));
+    // The words, not the box's scroll width, which counts Satin's reach 4px past its sides (Admin's only design since 2.9).
+    const fit = await label.evaluate(el => { const r = document.createRange(); r.selectNodeContents(el);
+        return { sw: Math.ceil(Math.max(0, ...[...r.getClientRects()].map(x => x.width))), cw: el.clientWidth }; });
     expect(fit.sw, `the New Year label ellipsises at 375px (${fit.sw}px into ${fit.cw}px)`).toBeLessThanOrEqual(fit.cw);
 });
 

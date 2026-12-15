@@ -1442,8 +1442,8 @@ test('satin paper: a device on today\'s design prints no masthead @print', async
 
 // ══ THE REST OF THE PAPER (owner, 11 Dec 2026: "design the rest of the printouts … in Satin") ═══════════════════════════
 // Admin, Settings and Operations print a NOTE, not themselves (v18.71), its words in the page's `.print-notice`. Held: in
-// Satin the note prints under the masthead, as a card on one sheet with nothing of the page around it; today's design
-// prints the same words, as it did; Ctrl+P / ⌘P opens them as a dialog instead of a preview (print-notice.js); and the Links
+// Satin the note prints under the masthead, as a card on one sheet with nothing of the page around it (Satin only, on all
+// three, since Admin's move, 2.9); Ctrl+P / ⌘P opens them as a dialog instead of a preview (print-notice.js); and the Links
 // Selector's masthead reads its line correctly.
 for (const [file, name] of /** @type {const} */ ([['admin.html', 'Admin'], ['settings.html', 'Settings'], ['operations.html', 'Operations']])) {
     test(`satin paper: ${name} prints its note under the masthead — one sheet, none of the page @print`, async ({ page, browserName }) => {
@@ -1466,23 +1466,8 @@ for (const [file, name] of /** @type {const} */ ([['admin.html', 'Admin'], ['set
     });
 }
 
-test('a device on today\'s design prints each note as it did — the same words, centred, no masthead @print', async ({ page }) => {
-    await seedSession(page, 'G. Miller');
-    // Settings and Operations are not here: they moved to Satin only (SATIN_ONLY_PLAN.md 2.1, 2.5), and print Satin's paper on every device.
-    for (const file of ['admin.html']) {
-        await page.goto('/' + file);   // the suite's device: Satin switched off
-        await expect(page.locator('main')).toBeAttached();
-        const seen = await inPrint(page, () => {
-            const n = /** @type {HTMLElement} */ (document.querySelector('.print-notice'));
-            return { display: getComputedStyle(n).display, align: getComputedStyle(n).textAlign, text: n.innerText.replace(/\s+/g, ' ').trim(),
-                     mast: document.querySelectorAll('.pr-mast').length };
-        });
-        expect(seen.display, file).toBe('block');
-        expect(seen.align, file).toBe('center');
-        expect(seen.text, `${file}: the note's words, the page's name first`).toMatch(/^\S+ (Admin|Settings|Operations) This is an interactive page\. [A-Z]/);
-        expect(seen.mast, file).toBe(0);
-    }
-});
+// ("A device on today's design prints each note as it did" went with Admin's move to Satin only, SATIN_ONLY_PLAN.md 2.9: it
+// was the last of the three pages that print a note, and every device prints Satin's paper — the test above.)
 
 test('Ctrl+P on Admin says what the note says, and offers the Calendar, instead of a print preview', async ({ page }) => {
     await seedSession(page, 'G. Miller');

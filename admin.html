@@ -73,7 +73,7 @@
     <link rel="stylesheet" href="./admin-layouts.css">
     <link rel="stylesheet" href="./admin-staged.css">
 </head>
-<body spellcheck="false">
+<body spellcheck="false" class="satinadmin satinmast satinnav">
 <!-- Unsaved changes confirmation banner — shown instead of confirm() dialog -->
 <!-- Its words are page-session.js's DISCARD_QUESTION, written in again by admin-app.js so the two cannot differ. -->
 <div id="unsavedBanner" role="alertdialog" aria-label="Discard your unsaved changes?" style="display:none">
@@ -148,12 +148,14 @@
             aria-label="Open navigation menu" aria-expanded="false">☰</button>
     <div class="app-header-brand">
         <img src="icon-v2-192.png" class="app-icon" id="appIcon" alt="Back to calendar" loading="eager">
-        <h1>Marylebone Roster</h1>
+        <h1><span class="sp-w1">Marylebone</span> <span class="sp-w2">Roster</span></h1>
     </div>
     <span class="badge-page" id="adminBadge"><span class="badge-glyph" aria-hidden="true">📝</span> Admin</span>
 </header>
 
 <main class="container">
+    <!-- THE PAGE'S HEAD (Satin; docs/SATIN_ONLY_PLAN.md 2.9): its tile, its name and its line, the page's own "What it does". -->
+    <div class="sp-door-head sp-page-head"><span class="sp-ptile" aria-hidden="true" data-page="admin">📝</span><h2 class="sp-door-title">Admin</h2><div class="sp-door-line">Record annual leave, absences and shift&nbsp;changes.</div></div>
 
     <!-- ==================== NOT FOR THIS LOGIN ====================
          An "Other Staff" login (owner, 24 Nov 2026): no roster line, so nothing to record here. The page says
@@ -173,12 +175,10 @@
         <a href="./" class="role-card-back">← Back to calendar</a>
     </div>
 
-    <!-- ==================== MEMBER SELECTOR BAR ==================== -->
+    <!-- ==================== MEMBER SELECTOR BAR ====================
+         Its select stands in the week's quiet line, under the arrows (below); the label here still names it. -->
     <div class="member-context-bar">
         <label for="fieldMember">Staff member</label>
-        <select id="fieldMember">
-            <option value="" disabled hidden>— Select member —</option>
-        </select>
     </div>
 
     <!-- ==================== OVERRIDE FORM ==================== -->
@@ -199,7 +199,8 @@
         </div>
         <div class="card-body">
 
-            <!-- Week navigation -->
+            <!-- Week navigation. The mark before it tells admin-week-head.js when the heading is stuck (a hairline under it). -->
+            <div class="sp-stick-mark"></div>
             <div class="selectors">
                 <div class="field-group">
                     <div class="week-nav">
@@ -212,14 +213,23 @@
                             <input type="date" id="fieldDate" class="fieldpick-native" tabindex="-1" aria-hidden="true">
                         </div>
                         <button type="button" class="week-nav-btn" id="nextWeekBtn" aria-label="Next week">›</button>
-                        <button type="button" class="week-nav-btn week-nav-today" id="thisWeekBtn" aria-label="Today — jump to current week"><span aria-hidden="true">📍</span><span class="week-today-word">Today</span></button>
+                        <!-- THE WEEK'S QUIET LINE, under the arrows: who (the select; select-sheet.js draws its picker
+                             before it), then the way back to now. ITS NAME SAYS WHAT IT SHOWS (WCAG 2.5.3): the
+                             stylesheet writes "Back to this week", or "This week" while it is (admin.css → the
+                             word's ::after), so the word itself is empty — a "Today" left in it, drawn at no size,
+                             was text the name did not hold (axe, label-content-name-mismatch). Kept on one line
+                             where it fits by admin-week-head.js. -->
+                        <div class="sp-sub"><select id="fieldMember">
+                            <option value="" disabled hidden>— Select member —</option>
+                        </select><button type="button" class="week-nav-btn week-nav-today" id="thisWeekBtn" aria-label="Back to this week"><span aria-hidden="true">📍</span><span class="week-today-word"></span></button></div>
                     </div>
                 </div>
             </div>
 
             <!-- Bulk bar — shown once member+date are chosen -->
             <div class="bulk-bar" id="bulkBar" role="group" aria-label="Apply one type to several days">
-                <div class="bulk-bar-label">Apply to multiple days at once</div>
+                <!-- Its title folds and opens it: folded on a computer, open on a phone (admin-week-head.js). -->
+                <button type="button" id="bulkBarToggle" class="bulk-bar-label sp-bulk-toggle" aria-expanded="true">Apply to multiple days at once</button>
                 <!-- Step 1: select days -->
                 <div class="bulk-step">
                     <span class="bulk-step-label"><span class="bulk-step-num">1</span>Tick days</span>
@@ -274,10 +284,9 @@
         <div class="card-header card-header-toggle" id="alToggleHeader">
             <div>
                 <h2><span aria-hidden="true">🏖️</span> Record Annual Leave</h2>
-                <span class="hint">Pick a date range — Sundays and rest days never use a leave day</span>
+                <div class="sp-hintline"><span class="card-year-chip al-left-chip" id="alHeaderBalance" hidden><span id="alHeaderYear">—</span>: <strong id="alHeaderRemaining">—</strong> <span id="alHeaderWord">left</span></span><span class="hint">Pick a date range — Sundays and rest days never use a leave day</span></div>
             </div>
             <div class="card-header-actions">
-                <span class="card-year-chip al-left-chip" id="alHeaderBalance" hidden><span id="alHeaderYear">—</span>: <strong id="alHeaderRemaining">—</strong> <span id="alHeaderWord">left</span></span>
                 <button type="button" class="btn-card-tips" data-card="annual-leave" aria-label="Tips for recording annual leave">?</button>
                 <span class="collapse-chevron" id="alChevron">▾</span>
             </div>
@@ -418,10 +427,9 @@
         <div class="card-header card-header-toggle" id="overridesToggleHeader">
             <div>
                 <h2><span aria-hidden="true">📋</span> Saved Changes</h2>
-                <span class="hint">Saved changes for the member above — edit or remove any row</span>
+                <div class="sp-hintline"><span class="card-year-chip" id="overridesCountChip"></span><span class="hint">Saved changes for the member above — edit or remove any row</span></div>
             </div>
             <div class="card-header-actions">
-                <span class="card-year-chip" id="overridesCountChip"></span>
                 <button type="button" class="btn-card-tips" data-card="saved-changes" aria-label="Tips for Saved Changes">?</button>
                 <span class="collapse-chevron" id="overridesChevron">▾</span>
             </div>

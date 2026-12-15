@@ -45,7 +45,7 @@ const NOT_A_CARD_PAGE = new Set(['satin-dress-cards.js', 'satin-dress-calendar.j
 /** The card pages still wearing both designs, by key. A page that moves to Satin only leaves this list in the same
  *  commit that deletes its module (docs/SATIN_ONLY_PLAN.md, Part 2) — the list is the plan's progress, written down. */
 const CARD_PAGES = {
-    admin: 'satin-dress-admin.js',
+    // Empty since Admin, the last, moved (2.9, 15 Dec 2026): every card page draws itself in Satin.
 };
 
 test('the dispatcher imports every card page\'s dress module on disk, and every one it imports is in its table', () => {

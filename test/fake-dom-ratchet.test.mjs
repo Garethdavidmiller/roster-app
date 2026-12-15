@@ -19,7 +19,7 @@ const TEST_DIR = new URL('./', import.meta.url);
 /** A selector compared by hand: `sel === '#x'`, `s === '.y'`, `q === 'input[…]'`. */
 const HAND_FAKE = /\b(?:sel|selector|s|q|query)\s*===\s*['"`][#.[a-zA-Z]/g;
 /** The count on 12 Dec 2026, after page-session.test.mjs moved to the real card (10 → 3). Lower it as fakes go. */
-const CAP = 109;
+const CAP = 108;   // 109 → 108 (15 Dec 2026): page-identity-parity's `r.selector === '#adminBadge'` became a pattern at Admin's move (2.9)
 
 const counts = readdirSync(TEST_DIR).filter(f => f.endsWith('.test.mjs') && f !== 'fake-dom-ratchet.test.mjs')
     .map(f => [f, (readFileSync(new URL(f, TEST_DIR), 'utf8').match(HAND_FAKE) ?? []).length])

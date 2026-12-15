@@ -276,13 +276,15 @@ export function buildWeekGridInto(container, dateStr) {
         row.dataset.baseShift = baseShift;
         row.dataset.xmasDue = xmasDue ? '1' : '';
 
+        // TODAY'S DATE: its number in the navy pill, as the month's cell and Team's day head draw it (admin.css,
+        // `.sp-today-num`); the words read "3 Nov" all the same.
         row.innerHTML = `
             <div class="col-check">
                 <input type="checkbox" class="day-cb" id="day-cb-${dateISO}" aria-label="${DAY_NAMES[date.getDay()]} ${date.getDate()} ${MONTH_ABB[date.getMonth()]}">
             </div>
             <label class="col-day" for="day-cb-${dateISO}">
                 <span class="day-name">${DAY_NAMES[date.getDay()]}</span>
-                <span class="day-date">${date.getDate()} ${MONTH_ABB[date.getMonth()]}${isToday ? '<span class="day-today-tag">Today</span>' : ''}${badgeHTML}${existing ? ' <span class="overwrite-badge"></span>' : ''}</span>
+                <span class="day-date">${isToday ? `<span class="sp-today-num">${date.getDate()}</span> ` : `${date.getDate()} `}${MONTH_ABB[date.getMonth()]}${isToday ? '<span class="day-today-tag">Today</span>' : ''}${badgeHTML}${existing ? ' <span class="overwrite-badge"></span>' : ''}</span>
             </label>
             <div class="col-base">${getShiftBadge(baseShown, { showTime: true, member })}</div>
             <div class="col-pills">

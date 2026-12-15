@@ -18,15 +18,15 @@
  *
  * ONE MODULE PER PAGE (12 Dec 2026, so legacy can leave a page at a time — docs/SATIN_ONLY_PLAN.md): this file starts a
  * card page's dress and does what every card page shares; what each page does to its own markup is in its own module,
- * satin-dress-<page>.js, named after the page's own files (admin, calendar …). A page's
+ * satin-dress-<page>.js, named after the page's own files (the Calendar's is the last). A page's
  * move to Satin only deletes its module and its line below, and nothing else here.
  */
 import { dressSubMasthead, chipsBesideTitlesOnResize, railWhenWide, startPrintMast, watch, dressShared } from './satin-common.js';
-import * as admin from './satin-dress-admin.js';
 
-/** Each card page's dress, by the name its app module starts it with (`startSatinPage('pay')`). */
+/** Each card page's dress, by the name its app module starts it with (`startSatinPage('pay')`). EMPTY since Admin, the last
+ *  card page dressed, moved to Satin only (docs/SATIN_ONLY_PLAN.md 2.9): every card page is in MOVED, below. The table and
+ *  the path through it are the machinery Part 3 deletes; a reverted page's line comes back here. */
 const PAGES = /** @type {Record<string, { BODY: string[], PRINT_MAST: boolean, start: () => void }>} */ ({
-    admin,
 });
 
 /**
@@ -44,6 +44,7 @@ const MOVED = /** @type {Record<string, { PRINT_MAST: boolean }>} */ ({
     ops: { PRINT_MAST: true },        // 2.5, 13 Dec 2026
     links: { PRINT_MAST: false },     // 2.6, 14 Dec 2026: its paper keeps its own masthead (link-designer-print-masthead.js)
     pay: { PRINT_MAST: true },        // 2.8, 15 Dec 2026
+    admin: { PRINT_MAST: true },      // 2.9, 15 Dec 2026
 });
 
 /**

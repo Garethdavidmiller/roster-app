@@ -2,8 +2,8 @@
    and the Link Designer; body.satinmast: every sub-page's masthead) ──────────────────────────────────────────────
    What every card page shares: the masthead and each page's tile, one light sheet, a section's header and its hint,
    the open/close chevron, one pill, one field label, the quiet second act. It began as Admin's dress and became the
-   recipe; Admin's own parts (the week, the day grid, the bulk bar, the pickers, the saved changes) are
-   design/satin/admin/screen.css, joined just after this file. A rule that names only Admin's parts belongs there.
+   recipe; Admin's own parts (the week, the day grid, the bulk bar, the pickers, the saved changes) open admin.css since
+   Admin's move to Satin only (2.9), which loads just after this file's sheet. A rule that names only Admin's parts belongs there.
    It goes at step 10 of docs/SATIN_ONLY_PLAN.md, once every card page has taken its share. */
 /* ── THE FRAME ── (the masthead's rules are `body.satinmast`: every sub-page wears them — Admin, Settings and the Links
    Selector, whose header is the same markup — so the three cannot drift; the audit of 8 Dec 2026 found the Selector's
@@ -158,7 +158,7 @@ body.satinadmin .card-header-toggle .card-year-chip { grid-column: 1; grid-row: 
    block whole. A build would write the grid into that rule; the prototype out-ranks it. */
 body.satinadmin .card-header-toggle > div:first-child { display: block !important; }
 
-/* (The card recipe's half of "THE COHESION PASS (owner: "it needs to be cohesive with the rest of th" — the reasoning is in admin/screen.css.) */
+/* (The card recipe's half of "THE COHESION PASS (owner: "it needs to be cohesive with the rest of th" — the reasoning was in admin/screen.css, in git history since Admin's move, 2.9.) */
 body.satinmast .app-header { padding: 12px 16px 16px; margin-bottom: 0; }
 
 /* 4, measured: the page's own frame (20px above, 10px each side) set Admin's sheet 18px lower and 12px
@@ -175,7 +175,7 @@ body.satinmast .app-header { margin: 0; }
   body.satinmast .app-header h1 { font-size: var(--type-medium); }
 }
 
-/* (The card recipe's half of "THE TOUCH PASS (measured with satin-checks.mjs: thirteen controls unde" — the reasoning is in admin/screen.css.) */
+/* (The card recipe's half of "THE TOUCH PASS (measured with satin-checks.mjs: thirteen controls unde" — the reasoning was in admin/screen.css, in git history since Admin's move, 2.9.) */
 body.satinmast .app-icon {
   box-sizing: content-box; padding: 5px; border-radius: 15px; box-shadow: none;
   outline: 1px solid var(--on-navy-hairline); outline-offset: -5px;
@@ -185,10 +185,10 @@ body.satinmast .app-icon {
 /* The logo is the way back to the Calendar, a Tab stop: its hairline is a decoration, so focus draws the light ring. */
 body.satinmast .app-icon:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
 
-/* (The card recipe's half of "Measured again: the logo's reach ran under the app's name (a later sib" — the reasoning is in admin/screen.css.) */
+/* (The card recipe's half of "Measured again: the logo's reach ran under the app's name (a later sib" — the reasoning was in admin/screen.css, in git history since Admin's move, 2.9.) */
 body.satinmast .app-header-brand { gap: 5px; }
 
-/* (The card recipe's half of "Probed (elementFromPoint at each edge): the week picker's reach was cu" — the reasoning is in admin/screen.css.) */
+/* (The card recipe's half of "Probed (elementFromPoint at each edge): the week picker's reach was cu" — the reasoning was in admin/screen.css, in git history since Admin's move, 2.9.) */
 body.satinmast .app-icon { margin: -5px 0; }
 body.satinmast .app-header-brand { margin-left: -5px; }
 
@@ -198,11 +198,11 @@ body.satinmast .app-header h1 { white-space: normal; overflow: visible; text-ove
 body.satinmast .sp-w1, body.satinmast .sp-w2 { display: inline-block; white-space: nowrap; }
 body.satinmast .sp-w2 { margin-left: 0; }
 
-/* (The card recipe's half of "THE THREE FOLDED SECTIONS, OPENED (owner: "the saved changes screen on" — the reasoning is in admin/screen.css.) */
+/* (The card recipe's half of "THE THREE FOLDED SECTIONS, OPENED (owner: "the saved changes screen on" — the reasoning was in admin/screen.css, in git history since Admin's move, 2.9.) */
 /* Not a count (Operations' errors and reset requests): the open section does not say it again (the Satin review). */
 body.satinadmin .card:has(.card-collapsible-body.open) .card-year-chip:not(.errorlog-count-chip) { display: none; }
 
-/* (The card recipe's half of "Seams, measured on the first render of the sections" — the reasoning is in admin/screen.css.) */
+/* (The card recipe's half of "Seams, measured on the first render of the sections" — the reasoning was in admin/screen.css, in git history since Admin's move, 2.9.) */
 body.satinadmin .btn-card-tips, body.satinadmin .collapse-chevron { position: relative; }
 body.satinadmin .btn-card-tips::before, body.satinadmin .collapse-chevron::before { content: ''; position: absolute; inset: -8px; }
 
@@ -261,7 +261,7 @@ body.satinadmin .card-header .hint { font-size: var(--type-small); line-height: 
    block keeps them, and the pill still sits on the hint's line. */
 body.satinadmin .sp-hintline > .card-year-chip { display: inline-block; }
 
-/* (The card recipe's half of "WHAT YOU ARE ABOUT TO DO, AND WHAT YOU DID: the preview a quiet 10px t" — the reasoning is in admin/screen.css.) */
+/* (The card recipe's half of "WHAT YOU ARE ABOUT TO DO, AND WHAT YOU DID: the preview a quiet 10px t" — the reasoning was in admin/screen.css, in git history since Admin's move, 2.9.) */
 body.satinadmin .feedback.error:not(:empty) {
   background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); border: 0; border-radius: 10px; color: var(--error-text);
 }

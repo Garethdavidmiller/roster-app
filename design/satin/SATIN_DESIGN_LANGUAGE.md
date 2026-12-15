@@ -33,7 +33,7 @@ with no switch since 13 December 2026; only the browser suite can still ask for 
 (`window.__E2E_LEGACY_DESIGN`, `e2e/fixtures.js`) — adds body classes (`satinpage` on the
 Calendar and Links Selector, `satinadmin satinmast` plus `satinpay`, `satinsettings`, `satinops`, `satintrains`,
 `satinnewlink` on the card pages; `satinday`, `satinal` for the day and leave sheets) and dresses the same elements from
-the sources in `design/satin/<served sheet>/` (one folder per served sheet: `shared/`, `admin/`, `index/`), which
+the sources in `design/satin/<served sheet>/` (one folder per served sheet: `shared/`, `index/`), which
 [`join-satin.py`](join-satin.py) joins into the served `*-satin.css` files.
 So: **never edit a served `*-satin.css` by hand**; change the source under `design/satin/` and run
 `python3 -I design/satin/join-satin.py`. A screen built from the shared parts is Satin on every device; the previous
@@ -53,7 +53,7 @@ large-screen block), so a size written as a token is right on both.
 | Role | Token / rule | Size, weight | Where it is decided |
 |---|---|---|---|
 | A pop-up's title (dialog, sheet, picker, notice) | `.dialog-title` / the shared title rule | `--type-large` 18px / 700, navy | `design/satin/shared/overlays.css` (the title list); §6.1 |
-| A card page's name | dressed by `satin-dress-cards.js` → `dressPageHead` | 18px / 700 | §6.2 |
+| A card page's name | the page's own markup (`.sp-page-head`), on every card page since its move to Satin only | 18px / 700 | §6.2 |
 | A section's title on a card page | the card's `h2` in `.card-header-toggle` | `--type-body` 14px / 700, navy | §5 |
 | A heading inside a section | a box's own title | 13px / 700 | §5 |
 | Body prose, a dialog's message | `.dialog-message`, `.notice-body`, `p` | `--type-body` 14px / 400, `--text-dark`, line height 1.4 | §5 "one reading rhythm" |
@@ -235,7 +235,7 @@ What the classes cannot tell you:
   losing it would hurt is not a dialog — it is a section on a page (§6.2).
 - **Its width is set**: `.dialog-lb-content` takes `--modal-wide` (380px, capped at 90% of a phone). Don't set one.
 - **Validation is said where the fault is** (§6, Error). On a **field**: its edge in the error's colour
-  (`box-shadow: inset 0 0 0 1.5px var(--error-red)`, as Admin's `.time-input.input-error` in `design/satin/admin/screen.css`)
+  (`box-shadow: inset 0 0 0 1.5px var(--error-red)`, as Admin's `.time-input.input-error` in `admin.css`)
   and `aria-invalid="true"`. A whole **row or box** at fault takes the error's tint as well (`--error-bg`). Under the
   field, one line in `--error-text` at `--type-small`, starting "⚠ ", tied to it by `aria-describedby`. Keep that line
   in the markup, **empty** (`:empty { display: none }` — an empty slot takes no room, §7.3), with `role="status"`, and
@@ -688,7 +688,7 @@ becoming) is a quiet line under a hairline, never a third coloured layer.
 ### 6.0 The messages an edit gives — the states above, applied
 
 Every box Admin shows while you change something, in the words of the table above (`adminstates.spec.mjs` photographs
-each beside today's; `design/satin/admin/screen.css` → "THE EDITING MESSAGES").
+each beside today's; the rules open `admin.css` since Admin's move to Satin only, their reasoning in git history: `design/satin/admin/screen.css` → "THE EDITING MESSAGES").
 
 | Message | Today | Satin |
 |---|---|---|
@@ -827,7 +827,7 @@ three groups as quiet labels on the sheet; its chips in Satin's colours; the ins
 
 **A card page opens on its name** (owner, 9 Dec 2026: "There is no actual title saying pay calculator"). Satin's
 masthead carries no page name, so the sheet opens on the door's head (§6.1): the page's tile at 48px, the name at
-20px, one quiet line — the first clause of the page's own sign-in words (each page's `HEAD` (`satin-dress-<page>.js`)), a hairline under
+20px, one quiet line — the first clause of the page's own sign-in words (in each page's markup since its move to Satin only), a hairline under
 it. Settings, Trains, New CEA Link, Pay — and Admin (owner, 9 Dec 2026, "Do your suggestions": it had kept its name in the
 masthead, approved 6 Dec, and was the one card page that did not open on it; its line is its own "What it does"). It
 waits while the sign-in door is open or the page turns somebody away, whose own head names the page.
@@ -1404,11 +1404,9 @@ Satin's colours, never before**: until then the live rows really are gold and cr
 | "A ticked day with no type yet has the gold edge only, and saves nothing until it has one." | "A ticked day with no type yet is shaded lightly, and saves nothing until it has one." |
 | "A row already carrying a change is **cream**. Saving over one replaces what was there, so check the cream rows before you save." | "A row already carrying a change shows **Saved** beside its date. Saving over one replaces what was there, so check those rows before you save." |
 
-The exact strings live in `admin-dress.mjs` → `SATIN_TIPS`, which serves them to the Satin prototype (and stops if
-`admin-tips.js` no longer holds the old line). **The release that ships them** changes three things together:
-the three lines in `admin-tips.js` (and the comment above the first, which names gold), and the two assertions in
-`e2e/admin-layout.spec.js` that quote today's words ("with a gold edge, to show it is ready to save", "has the gold
-edge only").
+**Shipped with Admin's move to Satin only** (`docs/SATIN_ONLY_PLAN.md` 2.9): `admin-tips.js` holds Satin's words, with
+"📍 Back to this week returns you to the current week." for the way back, and `e2e/admin-layout.spec.js` quotes them.
+Until then the dress swapped them in at run time (`satin-dress-admin.js`, deleted).
 
 Before shipping, search every Tips panel, guide page and notice for **gold, yellow, cream, amber, blue band, gold
 edge** and check each still describes what the screen shows.

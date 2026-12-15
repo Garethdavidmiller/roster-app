@@ -127,8 +127,10 @@
   /* ADMIN'S BARS STAND UNDER THE PAGE TOO (the Satin review, 13 Dec 2026). The Unsaved bar and the allowance warning are
      fixed to the window's whole width (admin-staged.css, admin-grid.css) and sit above the rail (7400, 7600 against its
      6800), so with changes waiting they covered the rail's foot: the signed-in name and Sign out. They span the page's
-     column instead, the rail's width and gaps in from the left and the page's 24px in from the right. */
-  body.satinadmin.sp-rail:has(> #navPanel) :is(#stagedBar, #alConfirmBar) {
+     column instead, the rail's width and gaps in from the left and the page's 24px in from the right. The unsaved-changes
+     banner at the top is the third (Admin's move to Satin only, 15 Dec 2026: at 1920 its buttons started 22px left of the
+     page, because its padding centres a band on the window, not on the page beside the rail). */
+  body.satinadmin.sp-rail:has(> #navPanel) :is(#stagedBar, #alConfirmBar, #unsavedBanner) {
     left: calc(var(--rail-w) + 40px);
     right: 24px;
   }

@@ -58,6 +58,17 @@ const CARD_PAGES = cardPageFiles();
 const WORN_DIFFERENTLY = 'admin.html';
 
 /**
+ * A SECTION OF A PAGE THAT WEARS ANOTHER MEANING'S COLOUR, by stylesheet and exact selector, each with its reason. The page
+ * still declares its own colour once, in its `:root`; these hand a section the token for its own controls to read, so a
+ * range picker's chosen days are the colour of what is being recorded. A selector here that stops existing fails the test.
+ */
+const SECTION_SCOPES = {
+    // Satin's, Admin's own since 2.9 (SATIN_ONLY_PLAN.md): the leave card's picker in leave's teal, the absence card's in
+    // absence's grey — the colours the days will wear on the Calendar.
+    'admin.css': ['body.satinadmin #book-annual-leave', 'body.satinadmin #record-sick-days'],
+};
+
+/**
  * Every rule in a stylesheet, with its nesting depth — a small brace walker, enough for this
  * repo's CSS (no braces inside strings). `@media` blocks come back as rules too, and the rules
  * inside them carry depth 1.
@@ -140,8 +151,11 @@ test('every card page declares its colour — all three tokens, once — at the 
         assert.deepEqual(missing, [],
             `${SHEETS[page]} must declare ${missing.join(', ')} in a top-level :root. A missing token is ` +
             'silently the default — the Calendar\'s gold — so the page looks nearly right and is not.');
+        const scopes = SECTION_SCOPES[SHEETS[page]] ?? [];
+        for (const sel of scopes) assert.ok(rules(css).some(r => r.selector === sel), `${sel}: a named section scope that no longer exists`);
         for (const t of TRIO) {
-            const count = [...stripComments(css).matchAll(new RegExp(`${t}\\s*:`, 'g'))].length;
+            const count = rules(css).filter(r => !r.selector.startsWith('@') && !scopes.includes(r.selector))
+                .reduce((n, r) => n + [...r.body.matchAll(new RegExp(`(?:^|[;\\s{])${t}\\s*:`, 'g'))].length, 0);
             assert.equal(count, 1, `${SHEETS[page]} declares ${t} ${count} times — a page's colour is declared once`);
         }
     }
@@ -158,7 +172,9 @@ test('no page stylesheet restates a badge colour — the shared rules read the p
     for (const sheet of new Set(Object.values(SHEETS))) {
         for (const r of rules(readSheet(sheet))) {
             if (r.selector.startsWith('@') || !BADGE.test(r.selector) || !COLOUR.test(r.body)) continue;
-            if (sheet === SHEETS[WORN_DIFFERENTLY] && r.selector === '#adminBadge') continue;
+            // Admin's badge is worn differently (above); in Satin (its own rules since 2.9) it is the page's tile, as the
+            // bar and the menu draw it — the same exemption, said Satin's way.
+            if (sheet === SHEETS[WORN_DIFFERENTLY] && /^(?:body\.satinadmin )?#adminBadge(?: \.badge-glyph)?$/.test(r.selector)) continue;
             offenders.push(`${sheet}: ${r.selector}`);
         }
     }
@@ -224,6 +240,23 @@ const MEANING = {
         'the week grid\'s ROW being edited: a row state, not a chosen control': [
             '.day-row.active', '.day-row.has-override.active', '.day-row.active .overwrite-badge',
         ],
+        // Satin's own since 2.9 (SATIN_ONLY_PLAN.md), opening admin.css: the same meanings, said Satin's way.
+        'Satin: the filter or row you picked is RAISED PAPER or a pale tint (a navy LINE marks it, never a navy fill — the solid navy of a button that acts)': [
+            'body.satinadmin .btn-show-all-overrides[aria-pressed="true"]', 'body.satinadmin .btn-show-all-overrides.active',
+            'body.satinadmin .day-row.active .overwrite-badge',
+        ],
+        'Satin: a shift TYPE on Admin — the colour is the type, as the Calendar shows it': [
+            'body.satinadmin .type-pill-btn.active', 'body.satinadmin .pill-correction.active',
+        ],
+        'Satin: the week grid\'s ROW being edited takes a tint of what it will become — a row state, not a chosen control': [
+            'body.satinadmin .day-row.active', 'body.satinadmin .day-row.has-override.active',
+        ],
+        'Satin: an answer about ANNUAL LEAVE, in leave\'s own colour; an Other flavour, coloured as that kind of day': [
+            'body.satinadmin .al-swap-btn[aria-pressed="true"]', 'body.satinadmin .other-flavour-btn[aria-pressed="true"]', 'body.satinadmin .other-flavour-btn.active',
+        ],
+        'Satin: the leave year you picked is RAISED PAPER in a sunken track, as the grade tabs': [
+            'body.satinadmin .al-year-chip.is-active',
+        ],
     },
     'operations.css': {
         'a shift TYPE: the colour is the type — Admin\'s pills, held to the same tokens by the test below': [
@@ -274,21 +307,8 @@ const MEANING = {
         // The new design's pop-ups and card pages (shared-satin.css), on every page that wears it — see index.css above.
         'Satin: the row, week, date or filter you picked is RAISED PAPER or a pale tint (a navy LINE marks it, never a navy fill — the solid navy of a button that acts); today inside a picked week a GOLD ring, since gold is now': [
             'body.satinpage .picker-opt.is-current', 'body.satinadmin .picker-opt.is-current', 'body.satinpage .dp-week .dp-day.dp-inweek:not(.dp-off)', 'body.satinadmin .dp-week .dp-day.dp-inweek:not(.dp-off)', 'body.satinpage .dp-day.dp-sel', 'body.satinadmin .dp-day.dp-sel', 'body.satinpage .dp-week .dp-day.dp-inweek.dp-sel', 'body.satinadmin .dp-week .dp-day.dp-inweek.dp-sel', 'body.satinpage .dp-week .dp-day.dp-inweek.dp-today', 'body.satinadmin .dp-week .dp-day.dp-inweek.dp-today',
-            'body.satinadmin .btn-show-all-overrides[aria-pressed="true"]', 'body.satinadmin .btn-show-all-overrides.active',
-            'body.satinadmin .day-row.active .overwrite-badge',
         ],
-        'Satin: a shift TYPE on Admin — the colour is the type, as today\'s Admin and the Calendar': [
-            'body.satinadmin .type-pill-btn.active', 'body.satinadmin .pill-correction.active',
-        ],
-        'Satin: the week grid\'s ROW being edited takes a tint of what it will become — a row state, not a chosen control': [
-            'body.satinadmin .day-row.active', 'body.satinadmin .day-row.has-override.active',
-        ],
-        'Satin: an answer about ANNUAL LEAVE, in leave\'s own colour; an Other flavour, coloured as that kind of day': [
-            'body.satinadmin .al-swap-btn[aria-pressed="true"]', 'body.satinadmin .other-flavour-btn[aria-pressed="true"]', 'body.satinadmin .other-flavour-btn.active',
-        ],
-        'Satin: the leave year you picked is RAISED PAPER in a sunken track, as the grade tabs': [
-            'body.satinadmin .al-year-chip.is-active',
-        ],
+        // Admin's own (a shift type, the edited row, leave's answers, the leave year) left with its rules for admin.css at 2.9.
     },
     'links-selector.css': {
         'Satin: the view you are on, in the NAVY BAR — raised on the bar, its tile in its own colour mixed into the bar\'s navy, as the Calendar\'s bar draws every tile': [

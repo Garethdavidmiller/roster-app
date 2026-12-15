@@ -117,49 +117,38 @@ test('operations: a guarded row\'s swap answer wears leave\'s colour, not the re
     expect(on.bg, 'raised paper').toBe(await resolve(page, 'white'));
 });
 
-test('admin: the week picker\'s chosen day and week, and the leave range, wear the page\'s colour', async ({ page }) => {
+// ADMIN IS SATIN ONLY SINCE 2.9 (SATIN_ONLY_PLAN.md). Its week picker's chosen week is Satin's white band, held by
+// satin-pages.spec.js → "the date picker — a chosen week is a white band"; and each card hands its own controls the colour of
+// what it records (admin.css: the leave card's is leave's teal), so the leave range is read against its CARD's colour.
+test('admin: the leave range wears its card\'s colour — leave\'s, ends and days between', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-08-27T09:00:00Z'));
     await seedSession(page, 'G. Miller');
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-    const accent = await resolve(page, 'var(--page-accent)');
-    const ink = await resolve(page, 'var(--page-accent-ink)');
-    const band = await resolve(page, 'color-mix(in oklch, var(--page-accent) 20%, white)');
-    const accentHue = await hueOf(page, accent);
-    expect(hueGap(await hueOf(page, band), accentHue), 'the band is a tint OF the page\'s colour, on screen').toBeLessThan(15);
-    expect(accent, 'premise: Admin\'s colour is not navy, so a navy chosen day would fail').not.toBe(await resolve(page, 'var(--primary-blue)'));
-
-    await page.locator('#weekNavLabel').click();
-    // In WEEK mode the chosen day is a disc of the colour drawn on the week's band — a gradient, so
-    // its background-colour is transparent and the colour is in the image.
-    const day = await paint(page.locator('.dp-day.dp-sel'));
-    expect(day.image, 'the chosen day').toContain(accent);
-    expect(day.image, 'the disc sits on the week\'s band').toContain(band);
-    expect(day.fg).toBe(ink);
-    const week = (await paint(page.locator('.dp-day.dp-inweek:not(.dp-sel)').first())).bg;
-    expect(week, 'the rest of the chosen week').toBe(band);
-    expect(hueGap(await hueOf(page, week), accentHue), `the chosen week is painted ${week} — not a tint of the page's colour`).toBeLessThan(15);
-    await page.keyboard.press('Escape');
-    await expect(page.locator('.dp-content')).toBeHidden();
-
-    // The leave range: two ends in the colour, the days between in its tint. The ends are a DISC of
-    // the colour drawn on the cell (a `closest-side` radial gradient, as the date picker's chosen day
-    // in a week), because a filled cell with `border-radius: 50%` was an oval — so the colour is read
-    // off the cell's background IMAGE, as the date picker's is above.
     await page.locator('#alToggleHeader').click();
     await expect(page.locator('#alRangePicker')).toBeVisible();
+    /** A colour as the leave card resolves it. @param {string} css */
+    const inCard = (css) => page.locator('#book-annual-leave').evaluate((card, c) => {
+        const probe = document.createElement('i'); probe.style.color = c; card.append(probe);
+        const v = getComputedStyle(probe).color; probe.remove(); return v;
+    }, css);
+    const accent = await inCard('var(--page-accent)');
+    expect(accent, 'premise: the leave card wears leave\'s colour').toBe(await resolve(page, 'var(--al)'));
+    const accentHue = await hueOf(page, accent);
+    // The ends: a DISC of the colour drawn on the cell (a `closest-side` radial gradient), because a filled cell with
+    // `border-radius: 50%` was an oval — so the colour is read off the cell's background IMAGE.
     await page.locator('#alRpNext').click();
     await page.locator('#alRpGrid .rp-day[data-iso="2026-09-08"]').click();
     await page.locator('#alRpGrid .rp-day[data-iso="2026-09-11"]').click();
     for (const end of ['.rp-from', '.rp-to']) {
         const p = await paint(page.locator(`#alRpGrid ${end}`));
         expect(p.image, `the range's ${end === '.rp-from' ? 'first' : 'last'} day`).toContain(accent);
-        expect(p.fg).toBe(ink);
+        expect(p.fg).toBe(await inCard('var(--page-accent-ink)'));
     }
     await expect(page.locator('#alRpGrid .rp-in-range')).toHaveCount(2);
     const inside = (await paint(page.locator('#alRpGrid .rp-in-range').first())).bg;
-    expect(inside, 'a day inside the range').toBe(band);
-    expect(hueGap(await hueOf(page, inside), accentHue), `a day inside the range is painted ${inside} — not a tint of the page's colour`).toBeLessThan(15);
+    expect(inside, 'a day inside the range is tinted').not.toBe('rgba(0, 0, 0, 0)');
+    expect(hueGap(await hueOf(page, inside), accentHue), `a day inside the range is painted ${inside} — not a tint of leave's colour`).toBeLessThan(15);
 });
 
 // Satin only since its move (SATIN_ONLY_PLAN.md 2.5): the chosen day is a navy RING on the paper (shared-satin.css), its

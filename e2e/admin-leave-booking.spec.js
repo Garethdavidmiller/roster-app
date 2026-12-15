@@ -12,7 +12,7 @@ import { collectFatalErrors, seedSession, seedMember, clickInView, seedMemberSes
 import { isRestShift } from '../override-utils.js';
 import { teamMembers, getBaseShift, CONFIG } from '../roster-data.js';
 import { fmtPeriodDate } from '../admin-period-dates.js';
-import { inventedCea, serveInventedMember, openAdminOnThisWeek, LEAVE_LIST_DAY, deskAdmin } from './admin-helpers.js';
+import { inventedCea, serveInventedMember, openAdminOnThisWeek, LEAVE_LIST_DAY, deskAdmin, unfoldBulkBar, drawerAsDialog } from './admin-helpers.js';
 
 // ── THE SAVE RECEIPT (v21.38, external review) ──────────────────────────────────────────────────
 //
@@ -434,14 +434,18 @@ test('admin: a leave-picker arrow at its bound offers a mouse no hand and no hov
     await page.waitForSelector('.day-row', { timeout: 10000 });
     await page.locator('#alToggleHeader').click();
     await expect(page.locator('#alRpNext'), 'premise: the last month has no next').toHaveAttribute('aria-disabled', 'true');
+    // Satin (Admin's only design since 2.9) draws each arrow as a filled circle at rest, so "a hover fill" is a CHANGE
+    // under the mouse: the live arrow darkens, the one at its bound stays as it is.
     const look = async (/** @type {string} */ id) => {
+        await page.mouse.move(2, 2);
+        const read = () => page.locator(id).evaluate(el => ({ cursor: getComputedStyle(el).cursor, fill: getComputedStyle(el).backgroundColor }));
+        const rest = await read();
         await page.locator(id).hover();
-        return page.locator(id).evaluate(el => ({ cursor: getComputedStyle(el).cursor, fill: getComputedStyle(el).backgroundColor }));
+        const over = await read();
+        return { cursor: over.cursor, changes: over.fill !== rest.fill };
     };
-    const live = await look('#alRpPrev');
-    expect(live.cursor, 'premise: a live arrow offers the hand').toBe('pointer');
-    expect(live.fill, 'premise: a live arrow fills under the mouse').not.toBe('rgba(0, 0, 0, 0)');
-    expect(await look('#alRpNext')).toEqual({ cursor: 'default', fill: 'rgba(0, 0, 0, 0)' });
+    expect(await look('#alRpPrev'), 'premise: a live arrow offers the hand, and answers the mouse').toEqual({ cursor: 'pointer', changes: true });
+    expect(await look('#alRpNext')).toEqual({ cursor: 'default', changes: false });
 });
 
 test('admin: the leave picker stops at the first and last months the Calendar shows', async ({ page }, info) => {
@@ -634,6 +638,7 @@ test('admin: the over-entitlement question stays up past an earlier success mess
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
     await expect(page.locator('#weekNavLabel')).toContainText(/Nov(?: 2026)?$/);
+    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
     await page.locator('#bulkSelAll').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();
@@ -675,6 +680,7 @@ test('admin: picking a leave range leaves the week grid\'s over-allowance questi
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
     await expect(page.locator('#weekNavLabel')).toContainText(/Nov(?: 2026)?$/);
+    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
     await page.locator('#bulkSelAll').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();
@@ -727,6 +733,7 @@ test('admin: "Save anyway" does not start while a booking is still sending', asy
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
     await expect(page.locator('#weekNavLabel')).toContainText(/Nov(?: 2026)?$/);
+    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
     await page.locator('#bulkSelAll').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();
@@ -1277,6 +1284,7 @@ test('admin: Escape answers the over-allowance question as Cancel does, and hand
 // …BUT ONE ESCAPE ANSWERS ONE QUESTION: with the drawer open over the bar, the key is the drawer's.
 test('admin: with the drawer open over the over-allowance question, Escape closes the drawer and leaves the question', async ({ page }) => {
     test.setTimeout(40_000);
+    await drawerAsDialog(page);   // the DRAWER over the question: a computer's rail is not one (admin-helpers.js)
     const bar = await askOverAllowanceFromKeyboard(page);
     await page.locator('#navMenuBtn').click();
     await expect(page.locator('#navPanel')).toHaveClass(/open/);
@@ -1318,6 +1326,7 @@ test('admin: after "Save anyway" on the week grid, focus is on the receipt, not 
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
     await expect(page.locator('#weekNavLabel')).toContainText(/Nov(?: 2026)?$/);
+    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
     await page.locator('#bulkSelAll').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();

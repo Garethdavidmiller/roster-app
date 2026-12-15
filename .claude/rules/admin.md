@@ -18,7 +18,9 @@ paths:
 # Admin page — area decisions
 
 The Admin page is `admin.html`, `admin.css` (seven files, `admin-*.css`) and the `admin-*.js` modules, plus the two leave helpers
-it books through (`al-swapped-days.js`, `al-entitlement.js`). These are its "never change without
+it books through (`al-swapped-days.js`, `al-entitlement.js`). Satin is its only design since `docs/SATIN_ONLY_PLAN.md` 2.9:
+its rules open `admin.css` (kept in their old cascade place, before today's), the page's markup carries what the dress
+added, and `admin-week-head.js` makes the week heading's run-time decisions. These are its "never change without
 discussion" decisions. Rules that bind more than this page are in `CLAUDE.md`: **Sundays are non-contracted** (seven enforcement
 layers, `SUNDAY_FORBIDDEN_TYPES`), the 🪑 absence emoji, the clock boxes' typing rule, the AL entitlement
 rules, and the wording conventions. The weekly roster import has its own file,

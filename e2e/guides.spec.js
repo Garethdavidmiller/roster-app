@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, isTouchProject, openGuideLink, scaleText, seedMemberSession, seedSession } from './helpers.js';
 import { GUIDE_PAGES, cardGuides } from '../scripts/app-pages.mjs';
+import { RAIL_MIN_WIDTH } from '../satin-common.js';
 
 // ── FIP GUIDE (fip-guide.html) — jump-to-open + malformed-hash safety ──────────────
 
@@ -1972,7 +1973,16 @@ test('guides: the footer back link follows ?from= as the header arrow does', asy
 // LINKED to Admin left Admin, guide, Admin in the history, and the phone's Back from Admin landed on the guide
 // again. Where the page before is the one the arrow names, both back links now step back to it instead. Where
 // that is not certain — no page before, or a reader who has moved within the guide since — they follow the link.
+/** The DRAWER's history dance, as a phone meets it: a computer's window is narrowed under Satin's rail, beside which the
+ *  menu is never opened, so it pushes no entry to replace (and adds no `?from=`: SATIN_ONLY_PLAN.md 2.9's report).
+ *  @param {import('@playwright/test').Page} page */
+async function drawerNotRail(page) {
+    const size = page.viewportSize();
+    if (size && size.width >= RAIL_MIN_WIDTH) await page.setViewportSize({ width: RAIL_MIN_WIDTH - 100, height: size.height });
+}
+
 test('guides: the back links step back to the page that opened the guide, not forward to a copy of it', async ({ page }) => {
+    await drawerNotRail(page);
     await seedSession(page);
     for (const control of ['.page-header .btn-back', 'main a.guide-back-link']) {
         await page.goto('/admin.html');
@@ -1992,6 +2002,7 @@ test('guides: the back links step back to the page that opened the guide, not fo
 });
 
 test('guides: with no page before, another page before, or after a move within the guide, the back links follow their link', async ({ page }) => {
+    await drawerNotRail(page);
     // A direct visit: nothing to step back to, so the arrow navigates to Admin as a link does.
     await page.goto('/railcard-guide.html?from=admin.html');
     const before = await page.evaluate(() => history.length);

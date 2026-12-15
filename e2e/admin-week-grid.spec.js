@@ -13,7 +13,7 @@ import { seedSession, clickInView, isTouchProject } from './helpers.js';
 import { SUNDAY_FORBIDDEN_TYPES, isRestShift } from '../override-utils.js';
 import { teamMembers, getBaseShift, parseISODate, CONFIG } from '../roster-data.js';
 import { formatDisplay } from '../admin-period-dates.js';
-import { inventedCea, serveInventedMember, openAdminOnDecember } from './admin-helpers.js';
+import { inventedCea, serveInventedMember, openAdminOnDecember, unfoldBulkBar } from './admin-helpers.js';
 
 // ── THE WEEK GRID'S TIME BOXES, TYPED (admin-time-inputs.js, v24.64) ──────────────────────────
 // Nothing drove these before: the formatting, the focus move and the blur check were wired in the
@@ -186,6 +186,7 @@ test('admin: Apply changes only the days ticked — a saved day is left alone, a
     const badge = row('2026-12-09').locator('.overwrite-badge');
     await expect(pill('2026-12-09', 'shift'), 'premise: Wednesday shows its saved shift').toHaveAttribute('aria-pressed', 'true');
     await expect(box('2026-12-09'), 'a saved day is not a ticked day').not.toBeChecked();
+    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
     await expect(page.locator('#bulkSelCount')).toHaveText('');
     await box('2026-12-10').click();
     await box('2026-12-11').click();
@@ -305,6 +306,7 @@ test('admin: a bulk sweep of all seven days stages six — the Sunday is dropped
     // bar rather than listed here, for the same reason the loop below is.
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
+    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
     const offered = await page.evaluate(types => types.filter(t => document.querySelector(`#bulkTypePills .pill-${t}`)),
         [...SUNDAY_FORBIDDEN_TYPES]);
     expect(offered.length, 'the bulk bar must offer at least one forbidden type, or this proves nothing')
@@ -313,6 +315,7 @@ test('admin: a bulk sweep of all seven days stages six — the Sunday is dropped
     for (const type of offered) {
         await page.goto('/admin.html');
         await page.waitForSelector('.day-row', { timeout: 10000 });
+        await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js), on every load
         const days = await weekGridDates(page);
 
         await page.locator('#bulkSelAll').click();
@@ -357,6 +360,7 @@ test('admin: the type pills say their full names to a screen reader, on the week
     await page.waitForSelector('.day-row', { timeout: 10000 });
     const day = page.locator('.week-panel .day-row:has(.pill-annual_leave:not([disabled]))').first();
     await clickInView(day.locator('.day-cb'));   // a day's pills show once it is ticked
+    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
     for (const [where, scope] of /** @type {const} */ ([['the bulk bar', page.locator('#bulkTypePills')], ['a day of the week grid', day]])) {
         await expect(scope.locator('.pill-rdw'), `${where}: the label stays RDW`).toHaveText('RDW');
         await expect(scope.locator('.pill-rdw'), where).toHaveAccessibleName('RDW, Rest Day Working');
@@ -388,6 +392,7 @@ test('admin: All 7 → Absent → Apply stages only the working days, and names 
         await expect(page.locator(`.day-row[data-date="${d}"]`), `premise: ${d} is a rest day on this line`).toHaveAttribute('data-base-is-rd', '1');
         await page.locator(`.day-row[data-date="${d}"] .day-cb`).click();
     }
+    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
     await page.locator('#bulkTypePills .pill-sick').click();
     await expect(page.locator('#bulkApplyBtn'), 'only rest days ticked: nothing Absent could go on').toBeDisabled();
     await expect(page.locator('#bulkApplyHint')).toHaveText('An absence isn’t recorded on a rest day — tick a working day');
@@ -430,6 +435,7 @@ test('admin: bulk Absent names a day a saved change set as a rest day for what i
         el.dispatchEvent(new Event('change', { bubbles: true }));
     }, day);
     await expect(page.locator(`.week-panel .day-row[data-date="${day}"]`), 'premise: the saved Rest Day is drawn on its row').toHaveClass(/has-override/);
+    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
     await page.locator('#bulkSelAll').click();
     await page.locator('#bulkTypePills .pill-sick').click();
     await page.locator('#bulkApplyBtn').click();
@@ -456,6 +462,7 @@ test('admin: Working days ticks a rest day with a swapped-in shift, and leaves a
     });
     await expect(page.locator('.day-row[data-date="2027-01-13"] .type-pill-btn[data-type="shift"]'),
         'premise: the swap is on record').toHaveAttribute('aria-pressed', 'true');
+    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
     await page.locator('#bulkSelWorking').click();
     const ticked = await page.evaluate(() => [...document.querySelectorAll('.day-row')]
         .filter(r => /** @type {HTMLInputElement} */ (r.querySelector('.day-cb')).checked).map(r => /** @type {HTMLElement} */ (r).dataset.date));
@@ -649,6 +656,7 @@ test('admin: a day before the start date takes no change — the pills say why, 
     await expect(mon.locator('.col-pills')).toContainText('Before the start date (3 June 2026)');
     await expect(page.locator('.day-row[data-date="2026-06-03"] .type-pill-btn[data-type="shift"]'), 'the start date itself is a working day').toBeEnabled();
 
+    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
     await page.locator('#bulkSelMonFri').click();
     await page.locator('#bulkTypePills .pill-correction').click();
     await page.locator('#bulkApplyBtn').click();
@@ -1117,6 +1125,7 @@ test('admin: swiping to another week clears the bulk bar\'s "days selected" coun
     await seedSession(page, 'G. Miller');
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
+    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
     await page.locator('#bulkSelMonFri').click();
     await expect(page.locator('#bulkSelCount')).toHaveText(/days? selected/);
     const start = await page.locator('#fieldDate').inputValue();
