@@ -2445,6 +2445,16 @@ test('links paint bar: Tab shows which chip has focus, and the ARMED chip still 
     const both = await look(1);
     expect(both).toMatchObject({ focus: true, ring: `2px ${navy}`, fill: armed.fill });
     expect(ringedOutside(both.armed)).toBe(true);
+    // …and neither hides the other (owner, 15 Dec 2026): the armed ring reaches 4px out, and the outline at its usual 2px
+    // lay exactly on the kind's colour. It starts beyond the ring now, and ends before the next chip begins.
+    const room = await chips.nth(1).evaluate(el => {
+        const cs = getComputedStyle(el);
+        const next = /** @type {Element} */ (el.nextElementSibling);
+        return { offset: parseFloat(cs.outlineOffset), width: parseFloat(cs.outlineWidth),
+                 gap: next.getBoundingClientRect().left - el.getBoundingClientRect().right };
+    });
+    expect(room.offset, 'the outline starts beyond the armed ring (4px out), so the ring is seen').toBeGreaterThanOrEqual(4);
+    expect(room.offset + room.width, `the outline ends before the next chip, ${room.gap}px away`).toBeLessThanOrEqual(room.gap);
 });
 
 test('links grid: the three totals columns are set apart from Saturday by a heavier rule', async ({ page }) => {
