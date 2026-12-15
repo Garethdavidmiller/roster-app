@@ -644,6 +644,7 @@ roster-app/
 │   ├── clock-input.test.mjs               ← the clock-box guard and shaper
 │   ├── roster-data.test.mjs    ← tests for roster-data.js
 │   ├── paycalc.test.mjs        ← tests for paycalc-calc.js
+│   ├── paycalc-payslips-2627.test.mjs ← the calculator against real 2026/27 payslips (gitignored payslip-actuals-2627.local.js; absent → skip)
 │   ├── paycalc-roster-suggestions.test.mjs ← (--experimental-test-module-mocks)
 │   ├── roster-parse-helpers.test.mjs / link-designer-design.test.mjs / admin-rangepicker.test.mjs / client-errors.test.mjs / usage-stats.test.mjs / usage-staff-pages.test.mjs / perf-stats.test.mjs
 │   ├── functions-surface.test.mjs ← pins functions/index.js's exports (the DEPLOY surface — a dropped re-export deletes a function)
