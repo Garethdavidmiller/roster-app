@@ -150,7 +150,7 @@ async function settled(page, sel) {
 }
 
 const MOVED_TO_SATIN = new Set(['/settings.html', '/links-selector.html', '/newlink.html', '/trains.html', '/operations.html', '/link-designer.html',
-    ...GUIDE_PAGES.map(g => g.url)]);   // 2.1–2.7
+    ...GUIDE_PAGES.map(g => g.url), '/paycalc.html']);   // 2.1–2.8
 for (const satin of [false, true]) {
     const design = satin ? 'Satin' : "today's design";
     for (const p of PAGES) {

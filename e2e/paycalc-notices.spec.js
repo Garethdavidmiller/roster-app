@@ -172,7 +172,21 @@ test('paycalc: the data-ownership prompt opens for legacy data, and alone', asyn
             return { id, ratio: Math.round((hi + 0.05) / (lo + 0.05) * 100) / 100 };
         });
     });
-    for (const { id, ratio } of edges) expect(ratio, `#${id} against the navy sheet`).toBeGreaterThanOrEqual(3);
+    // Satin's sheet (only, since 2.8) is paper, not navy: the primary is the navy button on it, and the secondary
+    // Satin's quiet tint, read as a button by its fill and its navy words (SATIN_DESIGN_LANGUAGE.md → the buttons).
+    const [mine, fresh] = edges;
+    expect(mine.ratio, `#${mine.id} against the sheet`).toBeGreaterThanOrEqual(3);
+    expect(fresh.ratio, `#${fresh.id}: a fill of its own on the sheet`).toBeGreaterThan(1);
+    const words = await page.locator('#dataOwnerFresh').evaluate(el => {
+        const ctx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d'));
+        const rgb = (/** @type {string} */ c) => { ctx.fillStyle = 'white'; ctx.fillRect(0, 0, 1, 1); ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+        const lum = (/** @type {number[]} */ c) => c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; })
+            .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+        const cs = getComputedStyle(el);
+        const [hi, lo] = [lum(rgb(cs.color)), lum(rgb(cs.backgroundColor))].sort((a, b) => b - a);
+        return (hi + 0.05) / (lo + 0.05);
+    });
+    expect(words, '#dataOwnerFresh: its words read on its fill').toBeGreaterThanOrEqual(4.5);
 
     // WHAT THIS CAN AND CANNOT CATCH, measured by mutation rather than assumed. Two INDEPENDENT
     // guards keep the notice out: `_ownerPending` (will-open) and `openNoticeIfClear` (is-open).

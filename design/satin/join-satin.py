@@ -8,9 +8,9 @@ so each page carries only the rules it can show:
   · shared-satin.css    (a part of shared.css: every app page) — the pop-ups, the menu, the sign-in screens and the
                         card pages' recipe (Admin, Settings, New CEA Link, Trains, Pay, Operations and the Link Designer);
   · index-satin.css     (a part of index.css: the Calendar and the Links Selector) — the month, Team Week View, the day
-                        and leave sheets, On with you;
-  · paycalc-satin.css   (a part of paycalc.css) — what only the Pay Calculator has.
-(The five guides' Satin is guide-shell.css's own since v29.24, docs/SATIN_ONLY_PLAN.md 2.7.)
+                        and leave sheets, On with you.
+(The five guides' Satin is guide-shell.css's own since v29.24, and the Pay Calculator's paycalc-fields.css's since v29.34:
+docs/SATIN_ONLY_PLAN.md 2.7 and 2.8.)
 The sources under design/satin/<served sheet>/ stay the source — their comments hold the reasoning — so a change to Satin
 is made there and joined again; the served files are never edited by hand.
 
@@ -210,7 +210,7 @@ SHARED_PRINT = '''
 '''
 
 
-# SATIN ON PAPER (owner, 11 Dec 2026): four sheets carry the Satin printout, appended raw after the screen block.
+# SATIN ON PAPER (owner, 11 Dec 2026): the two sheets left carry the Satin printout, appended raw after the screen block.
 PAPER = ('\n * …except its paper: the print block at the end is Satin on paper (design/satin/<sheet>/print.css; '
          'SATIN_DESIGN_LANGUAGE.md §6.12),\n * every rule scoped to a Satin body class, so a device on today\'s design prints today\'s sheet.')
 
@@ -285,9 +285,6 @@ SHEETS = [
                ' * the bar, the words drawn in each day, the inert copies of the arrows — and the moved arrows and name, as the\n'
                " * Calendar's own print rules hide them where they normally sit." + PAPER,
          tail=PRINT + paper('index/print')),
-    dict(parts=['paycalc/screen'], out='paycalc-satin.css', what='on the Pay Calculator: what only Pay has',
-         extra=PAPER, tail=paper('paycalc/print'),
-         drop=['.satinguide', '.satinsel', '.satinpage', '.satinsettings', '.satinnewlink', '.satintrains', '.satinops', '.satinlinks']),
 ]
 for spec in SHEETS:
     build(**spec)

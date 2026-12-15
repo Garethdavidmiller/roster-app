@@ -178,7 +178,7 @@ export function asStaffSee(page) {
 
 /** The pages that have moved to Satin only (SATIN_ONLY_PLAN.md Part 2), by file: a page joins in the commit that moves it. */
 export const SATIN_ONLY_PAGES = Object.freeze(['settings.html', 'links-selector.html', 'newlink.html', 'trains.html',
-    'operations.html', 'link-designer.html', ...GUIDE_PAGES.map(g => g.file)]);
+    'operations.html', 'link-designer.html', ...GUIDE_PAGES.map(g => g.file), 'paycalc.html']);
 
 export const test = base.extend({
     // THE PREVIOUS DESIGN IS THE SUITE'S DEFAULT, Satin each test's choice. Staff get Satin on every device and cannot

@@ -113,8 +113,13 @@ export function widestOptionLabel(select, placeholder = 'Choose…') {
     return widest || placeholder;
 }
 
-/** Build one option row. Mirrors the Link Designer picker's rows so the two read as one control. */
-function optionRow(/** @type {SheetOption} */ o, /** @type {boolean} */ current) {
+/**
+ * Build one option row. Mirrors the Link Designer picker's rows so the two read as one control.
+ * `drawName`, where a caller gave one, then draws the row's name in its own way (Pay's ● as a gold dot): the words
+ * stay the option's, so the search and a screen reader read what the native list would.
+ * @param {SheetOption} o @param {boolean} current @param {((name: HTMLElement) => void)|undefined} [drawName]
+ */
+function optionRow(o, current, drawName) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = current ? 'picker-opt is-current' : 'picker-opt';
@@ -126,6 +131,7 @@ function optionRow(/** @type {SheetOption} */ o, /** @type {boolean} */ current)
     const n = document.createElement('span');
     n.className = 'picker-opt-name';
     n.textContent = o.label;
+    drawName?.(n);
     text.appendChild(n);
     if (o.meta) {
         const m = document.createElement('small');
@@ -281,8 +287,15 @@ function ensureSheet() {
  * `focusOnPick` names the field the member types into NEXT, for a
  * caller whose `change` handler would otherwise focus it — see `openOptionSheet`, which is where
  * the timing that makes it necessary lives.
+ * A CALLER'S OWN FACE (the Pay Calculator's payslip, since its move to Satin only, docs/SATIN_ONLY_PLAN.md 2.8): `face`
+ * turns the chosen option's whole words into what the closed control SHOWS and what it is CALLED after its title —
+ * "Paid 20 Nov 2026" and "Paid 20 Nov 2026, P36" for "● Paid 20 November 2026 · P36". Only the face: the list, the
+ * search and the sizer keep the option's own words, so the control is as wide as it always was. `drawName` draws each
+ * row's name in the sheet (openOptionSheet). Both are the caller's words, never this module's.
  * @param {HTMLSelectElement|null} select
  * @param {{ title?: string, placeholder?: string, triggerClass?: string, searchLabel?: string,
+ *           face?: (label: string) => { shown: string, spoken: string },
+ *           drawName?: (name: HTMLElement) => void,
  *           focusOnPick?: (value: string) => (HTMLElement|null|undefined),
  *           createLightbox?: (opts: any) => { open: () => void, close: () => (Promise<void>|void) } }} [opts]
  */
@@ -331,12 +344,13 @@ export function enhanceSelect(select, opts = {}) {
 
     const paint = () => {
         const label = triggerLabel(select, opts.placeholder);
-        face.textContent = label;
+        const own = opts.face?.(label);
+        face.textContent = own ? own.shown : label;
         // Re-measured on every paint, not once: half these selects are populated after boot and
         // several are rebuilt, so a width taken at enhancement time would be the width of a list
         // that no longer exists.
         sizer.textContent = widestOptionLabel(select, opts.placeholder);
-        btn.setAttribute('aria-label', `${title}. ${label}`);
+        btn.setAttribute('aria-label', `${title}. ${own ? own.spoken : label}`);
         btn.disabled = select.disabled || select.options.length === 0;
         // The trigger stands in for the select, so it is present exactly when the select is.
         btn.hidden = select.hidden;
@@ -383,8 +397,11 @@ export function enhanceSelect(select, opts = {}) {
             // value (the roster upload snaps a date) the face ends on what the select actually holds.
             onPreview: value => {
                 const chosen = /** @type {HTMLOptionElement|undefined} */ (Array.from(select.options).find(o => /** @type {HTMLOptionElement} */ (o).value === value));
-                if (chosen) face.textContent = String(chosen.textContent ?? '').trim();
+                if (!chosen) return;
+                const label = String(chosen.textContent ?? '').trim();
+                face.textContent = opts.face ? opts.face(label).shown : label;
             },
+            drawName: opts.drawName,
             focusOnPick: opts.focusOnPick,
             onPick: value => {
                 if (select.value === value) return;   // re-picking the open one changes nothing
@@ -410,8 +427,9 @@ export function enhanceSelect(select, opts = {}) {
  * raises its keyboard only for a focus inside the gesture, and `onPick` is long after it. It runs AFTER
  * `close()` begins, which synchronously returns focus to the opener. A throwing callback costs the focus,
  * never the pick.
+ * `drawName` draws each row's name the caller's way (optionRow).
  * @param {{ title: string, groups: SheetGroup[], current?: string, subtitle?: string,
- *           searchPlaceholder?: string, searchLabel?: string,
+ *           searchPlaceholder?: string, searchLabel?: string, drawName?: (name: HTMLElement) => void,
  *           onPick: (value: string) => void, onPreview?: (value: string) => void,
  *           focusOnPick?: (value: string) => (HTMLElement|null|undefined),
  *           createLightbox?: (opts: any) => { open: () => void, close: () => (Promise<void>|void) } }} opts
@@ -451,7 +469,7 @@ export function openOptionSheet(opts) {
                 wrap.appendChild(h);
             }
             for (const o of g.options) {
-                const row = wrap.appendChild(optionRow(o, o.value === opts.current));
+                const row = wrap.appendChild(optionRow(o, o.value === opts.current, opts.drawName));
                 if (o.value === opts.current) currentRow = row;
             }
             sheet.list.appendChild(wrap);
@@ -530,8 +548,11 @@ function centreRow(panel, row) {
  * one of them is not an error, which is what lets one call site serve several pages.
  * Each id is looked up ONCE, so a select built later is skipped in silence: enhance that one
  * where it is built (Operations' `#acctGradeFilter` does). Returns each id's `refresh()`.
- * @param {Array<{ id: string, title: string, placeholder?: string, searchLabel?: string }>} specs
- * @param {{ createLightbox?: (opts: any) => { open: () => void, close: () => (Promise<void>|void) } }} [opts]
+ * A spec's `face`, and the call's `drawName` (every sheet the call enhances), are enhanceSelect's.
+ * @param {Array<{ id: string, title: string, placeholder?: string, searchLabel?: string,
+ *                 face?: (label: string) => { shown: string, spoken: string } }>} specs
+ * @param {{ createLightbox?: (opts: any) => { open: () => void, close: () => (Promise<void>|void) },
+ *           drawName?: (name: HTMLElement) => void }} [opts]
  */
 export function initSelectSheets(specs, opts = {}) {
     if (opts.createLightbox) _createLightbox = opts.createLightbox;
@@ -539,7 +560,8 @@ export function initSelectSheets(specs, opts = {}) {
     const refreshers = {};
     for (const spec of specs) {
         const el = /** @type {HTMLSelectElement|null} */ (document.getElementById(spec.id));
-        refreshers[spec.id] = enhanceSelect(el, { title: spec.title, placeholder: spec.placeholder, searchLabel: spec.searchLabel });
+        refreshers[spec.id] = enhanceSelect(el, { title: spec.title, placeholder: spec.placeholder, searchLabel: spec.searchLabel,
+            face: spec.face, drawName: opts.drawName });
     }
     return refreshers;
 }

@@ -126,7 +126,8 @@ test('paycalc: a back-pay rate locked from the record reads as a fixed value, an
     }));
     const fixedValue = { ...(await look('hourlyRate')), glow: 'none' };   // the read-only Settings rate
     for (const id of ['newRateInput', 'oldLondon', 'newLondon']) expect(await look(id), `#${id} at rest`).toEqual(fixedValue);
-    expect((await look('oldRate')).fill, 'the editable box keeps the field fill').not.toBe(fixedValue.fill);
+    // Satin (only, since 2.8) draws a field sunken, so the editable box may share the fill: it is told apart by its look.
+    expect(await look('oldRate'), 'the editable box keeps the field look').not.toEqual(fixedValue);
 
     await page.locator('#oldRate').focus();
     await page.keyboard.press('Tab');
@@ -141,8 +142,11 @@ test('paycalc desktop: a hidden setup banner or privacy note leaves no gap behin
     // workspace 20px under the header against the 4px of every other card page (pages.spec.js
     // measures the first visit only, where both show). And with the banner up, the take-home column
     // started BELOW those rows, a navy void at the top right (laptop polish, 13 Nov 2026). Both notes
-    // now head the work column itself, so this measures both halves: one 16px gap between whatever
-    // shows, and the take-home level with the first of it.
+    // now head the work column itself, so this measures both halves: one gap between whatever shows, and the
+    // take-home level with the first of it. In Satin (only, since 2.8) the page opens on its head; a note sits inset in
+    // the one sheet 10px under it (the band, which pads itself, straight under it), the notes 22px apart and 12px over
+    // the band; and the take-home's card stands 15px under the head in every state, so a hidden note still leaves
+    // nothing behind it.
     test.skip(isTouchProject(info), 'the 1366px desktop grid');
     await page.setViewportSize({ width: 1366, height: 900 });
     await page.clock.setFixedTime(new Date('2026-10-22T09:00:00Z'));
@@ -169,19 +173,19 @@ test('paycalc desktop: a hidden setup banner or privacy note leaves no gap behin
         expect([await page.locator('#setupBanner').isVisible(), await page.locator('#privacyNoteTop').isVisible()],
             `${name}: the premise — which of the banner and the note it shows`).toEqual(shows);
         const m = await page.evaluate(() => {
-            const header = /** @type {Element} */ (document.querySelector('.app-header')).getBoundingClientRect().bottom;
+            const header = /** @type {Element} */ (document.querySelector('.sp-page-head')).getBoundingClientRect().bottom;
             const shown = ['#setupBanner', '#privacyNoteTop', '.period-controls']
                 .map(s => /** @type {HTMLElement} */ (document.querySelector(s)))
                 .filter(el => el.getClientRects().length)
                 .map(el => el.getBoundingClientRect());
             const result = /** @type {Element} */ (document.querySelector('.result-card')).getBoundingClientRect();
-            return { top: Math.round(shown[0].top - header),
+            return { top: Math.round(shown[0].top - header), bandLeads: shown.length === 1,
                      steps: shown.slice(1).map((r, i) => Math.round(r.top - shown[i].bottom)),
-                     resultOffset: Math.round(result.top - shown[0].top) };
+                     resultOffset: Math.round(result.top - header) };
         });
-        expect(m.top, `${name}: the first block sits 4px under the header`).toBe(4);
-        expect(m.steps.every(s => s === 16), `${name}: one 16px gap between the blocks, measured ${JSON.stringify(m.steps)}`).toBe(true);
-        expect(m.resultOffset, `${name}: the take-home heads column 3, level with the first block — no navy above it`).toBe(0);
+        expect(m.top, `${name}: the first block under the page's head`).toBe(m.bandLeads ? 0 : 10);
+        expect(m.steps, `${name}: 22px from note to note, 12px onto the period band`).toEqual(m.steps.map((_, i) => i === m.steps.length - 1 ? 12 : 22));
+        expect(m.resultOffset, `${name}: the take-home heads column 3 in the same place, whatever shows beside it`).toBe(15);
     }
 });
 
@@ -302,14 +306,19 @@ test('paycalc: a primary button and the secondary under it are drawn by one reci
     }
     await expect(page.locator('#ptDownload')).toBeVisible();
     const [download, copy] = await shape(['ptDownload', 'ptCopy']);
-    expect(download, '"Download backup" against "Copy as text"').toBe(copy);
+    // Satin (only, since 2.8): the primary keeps the shared recipe's 1px edge in its own navy, the secondary is a
+    // borderless tint; every other part of the shape is one recipe's.
+    const edgeless = (/** @type {string} */ sh) => sh.split(' | ').filter((_, i) => i !== 1 && i !== 2).join(' | ');
+    expect(edgeless(download), '"Download backup" against "Copy as text"').toBe(edgeless(copy));
     // …and Save settings is one more primary drawn by it, not by a recipe of its own.
     if (!await page.locator('#settingsBody').evaluate(el => el.classList.contains('open'))) {
         await page.locator('#settingsToggle .collapse-chevron').click();
     }
     await expect(page.locator('#saveSettingsBtn')).toBeVisible();
     const [save] = await shape(['saveSettingsBtn']);
-    expect(save, '"Save settings" against "Download backup"').toBe(download);
+    // Not its display: Satin (only, since 2.8) sets Download in a flex row of two, and Save settings alone on its line.
+    const undisplayed = (/** @type {string} */ sh) => sh.split(' | ').slice(1).join(' | ');
+    expect(undisplayed(save), '"Save settings" against "Download backup"').toBe(undisplayed(download));
 });
 
 // …and it keeps the gap a block button had (whole-app check, 10 Nov 2026). As a `.btn-action` it is an inline-flex
@@ -388,25 +397,9 @@ test('paycalc: with reduced motion "How is this calculated?" opens without slidi
     }
 });
 
-test('paycalc: the period buttons share the corner of the period field above them', async ({ page }) => {
-    // "← Earlier", "Later →" and 📍 wore --radius-md, the 16px PANEL corner, directly under a 12px
-    // field: two corners a few pixels apart in one card, which css-tokens.md → Corners calls
-    // "assembled rather than designed". Every action button takes --radius-button.
-    await page.clock.setFixedTime(new Date('2026-11-10T09:00:00Z'));
-    await seedSession(page);
-    await page.addInitScript(() => localStorage.setItem('myb_pc_ns_migrated', '1'));
-    await page.goto('/paycalc.html');
-    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
-    await page.locator('#prevBtn').click();   // off the current payslip, so 📍 is offered
-    await expect(page.locator('#todayPeriodBtn')).toBeVisible();
-    const corners = await page.evaluate(() => Object.fromEntries(['periodSelectTrigger', 'periodSelect', 'prevBtn', 'nextBtn', 'todayPeriodBtn']
-        .map(id => /** @type {HTMLElement|null} */ (document.getElementById(id)))
-        .filter(el => el && el.getClientRects().length)
-        .map(el => [/** @type {HTMLElement} */ (el).id, getComputedStyle(/** @type {HTMLElement} */ (el)).borderTopLeftRadius])));
-    const field = corners.periodSelectTrigger ?? corners.periodSelect;
-    expect(field, 'the premise: the period field is on screen').toBeTruthy();
-    for (const id of ['prevBtn', 'nextBtn', 'todayPeriodBtn']) expect(corners[id], `#${id} against the field above it`).toBe(field);
-});
+// "the period buttons share the corner of the period field above them" (--radius-button under a 12px field) guarded
+// today's look alone: Satin (only, since 2.8) draws the arrows as navy circles either side of the payslip, and
+// satin-pages.spec.js → "Pay's payslip, its chevron and its arrows share one centre" holds them.
 
 test('paycalc: every transition on the page takes its timing from the motion tokens', async ({ page }) => {
     // css-tokens.md → Motion vocabulary: "Use these tokens, not inline cubic-bezier(...) or a bare
@@ -449,30 +442,10 @@ test('paycalc: every transition on the page takes its timing from the motion tok
     expect(found?.off, 'a timing written out by hand').toEqual([]);
 });
 
-test('paycalc: a card header is the shared header — edge, padding and hint as on Operations', async ({ page }) => {
-    // paycalc.css kept a copy of the header (padding and divider, the same values) and of the hint,
-    // plus a 2px margin no other page has: Pay's hints sat 2px under their titles, every other card
-    // page's at 0 (measured on Settings, Operations, Admin, Trains and Link Designer). A page-local copy is
-    // what keeps the old look when the shared header changes (css-tokens.md).
-    await seedSession(page);
-    await seedMember(page);
-    await page.addInitScript(() => localStorage.setItem('myb_pc_ns_migrated', '1'));
-    // The hint's own margins, not its distance from the title: on a phone that distance follows how each header wraps
-    // (0 or 5px card by card, on Admin and Trains as on Pay), so it compared two layouts rather than two stylesheets.
-    const header = () => page.locator('.card-header:has(.hint)').first().evaluate(h => {
-        const hint = /** @type {Element} */ (h.querySelector('.hint'));
-        const cs = getComputedStyle(h), hs = getComputedStyle(hint);
-        return { padding: cs.padding, divider: `${cs.borderBottomWidth} ${cs.borderBottomStyle} ${cs.borderBottomColor}`,
-                 hintMargin: `${hs.marginTop} ${hs.marginBottom}`, hint: `${hs.fontSize} ${hs.color}` };
-    });
-    // Admin: Settings and Operations wear Satin only since v29.18 and v29.22 (plan 2.1, 2.5), and Pay keeps today's look until 2.8.
-    await page.goto('/admin.html');
-    await expect(page.locator('.card-header:has(.hint)').first()).toBeVisible();
-    const shared = await header();
-    await page.goto('/paycalc.html');
-    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
-    expect(await header(), 'the Pay Calculator against Admin').toEqual(shared);
-});
+// "a card header is the shared header — edge, padding and hint as on Operations" guarded today's shared header against
+// a page-local copy. In Satin (only, since 2.8) each card page's sections are drawn by its own rules over the card
+// recipe — Pay's sections are rows of the one sheet, under hairlines — so there is no one header to hold them to;
+// satin-pages.spec.js holds Pay's.
 
 test('paycalc: a banner\'s "view … card" link is a thumb-sized target, and takes no tap meant for the tick', async ({ page }, info) => {
     // A real button styled as a link, 12px on a line of its own: ~15px tall, under the app's 24px
@@ -511,7 +484,9 @@ test('paycalc: a banner\'s "view … card" link is a thumb-sized target, and tak
 test('paycalc: the rate badges print in their own colours, RDW included', async ({ page }) => {
     // Every fill prints here (the print block's `*` keeps them), so the seven badges need no print
     // rules of their own — except RDW: the calendar's shift badge shares the name, and shared.css's
-    // print rule for it would paint Pay's pale chip solid navy-teal with white words.
+    // print rule for it would paint Pay's pale chip solid navy-teal with white words. Satin's paper (only, since 2.8;
+    // the end of paycalc-fields.css) prints each badge white under a hairline, so what is held is that none goes
+    // solid or loses its ink, and RDW keeps the ink it has on screen.
     await seedSession(page);
     await page.addInitScript(() => localStorage.setItem('myb_pc_ns_migrated', '1'));
     await page.goto('/paycalc.html');
@@ -524,7 +499,10 @@ test('paycalc: the rate badges print in their own colours, RDW included', async 
     await page.emulateMedia({ media: 'print' });
     const paper = await paint();
     await page.emulateMedia({ media: null });
-    expect(paper).toEqual(screen);
+    expect(paper.length, 'premise: every badge is read on paper').toBe(screen.length);
+    for (const badge of paper) expect(badge, 'white paper, words in a colour of their own').toMatch(/: rgb\(255, 255, 255\) \/ (?!rgb\(255, 255, 255\))/);
+    const ink = (/** @type {string[]} */ list) => list.filter(s => s.includes('badge-rdw')).map(s => s.split(' / ')[1]);
+    expect(ink(paper), 'RDW prints in its own ink').toEqual(ink(screen));
 });
 
 // The sheet's header names the payslip as the page does — "Paid 20 November 2026" — never "20 Nov 26"
@@ -576,7 +554,9 @@ async function tabStops(page, { settleBar = false } = {}) {
                 region: el.closest('#settingsCard') ? 'settings' : el.closest('.period-controls') ? 'band'
                     : el.closest('#hoursCard') ? 'hours' : 'other',
                 barUp,
-                under: barUp ? Math.max(0, Math.round(Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top))) : 0,
+                // Under it on BOTH axes: beside Satin's rail (a computer), the bar stands under the page, never under the
+                // menu, so the rail's foot (the bell, Sign out) shares its height but not its place.
+                under: barUp && r.right > b.left && r.left < b.right ? Math.max(0, Math.round(Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top))) : 0,
             };
         });
         if (!stop) break;
@@ -735,8 +715,9 @@ test('paycalc: each ? opens the white Tips sheet, headed and at its top', async 
         await page.locator(`.btn-card-tips[data-card="${key}"]`).click();
         await expect(page.locator('#tipsLightbox'), key).toHaveClass(/open/);
         await expect(page.locator('#tipsLbTitle'), key).not.toBeEmpty();
-        // Opaque: nothing of the page can show through it.
-        expect(await sheet.evaluate(e => getComputedStyle(e).backgroundColor), `${key}: an opaque sheet`).toBe('rgb(255, 255, 255)');
+        // Opaque: nothing of the page can show through it. (Satin's sheet, only since 2.8, is its paper, not pure white.)
+        // A colour with an alpha is serialised with one ("rgba(…)", "oklch(… / 0.5)"); an opaque one never is.
+        expect(await sheet.evaluate(e => getComputedStyle(e).backgroundColor), `${key}: an opaque sheet`).not.toMatch(/\/|rgba|transparent/);
         await expect(page.locator('#tipsLbBody .tips-lb-section').first(), `${key}: sections are headed`).toBeVisible();
         expect(await page.locator('#tipsLbBody .tips-lb-item .tips-lb-icon').count(), `${key}: every row has its icon`)
             .toBe(await page.locator('#tipsLbBody .tips-lb-item').count());
@@ -759,8 +740,10 @@ test('paycalc: the notes on the navy canvas carry no navy stripe', async ({ page
 });
 
 // PAY10 — capped at 1,100px, the take-home bar had no edge on the navy canvas, and `space-between`
-// put its label ~760px from the £ it names.
-test('paycalc: on a desktop the take-home bar has an edge, and its label sits beside the £', async ({ page }, info) => {
+// put its label ~760px from the £ it names. Satin (only, since 2.8) stands the bar under the page's one sheet, the
+// width of its content, and reads it as a payslip's last line: the words at the left, the £ at the right, as every
+// row of the take-home above it. So the edge is held here, and the label's place no longer.
+test('paycalc: on a desktop the take-home bar has an edge', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'the capped bar is a desktop one');
     await openReturning(page);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -779,19 +762,27 @@ test('paycalc: on a desktop the take-home bar has an edge, and its label sits be
         const s = getComputedStyle(bar);
         return { gap: Math.round(amount.left - words.getBoundingClientRect().right), edge: s.borderTopWidth, edgeColour: s.borderTopColor, hairline };
     });
-    expect(g.gap, 'the label sits beside its £').toBeLessThan(40);
+    expect(g.gap, 'premise: the label is before its £').toBeGreaterThan(0);
     expect(g.edge).toBe('1px');
     expect(g.edgeColour).toBe(g.hairline);
 });
 
 // PAY11 — six period-band controls and notes were --type-micro (10px), read at arm's length on a laptop,
 // and first bumped for a mouse only. A phone at arm's length reads them no better, so they are the
-// small step on every pointer (polish pass, Nov 2026).
-test('paycalc: the period band\'s small print is the small step on every device', async ({ page }) => {
+// small step on every pointer (polish pass, Nov 2026). Satin (only, since 2.8) sets each of them its own step, every
+// one at or above the small step, so what is held is the floor.
+test('paycalc: the period band\'s small print is never under the small step, on any device', async ({ page }) => {
     await openReturning(page);
-    const sizes = await page.evaluate(() => ['#saveStatus', '#clearBtn', '#rosterViewLink', '.period-hint', '#rosterDaysToggle', '#periodBadge']
-        .map(sel => getComputedStyle(/** @type {Element} */ (document.querySelector(sel))).fontSize));
-    expect(sizes).toEqual(Array(6).fill('12px'));
+    const m = await page.evaluate(() => {
+        const i = document.body.appendChild(document.createElement('i'));
+        i.style.fontSize = 'var(--type-small)';
+        const small = parseFloat(getComputedStyle(i).fontSize);
+        i.remove();
+        return { small, sizes: ['#saveStatus', '#clearBtn', '#rosterViewLink', '.period-hint', '#rosterDaysToggle', '#periodBadge']
+            .map(sel => parseFloat(getComputedStyle(/** @type {Element} */ (document.querySelector(sel))).fontSize)) };
+    });
+    expect(m.small, 'premise: the small step is read').toBeGreaterThan(0);
+    for (const size of m.sizes) expect(size, `${JSON.stringify(m.sizes)} against the small step, ${m.small}px`).toBeGreaterThanOrEqual(m.small);
 });
 
 // PAY12 — "tap" in words a mouse and a keyboard read. Swept on the page a desktop first visit meets,
@@ -815,8 +806,8 @@ test('paycalc: nothing a mouse or a keyboard reads says "tap"', async ({ page },
 // A PHONE NARROW FOR ITS TEXT (polish, 29 Nov 2026). At 320px, and at 412px with the page zoomed 1.3 times
 // (the owner's larger text), the payslip picker cut its year to "202…" and each hours row left its words
 // a ~115px column beside the boxes. Both now answer a container query in em (paycalc.css). Measured on
-// the WIDEST name the picker can show — today's September payslip, bullet included — not the one on
-// screen; and a 375px phone at normal size keeps the side-by-side rows and the 16px name.
+// the WIDEST name the picker can show — in Satin, the longest payday as the face writes it — not the one on
+// screen; and a 375px phone at normal size keeps the side-by-side rows and the name at its full size.
 test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its Year to Date examples whole and each hours row its words the width', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'one engine measures the fit; the condition is width and text size, not pointer');
     await page.clock.setFixedTime(AUDIT_DAY);
@@ -832,17 +823,29 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its 
         Object.assign(probe.style, { fontStyle: cs.fontStyle, fontWeight: cs.fontWeight, fontSize: cs.fontSize,
             fontFamily: cs.fontFamily, fontVariantNumeric: cs.fontVariantNumeric, letterSpacing: cs.letterSpacing });
         document.body.append(probe);
-        const widest = Math.max(...[...document.querySelectorAll('#periodSelect option')].map(o => {
-            probe.textContent = '● ' + String(o.textContent).replace(/^● /, '');
-            return probe.offsetWidth;   // layout px, as clientWidth is: under CSS zoom a rect is scaled
-        }));
+        // Satin's face (only, since 2.8; paycalc-payslip-header.js → periodFace) is the payday, its month short, without
+        // its ● or its number: each payslip is shown in turn, as the face draws it, and the most it is cut by is the room.
+        const sel = /** @type {HTMLSelectElement} */ (document.getElementById('periodSelect'));
+        const was = sel.value;
+        let cut = 0;
+        for (const o of [...sel.options]) {
+            sel.value = o.value;
+            sel.dispatchEvent(new Event('input'));   // select-sheet.js repaints the face on `input`
+            cut = Math.max(cut, face.scrollWidth - face.clientWidth);
+        }
+        sel.value = was;
+        sel.dispatchEvent(new Event('input'));
         probe.remove();
         const rows = [...document.querySelectorAll('#hoursCard .hours-row')].filter(r => r.getClientRects().length)
             .map(r => {
-                const infoEl = /** @type {HTMLElement} */ (r.querySelector('.h-info'));
-                const info = infoEl.getBoundingClientRect();
+                // The row's words: in Satin (only, since 2.8) its title, chip and line are the row's own grid cells
+                // (`.h-info` is `display: contents`), and the line under them is the words that need the width.
+                const title = /** @type {HTMLElement} */ (r.querySelector('.h-title')).getBoundingClientRect();
+                const words = /** @type {HTMLElement} */ (r.querySelector('.h-sub'));
+                const rs = getComputedStyle(r);
                 const ctl = /** @type {Element} */ (r.lastElementChild).getBoundingClientRect();
-                return { share: infoEl.offsetWidth / (r.clientWidth - 24), stacked: ctl.top >= info.bottom - 1 };
+                return { share: words.offsetWidth / (r.clientWidth - parseFloat(rs.paddingLeft) - parseFloat(rs.paddingRight)),
+                         stacked: ctl.top >= title.bottom - 1 };
             });
         // The Year to Date pair's longer example, "e.g. 18,000.00", whole in its box (the pair stacks when narrow).
         const tax = /** @type {HTMLInputElement} */ (document.getElementById('ytdPay'));
@@ -852,9 +855,12 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its 
         Object.assign(probe.style, { fontStyle: ts.fontStyle, fontWeight: ts.fontWeight, fontSize: ts.fontSize,
             fontFamily: ts.fontFamily, fontVariantNumeric: ts.fontVariantNumeric, letterSpacing: ts.letterSpacing });
         probe.textContent = tax.placeholder; document.body.append(probe);
-        const ytdRoom = tax.clientWidth - parseFloat(ts.paddingLeft) - parseFloat(ts.paddingRight) - probe.offsetWidth;
+        // From the border box (offsetWidth, layout px): an input's clientWidth is already its content box in Chromium,
+        // so taking the padding off it again counted the padding twice — 40px of room Satin's box (only, since 2.8) has.
+        const ytdRoom = tax.offsetWidth - parseFloat(ts.borderLeftWidth) - parseFloat(ts.borderRightWidth)
+            - parseFloat(ts.paddingLeft) - parseFloat(ts.paddingRight) - probe.offsetWidth;
         probe.remove();
-        return { faceRoom: face.clientWidth - widest, font: cs.fontSize, rows, ytdRoom };
+        return { faceRoom: -cut, font: cs.fontSize, rows, ytdRoom };
     });
     for (const [label, width, zoom] of /** @type {const} */ ([['320px', 320, 1], ['412px at 1.3 times', 412, 1.3]])) {
         await page.setViewportSize({ width, height: 800 });
@@ -874,8 +880,10 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its 
     await page.goto('/paycalc.html');
     await payPageReady(page);
     const normal = await measure();
-    expect(normal.font, 'a 375px phone keeps the 16px name').toBe('16px');
+    expect(normal.font, 'a 375px phone keeps the name at its full size, Satin\'s 18px (only, since 2.8)').toBe('18px');
     expect(normal.faceRoom).toBeGreaterThanOrEqual(0);
-    expect(normal.ytdRoom, 'a 375px phone: each Year to Date example whole').toBeGreaterThanOrEqual(0);
+    // With room to spare, not just whole: the pair once fitted a 375px phone by 1px here and missed by 3px in CI's browser,
+    // because its stacking query's em was Satin's 14px (paycalc-fields.css → "The Year to Date pair stacks").
+    expect(normal.ytdRoom, 'a 375px phone: each Year to Date example whole, with 8px to spare').toBeGreaterThanOrEqual(8);
     expect(normal.rows.every(r => !r.stacked), 'a 375px phone keeps its boxes beside the words').toBe(true);
 });

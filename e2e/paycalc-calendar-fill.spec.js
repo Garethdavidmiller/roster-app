@@ -525,8 +525,8 @@ test('paycalc: the calendar rows fit a 360px phone when the hours differ, longes
         const { cat, overflow, out, metaSqueezed, labelLines } = r;
         expect({ cat, overflow, out, metaSqueezed, labelLines }, `the ${cat} row`)
             .toEqual({ cat, overflow: 0, out: [], metaSqueezed: 0, labelLines: 1 });
-        // 11px = the row's 1px border + the arrow's 10px inset.
-        expect(r.arrowFromRight, `the ${cat} row’s arrow sits at its right edge`).toBeCloseTo(11, 0);
+        // 12px = Satin's row (only, since 2.8): its 12px inset, drawn with no border.
+        expect(r.arrowFromRight, `the ${cat} row’s arrow sits at its right edge`).toBeCloseTo(12, 0);
         expect(r.arrowOffCentre, `the ${cat} row’s arrow is centred on the row`).toBeLessThanOrEqual(1);
     }
 });

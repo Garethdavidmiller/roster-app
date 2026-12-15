@@ -33,7 +33,7 @@ with no switch since 13 December 2026; only the browser suite can still ask for 
 (`window.__E2E_LEGACY_DESIGN`, `e2e/fixtures.js`) — adds body classes (`satinpage` on the
 Calendar and Links Selector, `satinadmin satinmast` plus `satinpay`, `satinsettings`, `satinops`, `satintrains`,
 `satinnewlink` on the card pages; `satinday`, `satinal` for the day and leave sheets) and dresses the same elements from
-the sources in `design/satin/<served sheet>/` (one folder per served sheet: `shared/`, `index/`, `paycalc/` …), which
+the sources in `design/satin/<served sheet>/` (one folder per served sheet: `shared/`, `admin/`, `index/`), which
 [`join-satin.py`](join-satin.py) joins into the served `*-satin.css` files.
 So: **never edit a served `*-satin.css` by hand**; change the source under `design/satin/` and run
 `python3 -I design/satin/join-satin.py`. A screen built from the shared parts is Satin on every device; the previous
@@ -133,7 +133,7 @@ Links are relative to this file. "Today" is the live design; Satin dresses the s
 | The section's open/close | fold it | `.collapse-chevron` in `.card-header-actions` | `#contactChevron` |
 | A field and its name | one value | `<label class="field-eyebrow" for="…">` over the field. In a pop-up the field is `.dialog-input`; on a page, the page's field class | `#workEmailInput` (Settings) |
 | A tick box / radio | on or off | a plain `<input type="checkbox">` — `shared-base.css` draws it. In a dialog, `.dialog-option` | `confirmWithOption` |
-| A one-line choice (tabs) | two to four answers | the **compact segment** — no shared class yet: copy `design/satin/paycalc/screen.css` → THE COMPACT SEGMENT | Pay `#tyTabs`, Trains `.tr-tabs--seg`, New CEA Link `#nlWeeksTabs` |
+| A one-line choice (tabs) | two to four answers | the **compact segment** — no shared class yet: copy Pay's `#tyTabs` rules (Satin's part of `paycalc-fields.css`) | Pay `#tyTabs`, Trains `.tr-tabs--seg`, New CEA Link `#nlWeeksTabs` |
 | A pill | a state or datum beside a title | `.card-year-chip` | `#contactStatusChip` |
 | A folded section's status | where it stands | `.card-year-chip.ops-status-chip`, words from [`operations-status-chips.js`](../../operations-status-chips.js) | Operations |
 | A note or banner | something to know | `.note-box` (+ `--gold`, `--amber`, `--error`) (`shared-cards.css`) | [`settings.html`](../../settings.html) → `#passwordNudge` |
@@ -987,7 +987,7 @@ shorter on the lookup.
 
 ### 6.7 Pay is a card page
 
-Admin's recipe whole, its head "Pay Calculator" (§6.2), and `design/satin/paycalc/screen.css` for what only Pay has
+Admin's recipe whole, its head "Pay Calculator" (§6.2), and `paycalc-fields.css`'s Satin part (the page's own since v29.34) for what only Pay has
 (`paysatin.spec.mjs`, 14 states, today's beside Satin's). **Owner, 9 Dec 2026: "Do all your recommendations based on a
 highly designed cohesive version of satin. Remember some colour."**
 
@@ -1115,8 +1115,8 @@ the family sheet were the approval pack; `experiments/print/capture.spec.mjs` dr
 printout LOOKS, never WHAT prints: each page's own print stylesheet still decides what is hidden, where it breaks and the
 paper. Every rule is `@media print` under a Satin body class, so a device on today's design prints today's sheet, pixel for
 pixel (all eighteen documents compared). The sources are `design/satin/shared/print-masthead.css` (the masthead, joined into every sheet
-whose page prints with it), `design/satin/index/print.css`, `design/satin/paycalc/print.css`,
-`design/satin/shared/print-notice.css` (the guides' paper is the end of `guide-shell.css` since v29.24, the Links Selector's paper is `links-selector.css`'s own since v29.19, New CEA Link's `newlink.css`'s since v29.20, Trains' `trains.css`'s since v29.21), appended
+whose page prints with it), `design/satin/index/print.css`,
+`design/satin/shared/print-notice.css` (the Pay Calculator's paper is the end of `paycalc-fields.css` since v29.34, the guides' paper is the end of `guide-shell.css` since v29.24, the Links Selector's paper is `links-selector.css`'s own since v29.19, New CEA Link's `newlink.css`'s since v29.20, Trains' `trains.css`'s since v29.21), appended
 by the join after each sheet's screen block; the masthead and the note's paper are joined once, into `shared-satin.css`.
 
 | On paper | Is |

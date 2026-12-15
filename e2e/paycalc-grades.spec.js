@@ -27,6 +27,11 @@ const PROMOTED_PC = `myb_pc_${memberSlug(PROMOTED)}_`;
 // the people it should serve is a worse bug than the one it replaces.
 test('paycalc: a Dispatcher is told the calculator does not cover their pay, and shown no figure', async ({ page }) => {
     const errors = collectFatalErrors(page);
+    // The sign-in card on this page, at this window, first: Satin's door (only, since 2.8) is its own width, not the
+    // shared --modal-standard, and the refusal wears it.
+    await page.goto('/paycalc.html');
+    await expect(page.locator('#loginCard')).toBeVisible();
+    const doorWidth = /** @type {number} */ ((await page.locator('#loginCard').boundingBox())?.width);
     await seedSession(page, 'D. Minto');
     await page.goto('/paycalc.html');
 
@@ -50,14 +55,15 @@ test('paycalc: a Dispatcher is told the calculator does not cover their pay, and
         'the refusal card is centred on the page').toBeLessThan(2);
     // ...at the sign-in card's width (a box dropped from the shared panel recipe is full-width, and
     // a full-width box is centred too — so the centre alone cannot tell the two apart).
-    const standard = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--modal-standard')));
-    expect(cardBox?.width, 'the refusal card is the sign-in card’s width').toBeCloseTo(standard, 0);
+    expect(cardBox?.width, 'the refusal card is the sign-in card’s width').toBeCloseTo(doorWidth, 0);
     // WITHHELD, not captioned — the form's whole output is one confident £ figure, and a member
     // told "this may not apply" and then handed one will use it.
     await expect(page.locator('.pc-work')).toBeHidden();
     await expect(page.locator('.pc-side')).toBeHidden();
-    // ...and it is a refusal with a way out, not a dead end — the sign-in card's own.
-    await expect(page.locator('#navMenuBtn')).toBeVisible();
+    // ...and it is a refusal with a way out, not a dead end — the sign-in card's own, and the menu: the ☰, or on a
+    // computer Satin's rail, the menu always shown.
+    if (await page.evaluate(() => document.body.classList.contains('sp-rail'))) await expect(page.locator('#navPanel')).toBeVisible();
+    else await expect(page.locator('#navMenuBtn')).toBeVisible();
     await expect(card.locator('a.role-card-back')).toHaveAttribute('href', './');
     expect(errors, 'Uncaught JS exceptions on the unsupported-role gate').toHaveLength(0);
 });
@@ -65,9 +71,11 @@ test('paycalc: a Dispatcher is told the calculator does not cover their pay, and
 // THE REFUSAL KEEPS THE PAGE CHROME (Nov 2026). `_showUnsupportedRole` wired the drawer with no
 // `onLogoClick` and never built About or the header logo, so on this card alone the drawer head ("about
 // this app") and the header logo ("Back to calendar") did nothing. Behaviour, not wiring: the tap must
-// open the panel, and the logo must leave.
-test('paycalc: on the unsupported-role card the drawer head opens About and the header logo goes back to the calendar', async ({ page }) => {
+// open the panel, and the logo must leave. Below Satin's rail (1200px; Satin only since 2.8), where the page has its
+// header and its ☰: on a computer the rail's head is the masthead, and satin-pages.spec.js holds it.
+test('paycalc: on the unsupported-role card the drawer head opens About and the header logo goes back to the calendar', async ({ page }, info) => {
     const errors = collectFatalErrors(page);
+    if (!isTouchProject(info)) await page.setViewportSize({ width: 1024, height: 768 });
     await seedSession(page, 'D. Minto');
     await page.goto('/paycalc.html');
     await expect(page.locator('#unsupportedGradeBanner')).toBeVisible();
@@ -196,7 +204,8 @@ test('paycalc: on a short laptop window the refusal card ends on screen, its way
     const bottom = await back.evaluate(el => Math.round(el.getBoundingClientRect().bottom));
     expect(bottom, `the way back ends ${bottom - 593}px under the fold of a 1280×593 window`).toBeLessThanOrEqual(593);
     await page.setViewportSize({ width: 1280, height: 900 });
-    await expect(page.locator('#unsupportedGradeBanner .role-card-icon'), 'a tall window keeps the emoji').toBeVisible();
+    // Satin's door (only, since 2.8) carries the page's emoji as its head's tile, in place of the card's own.
+    await expect(page.locator('#unsupportedGradeBanner .sp-ptile'), 'a tall window keeps the emoji').toBeVisible();
 });
 
 // ...and at the RIGHT RATE. "a figure appeared" is not the assertion that matters here: the gate
@@ -415,8 +424,8 @@ test('paycalc: the change of grade is said once — before the day, then never a
 // The grade note had no place in the desktop grid, so it was auto-placed into ONE 330px column — with
 // navy beside it and the period band flush beneath — or, with the welcome banner up, into the top of
 // the take-home column. Both notes are measured against the period band they head, at the owner's
-// laptop size: the same left edge and width, one 16px gap each, and the take-home level with the
-// first of them.
+// laptop size. In Satin (only, since 2.8) a note sits inset 16px either side in the one sheet: 22px from note to
+// note, 12px onto the band, and the take-home's card 5px under the first of them (its own margin).
 for (const [name, confirmed] of /** @type {const} */ ([['settings confirmed', true], ['welcome banner up', false]])) {
     test(`paycalc laptop: the grade note spans the work columns — ${name}`, async ({ page }, info) => {
         test.skip(isTouchProject(info), 'the desktop grid, at a laptop window');
@@ -447,9 +456,9 @@ for (const [name, confirmed] of /** @type {const} */ ([['settings confirmed', tr
                 resultOffset: Math.round(r('.result-card').top - stack[0].top),
             };
         });
-        expect(m.edges.every(e => e.left === 0 && e.width === 0), `each note shares the period band’s left edge and width: ${JSON.stringify(m.edges)}`).toBe(true);
-        expect(m.steps.every(s => s === 16), `one 16px gap from note to note to the band: ${JSON.stringify(m.steps)}`).toBe(true);
-        expect(m.resultOffset, 'the take-home heads column 3, level with the first note').toBe(0);
+        expect(m.edges.every(e => e.left === 16 && e.width === -32), `each note spans the period band, inset 16px either side: ${JSON.stringify(m.edges)}`).toBe(true);
+        expect(m.steps, `22px from note to note, 12px onto the band: ${JSON.stringify(m.steps)}`).toEqual(m.steps.map((_, i) => i === m.steps.length - 1 ? 12 : 22));
+        expect(m.resultOffset, 'the take-home heads column 3, level with the first note').toBe(5);
         expect(errors).toHaveLength(0);
     });
 }

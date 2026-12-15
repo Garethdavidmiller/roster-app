@@ -140,14 +140,16 @@ for (const { w, h } of [{ w: 1024, h: 900 }, { w: 1280, h: 1000 }, { w: 1366, h:
             return {
                 sidebarRightOfHours: rr.left > hh.right - 2 && pp.left > hh.right - 2,
                 // The result tops the right column: level with the first block of the work column
-                // and strictly ABOVE the Hours card — no navy void sits above it.
-                resultTopsColumn: Math.abs(pc.top - rr.top) < 2 && rr.top < hh.top - 10,
+                // and strictly ABOVE the Hours card — no navy void sits above it. (Satin, only since 2.8: the
+                // take-home's card stands 5px under the first note, its own margin.)
+                resultTopsColumn: Math.round(rr.top - pc.top) === 5 && rr.top < hh.top - 10,
                 // Settings spans the two work columns → wider than a single col-3 sidebar card.
                 // (~1.45× at the tight 1024 end, more at wider viewports.)
                 settingsWide: ss.width > pp.width * 1.2,
                 // The occasional cards STACK under the result in col 3: same left edge as the
                 // result, and Back-Pay is BELOW Improve-Accuracy (a column, not a 2-up row).
-                stacked: Math.abs(rr.left - pp.left) < 2 && Math.abs(pp.left - bp.left) < 2 && bp.top > pp.top + 10,
+                // (Satin, only since 2.8: the take-home's card stands 16px inside the column its sections fill.)
+                stacked: Math.abs(rr.left - 16 - pp.left) < 2 && Math.abs(pp.left - bp.left) < 2 && bp.top > pp.top + 10,
                 resultNotSticky: getComputedStyle(document.querySelector('.result-card')).position !== 'sticky',
             };
         });
@@ -214,24 +216,9 @@ test('paycalc: each payslip around the 2026/27 pension rise opens on the pension
     }
 });
 
-// From 768px the Earlier and Later buttons share the select's row, and centred beside it they were 36px
-// to its 44 (laptop polish, 13 Nov 2026). They take the row's height now, so the three read as one row.
-test('paycalc: from 768px the period buttons are as tall as the select beside them', async ({ page }, info) => {
-    test.skip(isTouchProject(info), 'a desktop window');
-    await seedMemberSession(page, 'G. Miller');
-    for (const width of [800, 1280]) {
-        await page.setViewportSize({ width, height: 800 });
-        await page.goto('/paycalc.html');
-        await expect(page.locator('#prevBtn')).toBeVisible();
-        const h = await page.evaluate(() => {
-            const tall = (/** @type {string} */ s) => { const e = /** @type {HTMLElement|null} */ (document.querySelector(s));
-                return e && e.offsetParent ? Math.round(e.getBoundingClientRect().height) : null; };
-            return { select: tall('#periodSelectTrigger') ?? tall('#periodSelect'), earlier: tall('#prevBtn'), later: tall('#nextBtn') };
-        });
-        expect(h.select, `premise: the select is drawn at ${width}px`).toBeGreaterThanOrEqual(44);
-        expect([h.earlier, h.later], `${width}px: Earlier and Later against the select’s ${h.select}px`).toEqual([h.select, h.select]);
-    }
-});
+// "From 768px the period buttons are as tall as the select beside them" (laptop polish, 13 Nov 2026) guarded today's
+// row of three: Satin (only, since 2.8) draws the payslip as a heading between two navy circles, and
+// satin-pages.spec.js → "Pay's payslip, its chevron and its arrows share one centre" holds them.
 
 // THE SIGN-IN CARD EXPLAINS THE PAGE (v25.50). A visitor with no named session — a member whose
 // session lapsed, or somebody who has not signed in here yet — met a bare "Pay Calculator · Sign in"
@@ -317,17 +304,23 @@ test('paycalc: the period picker names the period the page is computing', async 
     await expect(page.locator('#settingsCard')).toBeVisible();
 
     // The face and the select must agree at every step. Read both in one evaluate so a re-render
-    // between two locator reads cannot produce a false pass.
+    // between two locator reads cannot produce a false pass. Satin's face (only, since 2.8; paycalc-payslip-header.js
+    // → periodFace) is the payday without its ● or its number, its month short — "Paid 23 Oct 2026" for
+    // "● Paid 23 October 2026 · P32" — and its spoken name the face and the number.
     const agree = async (what) => {
-        const { label, face } = await page.evaluate(() => {
+        const { label, face, said } = await page.evaluate(() => {
             const sel = /** @type {HTMLSelectElement} */ (document.getElementById('periodSelect'));
             return {
                 label: sel.selectedOptions[0]?.textContent?.trim() ?? '',
                 face: document.querySelector('#periodSelectTrigger .fieldpick-face')?.textContent?.trim() ?? '',
+                said: document.getElementById('periodSelectTrigger')?.getAttribute('aria-label') ?? '',
             };
         });
         expect(label, `${what}: the select should hold a period`).not.toBe('');
-        expect(face, `${what}: the picker face must name the selected period`).toBe(label);
+        const [, payday, num] = /** @type {RegExpMatchArray} */ (label.match(/^(?:● )?Paid (\d+ \w+ \d{4}) · (P\d+)$/));
+        const [d, month, y] = payday.split(' ');
+        expect(face, `${what}: the picker face must name the selected period`).toBe(`Paid ${d} ${month === 'May' ? month : month.slice(0, 3)} ${y}`);
+        expect(said, `${what}: and its spoken name`).toBe(`Which pay period?. ${face}, ${num}`);
         return label;
     };
 

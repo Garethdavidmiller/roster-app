@@ -153,6 +153,46 @@ describe('the search box takes the caller\'s name for it, and the rule\'s otherw
     });
 });
 
+// ── A CALLER'S OWN FACE AND ROW NAMES (the Pay Calculator's payslip, since its move to Satin only, 2.8) ─────────────
+// Pay's dress rewrote the closed control's words and the list's ● after select-sheet.js had drawn them; the page now hands
+// its words to the control. Through initSelectSheets, the entry point the page calls: the face, its name, the sizer that
+// keeps the control's width, the rows, and the face on the tap.
+describe('a caller\'s own face and row names reach the control', () => {
+    test('initSelectSheets hands a spec\'s face and the call\'s drawName through; the sizer keeps the option\'s words', () => {
+        const option = { tagName: 'OPTION', value: 'p36', textContent: '● Paid 20 November 2026 · P36', dataset: {}, hidden: false, disabled: false };
+        const other = { tagName: 'OPTION', value: 'p32', textContent: 'Paid 23 October 2026 · P32', dataset: {}, hidden: false, disabled: false };
+        const select = fakeEl('select');
+        Object.assign(select, { children: [option, other], options: [option, other], value: 'p36', selectedIndex: 0, labels: [], hidden: false, tabIndex: 0, id: 'periodSelect' });
+        body.appendChild(select);
+        /** @type {any} */ (global.document).getElementById = (/** @type {string} */ id) => (id === 'periodSelect' ? select : null);
+        /** @type {string[]} */ const drawn = [];
+        const face = (/** @type {string} */ label) => ({ shown: `shown:${label}`, spoken: `spoken:${label}` });
+        try {
+            mod.initSelectSheets([{ id: 'periodSelect', title: 'Which pay period?', face }],
+                { createLightbox: fakeLightbox, drawName: (/** @type {any} */ n) => drawn.push(n.textContent) });
+            const trigger = body.children.find((/** @type {any} */ c) => c.id === 'periodSelectTrigger');
+            const [shown, sizer] = trigger.children;
+            assert.equal(shown.textContent, `shown:${option.textContent}`, 'the face is the caller\'s');
+            assert.equal(trigger.getAttribute('aria-label'), `Which pay period?. spoken:${option.textContent}`, 'and so is its name, after the title');
+            assert.equal(sizer.textContent, option.textContent, 'the sizer keeps the widest option\'s own words');
+            trigger._fire('click');
+            assert.deepEqual(drawn, [option.textContent, other.textContent], 'every row\'s name, in its own words, to the caller');
+            tap(rows()[1]);
+            assert.equal(shown.textContent, `shown:${other.textContent}`, 'the face on the tap is the caller\'s too');
+        } finally { delete (/** @type {any} */ (global.document)).getElementById; }
+    });
+    test('without them, nothing changes: the face and the name are the option\'s words', () => {
+        const option = { tagName: 'OPTION', value: 'a', textContent: 'A. Hared', dataset: {}, hidden: false, disabled: false };
+        const select = fakeEl('select');
+        Object.assign(select, { children: [option], options: [option], value: 'a', selectedIndex: 0, labels: [], hidden: false, tabIndex: 0, id: 'who' });
+        body.appendChild(select);
+        mod.enhanceSelect(select, { title: 'Whose?', createLightbox: fakeLightbox });
+        const trigger = body.children.find((/** @type {any} */ c) => c.id === 'whoTrigger');
+        assert.equal(trigger.children[0].textContent, 'A. Hared');
+        assert.equal(trigger.getAttribute('aria-label'), 'Whose?. A. Hared');
+    });
+});
+
 describe('too EARLY — the pick must wait for the close to land', () => {
     test('the pick is not reported while the close is still landing, and is reported once it has', async () => {
         /** @type {string[]} */ const picked = [];
