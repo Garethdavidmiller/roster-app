@@ -208,16 +208,17 @@ Trains tab (`e2e/trains.spec.js`), and every show-more button on Trains and Pay 
 `e2e/paycalc-calendar-fill.spec.js`). Trains' "Change station" and the grid's "Show every station" stay PILLS by
 decision: they act rather than reveal (`trains.css` says why); the Trains test leaves them out by name.
 
-## Overlay sizing — three sizes, one cap, one idiom
+## Overlay sizing — two sizes, one cap, one idiom
+
+(`--modal-compact` went at 2.10: Satin sizes About and App Notices.)
 
 | Token | Value | Use |
 |-------|-------|-----|
-| `--modal-compact` | 300px | short panels with no form — About, coming-soon, App Notices |
 | `--modal-standard` | 340px | a form or a list to read — login, one-time notices |
 | `--modal-wide` | 380px | confirm/prompt dialogs and Tips, whose prose needs the measure |
 | `--modal-cap` | 90vw | the single viewport cap |
 
-Always `width: min(var(--modal-*), var(--modal-cap))`. **Pick a size; do not invent a fourth width**
+Always `width: min(var(--modal-*), var(--modal-cap))`. **Pick a size; do not invent another width**
 or a second idiom (`max-width: Npx; width: 100%`).
 **Why 90vw:** it leaves the WIDEST overlay (the dialog) unchanged at phone width, where a clipped
 message would matter most.
@@ -538,8 +539,8 @@ hues would cost more than they gain.
 badges) — no shadow. **Card**: `--shadow-1` at rest, `--shadow-2` lifted (a hover, tooltip, banner).
 **Sheet**: `--shadow-3`, anything floating over the page. A bar pinned to the screen's foot takes
 `--shadow-up`. The app stylesheets (`css-scale-parity.test.mjs` reads them from `scripts/app-pages.mjs`)
-carry **7** hand-rolled `rgba()` shadows, none of them depth: two white rings round the app icon and
-five EDGE shadows where content scrolls under something pinned. **The figure is measured, not remembered** —
+carry **6** hand-rolled `rgba()` shadows, none of them depth: two white rings round the app icon and
+the rest EDGE shadows where content scrolls under something pinned (the drawer's went at 2.10). **The figure is measured, not remembered** —
 `css-scale-parity.test.mjs` fails if this sentence disagrees with the stylesheets or a new one-off is
 added (a ratchet: it only comes down). It counts hand-rolled recipes only — not shadows on the presets,
 focus rings on their own tokens, or `none`. The guide stylesheets are out of scope: they do not load

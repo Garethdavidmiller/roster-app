@@ -18,7 +18,7 @@ body {
    share: below 1024px one column of cards, from 1024px the desktop band and two columns. */
 .app { max-width: var(--sub-page-max-width); margin-left: auto; margin-right: auto; }
 
-/* ── CARD ── the card's look is the shared card recipe's (shared-satin.css); the page keeps only the clip. */
+/* ── CARD ── the card's look is the shared card recipe's (the end of shared-cards.css); the page keeps only the clip. */
 .card { overflow: hidden; }
 
 /* The page's colour, indigo: the header badge, the About badge and any chosen control all
@@ -100,7 +100,7 @@ body {
     color: var(--text-mid);
 }
 
-/* The printed note (the page's .print-notice): hidden on screen; Satin's paper (shared-satin.css) draws it in print. */
+/* The printed note (the page's .print-notice): hidden on screen; Satin's paper (the end of shared-cards.css) draws it in print. */
 .print-notice[hidden] { display: none; }
 
 @media print {
@@ -108,7 +108,7 @@ body {
        Letter — fip-guide.css measured it. The station's printers hold A4. */
     @page { size: A4 portrait; }
     /* Settings is an interactive-only page: nothing here is meaningful on paper. White behind it, every
-       interactive surface hidden; the note in their place is drawn by Satin's paper (shared-satin.css). */
+       interactive surface hidden; the note in their place is drawn by Satin's paper (the end of shared-cards.css). */
     html, body { background: white !important; }
     .app,
     .app-header,
@@ -287,15 +287,15 @@ body {
 /* ══ THE NEW DESIGN (Satin) — Settings' own, since its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.1, 13 Dec 2026) ══
    These rules were settings.css, joined into settings-satin.css, which this page no longer loads.
    They keep their `body.satinsettings` prefix, now a class in settings.html's own markup: the card recipe they sit on
-   (shared-satin.css) is still scoped to body classes until the shared layer moves (step 10), and a rule here that lost
+   (the end of shared-cards.css) is still scoped to body classes, as it stayed when the shared layer moved (step 10), and a rule here that lost
    its prefix would fall below it. Last in the file, as the separate sheet was last on the page. Screen only, as before:
    a printout keeps the page's own print rules. */
 @media screen {
     /* ── SETTINGS IN SATIN (owner, 6 Dec 2026: "do a highly polished coherent satin prototype of settings") ─────────
-       Settings is a CARD PAGE, as Admin is, so it is not given a recipe of its own: it loads Admin's Satin file
-       (design/satin/shared/cards.css — the masthead, the one sheet, sections divided by hairlines, the folded headers with the
+       Settings is a CARD PAGE, as Admin is, so it is not given a recipe of its own: it wears the card recipe
+       (Satin's shared block, the end of shared-cards.css — the masthead, the one sheet, sections divided by hairlines, the folded headers with the
        title at 18px, the quiet line, the datum as a pill on it, the ? and the open/close as quiet circles) and the
-       shared pop-ups (design/satin/shared/overlays.css), under body.satinadmin. A build makes those rules every card page's.
+       shared pop-ups (the same block), under body.satinadmin. A build makes those rules every card page's.
        This file is only what Settings has and Admin does not:
          · THE PAGE'S TILE in the masthead: ⚙️, ringed in gold — where you are, as Admin's 📝 is.
          · THE ANSWER AT THE TOP ("3 things to finish", "You're all set") is a TILE in its meaning's tint: orange for
@@ -309,7 +309,7 @@ body {
            removing a saved email the error's ink, as every act that destroys.
        Specificity: `body.satinsettings …` (0,1,1)+ beats today's component rules; tokens only. */
 
-    /* ── THE MASTHEAD: Settings' tile is in design/satin/shared/cards.css, beside Admin's — a badge reads its page's colour from
+    /* ── THE MASTHEAD: Settings' tile is in the end of shared-cards.css, beside Admin's — a badge reads its page's colour from
        the shared sheet (page-identity-parity.test.mjs), never from a page's own. ─────────────────────────── */
 
     /* ── THE SHEET: Admin's — paper, the 24px corner, 3px from the screen's edges ──────────────────────────── */

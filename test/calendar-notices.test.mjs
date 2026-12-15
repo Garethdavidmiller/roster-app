@@ -1261,7 +1261,9 @@ describe('10 · every section a notice archives under has its colour in App Noti
         .filter(f => /\barchiveNotice\(|_RECORD = \{[^}]*?section:/s.test(readFileSync(new URL(`./${f}`, here), 'utf8')));
     const sections = new Set(ARCHIVERS.flatMap(f =>
         [...readFileSync(new URL(`./${f}`, here), 'utf8').matchAll(/(?:archiveNotice\(\{|_RECORD = \{)[^}]*?section:\s*'([^']+)'/gs)].map(m => m[1])));
-    const css = readFileSync(new URL('./shared-nav.css', here), 'utf8');   // shared.css's drawer file, App Notices' colours
+    // App Notices' colours: Satin's, in the block that closes shared-cards.css, since the shared layer's move to Satin only
+    // (docs/SATIN_ONLY_PLAN.md 2.10) took today's out of shared-nav.css. A colour on every page class, or a page shows grey.
+    const css = readFileSync(new URL('./shared-cards.css', here), 'utf8');
     test('the scan is reading real sections, from the files that archive', () => {
         for (const f of ['calendar-notices.js', 'paycalc-lightboxes.js', 'link-designer-orientation.js']) assert.ok(ARCHIVERS.includes(f), `${f} archives a notice: ${ARCHIVERS}`);
         assert.ok(sections.has('Trains') && sections.has('Pay'), [...sections].join(', '));
@@ -1270,7 +1272,8 @@ describe('10 · every section a notice archives under has its colour in App Noti
     test('each one (bar "General", deliberately neutral) has a SECTION_MODS entry and a colour', () => {
         const missing = [...sections].filter(s => s !== 'General').filter(s => {
             const mod = SECTION_MODS[s];
-            return !mod || !new RegExp(`\\.notices-item-section--${mod}\\s*\\{[^}]*color:`).test(css);
+            return !mod || !['satinpage', 'satinadmin'].every(b =>
+                new RegExp(`body\\.${b} \\.notices-item-section--${mod}(?![\\w-])[^{}]*\\{[^}]*color:`).test(css));
         });
         assert.deepEqual(missing, [], `App Notices would show ${missing.join(', ')} in the neutral grey`);
     });

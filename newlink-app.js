@@ -166,7 +166,7 @@ function showNotForYou(member) {
     // of, and Admin refuses it too.
     const row = teamMembers.find(m => m.name === member);
     const other = !!row && isOtherStaff(row);
-    // The page's head stays (the card hides it, shared-satin.css), as the dress used to put it back: the sheet's top
+    // The page's head stays (the card hides it, the end of shared-cards.css), as the dress used to put it back: the sheet's top
     // padding is set by whether the head is there, so without it the card drew 4px lower than it always has.
     const main = el('newlinkMain');
     const head = main?.querySelector(':scope > .sp-page-head');

@@ -56,7 +56,6 @@ import { lsGet } from './ls.js';
 import { AUTH_KEY } from './session.js';
 import { shouldReport, DIAGNOSTIC_PREFIX, errorContext, isMidLoadUpdateError } from './client-errors.js';
 import { originLabel } from './usage-stats.js';
-import { satinWanted } from './satin-flag.js';
 import { SLOW_SAVE_EVENT } from './slow-save.js';
 import { isStandalone } from './display-mode.js';
 import { noteLastError } from './last-error.js';
@@ -156,8 +155,8 @@ function _report(err, src = '', early = false) {
  * Write one record, every field capped at the rule's size. Never throws.
  *
  * `context` (v28.79) says where and how the page ran — the address, the design, the installed app, and whether it
- * was caught before sign-in (client-errors.js → errorContext) — because a fault on the Pages mirror, or in the
- * previous design, or only in the home-screen app, read the same in the log as any other. The rules accept it
+ * was caught before sign-in (client-errors.js → errorContext) — because a fault on the Pages mirror, or only in the
+ * home-screen app, read the same in the log as any other (the design is always Satin now: below). The rules accept it
  * from v28.78, a release before this writes it (CLAUDE.md → Workflows).
  * @param {string} message @param {string} stack @param {boolean} [early]
  */
@@ -178,7 +177,9 @@ function _write(message, stack, early = false) {
         // Fire-and-forget — no await; logClientError swallows its own write errors.
         let context = '';
         // An update that arrived mid-load is labelled, not dropped (client-errors.js → isMidLoadUpdateError).
-        try { context = errorContext({ address: originLabel(location.hostname), satin: satinWanted(), installed: isStandalone(), early, midLoad: isMidLoadUpdateError(message) }); }
+        // `satin: true`: every device is Satin, and the switch is not asked since the shared layer moved to Satin only
+        // (docs/SATIN_ONLY_PLAN.md 2.10). The record still says so, word for word as before, until the machinery goes (Part 3).
+        try { context = errorContext({ address: originLabel(location.hostname), satin: true, installed: isStandalone(), early, midLoad: isMidLoadUpdateError(message) }); }
         catch { /* a record without its context is still a record */ }
         logClientError({ memberName, page, message: message.slice(0, 300), stack, appVersion: APP_VERSION, userAgent: navigator.userAgent.slice(0, 150), context });
     } catch {

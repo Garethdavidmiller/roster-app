@@ -33,9 +33,10 @@ with no switch since 13 December 2026; only the browser suite can still ask for 
 (`window.__E2E_LEGACY_DESIGN`, `e2e/fixtures.js`) — adds body classes (`satinpage` on the
 Calendar and Links Selector, `satinadmin satinmast` plus `satinpay`, `satinsettings`, `satinops`, `satintrains`,
 `satinnewlink` on the card pages; `satinday`, `satinal` for the day and leave sheets) and dresses the same elements from
-the sources in `design/satin/<served sheet>/` (one folder per served sheet: `shared/`, `index/`), which
-[`join-satin.py`](join-satin.py) joins into the served `*-satin.css` files.
-So: **never edit a served `*-satin.css` by hand**; change the source under `design/satin/` and run
+the Calendar's sources in `design/satin/index/`, which [`join-satin.py`](join-satin.py) joins into the served
+`index-satin.css`. Every other page's Satin, and the layer every page shares (the pop-ups, the menu, the sign-in
+screens, the card recipe; the Satin block that closes `shared-cards.css` since 2.10), is its stylesheet's own.
+So: **never edit `index-satin.css` by hand**; change the source under `design/satin/index/` and run
 `python3 -I design/satin/join-satin.py`. A screen built from the shared parts is Satin on every device; the previous
 design under it must keep working only while its page has not yet moved (`docs/SATIN_ONLY_PLAN.md` Part 2).
 
@@ -52,16 +53,16 @@ large-screen block), so a size written as a token is right on both.
 
 | Role | Token / rule | Size, weight | Where it is decided |
 |---|---|---|---|
-| A pop-up's title (dialog, sheet, picker, notice) | `.dialog-title` / the shared title rule | `--type-large` 18px / 700, navy | `design/satin/shared/overlays.css` (the title list); §6.1 |
+| A pop-up's title (dialog, sheet, picker, notice) | `.dialog-title` / the shared title rule | `--type-large` 18px / 700, navy | `shared-cards.css` (Satin's block; the source was `design/satin/shared/overlays.css` to 2.10) (the title list); §6.1 |
 | A card page's name | the page's own markup (`.sp-page-head`), on every card page since its move to Satin only | 18px / 700 | §6.2 |
 | A section's title on a card page | the card's `h2` in `.card-header-toggle` | `--type-body` 14px / 700, navy | §5 |
 | A heading inside a section | a box's own title | 13px / 700 | §5 |
 | Body prose, a dialog's message | `.dialog-message`, `.notice-body`, `p` | `--type-body` 14px / 400, `--text-dark`, line height 1.4 | §5 "one reading rhythm" |
 | The quiet line under a sheet's title (who, when: "G. Miller · CEA Week 6") | the sheet's own sub-line | 13px / 600, `--text-mid` | §6.1 "Head". **A dialog has no quiet line**: what it asks is its message |
 | A section's opening line | `.card-explainer` | `--type-label` 13px / 400 | §5 |
-| **A field's name** | **`label.field-eyebrow`** | `--type-label` 13px / 600, `--text-mid` | `design/satin/shared/cards.css` → ONE FIELD LABEL |
+| **A field's name** | **`label.field-eyebrow`** | `--type-label` 13px / 600, `--text-mid` | `shared-cards.css` (Satin's block; the source was `design/satin/shared/cards.css` to 2.10) → ONE FIELD LABEL |
 | A hint or field note | `.hint`, a note under a field | `--type-small` 12px | §5 |
-| A pill (a state, a datum) | `.card-year-chip` | 12px / 700, 18px tall | `design/satin/shared/cards.css` → ONE PILL |
+| A pill (a state, a datum) | `.card-year-chip` | 12px / 700, 18px tall | `shared-cards.css` (Satin's block; the source was `design/satin/shared/cards.css` to 2.10) → ONE PILL |
 | A chip on a dense row | the row's own chip class | `--type-badge` 11px / 700 | §5 — **nothing under 11px** |
 | A page's act | `.btn-action` | `--type-button` 15px / 600 | §5 |
 | **A pop-up's act** | `.dialog-btn` | `--type-body` **14px** / 600 | §6.1 "Acts" |
@@ -74,14 +75,14 @@ Only three weights exist: 400, 600, 700. `<strong>` is 700 and navy in a pop-up.
 
 | Between / inside | Value | Set by |
 |---|---|---|
-| A pop-up's edge and its content | 20px top, 18px sides and foot | `.dialog-lb-content` (`design/satin/shared/overlays.css`) |
+| A pop-up's edge and its content | 20px top, 18px sides and foot | `.dialog-lb-content` (`shared-cards.css` (Satin's block; the source was `design/satin/shared/overlays.css` to 2.10)) |
 | A sheet's sides (phone) | **20px**, the grab handle spanning the same | `--sheet-pad-x` |
 | The parts of a dialog (title, message, field, actions) | 12px | `.dialog-lb-content { gap: 12px }` (`shared-overlays.css`) |
 | **A label and its field** | **4px** | `.field-eyebrow { margin-bottom: 4px }`; `label.field-eyebrow` is a block so it lands (`shared-cards.css`). Trains' and Operations' own labels are 6px — a known 2px drift, so copy §0.3 A, not those pages |
 | One field and the next | 12px | the dialog's gap — wrap each label and field in one `<div>` |
 | The last field (or the message) and the actions | 28px: the dialog's 12px gap and the actions' 16px | `.dialog-actions { margin-top: 16px }` (Satin) |
-| A card's inside | 4px top, 16px sides, 18px foot | `.card-body` (`design/satin/shared/cards.css`); today's `.card-collapsible-body` is `--space-3 --space-4` |
-| A section's description and the first thing under it | 12–14px | `design/satin/shared/cards.css` → ONE GAP (§7.3) |
+| A card's inside | 4px top, 16px sides, 18px foot | `.card-body` (`shared-cards.css` (Satin's block; the source was `design/satin/shared/cards.css` to 2.10)); today's `.card-collapsible-body` is `--space-3 --space-4` |
+| A section's description and the first thing under it | 12–14px | `shared-cards.css` (Satin's block; the source was `design/satin/shared/cards.css` to 2.10) → ONE GAP (§7.3) |
 | A section and the next | a hairline, the title 14px under it | §7.3 |
 | Circles in a row / pills in rows | 8px / 12px | §7.1 |
 | **Dense rows may be tighter — and only these** | a month cell 70px min, an Admin day row 52px, a list or picker row 48px, chips on a 7px corner at 11px | §7.2. A form or a settings section never borrows a dense row's spacing |
@@ -714,7 +715,7 @@ tried and dropped (owner, 7 Dec 2026: "lacks clarity") — the same verdict as t
 
 Today the app's pop-ups are four families — navy glass (the day sheet), solid navy (About, notices, App Notices),
 white dialogs (Tips, questions) and white sheets (the pickers) — with four title sizes. In Satin they are **one
-recipe, in one file, `design/satin/shared/overlays.css`, loaded by every Satin page**: a pop-up cannot drift from its
+recipe, in one file, `shared-cards.css` (Satin's block; the source was `design/satin/shared/overlays.css` to 2.10), loaded by every Satin page**: a pop-up cannot drift from its
 siblings because it has no rules of its own.
 
 | Part | The rule |
@@ -1114,10 +1115,12 @@ its only empty band is the stuck bar's own slot, which the bar is drawn over at 
 the family sheet were the approval pack; `experiments/print/capture.spec.mjs` draws them again.) Satin changes how a
 printout LOOKS, never WHAT prints: each page's own print stylesheet still decides what is hidden, where it breaks and the
 paper. Every rule is `@media print` under a Satin body class, so a device on today's design prints today's sheet, pixel for
-pixel (all eighteen documents compared). The sources are `design/satin/shared/print-masthead.css` (the masthead, joined into every sheet
-whose page prints with it), `design/satin/index/print.css`,
-`design/satin/shared/print-notice.css` (the Pay Calculator's paper is the end of `paycalc-fields.css` since v29.34, the guides' paper is the end of `guide-shell.css` since v29.24, the Links Selector's paper is `links-selector.css`'s own since v29.19, New CEA Link's `newlink.css`'s since v29.20, Trains' `trains.css`'s since v29.21), appended
-by the join after each sheet's screen block; the masthead and the note's paper are joined once, into `shared-satin.css`.
+pixel (all eighteen documents compared). The masthead every printout opens with, and the note Admin, Settings and
+Operations print, end `shared-cards.css` (Satin's block, since 2.10; their sources were `design/satin/shared/print-masthead.css`
+and `print-notice.css`); the Calendar's paper is `design/satin/index/print.css`, appended by the join after
+`index-satin.css`'s screen block; every other page's paper is the end of its own sheet (the Pay Calculator's
+`paycalc-fields.css` since v29.34, the guides' `guide-shell.css` since v29.24, the Links Selector's `links-selector.css`
+since v29.19, New CEA Link's `newlink.css` since v29.20, Trains' `trains.css` since v29.21).
 
 | On paper | Is |
 |---|---|
@@ -1276,7 +1279,7 @@ reason written beside it:
 
 | Between | Space |
 |---|---|
-| a section's description and the first thing under it | **12–14px**, on every card page: the heading's own 9–11px and 3px more (owner, 10 Dec 2026: "Shouldn't gaps under section headings be consistent?" — they were 13px on Admin to 33px on New CEA Link). Written once, above every page's own (`design/satin/shared/cards.css` → ONE GAP); a box or a control counts from its edge, words from their top |
+| a section's description and the first thing under it | **12–14px**, on every card page: the heading's own 9–11px and 3px more (owner, 10 Dec 2026: "Shouldn't gaps under section headings be consistent?" — they were 13px on Admin to 33px on New CEA Link). Written once, above every page's own (`shared-cards.css` (Satin's block; the source was `design/satin/shared/cards.css` to 2.10) → ONE GAP); a box or a control counts from its edge, words from their top |
 | one section and the next | a hairline, the title 14px under it |
 | lines that belong together (a heading and its facts, a fact and its act) | 2–12px |
 | a note box and the words around it | its own 10px padding inside the 26 — so a box reads 36px from the hint above it, which is the box, not a gap |
@@ -1319,7 +1322,7 @@ above, as today's.
 
 ### Larger screens (v28.63; owner, 9 Dec 2026: "create the app for larger screen sizes … a huge improvement")
 
-`design/satin/shared/desk.css`, joined into shared-satin.css. **A phone is untouched**: every rule is inside a `min-width`
+`shared-cards.css` (Satin's block, A COMPUTER; the source was `design/satin/shared/desk.css` to 2.10). **A phone is untouched**: every rule is inside a `min-width`
 query. Three widths, each answering one fault the desktop report (9 Dec 2026) photographed in today's design:
 - **600px wide (and 500px tall) and up — THE ROOM.** A tablet either way up and every laptop; a phone on its side
   is under 500px tall, so it keeps its bar. The navy is a room and the sheet stands centred in it (today's pages stopped at 1100px
@@ -1338,7 +1341,7 @@ query. Three widths, each answering one fault the desktop report (9 Dec 2026) ph
 - **A TALL WINDOW GROWS THE MONTH** (v28.76; owner, 10 Dec 2026: "it could fill the page a little better"). Held to
   1040px, a 1920 × 1080 monitor left a third of its height empty. The month is now as wide as its TALLEST form — six
   weeks — can be with its key and dock still on one screen (`186.67vh − 547px`, the arithmetic in
-  design/satin/shared/desk.css), never narrower than 1040px nor wider than 1320px. A tile ~180px wide (from 1600 × 1000) takes
+  shared-cards.css (Satin's block; the source was design/satin/shared/desk.css to 2.10)), never narrower than 1040px nor wider than 1320px. A tile ~180px wide (from 1600 × 1000) takes
   its words a step up: a big tile with small words is the "huge box" again. **Size a month for six weeks, always** — a
   five-week month that fits proves nothing (the short laptop's six-week key sat behind the dock until v28.76).
 - **1600px and up — THE BAND WIDENS** to 1320px, so the sheet stands beside its menu rather than adrift in navy.
@@ -1366,7 +1369,7 @@ query. Three widths, each answering one fault the desktop report (9 Dec 2026) ph
   - **A computer's Team shows names whole.** The phone's "…" is the phone's, kept so three days fit.
   - **What follows the page lines up with the page, not the window.** Beside the rail, Pay's total bar takes the
     sheet's width and centre; anything fixed to the window's foot must do the same.
-- **Windows draws the app's emoji in Noto Color Emoji** (`design/satin/shared/emoji.css`, `html.sp-win`, `emojiOnWindows` in
+- **Windows draws the app's emoji in Noto Color Emoji** (`shared-cards.css` (Satin's block; the source was `design/satin/shared/emoji.css` to 2.10), `html.sp-win`, `emojiOnWindows` in
   satin-flag.js): Segoe UI Emoji's flat outlines looked nothing like a phone's. Cut to the ~200 emoji the app uses, ten
   files; OFL, its licence beside the files. The rules, each one a decision (owner, 10 Dec 2026):
   - **Asked of the PLATFORM, never the width.** `isWindows` reads `userAgentData.platform`, else the user-agent string.
@@ -1526,7 +1529,7 @@ For a whole new screen. A new control on an existing screen needs only §0 (the 
 4. **Colour by meaning only** (§3). Ask of each colour: *what does it mean?* If the answer is "nothing", it is paper.
 5. **Shape by role only** (§4). Ask of each round thing: *is it a button?*
 6. **States from §6**, never new ones. A new state is a decision: write it into §6 first. **A pop-up takes the
-   recipe in §6.1 by loading `design/satin/shared/overlays.css` — it has no rules of its own.**
+   recipe in §6.1 by loading `shared-cards.css` (Satin's block; the source was `design/satin/shared/overlays.css` to 2.10) — it has no rules of its own.**
 7. **No box inside a tinted thing.**
 8. **Run the five checks** (§10) at 375px and 320px, ×1 and ×1.3, and 667px tall. Fix, re-run.
 9. **Compare** today's and Satin's side by side, the whole screen and the box heights, **the colour share**

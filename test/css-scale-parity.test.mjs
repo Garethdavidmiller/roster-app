@@ -365,9 +365,10 @@ test('the chip scan reads the chip rules, and sees a chip on the panel corner �
 // white dialogs, so this asks the question the other way round: every rule wearing it must be one of
 // them. A new dialog joins the list; a button takes `--radius-button`, a chip `--radius-pill`.
 /** Each dialog panel rule, written as its selector reads in the stylesheet. */
+// The shared pop-ups (the dialog, the picker and date-picker sheets, the sign-in family, Tips) left this list at the
+// shared layer's move to Satin only (docs/SATIN_ONLY_PLAN.md 2.10): their corner is Satin's `--radius-panel`, drawn by the
+// block that closes shared-cards.css, and the test below holds it there.
 const DIALOG_PANELS = new Set([
-    '.dialog-lb-content', '.picker-sheet', '.dp-content',
-    '#loginCard, #pwForceContent, .cal-lock-card, .role-card', '#tipsLightboxContent',
     '#docViewerContent', '#monthJumpCard',
     '#designMoreContent, #designPickerContent', '#designBinContent',
 ]);
@@ -392,13 +393,21 @@ test('only a dialog panel wears --radius-xl, whatever its rule is called', () =>
     assert.deepEqual(panelCornerRules('@media (pointer: coarse) {\n  .btn-x { border-radius: var(--radius-xl); }\n}'), ['.btn-x']);
 });
 
-test('the overlay family still uses --radius-xl (the swap did not overreach)', () => {
-    // Guards the opposite mistake: a blanket find-and-replace that dragged the real panel/dialog
-    // corners onto the pill token would pass the test above while restyling every overlay.
-    const uses = APP_CSS.reduce((n, f) =>
-        n + [...read(f).matchAll(/var\(--radius-xl\)/g)].length, 0);
-    assert.ok(uses >= 8,
-        `only ${uses} uses of --radius-xl remain — the dialog/panel family should still be using it`);
+// The shared pop-ups' corner is Satin's since 2.10, so the opposite mistake — a blanket find-and-replace that dragged the
+// panels' corner onto another token — is guarded where they are now drawn: every one of them, on every page class, wears
+// `--radius-panel` in the Satin block that closes shared-cards.css. (It counted `--radius-xl` uses, at least 8, until the
+// legacy corners Satin replaced were deleted at 2.10; the panels still on `--radius-xl` are DIALOG_PANELS, above.)
+test('the shared pop-ups wear Satin\'s panel corner (the swap did not overreach)', () => {
+    const css = read('shared-cards.css');
+    const block = stripComments(css.slice(css.indexOf('/* ══ THE NEW DESIGN (Satin): the layer every app page shares')));
+    const rules = [...block.matchAll(/([^{}]*)\{([^{}]*)\}/g)].map(m => ({ sels: m[1].split(',').map(x => x.trim()), body: m[2] }));
+    const corner = (/** @type {string} */ sel) => rules.filter(r => r.sels.includes(sel))
+        .map(r => r.body.match(/border-radius\s*:\s*([^;]+)/)?.[1]?.trim()).filter(Boolean);
+    const panels = ['.dialog-lb-content', '.picker-sheet', '.dp-content', '#tipsLightboxContent', '#loginCard', '#pwForceContent',
+        '.cal-lock-card', '.role-card'];
+    const wrong = panels.flatMap(p => ['body.satinpage', 'body.satinadmin'].map(b => `${b} ${p}`))
+        .filter(sel => !corner(sel).includes('var(--radius-panel)'));
+    assert.deepEqual(wrong, [], 'a shared pop-up no longer wears Satin\'s panel corner, --radius-panel');
 });
 
 // GREY CHIPS — one recipe per tier (owner, 5 Dec 2026: "Complete idea 2", v28.26). A chip's colour
@@ -472,7 +481,7 @@ test('every grey chip wears its tier\'s fill and ink, and the same hairline edge
 // guides.
 
 /** The ratchet's ceiling. It only ever moves down. */
-const SHADOW_CEILING = 7;
+const SHADOW_CEILING = 6;   // 7 → 6 at 2.10: the drawer's side shadow, which Satin's replaced on every page, went
 
 /** @param {string} value the declaration's value, trimmed */
 function isHandRolled(value) {

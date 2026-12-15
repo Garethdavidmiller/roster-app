@@ -611,8 +611,8 @@ body {
  * What was newlink-satin.css, joined from design/satin/newlink/ (screen.css and print.css), now this page's own rules,
  * in the same order and so the same cascade: it loaded straight after this file. The `body.satinnewlink` and
  * `body.satinadmin` prefixes are kept (as Settings and the Links Selector kept theirs): the page's markup carries the
- * classes, and the card pages' shared recipe (shared-satin.css) is scoped the same way until the shared layer moves
- * (step 10). Screen first; then New CEA Link on Satin's paper, which changes how a sheet looks, never what prints (the
+ * classes, and the card pages' shared recipe (the end of shared-cards.css) is scoped the same way, as it stayed when the shared layer
+ * moved (step 10). Screen first; then New CEA Link on Satin's paper, which changes how a sheet looks, never what prints (the
  * print rules above still decide that).
  */
 @media screen {

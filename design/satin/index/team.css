@@ -156,7 +156,7 @@ body.satinteam .grade-tab::before { inset: -7px 0; }
    whole — at 6.8em "M. Laurencin" lost a pixel and "P. Prashanthan" its end — and two whole days stand beside the
    names from a 326px-wide screen. The exception to Satin's "nothing ends in …", by decision: a column of names,
    where the initial and the start of the surname already say who it is. (The column's cap is 88px below 1024px — the
-   rule further down; design/satin/shared/desk.css lifts it from 1024px.) */
+   rule further down; the end of shared-cards.css lifts it from 1024px.) */
 
 /* ══ THREE DAYS, AS TODAY'S FITS (owner, 9 Dec 2026: "the legacy team view is better than the satin team view. Look
    at how it fits three days in"). On a 352px phone today's table needs 355px for the names and three days and has

@@ -7,7 +7,7 @@
  * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
  * calendar-access.spec.js.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, asStaffSee } from './fixtures.js';
 import { teamMembers, getBaseShift, SHIFT_TIME_REGEX } from '../roster-data.js';
 import { seedMember, seedCalendarMember, seedMemberSession, isTouchProject } from './helpers.js';
 
@@ -627,6 +627,8 @@ for (const [width, height] of /** @type {const} */ ([[1024, 600], [1280, 593], [
 // in sight, so nothing reads as cut off with no way out.
 for (const [width, height] of /** @type {const} */ ([[1280, 593], [1366, 650]])) {
     test(`calendar: on a laptop the Team View help stays in the window, its title in sight when scrolled, ${width}×${height}`, async ({ page }, info) => {
+        // Satin, as staff see it: today's shared layer went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10).
+        await asStaffSee(page);
         test.skip(isTouchProject(info), 'a laptop window');
         await page.setViewportSize({ width, height });
         await seedMemberSession(page, 'G. Miller');
@@ -653,6 +655,8 @@ for (const [width, height] of /** @type {const} */ ([[1280, 593], [1366, 650]]))
 // key's entries included, now ends inside the panel at 320, 375 and 414.
 for (const width of [320, 375, 414]) {
     test(`calendar: Team View's ? panel — nothing runs past its right edge at ${width}px`, async ({ page }) => {
+        // Satin, as staff see it: today's shared layer went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10).
+        await asStaffSee(page);
         await page.setViewportSize({ width, height: 800 });
         await seedMemberSession(page, 'G. Miller');
         await page.goto('/');

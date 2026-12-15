@@ -5,6 +5,9 @@
 /* ═══════════════════════════════════════════════════════════════
    NAV PANEL — slide-out drawer. Shared by every app page.
    Opened by .btn-burger (#navMenuBtn); driven by nav-panel.js.
+   ITS LOOK IS SATIN'S, the menu block that closes shared-cards.css: since the shared layer moved to Satin only
+   (docs/SATIN_ONLY_PLAN.md 2.10) the declarations it replaced on every page are gone from here, and what is left is
+   the drawer's structure, its motion and the rest it stands on.
    ═══════════════════════════════════════════════════════════════ */
 
 /* Burger button — white on all headers (all headers are now navy canvas). */
@@ -41,7 +44,6 @@
 .nav-panel-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.45);
     z-index: var(--z-drawer);
     opacity: 0;
     visibility: hidden;
@@ -71,7 +73,6 @@
     top: 0;
     left: 0;
     bottom: 0;
-    width: min(260px, 72vw);
     background: var(--nav-surface);
     color: var(--nav-text);
     /* The drawer's own text size, not the page's: it inherited the BODY's, 16px on the Calendar and
@@ -89,7 +90,6 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    box-shadow: 4px 0 24px rgba(0, 22, 48, 0.28);  /* navy-tinted to match the elevation material; directional — a side drawer casts sideways */
     /* Respect the left safe-area inset on notched phones held in landscape */
     padding-left: env(safe-area-inset-left);
 }
@@ -105,23 +105,14 @@
 html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-action: manipulation; }
 /* While a finger is down they follow it: no transition, and no text selected on the way. */
 .nav-panel.is-dragging, .nav-panel-overlay.is-dragging { transition: none; user-select: none; -webkit-user-select: none; }
-@media (min-width: 1024px) {
-    .nav-panel { width: 380px; }
-}
 
-/* Navy header — same surface as the body; extra bottom padding provides
-   breathing room without a visible separator line. */
 .nav-panel-head {
     background: var(--nav-surface);
     color: var(--nav-text);
-    padding: 16px 16px 10px;
-    /* Push content below any top notch when panel is open */
-    padding-top: max(16px, env(safe-area-inset-top));
     display: flex;
     align-items: center;
     gap: 10px;
     flex-shrink: 0;
-    border-bottom: 1px solid var(--nav-border);
 }
 
 /* Brand button — logo + title + version. Tapping opens the page's About
@@ -150,9 +141,6 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 }
 
 .nav-panel-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: var(--radius-sm);   /* 25% of the icon, the About panel's 64px logo's ratio near enough */
     flex-shrink: 0;
 }
 
@@ -166,18 +154,12 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
    102px, so it read "Marylebone …". Two balanced lines ("Marylebone / Roster") cost the head about 4px
    there; from 360px, and on a desktop, it fits one line and nothing moves. */
 .nav-panel-title {
-    font-size: var(--type-body);
-    font-weight: 700;
-    letter-spacing: -0.2px;
     line-height: 1.2;
     text-wrap: balance;
     overflow-wrap: anywhere;
 }
 
 .nav-panel-version {
-    font-size: var(--type-badge);
-    font-weight: 600;
-    color: var(--nav-text-faint);
     letter-spacing: 0.2px;
     margin-top: 1px;
 }
@@ -186,22 +168,12 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
    so the drawer and the panels it opens close with one mark. It keeps its own resting colour: the
    sheets' 50% white is a literal, and the drawer's ✕ has always rested brighter, at its muted text. */
 .nav-panel-close {
-    background: none;
-    border: none;
-    color: var(--nav-text-muted);
-    font-size: 22px;
     cursor: pointer;
-    padding: 4px 8px;
     line-height: 1;
     touch-action: manipulation;
     transition: color var(--dur-med) var(--ease-standard);
-    border-radius: var(--radius-sm);
     flex-shrink: 0;
     font-family: inherit;
-    min-width: 44px;
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
     justify-content: center;
 }
 .nav-panel-close:active { opacity: 0.4; }
@@ -216,7 +188,6 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     padding: var(--space-3) var(--space-4) var(--space-5);
     display: flex;
     flex-direction: column;
-    gap: 22px;
 }
 
 /* Page navigation pills */
@@ -228,7 +199,6 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 .nav-panel-pills {
     display: flex;
     flex-direction: column;
-    gap: 6px;
 }
 
 /* Base pill — on the navy drawer a plain navy fill would be invisible, so the
@@ -240,13 +210,6 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
        underneath, so the whole drawer reads down one edge. */
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 9px 16px;
-    border-radius: var(--radius-pill);
-    background: var(--nav-raised);
-    color: var(--nav-text);
-    font-size: var(--type-body);
-    font-weight: 600;
     text-decoration: none;
     touch-action: manipulation;
     transition: background var(--dur-med);
@@ -289,8 +252,6 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     margin-left: 6px;
     padding: 1px 7px;
     border-radius: var(--radius-pill);
-    background: var(--nav-raised);
-    color: var(--nav-text-muted);
     font-size: var(--type-micro);
     font-weight: 600;
     letter-spacing: 0;
@@ -308,26 +269,14 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     position: relative;
     cursor: default;
     pointer-events: none;
-    box-shadow: inset 0 0 0 2px var(--on-navy-muted);
 }
 .nav-panel-pill--current::before {
-    content: "●";
-    position: absolute;
     right: var(--space-4);
     top: 50%;
-    transform: translateY(-50%);
-    font-size: 0.6em;
-    line-height: 1;
-    opacity: 0.85;
 }
 
-/* Information section — flat, always open. Both drawer section eyebrows are `--type-badge`, the size
-   the same role wears on the navy sheets (App Notices' section labels); at `--type-micro` they were the
-   only 10px eyebrows on navy. */
+/* Information section — flat, always open. */
 .nav-panel-section-heading {
-    font-size: var(--type-small);
-    font-weight: 600;
-    color: var(--nav-text-faint);
     margin: 0 0 10px;
 }
 
@@ -350,16 +299,9 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     cursor: pointer;
     touch-action: manipulation;
 }
-/* Same heading RANK as .nav-panel-section-heading; the gold chevron marks this one as collapsible, and the
-   button keeps its full tap target. */
-.nav-panel-guides-heading {
-    font-size: var(--type-small);
-    font-weight: 600;
-    color: var(--nav-text-faint);
-}
+/* The chevron marks Reference as collapsible; the button keeps its full tap target. */
 .nav-panel-guides-arrow {
     font-size: var(--type-body);
-    color: var(--accent-gold-dark);
     transition: transform var(--dur-base) var(--ease-standard);
     line-height: 1;
 }
@@ -387,11 +329,8 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 .nav-panel-link {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    padding: 10px 8px;
     border-radius: var(--radius-sm);
     text-decoration: none;
-    color: var(--nav-text);
     font-size: var(--type-body);
     transition: background var(--dur-fast) var(--ease-standard);
 }
@@ -400,8 +339,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
    footer. An author `display` needs its own [hidden] counterpart. */
 .nav-panel-link[hidden] { display: none; }
 /* A document row's latest date under its name (doc-dates.js, owner, 27 Nov 2026); empty while unknown. */
-.nav-doc-text { display: flex; flex-direction: column; min-width: 0; }
-.nav-doc-date { font-size: var(--type-small); color: var(--nav-text-muted); } .nav-doc-date:empty { display: none; }
+.nav-doc-text { display: flex; flex-direction: column; min-width: 0; } .nav-doc-date:empty { display: none; }
 /* Fixed-width icon slot: emojis have varying natural widths, so without this the label
    text edges wobble a few px row to row. Centring each icon in a 22px slot puts every label on
    one clean left edge (the aria-hidden span already wraps every row's icon). */
@@ -430,24 +368,15 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     box-sizing: border-box;
     padding: 8px 10px;
     margin: 2px 0 4px;
-    border: 1px solid var(--nav-border);
-    border-radius: var(--radius-sm);
     background: var(--nav-raised);
-    color: var(--nav-text);
     font-family: var(--font-sans);
     font-size: var(--type-medium); /* >=16px — never trip iOS focus-zoom on a focusable field */
 }
-.nav-gs-input::placeholder { color: var(--nav-text-faint); }
-/* The one text field on a NAVY surface, so it opts out of the app-wide navy caret. */
-.nav-gs-input { caret-color: var(--accent-gold); }
-.nav-gs-input:focus-visible { outline: var(--focus-outline-gold); outline-offset: 1px; }
 /* WebKit draws its own ✕ clear control in a search field; on navy it renders as a dark smudge.
    The Escape/backspace paths cover clearing, so hide it rather than restyle it. */
 .nav-gs-input::-webkit-search-cancel-button,
 .nav-gs-input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
 .nav-gs-status {
-    color: var(--nav-text-faint);
-    font-size: var(--type-small);
     padding: 0 8px 2px;
     min-height: 16px;
 }
@@ -466,8 +395,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 .nav-link-text  { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .nav-link-title { color: var(--nav-text); overflow-wrap: anywhere; }
 .nav-link-sub   { color: var(--nav-text-faint); font-size: var(--type-small); text-wrap: var(--wrap-prose); }
-.nav-gs-flag  { font-size: var(--type-small); color: var(--accent-gold); }
-.nav-gs-flag--draft { color: var(--nav-text-muted); }
+.nav-gs-flag  { font-size: var(--type-small); }
 
 .nav-panel-link--loading::after { content: ' · Opening…'; color: var(--nav-text-muted); }
 @media (hover: hover) and (pointer: fine) {
@@ -496,18 +424,15 @@ button.nav-panel-link--notices {
     flex-direction: column;
     align-items: center;
     gap: 10px;
-    border-radius: var(--radius-panel);
     /* `--space-5` at the sides, as the one-time notices on the same sheet: 40px left a 300px sheet a
        220px measure. The ✕ (y 14–58) clears the centred content, whose first line starts at 40px. */
     padding: 40px var(--space-5) 32px;
-    width: min(var(--modal-compact), var(--modal-cap));
-    text-align: center;
     /* CAPPED (R1-5): uncapped, large text on a phone on its side put the ✕ off the screen for good. */
     max-height: var(--modal-max-h);
 }
 .nav-cs-icon  { font-size: 52px; line-height: 1; }
 .nav-cs-title { color: white; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.3px; }
-.nav-cs-body  { color: var(--on-navy-muted); font-size: var(--type-body); text-wrap: balance; }   /* centred: "…Weekly Retail / Circular." left one word alone */
+.nav-cs-body  { font-size: var(--type-body); text-wrap: balance; }   /* centred: "…Weekly Retail / Circular." left one word alone */
 
 /* App Notices archive lightbox — layout only; its surface is the opaque navy sheet (above). */
 #navNoticesContent {
@@ -515,32 +440,16 @@ button.nav-panel-link--notices {
     flex-direction: column;
     align-items: stretch;
     gap: 10px;
-    border-radius: var(--radius-panel);
-    padding: 40px var(--space-5) 32px;   /* the sides as #navComingSoonContent's, above */
-    width: min(var(--modal-compact), var(--modal-cap));
     max-height: var(--modal-max-h);
     /* The inner list scrolls (not the whole card) so the ✕ and heading stay
        fixed even with a long archive. Overrides .lb-content's overflow-y:auto. */
     overflow: hidden;
-}
-/* Centre the heading; list items below it are left-aligned */
-#navNoticesContent > .nav-cs-title { text-align: center; padding-inline: 36px; }   /* clear of the ✕ at any text size, and still centred */
-/* What the panel is for, and whose list it is — this device's, not the person's. */
-.nav-notices-intro { margin: 0; color: var(--on-navy-muted); font-size: var(--type-label); line-height: 1.45; text-align: center; text-wrap: balance; }
-/* Balanced, as centred lines must be: "…appear / here." left one word alone at every phone width. */
-.nav-notices-empty {
-    color: var(--on-navy-muted);   /* the sheet's secondary text: 6.6:1 at its lit top, where white 50% was 4.18:1 */
-    font-size: var(--type-label);
-    text-align: center;
-    text-wrap: balance;
-    padding: 8px 0 4px;
 }
 /* Scrollable flex child: takes the card's remaining height and scrolls the
    list internally (min-height:0 lets it shrink below content size). */
 .nav-notices-list {
     display: flex;
     flex-direction: column;
-    gap: 6px;
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
@@ -550,13 +459,7 @@ button.nav-panel-link--notices {
 /* `display: flex` beats the UA's `[hidden]`, so an EMPTY archive's list stayed: a 0px box taking the gap
    twice, still read out as an empty group. */
 .nav-notices-list[hidden] { display: none; }
-/* The on-navy rungs, not literals: the raised fill and hairline the drawer's own chips use, and the
-   app's discrete-card corner (`--radius`). Each a step firmer than the 7%/10% it replaced. */
 .notices-item {
-    background: var(--on-navy-raised);
-    border: 1px solid var(--on-navy-hairline);
-    border-radius: var(--radius);
-    padding: 10px 12px;
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -568,58 +471,26 @@ button.nav-panel-link--notices {
     gap: var(--space-2);
     margin-bottom: 2px;
 }
-.notices-item-section {
-    font-size: var(--type-small);
-    font-weight: 600;
-    color: var(--on-navy-muted);   /* 0.70, not 0.55 — the sheet's lit top measured 4.1:1 at 0.55 */
-}
-.notices-item-section--pay      { color: var(--on-navy-pay); }
-.notices-item-section--links    { color: var(--on-navy-links); }
-.notices-item-section--settings { color: var(--on-navy-settings); }
-.notices-item-section--ops      { color: var(--on-navy-ops); }
-.notices-item-section--calendar { color: var(--accent-gold); }
-/* The Trains pill's raspberry, lifted to the same lightness as the three above so it reads on the
-   navy archive panel — the pill's own L51% is a FILL under white text, too dark to be text here. */
-.notices-item-section--trains   { color: var(--on-navy-trains); }
-.notices-item-section--newlink  { color: var(--on-navy-newlink); }
-.notices-item-section--selector { color: var(--on-navy-selector); }
-.notices-item-section--history  { color: var(--on-navy-history); }
 .notices-item-date {
-    font-size: var(--type-badge);
-    color: var(--on-navy-muted);   /* 0.70; it was 0.35 (2.79:1), then a 0.65 literal, to clear WCAG AA */
     white-space: nowrap;
 }
 .notices-item-title {
-    font-size: var(--type-label);
-    font-weight: 600;
-    color: white;
     line-height: 1.3;
     text-wrap: balance;   /* a div, so the headings' balance misses it: a record's last word sat alone (5 Dec 2026) */
 }
 .notices-item-body {
     text-wrap: var(--wrap-prose);
-    font-size: var(--type-small);
-    color: var(--on-navy-muted);   /* 0.70, not 0.6 — 4.5:1 exactly at the sheet's lit top, no margin */
-    line-height: 1.5;
 }
 /* A RECORD WHOSE NOTICE CAN BE SHOWN AGAIN (owner, 4 Dec 2026; nav-drawer-lightboxes.js): the whole card takes the tap,
-   and "Read in full ›" in the app's gold says so at its foot. The gold is the notices' own call-to-action colour, here
-   as words on the navy (9.8:1), not a fill. The button is the keyboard's and the screen reader's way in. */
+   and "Read in full ›" says so at its foot. The button is the keyboard's and the screen reader's way in. */
 .notices-item--reread { cursor: pointer; }
 .notices-item-more {
     align-self: flex-start;
-    margin-top: 2px;
-    padding: 2px 0;
-    background: none;
-    border: none;
     font-family: inherit;
-    font-size: var(--type-small);
-    font-weight: 600;
-    color: var(--accent-gold);
     cursor: pointer;
     touch-action: manipulation;
 }
-.notices-item-more:focus-visible { outline: var(--focus-outline-gold); outline-offset: 2px; border-radius: var(--radius-sm); }
+.notices-item-more:focus-visible { outline-offset: 2px; border-radius: var(--radius-sm); }
 
 @media print {
     .nav-panel, .nav-panel-overlay, .btn-burger { display: none !important; }
@@ -637,7 +508,6 @@ button.nav-panel-link--notices {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    border-top: 1px solid var(--nav-border);
 }
 
 .nav-panel-footer-row {
@@ -657,17 +527,9 @@ button.nav-panel-link--notices {
 
 /* Notification bell — a compact icon beside Sign out (owner decision: settings.html's Notifications
    card is the canonical surface, this is a quick toggle; a labelled full-width row has been tried and
-   reverted twice — do not re-promote it without a fresh discussion). The 44px min-box keeps the tap
-   target honest despite the compact glyph. */
+   reverted twice — do not re-promote it without a fresh discussion). */
 .nav-panel-bell {
-    display: inline-flex;
-    align-items: center;
     justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0;
-    background: none;
-    border: none;
     cursor: pointer;
     font-size: var(--type-large);
     line-height: 1;
@@ -676,9 +538,6 @@ button.nav-panel-link--notices {
     flex-shrink: 0;
     -webkit-tap-highlight-color: transparent;
 }
-/* `display: inline-flex` out-specifies the UA [hidden] rule — the page-visibility-parity trap. The bell
-   is hidden while the account behind the session is gone (nav-bell.js → _refreshBell, v25.06). */
-.nav-panel-bell[hidden] { display: none; }
 .nav-panel-bell[data-notif-state="loading"] { opacity: 0.5; }
 .nav-panel-bell:disabled { cursor: default; opacity: 0.5; }
 @media (hover: hover) and (pointer: fine) {
@@ -719,8 +578,6 @@ button.nav-panel-link--notices {
 .nav-panel-member {
     font-size: var(--type-label);
     line-height: 1.25;
-    color: var(--nav-text-muted);
-    font-weight: 600;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -739,14 +596,9 @@ button.nav-panel-link--notices {
 .nav-panel-footer[hidden] { display: none; }
 
 .nav-panel-signout {
-    background: none;
     border: none;
     cursor: pointer;
     font-size: var(--type-label);
-    font-weight: 600;
-    /* Lifted toward white: raw --error-red is ~4:1 on navy (borderline);
-       mixing in white lands it comfortably above AA while still reading red. */
-    color: color-mix(in oklch, var(--error-red) 65%, white);
     padding: 4px 0;
     min-height: 44px;
     display: inline-flex;
@@ -771,7 +623,6 @@ button.nav-panel-link--notices {
 .nav-panel-bell:focus-visible,
 .nav-panel-signout:focus-visible,
 .nav-panel-guides-toggle:focus-visible {
-    outline: var(--focus-outline-gold);
     outline-offset: 2px;
 }
 

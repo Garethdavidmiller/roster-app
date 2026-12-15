@@ -54,7 +54,7 @@ test('satin pages: every device wears Satin — one whose old switch was off inc
 // design left; the Calendar's own "off" tests, satin-calendar.spec.js, hold the seam.)
 
 test('satin pages: a computer wears it, with the menu as a rail beside the page — shown, and never hidden from a screen reader', async ({ page }, info) => {
-    test.skip(isTouchProject(info), 'the rail is a computer\'s (design/satin/shared/desk.css, from RAIL_MIN_WIDTH)');
+    test.skip(isTouchProject(info), 'the rail is a computer\'s (the end of shared-cards.css, from RAIL_MIN_WIDTH)');
     const errors = collectFatalErrors(page);
     await page.setViewportSize({ width: 1366, height: 768 });
     await seedSession(page, ADMIN);
@@ -96,7 +96,7 @@ test('satin pages: a computer wears it, with the menu as a rail beside the page 
 });
 
 // THE LAPTOP AUDIT (owner, 10 Dec 2026: "a thorough laptop/desktop usability and visual audit"). Four faults the short
-// laptop showed, each measured where it was found: design/satin/shared/desk.css says why each rule is as it is.
+// laptop showed, each measured where it was found: design/satin/shared/desk.css said why each rule is as it is (in git history; its rules end shared-cards.css since 2.10).
 test('satin pages: the menu\'s "You are here" never covers the page\'s name — a longer name wraps beside it', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'the rail is a computer\'s; the phone\'s drawer is the same row');
     // Owner's photo, 10 Dec 2026: "New CEA LinkYou are here" on a Windows computer. In Chromium the name cleared the
@@ -301,7 +301,7 @@ test('satin pages: on a short laptop the month, its key and its dock all fit —
 });
 
 // A SIX-WEEK MONTH ON THE SHORT LAPTOP (found measuring the big-screen month, 10 Dec 2026): the test above asks only
-// December, five weeks; January 2027 has six, and its key ran 28px under the dock (design/satin/shared/desk.css → …AND A
+// December, five weeks; January 2027 has six, and its key ran 28px under the dock (shared-cards.css, Satin's block; was design/satin/shared/desk.css → …AND A
 // SIX-WEEK MONTH THERE).
 test('satin pages: on a short laptop a six-week month\'s key is above the dock too, every day\'s words inside it', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s month');
@@ -320,7 +320,7 @@ test('satin pages: on a short laptop a six-week month\'s key is above the dock t
 });
 
 // THE MONTH TAKES THE ROOM A TALL WINDOW GIVES IT (owner, 10 Dec 2026: "On desktop it could fill the page a little
-// better"; design/satin/shared/desk.css). As wide as a six-week month can be with its key and dock on one screen, between
+// better"; shared-cards.css, Satin's block; was design/satin/shared/desk.css). As wide as a six-week month can be with its key and dock on one screen, between
 // today's 1040px and 1320px; on the biggest screens the times a step larger.
 test('satin pages: on a big screen the month grows with the window, and a six-week month still stands whole on one screen', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s month');
@@ -364,7 +364,7 @@ const monthFit = page => page.evaluate(() => {
     };
 });
 
-// ADMIN'S UNSAVED BAR STANDS UNDER THE PAGE, NOT OVER THE RAIL (the Satin review, 13 Dec 2026; design/satin/shared/desk.css).
+// ADMIN'S UNSAVED BAR STANDS UNDER THE PAGE, NOT OVER THE RAIL (the Satin review, 13 Dec 2026; shared-cards.css, Satin's block; was design/satin/shared/desk.css).
 // Fixed to the window's whole width and above the rail, it covered the rail's foot — the signed-in name and Sign out —
 // for as long as a change was waiting.
 test('satin pages: on a computer, Admin\'s Unsaved bar leaves the rail\'s Sign out uncovered', async ({ page }, info) => {
@@ -408,7 +408,7 @@ test('satin pages: on a short computer screen the rail fades at its foot while t
 });
 
 // A WORD HUDDLE ON A COMPUTER READS AS ONE COLUMN (the owner, 13 Dec 2026: "the word file huddle on pc looks slightly
-// odd"; design/satin/shared/overlays.css). Full width, the head kept today's centred band while the plan took a phone's
+// odd"; shared-cards.css, Satin's block; was design/satin/shared/overlays.css). Full width, the head kept today's centred band while the plan took a phone's
 // 18px, the prose stopped at 68ch while a table ran the whole window, and the table's frame lost its left side
 // behind the job column.
 test('satin pages: on a computer a Word Huddle is one centred column — title, prose and table share its edges', async ({ page }, info) => {
@@ -1540,7 +1540,7 @@ test('satin pages: Pay — the payslip\'s facts are one card with the calendar a
 // THE TYPE AUDIT (owner, 10 Dec 2026: "Make sure all the fonts are audited across satin to spot issues like the last
 // one", and "Shouldn't gaps under section headings be consistent?"). Every card page with every section open, read by
 // e2e/satin-type.js: no word under the scale's 11px, three weights and no fourth, and under every section's description
-// the one gap (design/satin/shared/cards.css → ONE GAP) — they were 13px on Admin to 33px on New CEA Link.
+// the one gap (shared-cards.css, Satin's block; was design/satin/shared/cards.css → ONE GAP) — they were 13px on Admin to 33px on New CEA Link.
 test('satin pages: the type audit — every card page: nothing under 11px, three weights, one gap under every section\'s words', async ({ page }, info) => {
     onPhone(info);
     test.setTimeout(90_000);

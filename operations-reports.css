@@ -557,8 +557,8 @@
  * What was operations-satin.css, joined from operations-reports.css, now this page's own rules. They are
  * here, at the end of the page's LAST part, in the same order and so the same cascade: that sheet loaded straight after
  * this one. The `body.satinops` and `body.satinadmin` prefixes are kept (as the pages before it kept theirs): the page's
- * markup carries the classes, and the card pages' shared recipe (shared-satin.css) is scoped the same way until the
- * shared layer moves (step 10). Screen only: Operations' printouts are Satin's paper, from the shared masthead.
+ * markup carries the classes, and the card pages' shared recipe (the end of shared-cards.css) is scoped the same way, as it
+ * stayed when the shared layer moved (step 10). Screen only: Operations' printouts are Satin's paper, from the shared masthead.
  */
 @media screen {
     /* ── was design/satin/operations/screen.css (Satin's rules, this page's own since its move) ── */

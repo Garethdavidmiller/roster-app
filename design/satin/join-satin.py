@@ -3,14 +3,12 @@
 
     python3 design/satin/join-satin.py        (from the repository root)
 
-Writes, at the root, one Satin part per stylesheet that a Satin page loads (scripts/app-pages.mjs → STYLESHEET_PARTS),
-so each page carries only the rules it can show:
-  · shared-satin.css    (a part of shared.css: every app page) — the pop-ups, the menu, the sign-in screens and the
-                        card pages' recipe (Admin, Settings, New CEA Link, Trains, Pay, Operations and the Link Designer);
+Writes, at the root, the one Satin part left (scripts/app-pages.mjs → STYLESHEET_PARTS):
   · index-satin.css     (a part of index.css: the Calendar and the Links Selector) — the month, Team Week View, the day
                         and leave sheets, On with you.
-(The five guides' Satin is guide-shell.css's own since v29.24, the Pay Calculator's paycalc-fields.css's since v29.34, and
-Admin's admin.css's since 2.9: docs/SATIN_ONLY_PLAN.md 2.7–2.9.)
+(The five guides' Satin is guide-shell.css's own since v29.24, the Pay Calculator's paycalc-fields.css's since v29.34,
+Admin's admin.css's since 2.9, and the layer every page shares — the pop-ups, the menu, the sign-in screens, the card
+pages' recipe and Satin's paper masthead — shared-cards.css's since 2.10: docs/SATIN_ONLY_PLAN.md 2.7–2.10.)
 The sources under design/satin/<served sheet>/ stay the source — their comments hold the reasoning — so a change to Satin
 is made there and joined again; the served files are never edited by hand.
 
@@ -22,6 +20,7 @@ What the join does, beyond concatenating:
     (which read a selector list by its commas) read what the browser reads;
   · drops the About panel's "You are here" badge colours: a page sheet may not colour a page badge (the badge reads the
     page's own tokens — page-identity-parity.test.mjs), so About keeps today's badge.
+It goes with the Calendar's move (step 11), when index/ has no rules left to join.
 """
 import re
 import sys
@@ -121,7 +120,7 @@ def tokens(t):
             k += 1
         inner = t[j + 1:k - 1]
         if prelude.startswith('@font-face'):
-            # A descriptor block, not a rule list: kept whole (design/satin/shared/emoji.css).
+            # A descriptor block, not a rule list: kept whole (the emoji's @font-face, shared-cards.css since 2.10).
             items.append(('face', '@font-face', ' '.join(inner.split())))
         elif prelude.startswith('@'):
             items.append(('at', ' '.join(prelude.split()), tokens(inner)))
@@ -201,13 +200,6 @@ PRINT = '''
     body.satinsel .sp-page-head { display: none !important; }
 }
 '''
-# The card pages' head (satin-common.js → dressPageHead) is added to <main>, so a printout drew it unstyled above the page's
-# own printed heading (the Satin check, 11 Dec 2026). Paper keeps today's print.
-SHARED_PRINT = '''
-@media print {
-    body.satinadmin .sp-page-head { display: none !important; }
-}
-'''
 
 
 # SATIN ON PAPER (owner, 11 Dec 2026): the two sheets left carry the Satin printout, appended raw after the screen block.
@@ -217,7 +209,7 @@ PAPER = ('\n * …except its paper: the print block at the end is Satin on paper
 
 
 def paper(part):
-    """This page's own paper. The masthead every Satin printout opens with is joined once, into shared-satin.css."""
+    """This page's own paper. The masthead every Satin printout opens with is shared-cards.css's (since 2.10)."""
     return '\n' + (SATIN / f'{part}.css').read_text()
 
 
@@ -249,7 +241,7 @@ def build(parts, out, what, drop=(), extra='', tail='', hidden=()):
     n = len(text.splitlines())
     print(f'{out}: {n} lines')
     # A served sheet over its cap fails stylesheet-ratchet.test.mjs; say so here, where the growth is made, and warn
-    # while there is still room (shared-satin.css stood at 976 of 1000 on 11 Dec 2026). To stderr: the freshness test
+    # while there is still room (the shared layer's sheet stood at 976 of 1000 on 11 Dec 2026). To stderr: the freshness test
     # reads stdout's "<sheet>: <n> lines" lines.
     cap = CAPS.get(out)
     if cap and n > cap:
@@ -266,16 +258,6 @@ CAPS = {m[0]: int(m[1]) for m in re.findall(r"'([\w-]+-satin\.css)':\s*(\d+)", _
 # (`drop`), what its header adds (`extra`), what follows the screen block (`tail`), and what must stay hidden (`hidden`).
 CARD_PAGES = ['.satinadmin', '.satinsettings', '.satinnewlink', '.satintrains', '.satinpay', '.satinops', '.satinlinks']
 SHEETS = [
-    dict(parts=['shared/overlays', 'shared/nav', 'shared/cards', 'shared/desk', 'shared/emoji'], out='shared-satin.css',
-         what='on every app page: the pop-ups (notices, About, pickers, the document viewers), the menu, the sign-in screens, and '
-              'the card pages\' recipe (Admin, Settings, New CEA Link, Trains, Pay, Operations and the Link Designer)',
-         drop=['.satinguide'], extra=PAPER,
-         tail=SHARED_PRINT + paper('shared/print-masthead') + paper('shared/print-notice'),
-         # Admin's own three (the leave banner's) left with its rules at 2.9: the end of their block in admin.css.
-         hidden=['body.satinnav .nav-panel-bell', 'body.satinpage .dialog-btn', 'body.satinadmin .dialog-btn', 'body.satinpage .notice-cta', 'body.satinadmin .notice-cta',
-                 'body.satinpage .notice-actions', 'body.satinadmin .notice-actions',
-                 'body.satinpage #iconLightboxContent > .lightbox-bug-link', 'body.satinadmin #iconLightboxContent > .lightbox-bug-link',
-                 'body.satinpage .pwf-escape', 'body.satinadmin .pwf-escape']),
     dict(parts=['index/calendar', 'index/team', 'index/day', 'index/leave', 'index/onwith'], out='index-satin.css',
          what='on the Calendar and the Links Selector: the month, Team Week View, the day and leave sheets, On with you',
          drop=CARD_PAGES + ['.satinguide', '.satinsel'],

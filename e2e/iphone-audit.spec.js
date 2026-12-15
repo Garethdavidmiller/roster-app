@@ -179,6 +179,9 @@ for (const satin of [false, true]) {
                 const drawer = { name: 'the drawer', open: async (/** @type {import('@playwright/test').Page} */ pg) => { await pg.locator('#navMenuBtn').click(); }, sheet: '#navPanel', close: '#navPanelClose' };
                 for (const o of [drawer, ...p.opens]) {
                     if (!(await page.locator('#navMenuBtn').isVisible()) && o === drawer) continue;
+                    // Today's drawer went with the shared layer's move to Satin only (docs/SATIN_ONLY_PLAN.md 2.10): only
+                    // Satin's is left, and the Satin run audits it. The suite's legacy Calendar draws the rest of today's.
+                    if (!satin && o === drawer) continue;
                     await o.open(page);
                     // Until the sheet has stopped moving, not a fixed time: on CI's WebKit the slide outlasted 450ms, and the
                     // drawer read as off the screen's side and each sheet's close as below it (10 Dec 2026).

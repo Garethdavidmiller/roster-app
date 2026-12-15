@@ -4,7 +4,7 @@
  * unless satin-flag.js says this device has turned the design off; a device that has turned it off never imports it,
  * so its page is today's, exactly.
  *
- * Owns: the body classes that switch Satin's rules on (index-satin.css, a part of index.css, and shared-satin.css for
+ * Owns: the body classes that switch Satin's rules on (index-satin.css, a part of index.css, and the end of shared-cards.css for
  * the menu and the pop-ups — inert until then) and the moves the design makes to the Calendar's own elements (the
  * menu, pop-ups and sign-in cards are satin-common.js's; the design itself: design/satin/SATIN_DESIGN_LANGUAGE.md).
  *

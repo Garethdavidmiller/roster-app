@@ -22,7 +22,6 @@ import { printOrExplain, explainNoPrint } from './print-guard.js';
 import { setStatus } from './status-text.js';
 import { hasPendingUpdate } from './sw-register.js';
 import { isIOS, isStandalone } from './display-mode.js';
-import { satinWanted } from './satin-flag.js';
 import { lastErrorLine } from './last-error.js';
 
 /**
@@ -89,10 +88,12 @@ export function initAboutLightbox({ appLabel = 'Marylebone Roster', getUserName,
         // auto-filled block (an iPad that reports itself as a Mac is caught by its touch points).
         //
         // FIVE MORE THE ADMIN CANNOT ASK FOR AFTERWARDS (v28.78): which ADDRESS (about half of staff still use
-        // the GitHub Pages mirror, which serves no headers and so fails differently), which DESIGN (Satin can
-        // be turned off), whether the phone thought it was ONLINE, the SCREEN in CSS pixels (most layout
-        // faults depend on it), and the last error this page caught — the line that matches the email to its
-        // Error Log entry (last-error.js).
+        // the GitHub Pages mirror, which serves no headers and so fails differently), which DESIGN, whether the
+        // phone thought it was ONLINE, the SCREEN in CSS pixels (most layout faults depend on it), and the last
+        // error this page caught — the line that matches the email to its Error Log entry (last-error.js).
+        // The design is always Satin since the shared layer moved to Satin only (docs/SATIN_ONLY_PLAN.md 2.10):
+        // no device can turn it off (2.0), so the switch is not asked. The line stays, as the Error Log's word does
+        // (error-reporter.js), so a report reads as every earlier one did; both go with the machinery (Part 3).
         const installed = isStandalone();
         const ua    = navigator.userAgent;
         const ios   = isIOS();
@@ -104,7 +105,7 @@ export function initAboutLightbox({ appLabel = 'Marylebone Roster', getUserName,
             + more.map(line => `${line}\n`).join('')
             + `Date: ${date}\nInstalled app: ${installed ? 'yes' : 'no'}\n`
             + `Address: ${location.host}\n`
-            + `Design: ${satinWanted() ? 'Satin' : 'previous (Satin turned off)'}\n`
+            + 'Design: Satin\n'
             + `Online: ${navigator.onLine === false ? 'no' : 'yes'}\n`
             + `Screen: ${window.innerWidth} × ${window.innerHeight}\n`
             + `${lastErrorLine()}\n`

@@ -7,7 +7,7 @@
  * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
  * calendar-access.spec.js.
  */
-import { test, expect, chooseNewLink } from './fixtures.js';
+import { test, expect, chooseNewLink, asStaffSee } from './fixtures.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
 import { collectFatalErrors, seedSession, seedMember, seedCalendarMember, seedMemberSession, isTouchProject, clearNoticeFlags, waitForOverlayAtRest, asMirror } from './helpers.js';
 import { CALENDAR_NOTICE_FLAGS } from './notice-flags.js';
@@ -982,6 +982,8 @@ for (const [prefix, day, title, href] of /** @type {const} */ ([
 // The unit test holds the fill; only a browser shows the layering: the photo opens OVER its notice, Escape and Back each
 // close the photo and leave the notice up, and the photo sits inside the screen with the app's 16px margin.
 test('History notice: a tap on its photo shows it whole over the notice — Escape and Back close the photo, not the notice', async ({ page }) => {
+    // Satin, as staff see it: today's shared layer went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10).
+    await asStaffSee(page);
     const errors = collectFatalErrors(page);
     await openHistoryNotice(page, 375, 667);
     await waitForOverlayAtRest(page.locator('#historyNoticeContent'));
@@ -994,9 +996,13 @@ test('History notice: a tap on its photo shows it whole over the notice — Esca
     expect(await img.getAttribute('src')).toContain('images/notices/balcombe-street-full.webp');
     await expect(page.locator('#photoViewerCaption')).toContainText('Oxyman');
     await expect(page.locator('#photoViewerCaption a')).toHaveCount(2);
-    const r = await img.evaluate(i => { const b = i.getBoundingClientRect(); return { l: b.left, r: innerWidth - b.right, w: b.width, h: b.height }; });
-    expect(Math.round(r.l), '16px from the left edge').toBe(16);
-    expect(Math.round(r.r), '16px from the right edge').toBe(16);
+    // Satin's (SATIN_ONLY_PLAN.md 2.10): the photo on paper, as everything that floats is — the paper 16px from each edge,
+    // the photo inset by its 10px. (Today's photo stood bare, itself 16px from the edges.)
+    const r = await img.evaluate(i => { const b = i.getBoundingClientRect(), p = /** @type {Element} */ (i.closest('.photo-viewer-content')).getBoundingClientRect();
+        return { l: p.left, r: innerWidth - p.right, il: b.left - p.left, ir: p.right - b.right, w: b.width, h: b.height }; });
+    expect(Math.round(r.l), 'the paper 16px from the left edge').toBe(16);
+    expect(Math.round(r.r), 'the paper 16px from the right edge').toBe(16);
+    expect([Math.round(r.il), Math.round(r.ir)], 'the photo inset by the paper\'s 10px').toEqual([10, 10]);
     expect(Math.abs(r.w / r.h - 4 / 3), 'the WHOLE photo, uncropped').toBeLessThan(0.02);
 
     await page.keyboard.press('Escape');

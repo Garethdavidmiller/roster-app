@@ -234,7 +234,7 @@ body.satinday #dayDetailClose { z-index: 2; }
    navy glass panel, 1.5:1 on this white sheet. Outside the disc, round, as every other ✕ in Satin draws it. */
 body.satinday #dayDetailClose:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: 50%; }
 
-/* One side for every sheet, 20px (design/satin/shared/overlays.css → THE COVERAGE REVIEW): the day sheet's was 24. */
+/* One side for every sheet, 20px (the end of shared-cards.css → THE COVERAGE REVIEW): the day sheet's was 24. */
 body.satinday #dayDetailContent { --sheet-pad-x: 20px; padding-inline: 20px; }
 
 /* EVERY ACT THE ROW'S WIDTH, at every size, as the leave sheet's (the coverage review, 10 Dec 2026): on a computer

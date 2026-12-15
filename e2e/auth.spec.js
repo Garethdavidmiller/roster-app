@@ -1111,7 +1111,7 @@ test('on a short laptop window the sign-in button is on screen, on the Calendar\
         await page.setViewportSize({ width, height });
         // Pay's door is Satin's since 2.8 (SATIN_ONLY_PLAN.md), and the longest: on a touch screen at 1280×600 its
         // phone-sized gaps put "Sign in →" 4px under the fold until v29.35 tightened them on a short, wide window
-        // (design/satin/shared/overlays.css → "A SHORT, WIDE WINDOW"). Held on both pointers again.
+        // (shared-cards.css, Satin's block; was design/satin/shared/overlays.css → "A SHORT, WIDE WINDOW"). Held on both pointers again.
         for (const url of ['/admin.html', '/paycalc.html']) {
             await page.goto(url);
             await page.locator('#loginOverlay.visible').waitFor();

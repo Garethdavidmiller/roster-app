@@ -997,7 +997,7 @@ body:not(.auth-ready) #trainsMain { display: none; }
  * What was trains-satin.css, joined from design/satin/trains/ (screen.css and print.css), now this page's own rules, in
  * the same order and so the same cascade: it loaded straight after this file. The `body.satintrains` and
  * `body.satinadmin` prefixes are kept (as the pages before it kept theirs): the page's markup carries the classes, and
- * the card pages' shared recipe (shared-satin.css) is scoped the same way until the shared layer moves (step 10).
+ * the card pages' shared recipe (the end of shared-cards.css) is scoped the same way, as it stayed when the shared layer moved (step 10).
  * THE ROUTES (`--route-*`, `[data-route]`) are here now: trains-routes.js names the keys and its test reads this file.
  * Screen first; then Trains on Satin's paper, which changes how a sheet looks, never what prints.
  */

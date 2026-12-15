@@ -9,7 +9,7 @@
  * paper. The conventions are SATIN_DESIGN_LANGUAGE.md §6.12.
  */
 @media print {
-    /* The page's own printed header steps aside for the masthead (design/satin/shared/print-masthead.css). */
+    /* The page's own printed header steps aside for the masthead (the end of shared-cards.css). */
     body.satinpage .container > .header,
     body.satinpage .tv-print-header,
     body.satinsel #selectorPrintHead { display: none !important; }

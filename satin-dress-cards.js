@@ -8,7 +8,7 @@
  *
  * Owns: what every card page's dress shares — the sub-page masthead, chips beside titles, the rail on a wide screen and
  * Satin's paper masthead — and the table that hands each page to its own module. Each page's module owns its body
- * classes (which switch on shared-satin.css), its head, any approved words, and the moves the design makes to that
+ * classes (which switch on the end of shared-cards.css), its head, any approved words, and the moves the design makes to that
  * page's own elements.
  *
  * THE RULE THAT KEEPS IT SAFE, as on the Calendar: every module MOVES and ANNOTATES the page's real controls, never

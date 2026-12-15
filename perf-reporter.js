@@ -231,7 +231,7 @@ let _readyRequested = false;
  * @returns {void}
  */
 /**
- * THE PAGE HAS DRAWN WHAT IT FIRST SHOWS — the moment Satin's loading sheet may lift (shared-satin.css → `html.page-drawn`).
+ * THE PAGE HAS DRAWN WHAT IT FIRST SHOWS — the moment Satin's loading sheet may lift (the end of shared-cards.css → `html.page-drawn`).
  * Satin dresses a card page early, before the page's own script has run (satin-early.js), and on a first visit that
  * script waits behind the Firebase download: the sheet lifted over bare headings at 0.5s and the page filled in at
  * 1.9s, every section below the first moving down at once (New CEA Link 0.81, Pay 0.23; the speed audit, 10 Dec 2026).

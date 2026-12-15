@@ -277,8 +277,8 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
  * What was paycalc-satin.css, joined from design/satin/paycalc/ (screen.css and print.css), now this page's own rules.
  * They are here, at the end of the page's LAST part, in the same order and so the same cascade: that sheet loaded
  * straight after this one. The `body.satinpay` and `body.satinadmin` prefixes are kept (as the pages before it kept
- * theirs): the page's markup carries the classes, and the card pages' shared recipe (shared-satin.css) is scoped the
- * same way until the shared layer moves (step 10). Screen first; then the pay estimate on Satin's paper, which changes
+ * theirs): the page's markup carries the classes, and the card pages' shared recipe (the end of shared-cards.css) is scoped the
+ * same way, as it stayed when the shared layer moved (step 10). Screen first; then the pay estimate on Satin's paper, which changes
  * how a sheet looks, never what prints.
  */
 @media screen {
@@ -600,7 +600,7 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
    under them the Total pay that sums them, the deductions, and the take-home under a double rule, as a payslip is read;
    the settings as a record; the hours as rows whose figures line up; and no row cut across two sheets. */
 @media print {
-    body.satinpay .app-header { display: none !important; }   /* the masthead (design/satin/shared/print-masthead.css) takes its place */
+    body.satinpay .app-header { display: none !important; }   /* the masthead (the end of shared-cards.css) takes its place */
     body.satinpay .app { padding: 0 !important; }
     body.satinpay main { gap: 12px !important; }
     body.satinpay :is(.result-card, .content-card, .ytd-yearso) {

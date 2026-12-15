@@ -5031,7 +5031,7 @@ test('links: Delete while the design\'s own save is in flight says it is still s
 // Create new, Switch and Import did the same. The logo now asks the shared leave question, and the three are `danger`.
 test('links: the questions that discard unsaved work open on Cancel, and the way back to the Calendar asks the shared leave question', async ({ page }) => {
     // The way back is the header's logo below 1200px. From 1200px Satin's rail stands where the header was (its head
-    // opens About, as the drawer's does: design/satin/shared/desk.css → THE RAIL), so there the way back is the rail's
+    // opens About, as the drawer's does: shared-cards.css, Satin's block; was design/satin/shared/desk.css → THE RAIL), so there the way back is the rail's
     // Calendar. Both are walked: the rail at the 1280px this opens at, the logo once the window is narrowed.
     await openWindowDesign(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Silva' }]);
     await page.locator('#winMonSatEnd').fill('14:20');
@@ -6247,7 +6247,7 @@ test('paused: a designer arriving at the Link Designer is told it is paused, and
     await expect(page.locator('#linksGridCard'), 'the workspace is replaced, not drawn beneath the note').toHaveCount(0);
     await expect(page.locator('#loginOverlay')).toBeHidden();
     // The drawer stays, so a visitor can leave: behind ☰ below 1200px; from 1200px Satin's rail IS the drawer, standing
-    // beside the page with no ☰ to press (design/satin/shared/desk.css → THE RAIL). Each project walks one of the two.
+    // beside the page with no ☰ to press (shared-cards.css, Satin's block; was design/satin/shared/desk.css → THE RAIL). Each project walks one of the two.
     if (await page.locator('body.sp-rail').count()) {
         await expect(page.locator('#navPanel'), 'the rail stands, so a visitor can leave').toBeVisible();
         await expect(page.locator('#navMenuBtn'), 'with no ☰ to press beside it').toBeHidden();

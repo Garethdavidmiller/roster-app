@@ -194,7 +194,7 @@ body.satinpage .sf-corner { position: absolute; top: 5px; right: 5px; font-size:
    "17:00". On a 25 December with lines drawn under its word — a worked day's times, or a value the app cannot read —
    the tree takes the corner instead: the corner is where the day says what it is, and the shift's emoji it replaces
    is said by the day's word. The !importants answer today's own (index-layouts.css sizes and places the tree with
-   them from 1024px); design/satin/shared/desk.css sizes it as the corner from 1024px. Never while the month re-checks: then
+   them from 1024px); the end of shared-cards.css sizes it as the corner from 1024px. Never while the month re-checks: then
    the cell's ::after is the loading shimmer (index-loading.css), which must still cover the whole day. */
 body.satinpage .calendar-day.christmas-day:not(.calendar-fetching *):has(.sf-end, .sf-raw)::after {
   top: 5px !important; right: 5px; bottom: auto !important; left: auto; transform: none !important; font-size: 9px !important;
@@ -656,7 +656,7 @@ body.spsub .sp-sub .fieldpick {
    While a month's leave, absences and shift changes are being checked, or could not be, the month is not drawn (a day
    drawn without them could be the wrong shift: CALENDAR_DATA.md 1). Today's panel was a floating emoji and two lines in
    a sheet cut short, so the page jumped when the month came. Now the month's SHAPE holds its place — its weekday row and
-   an empty tile a day (calendar-renderer.js → buildGhostMonth), sized by the days' own rules (design/satin/shared/desk.css
+   an empty tile a day (calendar-renderer.js → buildGhostMonth), sized by the days' own rules (the end of shared-cards.css
    names `.cp-d` beside `.calendar-day`), with no times, words or numbers — and the message is one card over its middle:
    the emoji in Satin's tile, the heading in navy, one line under it. A wait shows it is working: a slim bar, a segment
    travelling along it, still under reduced motion. "Couldn't check" is GREY, not red — the app could not ask; nothing is

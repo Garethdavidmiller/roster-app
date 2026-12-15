@@ -7,7 +7,7 @@
  * Real touch is a Chromium DevTools call (a synthetic PointerEvent cannot be captured), so the touch tests run on
  * Chromium, where they also prove `touch-action` lets a sideways move reach the page; the mouse test runs everywhere.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, asStaffSee } from './fixtures.js';
 import { seedCalendarMember } from './helpers.js';
 import { RAIL_MIN_WIDTH } from '../satin-common.js';
 
@@ -116,6 +116,11 @@ test('drawer: a mouse dragged left closes it as a finger does, and a tap still t
 });
 
 test('drawer: a mouse dragged left inside the guide search selects text and leaves the drawer open', async ({ page }) => {
+    // Satin, as staff see it: today's shared layer went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10). Under the
+    // rail's width, so the menu is the drawer that slides, as on a phone.
+    await asStaffSee(page);
+    const size = page.viewportSize();
+    if (size && size.width >= RAIL_MIN_WIDTH) await page.setViewportSize({ width: RAIL_MIN_WIDTH - 80, height: size.height });
     await openDrawer(page);
     const search = page.locator('#navGuideSearchInput');
     await expect(search, 'premise: the drawer has a search field').toBeVisible();

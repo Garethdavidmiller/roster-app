@@ -152,7 +152,8 @@ const RGB_BASELINE = /** @type {Record<string, number>} */ ({ 'link-designer.css
     // into files (STYLESHEET_PARTS, scripts/app-pages.mjs), and shared.css itself now holds none.
     // 5 Dec 2026 (v28.25): index.css 4 → 0, index-team.css 3 → 0 and shared-login.css 1 → 0, their navy
     // shadows moved onto the --shadow-* presets (the three levels of depth, css-tokens.md).
-    'index-viewers.css': 1, 'shared-nav.css': 1, 'shared-overlays.css': 1,
+    // 15 Dec 2026 (2.10): shared-nav.css 1 → 0, the drawer's side shadow, which Satin's replaced on every page.
+    'index-viewers.css': 1, 'shared-overlays.css': 1,
     // Railcard 8 → 0, Rangers 10 → 0 and FIP 5 → 1 (Nov 2026): the card shadow is guide-shell.css's
     // `--shadow-card` token now, a definition (exemption 1).
     'fip-guide.css': 1, 'guide-doc.css': 2, 'guide-shell.css': 2, 'paycalc-guide.css': 1, 'staff-guide.css': 5 });

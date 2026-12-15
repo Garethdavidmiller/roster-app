@@ -84,7 +84,7 @@ test('on Windows the whole emoji set is fetched once the page is idle, so it dra
     assert.equal(new Set(asked).size, NOTO_EMOJI_SUBSETS);
     for (const url of asked) assert.match(url, /\/fonts\/noto-emoji\/noto-emoji-\d\.woff2$/);
     // Every piece the set's stylesheet names, and a file for each: a piece added or dropped there is a piece offline misses.
-    const css = readFileSync(new URL('../design/satin/shared/emoji.css', import.meta.url), 'utf8');
+    const css = readFileSync(new URL('../shared-cards.css', import.meta.url), 'utf8');   // the emoji's @font-face rules, in Satin's block since 2.10
     const named = [...css.matchAll(/url\('(fonts\/noto-emoji\/noto-emoji-\d+\.woff2)'\)/g)].map(m => m[1]);
     assert.deepEqual(asked.map(u => u.slice(u.indexOf('fonts/'))), named, 'the same pieces as the @font-face rules, in order');
     for (const f of named) assert.ok(existsSync(new URL(`../${f}`, import.meta.url)), `${f} is served`);
