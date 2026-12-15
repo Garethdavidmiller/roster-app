@@ -976,6 +976,7 @@ and polish the trains page".**
 | Trains a day | **four tiles in their status** (9%, edge 34%): the day over its figure, the change in the corner — more green, fewer orange, the same grey |
 | A station | its **route tags** on the header's third row, under the hint |
 | Signed out | the door's head with **🚆 and Trains** |
+| Find a train, from the top | the **quiet act** in the page head — under its line on a phone, at its right from 600px. It opens the card, folded or not, and puts the cursor in the box (v29.32, after an outside review: the box sat a screenful down) |
 
 **The cohesion pass** (owner, 8 Dec 2026: "compare to the design guide and other satin pages"): each part measured
 against the same part on New CEA Link and the sign-in screen, and given the same recipe — the table above is the result.

@@ -431,6 +431,32 @@ test.describe('trains', () => {
         await expect(page.locator('[data-day="SO"]')).toBeFocused();
     });
 
+    test('Find a train from the page head: it opens the card, folded or not, and puts the cursor in its box', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.clock.setFixedTime(new Date('2026-12-15T09:00:00Z'));
+        await seedSession(page, 'C. Reen');
+        await page.goto('/trains.html');
+        const jump = page.locator('#trFindJump');
+        // In the page head, on the first screen — the card itself is a screenful of departures further down.
+        await expect(jump).toBeInViewport();
+        await expect(page.locator('#trLookupInput')).not.toBeInViewport();
+        // A member who folded the card still lands in its box.
+        await page.locator('#trLookupToggleHeader').click();
+        await expect(page.locator('#trLookupBody')).not.toHaveClass(/\bopen\b/);
+        await jump.click();
+        await expect(page.locator('#trLookupBody')).toHaveClass(/\bopen\b/);
+        await expect(page.locator('#trLookupInput')).toBeFocused();
+        await expect(page.locator('#trLookupInput')).toBeInViewport();
+        // And it answers as typed.
+        await page.keyboard.type('Aylesbury');
+        await expect(page.locator('#trLookupResult')).toContainText('Aylesbury');
+        // Already open, back at the top: the cursor still goes to the box (an open card only scrolls, so this is the press's own).
+        await page.evaluate(() => { window.scrollTo(0, 0); /** @type {HTMLElement} */ (document.activeElement)?.blur(); });
+        await jump.click();
+        await expect(page.locator('#trLookupInput')).toBeFocused();
+        await expect(page.locator('#trLookupInput')).toBeInViewport();
+    });
+
     test('the page opens on the answers (v24.92): the overview folds from the second visit, the lookup follows Next out', async ({ page }) => {
         await page.setViewportSize({ width: 393, height: 727 });
         await page.clock.setFixedTime(new Date('2026-10-23T09:00:00Z'));

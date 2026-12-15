@@ -60,6 +60,7 @@ import { signOutAndLeave } from './page-session.js';
 import { startPage } from './page-start.js';
 import { navGatesFor } from './auth-policy.js';
 import { initCardCollapse } from './overlay.js';
+import { openCard } from './card-collapse.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { initTipsLightbox } from './tips-lightbox.js';
 import { registerServiceWorker } from './sw-register.js';
@@ -159,6 +160,13 @@ function start(member) {
     lsSet(OVERVIEW_SEEN_KEY, '1');
     // Find a train opens OPEN at every width (the header). Last trains starts folded: its header says it exists.
     cards.trLast.setOpen(false);
+    // Find a train, from the page head: opened (a folded card unfolds) and the cursor in its box, a customer's question
+    // being the reason to press it. Smooth unless the reader has asked for less motion.
+    el('trFindJump')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        openCard('trLookupCard', 'trLookupBody', 'trLookupToggleHeader',
+            { smooth: !window.matchMedia('(prefers-reduced-motion: reduce)').matches, focusId: 'trLookupInput' });
+    });
 
     // Open on today's kind of day; from the change, on STATIONS — the one this device asked about last, if any —
     // as "what is changing" has become "the timetable" (owner, 13 Dec 2026: brought forward from the end of the

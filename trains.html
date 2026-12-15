@@ -105,7 +105,11 @@
 </div>
 <main class="app" id="trainsMain">
     <!-- THE PAGE'S HEAD (Satin; docs/SATIN_ONLY_PLAN.md 2.4): its tile, its name and its line. -->
-    <div class="sp-door-head sp-page-head"><span class="sp-ptile" aria-hidden="true" data-page="trains">🚆</span><h2 class="sp-door-title">Trains</h2><div class="sp-door-line">By station, by time, and where each train&nbsp;stops.</div></div>
+    <div class="sp-door-head sp-page-head"><span class="sp-ptile" aria-hidden="true" data-page="trains">🚆</span><h2 class="sp-door-title">Trains</h2><div class="sp-door-line">By station, by time, and where each train&nbsp;stops.</div>
+        <!-- FIND A TRAIN, FROM THE TOP (the v29.28 review, 14 Dec 2026): the box a customer's question needs is the page's
+             third card, under a screenful of departures on a phone and a laptop alike. This opens it — unfolding it when
+             folded — and puts the cursor in it (trains-app.js). A link to the card's id, so with no script it still jumps. -->
+        <a class="btn-action btn-secondary tr-head-find" id="trFindJump" href="#trLookupCard"><span aria-hidden="true">🔎</span> Find a train</a></div>
 
     <!-- WHAT A SCREEN READER IS TOLD: one short line for each press — the list's day, a
          station's journey and its answer, the grid's chosen train — written by trains-app.js (`statusLine`). The cards
