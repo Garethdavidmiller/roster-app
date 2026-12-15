@@ -2132,6 +2132,11 @@ body:not(.auth-ready) .app-header { display: none; }
     body.satinlinks .brush-chip--active, body.satinlinks .brush-chip[aria-pressed="true"] { background: var(--k); color: white; box-shadow: 0 0 0 2px white, 0 0 0 4px var(--k); }
     body.satinlinks .brush-chip--active.type-early, body.satinlinks .brush-chip[aria-pressed="true"].type-early { color: var(--primary-blue); }
     body.satinlinks .brush-chip--active.type-rd, body.satinlinks .brush-chip[aria-pressed="true"].type-rd { --k: var(--text-mid); background: var(--text-mid); }
+    /* ARMED AND FOCUSED, BOTH MARKS SHOW (owner, 15 Dec 2026): the armed ring reaches 4px out (2px of white, 2px of the
+       kind), and the keyboard's outline at its usual 2px sat exactly on the kind's colour and hid it. Pushed 4px out, the
+       outline sits just beyond the ring; the bar's gap is 6px so it never lands on the next chip. */
+    body.satinlinks .brush-chip:is(.brush-chip--active, [aria-pressed="true"]):focus-visible { outline-offset: 4px; }
+    body.satinlinks .brush-bar { gap: 6px; }
     body.satinlinks .link-designer-grid { border-collapse: separate; border-spacing: 3px; }
     body.satinlinks .link-designer-grid th, body.satinlinks .link-designer-grid td { border: 0; }
     body.satinlinks .link-designer-grid thead th { background: var(--surface); color: var(--text-mid); font-size: var(--type-small); font-weight: 600; box-shadow: 0 1px 0 var(--border-light); }
