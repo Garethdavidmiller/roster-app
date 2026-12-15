@@ -527,10 +527,10 @@ input, textarea, select { caret-color: var(--navy); }
 
 /* ══ THE NEW DESIGN (Satin) — the guides' own, since their move to Satin only (docs/SATIN_ONLY_PLAN.md 2.7, 14 Dec 2026) ══
    Joined until v29.23 into guide-satin.css by design/satin/join-satin.py from design/satin/guide/ (screen and paper) and
-   design/satin/shared/emoji.css; the commented sources are in git history and on the `legacy-design-final` tag. Every
+   the emoji's design/satin/shared/emoji.css (its copy here is the guides' own, as they load no shared.css); the commented sources are in git history and on the `legacy-design-final` tag. Every
    guide now wears `satinguide` in its markup, so these rules hold from the first paint, and the rule that held a guide's
    contents back until satin-dress-guides.js dressed it is gone with that module. They keep their `body.satinguide`
-   prefix until the shared layer moves (plan step 10), and stay at the END of this sheet, after today's rules they restyle.
+   prefix, as the shared layer's rules kept theirs when it moved (plan step 10), and stay at the END of this sheet, after today's rules they restyle.
    SCREEN: re-points this sheet's own colour names to Satin's meanings, and draws the masthead, the door, the sheet,
    the chips, cards, boxes, tags and shift badges as the app's. PAPER (the `@media print` block at the end) recolours only,
    never a size, a margin or a padding: the Staff & Admin Guide prints on exactly two sheets (e2e/print.spec.js). */
@@ -640,7 +640,7 @@ input, textarea, select { caret-color: var(--navy); }
     }
     body.satinguide .sp-gname { white-space: normal; min-width: 0; line-height: 1.15; }
     body.satinguide .sp-gname .sp-w1, body.satinguide .sp-gname .sp-w2 { display: inline-block; white-space: nowrap; }
-    /* ── design/satin/shared/emoji.css ── */
+    /* ── the emoji on Windows: the guides' own copy of the shared layer's (the end of shared-cards.css) ── */
     @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-0.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+1F1E6, U+1F1E7, U+1F1E8, U+1F1E9, U+1F1EA, U+1F1EB, U+1F1EC, U+1F1ED, U+1F1EE, U+1F1F0, U+1F1F1, U+1F1F2, U+1F1F3, U+1F1F4, U+1F1F5, U+1F1F7, U+1F1F8, U+1F1F9, U+1F1FA, U+1F1FB, U+1F1FD, U+1F1FF; }
     @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-1.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+1F6A9; }
     @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-2.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+2139, U+23ED, U+23F8, U+262A, U+26A0, U+26D4, U+2705, U+274C, U+2753, U+2795, U+2796, U+2B1C, U+1F195, U+1F310, U+1F441, U+1F4AC, U+1F4F2, U+1F4F5, U+1F500, U+1F501, U+1F502, U+1F504, U+1F515, U+1F522, U+1F534, U+1F535, U+1F6AB, U+1F7E2, U+1F7E3, U+1F7E9; }

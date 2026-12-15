@@ -8,7 +8,7 @@
  * file of 10,599 lines. Those now live in the admin-*.spec.js files (split by feature on 25 Nov 2026), link-designer.spec.js,
  * operations.spec.js, settings.spec.js and guides.spec.js, moved test for test and unchanged.
  */
-import { test, expect, forcePasswordSet, freshBrowser } from './fixtures.js';
+import { test, expect, forcePasswordSet, freshBrowser, asStaffSee } from './fixtures.js';
 import { seedSession, seedMember, seedMemberSession, seedCalendarMember, isTouchProject, scaleText, tooWide, waitForPageSettled, signInThroughOverlay,
     openRosterReview, stubUsageReads, stubPerfReads, clickInView } from './helpers.js';
 import { teamMembers } from '../roster-data.js';
@@ -27,12 +27,13 @@ const TODAYS_PAGES = APP_PAGES_LIST.filter(p => !MOVED.has(p.file));
 // as every card page is. (Until then it was TODAYS_HOST, the last card page on today's design.)
 const CARD_HOST = '/admin.html';
 /**
- * TODAY'S SHARED LAYER — the drawer, About, App Notices, the sign-in card's picker — is drawn in the suite by the Calendar
- * alone since Admin's move (2.9): every card page draws Satin's. A test of today's look of those parts opens the Calendar,
- * signed in, until the shared layer's own move (step 10) rewrites it for Satin.
+ * THE SHARED LAYER — the drawer, About, App Notices, the sign-in card's picker — on the Calendar, signed in, as staff see
+ * it: Satin. Until the shared layer's own move to Satin only (step 10) this opened today's, which the suite's legacy
+ * Calendar alone still drew; that layer is gone, so these tests hold Satin's.
  * @param {import('@playwright/test').Page} page
  */
-async function openTodaysSharedLayer(page) {
+async function openSharedLayer(page) {
+    await asStaffSee(page);
     await seedCalendarMember(page, 'G. Miller');
     await page.goto('/');
     await expect(page.locator('.calendar-day:not(.other-month)').first()).toBeVisible();
@@ -374,8 +375,10 @@ test('drawer: a dialog over App Notices answers its own Cancel and Back, and App
 // gone at the end, gone when it all fits — and re-measured when the Reference fold opens or closes,
 // which changes the content's height with no node added or removed.
 test('drawer: the body fades at the fold only while there is more below it', async ({ page }) => {
-    await page.setViewportSize({ width: 1366, height: 625 });
-    await openTodaysSharedLayer(page);   // today's drawer, a dialog (Satin's is a rail on a computer)
+    // Satin's drawer, a dialog: under the rail's width (from RAIL_MIN_WIDTH a computer stands it beside the page).
+    const W = RAIL_MIN_WIDTH - 80;
+    await page.setViewportSize({ width: W, height: 625 });
+    await openSharedLayer(page);
     await openMenu(page);
     const body = page.locator('.nav-panel-body');
     await expect(body, 'Reference is below the fold and the body does not say so').toHaveClass(/\bhas-more\b/);
@@ -386,8 +389,9 @@ test('drawer: the body fades at the fold only while there is more below it', asy
     await page.keyboard.press('Escape');
     await expect(page.locator('#navPanel')).not.toHaveClass(/\bopen\b/);
 
-    // A window where the body fits only with Reference folded: the fold alone moves the answer.
-    await page.setViewportSize({ width: 1366, height: 800 });
+    // A window where the body fits only with Reference folded: the fold alone moves the answer. 900px: Satin's rows are
+    // taller than today's, whose drawer fitted folded at 800 (measured, 15 Dec 2026: ~640px folded, ~1,100 open).
+    await page.setViewportSize({ width: W, height: 900 });
     await openMenu(page);
     const toggle = page.locator('#navGuidesToggle');
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -399,7 +403,7 @@ test('drawer: the body fades at the fold only while there is more below it', asy
     await expect(body, 'Reference open again: more below again').toHaveClass(/\bhas-more\b/);
     await page.keyboard.press('Escape');
 
-    await page.setViewportSize({ width: 1366, height: 1300 });
+    await page.setViewportSize({ width: W, height: 1300 });
     await openMenu(page);
     await expect(page.locator('#navPanel')).toHaveClass(/\bopen\b/);
     await page.waitForTimeout(100);   // two frames for the first measure
@@ -413,9 +417,9 @@ for (const [width, height] of [[1366, 650], [1280, 593]]) {
     test(`drawer: an admin's Reference heading is on screen in a ${width}×${height} window`, async ({ page }, info) => {
         test.skip(isTouchProject(info), 'the denser drawer is for a mouse');
         await page.setViewportSize({ width, height });
-        await openTodaysSharedLayer(page);   // today's drawer, a dialog (Satin's is a rail on a computer)
-        await openMenu(page);
-        await expect(page.locator('#navPanel')).toHaveClass(/\bopen\b/);
+        await openSharedLayer(page);
+        // Satin's rail at these widths (from RAIL_MIN_WIDTH): the menu stands beside the page, always open.
+        await expect(page.locator('body')).toHaveClass(/\bsp-rail\b/);
         // Nine since the Links Selector's pill (27 Nov 2026), which the admin alone has during its beta.
         expect(await page.locator('.nav-panel-pill').count(), 'premise: the owner\'s nine pages').toBe(9);
         const at = await page.evaluate(() => ({
@@ -466,9 +470,12 @@ for (const [width, height] of [[1280, 593], [1366, 650]]) {
 // overlay.js), placed from MEASURED lengths so that at rest nothing moves. Both halves are asserted: the content sits
 // exactly where it sat unpinned, and scrolled to the bottom the ✕ is on the same spot and is what a tap there reaches.
 test('a long panel keeps its ✕ in reach as it scrolls, and pinning it moves nothing at rest', async ({ page }) => {
+    // Satin, as staff see it: today's shared layer went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10).
+    await asStaffSee(page);
     await seedSession(page, 'G. Miller');
     await seedMember(page, 'G. Miller');
-    await page.setViewportSize({ width: 375, height: 560 });   // short enough that About scrolls inside itself
+    // Short enough that About scrolls inside itself: Satin's About fits 560px (today's did not), so 420 (measured, 15 Dec 2026).
+    await page.setViewportSize({ width: 375, height: 420 });
     await page.goto('/');
     await waitForPageSettled(page);
     await page.locator('.title-icon').first().click();
@@ -809,6 +816,8 @@ test('every control Admin and Operations style is set in Inter', async ({ page }
 // bug) and a card page's (badge, guide, Calendar, bug): Admin's, still on today's design (Pay's — badge, Print, guide, bug —
 // which this used, is Satin only since 2.8).
 test('About panel: one order, one corner, and the tips line up with the keyboard rows', async ({ page }, info) => {
+    // Satin, as staff see it: today's shared layer went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10).
+    await asStaffSee(page);
     test.skip(isTouchProject(info), 'the keyboard rows are a fine pointer\'s');
     await page.setViewportSize({ width: 1366, height: 900 });
     await seedMemberSession(page, 'G. Miller');
@@ -821,11 +830,11 @@ test('About panel: one order, one corner, and the tips line up with the keyboard
 
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
-    await page.locator('.title-icon').first().click();
+    await page.locator('#navPanelBrand').click();   // Satin's rail at 1366: its brand is the way in, the header's logo being the rail's
     await expect(page.locator('#iconLightbox')).toBeVisible();
     const cal = await layout();
     expect(cal.map(r => r.kind), 'the Calendar: Print, then the guide, then Report a bug').toEqual(['print', 'link', 'bug']);
-    expect(new Set(cal.map(r => r.radius)), 'one corner for every action in the panel').toEqual(new Set(['12px']));
+    expect(new Set(cal.map(r => r.radius)).size, 'one corner for every action in the panel').toBe(1);
     const tips = await page.evaluate(() => {
         // Where the WORDS start — every line of them — not where the box does: a centred line in a
         // full-width box starts its box at the edge and its words in the middle.
@@ -857,9 +866,9 @@ test('About panel: one order, one corner, and the tips line up with the keyboard
     // Admin's About offers no Print (its page prints a note), and two links (its guide and the Calendar): the
     // Calendar's order without Print — the links, then Report a bug last.
     expect(card.map(r => r.kind), 'a card page: the same order as the Calendar').toEqual(['link', 'link', 'bug']);
-    // One corner for every action in the panel: Admin's About is Satin's since its move (2.9), the Calendar's today's,
-    // so each panel is held to one corner of its own.
-    expect(new Set(card.map(r => r.radius)).size, 'one corner for every action in the panel').toBe(1);
+    // One corner for every action in the panel, and the same on both pages: both Abouts are Satin's since the shared
+    // layer's move (2.10; today's rows were 12px, Satin's are its row corner).
+    expect(new Set(card.map(r => r.radius)), 'the Calendar\'s corner, on a card page\'s About too').toEqual(new Set(cal.map(r => r.radius)));
     await expect(page.locator('#iconLightbox .lightbox-badge'), 'the drawer pill\'s emoji and name').toHaveText('📝 Admin');
 });
 
@@ -892,43 +901,49 @@ test('on a touch screen About\'s rows and the sign-in card\'s way back are each 
     await context.close();
 });
 
-// ── A CENTRED LINE IS NEVER ONE WORD (polish pass, 29 Nov 2026) ──────────────────────────────────
-// The drawer's two panels centre short text, and both left a word alone on its last line at every phone width:
-// App Notices' empty "…appear / here." and a refused Circular's "…Weekly Retail / Circular.". Measured as the
-// rendered lines, at the 320px where the measure is tightest.
-test('the drawer\'s panels balance their centred lines: no word alone on the last', async ({ page }) => {
+// ── THE DRAWER'S PANELS SET THEIR LINES LEFT (Satin; SATIN_ONLY_PLAN.md 2.10) ─────────────────────────────────────────
+// Today's design centred the short text of the drawer's two panels — App Notices' empty "…appear / here." and a refused
+// Circular's "…Weekly Retail / Circular." — and balanced it, so no word sat alone on a last line (polish pass, 29 Nov
+// 2026). Satin sets them LEFT, under a left title, and a left-aligned line wraps plainly (SATIN_DESIGN_LANGUAGE.md §5:
+// balanced, it left a blank strip down the right). Read off the rendered lines at 320px, where the measure is tightest:
+// each starts at the panel's left edge, and wraps.
+test('the drawer\'s panels set their lines left, and wrap them plainly', async ({ page }) => {
+    // Satin, as staff see it: today's shared layer went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10).
+    await asStaffSee(page);
     await page.setViewportSize({ width: 320, height: 640 });
-    /** Each rendered line's width, top to bottom. @param {string} sel */
-    const lines = (sel) => page.locator(sel).evaluate(el => {
+    /** Each rendered line's left edge, from the text's own box. @param {string} sel */
+    const set = (sel) => page.locator(sel).evaluate(el => {
         const range = document.createRange();
         range.selectNodeContents(el);
-        /** @type {Map<number, number>} */
-        const byTop = new Map();
-        for (const r of range.getClientRects()) if (r.width > 1) byTop.set(Math.round(r.top), (byTop.get(Math.round(r.top)) ?? 0) + r.width);
-        return [...byTop.entries()].sort((a, b) => a[0] - b[0]).map(([, w]) => Math.round(w));
+        const lefts = [...new Set([...range.getClientRects()].filter(r => r.width > 1).map(r => Math.round(r.left)))];
+        const tops = new Set([...range.getClientRects()].filter(r => r.width > 1).map(r => Math.round(r.top)));
+        const cs = getComputedStyle(el);
+        return { lines: tops.size, lefts, box: Math.round(el.getBoundingClientRect().left + parseFloat(cs.paddingLeft)), align: cs.textAlign, wrap: cs.textWrap || cs.textWrapMode };
     });
-    /** @param {number[]} w */
-    const lonely = (w) => w.length > 1 && w[w.length - 1] < 0.4 * Math.max(...w);
 
     await page.goto('/');
     await expect(page.locator('#calendarLock')).toBeVisible();
     await openMenu(page);
     await page.locator('#navPanel .nav-panel-link--circular').click();
     await expect(page.locator('#navComingSoonBody')).toContainText('Weekly Retail Circular');
-    const refused = await lines('#navComingSoonBody');
-    expect(refused.length, 'premise: the message wraps at 320px').toBeGreaterThan(1);
-    expect(lonely(refused), `a refused Circular's lines: ${refused}`).toBe(false);
+    const refused = await set('#navComingSoonBody');
+    expect(refused.lines, 'premise: the message wraps at 320px').toBeGreaterThan(1);
+    expect(refused.align, 'a refused Circular\'s lines are set left').toMatch(/^(left|start)$/);
+    expect(refused.lefts, 'every line starts at the panel\'s left edge').toEqual([refused.box]);
+    expect(refused.wrap, 'and wraps plainly, not balanced').not.toMatch(/balance/);
 
-    await openTodaysSharedLayer(page);   // today's App Notices (Admin's is Satin's since 2.9)
+    await openSharedLayer(page);
     await openMenu(page);
     const toggle = page.locator('#navGuidesToggle');
     if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
     await page.locator('.nav-panel-link--notices').click();
     const empty = page.locator('#navNoticesContent .nav-notices-empty');
     await expect(empty).toBeVisible();
-    const none = await lines('#navNoticesContent .nav-notices-empty');
-    expect(none.length, 'premise: the empty line wraps at 320px').toBeGreaterThan(1);
-    expect(lonely(none), `App Notices' empty line: ${none}`).toBe(false);
+    const none = await set('#navNoticesContent .nav-notices-empty');
+    expect(none.lines, 'premise: the empty line wraps at 320px').toBeGreaterThan(1);
+    expect(none.align, 'App Notices\' empty line is set left').toMatch(/^(left|start)$/);
+    expect(none.lefts, 'every line starts at the panel\'s left edge').toEqual([none.box]);
+    expect(none.wrap, 'and wraps plainly, not balanced').not.toMatch(/balance/);
 });
 
 // ── THE HEADER ANSWERS A MOUSE (desktop audit, Nov 2026) ─────────────────────────────────────────
@@ -974,7 +989,7 @@ test('header and cards: with reduced motion on, the logo does not grow and the a
     await logo.hover();
     expect(await logo.evaluate(el => getComputedStyle(el).transform), 'the logo under a mouse').toBe('none');
     await openMenu(page);
-    // UNDER 1ms IS FINISHED, NOT EASING: Satin's reduce-motion rule (design/satin/shared/overlays.css) ends every
+    // UNDER 1ms IS FINISHED, NOT EASING: Satin's reduce-motion rule (shared-cards.css, Satin's block; was design/satin/shared/overlays.css) ends every
     // transition in 0.01ms rather than none, so `transitionend` still fires for the sheets that wait on it.
     const moving = await page.evaluate(() => [...document.querySelectorAll('.app-icon, .collapse-chevron, .nav-panel-guides-arrow')]
         .filter(el => getComputedStyle(el).transitionDuration.split(',').some(d => parseFloat(d) * (d.trim().endsWith('ms') ? 1 : 1000) >= 1))
@@ -1018,7 +1033,9 @@ async function tabToRing(page, selector, presses = 10) {
     throw new Error(`Tab never reached ${selector}`);
 }
 
-test('keyboard focus is visible on the navy surfaces the shared code draws', async ({ page }) => {
+// SATIN'S SHEETS ARE PAPER (SATIN_ONLY_PLAN.md 2.10): App Notices, the one-time notices and About were the opaque navy
+// sheet in today's design, ringed in gold; in Satin they are paper, ringed in navy — the ring each surface's own.
+test('keyboard focus is visible on the shared pop-ups: Satin\'s paper, ringed in navy', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
     // Inside the timetable notice's final week (6–12 Dec), when it waits for no other notice, so the
     // Calendar puts one up to Tab through.
@@ -1029,21 +1046,21 @@ test('keyboard focus is visible on the navy surfaces the shared code draws', asy
     ])));
 
     // (The sub-page header logo's light ring went with Admin's move to Satin only, 2.9: no sub-page draws today's header.
-    // Satin's masthead rings: satin-pages.spec.js → "every focus ring stands out from its surface".) Today's drawer,
-    // App Notices and About: the Calendar's.
-    await openTodaysSharedLayer(page);
+    // Satin's masthead rings: satin-pages.spec.js → "every focus ring stands out from its surface".) The drawer,
+    // App Notices and About: the Calendar's, as staff see it.
+    await openSharedLayer(page);
     const light = await ringColourOf(page, '--focus-outline-light');
     const gold = await ringColourOf(page, '--focus-outline-gold');
     const navy = await ringColourOf(page, '--focus-outline');
     expect(new Set([light, gold, navy]).size, 'premise: the three ring tokens are three colours').toBe(3);
 
-    // App Notices, from the drawer — its ✕ sits on the opaque navy sheet now.
+    // App Notices, from the drawer — its ✕ on Satin's paper.
     await openMenu(page);
     const toggle = page.locator('#navGuidesToggle');
     if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
     await page.locator('.nav-panel-link--notices').click();
     await expect(page.locator('#navNoticesLightbox')).toBeVisible();
-    expect(await tabToRing(page, '#navNoticesClose'), 'App Notices ✕').toEqual({ style: 'solid', width: '2px', colour: gold });
+    expect(await tabToRing(page, '#navNoticesClose'), 'App Notices ✕').toEqual({ style: 'solid', width: '2px', colour: navy });
     await page.keyboard.press('Escape');
     await expect(page.locator('#navNoticesLightbox')).toBeHidden();
 
@@ -1052,17 +1069,19 @@ test('keyboard focus is visible on the navy surfaces the shared code draws', asy
     await page.goto('/');
     await expect(page.locator('#timetableSoonNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
     for (const [sel, name] of [['#timetableSoonNoticeClose', 'the notice ✕'], ['#timetableSoonNoticeGo', 'the call to action']]) {
-        expect(await tabToRing(page, sel), name).toEqual({ style: 'solid', width: '2px', colour: gold });
+        expect(await tabToRing(page, sel), name).toEqual({ style: 'solid', width: '2px', colour: navy });
     }
     await page.locator('#timetableSoonNoticeClose').click();
     await expect(page.locator('#timetableSoonNoticeLb')).toBeHidden();
 
-    // The About panel — the Calendar's carries every row kind: ✕, Print, the guide and the bug report.
-    await page.locator('.title-icon').first().click();
+    // The About panel — the Calendar's carries every row kind: ✕, Print, the guide and the bug report. On a computer
+    // Satin's rail holds the way in (its brand), the header's logo being the rail's.
+    if (await page.locator('.title-icon').first().isVisible()) await page.locator('.title-icon').first().click();
+    else await page.locator('#navPanelBrand').click();
     await expect(page.locator('#iconLightbox')).toBeVisible();
     for (const [sel, name] of [['#iconLightboxClose', 'About ✕'], ['#lightboxPrintBtn', 'Print'],
                                ['#iconLightbox a[href^="./staff-guide.html"]', 'the guide row'], ['#bugReportLink', 'Report a bug']]) {
-        expect(await tabToRing(page, sel), name).toEqual({ style: 'solid', width: '2px', colour: gold });
+        expect(await tabToRing(page, sel), name).toEqual({ style: 'solid', width: '2px', colour: navy });
     }
 });
 
@@ -1080,7 +1099,7 @@ test('App Notices: a long archive is reached and scrolled from the keyboard, wit
         Array.from({ length: 14 }, (_, i) => ({ id: `probe-${i}`, section: 'Pay', title: `Notice ${i + 1}`, date: '21 Oct 2026',
             body: 'A body long enough to take two lines in the panel, as a real notice does.',
             archivedAt: new Date().toISOString() })))));   // stamped now: a fixed date ages out of the 180-day archive and the list comes up empty (App Notices review)
-    await openTodaysSharedLayer(page);   // today's App Notices (Admin's is Satin's since 2.9)
+    await openSharedLayer(page);
     await openMenu(page);
     const toggle = page.locator('#navGuidesToggle');
     if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
@@ -1090,9 +1109,10 @@ test('App Notices: a long archive is reached and scrolled from the keyboard, wit
     await expect(page.locator('#navNoticesClose'), 'it opens with the ✕ focused').toBeFocused();
     const list = page.locator('#navNoticesList');
     expect(await list.evaluate(el => el.scrollHeight > el.clientHeight), 'premise: fourteen notices overflow the panel').toBe(true);
-    const gold = await ringColourOf(page, '--focus-outline-gold');
-    expect(await tabToRing(page, '#navNoticesList'), 'Tab reaches the list, ringed in the sheet\'s gold')
-        .toEqual({ style: 'solid', width: '2px', colour: gold });
+    // Satin's paper takes the navy ring (today's navy sheet took gold), since the shared layer's move (SATIN_ONLY_PLAN.md 2.10).
+    const navy = await ringColourOf(page, '--focus-outline');
+    expect(await tabToRing(page, '#navNoticesList'), 'Tab reaches the list, ringed in navy on the paper')
+        .toEqual({ style: 'solid', width: '2px', colour: navy });
     // …and PAINTED (review of v26.67): the scroll fade is a mask, which clips everything outside the border box — the
     // whole ring. The computed outline above was right all along; the list wears no mask while it holds the ring.
     expect(await list.evaluate(el => [el.classList.contains('has-more'), getComputedStyle(el).maskImage]),
@@ -1113,7 +1133,7 @@ test('App Notices: an empty archive shows its message, with no empty list left i
     await page.setViewportSize({ width: 1366, height: 900 });
     await seedSession(page);
     await page.addInitScript(() => localStorage.removeItem('myb_app_notices'));
-    await openTodaysSharedLayer(page);   // today's App Notices (Admin's is Satin's since 2.9)
+    await openSharedLayer(page);
     await openMenu(page);
     const toggle = page.locator('#navGuidesToggle');
     if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
@@ -1128,11 +1148,13 @@ test('App Notices: an empty archive shows its message, with no empty list left i
         const heading = /** @type {HTMLElement} */ (panel.querySelector(':scope > .nav-notices-intro'));
         const message = /** @type {HTMLElement} */ (document.getElementById('navNoticesEmpty'));
         return { hidden: list.hidden, boxes: list.getClientRects().length, gap: parseFloat(getComputedStyle(panel).rowGap),
+                 // Satin's intro keeps a margin of its own under it (SATIN_ONLY_PLAN.md 2.10), on top of the column's gap.
+                 margin: parseFloat(getComputedStyle(heading).marginBottom),
                  under: message.offsetTop - (heading.offsetTop + heading.offsetHeight) };
     });
     expect(m.hidden, 'premise: nav-drawer-lightboxes.js hides the list of an empty archive').toBe(true);
     expect(m.boxes, 'the hidden list is still laid out').toBe(0);
-    expect(Math.round(m.under), 'the message sits one gap under the intro, not two').toBe(m.gap);
+    expect(Math.round(m.under), 'the message sits one gap (and the intro\'s margin) under the intro, not two').toBe(m.gap + m.margin);
     await expect(page.getByRole('group', { name: /Notices shown on this device/ }),
         'an empty group is still offered to a screen reader').toHaveCount(0);
 });
@@ -1718,6 +1740,8 @@ const KNOWN_SMALL = {
 // Admin's save receipt, Operations' stack trace — appear only after a choice, a save or an error
 // that this walk does not make.
 test('no control has a tap target under 24px @a11y', async ({ page }, info) => {
+    // Satin, as staff see it, on the Calendar too: today's shared layer (its sign-in card) went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10).
+    await asStaffSee(page);
     test.skip(info.project.name !== 'mobile-chrome', 'a thumb, not a mouse');
     // It walks every control on several pages, so it needs ~32s on an idle runner — right on the
     // 30s default, where every loaded run timed it out before an assertion was reached. A longer

@@ -151,7 +151,7 @@ test('admin: the leave range wears its card\'s colour — leave\'s, ends and day
     expect(hueGap(await hueOf(page, inside), accentHue), `a day inside the range is painted ${inside} — not a tint of leave's colour`).toBeLessThan(15);
 });
 
-// Satin only since its move (SATIN_ONLY_PLAN.md 2.5): the chosen day is a navy RING on the paper (shared-satin.css), its
+// Satin only since its move (SATIN_ONLY_PLAN.md 2.5): the chosen day is a navy RING on the paper (Satin's block at the end of shared-cards.css), its
 // figure navy — not a filled disc — so the colour is read off the ring's shadow and the words.
 test('operations: the date picker\'s chosen day is Satin\'s navy ring', async ({ page }) => {
     await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { authUser: true, docs: [] }; });
@@ -162,7 +162,7 @@ test('operations: the date picker\'s chosen day is Satin\'s navy ring', async ({
     const sel = page.locator('.dp-day.dp-sel');
     const navy = await resolve(page, 'var(--primary-blue)');
     const p = await paint(sel);
-    // Today keeps its own gold figure on its disc when it is the chosen day too (shared-satin.css): the ring says chosen.
+    // Today keeps its own gold figure on its disc when it is the chosen day too (Satin's block at the end of shared-cards.css): the ring says chosen.
     const isToday = await sel.evaluate(el => el.classList.contains('dp-today'));
     expect(p.fg, 'the chosen day\'s figure').toBe(isToday ? await resolve(page, 'var(--accent-gold)') : navy);
     const ring = await sel.evaluate(el => getComputedStyle(el, '::before').boxShadow);

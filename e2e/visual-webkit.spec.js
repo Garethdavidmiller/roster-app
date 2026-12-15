@@ -45,7 +45,7 @@
  * anything you cannot explain — the `=all` trap the Chromium lane documents applies identically.
  */
 
-import { test, expect } from './fixtures.js';
+import { test, expect, asStaffSee } from './fixtures.js';
 import { prep, settle } from './visual-harness.js';
 import { IPHONE_PRO_VIEWPORT } from '../playwright.webkit.mjs';
 
@@ -89,6 +89,9 @@ test('team week view — the seven-column roster', async ({ page }) => {
 });
 
 test('nav drawer — the way every page is reached', async ({ page }) => {
+    // Satin, as staff see it: today's drawer went with the shared layer's move to Satin only (SATIN_ONLY_PLAN.md 2.10);
+    // baseline from CI's render.
+    await asStaffSee(page);
     await prep(page);
     await page.goto('/');
     await settle(page, '.calendar-day');

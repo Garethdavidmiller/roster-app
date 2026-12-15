@@ -126,7 +126,7 @@ test('shared.css declares the page-identity defaults, and they are the Calendar\
         'shared.css :root must declare all three defaults — every rule that wears a page colour reads them');
 });
 
-test('shared.css\'s badge rules and the picker\'s current row read the page\'s tokens', () => {
+test('shared.css\'s badge rules read the page\'s tokens, and the picker\'s current row is Satin\'s raised paper', () => {
     // The other half of the wiring. The page declares; these rules must READ — a badge rule that
     // went back to a literal gold would make every page gold while every declaration stayed right.
     const shared = readSheet('shared.css');
@@ -134,13 +134,18 @@ test('shared.css\'s badge rules and the picker\'s current row read the page\'s t
     assert.equal(declared(shared, '.badge-page', 'color'), 'var(--page-accent-ink)');
     assert.equal(declared(shared, '.lightbox-badge', 'color'), 'var(--page-accent-text)');
     assert.match(declared(shared, '.lightbox-badge', 'background') ?? '', /var\(--page-accent\)/);
-    // A picker sheet's current row (v25.16 — both were the Calendar's gold on every page). The tint
-    // is mixed with WHITE: an oklch mix towards --surface drags every tint blue.
-    assert.match(declared(shared, '.picker-opt.is-current', 'background') ?? '',
-        /^color-mix\(in oklch, var\(--page-accent\) \d+%, white\)$/,
-        'the current row is a pale tint of the page\'s colour, mixed with white');
-    assert.equal(declared(shared, '.picker-opt-tick', 'color'), 'var(--page-accent-text)',
-        'the tick beside the current row is the page\'s colour as text — the token made for text on its own tint');
+    // A picker sheet's current row. Today's design drew it a pale tint of the page's colour, its tick that colour as text
+    // (v25.16); since the shared layer's move to Satin only (docs/SATIN_ONLY_PLAN.md 2.10) only Satin's is left, in the
+    // block that closes shared-cards.css, on every page: RAISED PAPER marked by a navy line, the tick navy — Satin says a
+    // choice that way, gold being only where you are (MEANING's Satin entries, below, and satin-pages.spec.js).
+    const satin = read('shared-cards.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const b of ['body.satinpage', 'body.satinadmin']) {
+        const rule = (/** @type {string} */ sel) => [...satin.matchAll(/([^{}]*)\{([^{}]*)\}/g)]
+            .find(m => m[1].split(',').map(x => x.trim()).includes(`${b} ${sel}`))?.[2] ?? '';
+        assert.match(rule('.picker-opt.is-current'), /background:\s*white;[^}]*inset 0 0 0 1\.5px color-mix\(in oklab, var\(--primary-blue\)/,
+            `${b}: the current row is raised white paper, marked by a navy line`);
+        assert.match(rule('.picker-opt-tick'), /color:\s*var\(--primary-blue\)/, `${b}: the tick beside it is navy`);
+    }
 });
 
 test('every card page declares its colour — all three tokens, once — at the top of its own stylesheet', () => {
@@ -304,7 +309,7 @@ const MEANING = {
         ],
     },
     'shared.css': {
-        // The new design's pop-ups and card pages (shared-satin.css), on every page that wears it — see index.css above.
+        // The new design's pop-ups and card pages (the Satin block that closes shared-cards.css since 2.10), on every page.
         'Satin: the row, week, date or filter you picked is RAISED PAPER or a pale tint (a navy LINE marks it, never a navy fill — the solid navy of a button that acts); today inside a picked week a GOLD ring, since gold is now': [
             'body.satinpage .picker-opt.is-current', 'body.satinadmin .picker-opt.is-current', 'body.satinpage .dp-week .dp-day.dp-inweek:not(.dp-off)', 'body.satinadmin .dp-week .dp-day.dp-inweek:not(.dp-off)', 'body.satinpage .dp-day.dp-sel', 'body.satinadmin .dp-day.dp-sel', 'body.satinpage .dp-week .dp-day.dp-inweek.dp-sel', 'body.satinadmin .dp-week .dp-day.dp-inweek.dp-sel', 'body.satinpage .dp-week .dp-day.dp-inweek.dp-today', 'body.satinadmin .dp-week .dp-day.dp-inweek.dp-today',
         ],

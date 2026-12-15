@@ -413,14 +413,13 @@
        carried three different hand-rolled shadows before this (v28.25). */
     --shadow-up: 0 -1px 2px rgba(0,22,48,0.14), 0 -6px 20px rgba(0,22,48,0.16);
     /* ── Overlay sizing ───────────────────────────────────────────
-       THREE sizes, ONE viewport cap, ONE idiom. Pick a size when adding an overlay; do not invent a
-       new width (five widths and three caps once meant nothing).
-         --modal-compact   short panels with no form: About, coming-soon, App Notices
+       TWO sizes, ONE viewport cap, ONE idiom. Pick a size when adding an overlay; do not invent a
+       new width (five widths and three caps once meant nothing). The third, --modal-compact (300px: About,
+       coming-soon, App Notices), went at the shared layer's move to Satin only (2.10): Satin gives those its own.
          --modal-standard  a form or a list to read: login, one-time notices
          --modal-wide      confirm/prompt dialogs and Tips, whose prose needs the measure
        --modal-cap is the single viewport cap: 90vw, so the WIDEST overlay (the dialog), where a
        clipped message matters most, keeps its room. */
-    --modal-compact:  300px;
     --modal-standard: 340px;
     --modal-wide:     380px;
     --modal-cap:      90vw;
@@ -465,17 +464,9 @@
        ground is whatever page is under the dimmer: 0.65 keeps 4.5:1 over a light page there, where 0.55
        measured 4.3–4.4:1 and 0.5 ~3.8:1. On solid navy it reads 7.6:1. */
     --on-glass-muted:   rgba(255, 255, 255, 0.65);
-    /* Section names in the drawer's App Notices archive: each page's colour lifted so it reads as
-       TEXT on the navy (the pills' shades are fills under white text). 82%, not 72% (desktop audit,
-       Nov 2026): on the opaque sheet's lit top under an item's own tint 72% measured 3.5:1; 82%
-       measures 4.8–5.6:1 there. e2e/axe.spec.js → "App Notices open over a light page". */
-    --on-navy-pay:      oklch(82% 0.13 144.2deg);
-    --on-navy-links:    oklch(82% 0.14 313.0deg);
-    --on-navy-settings: oklch(82% 0.14 272.0deg);
-    --on-navy-trains:   oklch(82% 0.14 357.0deg);
-    --on-navy-ops:      oklch(82% 0.15 64.1deg);
-    --on-navy-newlink:  oklch(82% 0.11 182.5deg);   /* the New link pill's teal (`--al`'s hue) — v25.61 */
-    --on-navy-selector: oklch(82% 0.10 255.7deg);   /* the Links Selector pill's sky blue (`--blue-sky`'s hue) */
+    /* A page's colour lifted so it reads as TEXT on the navy (a pill's shade is a fill under white text). Each page had
+       one for its section name in the App Notices archive, gone with today's archive at the shared layer's move to
+       Satin only (2.10); History's is a notice's series line (index-panels.css). */
     --on-navy-history:  oklch(82% 0.07 45.0deg);    /* the History badge's sepia (`--history`'s hue): 9.4:1 on navy */
 
     --focus-outline: 2px solid var(--primary-blue);
@@ -533,13 +524,12 @@
 @supports (height: 1dvh) { :root { --modal-max-h: 86dvh; } }
 /* From 1024px a sub-page's column is the desktop band (--sub-page-max-width, above). */
 @media (min-width: 1024px) { :root { --sub-page-max-width: var(--content-max-width); } }
-/* THE NEW DESIGN ON A COMPUTER (Satin, beside its menu's rail — design/satin/shared/desk.css): the reading sizes one step up.
+/* THE NEW DESIGN ON A COMPUTER (Satin, beside its menu's rail — the end of shared-cards.css): the reading sizes one step up.
    A monitor is read from twice a phone's distance, and the desktop report (9 Dec 2026) measured 14px as the commonest
    size on every page at 1920px. The owner's eye said the rest (9 Dec 2026: "the font size on operations looks better
    than the rest of the app"): Operations reads well because almost none of its words are under 13px, so the FLOOR rises
    most — a hint 12 → 14px, a label 13 → 15, the body 14 → 16, every value still one of the scale's own and in its order;
-   the heading steps stay. */
-/* SATIN-MOVE shared keep: Satin's own rule — it moves, it is never deleted */
+   the heading steps stay. A token, so it stays with the tokens since the shared layer moved to Satin only (2.10). */
 @media (min-width: 1200px) {
     body.sp-rail:has(> #navPanel) {
         --type-micro: 12px; --type-badge: 13px; --type-small: 14px; --type-label: 15px; --type-body: 16px; --type-button: 16px;

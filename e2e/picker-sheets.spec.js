@@ -13,7 +13,7 @@
  * closes it, and that a pick is written exactly as before. The day and leave sheets keep their own specs
  * (calendar-day-detail, calendar-leave-panel).
  */
-import { test, expect, appTab } from './fixtures.js';
+import { test, expect, appTab, asStaffSee } from './fixtures.js';
 import { seedCalendarMember, seedSession } from './helpers.js';
 
 const PHONE = { width: 375, height: 812 };
@@ -36,15 +36,18 @@ const PICKERS = [
             await expect(page.locator('.calendar-day').first()).toBeVisible();
         },
     },
+    // A dropdown list is the shared layer's, Satin only since its move (2.10, `satin`): the Calendar's, as staff see it.
     {
         name: 'a dropdown list',
         panel: '.picker-sheet', overlay: '.picker-sheet-overlay', grab: '.picker-sheet .lb-sheet-grab', close: '.picker-sheet .lb-close',
         opener: '#teamMemberSelectTrigger',
         go: async (page) => {
+            await asStaffSee(page);
             await seedCalendarMember(page);
             await page.goto('/');
             await expect(page.locator('#teamMemberSelectTrigger')).toBeVisible();
         },
+        satin: true,
     },
     // Admin's week picker. Admin is Satin only since 2.9 (`satin`), so it is held to the Calendar's day sheet in Satin, as the
     // Links Selector's sheets below are.
@@ -333,8 +336,12 @@ test('picker sheet: a long list’s "more below" fade is the sheet’s own colou
     await expect(page.locator('.picker-sheet')).toHaveClass(/\bhas-more\b/);
     const g = await page.locator('.picker-sheet').evaluate(el => ({
         mask: getComputedStyle(el).maskImage, fade: getComputedStyle(el, '::after').backgroundImage, pos: getComputedStyle(el, '::after').position,
+        ground: getComputedStyle(el).backgroundColor,
     }));
     expect(g.mask).toBe('none');
     expect(g.pos).toBe('sticky');
-    expect(g.fade).toMatch(/linear-gradient\(.*rgba\(0, 0, 0, 0\).*rgb\(255, 255, 255\)\)/);
+    // Into the sheet's OWN ground, whatever it is: white in today's design, Satin's paper (`--surface`) since the shared
+    // layer's move to Satin only (SATIN_ONLY_PLAN.md 2.10). The colour is read off the sheet, so a fade that forks from it fails.
+    expect(g.fade.startsWith('linear-gradient(rgba(0, 0, 0, 0), '), `a fade from clear: ${g.fade}`).toBe(true);
+    expect(g.fade.endsWith(`, ${g.ground})`), `the fade (${g.fade}) ends in the sheet's ground, ${g.ground}`).toBe(true);
 });

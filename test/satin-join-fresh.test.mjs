@@ -4,7 +4,8 @@
  * Run: node scripts/run-tests.mjs test/satin-join-fresh.test.mjs   (part of `npm run test:hygiene`)
  *
  * The Satin design is written in design/satin/<served sheet>/*.css, and design/satin/join-satin.py writes the
- * served sheets from them (shared-satin.css, index-satin.css and the rest at the root). The served files are never
+ * served sheets from them (index-satin.css, the last at the root since the shared layer's rules became shared-cards.css's
+ * own at 2.10). The served files are never
  * edited by hand. Nothing held the two together until the Satin check of 11 December 2026: a source edited and not
  * joined again ships nothing, and a served sheet edited by hand is lost at the next join — both silently, because each
  * file is valid CSS on its own.
@@ -79,8 +80,10 @@ function preludes(css) {
     return out;
 }
 
-test('every served Satin sheet parses as rules: no prose escaped from a comment', () => {
-    const sheets = readdirSync(ROOT).filter(f => f.endsWith('-satin.css'));
+// Every served sheet, not only the joined ones: since the pages' moves to Satin only (SATIN_ONLY_PLAN.md Part 2) Satin's
+// rules, and the comments that say where each came from, live in the pages' own sheets and the shared ones.
+test('every served stylesheet parses as rules: no prose escaped from a comment', () => {
+    const sheets = readdirSync(ROOT).filter(f => f.endsWith('.css'));
     assert.ok(sheets.length > 0, `premise: the served sheets are found (${sheets.length})`);
     const bad = sheets.flatMap(f => preludes(readFileSync(join(ROOT, f), 'utf8'))
         .filter(p => /[;§]/.test(p) && !/^@(import|charset|namespace)\b/.test(p))

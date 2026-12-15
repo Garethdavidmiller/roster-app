@@ -13,13 +13,19 @@
  * this page's own rules. They OPEN the page's first part, not close its last (as Operations' and Pay's did): every app
  * page loads shared-satin.css BEFORE its own sheets, so here they keep the place they had — after the recipe, before
  * every rule of today's design below and in admin-bulk … admin-staged.css — and the cascade is unchanged. The only
- * rules they now follow instead of precede are the rest of shared-satin.css (the computer's layout, the emoji, `hidden`
+ * rules they now follow instead of precede are the rest of shared-satin.css — since 2.10 the end of shared-cards.css — (the computer's layout, the emoji, `hidden`
  * still hides, the phone's sheets), none of which shares a selector's weight and a property with one of these.
- * `body.satinadmin` is kept: every card page wears it (the shared recipe is scoped to it until the shared layer moves,
+ * `body.satinadmin` is kept: every card page wears it (the shared recipe is scoped to it, and stayed so when the shared layer moved,
  * step 10), and admin.html carries it. Screen only: Admin's printouts are Satin's paper, from the shared masthead.
  * The reasoning behind each rule is design/satin/admin/screen.css's, in git history (deleted at 2.9).
  */
 @media screen {
+    /* Beside the rail (Satin's shared layer, the end of shared-cards.css: from 1200px), Admin's three bars stand under the
+       page, not over the rail (the Satin review, 13 Dec 2026). Here since the shared layer's move (2.10), first, so it
+       keeps its place: after the shared rules, before every rule of Admin's own; nothing between styles these three. */
+    @media (min-width: 1200px) {
+        body.satinadmin.sp-rail:has(> #navPanel) #stagedBar, body.satinadmin.sp-rail:has(> #navPanel) #alConfirmBar, body.satinadmin.sp-rail:has(> #navPanel) #unsavedBanner { left: calc(var(--rail-w) + 40px); right: 24px; }
+    }
     body.satinadmin #adminBadge { --k: var(--border-mid); padding: 0; background: none; box-shadow: none; border: 0; border-radius: 0; color: white; font-weight: 600; flex-direction: row-reverse; }
     body.satinadmin #adminBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 16%, white); }
     body.satinadmin #change-shift { border-top: 0; }

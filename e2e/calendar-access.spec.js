@@ -19,7 +19,7 @@
 import { test, expect, isoDaysAgo, withKnownNewsletter, withServerNewsletter } from './fixtures.js';
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
 import { seedMember, seedMemberSession, seedSession, seedCalendarMember, signInThroughOverlay, collectFatalErrors, clearNoticeFlags, suppressCalendarNotices, isTouchProject, recordFirstFrameText, firstFrameText } from './helpers.js';
-import { forcePasswordSet } from './fixtures.js';
+import { forcePasswordSet, asStaffSee } from './fixtures.js';
 import { NOTICE_FLAGS } from './notice-flags.js';
 
 // (Until v24.34 every test here pinned `CONFIG.CALENDAR_PIN_ACCESS` on, and four more proved the
@@ -915,6 +915,8 @@ test("Admin's sign-in card says what Admin is for, and why you sign in as yourse
 // ── Accessibility + layout ──────────────────────────────────────────────────────────────────────
 
 test('the card does not overflow at 360px, nor sprawl at 1440px', async ({ page }) => {
+    // Satin, as staff see it: today's shared layer went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10).
+    await asStaffSee(page);
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto('/index.html');
     await expect(page.locator('#calendarLock')).toBeVisible();

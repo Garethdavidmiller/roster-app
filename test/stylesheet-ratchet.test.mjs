@@ -116,11 +116,15 @@ const CAPS = {
     // A rule moving between two of them moves its lines from one cap to the other, as between any two sheets.
     'shared.css':          600,   // the tokens: every page's colours, type, corners, motion, sizes, layers
     'shared-base.css':     500,   // the reset, the app-drawn controls and OS surfaces, December's background (temporary), utilities
-    'shared-overlays.css': 1200,  // lightbox base, bottom sheets, dialog, About, pickers, date picker, page badge, notices
+    // 2.10 (15 Dec 2026, docs/SATIN_ONLY_PLAN.md): the shared layer moved to Satin only, and the legacy declarations Satin
+    // replaced on every page left the overlays (1,163 → 1,056), the drawer (787 → 638) and the sign-in card (391 → 370);
+    // those caps came down. shared-satin.css (cap 800) went: its rules close shared-cards.css, where the sheet was
+    // linked, so the cascade is unchanged — MOVED, not grown; measured + 50, rounded up.
+    'shared-overlays.css': 1150,  // lightbox base, bottom sheets, dialog, About, pickers, date picker, page badge, notices
     'shared-header.css':   300,   // the sub-pages' header and the shift-type badges
-    'shared-nav.css':      850,   // the nav drawer
+    'shared-nav.css':      700,   // the nav drawer
     'shared-login.css':    450,   // the sign-in card and the boot placeholder
-    'shared-cards.css':    500,   // the card components: header system, buttons, Tips, notes
+    'shared-cards.css':    1250,  // the card components: header system, buttons, Tips, notes; then Satin's shared layer
     // 3776 → 3786 (27 Nov 2026): the Pages mirror's desktop line, a new surface on every page and the sign-in card.
     // 2700 → 2650 (Nov 2026, at 2,574): the week grid's five-column template and the two blocks that
     // restated the stacked one over it became one rule; dead and inert rules out (css-admin-ops-15).
@@ -131,7 +135,7 @@ const CAPS = {
     // 500 → 900 (15 Dec 2026, at 817), MOVED, not grown: Admin's move to Satin only (docs/SATIN_ONLY_PLAN.md 2.9) brought
     // its Satin rules home — the 350 lines design/satin/join-satin.py joined into shared-satin.css, whose cap comes down
     // by the same — to the START of the page's first part, where they keep their place in the cascade. Measured + 50,
-    // rounded up. Its legacy rules leave with the shared layer (step 10).
+    // rounded up. Its legacy rules stayed at the shared layer's move (step 10).
     'admin.css':          900,   // Satin's rules; then the frame: layout, cards, member bar, "Recording for", leave banner, week navigation
     'admin-bulk.css':     300,   // the bulk bar
     'admin-grid.css':     650,   // the week grid, the change preview, feedback, the over-allowance question, the toast
@@ -177,7 +181,7 @@ const CAPS = {
     'paycalc-panels.css':      400,   // converter, collapsibles, tax-year tabs, ticks, take-home bar, roster suggestion
     // 350 → 800 (15 Dec 2026, at 715), MOVED, not grown: the Pay Calculator's move to Satin only (docs/SATIN_ONLY_PLAN.md
     // 2.8) brought its Satin part home — the 454 lines of paycalc-satin.css, which is deleted — to the end of the page's last
-    // part, so the cascade is unchanged. Measured + 50, rounded up. Its legacy rules leave with the shared layer (step 10).
+    // part, so the cascade is unchanged. Measured + 50, rounded up. Its legacy rules stayed at the shared layer's move (step 10).
     'paycalc-fields.css':      800,   // field utilities, Back up, refusals, Fill the year, the comparison; then Satin's rules
     // NEW on 18 Nov 2026, at 913, a deliberate RAISE: a phone's larger text — container queries in em that keep
     // the Day control, the weekday totals and a station's card on the screen (css-tokens.md → "Larger text"). The
@@ -185,22 +189,13 @@ const CAPS = {
     // is emitted, the -- modifiers by template. The block's general argument went to the rules doc, not twice.
     // 1000 → 1300 (13 Dec 2026, at 1,224), MOVED, not grown: Trains' move to Satin only (docs/SATIN_ONLY_PLAN.md 2.4)
     // brought its Satin part home — the 238 lines of trains-satin.css, which is deleted — and two rules of today's design
-    // that hid Satin's parts went. Measured + 50, rounded up. Its legacy rules leave with the shared layer (step 10).
+    // that hid Satin's parts went. Measured + 50, rounded up. Its legacy rules stayed at the shared layer's move (step 10).
     'trains.css':     1300,
     // NEW at 1000 (13 Dec 2026, at 945), MOVED, not grown: New CEA Link's move to Satin only (docs/SATIN_ONLY_PLAN.md
     // 2.3) brought its Satin part home — the 203 lines of newlink-satin.css, which is deleted — so the page loads one sheet
-    // of 945 lines where it loaded two of 742 and 203. Measured + 50, rounded up. Its legacy rules leave with the shared
-    // layer (step 10), and this comes down then.
+    // of 945 lines where it loaded two of 742 and 203. Measured + 50, rounded up. Its legacy rules stayed at the
+    // shared layer's move (step 10), which took only the shared sheets'.
     'newlink.css':    1000,
-    // NEW at 1000 (10 Dec 2026, at 909), a deliberate entry: the new design's every-page sheet, WRITTEN by
-    // design/satin/join-satin.py from the design/satin/ sources, so it is cut there and re-joined, never
-    // here. It crossed 900 with the laptop audit's rules, each on a surface every page draws (the sign-in family's
-    // width, the short laptop's month, Team's names, Pay's total bar beside the rail, centring from 600px).
-    // 1000 → 1100 (11 Dec 2026, at 1,048), a deliberate RAISE that is a MOVE: Satin's printed masthead and the paper's
-    // tokens were a copy in each of four sheets (index, paycalc, trains, newlink); they are joined here once, beside the
-    // note Admin, Settings and Operations print (design/satin/shared/print-notice.css), since every app page loads this sheet.
-    // 1100 → 800 (15 Dec 2026, at 736): Admin's own rules left for admin.css at its move to Satin only (2.9).
-    'shared-satin.css': 800,
 };
 
 describe('an already-large stylesheet may not get larger', () => {

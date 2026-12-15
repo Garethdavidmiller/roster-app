@@ -7,7 +7,7 @@
  * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
  * calendar-access.spec.js.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, asStaffSee } from './fixtures.js';
 import { seedSession, seedMember, seedCalendarMember, seedMemberSession } from './helpers.js';
 import { openGuideSearch } from './calendar-helpers.js';
 
@@ -366,6 +366,8 @@ for (const [label, size] of /** @type {const} */ ([['wider than a phone', { widt
 }
 
 test('guide search: while searching, the results sit under the box — and the drawer comes back', async ({ page }) => {
+    // Satin, as staff see it: today's shared layer went at its move to Satin only (SATIN_ONLY_PLAN.md 2.10).
+    await asStaffSee(page);
     // ~500px of page pills and Latest sat above the box, so at 390×844 its results began below the
     // fold — under the iPhone keyboard. While a query is active those step aside.
     await page.setViewportSize({ width: 390, height: 844 });

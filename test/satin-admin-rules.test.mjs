@@ -1,13 +1,14 @@
 // @lane hygiene
 /**
- * satin-admin-rules.test.mjs — the card pages' shared recipe holds no rule that is Admin's alone.
+ * satin-admin-rules.test.mjs — Satin's shared layer holds no rule that is Admin's alone.
  * Run: node scripts/run-tests.mjs test/satin-admin-rules.test.mjs   (part of `npm run test:hygiene`)
  *
  * Until v29.10 Admin's Satin rules lived inside the recipe every card page shares (design/satin/shared/cards.css),
  * because the recipe began as Admin's dress. They were then a folder of their own, joined straight after the recipe,
  * so that Admin's move to Satin only (docs/SATIN_ONLY_PLAN.md 2.9) could carry them across whole; since that move they
- * open admin.css. This test keeps the recipe clean until the shared layer moves (step 10): a rule in it whose every
- * selector names something only Admin draws belongs in Admin's own sheet, which only Admin loads.
+ * open admin.css. Since the shared layer's own move (2.10) the recipe is the Satin block that closes shared-cards.css,
+ * which every app page loads, and this test keeps that block clean: a rule in it whose every selector names something
+ * only Admin draws belongs in Admin's own sheet, which only Admin loads.
  *
  * "Only Admin draws it" is worked out, not listed: a class or id is Admin's when every served page and module that
  * mentions it is Admin's own (admin.html, admin-*.js). A name that nothing mentions (built at
@@ -21,7 +22,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..');
-const RECIPE = join(ROOT, 'design/satin/shared/cards.css');
+/** Satin's shared layer: the block that closes shared-cards.css (its first line is the marker below). */
+const SHARED = readFileSync(join(ROOT, 'shared-cards.css'), 'utf8');
+const MARK = '/* ══ THE NEW DESIGN (Satin): the layer every app page shares';
+const RECIPE = SHARED.slice(SHARED.indexOf(MARK));
 
 /** Admin's own files: the page and its modules. @param {string} f */
 const isAdminFile = f => f === 'admin.html' || f.startsWith('admin-');
@@ -71,13 +75,15 @@ function adminOnly(name) {
 }
 
 test('the card recipe holds no rule that styles only what Admin draws', () => {
-    const misplaced = selectorsOf(readFileSync(RECIPE, 'utf8'))
+    const misplaced = selectorsOf(RECIPE)
         .filter(list => parts(list).every(p => names(p).some(n => adminOnly(n) === true)));
     assert.deepEqual(misplaced, [], 'these rules name only Admin\'s own parts: move them to the Satin block that opens '
-        + 'admin.css (so their order is unchanged: the recipe loads just before it), then run python3 -I design/satin/join-satin.py');
+        + 'admin.css (so their order is unchanged: shared-cards.css loads just before it)');
 });
 
-test('premise: the check can tell Admin\'s names from shared ones', () => {
+test('premise: the check can tell Admin\'s names from shared ones, and reads the shared layer', () => {
+    assert.ok(SHARED.includes(MARK), 'shared-cards.css still opens Satin\'s block with its marker');
+    assert.ok(selectorsOf(RECIPE).filter(s => s.includes('body.satinadmin')).length > 100, 'the block holds the card recipe');
     assert.equal(adminOnly('.day-row'), true, 'the week grid\'s rows are Admin\'s');
     assert.equal(adminOnly('#thisWeekBtn'), true);
     assert.equal(adminOnly('.card-header'), false, 'every card page draws a section header');

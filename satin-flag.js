@@ -58,7 +58,7 @@ export function startWhenParsed(doc, start) {
 
 /**
  * Is this a Windows computer? Its own emoji (Segoe UI Emoji) are flat outlines beside the rounded, shaded ones every
- * phone draws, so the new design brings its own set there (design/satin/shared/emoji.css). Asked of the browser's own platform
+ * phone draws, so the new design brings its own set there (the end of shared-cards.css). Asked of the browser's own platform
  * where it says one, else of its user-agent string — both name Windows plainly; nothing else does.
  * @param {{ userAgent?: string, userAgentData?: { platform?: string } }} [nav]
  * @returns {boolean}
@@ -82,7 +82,7 @@ export function emojiOnWindows(doc = document, nav = globalThis.navigator, warm 
 }
 
 /** How many pieces the Noto set is cut into (fonts/noto-emoji/noto-emoji-0…9.woff2) — one per @font-face in
- * design/satin/shared/emoji.css; satin-flag.test.mjs holds the two equal. */
+ * the end of shared-cards.css; satin-flag.test.mjs holds the two equal. */
 export const NOTO_EMOJI_SUBSETS = 10;
 
 /**

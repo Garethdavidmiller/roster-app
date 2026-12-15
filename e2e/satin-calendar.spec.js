@@ -147,7 +147,7 @@ test('satin: a colleague who has turned it off keeps today\'s Calendar', async (
 });
 
 test('satin: a computer with the switch on wears it — the menu a rail, the bar a dock under the month', async ({ page }, info) => {
-    test.skip(isTouchProject(info), 'the computer\'s layout (design/satin/shared/desk.css)');
+    test.skip(isTouchProject(info), 'the computer\'s layout (the end of shared-cards.css)');
     await page.setViewportSize({ width: 1366, height: 768 });
     await seedCalendarMember(page, ADMIN);
     await switchOn(page);

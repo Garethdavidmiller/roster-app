@@ -320,7 +320,7 @@ in the page's queue.
 
 Christmas and the New Year wear their own card (`.notice-lb-content--christmas`, `--newyear`) on today's dark, blurred
 backdrop, in Satin too (owner, 10 Dec 2026). A new occasion notice copies one, adds its modifier to each `:not(…)` in
-`shared-satin.css`, and joins `e2e/satin-pages.spec.js` → "the season's two cards are today's".
+Satin's block at the end of `shared-cards.css`, and joins `e2e/satin-pages.spec.js` → "the season's two cards are today's".
 
 ### Expiring is right for an announcement, and may be wrong for a seasonal prompt
 
