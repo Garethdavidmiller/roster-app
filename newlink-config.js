@@ -18,14 +18,14 @@
  *
  * ── THE LIFECYCLE ──────────────────────────────────────────────────────────────────────────────
  *
- * `PHASE` is the one switch. 'preview': the admin's and the named previewers' (CONFIG.NEWLINK_PREVIEW), who see exactly
- * what colleagues would, with no banner (owner, 8 Nov 2026). 'open' (owner, 9 Nov 2026: "send the new links section
- * live for everyone with a cea contract and the managers"): gated by auth-policy.js's `newlinkAudience` role — every
- * colleague on a normal CEA contract, and the managers — read by the `newlink` policy and, through `canOpenNewlink`,
- * the nav pill's `newlinkAudienceOnly`. The role is written there, not imported from here, because
- * newlink-boundary.test.mjs keeps this file out of the roster pages' reach; newlink-config.test.mjs holds switch, role
- * and pill to one story. 'decided' (owner, 10 Nov 2026) is set by naming the chosen design in CHOSEN, and changes what
- * the page SAYS, never who may read it.
+ * `PHASE` and `AUDIENCE` are DECLARATIONS, read by no page: who may open the page is auth-policy.js's `newlinkAudience`
+ * role — every colleague on a normal CEA contract, and the managers (owner, 9 Nov 2026: "send the new links section live
+ * for everyone with a cea contract and the managers") — read by the `newlink` policy and, through `canOpenNewlink`, the
+ * nav pill's `newlinkAudienceOnly`. The role is written there, not imported from here, because newlink-boundary.test.mjs
+ * keeps this file out of the roster pages' reach; newlink-config.test.mjs holds these declarations, the role and the pill
+ * to one story, so changing who may read it means editing auth-policy.js, and this line with it. 'preview' was the
+ * admin's and the named previewers' (CONFIG.NEWLINK_PREVIEW) until v25.59; 'decided' (owner, 10 Nov 2026) follows from
+ * naming the chosen design in CHOSEN, and changes what the page SAYS, never who may read it.
  *
  * ── WHAT IT IS NOT ─────────────────────────────────────────────────────────────────────────────
  *
@@ -85,23 +85,38 @@ export const CHOSEN = 'Balanced V6';
 /** @typedef {'preview'|'open'|'decided'} Phase  'preview' until v25.59, 'open' since v25.60, 'decided' once CHOSEN is set */
 
 /** @type {Phase} Where the page is in its life. 'decided' FOLLOWS from CHOSEN, so the two cannot disagree; the page is open to
- *  the same people in both (auth-policy.js `newlink`). Back to 'preview' would be an edit to this line. */
+ *  the same people in both (auth-policy.js `newlink`). A declaration the test holds auth-policy.js to (the header). */
 export const PHASE = CHOSEN ? 'decided' : 'open';
 
 /**
  * WHAT THE PAGE IS, IN ONE LINE — the first of its sign-in words (newlink-app.js → ABOUT) and the line under its name in
  * Satin's page head. It FOLLOWS the vote (owner, 10 Dec 2026: "Doesn't the new cea link title in Satin need updating now
  * that a proposal has been chosen?"): while the vote is open, the three to read and compare; once CHOSEN names one, that
- * one as the new link, from the month it starts, with the shortlist still there to read beside it. Spelt from CHOSEN and
- * STARTS, so it can never name a design or a month the page does not. `chosen` and `starts` are for a test.
- * @param {string|null} [chosen] @param {string} [starts] 'YYYY-MM'
+ * one as the new link, from the month it starts, with the shortlist still there to read beside it. It names a design only
+ * through `chosenProposal` and a month only from a readable STARTS ('YYYY-MM' or 'YYYY-MM-DD'), so a typo in either
+ * gives the open line, as the status card does (`statusPhase`), never a design or a month the page does not show.
+ * `invite: false` leaves off "Read it beside the other two" — for a colleague the page is not for (newlink-app.js).
+ * `chosen` and `starts` are for a test.
+ * @param {string|null} [chosen] @param {string} [starts] 'YYYY-MM' or 'YYYY-MM-DD' @param {{ invite?: boolean }} [o]
  * @returns {string}
  */
-export function pageLine(chosen = CHOSEN, starts = STARTS) {
-    if (!chosen) return 'The three shortlisted proposals for the new CEA link, to read and compare.';
-    const [year, month] = starts.split('-').map(Number);
-    return `${chosen} is the new CEA link from ${MONTH_NAMES[month - 1]} ${year}. Read it beside the other two on the shortlist.`;
+export function pageLine(chosen = CHOSEN, starts = STARTS, { invite = true } = {}) {
+    const picked = chosenProposal(chosen);
+    const m = /^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(starts ?? '');
+    if (!picked || !m || +m[2] < 1 || +m[2] > 12) return 'The three shortlisted proposals for the new CEA link, to read and compare.';
+    const fact = `${proposalDisplayName(picked)} is the new CEA link from ${MONTH_NAMES[+m[2] - 1]} ${m[1]}.`;
+    return invite ? `${fact} Read it beside the other two on the shortlist.` : fact;
 }
+
+/**
+ * Who the page is for, and who keeps their own links — the lines after `pageLine` on the sign-in card and the card a
+ * colleague it is not for sees (newlink-app.js), in either phase. "The page", not "they": once the first line names one
+ * design, "they" had nothing to point back to. The audience itself is auth-policy.js's `newlinkAudience` (the header).
+ */
+export const FOR_WHOM = Object.freeze([
+    'The page is for colleagues on a normal CEA contract, and the managers.',
+    'Colleagues on a bilingual contract, CESs and Dispatchers keep their own links.',
+]);
 
 /**
  * The chosen design as a proposal, or null — read by both pages, so they cannot disagree about which one it is (6 Dec

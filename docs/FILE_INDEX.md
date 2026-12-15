@@ -1300,9 +1300,9 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `nav-rail.js` — `isNavRail` · `setNavRail`
 - `newlink-app.js` — `init`
 - `newlink-boot.js` — none
-- `newlink-config.js` — `STARTS` · `TIMETABLE_STARTS` · `CONTACT` · `CONTACT_ROLE` · `CHOSEN` · `PHASE` · `pageLine` · `chosenProposal` · `CLOSES` · `AUDIENCE` · `audienceNames` · `PACK_BASE` · `HAVE_YOUR_SAY`
+- `newlink-config.js` — `STARTS` · `TIMETABLE_STARTS` · `CONTACT` · `CONTACT_ROLE` · `CHOSEN` · `PHASE` · `pageLine` · `FOR_WHOM` · `chosenProposal` · `CLOSES` · `AUDIENCE` · `audienceNames` · `PACK_BASE` · `HAVE_YOUR_SAY`
 - `newlink-data.js` — `COLUMNS` · `GAINS` · `COSTS` · `DIFFERS` · `DIFFER_RULE` · `PERSONAS` · `NOTES` · `PACK`
-- `newlink-render.js` — `SELECTOR_URL` · `selectorHref` · `designName` · `aToZ` · `closesWords` · `startsWords` · `statusPhase` · `statusHint` · `renderStatus` · `renderList` · `renderCommon` · `renderDiffers` · `ifYou` · `renderFigures` · `figuresKey` · `renderPersonas` · `renderPersonaChips` · `dutyKind` · `renderWeeks` · `renderAllWeeks` · `renderWeeksKey` · `renderWeeksTabs` · `fileRow` · `renderPack` · `glanceFile` · `personaStatus` · `weeksStatus` · `weeksTitle`
+- `newlink-render.js` — `SELECTOR_URL` · `selectorHref` · `designName` · `aToZ` · `FOR_ALL_THREE` · `closesWords` · `startsWords` · `statusPhase` · `statusHint` · `linkStarted` · `weeksHint` · `renderStatus` · `renderList` · `renderCommon` · `renderDiffers` · `ifYou` · `renderFigures` · `figuresKey` · `renderPersonas` · `renderPersonaChips` · `dutyKind` · `renderWeeks` · `renderAllWeeks` · `renderWeeksKey` · `renderWeeksTabs` · `fileRow` · `renderPack` · `glanceFile` · `personaStatus` · `weeksStatus` · `weeksTitle`
 - `newlink-tips.js` — `CARD_TIPS`
 - `newsletter-recency.js` — `NEWSLETTER_RECENT_DAYS` · `NEWSLETTER_LATEST_KEY` · `isRecentIssue` · `latestNewsletterDate` · `newsletterInMenu` · `recordLatestNewsletter` · `DOC_DATES_CHANGED` · `announceDocDates` · `noteNewsletterUploaded` · `checkLatestNewsletter`
 - `notice-archive.js` — `noticeDateInFull` · `isNoticeExpired` · `archiveNotice` · `reviseArchivedNotice` · `readArchivedNotices` · `READ_AGAIN_IDS` · `noticeReadsAgain` · `READ_AGAIN_PARAM` · `readAgainHref`

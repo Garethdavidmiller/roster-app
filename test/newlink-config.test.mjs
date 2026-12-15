@@ -225,3 +225,26 @@ test('the page head\'s line in newlink.html is pageLine(), its last two words he
     assert.equal(m[1].replace(/&nbsp;/g, ' '), config.pageLine().replace(/ (\S+)$/, ' $1'),
         'the head in the markup says what newlink-config.js → pageLine() says');
 });
+
+// THE LINE NAMES ONLY WHAT THE PAGE SHOWS (15 Dec 2026): it went straight from CHOSEN and STARTS, so a typo in CHOSEN named a
+// design the status card (which refuses it) called undecided, and an unreadable STARTS read "from undefined NaN".
+test('pageLine names a design and a month only when both are readable, as the status card does', () => {
+    const open = 'The three shortlisted proposals for the new CEA link, to read and compare.';
+    assert.equal(config.pageLine('Typo', '2027-01'), open, 'a name not on the shortlist');
+    assert.equal(config.pageLine('Balanced V6', 'soon'), open, 'a start that is not a month');
+    assert.equal(config.pageLine('Balanced V6', '2027-13'), open, 'a month that does not exist');
+    assert.equal(config.pageLine(null, '2027-01'), open, 'nothing chosen');
+    assert.equal(config.pageLine('Level Crossing', '2027-01'), 'Level Crossing is the new CEA link from January 2027. Read it beside the other two on the shortlist.');
+    assert.equal(config.pageLine('Level Crossing', '2027-01-17'), 'Level Crossing is the new CEA link from January 2027. Read it beside the other two on the shortlist.');
+    assert.equal(config.pageLine('Level Crossing', '2027-01', { invite: false }), 'Level Crossing is the new CEA link from January 2027.',
+        'a colleague the page is not for is not asked to read it');
+});
+
+// THE OTHER STAFF REFUSAL NAMES THE PAGES THAT LOGIN CAN OPEN, by hand (newlink-app.js → showNotForYou). A tripwire, not a
+// generator: a page joining or leaving the Other Staff list (auth-policy.js → PAGE_POLICIES) fails here, at the line to change.
+test('the Other Staff refusal names exactly the pages an Other Staff login may open', async () => {
+    const { PAGE_POLICIES } = await import('../auth-policy.js');
+    const open = Object.entries(PAGE_POLICIES).filter(([, p]) => /** @type {any} */ (p).otherStaff).map(([k]) => k).sort();
+    assert.deepEqual(open, ['calendar', 'settings', 'trains'], 'the pages an Other Staff login may open changed: reword newlink-app.js → showNotForYou');
+    assert.match(readFileSync(new URL('newlink-app.js', REPO_ROOT_URL), 'utf8'), /'The Calendar, Trains and Settings work as normal\.'/);
+});

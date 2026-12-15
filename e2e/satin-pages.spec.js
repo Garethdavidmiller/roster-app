@@ -481,7 +481,11 @@ test('satin pages: the 26 weeks\' key is a row across the card on a computer, so
         const items = [...document.querySelectorAll('#nlWeeksKey .nl-key li')].map(li => Math.round(li.getBoundingClientRect().top));
         const card = /** @type {HTMLElement} */ (document.getElementById('nlWeeksCard')).getBoundingClientRect();
         const grid = /** @type {HTMLElement} */ (document.querySelector('#nlWeeksCard .nl-weeks')).getBoundingClientRect();
-        return { rows: new Set(items).size, items: items.length, gridFromTop: grid.top - card.top };
+        // Where three do not fit beside the menu (newlink.css → "ALL THREE WEEKS SIDE BY SIDE ONLY WHERE THEY FIT"), the tabs
+        // stand above the key: their row is not the key's height, so it is left out of the measure.
+        const tabs = /** @type {HTMLElement} */ (document.getElementById('nlWeeksTabs'));
+        const tabsRow = tabs.getClientRects().length ? /** @type {HTMLElement} */ (document.getElementById('nlWeeksKey')).getBoundingClientRect().top - tabs.getBoundingClientRect().top : 0;
+        return { rows: new Set(items).size, items: items.length, gridFromTop: grid.top - card.top - tabsRow };
     });
     expect(m.items, 'premise: the key has its items').toBeGreaterThanOrEqual(4);
     expect(m.rows, 'the key is a row (two where the window is narrower than its words), not a line each').toBeLessThanOrEqual(2);

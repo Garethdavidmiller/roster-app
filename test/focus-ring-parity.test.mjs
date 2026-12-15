@@ -240,8 +240,7 @@ const BASE_OUTLINE_DECORATIONS = {
     'body.satinadmin .type-pill-btn:disabled': 'the new design on trial (shared-satin.css): a type Admin cannot record here, its dashed edge a decoration — a disabled button is never a Tab stop',
     'body.satinday .ddc-badge': 'the admin\'s Satin test (index-satin.css): the day sheet\'s shift pill, a <span> as above, its outline taken off (outline: 0)',
     'body.satinday .ddm-chip': 'the admin\'s Satin test (index-satin.css): the day sheet\'s marker chip, a <span> as above, its outline taken off (outline: 0)',
-    'body.satinnewlink .pdf-viewer-page': 'the new design (newlink.css, Satin\'s part): the same page as below, never a Tab stop; its hairline the sunken ground\'s edge round a navy title slide',
-    '.pdf-viewer-page':'the PDF viewer\'s page: a <div role="group"> holding a canvas (pdf-viewer.js), no tabindex; its hairline edges a dark page on the navy ground',
+    'body.satinnewlink .pdf-viewer-page': 'the PDF viewer\'s page (newlink.css): a <div role="group"> holding a canvas (pdf-viewer.js), no tabindex, never a Tab stop; its hairline the sunken ground\'s edge round a navy title slide',
 };
 
 /**

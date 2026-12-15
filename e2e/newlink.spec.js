@@ -146,6 +146,51 @@ test.describe('new link', () => {
         await expect(status.locator('.nl-name-title')).toHaveText(['Balanced V6', 'Level Crossing', 'Middle Ground']);
     });
 
+    // "NOT YOUR ROSTER YET" ONLY WHILE IT IS TRUE (15 Dec 2026): with a design chosen, its weeks and the card's hint said it
+    // for ever, so from February the top card said the link had started above weeks saying it was not on your roster yet.
+    for (const [day, started] of /** @type {[string, boolean][]} */ ([['2026-12-20T09:00:00Z', false], ['2027-02-02T09:00:00Z', true]])) {
+        test(`the chosen one's weeks on ${day.slice(0, 10)} say ${started ? 'only that it is the new link' : 'it is not on your roster yet'}`, async ({ page }) => {
+            chooseNewLink(page, 'Middle Ground');
+            await page.clock.setFixedTime(new Date(day));
+            await seedSession(page, 'G. Miller');
+            await page.goto('/newlink.html');
+            const flag = page.locator('.nl-weeks-one[data-weeks="proposal:MG-26-T8"] .nl-flag');
+            await expect(flag).toHaveText(started ? /^\s*(⚠️)?\s*The new link$/ : /The new link — not on your roster yet/);
+            await expect(page.locator('#nlWeeksHint')).toHaveText(started ? 'The new link and the other two proposals, week by week'
+                : 'The new link and the other two proposals, week by week — not your roster yet');
+            await expect(page.locator('.nl-weeks-one[data-weeks="proposal:LC-26-T10"] .nl-flag')).toContainText('A proposal — not your roster');
+        });
+    }
+
+    // ON PAPER THE CHOSEN ONE IS STILL MARKED (15 Dec 2026): the print rules turned its teal edge grey and dropped its
+    // "Chosen" pill's fill, so the three names printed alike.
+    test('on paper the chosen name keeps its teal edge and its "Chosen" pill', async ({ page }) => {
+        chooseNewLink(page, 'Middle Ground');
+        await seedSession(page, 'G. Miller');
+        await page.goto('/newlink.html');
+        await page.emulateMedia({ media: 'print' });
+        // the tile eases its edge colour (a transition on screen): read it once it has settled
+        await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+        // The engine darkens a light edge for paper, so the teal is asked as a COLOUR (some chroma) rather than one exact value.
+        const m = await page.evaluate(() => {
+            /** Chroma of a computed colour, by drawing it: grey has none. @param {string} c */
+            const chroma = (c) => {
+                const x = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d'));
+                x.fillStyle = c; x.fillRect(0, 0, 1, 1);
+                const [r, g, b] = x.getImageData(0, 0, 1, 1).data;
+                return Math.max(r, g, b) - Math.min(r, g, b);
+            };
+            const won = getComputedStyle(/** @type {Element} */ (document.querySelector('.nl-name--won')));
+            const other = getComputedStyle(/** @type {Element} */ (document.querySelector('.nl-name:not(.nl-name--won)')));
+            return { won: chroma(won.borderTopColor), other: chroma(other.borderTopColor), adjust: won.printColorAdjust,
+                pill: getComputedStyle(/** @type {Element} */ (document.querySelector('.nl-name-won'))).printColorAdjust };
+        });
+        expect(m.won, 'the chosen name\'s edge is a colour, the page\'s teal').toBeGreaterThan(40);
+        expect(m.other, 'the other two are grey').toBeLessThan(10);
+        expect(m.adjust, 'the tile\'s colours print as they are').toBe('exact');
+        expect(m.pill, 'the pill\'s fill prints with background graphics off').toBe('exact');
+    });
+
     // ONCE ONE IS CHOSEN IT LEADS (owner, 6 Dec 2026: "Winner leads") — for EACH of the three, as the vote could name any: the
     // titles that spoke of a choice to come speak of it, its tile says so, its weeks open first and say they are the new link,
     // and the other two stay as the record.
@@ -236,8 +281,8 @@ test.describe('new link', () => {
             expect(await edge(`#nlWeeksKey .nl-swatch.nl-d--${kind}`), kind).toBe(await edge(`#nlWeeksPanel .is-chosen td.nl-d--${kind}`));
         }
 
-        if ((page.viewportSize()?.width ?? 0) >= 1024) {
-            // WIDE: the three side by side, no tabs — no proposal gets the first look
+        if (!(await page.locator('#nlWeeksTabs').isVisible())) {
+            // WIDE ENOUGH FOR THREE: side by side, no tabs — no proposal gets the first look (the widths are the next test's)
             await expect(page.locator('#nlWeeksTabs')).toBeHidden();
             const boxes = await Promise.all((await weeks.locator('.nl-weeks-one').all()).map(b => b.boundingBox()));
             expect(boxes.every(b => b && Math.abs(b.y - /** @type {any} */ (boxes[0]).y) < 2)).toBe(true);
@@ -262,6 +307,30 @@ test.describe('new link', () => {
         await page.evaluate(() => window.scrollBy(0, 200));
         const tabs = await page.locator('#nlWeeksTabs').boundingBox();
         expect(tabs && tabs.y >= -1 && tabs.y < 4).toBe(true);
+    });
+
+    // ALL THREE SIDE BY SIDE ONLY WHERE THEY FIT (15 Dec 2026). From 1280px the menu stays open and a computer's text steps up,
+    // and the three grids lost Saturday to a sideways scroll nothing said was there (289px or 318px for a 342px grid). Three
+    // stand side by side only where the CARD holds three; otherwise one at a time under its tabs. At every width, no grid
+    // scrolls sideways at the normal text size: phone widths from 360px up, every computer width.
+    test('the weeks: no grid is cut off at any width — three side by side where they fit, one at a time where they do not', async ({ page }, info) => {
+        test.skip(isTouchProject(info), 'window widths');
+        await seedSession(page, 'G. Miller');
+        for (const [width, three] of /** @type {[number, boolean][]} */ ([[1024, true], [1180, true], [1280, false], [1366, false], [1920, true]])) {
+            await page.setViewportSize({ width, height: 900 });
+            await page.goto('/newlink.html');
+            await expect(page.locator('.nl-weeks-one')).toHaveCount(3);
+            const m = await page.evaluate(() => ({
+                tabs: !!document.getElementById('nlWeeksTabs')?.getClientRects().length,
+                grids: [...document.querySelectorAll('.nl-weeks-one')].filter(e => e.getClientRects().length)
+                    .map(e => { const w = /** @type {HTMLElement} */ (e.querySelector('.nl-weeks-wrap')); return w.scrollWidth - w.clientWidth; }),
+            }));
+            expect(m.grids, `${width}px: ${three ? 'three' : 'one'} shown`).toHaveLength(three ? 3 : 1);
+            expect(m.tabs, `${width}px: the tabs ${three ? 'step aside' : 'choose the one'}`).toBe(!three);
+            for (const over of m.grids) expect(over, `${width}px: a grid is cut off by ${over}px`).toBeLessThanOrEqual(0);
+        }
+        // RULE 2 ON SCREEN (newlink-render.js): the weeks sit in a dashed frame no roster wears (an outline: Satin draws no grey border)
+        expect(await page.locator('.nl-weeks-one.is-chosen .nl-weeks-wrap').evaluate(e => getComputedStyle(e).outlineStyle)).toBe('dashed');
     });
 
     test('a label that wraps does not knock its tile out of line: the names share a foot, the seven icons a line', async ({ page }) => {
@@ -371,6 +440,37 @@ test.describe('new link', () => {
 
     // A SCROLLING FRAME A KEYBOARD CAN REACH (axe scrollable-region-focusable, as Team View's week table): when the 26 weeks
     // are too wide for the screen, Tab reaches the frame and the arrow keys scroll it. It is named for its proposal.
+    // A CARD'S OPEN/CLOSE CONTROL IS NAMED FOR ITS TITLE AS THE PAGE SHOWS IT (15 Dec 2026): the cards were wired before the
+    // page rewrote their titles, so a screen reader heard "Toggle The weeks" beside "The 26 weeks".
+    test('each card\'s open and close control is named for the title on screen', async ({ page }) => {
+        await seedSession(page, 'G. Miller');
+        await page.goto('/newlink.html');
+        for (const id of ['nlCommon', 'nlWeeks']) {
+            const title = (await page.locator(`#${id}ToggleHeader h2`).innerText()).replace(/^\S+\s+/, '').trim();
+            await expect(page.locator(`#${id}Chevron`), id).toHaveAttribute('aria-label', new RegExp(title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+        }
+        await expect(page.locator('#nlWeeksChevron')).toHaveAttribute('aria-label', /26 weeks/);
+    });
+
+    // WINDOWS HIGH CONTRAST (15 Dec 2026): a theme repaints every fill, and the new design drew the best figure's pill and the
+    // viewer's ✕ and zoom buttons by fill alone (`border: 0`), so the best figure looked like its neighbours and the buttons
+    // were bare glyphs. Each carries a border in the theme's own colours.
+    test('in a High Contrast theme the best figure and the viewer\'s buttons keep an edge', async ({ page }) => {
+        await servePack(page);
+        await seedSession(page, 'G. Miller');
+        await page.emulateMedia({ forcedColors: 'active' });
+        await page.goto('/newlink.html');
+        await page.locator('[data-persona="earlies"]').click();
+        const best = page.locator('#nlPersonaPanel .nl-best b').first();
+        await expect(best).toBeVisible();
+        expect(await best.evaluate(e => getComputedStyle(e).borderTopWidth), 'the best figure').not.toBe('0px');
+        await page.locator(`#nlPackList a.nl-file[data-file="${PACK[0].path}"]`).click();
+        await expect(page.locator('#pdfViewer')).toHaveClass(/\bopen\b/);
+        for (const id of ['#pdfViewerClose', '#pdfViewerZoomIn', '#pdfViewerZoomOut']) {
+            expect(await page.locator(id).evaluate(e => getComputedStyle(e).borderTopWidth), id).not.toBe('0px');
+        }
+    });
+
     test('the 26 weeks\' frame is a named tab stop, so a keyboard can scroll it', async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
@@ -489,12 +589,18 @@ test.describe('new link', () => {
             await expect(ones).toHaveCount(3);
             const boxes = await ones.evaluateAll(els => els.map(e => {
                 const r = e.getBoundingClientRect(), cost = /** @type {Element} */ (e.querySelector('.nl-side--cost')).getBoundingClientRect();
-                return { left: r.left, top: r.top, bottom: r.bottom, costTop: cost.top };
+                const name = /** @type {Element} */ (e.querySelector('.nl-sub')).getBoundingClientRect();
+                return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, costTop: cost.top, nameTop: name.top, rule: getComputedStyle(e).borderTopWidth };
             }));
             if (wide) {
                 expect(boxes[0].left).toBeLessThan(boxes[1].left);
                 expect(boxes[1].left).toBeLessThan(boxes[2].left);
                 for (const b of boxes) expect(Math.abs(b.costTop - boxes[0].costTop), 'each "Worse" panel starts level').toBeLessThan(1);
+                // …and the names level, with a gap between the three and no rule over two of them (15 Dec 2026: the phone's
+                // stacking set the first name 12px higher, the columns touched, and a hairline ran over the second and third)
+                for (const b of boxes) expect(Math.abs(b.nameTop - boxes[0].nameTop), 'each name on one line with the others').toBeLessThan(1);
+                for (let i = 1; i < boxes.length; i++) expect(boxes[i].left - boxes[i - 1].right, 'a gap between the columns').toBeGreaterThanOrEqual(12);
+                for (const b of boxes) expect(b.rule, 'no rule over a column').toBe('0px');
             } else {
                 for (let i = 1; i < boxes.length; i++) expect(boxes[i].top, 'each below the one before').toBeGreaterThanOrEqual(boxes[i - 1].bottom);
             }
@@ -582,11 +688,11 @@ test.describe('new link', () => {
         expect(logged, 'no CSP refusal, no failed worker, nothing PDF.js complained about').toEqual([]);
     });
 
-    // ON A LAPTOP A SLIDE IS SEEN WHOLE (laptop polish, 13 Nov 2026). At 1280×593 the bar took two rows (109px) and the
-    // page was fitted to the width alone, so a 16:9 slide was 960×540 in 444px: the bottom of EVERY slide was always off
-    // screen, and "−" is disabled at 100%. The bar is one row from 1024px, and a LANDSCAPE page fits the height too
-    // (pdf-viewer-core.js → pageLayout); a portrait sheet keeps the width fit, read by scrolling.
-    test('on a laptop a slide is seen whole under a one-row bar, and a sheet still fills the width', async ({ page }, info) => {
+    // ON A LAPTOP A SLIDE IS SEEN WHOLE (laptop polish, 13 Nov 2026). At 1280×593 the page was fitted to the width alone, so a
+    // 16:9 slide was 960×540 in 444px: the bottom of EVERY slide was always off screen, and "−" is disabled at 100%. A
+    // LANDSCAPE page fits the height left under the viewer's bar (pdf-viewer-core.js → pageLayout); a portrait sheet keeps
+    // the width fit, read by scrolling.
+    test('on a laptop a slide is seen whole under the viewer\'s bar, and a sheet still fills the width', async ({ page }, info) => {
         test.skip(isTouchProject(info), 'a laptop window');
         await page.setViewportSize({ width: 1280, height: 593 });
         await servePack(page);
@@ -614,7 +720,7 @@ test.describe('new link', () => {
                      slideH: first.height, roomH: box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) };
         });
         // Satin's viewer is a sheet (Satin only since 2.3): the ✕ in its top corner beside the title, the zoom on the row
-        // under it. The bar is taller than today's one row, and the slide is still fitted to the room left — the point.
+        // under it, and the slide fitted to the room left under them — the point.
         expect(m.close, 'the ✕ sits in the sheet\'s top corner, above the zoom').toBeLessThan(m.zoom);
         expect(m.closeLeft, 'at its right-hand edge').toBeGreaterThan(m.zoomRight - 60);
         expect(m.slideH, `the whole slide fits the window: ${m.slideH}px in ${m.roomH}px`).toBeLessThanOrEqual(m.roomH + 0.5);
@@ -650,6 +756,47 @@ test.describe('new link', () => {
         await page.goBack();
         await expect(page.locator('#pdfViewer')).not.toHaveClass(/\bvisible\b/);
         expect(new URL(page.url()).pathname).toBe('/newlink.html');
+    });
+
+    // A SLOW FILE LEFT BEHIND STAYS BEHIND (pdf-viewer.js, header rule 2). The pack is served at once everywhere else, so this
+    // race never ran: the first file is held back here until the second has been opened and drawn, and must not land on top
+    // of it. It holds the OUTCOME, not one line: the defences overlap — closing cancels the download, and every step of a load
+    // asks again whether it is still the file on screen — so removing any single one of them stays green (mutation, 15 Dec 2026).
+    test('a slow file closed for another never lands on top of the one opened after it', async ({ page }) => {
+        const [slow, quick] = PACK.filter(f => f.pages > 1).slice(0, 2);
+        let release = () => {};
+        const held = new Promise(r => { release = () => r(undefined); });
+        await servePack(page, async (route) => {
+            const path = decodeURIComponent(new URL(route.request().url()).pathname.replace('/roster-app/', ''));
+            if (path.endsWith(slow.path)) await held;
+            return route.fulfill({ path, contentType: 'application/pdf', headers: { 'access-control-allow-origin': '*' } });
+        });
+        await seedSession(page, 'G. Miller');
+        await page.goto('/newlink.html');
+        await page.locator(`#nlPackList a.nl-file[data-file="${slow.path}"]`).click();
+        await expect(page.locator('#pdfViewerTitle')).toHaveText(slow.label);
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#pdfViewer')).not.toHaveClass(/\bvisible\b/);
+        await page.locator(`#nlPackList a.nl-file[data-file="${quick.path}"]`).click();
+        await expect(page.locator('#pdfViewerSheet .pdf-viewer-page')).toHaveCount(quick.pages, { timeout: 20_000 });
+        release();
+        await page.waitForTimeout(1500);   // time for the first file to arrive, and to be ignored
+        await expect(page.locator('#pdfViewerTitle')).toHaveText(quick.label);
+        await expect(page.locator('#pdfViewerSheet .pdf-viewer-page')).toHaveCount(quick.pages);
+        await expect(page.locator('#pdfViewerStatus')).toHaveText('');
+    });
+
+    // A MODIFIED CLICK IS LEFT TO THE BROWSER (newlink-app.js → wirePack): the link is still real, so Ctrl or ⌘ with a click
+    // gives a desktop reader the file in a tab, as everywhere else, and the viewer does not open over the page.
+    test('Ctrl or ⌘ and a click on a pack file gives a tab, and opens no viewer', async ({ page, context }, info) => {
+        test.skip(isTouchProject(info), 'a keyboard and a mouse');
+        await servePack(page);
+        await seedSession(page, 'G. Miller');
+        await page.goto('/newlink.html');
+        const popup = context.waitForEvent('page');
+        await page.locator(`#nlPackList a.nl-file[data-file="${PACK[0].path}"]`).click({ modifiers: ['ControlOrMeta'] });
+        await popup;
+        await expect(page.locator('#pdfViewer')).not.toHaveClass(/\bopen\b/);
     });
 
     test('a file that does not arrive says why and offers Try again — which works once it can', async ({ page }) => {
@@ -807,7 +954,9 @@ test.describe('new link', () => {
         await expect(card.locator('h2')).toHaveText('The new link doesn’t apply to your contract');
         await expect(card, 'the app\'s one refusal card, as Admin\'s and Pay\'s').toHaveClass(/\brole-card\b/);
         await expect(card).toContainText('The three shortlisted proposals for the new CEA link');
-        await expect(card).toContainText('They are for colleagues on a normal CEA contract, and the managers.');
+        await expect(card).toContainText('The page is for colleagues on a normal CEA contract, and the managers.');
+        // …and not invited to read the chosen one "beside the other two" (15 Dec 2026): the page is not theirs to read
+        await expect(card).not.toContainText('Read it beside');
         await expect(card).toContainText('Colleagues on a bilingual contract, CESs and Dispatchers keep their own links.');
         await expect(card.getByRole('link', { name: '← Back to calendar' })).toHaveAttribute('href', './');
         await expect(page.locator('.nl-name-title, #nlStatusCard, #nlWeeksCard'), 'no proposal is drawn for them').toHaveCount(0);
@@ -834,6 +983,17 @@ test.describe('new link', () => {
             expect(errors).toEqual([]);
         });
     }
+
+    // ONCE A DESIGN IS CHOSEN THE CARD STILL SAYS WHAT THE PAGE IS, BUT DOES NOT INVITE A COLLEAGUE IT IS NOT FOR TO READ IT
+    // (15 Dec 2026): the first line follows the vote, and "Read it beside the other two" sat above "doesn't apply to your contract".
+    test('with a design chosen, a colleague it is not for is told which, and not asked to read it beside the other two', async ({ page }) => {
+        chooseNewLink(page, 'Middle Ground');
+        await seedSession(page, someone('a CES', m => m.role === 'CES'));
+        await page.goto('/newlink.html');
+        const card = page.locator('#nlNotForYou');
+        await expect(card).toContainText('Middle Ground is the new CEA link from January 2027.');
+        await expect(card).not.toContainText('Read it beside');
+    });
 
     // A SIGN-IN'S SET-PASSWORD MARKER IS SPENT AS THE PAGE OPENS — on this door too (whole-app check, Nov 2026). The card
     // above ran the forced set-password step behind `sessionReady.then`, as the proposals did, so a colleague who left
@@ -865,7 +1025,7 @@ test.describe('new link', () => {
             await page.goto('/newlink.html');
             const about = page.locator('#loginAbout');
             await expect(about).toContainText('The three shortlisted proposals for the new CEA link, to read and compare.');
-            await expect(about).toContainText('They are for colleagues on a normal CEA contract, and the managers.');
+            await expect(about).toContainText('The page is for colleagues on a normal CEA contract, and the managers.');
             await expect(page.locator('#loginOverlay')).toHaveAttribute('aria-describedby', 'loginAbout');
             await signInThroughOverlay(page, someone(who, fits));
             await expectNotForYou(page);
