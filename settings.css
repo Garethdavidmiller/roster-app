@@ -17,21 +17,9 @@ body {
 /* The sub-pages' one column (shared.css, --sub-page-max-width), which the header and the mirror's line
    share: below 1024px one column of cards, from 1024px the desktop band and two columns. */
 .app { max-width: var(--sub-page-max-width); margin-left: auto; margin-right: auto; }
-.app-header { margin-bottom: 4px; }
 
-/* ── CARD ── */
-.card {
-    background: var(--surface);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-2);
-    overflow: hidden;
-    margin-bottom: 12px;
-}
-/* .card-header/.card-body, .card-collapsible-*, .collapse-chevron,
-   .btn-action/.btn-primary/.btn-secondary — consolidated into shared.css.
-   Primary buttons inherit the shared white-on-navy treatment — settings
-   intentionally has NO colour override, so its action buttons match every
-   other page (the old gold-text override broke page-to-page consistency). */
+/* ── CARD ── the card's look is the shared card recipe's (shared-satin.css); the page keeps only the clip. */
+.card { overflow: hidden; }
 
 /* The page's colour, indigo: the header badge, the About badge and any chosen control all
    read it (shared.css :root → "Page identity"). Declared once, here. */
@@ -46,19 +34,10 @@ body {
 /* ── Desktop: 1024px ── the app's band, and columns to fill it
    A lone email field stretched across 1100px looks broken, but shrinking the PAGE to fix the FIELD
    moves the burger, the brand and the badge on every hop (css-tokens.md → Desktop layout). So the
-   page takes the band and COLUMNS fill it: two of ~535px give each card the ~536px field width a
-   form reads well at, and the page's edges match every other page's.
-   The residual is the accepted two-column void (css-tokens.md): the right column is shorter, so a
-   navy gap sits under it. Card reordering can only relocate a void, not remove it (measured on
-   operations), and reordering here would cost the mobile stack. */
+   page takes the band and COLUMNS fill it: two equal columns (the Satin block below sets them). */
 @media (min-width: 1024px) {
     .app {
         display: grid;
-        /* admin's proportion, deliberately — a wide main column and a narrower side stack. Equal
-           halves would have worked too, but the columns are not equal in kind: two account forms
-           on the left, two short device notes on the right. Sizing them the same invites the eye
-           to compare them, and the shorter one then reads as unfinished. */
-        grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
         column-gap: 24px;
         align-items: start;
     }
@@ -69,35 +48,13 @@ body {
 
     .col-main { grid-column: 1; }
     .col-side { grid-column: 2; }
-    /* Admin's and Operations' 16px between cards, as a flex gap (settings review, Nov 2026): the cards
-       kept their 12px phone margin here, so the page's cards sat closer than its siblings' did. The
-       label sits tight to the card it introduces, indented 2px, as Operations' group labels are. */
-    .col-main, .col-side { display: flex; flex-direction: column; gap: 16px; }
+    /* Each column a stack of sections; the gaps and the group labels are the Satin block's. */
+    .col-main, .col-side { display: flex; flex-direction: column; }
     .col-main > .card, .col-side > .card { margin-bottom: 0; }
-    .col-main > .group-label, .col-side > .group-label { margin: 0 0 -8px 2px; }
-
-    /* Prose measure cap for card descriptions on desktop. 60ch → 68ch: the cap sits
-       INSIDE an already-narrow card, so at 60ch it was wrapping the hints earlier than the
-       card required while the documented comfortable band runs to 72ch. */
-    .card .hint { max-width: 68ch; }
-    /* …and the card's own opening paragraph, which is prose too (desktop audit, 7 Nov 2026): the
-       Work Email explainer ran ~103 characters a line across the 644px main column. `.card-explainer`
-       is shared.css's, so the measure is set here, beside its sibling, not on every page. */
-    .card .card-explainer { max-width: 68ch; }
-
-    /* The 280px cap is REMOVED. Its rationale — "no reason to span the full column" —
-       holds on a 1100px page, but this column is 600px and the field above the button is 536px,
-       so a button pinned to the field's left edge at exactly half its width read as truncated
-       rather than deliberate: every card ended with a 256px gutter. Matching the field is also
-       what the app's own login form already does (#loginSubmit spans its field), and what this
-       page does on mobile — so full width here is the consistent answer, not the novel one. */
 }
 
 /* ---- Work Email card ---- */
-/* The field labels are the app's `.field-eyebrow` (shared.css), as Pay, Trains and Link Designer label theirs
-   (settings review, Nov 2026): this card and the password form were the one place a field was named in
-   grey sentence case. `.contact-label` only makes the <label> a block, so the eyebrow's margin lands. */
-.contact-label { display: block; }
+/* The field labels are the app's `.field-eyebrow` (shared.css); the Satin block makes them blocks with their margin. */
 .contact-email-input {
     width: 100%;
     box-sizing: border-box;
@@ -109,7 +66,6 @@ body {
     font-size: var(--type-medium); /* 16px — prevents iOS zoom on focus */
     font-family: var(--font-sans);
     color: var(--text-dark);
-    margin-bottom: 14px;
 }
 .contact-email-input:focus-visible {
     border-color: var(--primary-blue);
@@ -119,20 +75,8 @@ body {
     /* Brighten to white when active — matches the field focus ring on admin/operations */
     background-color: white;
 }
-.btn-contact-remove {
-    display: block;
-    background: none;
-    border: none;
-    padding: 0;
-    margin-top: 6px;
-    font-family: var(--font-sans);
-    font-size: var(--type-small);
-    color: var(--error-text);
-    text-decoration: underline;
-    cursor: pointer;
-    line-height: 1.4;
-}
-.btn-contact-remove[hidden] { display: none; }   /* its `display: block` out-specifies the UA's [hidden] */
+.btn-contact-remove { padding: 0; cursor: pointer; line-height: 1.4; }   /* its look is the Satin block's */
+.btn-contact-remove[hidden] { display: none; }   /* the companion page-visibility-parity.test.mjs asks for */
 @media (hover: hover) and (pointer: fine) {
     .btn-contact-remove:hover { opacity: 0.75; }
 }
@@ -143,40 +87,28 @@ body {
 /* An EMPTY line reserves nothing (settings review, Nov 2026): the password card's feedback is its last
    child, so its 18px sat as a gap under every settled card, and the card bottoms did not match. */
 .contact-feedback:empty { min-height: 0; }
-/* .ok and .err draw as the app's one receipt (shared.css → THE RECEIPT); a line with neither ("Saving…") stays plain. */
-.contact-feedback:is(.ok, .err):not(:empty) { margin-top: 4px; }
 
 /* ---- Notifications card ---- */
-/* "You'll get:" — each kind and the "·" after it stay on one line (settings.html says why). */
-.notif-kind { white-space: nowrap; }
-/* Plain wrap, not the page's `pretty`: with items that never break, `pretty` left one item alone on a middle line
-   on desktop (5 Dec 2026). */
-#notifKinds { text-wrap: wrap; }
 /* One button at a time, on a line of its own. */
 #notifEnableBtn, #notifDisableBtn { display: block; }
 #notifEnableBtn[hidden], #notifDisableBtn[hidden] { display: none; }
-#notifStatusMsg { font-size: var(--type-label); color: var(--text-mid); margin-bottom: 14px; }
-#notifStatusMsg:last-child { margin-bottom: 0; }   /* nothing under it: the card's own padding ends it, as its siblings' does */
+/* No margin of its own: the button under it brings its 12px, and with nothing under it the card's padding ends it. */
+#notifStatusMsg { font-size: var(--type-label); color: var(--text-mid); }
 /* Shown and hidden by its `hidden` attribute (notif-card.js), as the two buttons are. */
 #notifDeniedMsg {
     font-size: var(--type-small);
     color: var(--text-mid);
-    margin-top: 10px;
 }
 
-/* The printed note (the page's .print-notice): hidden on screen; each design's print rules show it. */
+/* The printed note (the page's .print-notice): hidden on screen; Satin's paper (shared-satin.css) draws it in print. */
 .print-notice[hidden] { display: none; }
 
 @media print {
     /* A4, stated (an outside review, 11 Dec 2026): with no size here the browser picks, and on a US-locale build it picks
        Letter — fip-guide.css measured it. The station's printers hold A4. */
     @page { size: A4 portrait; }
-    /* Settings is an interactive-only page — nothing here is meaningful on
-       paper. Reset the navy body to white (so the message stays legible even
-       with "Background graphics" enabled), hide every interactive surface, and
-       show one clear branded notice in its place. The notice names every card
-       (18 Nov 2026): it named two, from before Password, Install and Pay
-       Calculator Data were added. */
+    /* Settings is an interactive-only page: nothing here is meaningful on paper. White behind it, every
+       interactive surface hidden; the note in their place is drawn by Satin's paper (shared-satin.css). */
     html, body { background: white !important; }
     .app,
     .app-header,
@@ -184,25 +116,7 @@ body {
     .lb-overlay,
     .nav-panel,
     .nav-panel-overlay { display: none !important; }
-    .print-notice {
-        display: block !important;
-        max-width: 16cm;
-        margin: 4cm auto;
-        text-align: center;
-        font-size: var(--type-body);
-        line-height: 1.7;
-        color: var(--text-dark);
-    }
-    .print-notice p { display: inline; margin: 0; }
-    .print-notice .print-notice-name { display: block; margin-bottom: 1.7em; }
-    .print-notice strong { font-weight: inherit; }
-    .print-notice .print-notice-act::before { content: " "; }
 }
-
-/* Password card (AUTH_AND_SESSIONS.md → "Chosen passwords") */
-/* The shared note (`.note-box note-box--gold`, settings.html), which draws the bar, tint, size and wrap; the page
-   keeps only its margin (css-tokens.md → "Notes, group labels and error words", 5 Dec 2026). */
-.pw-nudge { margin-bottom: 12px; }
 
 /* Install affordance (iPhone branch v22.40) — the card is `hidden` until there is an
    install to offer. On Android/Chromium that is when `beforeinstallprompt` fires. WebKit fires no
@@ -210,28 +124,12 @@ body {
    states the taps instead. Never in an already-installed PWA. On the Pages mirror no install button is
    offered, but an iPhone there still gets the card, its steps starting at the main address
    (`installNeed` → `from: 'main-address'`, settings-status.js). */
-.install-note {
-    /* --type-label, the size every sibling card's opening line uses (`.card-explainer`). It was
-       --type-small, so the one conditional card read a step smaller than the four beside it. */
-    font-size: var(--type-label);
-    color: var(--text-mid);
-    /* No top margin (polish pass): the card body already pads its top, and the extra 10px made
-       this the only card whose first line sat ~26px under the header instead of 16px. */
-    margin: 0 0 8px;
-    max-width: 64ch;
-}
+/* The steps' look is the Satin block's, which shows them only `:not([hidden])` (page-visibility-parity.test.mjs).
+   No width cap: a cap stopped them short of every other line in the section, on the right only. */
 
-/* No `display` here on purpose: the UA's own `[hidden] { display: none }` is then the only rule
-   in play, so the steps really do hide (page-visibility-parity.test.mjs). */
-.install-steps {
-    font-size: var(--type-small);
-    color: var(--text-mid);
-    line-height: 1.7;
-    margin: 4px 0 0;
-    padding-left: 20px;
-    max-width: 64ch;
-}
-.install-steps strong { color: var(--text-dark); font-weight: 600; }
+/* An address on any domain (an Other Staff login, owner 12 Dec 2026) has no suffix: settings-app.js removes it, and the
+   field, now the row's last child, is a whole field with all four corners — seen under 381px, where it wears its own edge. */
+.contact-email-row .contact-email-input:last-child { border-radius: var(--radius-field); }
 
 /* ── THE SUMMARY STRIP ─────────────────────────────────────────────────────────────────
    The one line at the top that answers "is my account and this device set up properly?" before
@@ -244,27 +142,11 @@ body {
 /* The strip's shell, its line and its two tones are the shared STATUS STRIP (shared.css), which the
    Operations page's "Needs attention" strip wears too (owner, 29 Nov 2026), so the two pages answer
    "is anything outstanding?" in one look. What is the Settings strip's own is below: its to-do list. */
-.settings-summary-items {
-    margin: 0;
-    padding-left: 18px;
-    color: var(--text-mid);
-}
+.settings-summary-items { color: var(--text-mid); }
 .settings-summary-items:empty { display: none; }
-/* EACH TO-DO LEADS TO ITS CARD (desktop audit, 7 Nov 2026). The items are links to the card that
-   fixes them — settings-app.js opens it on the way — so they read as links, in the strip's own ink,
-   and each is a 24px target under a thumb (WCAG 2.5.8), which the bare line never had to be. */
-.settings-summary-items a {
-    display: inline-block;
-    padding: 4px 0;
-    color: var(--text-dark);
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-}
+/* EACH TO-DO LEADS TO ITS CARD (desktop audit, 7 Nov 2026): settings-app.js opens it on the way. The rows' look is
+   the Satin block's. */
 .settings-summary-items a:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-xs); }
-@media (hover: hover) and (pointer: fine) {
-    .settings-summary-items a:hover { text-decoration-thickness: 2px; }
-}
 /* …and on a desktop they run ALONG the band, beside the line that counts them, rather than down its
    left edge: the strip spans the page, and three short lines stacked at its left left ~1,000px of
    amber with nothing in it. One row says the same thing at a third of the height. */
@@ -272,7 +154,6 @@ body {
     .settings-summary { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 24px; }
     .settings-summary-items { display: flex; flex-wrap: wrap; gap: 0 20px; padding-left: 0; list-style: none; }
 }
-.settings-summary-items li { margin: 2px 0; }
 
 /* Section labels (shared.css `.group-label`) — three words that group four cards into the questions
    they answer. BOTH columns' first labels, not just the side's (polish pass): with only `.col-side` zeroed, the
@@ -296,9 +177,6 @@ body {
     border-top-right-radius: 0;
     border-bottom-right-radius: 0;
 }
-/* An address on any domain (an Other Staff login, owner 12 Dec 2026) has no suffix: settings-app.js removes it,
-   and the field, now the row's last child, is a whole field with all four corners. */
-.contact-email-row .contact-email-input:last-child { border-radius: var(--radius-field); }
 .contact-email-domain {
     display: flex;
     align-items: center;
@@ -336,34 +214,18 @@ body {
         padding: 0 14px;
     }
 }
-/* SIDE BY SIDE, THE JOINED FIELD IS FOCUSED AS ONE (settings review, Nov 2026). The input drew its
-   outline and ring alone, stopping at the join, so the suffix looked like a separate, unfocused control.
-   The OUTLINE is the row's; the ring is the input's own (`.contact-email-input:focus-visible`, which every
-   field keeps — e2e/pages.spec.js measures it) carried on round the suffix, whose edge turns navy. The
-   suffix is lifted over the input so the input's ring stops at the join, and its own ring is clipped on
-   that side, so the two make one band with no seam and no doubled glow. */
+/* SIDE BY SIDE, THE JOINED FIELD IS FOCUSED AS ONE (settings review, Nov 2026). From 381px the ROW is the field
+   (the Satin block below gives it the fill and the edge), so the ROW wears the focus: the outline, the ring, the navy
+   edge and the white fill. The input inside wears none of them — its own ring drew a band round the address alone,
+   inside a row that stayed grey (15 Dec 2026). e2e/pages.spec.js measures the row's outline, as it does the Links
+   Selector's labelled rows. */
 @media (min-width: 381px) {
     .contact-email-row:has(.contact-email-input:focus-visible) {
         outline: var(--focus-outline);
         outline-offset: 2px;
         border-radius: var(--radius-field);
     }
-    .contact-email-row .contact-email-input:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-    .contact-email-domain { position: relative; z-index: 1; }
-    .contact-email-row:has(.contact-email-input:focus-visible) .contact-email-domain {
-        border-color: var(--primary-blue);
-        box-shadow: var(--focus-ring);
-        clip-path: inset(-4px -4px -4px 0);
-    }
-}
-
-/* The forgotten-password line, where forgetting it actually stops you, and the new password's rule under
-   its field (as the forced overlay's `.login-hint` sits): the same quiet help line under a field. */
-
-.pw-forgot, .pw-help {
-    font-size: var(--type-small);
-    color: var(--text-mid);
-    margin: -4px 0 12px;
+    .contact-email-row .contact-email-input:focus-visible { outline: none; box-shadow: none; }
 }
 
 /* One reveal control for all three password fields. A checkbox rather than a button because it
@@ -373,7 +235,6 @@ body {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin: 4px 0 12px;
     font-size: var(--type-small);
     color: var(--text-mid);
     cursor: pointer;
@@ -381,12 +242,7 @@ body {
 
 /* What this device is actually holding — the count that makes "move your pay data" mean
    something. Empty until the inventory has been read, and hidden while it is. */
-.pay-data-inventory {
-    font-size: var(--type-small);
-    font-weight: 600;
-    color: var(--text-dark);
-    margin: 10px 0 12px;
-}
+.pay-data-inventory { font-weight: 600; color: var(--text-dark); }
 .pay-data-inventory:empty { display: none; }
 
 /* ═══ TOUCH TARGETS ══════════════════════════════════════════════════════════════════════
@@ -423,18 +279,9 @@ body {
 .btn-contact-remove::after { content: ''; position: absolute; inset: -6px -4px; }
 
 @media (pointer: coarse) {
-    .btn-contact-remove {
-        display: inline-flex;
-        align-items: center;
-        padding: 12px 2px;
-        min-height: 44px;
-    }
+    .btn-contact-remove { padding: 12px 2px; }
     /* The row IS the control: a 44px floor here is what makes the 20px box below acceptable. */
     .pw-show-row { min-height: 44px; }
-    /* The summary's to-dos are links that open their card — under a thumb, the app's 44px like every
-       other control on the page (settings review, Nov 2026); they cleared only the 24px floor. */
-    .settings-summary-items a { display: inline-flex; align-items: center; min-height: 44px; padding: 0; }
-    .settings-summary-items li { margin: 0; }
 }
 
 /* ══ THE NEW DESIGN (Satin) — Settings' own, since its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.1, 13 Dec 2026) ══
@@ -501,7 +348,7 @@ body {
       background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white);
     }
     body.satinsettings .settings-summary[data-tone="all-set"] .status-strip-line { color: var(--success-text); }
-    /* A check that failed is GREY, as in today's design (owner, 11 Dec 2026: "Grey everywhere"): nothing was learnt, so
+    /* A check that failed is GREY (owner, 11 Dec 2026: "Grey everywhere"): nothing was learnt, so
        nothing is coloured as a finding — red is kept for a real fault. The box, the section's tile and its chip agree. */
     body.satinsettings .settings-summary[data-tone="error"] {
       background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
@@ -571,18 +418,18 @@ body {
     body.satinsettings .btn-action[hidden] { display: none; }
     /* A warning: the orange tile with ⚠ (the password is the surname). */
     body.satinsettings .pw-nudge:not([hidden]) {
-      margin: 0 0 6px; padding: 10px 12px; border: 0; border-radius: 14px;   /* a note's corner, as New CEA Link's and the Selector's */
+      margin: 0 0 10px; padding: 10px 12px; border: 0; border-radius: 14px;   /* a note's corner; 10px over the tile under it */
       background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
       color: var(--text-dark); font-size: var(--type-small); line-height: 1.4;
     }
     body.satinsettings .pw-nudge:not([hidden])::before { content: '⚠ '; content: '⚠ ' / ''; color: var(--orange-text); font-weight: 700; }
     /* What a save says: the green tile; a refusal the error's. */
     body.satinsettings .contact-feedback:not(:empty) { margin: 10px 0 0; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; }
-    body.satinsettings .contact-feedback:is(.ok, .error):not(:empty) { padding: 10px 12px; border-radius: 10px; font-weight: 600; }
+    body.satinsettings .contact-feedback:is(.ok, .err):not(:empty) { padding: 10px 12px; border-radius: 10px; font-weight: 600; }
     body.satinsettings .contact-feedback.ok:not(:empty) {
       background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text);
     }
-    body.satinsettings .contact-feedback.error:not(:empty) {
+    body.satinsettings .contact-feedback.err:not(:empty) {
       background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text);
     }
     /* Removing a saved email destroys a record: the error's ink, a full-width act with its reach. */
@@ -592,11 +439,11 @@ body {
     }
     /* WHAT NOTIFICATIONS BRING: A CHIP EACH (owner, 11 Dec 2026: "Turn the prototypes into reality" — the approval pack's
        Settings page). The kinds were a run of words and dots; each is now a chip with the emoji the rest of the app gives it
-       (the ☰ menu's documents, Pay's 💷, the Password section's 🔑, Trains' 🚆, Operations' 🙋 and 🐛), so the list can be
+       (the ☰ menu's documents, Pay's 💷, the Password section's 🔑, Operations' 🙋 and 🐛), so the list can be
        scanned. The chip's words come from the kind's `data-kind` and its emoji from `data-e` (settings.html); the span's own
        text — "Daily Huddle ·", punctuated by notif-card.js → punctuateKinds — stays in the page for a screen reader, drawn at
        nothing, and the chip's words are given an empty alternative so they are not read twice. Taller than the line of words
-       it replaces when the section is open (about 100px with the admin's eight kinds), by the owner's choice: the approval
+       it replaces when the section is open (about 100px with the admin's seven kinds), by the owner's choice: the approval
        pack named the trade-off. */
     body.satinsettings #notifKinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
     body.satinsettings #notifKinds[hidden] { display: none; }
@@ -620,17 +467,20 @@ body {
     }
     /* THE EMAIL BOX IS ONE FIELD (the approval pack): "@chilternrailways.co.uk" sits quietly inside its right end — the row
        wears the field's fill and edge, the input and the domain none — rather than a second grey box joined on. The input
-       keeps its own focus ring. Under 381px today's design already puts the domain under the field as plain text. */
+       wears the focus as every field does: the navy edge, the white fill and the ring (settings.css above gives it the
+       outline). Under 381px the domain sits under the field as plain text. */
     @media (min-width: 381px) {
       body.satinsettings .contact-email-row { border: var(--field-border); border-radius: var(--radius-field); background: var(--field-bg); }
       body.satinsettings .contact-email-row > .contact-email-input { border: 0; background: transparent; }
       body.satinsettings .contact-email-row > .contact-email-domain { border: 0; background: none; padding: 0 14px 0 6px; color: var(--text-mid); }
-      body.satinsettings .contact-email-row:has(.contact-email-input:focus-visible) .contact-email-domain { border: 0; box-shadow: none; clip-path: none; }
+      body.satinsettings .contact-email-row:has(.contact-email-input:focus-visible) {
+        border-color: var(--primary-blue); background: white; box-shadow: var(--focus-ring);
+      }
     }
     /* CHANGING A PASSWORD IS ONE ACT, ON ONE TILE (the approval pack): the three fields, their help lines and Show passwords
        on a breath of navy, as Pay's Year to Date box; Set password under it. The fields go white on the tile. */
     body.satinsettings #pwForm .pw-tile {
-      display: grid; padding: 12px 12px 6px; margin: 0 0 12px; border-radius: 14px;
+      display: grid; padding: 12px; margin: 0 0 12px; border-radius: 14px;
       background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
     }
     body.satinsettings #pwForm .pw-tile .contact-email-input { background-color: white; }
@@ -639,7 +489,6 @@ body {
     /* Show passwords is the tile's last line, 8px under Confirm and 12px over the tile's foot. Under a finger its row is 44px
        (settings.css, pointer: coarse) and that row's own space is the gap, so no margin is added to it — 10px over it left a
        35px empty band under Confirm (the space check). */
-    body.satinsettings #pwForm .pw-tile { padding-bottom: 12px; }
     body.satinsettings #pwForm .pw-tile .pw-show-row { margin: 8px 0 0; }
     @media (pointer: coarse) {
       body.satinsettings #pwForm .pw-tile .pw-show-row { margin: -4px 0 -12px; }
@@ -668,7 +517,7 @@ body {
 
     /* ══ EACH SECTION'S TILE IS ITS STATUS (the colour register, §3.4 — owner, 8 Dec 2026) ══════════════════════════
        Read from the card's own status chip, so the two never disagree: done green, to do or blocked orange, could not
-       check red; a section with no status keeps a breath of navy. The menu's tile, beside the section's name.
+       check grey; a section with no status keeps a breath of navy. The menu's tile, beside the section's name.
        ONLY WHERE A SECTION HAS A STATUS (owner, 9 Dec 2026: "Do your suggestions"). Settings is the one card page whose
        sections each say done or to do, so it is the one whose sections are tiles; every other card page's section keeps a
        bare emoji, which a tile would only colour with nothing to say (SATIN_DESIGN_LANGUAGE.md §3.4). 28px beside the
@@ -711,8 +560,6 @@ body {
        as the next field's. Now 6px under its own, and each field's name 16px under the line before it. */
     body.satinsettings #pwForm .pw-tile .contact-email-input { margin: 0; }
     body.satinsettings #pwForm .pw-tile > .contact-label { margin-top: 16px; }
-    /* The warning and the tile under it are two things: 10px between them, not 6. */
-    body.satinsettings .pw-nudge:not([hidden]) { margin-bottom: 10px; }
     /* The email's "@chilternrailways.co.uk" is the address's own other half, so it is set as the address is — the field's
        size, regular weight, in the quiet ink — not a 600-weight label at 12px beside a 16px address. */
     @media (min-width: 381px) {
@@ -720,5 +567,5 @@ body {
     }
 
     /* `hidden` still hides — the join added this beside every sheet's rules (design/satin/join-satin.py → hidden). */
-    body.satinsettings .btn-contact-remove[hidden], body.satinsettings .install-steps[hidden], body.satinsettings #notifKinds .notif-kind[hidden] { display: none; }
+    body.satinsettings .install-steps[hidden], body.satinsettings #notifKinds .notif-kind[hidden] { display: none; }
 }

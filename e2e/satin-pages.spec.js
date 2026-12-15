@@ -500,9 +500,8 @@ test('satin pages: the 26 weeks\' key is a row across the card on a computer, so
     expect(m.gridFromTop, 'the first grid starts within 240px of the card\'s top (309px as a list)').toBeLessThanOrEqual(240);
 });
 
-// SETTINGS IN TWO EQUAL COLUMNS (owner, 10 Dec 2026, option A; settings.css, satin-dress-cards.js →
-// yourDataUnderAccount): equal halves, Your data under Your account — and today's design keeps its own order.
-// Settings is Satin only since v29.18 (plan 2.1): it has no today's design left to compare.
+// SETTINGS IN TWO EQUAL COLUMNS (owner, 10 Dec 2026, option A; settings.css, settings-app.js → yourDataUnderAccount):
+// equal halves, Your data under Your account.
 test('satin pages: Settings in two equal columns on a computer, Your data under Your account', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s columns');
     await page.setViewportSize({ width: 1366, height: 768 });
@@ -525,18 +524,31 @@ test('satin pages: Settings in two equal columns on a computer, Your data under 
 
 // …BUT NOT WHILE YOUR ACCOUNT HAS OPENED ITSELF (the Satin review, 13 Dec 2026; settings-app.js → yourDataUnderAccount):
 // a work email not saved and a surname password open both sections, the left column ran twice the right's length and
-// Pay Calculator Data fell below the screen. Your data stays at the foot of the right column, where today's design has it.
+// Pay Calculator Data fell below the screen. Your data stays at the foot of the right column, where the markup puts it —
+// and it NEVER LEAVES IT (15 Dec 2026): before both cards had answered it went under Your account and came straight back.
 test('satin pages: Settings keeps Your data in the right column while Work Email or Password has opened itself', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s columns');
     await page.setViewportSize({ width: 1366, height: 768 });
     await seedMemberSession(page, 'G. Miller');
     await switchOn(page);
+    // Every column the card is put in, from the first parse: a move and its move back inside one wait would pass the
+    // end-state checks below.
+    await page.addInitScript(() => {
+        const w = /** @type {any} */ (window); w.__payDataPlaces = [];
+        new MutationObserver(() => {
+            const at = document.getElementById('payDataCard')?.parentElement?.className ?? '';
+            if (at && w.__payDataPlaces.at(-1) !== at) w.__payDataPlaces.push(at);
+        }).observe(document, { childList: true, subtree: true });
+    });
     await page.goto('/settings.html');
     await expect(page.locator('body')).toHaveClass(/satinsettings/);
     await expect(page.locator('#contactStatusChip')).toHaveAttribute('data-tone', /^(action|blocked|error)$/);
     await expect(page.locator('.col-side > #payDataCard')).toBeAttached();
     const order = await page.evaluate(() => [...(/** @type {HTMLElement} */ (document.querySelector('.col-side'))).children].map(c => c.id).filter(Boolean));
     expect(order.slice(-2), 'Your data\'s label and card at the foot of the right column').toEqual(['payDataLabel', 'payDataCard']);
+    await expect(page.locator('#passwordStatusChip')).toHaveAttribute('data-tone', /.+/);
+    expect(await page.evaluate(() => /** @type {any} */ (window).__payDataPlaces), 'Your data never left the right column')
+        .toEqual(['col-side']);
     const ends = await page.evaluate(() => ['.col-main', '.col-side'].map(sel => Math.round(/** @type {HTMLElement} */ (document.querySelector(sel)).getBoundingClientRect().height)));
     expect(Math.abs(ends[0] - ends[1]), `the columns end closer than with Your data on the left (${ends.join(' / ')}px)`).toBeLessThan(Math.max(...ends) / 2);
 });

@@ -90,6 +90,9 @@ const NO_INDICATOR_EXEMPT = [
     // The new design (links-selector.css, its own since v29.19): the Links Selector's two pickers are ROWS, and the row carries
     // the ring (`.sp-choice > .control-group--stacked:has(.fieldpick:focus-visible)`), as the option rows above.
     'body.satinsel #selectorControls .fieldpick:focus-visible',
+    // Settings' work email from 381px: the ROW is the field (its "@chilternrailways.co.uk" inside it), so the row wears
+    // the outline and the ring (`.contact-email-row:has(.contact-email-input:focus-visible)`, settings.css), as above.
+    '.contact-email-row .contact-email-input:focus-visible',
 ];
 
 /** A selector list split at its top-level commas — not the ones inside `:not(…)` or `[…]`. */

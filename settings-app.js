@@ -2,7 +2,7 @@
 /**
  * settings-app.js — Coordinator for settings.html.
  *
- * Owns: login/session check and the page's cards, each reporting its state to settings-status.js. The `?`
+ * Owns: the page's start-up (through page-start.js) and its cards, each reporting its state to settings-status.js. The `?`
  * panels' content is settings-tips.js, the Password card settings-password-card.js and the Install card
  * settings-install-card.js; the Work Email and Pay Calculator Data cards are wired here. The session is
  * shared with every page via the same AUTH_KEY, so a member signed in elsewhere arrives without the login
@@ -111,12 +111,19 @@ export function init() {
         _paintSummary();
     }
 
+    /** What the summary last showed, so a report that changes nothing in it repaints nothing. */
+    let _summaryShown = '';
     function _paintSummary() {
         const box   = document.getElementById('settingsSummary');
         const line  = document.getElementById('settingsSummaryLine');
         const items = document.getElementById('settingsSummaryItems');
         if (!box || !line || !items) return;
         const s = summarise(_states);
+        // ONLY WHEN IT CHANGES (15 Dec 2026): the line is a live region, and every report rewrote it — a screen reader heard
+        // it again for each card that answered, and the to-do links were rebuilt under the reader's focus.
+        const shownNow = JSON.stringify([s.tone, s.headline, s.items, s.cards, s.ids]);
+        if (shownNow === _summaryShown) return;
+        _summaryShown = shownNow;
         box.hidden = false;
         box.setAttribute('data-tone', s.tone);
         setStatus(line, s.headline);
@@ -166,28 +173,20 @@ export function init() {
         });
     }
 
-    // ── Wired BEFORE the sign-in decision, as Operations does ──────────────────────
-    // initAuthorised() has no try/catch on the signed-in path, so a throw in any card's wiring would skip
-    // these. Hold a release's reload, and a notification tap, while a save is on its way: the contact card's
-    // writes are counted by slow-save; the password's change and its "own password" record by
-    // `trackBackgroundWrite` (claim-retry.js), which `writesInFlight` reads; and the re-authentication before
-    // them, which writes nothing, by `passwordSaving()` (settings-password-card.js). Behaviour-tested in
-    // e2e/settings.spec.js.
+    // ── Wired BEFORE the sign-in decision, as Operations does, so nothing a card does can stop them ──────
+    // Hold a release's reload, and a notification tap, while a save is on its way: the email's writes and the password's
+    // change are counted by `writesInFlight` (slow-save, claim-retry.js), the re-authentication before them by
+    // `passwordSaving()` (settings-password-card.js). Behaviour-tested in e2e/settings.spec.js.
     const _busy = () => writesInFlight() > 0 || passwordSaving();
     registerServiceWorker({ beforeReload: () => reloadWhenNotBusy(_busy), isBusy: _busy });
     // The ? buttons are static markup, signed in or not. The Notifications panel's admin-only kinds are asked
     // at each open, by the same gate that lists them on the card (below).
     initTipsLightbox(CARD_TIPS, { getIsAdmin: () => !!currentUser && navGatesFor(currentUser).isAdmin });
 
-    // The start-up every card-opening page shares (page-start.js): the Back guard, the policy
-    // (auth-policy.js; AUTH_AND_SESSIONS.md → Architecture, Layer 2) decided from the LOCAL session — "any
-    // named user" (role null, Other Staff admitted), so 'login' iff there is no local session — and the
-    // in-place sign-in, which runs initAuthorised() in place and reloads if it throws mid-wiring. Before
-    // initAuthorised runs, the start-up re-establishes the member's own Firebase session, fulfils
-    // `sessionReady`, guards it, runs the forced set-password step (AUTH_AND_SESSIONS.md → "The forced
-    // password overlay") NOW with the session as its barrier — before any card can throw, so the sign-in's
-    // one-shot marker is spent as the page opens — and starts the error reporter and the usage and latency
-    // counts behind it.
+    // The start-up every card-opening page shares (page-start.js): the Back guard, the policy (auth-policy.js) decided
+    // from the LOCAL session — any named user, Other Staff admitted — and the in-place sign-in. Before initAuthorised
+    // runs it re-establishes the Firebase session (`sessionReady`), runs the forced set-password step with the session as
+    // its barrier, and starts the error reporter and the usage and latency counts (page-start.js says why each).
     // Ctrl+P / ⌘P says what the printed note says, rather than previewing it (print-notice.js).
     refusePrintKey({ confirmDialog });
     startPage({ page: 'settings', label: 'Settings', run: initAuthorised,
@@ -204,8 +203,10 @@ export function init() {
         // session (saveSession ran before onSuccess). Identical no-op re-read on a normal signed-in load.
         currentSession  = getSession();
         currentUser     = currentSession?.name ?? null;
-        // The drawer, ONCE, with the signed-in identity, and BEFORE the cards: initApp() has no try/catch,
-        // so a throw in any card's wiring must not leave a signed-in member without Sign out.
+        // The ? panels for THIS reader: an Other Staff login's Work Email panel says any domain will do (settings-tips.js).
+        if (emailMayBeAnyDomain(currentUser)) initTipsLightbox(cardTipsFor({ anyDomainEmail: true }), { getIsAdmin: () => !!currentUser && navGatesFor(currentUser).isAdmin });
+        // The drawer, ONCE, with the signed-in identity, and BEFORE the cards: each card is wired in its own try
+        // (wireCard), but the drawer is what holds Sign out, so it comes first whatever a card does.
         wireNavPanel();
         initApp();
         // Usable from here: the cards are wired — on the sign-in path, AFTER the sign-in, which is where the
@@ -216,12 +217,8 @@ export function init() {
 
     // ── Main app init (runs when authenticated) ───────────────────────────────────
     function initApp() {
-        // notif card collapse is wired by initNotificationsCard() below.
-
-        // EACH CARD IS WIRED ON ITS OWN: one card that threw would stop every card after it, and the summary
-        // — which waits for all of them — would say "Checking…" for good. A card that cannot be set up says
-        // so on its own chip, and the summary reports a failed check instead of waiting for one that never
-        // comes.
+        // EACH CARD IS WIRED ON ITS OWN: one card that threw would stop every card after it, and the summary — which
+        // waits for all of them — would say "Checking…" for good. A card that cannot be set up says so on its own chip.
 
         // Work Email card
         wireCard('work-email', initContactCard);
@@ -229,18 +226,15 @@ export function init() {
         // Password card (AUTH_AND_SESSIONS.md → "Chosen passwords" — chosen password + migration status; settings-password-card.js)
         wireCard('password', () => initPasswordCard({ member: currentUser, reportSetting, cardHandles: _cardHandles }));
 
-        // Notifications card. It reports its own state — notif-card-core.js's words are the authority, and a
-        // second `peekNotifState` read here could disagree with the screen. It names the pay reminder only to
-        // those it is SENT to — the server's own rule, `sentPayReminder`, which the Calendar's strip asks too
-        // — and the two admin-only kinds to the admin, and re-registers this device once `sessionReady` is
-        // true (notif-card.js).
+        // Notifications card. It reports its own state (notif-card-core.js's words are the authority); it names the pay
+        // reminder only to those it is SENT to (`sentPayReminder`, the server's rule) and the admin-only kinds to the admin.
         wireCard('notifications', () => {
-        _cardHandles['notifications'] = initNotificationsCard({
-            onState: (state, chip, tone) => reportSetting('notifications', state, chip, tone),
-            payReminders: sentPayReminder(teamMembers.find(m => m.name === currentUser) ?? null),
-            adminNotices: !!currentUser && navGatesFor(currentUser).isAdmin,
-            sessionReady,
-        });
+            _cardHandles['notifications'] = initNotificationsCard({
+                onState: (state, chip, tone) => reportSetting('notifications', state, chip, tone),
+                payReminders: sentPayReminder(teamMembers.find(m => m.name === currentUser) ?? null),
+                adminNotices: !!currentUser && navGatesFor(currentUser).isAdmin,
+                sessionReady,
+            });
         });
         // Pay Calculator Data — a pointer card, so collapse and the inventory are all it has. Read
         // BEFORE the Install card (Nov 2026): on an iPhone its first step copies the figures across
@@ -273,7 +267,11 @@ export function init() {
      * @param {() => void} wire
      */
     function wireCard(id, wire) {
-        try { wire(); } catch (err) {
+        try {
+            wire();
+            // A card can report DURING its wiring, before its handle is stored to be opened (Notifications, its markup missing).
+            if (id && _states[id] && shouldOpen(_states[id])) _cardHandles[id]?.setOpen(true);
+        } catch (err) {
             console.error(`[settings] the ${id ?? 'About'} card could not be set up:`, err);
             if (id) reportSetting(id, 'error', 'Couldn’t check');
         }
@@ -343,11 +341,7 @@ export function init() {
         const domainEl = document.getElementById('workEmailDomain');
         if (domainEl && anyDomain) domainEl.remove();
         else if (domainEl) domainEl.textContent = '@' + CONFIG.WORK_EMAIL_DOMAIN;
-        if (anyDomain) {
-            emailInput.placeholder = 'name@yourcompany.co.uk';
-            // The ? panel's first line says "Use your Chiltern work email": theirs says any domain will do.
-            initTipsLightbox(cardTipsFor({ anyDomainEmail: true }), { getIsAdmin: () => !!currentUser && navGatesFor(currentUser).isAdmin });
-        }
+        if (anyDomain) emailInput.placeholder = 'name@yourcompany.co.uk';
 
         // Guard against a slow Firestore load overwriting text the user has already typed.
         // Listen to both 'input' and 'change' — some browsers (Chrome on Android) fire
@@ -368,8 +362,12 @@ export function init() {
         // "✓ SAVED" ANSWERS THE ADDRESS IT WAS SAID ABOUT (settings review, Nov 2026). Typing a different one
         // left the tick beside it, reading as though the new address were saved before Save was pressed.
         let savedEmail = '';   // the full address the card last saw saved; '' when none is
+        /** Whether the box now holds what is saved — an empty box when nothing is. */
+        const boxIsSaved = () => (emailInput.value.trim() ? full(emailInput.value) : '').toLowerCase() === savedEmail.toLowerCase();
         emailInput.addEventListener('input', () => {
-            if (feedback.classList.contains('ok') && full(emailInput.value).toLowerCase() !== savedEmail.toLowerCase()) setFeedback('', '');
+            if (feedback.classList.contains('ok') && !boxIsSaved()) setFeedback('', '');
+            // …and "not saved yet" is untrue once the box is typed back to the saved address (15 Dec 2026).
+            else if (feedback.classList.contains('pending') && boxIsSaved()) setFeedback('', '');
         });
 
         function setFeedback(/** @type {string} */ msg, /** @type {string} */ state) {
@@ -551,15 +549,17 @@ export function init() {
  * set by this module with its words — Your data stays at the foot of the right column, where the markup puts it.
  *
  * Moved only when not already in place, and never while focus is inside it, so a control is not moved under the reader.
- * Run on every change to the page (satin-common.js → watch), as the chips' tones arrive.
+ * Run on every change to the page (satin-common.js → watch), and NOT UNTIL BOTH TONES HAVE ARRIVED (15 Dec 2026): before,
+ * the section went under Your account and came straight back when a card opened itself — a jump on screen.
  */
 const OPENS_ITSELF = ['action', 'blocked', 'error'];
 function yourDataUnderAccount() {
     const main = document.querySelector('.col-main'), side = document.querySelector('.col-side');
     const label = document.getElementById('payDataLabel'), card = document.getElementById('payDataCard');
     if (!main || !side || !label || !card) return;
-    const accountOpen = ['contactStatusChip', 'passwordStatusChip']
-        .some(id => OPENS_ITSELF.includes(document.getElementById(id)?.dataset.tone ?? ''));
+    const tones = ['contactStatusChip', 'passwordStatusChip'].map(id => document.getElementById(id)?.dataset.tone ?? '');
+    if (tones.some(t => !t)) return;   // a card still checking: where it stands is not known yet
+    const accountOpen = tones.some(t => OPENS_ITSELF.includes(t));
     const to = accountOpen ? side : main;
     if (label.parentElement === to && label.nextElementSibling === card && to.lastElementChild === card) return;
     if (card.contains(document.activeElement)) return;
