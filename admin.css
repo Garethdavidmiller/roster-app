@@ -97,15 +97,6 @@
     body.satinadmin .day-row.active .col-pills, body.satinadmin .day-row.selected .col-pills { border-top: 1px solid color-mix(in oklab, var(--k) 18%, white); padding-top: 8px; margin-top: 2px; }
     body.satinadmin .day-row.active .col-pills::before, body.satinadmin .day-row.selected .col-pills::before, body.satinadmin .day-row.active .col-time::before { color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; }
     body.satinadmin .day-row .col-base .shift-badge { --k: var(--border-mid); --ink: var(--text-mid); border-radius: 7px; padding: 5px 8px; border: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); font-size: var(--type-small); }
-    body.satinadmin .shift-badge.badge-early { --k: var(--orange); --ink: var(--orange-text); }
-    body.satinadmin .shift-badge.badge-late { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
-    body.satinadmin .shift-badge.badge-night { --k: var(--night); --ink: var(--night); }
-    body.satinadmin .shift-badge.badge-spare { --k: var(--purple); --ink: var(--purple); }
-    body.satinadmin .shift-badge.badge-rdw { --k: var(--rdw); --ink: var(--rdw-text); }
-    body.satinadmin .shift-badge.badge-al { --k: var(--al); --ink: var(--al-text); }
-    body.satinadmin .shift-badge.badge-sick { --k: var(--absence); --ink: var(--absence-text); }
-    body.satinadmin .shift-badge.badge-other { --k: var(--other); --ink: var(--other-text); }
-    body.satinadmin .shift-badge.badge-unknown { --k: var(--text-light); --ink: var(--text-mid); border: 0; }
     body.satinadmin .day-row .col-base .shift-badge.badge-rest { background: white; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid); }
     body.satinadmin .day-row .col-base .shift-badge:not(.badge-rest) { background: white; }
     body.satinadmin .save-hint { color: var(--text-mid); }

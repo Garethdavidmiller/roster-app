@@ -513,6 +513,15 @@
     body.satinadmin .note-box.note-box--amber { --note-tone: var(--orange); --note-wash: 10%; --note-edge: 40%; }
     body.satinadmin .note-box.note-box--error { --note-tone: var(--error-red); --note-wash: 10%; --note-edge: 40%; background: var(--error-bg); }
     body.satinadmin .btn-action.btn-secondary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
+    body.satinadmin .shift-badge.badge-early { --k: var(--orange); --ink: var(--orange-text); }
+    body.satinadmin .shift-badge.badge-late { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+    body.satinadmin .shift-badge.badge-night { --k: var(--night); --ink: var(--night); }
+    body.satinadmin .shift-badge.badge-spare { --k: var(--purple); --ink: var(--purple); }
+    body.satinadmin .shift-badge.badge-rdw { --k: var(--rdw); --ink: var(--rdw-text); }
+    body.satinadmin .shift-badge.badge-al { --k: var(--al); --ink: var(--al-text); }
+    body.satinadmin .shift-badge.badge-sick { --k: var(--absence); --ink: var(--absence-text); }
+    body.satinadmin .shift-badge.badge-other { --k: var(--other); --ink: var(--other-text); }
+    body.satinadmin .shift-badge.badge-unknown { --k: var(--text-light); --ink: var(--text-mid); border: 0; }
     /* ── design/satin/shared/desk.css ── */
     @media (min-width: 600px) {
         body.satinnav.satinmast .app-header, body.satinnav.satinadmin main.container, body.satinnav.satinadmin main.app, body.satinnav.satinpay .app { margin-inline: auto; }

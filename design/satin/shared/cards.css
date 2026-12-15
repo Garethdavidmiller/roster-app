@@ -488,3 +488,18 @@ body.satinadmin .btn-action.btn-secondary {
   background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue);
   font-size: var(--type-button); font-weight: 600;
 }
+
+/* ── A SHIFT BADGE WEARS ITS KIND, ON EVERY CARD PAGE (Admin's move to Satin only, 2.9, 15 Dec 2026) ──
+   Each kind of shift's tile colour (`--k`) and ink (`--ink`). They were written for Admin's week, but every card page
+   wears `satinadmin`, so they reached Operations' roster review too; moved into admin.css with the rest of Admin's
+   rules, its badges went grey (CI's operations-roster-review baseline caught it). They are shared, so they live here
+   until the shared layer moves (step 10). test/satin-badge-kinds.test.mjs holds every kind to a rule. */
+body.satinadmin .shift-badge.badge-early { --k: var(--orange);   --ink: var(--orange-text); }
+body.satinadmin .shift-badge.badge-late  { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+body.satinadmin .shift-badge.badge-night { --k: var(--night);    --ink: var(--night); }
+body.satinadmin .shift-badge.badge-spare { --k: var(--purple);   --ink: var(--purple); }
+body.satinadmin .shift-badge.badge-rdw   { --k: var(--rdw);      --ink: var(--rdw-text); }
+body.satinadmin .shift-badge.badge-al    { --k: var(--al);       --ink: var(--al-text); }
+body.satinadmin .shift-badge.badge-sick  { --k: var(--absence);  --ink: var(--absence-text); }
+body.satinadmin .shift-badge.badge-other { --k: var(--other);    --ink: var(--other-text); }
+body.satinadmin .shift-badge.badge-unknown { --k: var(--text-light); --ink: var(--text-mid); border: 0; }   /* the Calendar cell's grey tile (12 Dec 2026) */
