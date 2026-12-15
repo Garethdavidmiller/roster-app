@@ -44,6 +44,11 @@ test.describe('trains', () => {
         // Chiltern's books say nothing about Christmas, so the page says it cannot answer for it.
         await expect(page.locator('#trFestive')).toBeVisible();
         await expect(page.locator('#trFestive')).toContainText('Christmas and New Year times are not on this page.');
+        // …and where they are, one tap away, in a new tab (owner, 14 Dec 2026).
+        const planner = page.locator('#trFestive a', { hasText: 'the journey planner' });
+        await expect(planner, 'the warning says what is missing and leaves the reader to find it').toHaveAttribute('href', 'https://www.nationalrail.co.uk/journey-planner/');
+        await expect(planner).toHaveAttribute('target', '_blank');
+        await expect(planner).toHaveAttribute('rel', /noopener/);
 
         // What's changing: sentences, biggest first, and a tap opens that station.
         const heads = page.locator('#trChanges .tr-head');
