@@ -1741,22 +1741,17 @@ test('satin pages: the colour register — New CEA Link\'s choices wear the kind
 });
 
 // PAY IN SATIN (owner, 9 Dec 2026: "Do all your recommendations based on a highly designed cohesive version of satin.
-// Remember some colour"). A card page, Admin's recipe; paycalc-satin.css is what only Pay has. What must hold: off,
-// today's page and no Satin module; on, the payslip's arrows still change the payslip, its title drops the number the
-// chip beside it already shows (the options keep their whole words), and the money that is yours is GREEN.
-test('satin pages: Pay — off, today\'s; on, the card page: the payslip between its arrows, and the take-home green', async ({ page }, info) => {
+// Remember some colour"). A card page, Admin's recipe; the end of paycalc-fields.css is what only Pay has (the page's own
+// since 2.8). What must hold: the payslip's arrows still change the payslip, its title drops the number the chip beside it
+// already shows (the options keep their whole words), and the money that is yours is GREEN.
+test('satin pages: Pay — the card page: the payslip between its arrows, and the take-home green', async ({ page }, info) => {
+    onPhone(info);   // the phone's layout; a computer's has tests of its own
+    const errors = collectFatalErrors(page);
     await page.clock.setFixedTime(new Date('2026-11-07T09:00:00Z'));
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    // Satin only since 2.8 (SATIN_ONLY_PLAN.md): the half that read today's page with the switch off went with it.
     await page.goto('/paycalc.html');
-    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
-    await expect(page.locator('body')).not.toHaveClass(/satinpay/);
-    expect(await loaded(page, 'satin-dress-cards.js'), 'satin-dress-cards.js is not downloaded with the switch off').toBe(false);
-    if (!isTouchProject(info)) return;   // the phone's layout; a computer's has tests of its own
-
-    const errors = collectFatalErrors(page);
-    await switchOn(page);
-    await page.reload();
     await expect(page.locator('body')).toHaveClass(/satinpay/);
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     // The payslip's title: no "· P36" on the face; the option, which the list and a screen reader read, keeps it.
@@ -1769,6 +1764,17 @@ test('satin pages: Pay — off, today\'s; on, the card page: the payslip between
     await expect(face.locator('.sp-now-dot')).toHaveCount(0);
     expect(await page.locator('.period-controls > .sp-sub').evaluate(e => getComputedStyle(e, '::after').content),
         'today\'s payslip says so beneath it').toBe('"This pay period"');
+    // …and in the list, where it picks one payslip out of thirteen, the ● is the gold dot: one row's, hidden from a screen
+    // reader, the words still the option's (the page hands it to the sheet since 2.8: select-sheet.js → drawName).
+    await page.locator('#periodSelectTrigger').click();
+    const dots = page.locator('.picker-opt .picker-opt-name > .sp-now-dot');
+    await expect(dots).toHaveCount(1);
+    await expect(dots).toHaveAttribute('aria-hidden', 'true');
+    await expect(dots.locator('xpath=..')).toHaveText(/^● Paid \d+ \w+ \d{4} · P\d+$/);
+    expect(await dots.evaluate(d => getComputedStyle(d).backgroundColor), 'the dot is gold').toBe(
+        await page.evaluate(() => { const i = document.body.appendChild(document.createElement('i')); i.style.background = 'var(--accent-gold)'; const c = getComputedStyle(i).backgroundColor; i.remove(); return c; }));
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.picker-sheet-overlay.open, .lb-overlay.open')).toHaveCount(0);
     // The calendar's days wear the kind a rate does: a worked Sunday's chip is the Sunday rate's chip, not Late's blue.
     await page.locator('#rosterDaysToggle').click();
     const sunday = page.locator('.roster-day-chip--sun').first();
@@ -2184,9 +2190,9 @@ test('satin pages: every card page\'s sections are as tall as today\'s, give or 
         }
         return last;
     };
-    // Settings, New CEA Link, Trains and Operations left at their moves to Satin only (SATIN_ONLY_PLAN.md 2.1, 2.3–2.5): no
-    // today's design to measure against.
-    for (const url of ['/admin.html', '/paycalc.html']) {
+    // Settings, New CEA Link, Trains, Operations and Pay left at their moves to Satin only (SATIN_ONLY_PLAN.md 2.1, 2.3–2.5,
+    // 2.8): no today's design to measure against.
+    for (const url of ['/admin.html']) {
         await page.goto(url);
         await expect(page.locator('body'), `premise: ${url} is today's design`).not.toHaveClass(/satin/);
         const today = await measure();
@@ -3250,14 +3256,15 @@ test('satin pages: on a load where Satin is late, the card page waits behind the
     const held = new Promise(r => { release = () => r(undefined); });
     // Every way in is held: the early start (satin-boot.js), the module it shares, and the dress the page's own script imports.
     await page.route(/\/satin-(boot|page|dress-cards)\.js$/, async route => { await held; await route.continue(); });
-    // The Pay Calculator, a card page still dressed at load: Trains, which this used, is Satin in its own markup since 2.4.
-    await page.goto('/paycalc.html', { waitUntil: 'commit' });
+    // Admin, the card page still dressed at load: Trains, which this used, is Satin in its own markup since 2.4, and Pay,
+    // which it used next, since 2.8.
+    await page.goto('/admin.html', { waitUntil: 'commit' });
     await expect(page.locator('main')).toHaveCount(1);
     await expect(page.locator('html')).toHaveClass(/\bsatin-early\b/);
     await expect(page.locator('body'), 'premise: Satin has not dressed it yet').not.toHaveClass(/satin/);
     expect(await page.locator('main').evaluate(e => getComputedStyle(e).visibility), 'today\'s page waits').toBe('hidden');
     release();
-    await expect(page.locator('body')).toHaveClass(/satinpay/);
+    await expect(page.locator('body')).toHaveClass(/satinadmin/);
     await expect(page.locator('main')).toBeVisible();
 });
 

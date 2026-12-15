@@ -20,7 +20,8 @@ import { RAIL_MIN_WIDTH } from '../satin-common.js';
 // which satin-pages.spec.js holds, so it leaves these lists; and a test that only needed SOME signed-in card page runs
 // on Admin, which moves last of the card pages (step 9).
 /** @type {Set<string>} */
-const MOVED = new Set(['settings.html', 'links-selector.html', 'newlink.html', 'trains.html', 'operations.html', 'link-designer.html']);   // 2.1–2.6, 13–14 Dec 2026
+const MOVED = new Set(['settings.html', 'links-selector.html', 'newlink.html', 'trains.html', 'operations.html', 'link-designer.html',
+    'paycalc.html']);   // 2.1–2.6 and 2.8, 13–15 Dec 2026
 const TODAYS_PAGES = APP_PAGES_LIST.filter(p => !MOVED.has(p.file));
 const TODAYS_HOST = '/admin.html';
 
@@ -95,8 +96,8 @@ test('a card title\'s emoji sits inside its title, on its first line, and a wrap
             expect(f.onFirstLine, `${p.url}: "${f.title}" — the emoji sits between the lines rather than on the first ('align-items: baseline' in shared.css)`).toBe(true);
         }
     }
-    // 15 at 2.5: the walk covers only the pages still on today's design (TODAYS_PAGES), fewer as each moves to Satin only.
-    expect(measured, 'the walk must reach real card titles, or it proves nothing').toBeGreaterThan(10);   // >20 until Operations left at 2.5
+    // 4 at 2.8 (Admin's): the walk covers only the pages still on today's design (TODAYS_PAGES), fewer as each moves to Satin only.
+    expect(measured, 'the walk must reach real card titles, or it proves nothing').toBeGreaterThan(3);   // >20 until Operations left at 2.5, >10 until Pay at 2.8
     expect(wrapped, 'no title wrapped at 320px, so the hanging checks never ran — "Holiday Pay Premium (HPP)" did when this was written').toBeGreaterThan(0);
 });
 
@@ -490,7 +491,7 @@ for (const [width, height] of [[1366, 650], [1280, 593]]) {
 for (const [width, height] of [[1280, 593], [1366, 650]]) {
     test(`About is read whole in a ${width}×${height} window, from the Calendar's logo and from a page's drawer`, async ({ page }, info) => {
         test.skip(isTouchProject(info), 'a laptop window');
-        // seedSession, not seedMemberSession: it is the seeder that also keeps the Pay page's own notice away.
+        // seedSession, not seedMemberSession: it is the seeder that also keeps a page's own notice away.
         await seedSession(page, 'G. Miller');
         await seedMember(page, 'G. Miller');
         await page.addInitScript(() => {
@@ -498,7 +499,9 @@ for (const [width, height] of [[1280, 593], [1366, 650]]) {
             w.__E2E = Object.assign(w.__E2E || {}, { authUser: true });
         });
         await page.setViewportSize({ width, height });
-        for (const url of ['/', '/paycalc.html']) {
+        // A page's drawer: Admin's, the card page still on today's design (Pay, which this used, is Satin only since
+        // 2.8, and on a computer its menu is the rail, About its head's).
+        for (const url of ['/', TODAYS_HOST]) {
             await page.goto(url);
             await waitForPageSettled(page);
             if (url === '/') await page.locator('.title-icon').first().click();
@@ -675,7 +678,7 @@ test('from 1024px the app\'s name sits at the window\'s centre on every page, cl
         }
     }
     // Two widths, every page still on today's design (TODAYS_PAGES): fewer as each page moves to Satin only.
-    expect(checked, 'too few pages showed their header — the test checked almost nothing').toBeGreaterThan(5);   // >10 until Trains left at 2.4, >9 until Operations at 2.5, >7 until the Link Designer at 2.6
+    expect(checked, 'too few pages showed their header — the test checked almost nothing').toBeGreaterThan(3);   // >10 until Trains left at 2.4, >9 until Operations at 2.5, >7 until the Link Designer at 2.6, >5 until Pay at 2.8
 });
 test('below 1024px the app\'s name keeps to the room between ☰ and the badge, in large text too', async ({ page }) => {
     await page.setViewportSize({ width: 800, height: 900 });
@@ -722,8 +725,9 @@ test('below 1024px ☰ and the page badge stand in the same place on every sub-p
             });
             if (at) seen[p.file] = at;
         }
-        // More than 1: the pages that are Satin only (MOVED) draw Satin's masthead, whose badge is only its tile.
-        expect(Object.keys(seen).length, `at ${width}px too few pages showed their header`).toBeGreaterThan(1);   // >4 until Trains left at 2.4, >3 until Operations at 2.5, >2 until the Link Designer at 2.6
+        // Admin alone since Pay's move (2.8): the pages that are Satin only (MOVED) draw Satin's masthead, whose badge is only
+        // its tile, so until Admin moves too (2.9, when this test goes) it holds Admin's place at each width.
+        expect(Object.keys(seen).length, `at ${width}px too few pages showed their header`).toBeGreaterThanOrEqual(1);   // >4 until Trains left at 2.4, >3 until Operations at 2.5, >2 until the Link Designer at 2.6, >1 until Pay at 2.8
         expect(new Set(Object.values(seen)).size, `at ${width}px ☰ moves between pages: ${JSON.stringify(seen, null, 1)}`).toBe(1);
     }
 });
@@ -749,7 +753,7 @@ test('on a phone the app\'s name stops short of the badge, at the normal size an
         }
     }
     // Two widths, every card page that still shows its badge's words: fewer as each moves to Satin only (MOVED).
-    expect(checked, 'no header was measured — this proves nothing').toBeGreaterThanOrEqual(4);   // 10 until Trains left at 2.4, 8 until Operations at 2.5, 6 until the Link Designer at 2.6
+    expect(checked, 'no header was measured — this proves nothing').toBeGreaterThanOrEqual(2);   // 10 until Trains left at 2.4, 8 until Operations at 2.5, 6 until the Link Designer at 2.6, 4 until Pay at 2.8
 });
 
 test('no card\'s chip covers its title in larger text, on any card page', async ({ page }) => {
@@ -831,7 +835,7 @@ test('a card header\'s hint runs its full width under a chip, on every card page
                     .toMatchObject({ full: true, under: true, alignedLeft: true });
             }
         }
-        if (width < 1280) expect(measured, `at ${width}px no header with a chip was measured — this proves nothing`).toBeGreaterThanOrEqual(5);   // 8 until Settings' five left at its move to Satin only (2.1), 6 until Trains' (2.4)
+        if (width < 1280) expect(measured, `at ${width}px no header with a chip was measured — this proves nothing`).toBeGreaterThanOrEqual(1);   // 8 until Settings' five left at its move to Satin only (2.1), 6 until Trains' (2.4), 5 until Pay's four (2.8)
     }
 });
 
@@ -980,7 +984,8 @@ test('every card page puts its first card the same distance under the header, at
 // It was assembled from mismatched parts: Print a 20px pill above 10px rows; Print before the links on
 // the Calendar and after them on Pay; one centred tip over three edge-aligned keyboard rows, and tips
 // that said "Tap" to a mouse. Measured on the rendered panels — the Calendar's (tips, Print, guide,
-// bug) and Pay's (badge, Print, guide, bug).
+// bug) and a card page's (badge, guide, Calendar, bug): Admin's, still on today's design (Pay's — badge, Print, guide, bug —
+// which this used, is Satin only since 2.8).
 test('About panel: one order, one corner, and the tips line up with the keyboard rows', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'the keyboard rows are a fine pointer\'s');
     await page.setViewportSize({ width: 1366, height: 900 });
@@ -1021,15 +1026,17 @@ test('About panel: one order, one corner, and the tips line up with the keyboard
     expect(said.length, 'premise: both tip sets, the month\'s and Team Week View\'s').toBeGreaterThanOrEqual(5);
     expect(said.filter(t => /^\s*(Tap|Click)\b/.test(t)), 'a tip a mouse reads too says "Select", not "Tap"').toEqual([]);
 
-    await page.goto('/paycalc.html');
-    await expect(page.locator('#settingsCard')).toBeVisible();
+    await page.goto(TODAYS_HOST);
+    await waitForPageSettled(page);
     await page.locator('#navMenuBtn').click();
     await page.locator('#navPanelBrand').click();
     await expect(page.locator('#iconLightbox')).toBeVisible();
-    const pay = await layout();
-    expect(pay.map(r => r.kind), 'Pay: the same order as the Calendar').toEqual(['print', 'link', 'bug']);
-    expect(new Set(pay.map(r => r.radius))).toEqual(new Set(['12px']));
-    await expect(page.locator('#iconLightbox .lightbox-badge'), 'the drawer pill\'s emoji and name').toHaveText('💷 Pay');
+    const card = await layout();
+    // Admin's About offers no Print (its page prints a note), and two links (its guide and the Calendar): the
+    // Calendar's order without Print — the links, then Report a bug last.
+    expect(card.map(r => r.kind), 'a card page: the same order as the Calendar').toEqual(['link', 'link', 'bug']);
+    expect(new Set(card.map(r => r.radius))).toEqual(new Set(['12px']));
+    await expect(page.locator('#iconLightbox .lightbox-badge'), 'the drawer pill\'s emoji and name').toHaveText('📝 Admin');
 });
 
 // ── A THUMB'S ROWS (polish pass, 29 Nov 2026) ───────────────────────────────────────────────────
@@ -1800,7 +1807,9 @@ test('every focusable field wears the field ring when focused @a11y', async ({ p
                 await Promise.all(el.getAnimations().map(a => a.finished.catch(() => {})));
                 // A picker in a labelled ROW (the Links Selector's, Satin only since v29.19) has the row wear the ring, as an
                 // outline (links-selector.css → `.sp-choice > .control-group--stacked:has(.fieldpick:focus-visible)`).
-                const row = el.closest('.sp-choice > .control-group--stacked');
+                // And a picker drawn as a HEADING, not a field — Pay's payslip between its arrows (Satin only since 2.8,
+                // paycalc-fields.css → `#periodSelectTrigger:focus-visible`) — wears the focus outline on itself.
+                const row = el.id === 'periodSelectTrigger' ? el : el.closest('.sp-choice > .control-group--stacked');
                 const rs = row && getComputedStyle(row);
                 if (rs ? rs.outlineStyle === 'none' || parseFloat(rs.outlineWidth) === 0 : !getComputedStyle(el).boxShadow.includes(ring)) {
                     bad.push(`${name}: no ${row ? 'outline on its row' : '--focus-ring'}`);

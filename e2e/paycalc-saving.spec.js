@@ -386,9 +386,13 @@ test('paycalc: at 320px Retry under the longest failure keeps its distance from 
     await btn.click();
     await expect(page.locator('#saveStatus')).toHaveText(/Couldn’t clear this payslip/);
     const [status, retry, clear] = await Promise.all(['#saveStatus', '#saveRetryBtn', '#clearBtn']
-        .map(async (s) => /** @type {{ x: number, width: number }} */ (await page.locator(s).boundingBox())));
-    expect(retry.x - (status.x + status.width), 'Retry overlaps the status line').toBeGreaterThanOrEqual(0);
-    expect(clear.x - (retry.x + retry.width), 'Retry’s and Clear’s touch regions (6px each) overlap').toBeGreaterThanOrEqual(12);
+        .map(async (s) => /** @type {{ x: number, y: number, width: number, height: number }} */ (await page.locator(s).boundingBox())));
+    // The room between two boxes, whichever way they stand: beside each other or one under the other (Satin's row, only
+    // since 2.8, puts Retry on a line of its own under the longest failure). Negative is an overlap.
+    const apart = (/** @type {typeof status} */ a, /** @type {typeof status} */ b) => Math.max(
+        Math.max(b.x - (a.x + a.width), a.x - (b.x + b.width)), Math.max(b.y - (a.y + a.height), a.y - (b.y + b.height)));
+    expect(apart(status, retry), 'Retry overlaps the status line').toBeGreaterThanOrEqual(0);
+    expect(apart(retry, clear), 'Retry’s and Clear’s touch regions (6px each) overlap').toBeGreaterThanOrEqual(12);
 });
 
 // ── THE "NOT SAVED" LINE: ITS WORDS, ITS RETRY AND WHO HEARS IT (paycalc-save-line.js) ───────────────

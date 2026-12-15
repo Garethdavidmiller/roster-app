@@ -63,7 +63,7 @@ import { recordPageLatency, markPageReady, clearLoginStart } from './perf-report
 import { SK, pcPrefix, periodKey, runMigrations, parseSavedPeriod, ytdPayKey, ytdTaxKey, ytdSrcKey } from './paycalc-migrations.js';
 import { initPaycalcLightboxes, initPaycalcAbout } from './paycalc-lightboxes.js';
 import { minutesFieldText } from './paycalc-format.js';
-import { paintPayslipHeader, buildTyTabs, stampPaycalcPrintLine } from './paycalc-payslip-header.js';
+import { paintPayslipHeader, buildTyTabs, stampPaycalcPrintLine, periodFace, drawNowDot } from './paycalc-payslip-header.js';
 import { initYearCard } from './paycalc-year-card.js';
 import { hhmmDec, clampMins, _decHintEl, decPreview, wireIosTap, commitFocusedField, hoursTextToHM } from './paycalc-inputs.js';
 import { emptyPeriodData, readFormData, writeFormData, planSettingWrite } from './paycalc-form-data.js';
@@ -76,7 +76,6 @@ import { classifyPayKey } from './paycalc-inventory.js';
 import { setStatus } from './status-text.js';
 import { wireYtdLine } from './paycalc-result-headline.js';
 import { wireBannerTicks } from './paycalc-money-banner.js';
-import { satinWanted } from './satin-flag.js';
 import { initPaycalcStickyTotal } from './paycalc-sticky-total.js';
 import { createClearConfirm } from './paycalc-clear-confirm.js';
 import { createSaveLine, saveStatusWords } from './paycalc-save-line.js';
@@ -119,10 +118,12 @@ function _showUnsupportedRole(member) {
 }
 
 export function init() {
-    // THE NEW DESIGN ON TRIAL (Satin; satin-flag.js): on a phone whose Settings switch is on, from the first paint, so the
-    // sign-in screen wears it too. satin-dress-cards.js dresses this page's own markup and never replaces a control; a Satin that
-    // fails to start leaves today's page as it is. Safe on the second init() an in-place sign-in runs: it starts once.
-    if (satinWanted()) import('./satin-dress-cards.js').then(m => m.startSatinPage('pay')).catch(err => console.error('[satin] could not start:', err));
+    // SATIN ONLY since 2.8 (docs/SATIN_ONLY_PLAN.md): the page's markup carries its head, classes and each section's datum
+    // on its hint, its stylesheet the rules (the end of paycalc-fields.css), and the period picker its own face
+    // (periodFace, below). What every card page shares is still started by satin-dress-cards.js until the shared layer
+    // moves (step 10); where satin-early.js has already started it, this call does nothing. Safe on the second init() an
+    // in-place sign-in runs: it starts once.
+    import('./satin-dress-cards.js').then(m => m.startSatinPage('pay')).catch(err => console.error('[satin] could not start:', err));
 
     registerServiceWorker();   // BEFORE the sign-in gate, as Operations/Link Designer: a signed-out view must still take an update
     // Tear down a lingering privileged Firebase identity whose local session has expired — BEFORE the
@@ -888,7 +889,7 @@ export function init() {
     // field's visible label word for word (paycalc-copy-parity.test.mjs); the loan stop never says "paid off".
     /** @type {Record<string, () => void>} */
     const _sheets = initSelectSheets([
-        { id: 'periodSelect',      title: 'Which pay period?', searchLabel: 'Search pay periods' },
+        { id: 'periodSelect',      title: 'Which pay period?', searchLabel: 'Search pay periods', face: periodFace },
         { id: 'gradeSelect',       title: 'Your grade' },
         { id: 'gradeFrom',         title: 'Use this grade from which payslip?', searchLabel: 'Search pay periods' },
         { id: 'studentLoan',       title: 'Student loan plan' },
@@ -896,7 +897,7 @@ export function init() {
         { id: 'slPaidOffFrom',     title: 'Student loan stopped being deducted?', searchLabel: 'Search pay periods' },
         { id: 'ytdSrcSelect',      title: 'From which payslip?' },
         { id: 'backPayPeriod',     title: 'Which payslip carries this lump sum?', searchLabel: 'Search pay periods' },
-    ], { createLightbox });
+    ], { createLightbox, drawName: drawNowDot });   // the payslip being paid now, its ● a gold dot in every payslip list
 
     initTransferCard();   // late: the backup card reads the per-member namespace runMigrations() chose
     // A link to #payslipCard (the premium notice's, from another page) opens that card, held in view.

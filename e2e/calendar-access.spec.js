@@ -987,7 +987,8 @@ for (const pageUrl of ['/index.html', '/paycalc.html']) {
         await page.goto(pageUrl);
         const pushCapable = await page.evaluate(() => 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window);
         test.skip(!pushCapable, 'no Web Push in this browser, so no bell either way');
-        await page.locator('#navMenuBtn').click();          // early — the restore is still running
+        // Early — the restore is still running. (On a computer Pay's menu is Satin's rail, always open: Satin only since 2.8.)
+        if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
         // Past the bell's 3s check AND the 5s restore. Asserting at once passes on the broken code too:
         // the bell is drawn before its check runs, and the check is what hid it.
         await page.waitForTimeout(6500);

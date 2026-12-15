@@ -38,7 +38,8 @@ const EXPECTED = {
 /** The pages that have MOVED (Part 2), by their own stylesheet: Satin's rules are the page's own there, under its body
  *  class (`body.satinsettings …`), so a `.sp-` selector in them is the page's design, not a rule left behind. */
 const MOVED_SHEETS = new Set(['settings.css', 'links-selector.css', 'newlink.css', 'trains.css',
-    'operations-reports.css', 'link-designer.css', 'guide-shell.css']);   // 2.1–2.7, 13–14 Dec 2026 (Operations' rules end its last part)
+    'operations-reports.css', 'link-designer.css', 'guide-shell.css',
+    'paycalc-fields.css']);   // 2.1–2.8, 13–15 Dec 2026 (Operations' and Pay's rules end their last parts)
 
 const MARK = /\/\*\s*SATIN-MOVE\s+(\S+)\s+(\S+?):[^]*?\*\//y;
 

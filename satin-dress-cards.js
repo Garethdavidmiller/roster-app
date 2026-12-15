@@ -8,8 +8,7 @@
  *
  * Owns: what every card page's dress shares — the sub-page masthead, chips beside titles, the rail on a wide screen and
  * Satin's paper masthead — and the table that hands each page to its own module. Each page's module owns its body
- * classes (which switch on shared-satin.css and the page's own satin part — paycalc-satin.css, inert until
- * then), its head, any approved words, and the moves the design makes to that
+ * classes (which switch on shared-satin.css), its head, any approved words, and the moves the design makes to that
  * page's own elements.
  *
  * THE RULE THAT KEEPS IT SAFE, as on the Calendar: every module MOVES and ANNOTATES the page's real controls, never
@@ -19,16 +18,15 @@
  *
  * ONE MODULE PER PAGE (12 Dec 2026, so legacy can leave a page at a time — docs/SATIN_ONLY_PLAN.md): this file starts a
  * card page's dress and does what every card page shares; what each page does to its own markup is in its own module,
- * satin-dress-<page>.js, named after the page's own files (paycalc, link-designer, admin …). A page's
+ * satin-dress-<page>.js, named after the page's own files (admin, calendar …). A page's
  * move to Satin only deletes its module and its line below, and nothing else here.
  */
 import { dressSubMasthead, chipsBesideTitlesOnResize, railWhenWide, startPrintMast, watch, dressShared } from './satin-common.js';
 import * as admin from './satin-dress-admin.js';
-import * as pay from './satin-dress-paycalc.js';
 
 /** Each card page's dress, by the name its app module starts it with (`startSatinPage('pay')`). */
 const PAGES = /** @type {Record<string, { BODY: string[], PRINT_MAST: boolean, start: () => void }>} */ ({
-    admin, pay,
+    admin,
 });
 
 /**
@@ -45,6 +43,7 @@ const MOVED = /** @type {Record<string, { PRINT_MAST: boolean }>} */ ({
     trains: { PRINT_MAST: true },     // 2.4, 13 Dec 2026
     ops: { PRINT_MAST: true },        // 2.5, 13 Dec 2026
     links: { PRINT_MAST: false },     // 2.6, 14 Dec 2026: its paper keeps its own masthead (link-designer-print-masthead.js)
+    pay: { PRINT_MAST: true },        // 2.8, 15 Dec 2026
 });
 
 /**

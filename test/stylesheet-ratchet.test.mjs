@@ -171,7 +171,10 @@ const CAPS = {
     'paycalc-hours.css':       600,   // the hours rows, the refusal card, the no-storage state, About
     'paycalc-layouts.css':     350,   // the widths, paper, the Year to Date notice, reduced motion
     'paycalc-panels.css':      400,   // converter, collapsibles, tax-year tabs, ticks, take-home bar, roster suggestion
-    'paycalc-fields.css':      350,   // field utilities, Back up, refusals, Fill the year, the comparison
+    // 350 → 800 (15 Dec 2026, at 715), MOVED, not grown: the Pay Calculator's move to Satin only (docs/SATIN_ONLY_PLAN.md
+    // 2.8) brought its Satin part home — the 454 lines of paycalc-satin.css, which is deleted — to the end of the page's last
+    // part, so the cascade is unchanged. Measured + 50, rounded up. Its legacy rules leave with the shared layer (step 10).
+    'paycalc-fields.css':      800,   // field utilities, Back up, refusals, Fill the year, the comparison; then Satin's rules
     // NEW on 18 Nov 2026, at 913, a deliberate RAISE: a phone's larger text — container queries in em that keep
     // the Day control, the weekday totals and a station's card on the screen (css-tokens.md → "Larger text"). The
     // surface is this sheet's alone. A dead-rule sweep found nothing to delete first: every class the sheet styles

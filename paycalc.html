@@ -49,7 +49,6 @@
   <link rel="stylesheet" href="./paycalc-layouts.css">
   <link rel="stylesheet" href="./paycalc-panels.css">
   <link rel="stylesheet" href="./paycalc-fields.css">
-  <link rel="stylesheet" href="./paycalc-satin.css">
 
   <!--
     Module preload (v14.94 load-speed pass). paycalc's static import graph is the deepest
@@ -191,7 +190,7 @@
 
   <link rel="manifest" href="./manifest.json">
 </head>
-<body spellcheck="false">
+<body spellcheck="false" class="satinadmin satinpay satinmast satinnav">
 
 <div class="app">
 
@@ -201,12 +200,15 @@
             aria-label="Open navigation menu" aria-expanded="false">☰</button>
     <div class="app-header-brand">
       <img src="icon-v2-192.png" class="app-icon" id="appIcon" alt="Back to calendar" loading="eager">
-      <h1>Marylebone Roster</h1>
+      <h1><span class="sp-w1">Marylebone</span> <span class="sp-w2">Roster</span></h1>
     </div>
     <span class="badge-page" id="paycalcBadge"><span class="badge-glyph" aria-hidden="true">💷</span> Pay</span>
   </header>
 
   <main>
+  <!-- THE PAGE'S HEAD (Satin; docs/SATIN_ONLY_PLAN.md 2.8): its tile, its name and its line, the first clause of the page's
+       own sign-in words (paycalc-role-card.js → PAYCALC_SIGN_IN_ABOUT). -->
+  <div class="sp-door-head sp-page-head"><span class="sp-ptile" aria-hidden="true" data-page="pay">💷</span><h2 class="sp-door-title">Pay Calculator</h2><div class="sp-door-line">Works out your take-home pay from the hours you&nbsp;work.</div></div>
 
   <!-- ── A ROLE THIS CALCULATOR HAS NO CONFIRMED RATES FOR (v21.78) ────────────────────────────
        Every consumer of the grade falls back to CEA when no grade is stored, so a Dispatcher
@@ -301,10 +303,9 @@
     <div class="card-header card-header-toggle" id="settingsToggle">
       <div>
         <h2><span aria-hidden="true">⚙️</span> Your Settings</h2>
-        <span class="hint" id="settingsHint">Check once per tax year — pension saves per payslip</span>
+        <div class="sp-hintline"><span class="card-year-chip" id="settingsPeriodChip"></span><span class="hint" id="settingsHint">Check once per tax year — pension saves per payslip</span></div>
       </div>
       <div class="card-header-actions">
-        <span class="card-year-chip" id="settingsPeriodChip"></span>
         <button type="button" class="btn-card-tips" data-card="settings" aria-label="Help: Settings">?</button>
         <span class="collapse-chevron" id="settingsChevron">▾</span>
       </div>
@@ -457,11 +458,13 @@
     <div class="ty-tabs" id="tyTabs"></div>
     <select id="periodSelect" aria-label="Pay period"></select>
     <p class="period-link-note note-box" id="periodLinkNote" role="status" hidden></p>
-    <p class="period-hint">Chiltern pays every 4 weeks.</p>
+    <!-- The payslip's quiet line: how often Chiltern pays, then — once you have paged away from today's payslip — the pin
+         back to it, as Admin's week has "This week" beneath its arrows. Its name says what it shows (WCAG 2.5.3): the
+         stylesheet writes "Back to this pay period" on it (the end of paycalc-fields.css). -->
+    <div class="sp-sub"><p class="period-hint">Chiltern pays every 4 weeks.</p><button type="button" class="nav-pill-today hidden" id="todayPeriodBtn" aria-label="Back to this pay period">📍</button></div>
     <div class="period-nav">
       <button type="button" class="nav-pill" id="prevBtn">← Earlier</button>
       <button type="button" class="nav-pill" id="nextBtn">Later →</button>
-      <button type="button" class="nav-pill-today hidden" id="todayPeriodBtn" aria-label="Jump to today’s payslip">📍</button>
     </div>
     <div class="period-meta">
       <div class="pm-range" id="pmRange">–</div>
@@ -885,14 +888,12 @@
     <div class="card-header card-header-toggle" id="payslipCardToggle">
       <div>
         <h2><span aria-hidden="true">📊</span> Year&nbsp;to&nbsp;Date Figures</h2>
-        <span class="hint">Optional — your payslip’s running totals since April; copying two of them sharpens the tax on the payslip after it</span>
-      </div>
-      <div class="card-header-actions">
-        <!-- Status chip (v18.40 — review item 6): whether the entered figures sharpen the VIEWED
+        <!-- The year, then the status chip (v18.40 — review item 6): whether the entered figures sharpen the VIEWED
              payslip's tax estimate (cumulative engages only on the payslip after the source) —
              visible even while the card is collapsed. Written by _updateYtdNote. -->
-        <span class="card-year-chip ytd-status-chip" id="ytdStatusChip"></span>
-        <span class="card-year-chip" id="ytdYearChip"></span>
+        <div class="sp-hintline"><span class="card-year-chip" id="ytdYearChip"></span><span class="card-year-chip ytd-status-chip" id="ytdStatusChip"></span><span class="hint">Optional — your payslip’s running totals since April; copying two of them sharpens the tax on the payslip after it</span></div>
+      </div>
+      <div class="card-header-actions">
         <button type="button" class="btn-card-tips" data-card="accuracy" aria-label="Help: Year to Date Figures">?</button>
         <span class="collapse-chevron" id="payslipCardChevron">▾</span>
       </div>
@@ -942,10 +943,9 @@
     <div class="card-header card-header-toggle" id="hppCardToggle">
       <div>
         <h2><span aria-hidden="true">🏖️</span> Holiday Pay Premium (HPP)</h2>
-        <span class="hint">Extra pay each January for the overtime and rest-day pay your annual leave missed — look for the green note on that payslip</span>
+        <div class="sp-hintline"><span class="card-year-chip" id="hppYearChip"></span><span class="hint">Extra pay each January for the overtime and rest-day pay your annual leave missed — look for the green note on that payslip</span></div>
       </div>
       <div class="card-header-actions">
-        <span class="card-year-chip" id="hppYearChip"></span>
         <button type="button" class="btn-card-tips" data-card="hpp" aria-label="Help: Holiday Pay Premium">?</button>
         <span class="collapse-chevron" id="hppCardChevron">▾</span>
       </div>
@@ -1028,10 +1028,9 @@
     <div class="card-header card-header-toggle" id="backPayCardToggle">
       <div>
         <h2><span aria-hidden="true">📈</span> Pay Rise Back Pay</h2>
-        <span class="hint">When a pay rise is backdated, what you’re owed for the months already worked comes as one lump on one payslip — look for the green note there</span>
+        <div class="sp-hintline"><span class="card-year-chip" id="bpYearChip"></span><span class="hint">When a pay rise is backdated, what you’re owed for the months already worked comes as one lump on one payslip — look for the green note there</span></div>
       </div>
       <div class="card-header-actions">
-        <span class="card-year-chip" id="bpYearChip"></span>
         <button type="button" class="btn-card-tips" data-card="backpay" aria-label="Help: Back Pay">?</button>
         <span class="collapse-chevron" id="backPayCardChevron">▾</span>
       </div>

@@ -43,7 +43,8 @@ test.describe('the glossary', () => {
             await seedSession(page, who);
             await page.goto(url);
             await expect(page.locator(ready)).toBeVisible();
-            await page.locator('#navMenuBtn').click();
+            // On a computer Pay's menu is Satin's rail, always open (Satin only since 2.8).
+            if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
             await page.locator('.nav-panel-link--glossary').click();
             await expect(page.locator('#tipsLightbox')).toHaveClass(/open/);
             await expect(page.locator('#tipsLbTitle')).toHaveText(GLOSSARY_TITLE);

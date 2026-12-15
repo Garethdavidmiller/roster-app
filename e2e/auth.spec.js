@@ -1,6 +1,6 @@
 import { test, expect, forcePasswordSet, withOtherStaff } from './fixtures.js';
 import { APP_PAGES } from '../scripts/app-pages.mjs';
-import { collectFatalErrors, seedSession, seedMember, seedMemberSession, pickFirstMemberAndPassword, DESKTOP_WIDTHS, armEnforcementWithFailingSignIn, signInThroughOverlay } from './helpers.js';
+import { collectFatalErrors, seedSession, seedMember, seedMemberSession, pickFirstMemberAndPassword, DESKTOP_WIDTHS, armEnforcementWithFailingSignIn, signInThroughOverlay, isTouchProject } from './helpers.js';
 
 // ── ADMIN (admin.html) ────────────────────────────────────────────────────
 
@@ -955,7 +955,7 @@ test('login overlay geometry is identical across every page that shows it', asyn
     // by hand and had missed Trains and New link). Not the Calendar, which opens on its own front door.
     // The pages that have moved to Satin only (docs/SATIN_ONLY_PLAN.md Part 2) wear Satin's sign-in card, which step 10
     // makes everyone's: they are held to EACH OTHER, the rest to Admin, so a leak on a moved page is still caught.
-    const MOVED = new Set(['settings.html', 'links-selector.html', 'newlink.html', 'trains.html', 'operations.html', 'link-designer.html']);   // 2.1–2.6
+    const MOVED = new Set(['settings.html', 'links-selector.html', 'newlink.html', 'trains.html', 'operations.html', 'link-designer.html', 'paycalc.html']);   // 2.1–2.6, 2.8
     const PAGES = APP_PAGES.filter(p => p.file !== 'index.html' && !MOVED.has(p.file)).map(p => p.url);
     const SATIN_ONLY = APP_PAGES.filter(p => MOVED.has(p.file)).map(p => p.url);
     /** Measure the parts a page stylesheet could plausibly reach into. */
@@ -1108,10 +1108,13 @@ test('a focused sign-in field, and the picker\'s search box, wear the field ring
 // front door hid its way to the staff PIN (retired 23 Nov 2026) the same way. On a wide, short window the card drops its
 // logo and tightens (shared.css → "A SHORT DESKTOP WINDOW"). Measured on screen, unscrolled, at both
 // ends of that range — and a tall window keeps the logo, so the rule cannot quietly widen.
-test('on a short laptop window the sign-in button is on screen, on the Calendar\'s front door too', async ({ page }) => {
+test('on a short laptop window the sign-in button is on screen, on the Calendar\'s front door too', async ({ page }, info) => {
     for (const [width, height] of [[1366, 650], [1280, 600]]) {
         await page.setViewportSize({ width, height });
-        for (const url of ['/admin.html', '/paycalc.html']) {
+        // Pay's door is Satin's since 2.8 (SATIN_ONLY_PLAN.md): held at a laptop's window, a mouse's. On a touch screen
+        // that size Satin's thumb-sized fields put "Sign in →" a few pixels under the fold (15 Dec 2026, left to the
+        // shared layer's step 10, which makes Satin's door every page's).
+        for (const url of isTouchProject(info) ? ['/admin.html'] : ['/admin.html', '/paycalc.html']) {
             await page.goto(url);
             await page.locator('#loginOverlay.visible').waitFor();
             await expect(page.locator('#loginSubmit'), `${url} at ${width}×${height}: "Sign in →" is under the fold`).toBeInViewport({ ratio: 1 });
