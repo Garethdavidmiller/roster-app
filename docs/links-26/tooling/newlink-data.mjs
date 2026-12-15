@@ -298,7 +298,10 @@ claim('every file in the pack has pages', PACK.every(f => f.pages > 0));
 
 // ── WRITE ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // one line for anything short (a cell, a pack file), one item a line above that — so a changed figure is a one-line diff
-const flat = v => JSON.stringify(v).replace(/":/g, '": ').replace(/,"/g, ', "').replace(/^\{/, '{ ').replace(/\}$/, ' }');
+// The spacing goes between a key and its value and after a comma, never inside a string: a sentence with an ASCII `":`
+// or `,"` in it would otherwise be written with a space it does not have (each string is matched whole and kept as it is).
+const flat = v => JSON.stringify(v).replace(/("(?:[^"\\]|\\.)*")|:|,(?=")/g, (m, str) => str ?? (m === ':' ? ': ' : ', '))
+  .replace(/^\{/, '{ ').replace(/\}$/, ' }');
 const lit = (v, pad = '') => {
   if (v === null || typeof v !== 'object' || flat(v).length + pad.length <= 112) return flat(v).replace(/ /g, '\\u00a0');
   const inner = pad + '    ';

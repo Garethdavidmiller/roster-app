@@ -236,10 +236,15 @@ export function initPdfViewer() {
             return;
         }
         showStatus('Opening…', { busy: true });
+        // ONLY A FAILURE WHILE FETCHING IS THE CONNECTION'S: the library's download and the file's both fail with a
+        // TypeError when the signal goes, but so does a fault in the code after the bytes have arrived ("x is not a
+        // function" on an engine PDF.js no longer suits), which a better signal cannot mend — that one is `broken`.
+        let fetching = true;
         try {
             const lib = await loadLibrary();
             if (current !== mine) return;
             const res = await fetchBytesWhileArriving(url, { signal: mine.abort.signal }, STALL_MS);
+            fetching = false;
             if (!res.ok) throw Object.assign(new Error(`The file answered ${res.status}`), { status: res.status });
             const data = res.bytes;
             if (current !== mine) return;
@@ -259,7 +264,7 @@ export function initPdfViewer() {
                 online: navigator.onLine !== false,
                 status: typeof e?.status === 'number' ? e.status : undefined,
                 timedOut: isFetchTimeout(e),
-                networkError: e instanceof TypeError,
+                networkError: fetching && e instanceof TypeError,
             });
             const act = failureAction(kind);
             retryReloads = act.reload;

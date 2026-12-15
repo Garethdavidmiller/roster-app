@@ -15,12 +15,13 @@ import { readFileSync } from 'node:fs';
 import {
     closesWords, dutyKind, designName, ifYou, renderStatus, renderList, renderCommon, renderDiffers, renderFigures,
     renderPersonas, renderPersonaChips, renderWeeks, renderAllWeeks, renderWeeksKey, renderWeeksTabs, renderPack, fileRow, figuresKey,
-    statusPhase, statusHint, glanceFile, personaStatus, weeksStatus, weeksTitle, aToZ,
+    statusPhase, statusHint, glanceFile, personaStatus, weeksStatus, weeksTitle, aToZ, linkStarted, weeksHint,
     SELECTOR_URL, selectorHref,
 } from '../newlink-render.js';
 import { PROPOSALS } from '../link-designer-proposals.js';
 import { COLUMNS, GAINS, COSTS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK } from '../newlink-data.js';
-import { HAVE_YOUR_SAY, CONTACT } from '../newlink-config.js';
+import { HAVE_YOUR_SAY, CONTACT, FOR_WHOM, pageLine } from '../newlink-config.js';
+import { CARD_TIPS } from '../newlink-tips.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -116,11 +117,16 @@ const colleagueStates = () => {
         renderPersonaChips(PERSONAS, null), renderWeeksTabs(PROPOSALS, PROPOSALS[0].id), renderPack(PACK, 'https://x/'),
         ...PROPOSALS.map(renderWeeks), ...PROPOSALS.map(p => renderAllWeeks(PROPOSALS, p.id)), renderWeeksKey(),
         html.slice(html.indexOf('<main'), html.indexOf('</main>')).replace(/<!--[\s\S]*?-->/g, ''),
+        // and what lives outside <main>: the ? panels, and the page's own lines on the sign-in card and the card a colleague
+        // it is not for sees (15 Dec 2026: neither was read, so "The admin chose…" in a tip passed every lane)
+        JSON.stringify(CARD_TIPS), pageLine(), pageLine(null), pageLine(undefined, undefined, { invite: false }), ...FOR_WHOM,
+        ...PROPOSALS.map(p => renderWeeks(p, { winner: p.id, started: true })),
     ].join('\n');
 };
 
 test('EVENLY: no state of the page names a recommendation', () => {
-    assert.doesNotMatch(colleagueStates(), /recommend/i);
+    // the ? panel's "Green … It is not a recommendation" says the opposite, and is the one use allowed
+    assert.doesNotMatch(colleagueStates().replaceAll('It is not a recommendation', ''), /recommend/i);
 });
 
 test('S. SILVA LEADS: no state a colleague sees says the admin, or the managers, choose (test audit, 7 Nov 2026)', () => {
@@ -131,7 +137,28 @@ test('S. SILVA LEADS: no state a colleague sees says the admin, or the managers,
     const words = colleagueStates();
     assert.ok(words.includes('Nothing is decided.'), 'the status card was not rendered — this would check nothing');
     assert.doesNotMatch(words, /\badmin\b|G\. Miller|managers decide/i);
-    assert.doesNotMatch(words.replaceAll('decided by a vote', ''), /final call|\bdecides?\b|decided by|goes to the managers/i);
+    assert.doesNotMatch(words.replaceAll('decided by a vote', '').replaceAll('This page decides nothing', ''), /final call|\bdecides?\b|decided by|goes to the managers/i);
+});
+
+// "NOT YOUR ROSTER YET" ONLY WHILE IT IS TRUE (15 Dec 2026): the chosen one's flag and the weeks card's hint had no date, so from
+// February the top card said the link "started in January" above weeks still saying "not on your roster yet". Both turn on the
+// status card's own "started" (from the month after a month's start), and never claim to BE anybody's roster.
+test('the chosen weeks say "not on your roster yet" until the link has started, and then only that it is the new link', () => {
+    for (const [today, started] of /** @type {const} */ ([['2026-12-20', false], ['2027-01-31', false], ['2027-02-01', true], ['2027-06-01', true]])) {
+        assert.equal(linkStarted('2027-01', today), started, today);
+    }
+    assert.equal(linkStarted('2027-01-17', '2027-01-17'), true, 'a set day has started on that day');
+    assert.equal(linkStarted('soon', '2027-06-01'), false, 'a start the page cannot read has not started');
+    assert.equal(linkStarted('2027-01', null), false, 'no today, nothing has come');
+    const won = PROPOSALS[0];
+    assert.match(renderWeeks(won, { winner: won.id }), /The new link — not on your roster yet/);
+    const after = renderWeeks(won, { winner: won.id, started: true });
+    assert.match(after, /<p class="nl-flag">[^]*The new link<\/p>/);
+    assert.doesNotMatch(after, /not on your roster|your roster/, 'started: the flag neither says "not yet" nor claims to be a roster');
+    assert.match(renderWeeks(PROPOSALS[1], { winner: won.id, started: true }), /A proposal — not your roster/, 'the other two stay proposals');
+    assert.equal(weeksHint({ winner: true }), 'The new link and the other two proposals, week by week — not your roster yet');
+    assert.equal(weeksHint({ winner: true, started: true }), 'The new link and the other two proposals, week by week');
+    assert.equal(weeksHint({ winner: false, started: true }), 'Each proposal week by week — proposals, not your roster');
 });
 
 test('NOT YOUR ROSTER: each proposal\'s weeks are flagged, numbered 1 to 26, and never dated', () => {

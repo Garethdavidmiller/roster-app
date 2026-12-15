@@ -12,7 +12,8 @@
  *     (owner, 2 Nov 2026: "No, three evenly"). The one mark that singles a design out is the sheet's own — bold green
  *     on the best of the three FOR ONE KIND OF COLLEAGUE, row by row — and it lands on each of the three somewhere.
  *  2. NOT YOUR ROSTER. A proposal's weeks are labelled as a proposal wherever drawn, numbered by week rather than
- *     dated, and framed unlike any roster surface — so a screenshot cannot be mistaken for a roster.
+ *     dated, and framed unlike any roster surface — a dashed edge no roster wears (newlink.css) — so a screenshot cannot
+ *     be mistaken for a roster.
  *  3. TEACH IN PLACE (CLAUDE.md → "Plain English that TEACHES"). Each figure is a row a colleague can read without the
  *     pack: the sheet's label, today beside it for scale, and the summing-up sentence first.
  *
@@ -38,9 +39,9 @@ export const SELECTOR_URL = './links-selector.html';
 export const selectorHref = (p) => `${SELECTOR_URL}?proposal=${encodeURIComponent(p.code)}`;
 
 /**
- * A way to the Links Selector, drawn as the pack's file rows are (`fileRow`): a white raised row (raised means
- * pressable), with the destination's drawer name in the row's pill, so a colleague learns the tool's name as they meet
- * it. `hidden` is said to a screen reader only, after the words.
+ * A way to the Links Selector, drawn as the pack's file rows are (`fileRow`): a row to press, led by that page's own tile
+ * and with its drawer name under the words, so a colleague learns the tool's name as they meet it. `hidden` is said to a
+ * screen reader only, after the words.
  * @param {string} words @param {string} href @param {string} [hidden]
  */
 function selectorRow(words, href, hidden = '') {
@@ -64,8 +65,13 @@ const short = (shown, said) => `<span aria-hidden="true">${esc(shown)}</span><sp
 export const designName = proposalDisplayName;
 
 /** The proposals in the order this page shows them — A TO Z by name, whatever order they arrive in (rule 1): every list of
- *  the three here passes through this (link-designer-proposals.js → `proposalsAtoZ`). */
+ *  the three drawn from PROPOSALS passes through this (link-designer-proposals.js → `proposalsAtoZ`). The figures' columns
+ *  come from the generated data, which writes them A to Z and newlink-data.test.mjs holds it. */
 export const aToZ = proposalsAtoZ;
+
+/** What a pack file for every design is grouped and announced under — the list's heading, a row's spoken prefix and the
+ *  viewer's kicker (newlink-app.js) say one thing. */
+export const FOR_ALL_THREE = 'For all three';
 
 /**
  * A 'YYYY-MM-DD' day as a local-noon Date, or null — never "Invalid Date", nor the day it rolls over to: `new Date`
@@ -133,6 +139,21 @@ export function statusPhase({ proposals, chosen = null, starts = null, today = n
 export const statusHint = (phase) => phase === 'open' ? 'For discussion, not a decision' : '';
 
 /**
+ * Whether the new link has certainly started, as the status card's "started" reads it (`startIsPast`): false for a start
+ * the page cannot read, or no today. The weeks' flag and the card's hint follow it (newlink-app.js).
+ * @param {string|null|undefined} starts @param {string|null|undefined} today 'YYYY-MM-DD'
+ */
+export const linkStarted = (starts, today) => !!startsWords(starts) && !!today && startIsPast(/** @type {string} */ (starts), today);
+
+/**
+ * The weeks card's hint, as the flags say it: with a design chosen, the new link "not your roster yet" until it has
+ * started; with none, the proposals.
+ * @param {{ winner: boolean, started?: boolean }} o
+ */
+export const weeksHint = ({ winner, started = false }) => !winner ? 'Each proposal week by week — proposals, not your roster'
+    : started ? 'The new link and the other two proposals, week by week' : 'The new link and the other two proposals, week by week — not your roster yet';
+
+/**
  * Whether the link's start is certainly behind us: a day from that day; a month (day unknown) only from the next month
  * — during it "starts in January" stays true.
  * @param {string} starts 'YYYY-MM' or 'YYYY-MM-DD' @param {string} today 'YYYY-MM-DD'
@@ -152,8 +173,8 @@ function startIsPast(starts, today) {
  *   chosen?: string|null, contact?: string, calendar?: boolean }} o
  */
 export function renderStatus({ proposals, closes, starts = null, timetable = null, today = null, chosen = null, contact = '', calendar = false }) {
-    // Each tile LOOKS pressable (white, raised, the page's button recipe), so it is one: it opens that proposal's weeks
-    // — raised tiles that did nothing broke the page's own rule. The name only: the sheet code told a colleague nothing
+    // Each tile is pressable, and looks it (a name with "See its weeks ›" under it): it opens that proposal's weeks —
+    // tiles that looked pressable and did nothing broke the page's own rule. The name only: the sheet code told a colleague nothing
     // and took a second line on a phone, so it lives on the weeks' caption.
     // THE THREE STATES (`statusPhase`), read once: what the lead says, below, and — ONCE ONE IS CHOSEN — its tile, in the
     // A to Z order the three were shown in.
@@ -361,8 +382,8 @@ export function renderPersonas(personas, columns, chosen) {
 }
 
 /**
- * The tiles that choose a kind of colleague, plus "Everything": emoji over a short label, white and raised, the page's
- * teal once chosen — a picker that looks pressable before it is pressed.
+ * The tiles that choose a kind of colleague, plus "Everything": emoji over a short label in a segmented track, the
+ * chosen one lifted out of it — a picker that looks pressable before it is pressed.
  * @param {ReadonlyArray<Persona>} personas @param {string|null} chosen
  */
 export function renderPersonaChips(personas, chosen) {
@@ -407,11 +428,12 @@ function dayCell(s) {
  * One proposal's weeks, Sunday to Saturday as the paper rosters run. A cover week (`isCoverWeek`: SPARE Monday to
  * Saturday) is one cell across the week, its four shifts not yet set. Its Sunday is not contracted, so one written as
  * anything but SPARE keeps its own cell beside it. `calendar`: end with the way to see these weeks as a calendar in the
- * Links Selector. `winner`: the id of the proposal chosen as the new link, whose flag says so — still not anybody's
- * roster until it starts — while the other two keep theirs.
- * @param {Proposal} p @param {{ calendar?: boolean, winner?: string|null }} [opts]
+ * Links Selector. `winner`: the id of the proposal chosen as the new link, whose flag says so — "not on your roster yet"
+ * until it has started (`started`, from `linkStarted`), and then simply the new link, never claiming to BE anybody's
+ * roster — while the other two keep theirs.
+ * @param {Proposal} p @param {{ calendar?: boolean, winner?: string|null, started?: boolean }} [opts]
  */
-export function renderWeeks(p, { calendar = false, winner = null } = {}) {
+export function renderWeeks(p, { calendar = false, winner = null, started = false } = {}) {
     const weeks = Object.keys(p.patterns).sort((a, b) => +a - +b);
     const head = `<thead><tr><th scope="col">${short('Wk', 'Week')}</th>${DAYS.map(d => `<th scope="col">${short(DAY_SHORT(d), DAY_LONG(d))}</th>`).join('')}</tr></thead>`;
     const rows = weeks.map(w => {
@@ -423,7 +445,7 @@ export function renderWeeks(p, { calendar = false, winner = null } = {}) {
         }
         return `<tr>${lead}${DAYS.map(d => dayCell(row[d])).join('')}</tr>`;
     }).join('');
-    return `<p class="nl-flag"><span aria-hidden="true">⚠️</span> ${p.id === winner ? 'The new link — not on your roster yet' : 'A proposal — not your roster'}</p>
+    return `<p class="nl-flag"><span aria-hidden="true">⚠️</span> ${p.id !== winner ? 'A proposal — not your roster' : started ? 'The new link' : 'The new link — not on your roster yet'}</p>
     <div class="nl-weeks-wrap" tabindex="0" role="group" aria-label="${esc(designName(p))}’s ${weeks.length} weeks"><table class="nl-weeks">
         <caption>${esc(designName(p))} <span class="nl-ref">${esc(p.ref)}</span></caption>
         ${head}<tbody>${rows}</tbody>
@@ -435,7 +457,7 @@ export function renderWeeks(p, { calendar = false, winner = null } = {}) {
  * all three side by side with no tabs (newlink.css) — a default tab gave the first name in the alphabet the first look.
  * Each keeps its own flag, so any one cropped still says what it is. Under each grid, for a reader the Links Selector
  * admits (`calendar`), the way to see it on dates.
- * @param {ReadonlyArray<Proposal>} proposals @param {string} chosen  a proposal id @param {{ calendar?: boolean, winner?: string|null }} [opts]
+ * @param {ReadonlyArray<Proposal>} proposals @param {string} chosen  a proposal id @param {{ calendar?: boolean, winner?: string|null, started?: boolean }} [opts]
  */
 export function renderAllWeeks(proposals, chosen, opts = {}) {
     return `<div class="nl-weeks-all">${aToZ(proposals).map(p => `<div class="nl-weeks-one${p.id === chosen ? ' is-chosen' : ''}" data-weeks="${esc(p.id)}" tabindex="-1">${renderWeeks(p, opts)}</div>`).join('')}</div>`;
@@ -472,7 +494,7 @@ export function renderWeeksKey(proposals = []) {
  */
 export function renderWeeksTabs(proposals, chosen) {
     return aToZ(proposals).map(p => `<button type="button" class="nl-tab" data-design="${esc(p.id)}" aria-pressed="${p.id === chosen}">${esc(designName(p))}</button>`).join('')
-        + `<div class="nl-tabs-days" aria-hidden="true">${DAYS.map(d => `<span data-day="${d}">${DAY_SHORT(d)}</span>`).join('')}</div>`;
+        + `<div class="nl-tabs-days" aria-hidden="true">${DAYS.map(d => `<span data-day="${esc(d)}">${esc(DAY_SHORT(d))}</span>`).join('')}</div>`;
 }
 
 /**
@@ -483,7 +505,7 @@ export function renderWeeksTabs(proposals, chosen) {
  */
 export function fileRow(f, base) {
     return `<li><a class="nl-file" href="${esc(base + f.path)}" data-file="${esc(f.path)}" aria-haspopup="dialog" target="_blank" rel="noopener noreferrer">
-        <span class="nl-file-icon" aria-hidden="true">📄</span><span class="nl-file-name"><span class="visually-hidden">${esc(f.design ?? 'For all three')}: </span>${esc(f.label)}</span><span class="nl-file-meta">PDF · ${f.pages} ${f.pages === 1 ? 'page' : 'pages'}</span></a></li>`;
+        <span class="nl-file-icon" aria-hidden="true">📄</span><span class="nl-file-name"><span class="visually-hidden">${esc(f.design ?? FOR_ALL_THREE)}: </span>${esc(f.label)}</span><span class="nl-file-meta">PDF · ${esc(String(f.pages))} ${f.pages === 1 ? 'page' : 'pages'}</span></a></li>`;
 }
 
 /**
@@ -500,7 +522,7 @@ export function renderPack(pack, base) {
     const designs = aToZ([...new Set(pack.filter(f => f.design).map(f => /** @type {string} */ (f.design)))].map(name => ({ name }))).map(d => d.name);
     const groups = designs.map(d => `<h3 class="nl-sub">${esc(d)}</h3><ul class="nl-files">${pack.filter(f => f.design === d).map(link).join('')}</ul>`);
     const common = pack.filter(f => !f.design);
-    if (common.length) groups.push(`<h3 class="nl-sub">For all three</h3><ul class="nl-files">${common.map(link).join('')}</ul>`);
+    if (common.length) groups.push(`<h3 class="nl-sub">${esc(FOR_ALL_THREE)}</h3><ul class="nl-files">${common.map(link).join('')}</ul>`);
     return groups.join('') + '<p class="nl-note">The files open on this page, and need a connection.</p>';
 }
 

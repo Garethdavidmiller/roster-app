@@ -14,17 +14,16 @@
  * ── WHY THE PAGE EXISTS ────────────────────────────────────────────────────────────────────────
  *
  * A slide deck shown once cannot answer "what does it mean for ME?" a week later, and three decks cannot be compared on
- * a phone. Since 8 Nov 2026 the shortlist is Balanced V6, Level Crossing and Middle Ground. The page leads with the three
- * (what changed since Short Run, the first proposal shown, was shown went on 8 Dec 2026 — owner: "can go now"), then
- * what all three share, then what sets each apart, then lets each
- * colleague pick the way they work and read the three against today for exactly that — the pack's one-page sheet, made
- * into a choice.
+ * a phone. Since 8 Nov 2026 the shortlist is Balanced V6, Level Crossing and Middle Ground, and since 10 Dec 2026 Balanced V6
+ * is the one chosen (newlink-config.js → CHOSEN). The page leads with the three, the chosen one named; then what the new
+ * link gives and costs everyone; then what sets each apart; then lets each colleague pick the way they work and read the
+ * three against today for exactly that — the pack's one-page sheet, made into a choice.
  *
  * ── WHO IT IS FOR ──────────────────────────────────────────────────────────────────────────────
  *
- * Every colleague on a normal CEA contract and the managers while `PHASE` is 'open' (owner, 9 Nov 2026), with the admin
- * and the named previewers (CONFIG.NEWLINK_PREVIEW), who have it alone in 'preview' (auth-policy.js `newlink`,
- * nav-destinations.js `newlinkAudienceOnly`, both through `canOpenNewlink`). The sign-in is the ordinary front door,
+ * Every colleague on a normal CEA contract and the managers (owner, 9 Nov 2026), with the admin and the named previewers
+ * (CONFIG.NEWLINK_PREVIEW), whether or not a design has been chosen (auth-policy.js `newlink`, nav-destinations.js
+ * `newlinkAudienceOnly`, both through `canOpenNewlink`). The sign-in is the ordinary front door,
  * not a protection — the proposals are public files — and the retired station PIN never read this page (owner: "No,
  * signed-in only").
  *
@@ -55,9 +54,10 @@ import { initPdfViewer } from './pdf-viewer.js';
 import { isPlainClick } from './pdf-viewer-core.js';
 import { PROPOSALS } from './link-designer-proposals.js';
 import { COLUMNS, GAINS, COSTS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK } from './newlink-data.js';
-import { CLOSES, STARTS, TIMETABLE_STARTS, PACK_BASE, HAVE_YOUR_SAY, CHOSEN, CONTACT, chosenProposal, pageLine } from './newlink-config.js';
+import { CLOSES, STARTS, TIMETABLE_STARTS, PACK_BASE, HAVE_YOUR_SAY, CHOSEN, CONTACT, FOR_WHOM, chosenProposal, pageLine } from './newlink-config.js';
 import { renderStatus, statusPhase, statusHint, renderList, renderCommon, renderDiffers, renderPersonas, renderPersonaChips,
-    renderAllWeeks, renderWeeksKey, renderWeeksTabs, renderPack, aToZ, designName, glanceFile, personaStatus, weeksStatus, weeksTitle } from './newlink-render.js';
+    renderAllWeeks, renderWeeksKey, renderWeeksTabs, renderPack, aToZ, designName, glanceFile, personaStatus, weeksStatus, weeksTitle,
+    linkStarted, weeksHint, FOR_ALL_THREE } from './newlink-render.js';
 
 /**
  * The proposal chosen as the new link, or null while nothing is chosen. ONCE ONE IS CHOSEN IT LEADS (owner, 6 Dec 2026:
@@ -71,25 +71,23 @@ const WINNER = chosenProposal();
 const CARDS = ['nlCommon', 'nlDiffer', 'nlMeans', 'nlWeeks', 'nlSay', 'nlPack', 'nlHow'];
 
 /**
- * What the page is and who it is for — on the sign-in card (login-overlay.js → `about`) and on the card a colleague
- * outside the audience sees, the same words, so the two "not for you" answers read as one door (the Pay Calculator's
- * arrangement). The audience is auth-policy.js `newlinkAudience`; the bilingual exclusion the owner's of 8 Nov 2026
- * (newlink-config.js → AUDIENCE). It names nobody as deciding anything (newlink-config.js → WHO IS IN CHARGE).
+ * What the page is and who it is for — on the sign-in card (login-overlay.js → `about`) and, without the invitation to
+ * read the chosen one "beside the other two", on the card a colleague outside the audience sees (`NOT_FOR_YOU`), so the
+ * two "not for you" answers read as one door (the Pay Calculator's arrangement). The first line follows the vote
+ * (newlink-config.js → pageLine), so the second says "the page" rather than "they", which had nothing to point back to
+ * once that line named one design. The audience is auth-policy.js `newlinkAudience`; the bilingual exclusion the owner's
+ * of 8 Nov 2026 (newlink-config.js → AUDIENCE). It names nobody as deciding anything (newlink-config.js → WHO IS IN
+ * CHARGE).
  */
-const ABOUT = Object.freeze({
-    lines: Object.freeze([
-        pageLine(),   // follows the vote (newlink-config.js)
-        'They are for colleagues on a normal CEA contract, and the managers.',
-        'Colleagues on a bilingual contract, CESs and Dispatchers keep their own links.',
-    ]),
-});
+const ABOUT = Object.freeze({ lines: Object.freeze([pageLine(), ...FOR_WHOM]) });
+const NOT_FOR_YOU = Object.freeze([pageLine(undefined, undefined, { invite: false }), ...FOR_WHOM]);
 
 /** Coordinator body, invoked by newlink-boot.js. Exported so a test can import without running. */
 export function init() {
     // THE NEW DESIGN IS THIS PAGE'S OWN (docs/SATIN_ONLY_PLAN.md 2.3): its markup carries the body classes and the head,
     // newlink.css its rules, and the way to the Links Selector leads with that page's tile as drawn (newlink-render.js).
     // What every page shares is still started by satin-dress-cards.js until the shared layer moves (step 10); where
-    // satin-early.js has already started it, this call does nothing.
+    // satin-boot.js (which satin-early.js adds) has already started it, this call does nothing.
     // The head's line follows the vote (newlink-config.js → pageLine): the markup holds today's, and this writes it from
     // the page's own words, so a page served another choice (a test's) says so too. Its last two words held together.
     const line = document.querySelector('main > .sp-page-head .sp-door-line');
@@ -124,7 +122,7 @@ function start(member, admitted) {
         authReady: sessionReady,
         currentPage: 'newlink',
         memberName: member,
-        ...navGatesFor(member),   // the pill gates (auth-policy.js), as on every page
+        ...navGatesFor(member),   // the pill gates (auth-policy.js), as on every page — spread here, as page-contract-parity reads it
         onLogoClick: () => openAboutLightbox?.(),
         onSignOut: () => signOutAndLeave({ to: './' }),
     });
@@ -144,9 +142,10 @@ function start(member, admitted) {
         // Counted as the Pay Calculator counts its refusal — by the start-up's session step; not timed, as nothing loads.
         return;
     }
-    const cards = Object.fromEntries(CARDS.map(id => [id, initCardCollapse(`${id}ToggleHeader`, `${id}Body`, `${id}Chevron`)]));
-
+    // The titles first, then the cards: a card's open/close control takes its spoken name from its title as it is wired
+    // (card-collapse.js), so wired first it said "Toggle The weeks" beside "The 26 weeks".
     renderStatic();
+    const cards = Object.fromEntries(CARDS.map(id => [id, initCardCollapse(`${id}ToggleHeader`, `${id}Body`, `${id}Chevron`)]));
     wireChoices(cards);
     wirePack();
     markPageReady();
@@ -177,7 +176,7 @@ function showNotForYou(member) {
         why: other
             ? 'It is the proposed new rota for colleagues on a normal CEA contract. An Other Staff login has no roster line, so there is nothing here for it.'
             : 'It is the proposed new rota for colleagues on a normal CEA contract, and yours keeps its own link.',
-        about: ABOUT.lines,
+        about: NOT_FOR_YOU,
         help: other ? 'The Calendar, Trains and Settings work as normal.' : 'Your own roster carries on as it is.',
     }));
 }
@@ -195,8 +194,6 @@ function renderStatic() {
     setText('nlCommonTitle', WINNER ? 'What it means for everyone' : 'Whichever is chosen');
     setText('nlCommonHint', WINNER ? 'What the new link gives everyone, and what it costs, against today'
         : 'What all three give everyone, and what they cost, against today');
-    setText('nlWeeksHint', WINNER ? 'The new link and the other two proposals, week by week — not your roster yet'
-        : 'Each proposal week by week — proposals, not your roster');
     setHTML('nlCommonList', renderCommon({ gains: GAINS, costs: COSTS }));
     setHTML('nlDifferList', renderDiffers({ differs: DIFFERS, rule: DIFFER_RULE, glance: glanceFile(PACK), base: PACK_BASE }));
     setText('nlWeeksTitle', weeksTitle(PROPOSALS));
@@ -221,7 +218,7 @@ function wirePack() {
             const file = link && PACK.find(f => f.path === link.dataset.file);
             if (!link || !file) return;
             e.preventDefault();
-            viewer.open({ url: link.href, title: file.label, kicker: file.design ?? 'For all three', pages: file.pages });
+            viewer.open({ url: link.href, title: file.label, kicker: file.design ?? FOR_ALL_THREE, pages: file.pages });
         });
     }
 }
@@ -235,6 +232,10 @@ const WEEKS_PARAM = 'weeks';
 
 /** The day the status card was last drawn for. @type {string} */
 let statusDay = '';
+/** Whether the new link had started when the weeks were last worded (`linkStarted`). @type {boolean} */
+let weeksStarted = false;
+/** Draws the weeks again — set by `wireChoices`, so the day turning can re-word their flags. @type {(() => void)|null} */
+let redrawWeeks = null;
 
 /**
  * The status card, for today — redrawn only when the day has moved, so a same-day return leaves it (and a focused name
@@ -252,6 +253,12 @@ function drawStatus() {
     // While 'open' the card stays, past the closing date too, until the decision (owner, 22 Nov 2026: "Keep until decided" —
     // renderStatus says why only its "by" line goes)
     el('nlSayCard')?.toggleAttribute('hidden', phase !== 'open');
+    // THE WEEKS SAY "NOT YOUR ROSTER YET" ONLY WHILE IT IS TRUE: from the month after the start (as the card's "started"),
+    // the chosen one's flag and the card's hint stop saying it. Redrawn only when that turns, so a return on another day
+    // leaves the weeks, and a focused tab, as they were.
+    const started = !!WINNER && linkStarted(STARTS, today);
+    setText('nlWeeksHint', weeksHint({ winner: !!WINNER, started }));
+    if (started !== weeksStarted) { weeksStarted = started; redrawWeeks?.(); }
 }
 
 /**
@@ -272,8 +279,9 @@ function wireChoices(cards) {
     const drawWeeks = () => {
         const p = PROPOSALS.find(x => x.id === design) ?? aToZ(PROPOSALS)[0];
         setHTML('nlWeeksTabs', renderWeeksTabs(PROPOSALS, p.id));
-        setHTML('nlWeeksPanel', renderAllWeeks(PROPOSALS, p.id, { calendar: calendarLinks, winner: WINNER?.id ?? null }));
+        setHTML('nlWeeksPanel', renderAllWeeks(PROPOSALS, p.id, { calendar: calendarLinks, winner: WINNER?.id ?? null, started: weeksStarted }));
     };
+    redrawWeeks = drawWeeks;
     drawPersonas();
     drawWeeks();
     followStuckTabs();
