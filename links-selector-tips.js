@@ -19,7 +19,7 @@
  * 4. **No link out of the panel.** A link out of a lightbox must go through `followLinkOutOf` (CLAUDE.md), which the
  *    shared panel does not offer; the New CEA Link page is named, and About carries its link.
  * 5. **Once one is chosen, the panel speaks of the new link** (newlink-config.js → `chosenProposal`; owner, 6 Dec 2026:
- *    "Winner only"): its name, no proposal to pick, no Compare all — read once, as the page reads it, so the panel and
+ *    "Winner only"): its name, no proposal to pick, no Compare — read once, as the page reads it, so the panel and
  *    the page never disagree about which state they are in.
  */
 
@@ -47,7 +47,7 @@ const DECIDED_SECTIONS = WINNER ? [
         { icon: '🔗', html: 'The address keeps your choice, so you can send a colleague exactly what you see.' },
     ] },
     { heading: 'What the days show', items: [
-        { icon: '⬜', html: 'Days before the link starts are blank: today’s link still runs then.' },
+        { icon: '⬜', html: 'Days before the link starts show your roster today, where you have one, quietly inside a dashed edge: you work it until then.' },
         { icon: '📋', html: 'A <strong>cover week</strong> shows as Spare: four shifts between Monday and Saturday, set nearer the time, to cover leave and absence.' },
         { icon: '💼', html: 'Sunday shifts are overtime.' },
         { icon: '🎄', html: 'On Christmas Day and Boxing Day, a day you’d be due at work is annual leave that does not come off the allowance.' },
@@ -57,12 +57,13 @@ const DECIDED_SECTIONS = WINNER ? [
         { icon: '🔢', html: 'Under each month, and each year, is what it adds up to: <strong>earlies, lates, rest days and full weekends off</strong>, then nights, spare days and Sunday shifts where there are any. In With mine they are rows at the bottom, one number for each column.' },
         { icon: '🛋️', html: 'A <strong>full weekend off</strong> is a Saturday and the Sunday after it, both rest days.' },
         { icon: '💼', html: 'Sunday shifts are counted on their own, because they are overtime, not among the earlies and lates.' },
+        { icon: '📋', html: 'Every day of a cover week counts as a spare day, though only four of them become shifts, set nearer the time.' },
         { icon: '🔍', html: 'They count only the week you chose to start on, and only the days from the start of the link, so try a few weeks.' },
     ] },
     { heading: 'Other ways to see it', items: [
-        { icon: '📆', html: '<strong>Year</strong>, in the switch under the pickers, shows the whole year, a small month at a time, each day coloured by what it is. Select a month to see it day by day. <strong>Month</strong> goes back.' },
+        { icon: '📆', html: '<strong>Year</strong>, among the views (at the foot of the screen on a phone), shows the whole year, a small month at a time, each day coloured by what it is. Select a month to see it day by day. <strong>Month</strong> goes back.' },
         { icon: '👤', html: '<strong>With mine</strong> puts your roster today beside the new link: your current pattern on the same dates, without leave or changed shifts. Your roster carries on as it is until the new link starts.' },
-        { icon: '🔁', html: 'The New CEA Link page sets it out in words and figures, beside the two other proposals that were on the shortlist. The 🔁 button at the top opens it.' },
+        { icon: '🔁', html: 'The New CEA Link page sets it out in words and figures, beside the other proposals that were on the shortlist. The 🔁 button at the top opens it.' },
     ] },
 ] : null;
 
@@ -83,7 +84,7 @@ export const CARD_TIPS = Object.freeze({
                 { icon: '🔗', html: 'The address keeps your choice, so you can send a colleague exactly what you see.' },
             ] },
             { heading: 'What the days show', items: [
-                { icon: '⬜', html: 'Days before the link starts are blank: today’s link still runs then.' },
+                { icon: '⬜', html: 'Days before the link starts show your roster today, where you have one, quietly inside a dashed edge: you work it until then.' },
                 { icon: '📋', html: 'A <strong>cover week</strong> shows as Spare: four shifts between Monday and Saturday, set nearer the time, to cover leave and absence.' },
                 { icon: '💼', html: 'Sunday shifts are overtime.' },
                 { icon: '🎄', html: 'On Christmas Day and Boxing Day, a day you’d be due at work is annual leave that does not come off the allowance.' },
@@ -93,10 +94,11 @@ export const CARD_TIPS = Object.freeze({
                 { icon: '🔢', html: 'Under each month, and each year, is what it adds up to: <strong>earlies, lates, rest days and full weekends off</strong>, then nights, spare days and Sunday shifts where there are any. In Compare and With mine they are rows at the bottom, one number for each column.' },
                 { icon: '🛋️', html: 'A <strong>full weekend off</strong> is a Saturday and the Sunday after it, both rest days.' },
                 { icon: '💼', html: 'Sunday shifts are counted on their own, because they are overtime, not among the earlies and lates.' },
+                { icon: '📋', html: 'Every day of a cover week counts as a spare day, though only four of them become shifts, set nearer the time.' },
                 { icon: '🔍', html: 'They count only the week you chose to start on, and only the days from the start of the link, so try a few weeks before you decide.' },
             ] },
             { heading: 'To compare them', items: [
-                { icon: '📆', html: '<strong>Year</strong>, in the switch under the pickers, shows the proposal’s whole year, a small month at a time, each day coloured by what it is. Select a month to see it day by day. <strong>Month</strong> goes back.' },
+                { icon: '📆', html: '<strong>Year</strong>, among the views (at the foot of the screen on a phone), shows the proposal’s whole year, a small month at a time, each day coloured by what it is. Select a month to see it day by day. <strong>Month</strong> goes back.' },
                 { icon: '⚖️', html: '<strong>Compare</strong> sets every proposal side by side: a row for each day, a column for each proposal, all from the week you chose. <strong>Month</strong> goes back.' },
                 { icon: '👤', html: '<strong>With mine</strong> puts your roster today beside the proposal you chose: your current pattern on the same dates, without leave or changed shifts. Your roster carries on as it is until the new link starts.' },
                 { icon: '🔁', html: 'The New CEA Link page sets them out in words and figures. The 🔁 button at the top opens it on the proposal you are looking at.' },

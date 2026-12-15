@@ -122,7 +122,7 @@ const ANY_CEILINGS = {
     'link-designer-target-sets.js':       3,
     'link-designer-today.js':             2,
     'link-designer-window.js':            3,
-    'links-selector-app.js':              3,
+    'links-selector-app.js':              1,
     'login-core.js':                      1,
     'ls.js':                              4,
     'nav-bell.js':                        1,

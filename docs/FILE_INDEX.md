@@ -78,7 +78,7 @@ stale export line. A task that needs a file nobody would guess gets a line in th
 | Document links card (ops page) — a new key for every stored Huddle, Circular and Newsletter file, so every old copy of a link stops working | `operations-doc-links.js` (the card) · `functions/documents.js` (`rotateDocumentLinks`, the endpoint) · `functions/doc-link-rotation.js` (the rules) |
 | Annual Leave sheet card (ops page) — the clerks' workbook against the app, day by day, and a Save per confirmed person | `operations-al-sheet.js` (the card) · `operations-al-save.js` (answers, confirmations, receipt, Undo) · `al-leave-file.js` (the file and its seal) · `al-leave-compare.js` (each day, by the app's rules) · `al-leave-plan.js` (what a Save writes) · `al-leave-log.js` (its upload log and Undo) · `al-leave-save.js` (Save, log and Undo against Firestore) · `al-leave-words.js` (every sentence) · the file from `scripts/make-leave-file.mjs` · decisions `docs/DECISIONS.md` → The annual leave uploader |
 | Link Designer design workspace — the rotation design grid (`ROTATING_LINES` lines), paint mode, hourly coverage heat map, design checks, the generator (Build a link) | `link-designer-app.js` + `link-designer.html` + `link-designer.css`; the grid `link-designer-grid.js`, the paint bar `link-designer-brush-bar.js`, the window editor `link-designer-window-editor.js`, the Build press `link-designer-build-button.js`, the paused page `link-designer-paused.js`, About and orientation `link-designer-orientation.js`, the actions' words `link-designer-action-words.js`, the print masthead `link-designer-print-masthead.js`, the status lines `link-designer-save-row.js`, the working state `link-designer-working-state.js` |
-| Links Selector — a shortlisted proposal and a start week as the Calendar's months, with its swipe; Year, Compare all and With my roster, never the opening view (open to New CEA Link's audience, `CONFIG.LINKS_SELECTOR_OPEN`; the two pages lead to each other); its refusal is `role-card.js` | the rules `links-selector-core.js` (`compareRows`, `rosterDayOn`); the month and the side-by-side table `links-selector-render.js` (the Calendar's own cells, Team Week View's); the `?` panel and first-visit orientation `links-selector-tips.js`; the page `links-selector-app.js` + `links-selector.html` + `links-selector.css` (with `index.css`); the swipe is `calendar-swipe.js`'s `months` option |
+| Links Selector — a shortlisted proposal and a start week as the Calendar's months, with its swipe; Year, Compare and With mine, never the opening view (open to New CEA Link's audience, `CONFIG.LINKS_SELECTOR_OPEN`; the two pages lead to each other); its refusal is `role-card.js` | the rules `links-selector-core.js` (`compareRows`, `rosterDayOn`); the month and the side-by-side table `links-selector-render.js` (the Calendar's own cells, Team Week View's); the `?` panel and first-visit orientation `links-selector-tips.js`; the page `links-selector-app.js` + `links-selector.html` + `links-selector.css` (with `index.css`); the swipe is `calendar-swipe.js`'s `months` option |
 | Link-design maths — shift classification, custom-time validation, coverage counting (per-type + hour-by-hour), the rest between two duties, design quality checks | `link-designer-design.js` (pure — no DOM/Firebase, imports nothing; tested by `link-designer-design.test.mjs`) |
 | The link generator — the two constructions, the contract gate, the minimum-rest repair | `link-designer-generate.js` (pure; imports its constants from `link-designer-design.js`; tested by `link-designer-design.test.mjs` and `link-designer-contract.test.mjs`) |
 | Annual Leave Booking section | `admin-al.js` |
@@ -486,8 +486,8 @@ roster-app/
 ├── newlink-render.js       ← the new link page's HTML as strings, ordering the proposals A to Z itself. Pure; escapes everything
 ├── newlink-tips.js         ← CARD_TIPS for newlink.html's `?` panels. Pure data. See also tips-content.test.mjs
 ├── links-selector.html     ← the Links Selector: one shortlisted proposal and a start line, drawn month by month as the Calendar draws a month, with its swipe. Open to New CEA Link's audience (`CONFIG.LINKS_SELECTOR_OPEN`). Loads index.css (`alsoCss`)
-├── links-selector.css      ← the few rules the Calendar's sheet has no answer for: the note, the blank days, the page colour
-├── links-selector-app.js   ← coordinator for links-selector.html: the gate (`requirePage('selector')`), the two pickers, months, swipe and day panel; decides nothing
+├── links-selector.css      ← the page's own sheet on top of the Calendar's: the views' layout, its Satin dress on screen and paper, and its High Contrast marks
+├── links-selector-app.js   ← coordinator for links-selector.html: the gate (`requirePage('selector')`), the two pickers, the views, months, swipe and day panel; decides nothing
 ├── links-selector-boot.js  ← 2-line bootstrap for links-selector.html (CSP blocks inline module scripts)
 ├── links-selector-core.js  ← the Links Selector's RULES: which line a date falls on, blank before `STARTS`, Christmas, what the address and device keep. Pure; links-selector-core.test.mjs
 ├── links-selector-render.js ← one proposal month from the Calendar's own cell builders (calendar-renderer.js); why not `buildCalendarContainer` is its header
@@ -882,6 +882,7 @@ roster-app/
 │   ├── newlink-render.test.mjs ← every surface the new link page can show: evenly, not your roster, taught in place
 │   ├── newlink-boundary.test.mjs ← a proposal never reaches a roster surface, by the real import graph — the Links Selector's modules included
 │   ├── links-selector-core.test.mjs ← the Links Selector's rules: the rotation against every proposal's grid, blank before the start, Christmas, a clock change, and a choice that names nothing
+│   ├── links-selector-render.test.mjs ← the Links Selector's drawing on a parsed page: the days before the start, a month's cells, With mine's heading, a fixed shift kind, the Year, and every word escaped
 │   ├── pdf-viewer-core.test.mjs ← the PDF viewer's rules; the wiring is e2e/newlink.spec.js
 │   ├── member-identity.test.mjs ← the server's name binding
 │   ├── doc-url-core.test.mjs ← the short-lived document URL's rules, read against firestore.rules itself
@@ -1182,7 +1183,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-member-messages.js` — `staleMemberLine` · `showStaleMemberBanner` · `showFirstRunPrompt`
 - `calendar-member.js` — `takeStaleMemberName` · `getDefaultMemberIndex` · `isFirstRun` · `getSelectedMemberIndex` · `rebaseSelectionOnSignIn` · `_resetSelectionFallbackForTest` · `saveSelectedMember` · `populateTeamMemberDropdown` · `getCurrentMember` · `validateTeamMembers`
 - `calendar-month-jump.js` — `initMonthJump`
-- `calendar-month-nav.js` — `monthAtBoundary` · `adminDateFor` · `updateNavButtonState` · `pulseToday` · `announceMonthChange`
+- `calendar-month-nav.js` — `monthAtBoundary` · `adminDateFor` · `updateNavButtonState` · `paintEndButton` · `pulseToday` · `announceMonthChange`
 - `calendar-notices.js` — `readNoticeAgain` · `initCalendarNotices`
 - `calendar-notif-prompt.js` — `initNotifPrompt`
 - `calendar-overrides.js` — `SERVED_FROM_CACHE` · `READ_SUPERSEDED` · `rosterOverridesCache` · `hasOverrideAccess` · `setOverrideAccessLostHandler` · `_initialFetchInProgress` · `setInitialFetchInProgress` · `addFetchedMonths` · `clearFetchedMonth` · `releaseStaleMonths` · `oweRecheck` · `monthKey` · `issueReadTicket` · `answerStillWanted` · `_monthSlices` · `fetchOverridesForRange` · `fetchOverridesForRangeFromCache` · `ensureOverridesCached` · `getShiftTypesInMonth`
@@ -1278,9 +1279,9 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `link-designer-window-editor.js` — `createWindowEditor`
 - `link-designer-window.js` — `DEFAULT_WINDOW` · `WINDOW_ROWS` · `windowMinutes` · `rowMinutes` · `canonicaliseWindowTime` · `isValidWindowRow` · `windowEditRefusal` · `normaliseWindow` · `windowForDay` · `isHourStaffed` · `heatSpan` · `formatWindow` · `windowsDiffer` · `isDefaultWindow`
 - `link-designer-working-state.js` — `createWorkingState`
-- `links-selector-app.js` — `STORE_KEY` · `WELCOME_KEY` · `init` · `SELECTOR_ROW_QUERY` · `placeSelectorBar`
+- `links-selector-app.js` — `init`
 - `links-selector-boot.js` — none
-- `links-selector-core.js` — `STARTS` · `FIRST_MONTH` · `LAST_MONTH` · `startDate` · `lineOn` · `dayOn` · `rosterDayOn` · `proposalsAtoZ` · `selectorProposals` · `isCoverLine` · `lineOptions` · `monthLines` · `shiftTypesInMonth` · `shiftTypesInMonthAll` · `compareRows` · `shiftTypesInYear` · `countedDates` · `dayTotals` · `totalsWords` · `totalsRows` · `hasBlankDays` · `inRange` · `openingMonth` · `initialChoice` · `ignoredWords` · `refusalWords` · `VIEW_PARAM` · `MONTH_VIEW` · `YEAR_VIEW` · `COMPARE_VIEW` · `MINE_VIEW` · `MONTH_PARAM` · `monthParam` · `parseMonthParam` · `choiceQuery`
+- `links-selector-core.js` — `STARTS` · `FIRST_MONTH` · `LAST_MONTH` · `startDate` · `lineOn` · `dayOn` · `rosterDayOn` · `proposalsAtoZ` · `selectorProposals` · `isCoverLine` · `lineOptions` · `monthLines` · `shiftTypesInMonth` · `shiftTypesInMonthAll` · `compareRows` · `shiftTypesInYear` · `countedDates` · `dayKind` · `dayTotals` · `totalsWords` · `totalsRows` · `hasBlankDays` · `inRange` · `openingMonth` · `initialChoice` · `ignoredWords` · `refusalWords` · `VIEW_PARAM` · `MONTH_VIEW` · `YEAR_VIEW` · `COMPARE_VIEW` · `MINE_VIEW` · `MONTH_PARAM` · `monthParam` · `parseMonthParam` · `choiceQuery`
 - `links-selector-render.js` — `buildSelectorMonth` · `buildSelectorTable` · `buildSelectorYear`
 - `links-selector-tips.js` — `CARD_TIPS`
 - `login-core.js` — `SIGN_IN_GIVE_UP_MS` · `runNamedSignIn` · `isAboutLinkAllowed` · `resetRequestFailureLine` · `holdPasswordMarker` · `releasePasswordMarker` · `SHARED_SCREEN` · `signInAboutFor`
@@ -1405,7 +1406,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `roster-roles.js` — `roleOn` · `rolesInRange`
 - `satin-boot-calendar.js` — none
 - `satin-boot.js` — `BOOT_PAGES` · `bootPage`
-- `satin-common.js` — `RAIL_MIN_WIDTH` · `railWhenWide` · `el` · `hide` · `watch` · `PAGE_DRAWN_EVENT` · `dressSubMasthead` · `stackNameLines` · `chipsIntoHints` · `chipsBesideTitles` · `chipsBesideTitlesOnResize` · `dressShared` · `dressMonthPanels` · `daySheetKind` · `dressCells` · `printedStamp` · `printDocument` · `startPrintMast` · `dressPageHead` · `satinTipWords`
+- `satin-common.js` — `RAIL_MIN_WIDTH` · `railWhenWide` · `el` · `hide` · `watch` · `PAGE_DRAWN_EVENT` · `dressSubMasthead` · `stackNameLines` · `chipsIntoHints` · `chipsBesideTitles` · `chipsBesideTitlesOnResize` · `dressShared` · `dressMonthPanels` · `daySheetKind` · `dressCells` · `printedStamp` · `printDocument` · `refreshPrintMast` · `startPrintMast` · `dressPageHead` · `satinTipWords`
 - `satin-dress-calendar.js` — `startSatinCalendar`
 - `satin-dress-cards.js` — `startSatinPage`
 - `satin-early.js` — none
