@@ -500,8 +500,10 @@ body:not(.auth-ready) .app-header { display: none; }
    one is inert, so it stops scrolling once the table fits. Wrapper vs the table's 675px (10 Nov 2026):
        390px  370 / 675  overflows        769px  691 / 675  FITS  <- the tightest (the gutter steps up)
        768px  716 / 675  FITS             834px  752 / 675  FITS  <- iPad portrait; 1024px 931 / 703
-   675 holds only because below 1024px the totals' names and the days note may WRAP. At 1.6x text it needs 754px,
-   so from 768 to ~830px the card cuts the last totals column (KNOWN_LIMITATIONS.md → Link Designer). BELOW 768
+   675 holds only because below 1024px the totals' names and the days note may WRAP. Those figures are the ruled
+   table's: Satin's tiled grid is 688px in a 688px card across the whole 768–1023 band (its own block, the 52px day
+   floor), and at 1.6x text the card cuts the last totals column across that band (KNOWN_LIMITATIONS.md → Link
+   Designer). BELOW 768
    a sticky header would need a `max-height` nested scrollbox round the editing surface: declined. Never add one
    without resetting it here AND in `@media print`. */
 @media (min-width: 768px) {
@@ -2113,6 +2115,9 @@ body:not(.auth-ready) .app-header { display: none; }
     body.satinlinks .dm-status--dirty, body.satinlinks .dm-status--new { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
     body.satinlinks .dm-status--proposal { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--primary-blue); }
     body.satinlinks .dm-status::before { display: none; }
+    /* …except while a save is in flight: the dot comes back inside the pill, in its ink, and keeps the base rule's pulse
+       (and its reduced-motion stop), the one sign on the page that the write is still running. */
+    body.satinlinks .dm-status--saving::before { display: block; background: currentColor; }
     body.satinlinks .dm-save { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; opacity: 1; background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; }
     body.satinlinks .dm-save:disabled { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); }
     body.satinlinks .dm-more { min-width: 44px; min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-weight: 700; }
@@ -2134,14 +2139,30 @@ body:not(.auth-ready) .app-header { display: none; }
     body.satinlinks .link-designer-grid .pos-num { color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; }
     body.satinlinks .link-designer-grid .shift-cell { height: 40px; }
     body.satinlinks .shift-cell-btn { --k: var(--border-mid); --ink: var(--text-dark); border-radius: 7px; font-size: var(--type-badge); font-weight: 700; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); }
+    /* A chip shows the times exactly like the cell it paints, so it takes the cell's size: left on the micro step, it
+       read 12px beside 13px cells on a touch screen beside the rail, where the computer's micro step out-ranks this
+       page's (below). */
+    body.satinlinks .brush-chip { font-size: var(--type-badge); }
     @media (min-width: 1024px) and (pointer: fine) {
-        body.satinlinks .shift-cell-btn { font-size: var(--type-small); }
+        body.satinlinks .shift-cell-btn, body.satinlinks .brush-chip { font-size: var(--type-small); }
     }
     body.satinlinks .shift-cell-btn.type-early { --k: var(--orange); --ink: var(--orange-text); }
     body.satinlinks .shift-cell-btn.type-late { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
     body.satinlinks .shift-cell-btn.type-night { --k: var(--night); --ink: var(--night); }
     body.satinlinks .shift-cell-btn.type-spare { --k: var(--purple); --ink: var(--purple); }
     body.satinlinks .shift-cell-btn.type-rd { background: white; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-light); }
+    /* ROW HOVER: the cell under the pointer wears the navy ring over its tile, as before Satin. The kind tiles' own inset
+       edge (above) out-ranks the base hover rule, so without this the pointed-at cell was not marked at all. */
+    @media (hover: hover) and (pointer: fine) {
+        body.satinlinks .shift-cell-btn:hover { box-shadow: inset 0 0 0 2px var(--primary-blue); }
+    }
+    /* 768–1023px THE TABLE MUST FIT ITS WRAPPER, which does not scroll there (the sticky day header). The column is the
+       sub-page's 720px (688 inside the card) across the whole band, and the 3px gaps cost 36px the collapsed borders
+       did not: at a 62px floor the table was 714px and ran into the card's gutter. A 52px floor fits at 1x (the cells
+       stretch back to 58) and at 1.3x text, where the times are 56px wide. */
+    @media (min-width: 768px) and (max-width: 1023px) {
+        body.satinlinks .link-designer-grid .shift-cell { min-width: 52px; }
+    }
     body.satinlinks .link-designer-grid tr.row-unfilled .pos-num { background: color-mix(in oklab, var(--orange) 14%, white); color: var(--orange-text); border-radius: 7px; }
     body.satinlinks .link-designer-grid tfoot td { background: var(--surface); border-top: 0; box-shadow: 0 -1px 0 var(--border-light); }
     body.satinlinks .link-designer-save-row { box-shadow: 0 -1px 0 var(--border-light), 0 -6px 12px -8px color-mix(in srgb, var(--primary-blue) 25%, transparent); }
@@ -2263,17 +2284,23 @@ body:not(.auth-ready) .app-header { display: none; }
    print rules (link-designer.css) still decide what prints and where the pages break; this changes only how it looks:
      · the masthead: the design's name the title, navy, over a hairline in the page's purple — no rounded card box;
      · the grid: the month's tiles — each shift its kind's tint, edge and ink, Rest paper outlined, Spare purple — two
-       points apart on white paper, not a ruled table of flat fills;
+       points apart across and one down (the one-sheet fit), on white paper, not a ruled table of flat fills;
      · each section an open section under a hairline, not a bordered card; each finding its status's tile, no stripe. */
 @media print {
     body.satinlinks .sp-page-head { display: none !important; }
     body.satinlinks .card { border: 0; border-radius: 0; box-shadow: none; background: white;
         border-top: 1px solid var(--border-light); padding-top: 6px; }
     body.satinlinks #linksGridCard { border-top: 0; }
+    /* THE WHOLE ROTATION ON ONE A4 LANDSCAPE SHEET (718px printable). Tiles 2px apart cost a gap per row that the
+       collapsed borders did not, and the sheet measured 782px. The grid card has no header on paper, so its section's
+       12px above and below go; the rows are tiles 1px apart, 2px across; and a tile with no border holds two 8px lines
+       (18.4px) at 20px. Measured at 703px; re-measure if the rotation, the cell font or the masthead changes. */
+    body.satinlinks #linksGridCard .card-collapsible-body { padding-top: 0; padding-bottom: 0; }
     body.satinlinks .card-header h2 { color: var(--primary-blue); }
     body.satinlinks .print-design-name { border-bottom: 2px solid color-mix(in oklab, var(--purple) 46%, white); padding-bottom: 5px; }
     body.satinlinks .print-design-title { color: var(--primary-blue); font-size: var(--type-medium); letter-spacing: -0.01em; }
-    body.satinlinks .link-designer-grid { border-collapse: separate; border-spacing: 2px; }
+    body.satinlinks .link-designer-grid { border-collapse: separate; border-spacing: 2px 1px; }
+    body.satinlinks .link-designer-grid .shift-cell { height: 20px; }
     body.satinlinks .link-designer-grid :is(th, td) { border: 0; }
     body.satinlinks .link-designer-grid thead th { background: white; color: var(--text-mid); box-shadow: 0 1px 0 var(--border-light); }
     body.satinlinks .link-designer-grid :is(.pos-num, thead th.col-pos, tfoot td) { background: white; }

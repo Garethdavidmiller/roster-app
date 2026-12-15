@@ -53,13 +53,6 @@ durable lesson in the module header or contract that owns it, and any decision i
   run test:live`). A test of anything that runs for every device asks for Satin itself. **Closes** page by page, as
   each move stops its tests asking.
 
-## The Link Designer's own tests fail since Satin became the only look (found 14 Dec 2026)
-
-20 of its specs (the `-paused` projects, run only nightly — last before v29.17) fail. Most assert the old look; three
-look real: the grid overruns its card by 26px at 769px, the day headers no longer fit at 768px, and a printed rotation
-spills onto a second sheet. Nobody on staff meets it while the page is paused. **What would close it:** fixing the three
-and updating the rest before it reopens.
-
 ## A searchable dropdown shows fewer matches above a phone keyboard — an owner decision (29 Nov 2026)
 
 A list with a search box is a fixed 85svh bottom sheet (`.lb-sheet.picker-sheet-overlay--search`,
@@ -1046,8 +1039,10 @@ know:
   sticks to a box that never scrolls. **Do not "fix" it with `overflow-y: visible`** — the spec overrides
   exactly that. **Accepted:** the orientation panel says it is best on a desktop or tablet; the real fix (a
   nested scrollbox) is a UX decision (`ROADMAP.md` → Link Designer generator). An e2e pins both widths.
-- **From 768px to about 830px, at Android's largest text, the grid cuts off its last totals column.**
+- **From 768px to 1023px, at Android's largest text (1.6x), the grid cuts off its last totals column.**
   **Accepted: the owner kept the sticky day header** (10 November 2026; `link-designer.css`, the 768px block).
+  Under Satin the band widened from "to about 830px": the column stays 720px across it and the tiles' 3px gaps
+  cost what collapsed borders did not. At 1x and 1.3x the table fits (v29.33, an e2e pins both).
 - **The coverage heat map counts pattern positions, not a named headcount** — every position, designed
   or not, on a scale relative to the week's own peak.
 - **EVERY line rotates and must be filled** — an all-rest line is unfinished, not a vacancy
