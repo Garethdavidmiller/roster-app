@@ -8,10 +8,14 @@
   .field-pair {   /* bottom-aligned: a label that wraps grows upward, and the two boxes stay level */
     display: flex; gap: 8px; margin-bottom: 6px; align-items: flex-end;
   }
-  /* The Year to Date pair stacks where its boxes would clip "e.g. 18,000.00": under 24em (a 375px phone, or larger text;
-     a 390px phone keeps them side by side with 9px to spare). At 22.5em a 375px phone clipped by 33px in CI's browser. */
+  /* The Year to Date pair stacks where its boxes would clip "e.g. 18,000.00". A container query's em is the card body's OWN
+     text size, and Satin sets it to 14px, so the "24em" written for 16px quietly became 336px and a 375px phone kept the
+     pair side by side with 1px to spare here and 3px short in CI's browser (15 Dec 2026, the move to Satin only). Each
+     box's text room is (card body − 66px) ÷ 2 − 44px: 28.5em (399px) stacks every phone up to 390px and leaves a 412px
+     phone side by side with 19px to spare. Still em, so larger text stacks it sooner (css-tokens.md → "ask the box").
+     At 22.5em (16px) a 375px phone once clipped by 33px in CI's browser. */
   #payslipCardBody { container: pc-ytd / inline-size; }
-  @container pc-ytd (max-width: 24em) { #payslipCardBody .field-pair { flex-direction: column; align-items: stretch; gap: 12px; } }
+  @container pc-ytd (max-width: 28.5em) { #payslipCardBody .field-pair { flex-direction: column; align-items: stretch; gap: 12px; } }
 
   /* Growing column inside a field-pair or pfx-row */
   .field-col {

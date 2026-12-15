@@ -882,6 +882,8 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its 
     const normal = await measure();
     expect(normal.font, 'a 375px phone keeps the name at its full size, Satin\'s 18px (only, since 2.8)').toBe('18px');
     expect(normal.faceRoom).toBeGreaterThanOrEqual(0);
-    expect(normal.ytdRoom, 'a 375px phone: each Year to Date example whole').toBeGreaterThanOrEqual(0);
+    // With room to spare, not just whole: the pair once fitted a 375px phone by 1px here and missed by 3px in CI's browser,
+    // because its stacking query's em was Satin's 14px (paycalc-fields.css → "The Year to Date pair stacks").
+    expect(normal.ytdRoom, 'a 375px phone: each Year to Date example whole, with 8px to spare').toBeGreaterThanOrEqual(8);
     expect(normal.rows.every(r => !r.stacked), 'a 375px phone keeps its boxes beside the words').toBe(true);
 });
