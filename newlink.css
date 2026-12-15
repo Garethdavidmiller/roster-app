@@ -446,10 +446,11 @@ body {
    gets the first look; but three 26-week grids need their floor each (above), and a wide WINDOW is not a wide card: from
    1280px the menu stays open beside the page and a computer's text steps up a size, and each grid lost Saturday to a
    sideways scroll nothing said was there (289 or 318px for a 342px grid, at 1280 and 1366px). So the CARD is asked: three
-   floors, their frames and the two gaps, in the card's own em — 14px text gives 11px cells (937px), 16px gives 13px cells
-   (1,083px) — and until then one at a time under its tabs, as on a phone. An engine that cannot read the query keeps tabs. */
+   floors, their frames' padding and the two gaps, in the card's own em — 14px text gives 11px cells (928px), 16px gives
+   13px cells (1,074px) — and until then one at a time under its tabs, as on a phone. An engine that cannot read the query
+   keeps tabs. */
 #nlWeeksBody > .card-body { container: nl-weeks / inline-size; }
-@container nl-weeks (min-width: calc(73.2em - 88px)) {
+@container nl-weeks (min-width: calc(73.2em - 97px)) {
     .nl-tabs { display: none; }
     .nl-weeks-all { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
     .nl-weeks-one:not(.is-chosen) { display: block; }
@@ -733,15 +734,17 @@ body {
     /* RULE 2 ON SCREEN (newlink-render.js): a dashed frame no roster wears, and the right-edge cue that says the grid scrolls
        (the 22 Nov 2026 review's, the Link Designer grid's recipe) — both went with the move to Satin, and at 320px Saturday
        was simply cut off. `local` masks the cue once the end is reached, `scroll` pins it to the frame's right edge; it
-       shows in the frame's padding and the gaps between cells, so no listener can go stale. The frame's 9px are counted in
-       the three-up threshold above. */
+       shows in the frame's padding and the gaps between cells, so no listener can go stale. The dashed edge is an OUTLINE:
+       Satin draws no grey CSS border (e2e/satin-residue.js reads for one), and an outline takes no room. The frame's 6px of
+       padding are counted in the three-up threshold above. Focused, the frame wears the focus ring in its place. */
     body.satinnewlink .nl-weeks-wrap {
-        padding: 3px; border: 1.5px dashed var(--border-mid); border-radius: 10px; box-shadow: none;
+        padding: 3px; border: 0; border-radius: 10px; box-shadow: none; outline: 1.5px dashed var(--border-mid); outline-offset: 0;
         background:
             linear-gradient(to left, var(--surface), transparent) right 0 top 0 / 28px 100% no-repeat local,
             radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--primary-blue) 18%, transparent), transparent) right 0 top 0 / 12px 100% no-repeat scroll,
             var(--surface);
     }
+    body.satinnewlink .nl-weeks-wrap:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     body.satinnewlink .nl-weeks caption { padding: 0 0 6px; text-align: left; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; letter-spacing: -0.01em; }
     body.satinnewlink .nl-ref { display: inline-block; margin-left: 6px; padding: 0 7px; line-height: 18px; border-radius: var(--radius-pill); vertical-align: 1px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0; }
     body.satinnewlink .nl-weeks thead th { padding: 0 0 2px; color: var(--text-mid); font-size: var(--type-badge); font-weight: 700; }

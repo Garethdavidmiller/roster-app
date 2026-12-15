@@ -329,8 +329,8 @@ test.describe('new link', () => {
             expect(m.tabs, `${width}px: the tabs ${three ? 'step aside' : 'choose the one'}`).toBe(!three);
             for (const over of m.grids) expect(over, `${width}px: a grid is cut off by ${over}px`).toBeLessThanOrEqual(0);
         }
-        // RULE 2 ON SCREEN (newlink-render.js): the weeks sit in a dashed frame no roster wears
-        expect(await page.locator('.nl-weeks-one.is-chosen .nl-weeks-wrap').evaluate(e => getComputedStyle(e).borderTopStyle)).toBe('dashed');
+        // RULE 2 ON SCREEN (newlink-render.js): the weeks sit in a dashed frame no roster wears (an outline: Satin draws no grey border)
+        expect(await page.locator('.nl-weeks-one.is-chosen .nl-weeks-wrap').evaluate(e => getComputedStyle(e).outlineStyle)).toBe('dashed');
     });
 
     test('a label that wraps does not knock its tile out of line: the names share a foot, the seven icons a line', async ({ page }) => {
