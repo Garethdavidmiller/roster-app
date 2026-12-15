@@ -348,7 +348,8 @@ test.describe('links selector', () => {
         await expect(page.locator('#selectorNotForYou')).toHaveCount(0);
         await expect(page.locator('.calendar-day[role="button"]').first()).toBeVisible();
         await page.goto('/admin.html');
-        await page.locator('#navMenuBtn').click();
+        // Admin is Satin too since 2.9: a computer wears its menu as a rail, with no ☰.
+        if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
         await expect(page.locator('a.nav-panel-pill', { hasText: 'Links Selector' })).toHaveCount(1);
     });
 
@@ -363,7 +364,7 @@ test.describe('links selector', () => {
         // not even as the page they are on: a gated pill is drawn only for the people its page admits (nav-destinations.js)
         await expect(page.locator('.nav-panel-pill', { hasText: 'Links Selector' })).toHaveCount(0);
         await page.goto('/admin.html');
-        await page.locator('#navMenuBtn').click();
+        if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();   // Admin's rail, as above
         await expect(page.locator('a.nav-panel-pill', { hasText: 'Links Selector' })).toHaveCount(0);
     });
 

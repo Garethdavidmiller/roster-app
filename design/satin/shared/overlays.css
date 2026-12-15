@@ -148,7 +148,7 @@ body:is(.satinpage, .satinadmin) .picker-opt-tick { color: var(--primary-blue); 
 
 /* ════ A MONTH TO PICK FROM (the week picker, any date picker) ═════════════════════════════════════════════════ */
 /* Today's mark in every picker — the navy disc gold digits sit on — and the hovered week's band: named once, as five
-   rules draw them (the week and date pickers here, the range picker in design/satin/admin/screen.css). */
+   rules draw them (the week and date pickers here, the range picker in admin.css). */
 body:is(.satinpage, .satinadmin) { --sp-today-disc: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%); --sp-dp-band: color-mix(in oklab, var(--primary-blue) 5%, white); }
 body:is(.satinpage, .satinadmin) .dp-nav { margin: 6px 0 4px; }
 body:is(.satinpage, .satinadmin) .dp-nav-btn {

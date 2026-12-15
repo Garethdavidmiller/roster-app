@@ -39,7 +39,7 @@ const EXPECTED = {
  *  class (`body.satinsettings …`), so a `.sp-` selector in them is the page's design, not a rule left behind. */
 const MOVED_SHEETS = new Set(['settings.css', 'links-selector.css', 'newlink.css', 'trains.css',
     'operations-reports.css', 'link-designer.css', 'guide-shell.css',
-    'paycalc-fields.css']);   // 2.1–2.8, 13–15 Dec 2026 (Operations' and Pay's rules end their last parts)
+    'paycalc-fields.css', 'admin.css']);   // 2.1–2.9, 13–15 Dec 2026 (Operations' and Pay's rules end their last parts; Admin's open its first)
 
 const MARK = /\/\*\s*SATIN-MOVE\s+(\S+)\s+(\S+?):[^]*?\*\//y;
 

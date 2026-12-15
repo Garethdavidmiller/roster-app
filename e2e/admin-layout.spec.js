@@ -10,7 +10,7 @@
 import { test, expect } from './fixtures.js';
 import { seedSession, clickInView, seedMemberSession, isTouchProject, scaleText, pastDoubleTap } from './helpers.js';
 import { teamMembers, getBaseShift } from '../roster-data.js';
-import { deskAdmin } from './admin-helpers.js';
+import { deskAdmin, unfoldBulkBar } from './admin-helpers.js';
 
 // ── ADMIN TOUCH LAYOUT — no horizontal blowout when a pill with hours is selected ──
 // Regression: on TOUCH devices (pointer: coarse) the bulk-bar time inputs' intrinsic
@@ -278,15 +278,23 @@ test('admin: a Saved Changes row is one row — controls side by side, under 64p
 
     const g = await card.evaluate(el => {
         const r = sel => /** @type {HTMLElement} */ (el.querySelector(sel)).getBoundingClientRect();
+        // The TARGET, not the drawn circle: Satin (Admin's only design since 2.9) draws each control 36px and reaches 4px
+        // past it on every side (admin.css), so a press is read off the point the browser hits, as a finger meets it.
+        el.scrollIntoView({ block: 'center' });   // the browser answers only for a point on the screen
+        const tall = (/** @type {string} */ sel) => {
+            const c = /** @type {HTMLElement} */ (el.querySelector(sel)), b = c.getBoundingClientRect(), x = b.left + b.width / 2;
+            const go = (/** @type {number} */ dy) => { let n = 0; for (let i = 1; i <= 40; i++) { const h = document.elementFromPoint(x, b.top + b.height / 2 + dy * i); if (!h || !c.contains(h)) break; n = i; } return n; };
+            return go(-1) + go(1) + 1;
+        };
         return {
             row:   Math.round(el.getBoundingClientRect().height),
             dir:   getComputedStyle(/** @type {HTMLElement} */ (el.querySelector('.oc-actions'))).flexDirection,
-            edit:  r('.btn-edit'), del: r('.btn-delete'),
+            edit:  r('.btn-edit'), del: r('.btn-delete'), editTarget: tall('.btn-edit'), delTarget: tall('.btn-delete'),
         };
     });
     expect(g.dir, 'Edit and Delete sit side by side').toBe('row');
-    expect(g.edit.height, 'Edit keeps its 44px target').toBeGreaterThanOrEqual(44);
-    expect(g.del.height,  'Delete keeps its 44px target').toBeGreaterThanOrEqual(44);
+    expect(g.editTarget, 'Edit keeps its 44px target').toBeGreaterThanOrEqual(44);
+    expect(g.delTarget,  'Delete keeps its 44px target').toBeGreaterThanOrEqual(44);
     expect(Math.abs(g.edit.top - g.del.top), 'and they share a line').toBeLessThan(2);
     expect(g.row, 'the row is sized by its content, not a stacked control cluster').toBeLessThan(64);
 
@@ -333,10 +341,12 @@ test('admin: a Saved Changes row is one row — controls side by side, under 64p
 // 1.11× line wraps by 1.2px of text width, which CI's Chromium drew narrower, so the chips sat on one
 // line and there was no gap to measure (10 Nov 2026). At 1.3× they need 21px more than the line has,
 // and the old `display: block` line still puts them 0.4px apart.
+// SATIN (Admin's only design since 2.9) draws today as the date's number in a pill, a shorter line: it wraps at 320px under
+// 1.3× text, not at 390px, so the fixture is the narrow phone.
 test('admin: a row that is today AND saved keeps a clear gap between its two chips when they wrap', async ({ page }, testInfo) => {
     test.skip(!isTouchProject(testInfo), 'the stacked date line is the touch layout');
     await page.clock.setFixedTime(new Date('2026-07-15T09:00:00Z'));
-    await page.setViewportSize({ width: 390, height: 900 });
+    await page.setViewportSize({ width: 320, height: 900 });
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = { authUser: true,
@@ -347,8 +357,10 @@ test('admin: a row that is today AND saved keeps a clear gap between its two chi
     const row = page.locator('.week-panel .day-row.today');
     await expect(row.locator('.overwrite-badge')).toBeVisible();
     await scaleText(page, 1.3);
+    // In Satin (Admin's only design since 2.9) today is the date's number in the navy pill, and the "Today" word is for a
+    // screen reader alone, so the two chips on the line are that pill and the Saved one.
     const g = await row.evaluate((r) => {
-        const t = /** @type {Element} */ (r.querySelector('.day-today-tag')).getBoundingClientRect();
+        const t = /** @type {Element} */ (r.querySelector('.sp-today-num')).getBoundingClientRect();
         const b = /** @type {Element} */ (r.querySelector('.overwrite-badge')).getBoundingClientRect();
         return { wrapped: b.top >= t.bottom - 1, gap: b.top - t.bottom };
     });
@@ -423,10 +435,11 @@ test('admin: the side column SCROLLS to the Record button, rather than squashing
 // Dec 2026). Scrolled inside itself, the side column cut Record Annual Leave square under the Staff member bar; and
 // with a range picked at 1366×768 the Record button sat below the column's foot, nothing saying the next step was
 // there. The fade is a MASK, which no screenshot in the suite takes and no behaviour shows, so the class and the
-// computed mask are read: on while scrolled, gone at the top again.
-test('admin: the side column fades at its top only while scrolled, and a picked leave range brings Record into view (1366×768)', async ({ page }, info) => {
+// computed mask are read: on while scrolled, gone at the top again. At 1366×650: Satin (Admin's only design since 2.9)
+// folds Many days at once on a computer, and at 768 the open card's Record button already fits the column.
+test('admin: the side column fades at its top only while scrolled, and a picked leave range brings Record into view (1366×650)', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'the sticky two-column layout');
-    await deskAdmin(page, { width: 1366, height: 768 });
+    await deskAdmin(page, { width: 1366, height: 650 });
     await page.locator('#alToggleHeader').click();
     await expect(page.locator('#alRangePicker')).toBeVisible();
     const side = page.locator('.col-side');
@@ -460,7 +473,9 @@ test('admin: the side column fades at its top only while scrolled, and a picked 
 // A SHORT LAPTOP WINDOW SHOWS THE WEEK, NOT JUST ITS CONTROLS (laptop polish, 13 Nov 2026). At 1280×593 —
 // a 1920-pixel laptop at Windows' 150% — 474px stood above Sunday and the window showed two days of seven.
 // The bulk bar and the rows were sized for a tall desk and a thumb; with a mouse on a short window the
-// spacing tightens (no control moves) and a row is 42px, so three days show at 593 and four at 650.
+// spacing tightens (no control moves) and a row is 42px, so three days show at 593 and four at 650. Satin (Admin's only
+// design since 2.9) draws a row as a 52px tile and folds Many days at once on a computer (admin-week-head.js), so the
+// days asked for are met another way: what is held is the days, and legacy's 42px row went with it.
 for (const [width, height, days] of /** @type {const} */ ([[1280, 593, 3], [1366, 650, 4]])) {
     test(`admin laptop: the opening screen shows ${days} days of the week at ${width}×${height}`, async ({ page }, info) => {
         test.skip(isTouchProject(info), 'a laptop window and a mouse');
@@ -471,7 +486,7 @@ for (const [width, height, days] of /** @type {const} */ ([[1280, 593, 3], [1366
                 rowH: rows[0].getBoundingClientRect().height };
         });
         expect(g.whole, 'whole days on the opening screen').toBeGreaterThanOrEqual(days);
-        expect(g.rowH, 'a row sized for a mouse, not a thumb').toBeLessThanOrEqual(43);
+        expect(g.rowH, 'a row is a mouse\'s tile, not a thumb\'s tall one').toBeLessThanOrEqual(56);
     });
 }
 
@@ -505,6 +520,7 @@ test('admin: a save error is never under the Unsaved bar — scrolled to, or at 
 // alike, so this runs on both projects. The Sunday refusal below is the one a press still finds.
 test('admin: Apply is greyed out until a day is ticked AND a type is chosen, and the line under it says which is missing', async ({ page }, info) => {
     await deskAdmin(page, isTouchProject(info) ? { width: 393, height: 851 } : { width: 1366, height: 768 });
+    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
     const apply = page.locator('#bulkApplyBtn');
     const why = page.locator('#bulkApplyHint');
     const al = page.locator('#bulkTypePills .pill-annual_leave');
@@ -516,19 +532,22 @@ test('admin: Apply is greyed out until a day is ticked AND a type is chosen, and
     expect(await look('#bulkApplyBtn'), 'Save\'s own disabled look, not a new one').toEqual(await look('#saveBtn'));
     // A screen reader reads the reason straight after the button, as it does Save's.
     const tree = (await page.locator('#bulkBar').ariaSnapshot()).split('\n').map(l => l.trim());
-    const at = tree.findIndex(l => l.startsWith('- button "3 Apply to ticked days" [disabled]'));
+    // Satin (Admin's only design since 2.9) writes a "·" after each step's number, which is read as part of the name.
+    const at = tree.findIndex(l => /^- button "3 ·? ?Apply to ticked days" \[disabled\]/.test(l));
     expect(at, 'Apply is in the tree, unavailable').toBeGreaterThan(-1);
     expect(tree[at + 1], 'and the next thing read is why').toBe('- paragraph: Tick at least one day and choose a type');
-    // The line sits under the button, at its left edge — not centred under the bar.
+    // The line sits under the button, read with it. Today's design started it at the button's left edge, not centred under
+    // the bar; Satin (Admin's only design since 2.9) draws Apply the bar's whole width with its words centred, and centres
+    // the line under them (admin.css), so it is held to the button's middle.
     const geo = await page.evaluate(() => {
         const a = /** @type {HTMLElement} */ (document.getElementById('bulkApplyBtn')).getBoundingClientRect();
         const h = /** @type {HTMLElement} */ (document.getElementById('bulkApplyHint'));
         const r = document.createRange(); r.selectNodeContents(h); const t = r.getBoundingClientRect();
-        return { below: Math.round(t.top - a.bottom), left: Math.round(t.left - a.left) };
+        return { below: Math.round(t.top - a.bottom), centre: Math.round((t.left + t.width / 2) - (a.left + a.width / 2)) };
     });
     expect(geo.below, 'directly under Apply').toBeGreaterThanOrEqual(0);
     expect(geo.below, 'directly under Apply').toBeLessThan(16);
-    expect(Math.abs(geo.left), 'starting where Apply starts').toBeLessThanOrEqual(1);
+    expect(Math.abs(geo.centre), 'centred under Apply\'s words').toBeLessThanOrEqual(1);
 
     // A type, nothing ticked.
     await clickInView(al);
@@ -584,6 +603,7 @@ test('admin: a Sunday a type cannot go on greys Apply out too — the reason und
     // Sunday ticked among working days is still skipped by the apply, and the receipt says so.
     test.skip(isTouchProject(info), 'a desk-sized window');
     await deskAdmin(page, { width: 1366, height: 768 });
+    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
     const apply = page.locator('#bulkApplyBtn');
     const hint = page.locator('#bulkApplyHint');
     const sunday = page.locator('.day-row[data-date="2026-07-12"]');
@@ -624,6 +644,7 @@ test('admin: every focus ring stands out from what is behind it — navy on the 
     await expect(page.locator('#stagedBar')).toBeVisible();
     // …and a bulk type, because Apply is greyed out — out of the Tab order — until it can act (owner,
     // Nov 2026), and a ring is drawn only on a control that can take focus.
+    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
     await page.locator('#bulkTypePills .pill-rdw').click();
     await expect(page.locator('#bulkApplyBtn')).toBeEnabled();
     // A real Tab, so the focused control matches :focus-visible. WebKit hands a SCRIPTED focus() the
@@ -733,47 +754,35 @@ test('admin: a week picked from the keyboard with work staged puts focus on the 
     await expect(page.locator('#unsavedKeepBtn'), 'the member lands on the question, not where the picker opened').toBeFocused();
 });
 
-test('admin: on a desktop the staff member picker is two Tab presses from the burger, as on a phone — and still sits atop the right column', async ({ page }, info) => {
-    // From 1024px the bar used to be MOVED into the right column, which put the page's one member
-    // control behind the whole Change a Shift card: 23 Tab presses, against 2 on a phone. It now keeps
-    // its place in the document and is only DRAWN in the right column — the same place as before, and
-    // the side column stuck the same 16px beneath it while the page scrolls.
-    test.skip(isTouchProject(info), 'the two-column layout and a keyboard');
+test('admin: the staff member picker is the week\'s next Tab stop — in its line, straight after the arrows', async ({ page }, info) => {
+    // From 1024px the bar used to be MOVED into the right column, which put the page's one member control behind the
+    // whole Change a Shift card: 23 Tab presses, against 2 on a phone. In Satin (Admin's only design since 2.9) the
+    // picker stands in the week's quiet line, under the date (owner, 12 Dec 2026), so it is reached with the week it
+    // belongs to: the arrows, then the name. (How far that is from the top of the page: SATIN_ONLY_PLAN.md 2.9's report.)
+    test.skip(isTouchProject(info), 'a keyboard');
     await deskAdmin(page, { width: 1366, height: 768 });
-    await page.locator('#navMenuBtn').focus();
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Tab');
-    await expect(page.locator('#fieldMemberTrigger'), 'burger → logo → the member picker').toBeFocused();
-    const geo = () => page.evaluate(() => {
-        const bar = /** @type {HTMLElement} */ (document.querySelector('.member-context-bar')).getBoundingClientRect();
-        const side = /** @type {HTMLElement} */ (document.querySelector('.col-side')).getBoundingClientRect();
-        const main = /** @type {HTMLElement} */ (document.querySelector('.col-main')).getBoundingClientRect();
-        return { sameColumn: Math.abs(bar.left - side.left) < 1 && Math.abs(bar.width - side.width) < 1,
-                 rightOfMain: bar.left > main.right, gap: Math.round(side.top - bar.bottom), top: Math.round(bar.top) };
-    });
-    const atRest = await geo();
-    expect(atRest.sameColumn && atRest.rightOfMain, 'the bar is drawn atop the right column').toBe(true);
-    expect(atRest.gap, 'with the side column 16px beneath it').toBe(16);
-    await page.evaluate(() => window.scrollTo(0, 300));
-    await expect.poll(geo, { message: 'scrolled, the two stay pinned together: the bar at the top, the column under it' })
-        .toEqual({ sameColumn: true, rightOfMain: true, gap: 16, top: 20 });
+    await expect(page.locator('.week-nav > .sp-sub > #fieldMemberTrigger'), 'the picker stands in the week\'s line').toHaveCount(1);
+    await page.locator('#prevWeekBtn').focus();
+    for (const id of ['weekNavLabel', 'nextWeekBtn', 'fieldMemberTrigger']) {
+        await page.keyboard.press('Tab');
+        await expect(page.locator(`#${id}`), `the arrows and the date, then the name: #${id}`).toBeFocused();
+    }
 });
 
-// THE STAFF PICKER SHOWS KEYBOARD FOCUS ON THE NAVY BAR (Nov 2026). Below 1024px the member bar is navy,
-// and the picker took a field's default ring — navy, drawn 2px out on the navy bar, 1:1 — so only its
-// border turning gold said where focus was. It wears the gold ring the navy Unsaved bar's buttons wear;
-// from 1024px the bar is a white card and keeps the navy one. Measured from the PAINTED colours: what
-// counts is the ring against what is actually behind it, which no token comparison can see.
-test('admin: the staff picker\'s focus ring stands out from the member bar behind it — navy on a phone, white at a desk', async ({ page }, info) => {
+// THE STAFF PICKER SHOWS KEYBOARD FOCUS AGAINST WHAT IS BEHIND IT (Nov 2026). Below 1024px the member bar was navy,
+// and the picker took a field's default ring — navy, drawn 2px out on the navy bar, 1:1 — so only its border turning
+// gold said where focus was. In Satin (Admin's only design since 2.9) the picker stands on the week's light card, at
+// every width. Measured from the PAINTED colours: what counts is the ring against what is actually behind it, which no
+// token comparison can see.
+test('admin: the staff picker\'s focus ring stands out from the card behind it — on a phone and at a desk', async ({ page }, info) => {
     const sizes = isTouchProject(info) ? [{ width: 393, height: 851 }] : [{ width: 900, height: 800 }, { width: 1366, height: 768 }];
     await deskAdmin(page, sizes[0]);
     for (const size of sizes) {
         await page.setViewportSize(size);
-        await page.locator('#navMenuBtn').focus();
-        await page.keyboard.press('Tab');
+        await page.locator('#nextWeekBtn').focus();
         await page.keyboard.press('Tab');
         const picker = page.locator('#fieldMemberTrigger');
-        await expect(picker, `${size.width}: burger → logo → the member picker`).toBeFocused();
+        await expect(picker, `${size.width}: the week's arrows → the member picker`).toBeFocused();
         const m = await picker.evaluate(el => {
             // Any CSS colour as painted, over what is under it: a canvas resolves oklch, color-mix and alpha
             // (the recipe of calendar.spec.js → installColourProbe, which one spec cannot import from another).
@@ -788,29 +797,20 @@ test('admin: the staff picker\'s focus ring stands out from the member bar behin
             const [hi, lo] = [lum(paint(behind, cs.outlineColor)), lum(paint(behind))].sort((a, b) => b - a);
             const reach = parseFloat(cs.outlineOffset) + parseFloat(cs.outlineWidth), r = el.getBoundingClientRect(), b = /** @type {Element} */ (host).getBoundingClientRect();
             return { focusVisible: el.matches(':focus-visible'), style: cs.outlineStyle, width: parseFloat(cs.outlineWidth),
-                     ratio: Math.round((hi + 0.05) / (lo + 0.05) * 100) / 100, onBar: /** @type {Element} */ (host).classList.contains('member-context-bar'),
+                     ratio: Math.round((hi + 0.05) / (lo + 0.05) * 100) / 100, onCard: !!(/** @type {Element} */ (host).closest('#change-shift')),
                      ringInsideBar: r.left - reach >= b.left && r.right + reach <= b.right && r.top - reach >= b.top && r.bottom + reach <= b.bottom };
         });
         expect(m.focusVisible, `${size.width}: a keyboard focus`).toBe(true);
-        expect(m.onBar, `${size.width}: premise: the ring is drawn on the member bar`).toBe(true);
+        expect(m.onCard, `${size.width}: premise: the ring is drawn on the week's card`).toBe(true);
         expect(m.style, `${size.width}: a ring is drawn`).not.toBe('none');
         expect(m.width, `${size.width}: at least 2px`).toBeGreaterThanOrEqual(2);
         expect(m.ratio, `${size.width}: 3:1 against the bar behind it`).toBeGreaterThanOrEqual(3);
-        expect(m.ringInsideBar, `${size.width}: and the bar has room for all of it`).toBe(true);
+        expect(m.ringInsideBar, `${size.width}: and what is behind it has room for all of it`).toBe(true);
     }
 });
 
-// ONE BAR, ONE LABEL COLOUR (whole-app fix, 10 Nov 2026). The member bar's label takes the on-navy token, as every
-// navy surface does; it once kept a white-alpha literal, and a copy of the bar elsewhere read 7.6:1 against its 8.7:1.
-// Read off the navy bar a phone draws.
-test('admin: the member bar\'s label is the app\'s on-navy secondary text', async ({ page }) => {
-    await deskAdmin(page, { width: 390, height: 844 });
-    const label = page.locator('.member-context-bar label').first();
-    await expect(label).toBeVisible();
-    expect(await label.evaluate(el => getComputedStyle(/** @type {Element} */ (el.closest('.member-context-bar'))).backgroundColor),
-        'premise: at a phone width the bar is navy').toBe(await tokenColour(page, '--primary-blue'));
-    expect(await label.evaluate(el => getComputedStyle(el).color)).toBe(await tokenColour(page, '--on-navy-muted'));
-});
+// ("The member bar's label is the app's on-navy secondary text" went with Admin's move to Satin only, SATIN_ONLY_PLAN.md
+// 2.9: Satin draws no member bar — the picker stands in the week's line, named by its own words.)
 
 test('admin: each calendar is ONE Tab stop, and the arrow keys move the day — the leave range and the week jump', async ({ page }, info) => {
     // Every day was its own Tab stop: ~62 to cross the two open range calendars, and the arrows did
@@ -869,6 +869,7 @@ test('admin: with a mouse, the bulk bar\'s type pills are the same capsules as a
     const size = (/** @type {string} */ sel) => page.locator(sel).evaluate(el => {
         const r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) };
     });
+    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
     const bulk = await size('#bulkTypePills .pill-annual_leave');
     const row = await size('.day-row[data-date="2026-07-14"] .pill-annual_leave');
     expect(bulk.h, 'the bulk pill is the row pill\'s height').toBe(row.h);
@@ -904,7 +905,8 @@ test('admin: hovering a chosen type pill leaves it as it is; an idle one takes a
 
 test('admin: ticking or typing a row never moves it, a row ready to save is not Today\'s colour, and Tips describes what is drawn', async ({ page }, info) => {
     // Ticking widened the left border 1px → 4px and shoved the row's content 3px right; a row with a
-    // type wore `--today-print`, Today's own tint, with no bar; and Tips said the row "turns gold".
+    // type wore `--today-print`, Today's own tint, with no bar; and Tips said the row "turns gold" (in Satin, which draws
+    // no gold there, the row takes the colour of what it will become).
     test.skip(isTouchProject(info), 'the desk layout and a mouse');
     await deskAdmin(page, { width: 1366, height: 900 });
     const row = (/** @type {string} */ iso) => page.locator(`.day-row[data-date="${iso}"]`);
@@ -928,16 +930,14 @@ test('admin: ticking or typing a row never moves it, a row ready to save is not 
     expect(ticked.bar, 'a ticked row has its bar').toMatch(/inset/);
     expect(ready.bar, 'so does a row ready to save').toMatch(/inset/);
     expect(ready.bar, 'the bar is drawn').not.toMatch(/^rgba\(0, 0, 0, 0\)|^none/);
-    // A mouse is told the rest of the row is a target too — on an untouched row only.
-    const sat = row('2026-07-18');
-    const restBg = (await look('2026-07-18')).bg;
-    await sat.hover({ position: { x: 300, y: 10 } });
-    expect((await look('2026-07-18')).bg, 'an untouched row tints under the pointer').not.toBe(restBg);
-    // Tips: the words match the pixels.
+    // (Today's design tinted an untouched row under the pointer, to tell a mouse the rest of the row is a target too.
+    // Satin, Admin's only design since 2.9, draws no such cue: SATIN_ONLY_PLAN.md 2.9's report asks whether it should.)
+    // Tips: the words match the pixels — Satin's, written at the source since 2.9 (admin-tips.js).
     await page.locator('.btn-card-tips[data-card="change-shift"]').click();
     const tips = page.locator('#tipsLbBody');
-    await expect(tips).toContainText('with a gold edge, to show it is ready to save');
-    await expect(tips).toContainText('A ticked day with no type yet has the gold edge only');
+    await expect(tips).toContainText('takes the colour of what it will become');
+    await expect(tips).toContainText('A ticked day with no type yet is shaded lightly');
+    await expect(tips, 'no word of today\'s gold').not.toContainText(/gold|cream/);
     await expect(tips, 'the arrows, for a mouse — not swipe alone').toContainText('Move between weeks with ‹ and ›');
 });
 
@@ -946,9 +946,12 @@ test('admin: the small things on a desk — Today\'s word, the Saved Changes tim
     await deskAdmin(page, { width: 1366, height: 900 }, [
         { id: 'c1', memberName: 'G. Miller', date: '2026-07-17', value: '06:00-14:00', type: 'shift', source: 'manual' },
     ]);
-    // "Today" was 10px — the smallest word on the page, inside an 84×44 gold button.
-    expect(parseFloat(await page.locator('.week-today-word').evaluate(el => getComputedStyle(el).fontSize)),
-        'the Today word is a readable size').toBeGreaterThanOrEqual(12);
+    // "Today" was 10px — the smallest word on the page, inside an 84×44 gold button. Satin (Admin's only design since 2.9)
+    // draws the words the button shows — "This week", or "Back to this week" — after it (admin.css), so those are read.
+    const word = await page.locator('.week-today-word').evaluate(el => ({ size: parseFloat(getComputedStyle(el, '::after').fontSize),
+        words: getComputedStyle(el, '::after').content }));
+    expect(word.words, 'premise: the words are drawn after it').toMatch(/this week/i);
+    expect(word.size, 'the Today word is a readable size').toBeGreaterThanOrEqual(12);
     // The save hint names no touch verb on a desk.
     await expect(page.locator('#saveBtnHint')).not.toContainText(/\btap\b/i);
     // Saved Changes' times were a system monospace — Consolas on the station PC.

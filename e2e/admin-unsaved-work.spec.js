@@ -9,7 +9,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { seedSessionOnce, clickInView, seedMemberSession, waitForReadsToLand } from './helpers.js';
-import { openAdminOnDecember, openAdminOnThisWeek } from './admin-helpers.js';
+import { openAdminOnDecember, openAdminOnThisWeek, openMenu, drawerAsDialog } from './admin-helpers.js';
 
 // Admin signed out BEFORE asking about unsaved week-grid edits (v24.52, page-session.js): the drawer
 // released the session and the push record, and only the reload that followed met `beforeunload` —
@@ -21,7 +21,7 @@ async function adminWithUnsavedEditAtSignOut(page) {
     await page.goto('/admin.html');
     await page.evaluate(() => localStorage.setItem('myb_push_resave_at', '12345'));
     await clickInView(page.locator('.day-row .type-pill-btn[data-type="annual_leave"]:not([disabled])').first());
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);   // on a computer Satin's menu is the rail, always open
     await page.locator('#navSignOutBtn').click();
     const dialog = page.locator('.dialog-overlay').last();
     await expect(dialog).toContainText('If you sign out now they will be lost.');
@@ -91,12 +91,13 @@ test('admin: after the sticky bar\'s Save, and after the banner\'s "Discard chan
 // handler had no topmost check, so with "Leave without saving?" open over it, Tab dragged focus into
 // the drawer behind the modal and a single Escape closed BOTH — two surfaces, two history steps.
 test('admin: with the leave question open over the drawer, Tab stays in it and Escape closes only it', async ({ page }) => {
+    await drawerAsDialog(page);   // a question over the DRAWER: a computer's rail is not one (admin-helpers.js)
     await openAdminOnDecember(page);
     const row = page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="shift"]:not([disabled])') }).first();
     await clickInView(row.locator('.type-pill-btn[data-type="shift"]'));
     await row.locator('.day-start').fill('06:00');
     await row.locator('.day-end').fill('14:00');
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);   // on a computer Satin's menu is the rail, always open
     await page.locator('.nav-panel-pill--calendar').click();
     await expect(page.getByText('Your unsaved changes on this page will be lost.', { exact: true })).toBeVisible();
     // The dialog is VISIBLE a frame before it takes focus (createLightbox focuses on the next
@@ -132,6 +133,7 @@ test('admin: with the leave question open over the drawer, Tab stays in it and E
 });
 
 test('admin: a drawer pill or the logo asks before leaving staged edits', async ({ page }) => {
+    await drawerAsDialog(page);   // the header's logo: beside Satin's rail, on a computer, the header gives way to it
     await openAdminOnDecember(page);
     const row = page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="shift"]:not([disabled])') }).first();
     await clickInView(row.locator('.type-pill-btn[data-type="shift"]'));
@@ -139,7 +141,7 @@ test('admin: a drawer pill or the logo asks before leaving staged edits', async 
     await row.locator('.day-end').fill('14:00');
 
     // The drawer: asked, and Cancel keeps the page and the edit.
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);   // on a computer Satin's menu is the rail, always open
     await page.locator('.nav-panel-pill--calendar').click();
     await expect(page.getByText('Your unsaved changes on this page will be lost.', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Keep editing' }).click();
@@ -175,7 +177,7 @@ test('admin: a drawer pill or the logo asks before leaving staged edits', async 
     // that request, read below, so the click is told not to wait (`noWaitAfter`).
     const leaving = page.waitForRequest((req) => req.isNavigationRequest() && !req.url().includes('admin.html'));
     await page.route((url) => url.pathname === '/', (route) => route.fulfill({ status: 204 }));
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);   // on a computer Satin's menu is the rail, always open
     await page.locator('.nav-panel-pill--calendar').click();
     await page.getByRole('button', { name: 'Leave without saving', exact: true }).click({ noWaitAfter: true });
     const to = new URL((await leaving).url());
@@ -189,7 +191,7 @@ test('admin: a drawer pill or the logo asks before leaving staged edits', async 
 // goes through this same pill.
 test('admin: the Calendar pill opens the Calendar on the month being edited, a future one included', async ({ page }) => {
     await openAdminOnDecember(page);
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);   // on a computer Satin's menu is the rail, always open
     await page.locator('.nav-panel-pill--calendar').click();
     // Wait for the Calendar to ARRIVE, not merely for the address to change: ending on the first
     // frame of the navigation tore the page down under a request still in flight, and failed a run.
@@ -208,7 +210,7 @@ test('admin: with staged edits, the About panel\'s links ask before leaving — 
     await clickInView(row.locator('.type-pill-btn[data-type="shift"]'));
     await row.locator('.day-start').fill('06:00');
     await row.locator('.day-end').fill('14:00');
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);   // on a computer Satin's menu is the rail, always open
     await page.locator('#navPanelBrand').click();
     const about = page.locator('#iconLightbox');
     await expect(about).toBeVisible();
@@ -632,7 +634,7 @@ test('admin: "Read in full" in App Notices asks before leaving unsaved edits, an
     await clickInView(row.locator('.type-pill-btn[data-type="shift"]'));
     await row.locator('.day-start').fill('06:00');
     await row.locator('.day-end').fill('14:00');
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);   // on a computer Satin's menu is the rail, always open
     await page.locator('.nav-panel-link--notices').first().click();
     await expect(page.locator('#navNoticesLightbox')).toHaveClass(/\bopen\b/);
     const readInFull = page.locator('#navNoticesList .notices-item-more').first();

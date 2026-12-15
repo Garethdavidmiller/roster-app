@@ -60,7 +60,7 @@ import { createFeedback } from './admin-feedback.js';
 import { initAdminWeekSwipe } from './admin-week-swipe.js';
 import { resolveDeepLink, createDeepLinkLanding } from './admin-deep-link.js';
 import { withSlowSaveNotice, writesInFlight } from './slow-save.js';
-import { satinWanted } from './satin-flag.js';
+import { initWeekHead } from './admin-week-head.js';
 
 /**
  * Admin's sign-in card (login-overlay.js → `about`; owner, 11 Nov 2026): Pay's arrangement, with Pay's
@@ -97,10 +97,12 @@ function openCollapsibleCard(body, chevron) {
  * in-place sign-in calls the nested initAuthorised(), NOT init(), so module wiring happens once.
  */
 export function init() {
-    // THE NEW DESIGN ON TRIAL (Satin; satin-flag.js): on a phone whose Settings switch is on, from the first paint, so
-    // the sign-in screen wears it too. satin-dress-cards.js moves and annotates this page's own controls, never replaces one;
-    // a Satin that fails to start leaves today's page as it is.
-    if (satinWanted()) import('./satin-dress-cards.js').then(m => m.startSatinPage('admin')).catch(err => console.error('[satin] could not start:', err));
+    // SATIN ONLY since 2.9 (docs/SATIN_ONLY_PLAN.md): the page's markup carries its head, classes, the week's quiet line
+    // and each section's datum on its hint, admin.css the rules (the start of the sheet), and admin-week-head.js what
+    // the week's heading decides as the page lives. What every card page shares is still started by satin-dress-cards.js
+    // until the shared layer moves (step 10); where satin-early.js has already started it, this call does nothing.
+    import('./satin-dress-cards.js').then(m => m.startSatinPage('admin')).catch(err => console.error('[satin] could not start:', err));
+    initWeekHead();
 
     /** Where an `admin.html#…` arrival scrolls to, and the one-shot state behind its second scroll.
      *  Inside init() deliberately: at module scope it would be a bare `window` reference in the one

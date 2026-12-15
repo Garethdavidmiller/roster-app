@@ -128,7 +128,11 @@ const CAPS = {
     // 2600 → 500 (4 Dec 2026, at 450), SPLIT, not cut: cut at its component borders, with no rule changed, into
     // the seven files below, each capped by the rule (measured + 50, rounded up). The page links all seven in
     // order (STYLESHEET_PARTS, scripts/app-pages.mjs).
-    'admin.css':          500,   // the frame: layout, cards, member bar, "Recording for", leave banner, week navigation
+    // 500 → 900 (15 Dec 2026, at 817), MOVED, not grown: Admin's move to Satin only (docs/SATIN_ONLY_PLAN.md 2.9) brought
+    // its Satin rules home — the 350 lines design/satin/join-satin.py joined into shared-satin.css, whose cap comes down
+    // by the same — to the START of the page's first part, where they keep their place in the cascade. Measured + 50,
+    // rounded up. Its legacy rules leave with the shared layer (step 10).
+    'admin.css':          900,   // Satin's rules; then the frame: layout, cards, member bar, "Recording for", leave banner, week navigation
     'admin-bulk.css':     300,   // the bulk bar
     'admin-grid.css':     650,   // the week grid, the change preview, feedback, the over-allowance question, the toast
     'admin-saved.css':    300,   // Saved Changes
@@ -195,7 +199,8 @@ const CAPS = {
     // 1000 → 1100 (11 Dec 2026, at 1,048), a deliberate RAISE that is a MOVE: Satin's printed masthead and the paper's
     // tokens were a copy in each of four sheets (index, paycalc, trains, newlink); they are joined here once, beside the
     // note Admin, Settings and Operations print (design/satin/shared/print-notice.css), since every app page loads this sheet.
-    'shared-satin.css': 1100,
+    // 1100 → 800 (15 Dec 2026, at 736): Admin's own rules left for admin.css at its move to Satin only (2.9).
+    'shared-satin.css': 800,
 };
 
 describe('an already-large stylesheet may not get larger', () => {

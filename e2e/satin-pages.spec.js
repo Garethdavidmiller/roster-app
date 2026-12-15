@@ -50,24 +50,14 @@ test('satin pages: every device wears Satin — one whose old switch was off inc
     await context.close();
 });
 
-test('satin pages: off, Admin is today\'s, and no Satin module is downloaded', async ({ page }) => {
-    await seedSession(page, ADMIN);
-    await page.goto('/admin.html');
-    await expect(page.locator('#thisWeekBtn')).toBeVisible();
-    await page.waitForTimeout(400);
-    await expect(page.locator('body')).not.toHaveClass(/satinadmin/);
-    await expect(page.locator('.week-nav .sp-sub')).toHaveCount(0);
-    expect(await loaded(page, 'satin-dress-cards.js'), 'satin-dress-cards.js is not downloaded with the switch off').toBe(false);
-    expect(await loaded(page, 'satin-common.js')).toBe(false);
-    // Not a guide: the five are Satin only since their move (docs/SATIN_ONLY_PLAN.md 2.7), with no previous design to show.
-});
+// ("Off, Admin is today's" went with Admin's move to Satin only, docs/SATIN_ONLY_PLAN.md 2.9: no card page has a previous
+// design left; the Calendar's own "off" tests, satin-calendar.spec.js, hold the seam.)
 
 test('satin pages: a computer wears it, with the menu as a rail beside the page — shown, and never hidden from a screen reader', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'the rail is a computer\'s (design/satin/shared/desk.css, from RAIL_MIN_WIDTH)');
     const errors = collectFatalErrors(page);
     await page.setViewportSize({ width: 1366, height: 768 });
     await seedSession(page, ADMIN);
-    await switchOn(page);
     await page.goto('/admin.html');
     await expect(page.locator('body')).toHaveClass(/satinadmin/);
     await expect(page.locator('body')).toHaveClass(/sp-rail/);
@@ -175,7 +165,6 @@ const measureNamePill = (page) => page.evaluate(() => {
 });
 test('satin pages: Admin\'s longest names sit on one line, inside their pill, on the same line as "This week"', async ({ page }) => {
     await seedSession(page, ADMIN);
-    await switchOn(page);
     /** @param {string} [name] @param {boolean} [away] another week than this one */
     const open = async (name, away = true) => {
         await page.goto('/admin.html');
@@ -383,7 +372,6 @@ test('satin pages: on a computer, Admin\'s Unsaved bar leaves the rail\'s Sign o
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
     await seedMemberSession(page, 'G. Miller');
-    await switchOn(page);
     await page.goto('/admin.html');
     await expect(page.locator('body')).toHaveClass(/satinadmin/);
     const day = page.locator('.day-row:not(.is-sunday)').nth(2);
@@ -788,7 +776,6 @@ test('satin pages: a short window keeps the phone\'s layout, centred — a lapto
     test.skip(isTouchProject(info), 'a computer zoomed');
     await page.setViewportSize({ width: 853, height: 433 });
     await seedSession(page, ADMIN);
-    await switchOn(page);
     await page.goto('/admin.html');
     await expect(page.locator('body')).toHaveClass(/satinadmin/);
     const g = await page.evaluate(() => { const r = /** @type {HTMLElement} */ (document.querySelector('main.container')).getBoundingClientRect(); return { left: r.left, right: innerWidth - r.right }; });
@@ -799,7 +786,6 @@ test('satin pages: a computer narrowed under the rail\'s width gets the drawer b
     test.skip(isTouchProject(info), 'the rail is a computer\'s');
     await page.setViewportSize({ width: 1024, height: 768 });
     await seedSession(page, ADMIN);
-    await switchOn(page);
     await page.goto('/admin.html');
     await expect(page.locator('body')).toHaveClass(/satinadmin/);
     await expect(page.locator('body')).not.toHaveClass(/sp-rail/);
@@ -825,7 +811,6 @@ test('satin pages: Admin wears it, and its moved controls still act', async ({ p
     onPhone(info);
     const errors = collectFatalErrors(page);
     await seedSession(page, ADMIN);
-    await switchOn(page);
     await page.goto('/admin.html');
     await expect(page.locator('body')).toHaveClass(/satinadmin/);
     expect(await loaded(page, 'satin-dress-cards.js')).toBe(true);
@@ -849,7 +834,6 @@ test('satin pages: Admin wears it, and its moved controls still act', async ({ p
 
 test('satin pages: Admin\'s sign-in screen wears it before anybody is signed in', async ({ page }, info) => {
     onPhone(info);
-    await switchOn(page);
     await page.goto('/admin.html');
     await expect(page.locator('#loginCard')).toBeVisible();
     await expect(page.locator('body')).toHaveClass(/satinadmin/);
@@ -1469,7 +1453,6 @@ test('satin pages: the colour register — Admin\'s days, its pickers and its sa
         { id: 'r1', memberName: 'G. Miller', date: '2026-12-11', type: 'annual_leave', value: 'AL', note: '' },
         { id: 'r2', memberName: 'G. Miller', date: '2026-12-23', type: 'rdw', value: '08:00-16:00', note: '' }]; });
     await seedMemberSession(page, 'G. Miller');
-    await switchOn(page);
     await page.goto('/admin.html');
     await expect(page.locator('body')).toHaveClass(/satinadmin/);
     const row = (/** @type {string} */ d) => page.locator(`.day-row[data-date="2026-12-${d}"]`);
@@ -1612,7 +1595,6 @@ test('satin pages: a saved change is two lines at Admin\'s size — the date, th
         { id: 's1', memberName: 'G. Miller', date: '2026-12-26', type: 'rdw', value: '14:45-22:00', note: '' },
         { id: 's2', memberName: 'G. Miller', date: '2026-12-19', type: 'shift', value: '06:20-14:50', note: '', source: 'roster_import' }]; });
     await seedMemberSession(page, 'G. Miller');
-    await switchOn(page);
     await page.goto('/admin.html');
     await expect(page.locator('body')).toHaveClass(/satinadmin/);
     await page.locator('#overridesChevron').click();
@@ -2163,61 +2145,8 @@ test('satin pages: every card page opens the same way — its name in one place,
     await expect.poll(() => q.evaluate(b => `${Math.round(b.getBoundingClientRect().width)} ${getComputedStyle(b).backgroundColor === 'rgba(0, 0, 0, 0)' ? 'empty' : 'filled'} ${getComputedStyle(b).boxShadow}`), { message: 'the Links Selector\'s ?' }).toBe('28 filled none');
 });
 
-// A SECTION AS TALL AS TODAY'S (owner, 9 Dec 2026: "excluding the page header the height of the cards should be similar to
-// the legacy design"). Each card page is laid out both ways and every section measured against today's own: Satin's
-// stood 86-105px folded against today's 70-91, and Settings' open sections 26-47px taller. The page's head is the one
-// thing today's has no counterpart for; a section may be a little taller (a 14px line where today's is 13) and no more.
-// TALLER BY DECISION (owner, 11 Dec 2026, approving the Settings prototypes): Notifications names each kind as a chip
-// (📋 Huddle, 📰 Circular…) where today runs one sentence, and on a phone the chips wrap to rows: 80px, 55 past the rule
-// below. It may grow by that and no more; every other section on every page keeps today's height — the password's tile
-// included, once its help lines hugged their fields (the second pass).
-// THE ALLOWANCE IS SET WITHOUT THE TIMETABLE ITEM (12 Dec 2026). "Timetable changes" was listed only until its one reminder
-// went at 18:00 the evening before the change, and is retired since (14 Dec 2026). Without it today's one-sentence list loses a line (298px
-// to 277 on a phone) while Satin's chip rows keep their height (378), so the same Satin card stands 77px past the rule
-// rather than 55 — 82 on CI's fonts. It went red at 18:00 on 12 Dec with nothing changed; most of the year looks like this.
-// THE STATION CHIPS' LINE DOTS (13 Dec 2026). Satin's busiest-station chips carry a dot per line (owner, 10 Dec 2026: Trains
-// redesigned in Satin with its route colours). Set at 12px they pair up as today's do in Chromium, but WebKit's narrower
-// face fits today's 11px chips three rows to Satin's four: one 50px row more. This test first saw the Stations card the day
-// the page began opening on it (13 Dec 2026); before, it opened on What changed.
-const TALLER_BY_DECISION = { notificationsCard: 90, trStationsCard: 55 };
-test('satin pages: every card page\'s sections are as tall as today\'s, give or take a few pixels', async ({ page }, info) => {
-    onPhone(info);
-    await seedSession(page, CONFIG.ADMIN_NAMES[0]);
-    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
-    const read = () => page.evaluate(async () => {
-        await document.fonts.ready;
-        return Object.fromEntries([...document.querySelectorAll('main .card[id], main .content-card[id]')]
-            .filter(c => c.checkVisibility() && !c.parentElement?.closest('.card, .content-card'))
-            .map(c => [c.id, Math.round(c.getBoundingClientRect().height)]));
-    });
-    // Settled: the fonts in, and two readings 400ms apart the same. On CI's busy runner a page still drawing its
-    // statuses read 43px taller than the same page at rest (9 Dec 2026).
-    const measure = async () => {
-        let last = await read();
-        for (let i = 0; i < 12; i++) {
-            await page.waitForTimeout(400);
-            const now = await read();
-            if (JSON.stringify(now) === JSON.stringify(last)) return now;
-            last = now;
-        }
-        return last;
-    };
-    // Settings, New CEA Link, Trains, Operations and Pay left at their moves to Satin only (SATIN_ONLY_PLAN.md 2.1, 2.3–2.5,
-    // 2.8): no today's design to measure against.
-    for (const url of ['/admin.html']) {
-        await page.goto(url);
-        await expect(page.locator('body'), `premise: ${url} is today's design`).not.toHaveClass(/satin/);
-        const today = await measure();
-        await page.evaluate(() => localStorage.setItem('myb_satin_calendar', '1'));
-        await page.reload();
-        await expect(page.locator('body')).toHaveClass(/satinadmin/);
-        const satin = await measure();
-        await page.evaluate(() => localStorage.setItem('myb_satin_calendar', '0'));   // off is '0'; no key is Satin
-        const both = Object.keys(today).filter(id => id in satin && id !== 'change-shift');
-        expect(both.length, `${url}: sections measured both ways`).toBeGreaterThan(0);
-        for (const id of both) expect(satin[id], `${url} #${id}: Satin ${satin[id]}px against today's ${today[id]}px`).toBeLessThanOrEqual(Math.round(today[id] * 1.05) + 10 + (TALLER_BY_DECISION[id] ?? 0));
-    }
-});
+// ("Every card page's sections are as tall as today's" went with Admin's move to Satin only, docs/SATIN_ONLY_PLAN.md
+// 2.9: Admin was the last card page with today's design to measure against.)
 
 // ONE READING RHYTHM (owner, 10 Dec 2026: "Operations still seems more compact than anything else in satin"; asked which
 // way, "meet in the middle"). Operations' words ran at 1.3, the other pages' at 1.45-1.6, a page head's line at 1.2 — so
@@ -3071,7 +3000,6 @@ test('satin pages: Admin\'s week names its year, and its multi-day box has one l
     await page.setViewportSize({ width: 375, height: 812 });
     await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
     await seedMemberSession(page, 'G. Miller');
-    await switchOn(page);
     await page.goto('/admin.html');
     await expect(page.locator('#weekNavLabel')).toHaveText(/^6\D+12\sDec\s2026$/);
     const lines = await page.locator('#bulkBar').evaluate(bar => {
@@ -3123,7 +3051,6 @@ test('satin pages: the all-clear band is one slim line', async ({ page }, info) 
 test('satin pages: a picker\'s chosen row is raised paper with a navy ✓, and its search is the app\'s field', async ({ page }, info) => {
     onPhone(info);
     await seedSession(page, ADMIN);
-    await switchOn(page);
     await page.goto('/admin.html');
     await expect(page.locator('body')).toHaveClass(/satinadmin/);
     await page.locator('.sp-sub .fieldpick').first().click();
@@ -3145,12 +3072,7 @@ test('satin pages: the date picker — a chosen week is a white band, the quick 
     onPhone(info);
     await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
     await seedSession(page, ADMIN);
-    // Today's design first: no quick choices, so nothing changes for anybody with the switch off.
-    await page.goto('/admin.html');
-    await page.locator('#weekNavLabel').click();
-    await expect(page.locator('#datePickerLightbox .dp-day').first()).toBeVisible();
-    await expect(page.locator('#dpQuick'), 'today\'s design draws no quick choices').toBeHidden();
-    await switchOn(page);
+    // (Today's design drew no quick choices; Admin has none of today's left since 2.9, SATIN_ONLY_PLAN.md.)
     await page.goto('/admin.html');
     await expect(page.locator('body')).toHaveClass(/satinadmin/);
     await page.locator('#weekNavLabel').click();
@@ -3255,30 +3177,9 @@ test('satin pages: a card page waits behind Satin\'s loading sheet, never today\
     // Off: no satin-early, no Satin module, nothing waits — held by test/satin-early.test.mjs.
 });
 
-// …and on a real load where Satin's module is late, held back as a slow phone holds it. Chromium only: on CI's WebKit the
-// held module was applied all the same (10 Dec 2026, cause not established here, where WebKit cannot run), so the
-// premise cannot be staged there; the rule itself is held on every engine by the test above.
-test('satin pages: on a load where Satin is late, the card page waits behind the sheet until it comes', async ({ page, browserName }, info) => {
-    test.skip(browserName !== 'chromium', 'the late module can only be staged on Chromium (see above)');
-    onPhone(info);
-    await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
-    await seedMemberSession(page, 'G. Miller');
-    await switchOn(page);
-    /** @type {() => void} */ let release = () => {};
-    const held = new Promise(r => { release = () => r(undefined); });
-    // Every way in is held: the early start (satin-boot.js), the module it shares, and the dress the page's own script imports.
-    await page.route(/\/satin-(boot|page|dress-cards)\.js$/, async route => { await held; await route.continue(); });
-    // Admin, the card page still dressed at load: Trains, which this used, is Satin in its own markup since 2.4, and Pay,
-    // which it used next, since 2.8.
-    await page.goto('/admin.html', { waitUntil: 'commit' });
-    await expect(page.locator('main')).toHaveCount(1);
-    await expect(page.locator('html')).toHaveClass(/\bsatin-early\b/);
-    await expect(page.locator('body'), 'premise: Satin has not dressed it yet').not.toHaveClass(/satin/);
-    expect(await page.locator('main').evaluate(e => getComputedStyle(e).visibility), 'today\'s page waits').toBe('hidden');
-    release();
-    await expect(page.locator('body')).toHaveClass(/satinadmin/);
-    await expect(page.locator('main')).toBeVisible();
-});
+// ("On a load where Satin is late, the card page waits behind the sheet until it comes" went with Admin's move to Satin
+// only, docs/SATIN_ONLY_PLAN.md 2.9: no card page waits for a dress any more, since each draws Satin in its own markup.
+// The rule that holds a page behind the sheet, and lets it show after 3s, is still held by the test above.)
 
 // SATIN DOES NOT WAIT FOR THE PAGE'S OWN SCRIPT (owner, 10 Dec 2026: "Can we fix this?"). It used to be started by the
 // page's app module, after its whole graph and Firebase — 13–16 seconds on a slow phone, so the sheet gave up and
@@ -3312,7 +3213,6 @@ test('satin pages: Admin\'s many-days panel opens folded on a computer and open 
     await page.setViewportSize(phone ? { width: 390, height: 844 } : { width: 1280, height: 650 });
     await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
     await seedMemberSession(page, 'G. Miller');
-    await switchOn(page);
     await page.goto('/admin.html');
     await expect(page.locator('body')).toHaveClass(/satinadmin/);
     const toggle = page.locator('#bulkBarToggle');

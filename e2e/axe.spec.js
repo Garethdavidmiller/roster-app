@@ -1000,7 +1000,8 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
                     body: 'Body text.', archivedAt: new Date().toISOString() })))));   // stamped now: a fixed date ages out of the 180-day archive and the list comes up empty (App Notices review)
         await page.goto('/admin.html');
         await page.waitForSelector('.day-row', { timeout: 10000 });
-        await page.locator('#navMenuBtn').click();
+        // Satin only since 2.9: on a computer Admin's menu is the rail, always open.
+        if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
         const toggle = page.locator('#navGuidesToggle');
         if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
         await page.locator('.nav-panel-link--notices').click();
@@ -1035,7 +1036,8 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
                 await page.goto('/');
                 await expect(page.locator('.calendar-day').first()).toBeVisible();
             }
-            await page.locator('#navMenuBtn').click();
+            // Admin is Satin only since 2.9: on a computer its menu is the rail, always open.
+            if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
             const toggle = page.locator('#navGuidesToggle');
             if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
             await page.locator('.nav-panel-link--notices').click();

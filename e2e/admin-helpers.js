@@ -8,6 +8,7 @@
  */
 import { expect, withRosterRows } from './fixtures.js';
 import { seedSession, seedMember, seedMemberSession, waitForReadsToLand } from './helpers.js';
+import { RAIL_MIN_WIDTH } from '../satin-common.js';
 
 // AN INVENTED MEMBER, SERVED INTO THE ROSTER FILE FOR ONE TEST (withRosterRows, fixtures.js). A test that puts leave,
 // an absence or a rest-day change on somebody uses this, never a colleague looked up from `teamMembers`: the page
@@ -16,6 +17,28 @@ import { seedSession, seedMember, seedMemberSession, waitForReadsToLand } from '
 export const inventedCea = (currentWeek = 1) => ({ name: 'Q. Example', currentWeek, rosterType: 'main', role: 'CEA' });
 /** @param {import('@playwright/test').Page} page @param {ReturnType<typeof inventedCea>} member */
 export const serveInventedMember = (page, member) => withRosterRows(page, [member]);
+
+/** Keep the menu a DRAWER — a dialog over the page — for a test about what stacks over what. Satin stands it beside the
+ *  page as a rail from RAIL_MIN_WIDTH (satin-common.js), so a computer's window is narrowed just under it; a phone is
+ *  left as it is. Call BEFORE the page opens. @param {import('@playwright/test').Page} page */
+export async function drawerAsDialog(page) {
+    const size = page.viewportSize();
+    if (size && size.width >= RAIL_MIN_WIDTH) await page.setViewportSize({ width: RAIL_MIN_WIDTH - 80, height: size.height });
+}
+
+/** Open the menu: the ☰ on a phone; on a computer it is Satin's rail, always open. @param {import('@playwright/test').Page} page */
+export async function openMenu(page) {
+    if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
+}
+
+/** Open the bulk bar where Satin folds it — on a computer, 1024px and wider, when the page opens (admin-week-head.js).
+ *  For a test about what the bar DOES: its folding is satin-pages.spec.js's, and admin-week-head.test.mjs's.
+ *  @param {import('@playwright/test').Page} page */
+export async function unfoldBulkBar(page) {
+    const toggle = page.locator('#bulkBarToggle');
+    if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+}
 
 /** Open Admin on a FUTURE week (Mon 7 Dec 2026). The Calendar drops a stored future month, so only
  *  the Calendar pill's `?date=` can get a member there (whole-app review, B3). The MEMBER seeder,

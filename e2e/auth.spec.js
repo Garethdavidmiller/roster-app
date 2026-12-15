@@ -335,8 +335,9 @@ test('in-place sign-in: admin initialises (member selector + nav identity) witho
     await expect(page.locator('#loginOverlay')).toHaveCount(0);
     await expect(page.locator('#fieldMemberTrigger')).toBeVisible();    // admin working surface rendered
     await expect(page.locator('body.auth-ready')).toBeVisible();        // initAuthorised ran in place
-    // Nav was deferred + wired with the signed-in identity (footer member badge present).
-    await page.locator('#navMenuBtn').click();
+    // Nav was deferred + wired with the signed-in identity (footer member badge present). Satin (Admin's only design since
+    // 2.9) docks the drawer as a rail on a computer, with no burger: open it only where there is one.
+    if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
     await expect(page.locator('#navPanelAvatar')).toBeVisible();
     await expect(page).toHaveURL(/admin\.html$/);
     expect(await page.evaluate(() => window.__noReload), 'page must not have reloaded').toBe(1);
@@ -741,7 +742,8 @@ for (const [status, words] of /** @type {const} */ ([
 // it — a textContent round trip would bring it back flattened, and nothing else would notice.
 test('reset request link: the line breaks after the question, and still does after a send', async ({ page }) => {
     await page.route('**/requestPasswordReset', route => route.abort());
-    // Admin, not Settings: Settings wears Satin only since v29.18 (plan 2.1), and the shared sign-in card keeps today's look until step 10 (Satin draws this link as a chip).
+    // Admin, Satin only since 2.9 as every card page: Satin draws this link as a chip, which marks it as a link where today's
+    // design underlined it, so the underline is asked of today's card alone (the Calendar's front door, below).
     await page.goto('/admin.html');
     const btn = page.locator('#loginResetRequest');
     /** @returns {Promise<{ n: number, q: number, ask: number, underlined: boolean }>} */
@@ -752,8 +754,9 @@ test('reset request link: the line breaks after the question, and still does aft
             q: q ? Math.round(q.getBoundingClientRect().top) : -1,
             ask: ask ? Math.round(ask.getBoundingClientRect().top) : -1,
             // A decoration does not propagate into an atomic inline — the link's underline has to
-            // be restated on the span, or the thing that marks it as a link disappears.
-            underlined: !!ask && getComputedStyle(ask).textDecorationLine.includes('underline'),
+            // be restated on the span, or the thing that marks it as a link disappears (today's design). Satin's chip
+            // is the mark instead.
+            underlined: !!ask && (getComputedStyle(ask).textDecorationLine.includes('underline') || document.body.className.includes('satin')),
         };
     });
     const check = async (/** @type {string} */ when) => {
@@ -953,18 +956,17 @@ test('login overlay: Show is a plain button that names what it will do — never
 test('login overlay geometry is identical across every page that shows it', async ({ page }) => {
     // Every page that puts up the shared sign-in, from scripts/app-pages.mjs (v25.21: this list was five
     // by hand and had missed Trains and New link). Not the Calendar, which opens on its own front door.
-    // The pages that have moved to Satin only (docs/SATIN_ONLY_PLAN.md Part 2) wear Satin's sign-in card, which step 10
-    // makes everyone's: they are held to EACH OTHER, the rest to Admin, so a leak on a moved page is still caught.
-    const MOVED = new Set(['settings.html', 'links-selector.html', 'newlink.html', 'trains.html', 'operations.html', 'link-designer.html', 'paycalc.html']);   // 2.1–2.6, 2.8
-    const PAGES = APP_PAGES.filter(p => p.file !== 'index.html' && !MOVED.has(p.file)).map(p => p.url);
-    const SATIN_ONLY = APP_PAGES.filter(p => MOVED.has(p.file)).map(p => p.url);
+    // Every one of them is Satin only since Admin's move (docs/SATIN_ONLY_PLAN.md 2.9): they wear Satin's sign-in card, and
+    // are held to each other, Admin first. (Until then the pages still on today's design were held to Admin, the moved
+    // ones to each other.)
+    const PAGES = APP_PAGES.filter(p => p.file !== 'index.html').map(p => p.url);
     /** Measure the parts a page stylesheet could plausibly reach into. */
     const measure = async (/** @type {string} */ url) => {
         await page.goto(url);
         await page.locator('#loginOverlay.visible').waitFor();
-        // Satin's door head (48px) is added to the card a moment after it shows: measured before it, a moved page's card
-        // was 48px short on some loads and not others.
-        if (SATIN_ONLY.includes(url)) await page.locator('#loginCard > .sp-door-head').waitFor();
+        // Satin's door head (48px) is added to the card a moment after it shows: measured before it, a card was 48px short
+        // on some loads and not others.
+        await page.locator('#loginCard > .sp-door-head').waitFor();
         return page.evaluate(() => {
             // The page's own explanation, set aside (above). Absent on every page but one.
             for (const id of ['loginAbout', 'loginFootnote']) {
@@ -989,16 +991,12 @@ test('login overlay geometry is identical across every page that shows it', asyn
     };
 
     await page.setViewportSize({ width: 390, height: 900 });
+    expect(PAGES[0], 'premise: Admin is the reference').toBe('/admin.html');
+    expect(PAGES.length, 'premise: every page that shows the shared sign-in is compared').toBeGreaterThan(5);
     const baseline = await measure(PAGES[0]);
     expect(baseline.card, 'the login card should render on admin.html').toBeTruthy();
     for (const url of PAGES.slice(1)) {
         expect(await measure(url), `login overlay on ${url} differs from ${PAGES[0]}`).toEqual(baseline);
-    }
-    expect(SATIN_ONLY.length, 'premise: the moved pages are compared with each other').toBeGreaterThan(1);
-    const satin = await measure(SATIN_ONLY[0]);
-    expect(satin.card, `the login card should render on ${SATIN_ONLY[0]}`).toBeTruthy();
-    for (const url of SATIN_ONLY.slice(1)) {
-        expect(await measure(url), `login overlay on ${url} differs from ${SATIN_ONLY[0]}`).toEqual(satin);
     }
 });
 
@@ -1133,9 +1131,11 @@ test('on a short laptop window the sign-in button is on screen, on the Calendar\
         await expect(page.locator('#loginSubmit'), `the Calendar's front door at ${width}×${height}: "Sign in →" is under the fold`)
             .toBeInViewport({ ratio: 1 });
     }
+    // Today's card's logo: the Calendar's front door (every card page's door is Satin's since Admin's move, 2.9, and opens on
+    // the page's own tile instead).
     await page.setViewportSize({ width: 1366, height: 1000 });
-    await page.goto('/admin.html');
-    await page.locator('#loginOverlay.visible').waitFor();
+    await page.goto('/');
+    await expect(page.locator('#calendarLock #loginCard')).toBeVisible();
     await expect(page.locator('#loginCard img'), 'a window with room keeps the card\'s logo').toBeVisible();
 });
 
@@ -1502,7 +1502,8 @@ test.describe('an Other Staff login — the Calendar, Trains and Settings, under
         for (const hidden of ['.member-context-bar', '#change-shift', '#book-annual-leave', '#record-sick-days', '#overridesCard']) {
             await expect(page.locator(hidden), `${hidden} shows behind the card`).toBeHidden();
         }
-        await expect(page.locator('#navMenuBtn'), 'the drawer is the way out').toBeVisible();
+        // The ☰, or on a computer Satin's rail (Admin's only design since 2.9), always open.
+        await expect(page.locator('#navMenuBtn, body.sp-rail #navPanel').filter({ visible: true }), 'the drawer is the way out').toHaveCount(1);
         // Operations and Link Designer send this login to Admin's card, which says why (owner, 26 Nov 2026): a message, never a
         // silent hop back to the Calendar.
         await page.goto('/operations.html');
@@ -1527,7 +1528,8 @@ test.describe('an Other Staff login — the Calendar, Trains and Settings, under
         for (const hidden of ['.member-context-bar', '#change-shift', '#book-annual-leave', '#record-sick-days', '#overridesCard']) {
             await expect(page.locator(hidden), `${hidden} shows behind the card`).toBeHidden();
         }
-        await expect(page.locator('#navMenuBtn'), 'the drawer is the way out').toBeVisible();
+        // The ☰, or on a computer Satin's rail (Admin's only design since 2.9), always open.
+        await expect(page.locator('#navMenuBtn, body.sp-rail #navPanel').filter({ visible: true }), 'the drawer is the way out').toHaveCount(1);
         expect(errors).toEqual([]);
     });
 

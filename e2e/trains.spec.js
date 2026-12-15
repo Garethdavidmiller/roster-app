@@ -870,8 +870,9 @@ test.describe('trains', () => {
         // C. Reen holds no role at all: what they get, every member gets. Until v24.81 the pill was
         // the admin's only and this same visit was sent back to the roster.
         await seedSession(page, 'C. Reen');
-        await page.goto('/admin.html');   // Admin, not Settings: Settings wears Satin only since v29.18 (plan 2.1), and the shared drawer keeps today's look until step 10.
-        await page.locator('#navMenuBtn').click();
+        await page.goto('/admin.html');
+        // A Satin page (Admin, since 2.9) wears its menu as a rail on a computer, with no ☰.
+        if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
         await page.locator('.nav-panel-pill--trains').click();
         await expect(page).toHaveURL(/trains\.html/);
         // The view tabs are on every view and in every phase; the changes headline is not — from 11 Jan 2027 the page opens on Stations (v24.96).

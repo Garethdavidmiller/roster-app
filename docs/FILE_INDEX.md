@@ -342,7 +342,6 @@ roster-app/
 ├── satin-dress-calendar.js ← the Satin Calendar, loaded by calendar-app.js only when satin-flag.js says so: the body classes that switch on index-satin.css and shared-satin.css, and the moves the design makes to the page's OWN controls (never replacements). Driven by e2e/satin-calendar.spec.js
 ├── satin-common.js         ← what every Satin page shares: the menu, the pop-ups, the sign-in cards, the sub-pages' masthead, and the watcher that keeps them dressed. Driven by e2e/satin-calendar.spec.js and e2e/satin-pages.spec.js
 ├── satin-dress-cards.js    ← Satin on every CARD page, loaded by each page's coordinator (and satin-boot.js) only when satin-flag.js says so: the dress every card page shares, then the page's own dress module by key. Driven by e2e/satin-pages.spec.js
-├── satin-dress-admin.js    ← Satin on Admin alone: its head, tips, week navigation and bulk bar. Deleted with Admin's legacy design (SATIN_ONLY_PLAN.md)
 ├── satin-early.js          ← CLASSIC (non-module) script, FIRST in the head of index.html and every card page: puts `satin-early` on <html> before the first paint on a device that will wear Satin, and adds the page's starter: satin-boot.js on a card page, satin-boot-calendar.js on the Calendar. It must give satin-flag.js's answer: tested by satin-early.test.mjs
 ├── satin-boot.js           ← starts THE NEW DESIGN (Satin) on a card page WITHOUT waiting for the page's own script (added by satin-early.js on a Satin device only); it imports satin-dress-cards.js statically, never with import()
 ├── satin-boot-calendar.js  ← the Calendar's own early start: imports satin-dress-calendar.js statically, so the page is dressed before the instant copy is drawn and the splash lifts on it (added by satin-early.js on a Satin device only)
@@ -367,6 +366,7 @@ roster-app/
 ├── admin-override-coverage.js ← what the Admin override cache KNOWS: authority comes from what was REQUESTED, never from the data. Pure; tested by admin-override-coverage.test.mjs
 ├── admin-shift-rules.js    ← shift-length, rest and day rules for Change a Shift; it decides, the caller paints. Its header. Tested by admin-shift-rules.test.mjs
 ├── admin-overrides.js      ← Change a Shift COORDINATION: the write paths, rule validation and the section wiring. See also admin-overrides.test.mjs.
+├── admin-week-head.js ← what the week's heading decides as the page lives: the hairline while it is stuck, the name and "This week" on one line, Many days at once folded on a computer (Satin's dress until Admin's move, SATIN_ONLY_PLAN.md 2.9). Covered by e2e/satin-pages.spec.js
 ├── admin-week-swipe.js ← the week-grid SWIPE on admin.html (Pointer Events; not shared with calendar-swipe.js). Covered by e2e/admin-week-grid.spec.js
 ├── admin-rangepicker.js    ← the inline date-range calendar. See also admin-rangepicker.test.mjs.
 ├── admin-deep-link.js ← where a hash on admin.html LANDS, including nested targets. Tested by admin-deep-link.test.mjs. See also admin-leave-booking.spec.js.
@@ -740,7 +740,8 @@ roster-app/
 │   ├── satin-dress-cards.test.mjs ← one Satin dress module per card page: every one on disk imported, shaped as the dispatcher reads it, and its page name one list with satin-boot.js and the app modules
 │   ├── warm-connections.test.mjs ← the sign-in form re-opens its connections to Google while the member types
 │   ├── satin-join-fresh.test.mjs ← every served *-satin.css is what design/satin/join-satin.py writes from its sources
-│   ├── satin-admin-rules.test.mjs ← the card pages' shared Satin recipe holds no rule that styles only Admin's parts (those are design/satin/admin/screen.css)
+│   ├── admin-week-head.test.mjs ← Admin's week heading on its real markup: the quiet line's order and names, the bulk bar folding on a computer
+│   ├── satin-admin-rules.test.mjs ← the card pages' shared Satin recipe holds no rule that styles only Admin's parts (those open admin.css since Admin's move to Satin only)
 │   ├── satin-move-marks.test.mjs ← every rule in today's stylesheets that exists only because of Satin is tagged SATIN-MOVE, listed by the page whose move must delete or keep it
 │   ├── session.test.mjs        ← session.js: the local session, the sign-in lifecycle and claim refresh (--experimental-test-module-mocks)
 │   ├── login-overlay.test.mjs  ← the sign-in core commits the local session only after auth resolves (--experimental-test-module-mocks)
@@ -1139,6 +1140,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-tips.js` — `CARD_TIPS`
 - `admin-week-collect.js` — `USE_A_LEAVE_DAY` · `restDayWarning` · `REST_DAY_WAITING` · `restDayRefusal` · `collectWeekRows`
 - `admin-week-editor.js` — `NOT_ON_ROSTER_LINE` · `initWeekEditor` · `_hasStagedEdits` · `resetStagedRows` · `shortWeekLabel` · `updateWeekNavLabel` · `buildWeekGridInto` · `renderWeekGrid` · `setSaveInFlight` · `isSaveInFlight` · `sendingDays` · `updateSaveBtn`
+- `admin-week-head.js` — `initWeekHead` · `foldBulkBar`
 - `admin-week-row-state.js` — `drawnRecords` · `drawnDays` · `rosteredWords` · `_syncOtherRdwWarn` · `_syncOtherSpareMode` · `_activateRow` · `_syncAlSwap` · `_syncOverwriteBadge` · `prefillRow` · `_deactivateRow` · `isStagedRow` · `readRowDraft` · `applyRowDraft` · `readWeekDraft` · `sendingEntries` · `keptWeekDraft` · `unsavedWeekDraft` · `applyWeekDraft`
 - `admin-week-save-flow.js` — `createWeekSave`
 - `admin-week-swipe.js` — `initAdminWeekSwipe`
@@ -1404,7 +1406,6 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `satin-boot-calendar.js` — none
 - `satin-boot.js` — `BOOT_PAGES` · `bootPage`
 - `satin-common.js` — `RAIL_MIN_WIDTH` · `railWhenWide` · `el` · `hide` · `watch` · `PAGE_DRAWN_EVENT` · `dressSubMasthead` · `stackNameLines` · `chipsIntoHints` · `chipsBesideTitles` · `chipsBesideTitlesOnResize` · `dressShared` · `dressMonthPanels` · `daySheetKind` · `dressCells` · `printedStamp` · `printDocument` · `startPrintMast` · `dressPageHead` · `satinTipWords`
-- `satin-dress-admin.js` — `BODY` · `PRINT_MAST` · `SATIN_ADMIN_TIPS` · `start` · `foldBulkBar`
 - `satin-dress-calendar.js` — `startSatinCalendar`
 - `satin-dress-cards.js` — `startSatinPage`
 - `satin-early.js` — none

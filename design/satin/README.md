@@ -11,11 +11,11 @@ edited by hand (`test/satin-join-fresh.test.mjs` fails if one drifts):
 | Folder | Served as | Holds |
 |---|---|---|
 | `shared/` | `shared-satin.css` (every app page) | `overlays` (pop-ups), `nav` (the menu), `cards` (the card pages' recipe), `desk` (computers), `emoji`; `print-masthead`, `print-notice` |
-| `admin/` | inside `shared-satin.css`, straight after `shared/cards` (Admin is the only card page with no sheet of its own) | `screen`: Admin's own parts — the week, the day grid, the bulk bar, the leave and absence pickers, the saved changes |
 | `index/` | `index-satin.css` (the Calendar and the Links Selector) | `calendar`, `team`, `day`, `leave`, `onwith`; `print` (the month and Team week on paper) |
 
 A page that has moved to Satin only (Settings, the Links Selector, New CEA Link, Trains, Operations, the Link Designer,
-the five guides, the Pay Calculator — `docs/SATIN_ONLY_PLAN.md`) has no folder here: its rules are its own stylesheet's.
+the five guides, the Pay Calculator, Admin — `docs/SATIN_ONLY_PLAN.md`) has no folder here: its rules are its own stylesheet's.
+Every card page has now moved; what is left is the layer they share (`shared/`, step 10) and the Calendar's (`index/`, step 11).
 
 Each source is commented: the comments are the design's reasoning, and the join leaves them behind. The rules every
 page shares and the reasons for them are `SATIN_DESIGN_LANGUAGE.md`, here.

@@ -17,8 +17,8 @@ test.describe('the glossary', () => {
     test('the drawer opens it in the page\'s panel, every word on a line, and Back closes it on the same page', async ({ page }) => {
         const errors = collectFatalErrors(page);
         await seedSession(page, 'G. Miller');
-        await page.goto('/admin.html');   // Admin, not Settings: Settings wears Satin only since v29.18 (plan 2.1), and the shared drawer keeps today's look until step 10.
-        await page.locator('#navMenuBtn').click();
+        await page.goto('/admin.html');   // Admin: Satin only since 2.9, as every card page; on a computer its menu is the rail, always open.
+        if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
         await page.locator('.nav-panel-link--glossary').click();
         const panel = page.locator('#tipsLightbox');
         await expect(panel).toHaveClass(/open/);

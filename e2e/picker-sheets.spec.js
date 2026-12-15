@@ -46,6 +46,8 @@ const PICKERS = [
             await expect(page.locator('#teamMemberSelectTrigger')).toBeVisible();
         },
     },
+    // Admin's week picker. Admin is Satin only since 2.9 (`satin`), so it is held to the Calendar's day sheet in Satin, as the
+    // Links Selector's sheets below are.
     {
         name: 'the date picker',
         panel: '.dp-content', overlay: '#datePickerLightbox', grab: '#datePickerLightbox .lb-sheet-grab', close: '.dp-close', opener: '#weekNavLabel',
@@ -54,6 +56,7 @@ const PICKERS = [
             await page.goto('/admin.html');
             await page.waitForSelector('.day-row', { timeout: 10000 });
         },
+        satin: true,
     },
     // The Links Selector draws the Calendar's month picker and day panel from its own copy of the markup, and both
     // are the Calendar's sheets there too. It is Satin only since v29.19 (`satin`), so it is held to the Calendar in Satin. Its month opens on January 2027, the link's first month.

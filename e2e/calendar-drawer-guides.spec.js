@@ -10,6 +10,7 @@
 import { test, expect } from './fixtures.js';
 import { seedSession, seedMember, openGuideLink, seedCalendarMember, seedMemberSession } from './helpers.js';
 import { openGuideSearch } from './calendar-helpers.js';
+import { openMenu } from './admin-helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
 // The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
@@ -58,7 +59,9 @@ test('calendar: a drawer guide link navigates same-tab (no new tab / Custom Tab)
 
 // v18.84: a guide opened from a SUB-page must send you back to that page, not to the calendar. The
 // guides' ← is hardcoded (guide/railcard/fip → './'), which was invisible while guides opened in a
-// new tab but stranded you once v18.81 made them navigate in the same tab.
+// new tab but stranded you once v18.81 made them navigate in the same tab. On a computer Admin's menu is Satin's RAIL,
+// which pushes no history entry: its guide links went without `?from=` and came back to the Calendar (v29.39, fixed
+// in nav-panel.js), so the desktop project drives the rail and the phone project the drawer.
 test('admin: a drawer guide link comes back to Admin, not the calendar', async ({ page }) => {
     await seedSession(page);
     await page.goto('/admin.html');
@@ -294,13 +297,17 @@ test('nav drawer: every pill label starts on the same x, including the current p
      * So wait for the fonts to resolve and for the drawer to stop moving, and keep the tolerance
      * where it is. Raising it to swallow the reading would have spent the guard's remaining teeth
      * on a problem that was never in the app.
+     *
+     * IN SATIN (Admin draws it since v29.39, plan 2.9) the emoji sits on a tile and the words in a span beside it, and
+     * "You are here" is the current pill's ::before, put AFTER the name by `order` — so the label is found inside the
+     * pill rather than as its first child. Measured: every label 52px in, both projects. Without that `order` the
+     * current pill's label measured 139px in (127 on a phone), so the guard keeps its teeth.
      */
     const INK_TOLERANCE_PX = 3;
     await seedSession(page);
     await seedMember(page);
-    // Admin, not Operations: Operations wears Satin only since v29.22 (plan 2.5), whose drawer is a rail on a computer.
     await page.goto('/admin.html');   // a page whose pill is IN the row, so a current pill exists
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);   // on a computer Satin's menu is the rail, always open (admin-helpers.js)
     await expect(page.locator('.nav-panel-pill').first()).toBeVisible();
     // Fonts first: an unresolved webfont measures a fallback's ink, not Inter's.
     await page.evaluate(() => document.fonts.ready);
@@ -317,7 +324,11 @@ test('nav drawer: every pill label starts on the same x, including the current p
     }, null, { timeout: 5000, polling: 'raf' });
 
     const xs = await page.evaluate(() => [...document.querySelectorAll('.nav-panel-pill')].map(p => {
-        const tn = [...p.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
+        // The label's text, wherever the pill keeps it: Satin puts the emoji on a tile and the words in a span beside it
+        // (satin-common.js `dressMenu`), so the first text outside the tile, not the pill's own first child.
+        const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT,
+            { acceptNode: n => (n.textContent.trim() && !n.parentElement.closest('.sp-ico') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP) });
+        const tn = walker.nextNode();
         if (!tn) return null;
         const r = document.createRange();
         r.selectNodeContents(tn);

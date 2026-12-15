@@ -9,8 +9,8 @@ so each page carries only the rules it can show:
                         card pages' recipe (Admin, Settings, New CEA Link, Trains, Pay, Operations and the Link Designer);
   · index-satin.css     (a part of index.css: the Calendar and the Links Selector) — the month, Team Week View, the day
                         and leave sheets, On with you.
-(The five guides' Satin is guide-shell.css's own since v29.24, and the Pay Calculator's paycalc-fields.css's since v29.34:
-docs/SATIN_ONLY_PLAN.md 2.7 and 2.8.)
+(The five guides' Satin is guide-shell.css's own since v29.24, the Pay Calculator's paycalc-fields.css's since v29.34, and
+Admin's admin.css's since 2.9: docs/SATIN_ONLY_PLAN.md 2.7–2.9.)
 The sources under design/satin/<served sheet>/ stay the source — their comments hold the reasoning — so a change to Satin
 is made there and joined again; the served files are never edited by hand.
 
@@ -266,13 +266,13 @@ CAPS = {m[0]: int(m[1]) for m in re.findall(r"'([\w-]+-satin\.css)':\s*(\d+)", _
 # (`drop`), what its header adds (`extra`), what follows the screen block (`tail`), and what must stay hidden (`hidden`).
 CARD_PAGES = ['.satinadmin', '.satinsettings', '.satinnewlink', '.satintrains', '.satinpay', '.satinops', '.satinlinks']
 SHEETS = [
-    dict(parts=['shared/overlays', 'shared/nav', 'shared/cards', 'admin/screen', 'shared/desk', 'shared/emoji'], out='shared-satin.css',
+    dict(parts=['shared/overlays', 'shared/nav', 'shared/cards', 'shared/desk', 'shared/emoji'], out='shared-satin.css',
          what='on every app page: the pop-ups (notices, About, pickers, the document viewers), the menu, the sign-in screens, and '
               'the card pages\' recipe (Admin, Settings, New CEA Link, Trains, Pay, Operations and the Link Designer)',
          drop=['.satinguide'], extra=PAPER,
          tail=SHARED_PRINT + paper('shared/print-masthead') + paper('shared/print-notice'),
-         hidden=['body.satinnav .nav-panel-bell', 'body.satinadmin .al-banner', 'body.satinadmin .al-banner .stat-breakdown',
-                 'body.satinadmin .al-banner-warning-msg', 'body.satinpage .dialog-btn', 'body.satinadmin .dialog-btn', 'body.satinpage .notice-cta', 'body.satinadmin .notice-cta',
+         # Admin's own three (the leave banner's) left with its rules at 2.9: the end of their block in admin.css.
+         hidden=['body.satinnav .nav-panel-bell', 'body.satinpage .dialog-btn', 'body.satinadmin .dialog-btn', 'body.satinpage .notice-cta', 'body.satinadmin .notice-cta',
                  'body.satinpage .notice-actions', 'body.satinadmin .notice-actions',
                  'body.satinpage #iconLightboxContent > .lightbox-bug-link', 'body.satinadmin #iconLightboxContent > .lightbox-bug-link',
                  'body.satinpage .pwf-escape', 'body.satinadmin .pwf-escape']),

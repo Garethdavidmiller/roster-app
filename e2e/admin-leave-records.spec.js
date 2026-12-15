@@ -541,8 +541,14 @@ test('admin: a year chosen for one member is not carried over to the next', asyn
     const active = page.locator('#alBookedBody .al-year-chip.is-active');
     await expect(active, 'opens on the year the banner describes').toHaveText('2026');
     // The chips meet the same 44px target as every other control on the card (v23.15) — they
-    // shipped at 36px, the only new control under the standard its neighbours meet.
-    expect((await active.boundingBox())?.height ?? 0, 'a year chip is a 44px target').toBeGreaterThanOrEqual(44);
+    // shipped at 36px, the only new control under the standard its neighbours meet. Satin (Admin's only design since 2.9)
+    // draws a chip 34px and reaches 5px past it above and below (admin.css): the TARGET is read off what the browser hits.
+    const target = await active.evaluate(el => {
+        const b = el.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+        const go = (/** @type {number} */ dy) => { let n = 0; for (let i = 1; i <= 40; i++) { const h = document.elementFromPoint(x, y + dy * i); if (!h || !el.contains(h)) break; n = i; } return n; };
+        return go(-1) + go(1) + 1;
+    });
+    expect(target, 'a year chip is a 44px target').toBeGreaterThanOrEqual(44);
     await page.locator('#alBookedBody .al-year-chip', { hasText: '2028' }).click();
     await expect(active, 'the tap pins 2028').toHaveText('2028');
 
