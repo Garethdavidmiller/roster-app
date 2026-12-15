@@ -2318,6 +2318,10 @@ test('links grid: the row under the pointer keeps its shift colours, and its end
     // the pointer left it. Only a fine pointer hovers.
     test.skip(isTouchProject(info), 'hover is a fine-pointer surface');
     await openMixedDesign(page);
+    const navy = await page.evaluate(() => {
+        const i = document.createElement('i'); i.style.color = 'var(--primary-blue)'; document.body.append(i);
+        const c = getComputedStyle(i).color; i.remove(); return c;
+    });
     const row = page.locator('#linksGridBodyRows tr[data-pos="5"]');
     const read = () => row.evaluate(tr => ({
         fills: [...tr.querySelectorAll('.shift-cell-btn')].map(b => getComputedStyle(b).backgroundColor),
@@ -2332,8 +2336,12 @@ test('links grid: the row under the pointer keeps its shift colours, and its end
     const during = await read();
     expect(during.fills, 'every cell keeps its own shift colour under the pointer').toEqual(before.fills);
     expect(during.fills.some(f => f === 'rgba(0, 0, 0, 0)'), 'no cell goes transparent').toBe(false);
-    expect(during.rings[1], 'the cell under the pointer wears the navy ring').toMatch(/inset/);
-    expect(during.rings.filter((_, i) => i !== 1).every(r => r === 'none'), 'and only that cell').toBe(true);
+    // Satin draws every cell as a kind tile with a 1px edge INSIDE it in its kind's colour, so an inset shadow alone
+    // proves nothing (the tile's edge once out-ranked the hover ring, and the pointed-at cell was not marked at all):
+    // the ring is navy and 2px, and every other cell keeps the edge it had before the pointer came.
+    expect(during.rings[1], 'the cell under the pointer wears the navy ring').toBe(`${navy} 0px 0px 0px 2px inset`);
+    expect(during.rings.filter((_, i) => i !== 1), 'and only that cell').toEqual(before.rings.filter((_, i) => i !== 1));
+    expect(during.rings.some((r, i) => i !== 1 && r.includes(navy)), 'no other cell is ringed in navy').toBe(false);
     expect(during.num, 'the line number marks the row').not.toBe(before.num);
     expect(during.total, 'so do its totals').not.toBe(before.total);
 
@@ -2397,6 +2405,9 @@ test('links paint bar: Tab shows which chip has focus, and the ARMED chip still 
     // check, 10 Nov 2026): the base rule gave every chip a transparent outline, for the armed marker
     // to recolour, and that beat the app's focus fallback. The one ringed chip was the ARMED one, so
     // a keyboard user saw a ring that was not where they were, and pressed Enter blind.
+    // Satin's armed brush is SOLID AND RINGED (SATIN_DESIGN_LANGUAGE.md §6.11): its kind's colour fills it and a ring of
+    // that colour stands 2px outside it. A chip at rest is a tint with a 1px edge INSIDE it, so the armed mark is the
+    // ring that is not inset, and the fill that is no longer the tint. The focus ring stays the navy outline.
     test.skip(isTouchProject(info), 'a keyboard');
     await openMixedDesign(page);
     const navy = await page.evaluate(() => {
@@ -2408,8 +2419,12 @@ test('links paint bar: Tab shows which chip has focus, and the ARMED chip still 
     const look = (n) => chips.nth(n).evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)).then(() => {
         const cs = getComputedStyle(el);
         return { focus: el === document.activeElement && el.matches(':focus-visible'),
-            ring: cs.outlineStyle === 'none' ? 'none' : `${cs.outlineWidth} ${cs.outlineColor}`, armed: cs.boxShadow };
+            ring: cs.outlineStyle === 'none' ? 'none' : `${cs.outlineWidth} ${cs.outlineColor}`, armed: cs.boxShadow, fill: cs.backgroundColor };
     }));
+    /** The armed mark: a spread ring outside the chip (Satin's 2px of white, then 4px of the kind). @param {string} shadow */
+    const ringedOutside = (shadow) => shadow.split(/,(?![^(]*\))/).some(layer => !layer.includes('inset') && / 0px 0px 0px 4px/.test(layer));
+    const [rest1, rest2] = [await look(1), await look(2)];
+    expect(ringedOutside(rest1.armed), 'the premise: a chip at rest wears no armed mark').toBe(false);
     await chips.nth(1).focus();
     await page.keyboard.press('Enter');                       // arm it
     await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true');
@@ -2417,20 +2432,26 @@ test('links paint bar: Tab shows which chip has focus, and the ARMED chip still 
     const [armed, focused] = [await look(1), await look(2)];
     expect(focused.focus, 'Tab moved focus to the next chip').toBe(true);
     expect(focused.ring, 'the chip with focus wears the navy ring').toBe(`2px ${navy}`);
-    expect(focused.armed, 'and no armed mark').toBe('none');
+    expect(ringedOutside(focused.armed), 'and no armed mark').toBe(false);
+    expect(focused.fill, 'nor the armed fill: focus leaves the chip its tint').toBe(rest2.fill);
     expect(armed.ring, 'the armed chip, no longer focused, wears no focus ring').toMatch(/^none$|rgba\(0, 0, 0, 0\)/);
-    expect(armed.armed, 'it keeps its armed mark — a ring inside the chip').toMatch(/inset/);
-    expect(armed.armed, 'drawn in navy').toContain(navy);
-    // Back onto the armed chip: both marks at once, each still its own.
+    expect(ringedOutside(armed.armed), 'it keeps its armed mark — a ring outside the chip').toBe(true);
+    expect(armed.fill, 'and is filled solid, not tinted').not.toBe(rest1.fill);
+    expect(armed.armed, 'the ring in the chip\'s own colour, never the focus ring\'s navy').toContain(armed.fill);
+    expect(armed.armed, 'the ring in the chip\'s own colour, never the focus ring\'s navy').not.toContain(navy);
+    // Back onto the armed chip: both marks at once, each still its own — the navy outline for focus, the solid fill
+    // and its ring for armed.
     await page.keyboard.press('Shift+Tab');
     const both = await look(1);
-    expect(both).toMatchObject({ focus: true, ring: `2px ${navy}` });
-    expect(both.armed).toMatch(/inset/);
+    expect(both).toMatchObject({ focus: true, ring: `2px ${navy}`, fill: armed.fill });
+    expect(ringedOutside(both.armed)).toBe(true);
 });
 
 test('links grid: the three totals columns are set apart from Saturday by a heavier rule', async ({ page }) => {
     // The stylesheet promised "a heavier rule and a sunken fill" and drew only the fill: the rule's
     // selector was `:first-of-type`, which counts elements, so it asked for the line number's cell.
+    // Satin draws the cells as tiles 3px apart with no rules between them (SATIN_DESIGN_LANGUAGE.md §6.11), so the
+    // gap is what parts the other columns, and the first totals cell's 2px rule is the only line drawn in the row.
     await openMixedDesign(page);
     const edges = await page.evaluate(() => {
         const left = (/** @type {Element|null} */ el) => (el ? getComputedStyle(el).borderLeftWidth : 'missing');
@@ -2443,9 +2464,9 @@ test('links grid: the three totals columns are set apart from Saturday by a heav
         };
     });
     for (const where of ['head', 'body', 'foot']) {
-        expect(edges[where], `${where}: the first totals cell carries the heavier rule, the other two do not`).toEqual(['2px', '1px', '1px']);
+        expect(edges[where], `${where}: the first totals cell carries the heavier rule, the other two do not`).toEqual(['2px', '0px', '0px']);
     }
-    expect(edges.saturday, 'the day columns keep the hairline').toBe('1px');
+    expect(edges.saturday, 'the day columns are parted by the gap, not a rule').toBe('0px');
 });
 
 test('links: with reduced motion the "Saving…" dot holds still', async ({ page }) => {
@@ -2508,14 +2529,13 @@ test('links: the generator\'s boxes and the Import fields wear the app\'s field 
         // boxes keep it by decision (link-designer.css, "THE CLOSED FACE IS THE APP'S"): there the outline is the ring.
         if (!(browserName === 'webkit' && seen.platformSelect)) expect(seen.ring, `${sel}'s ring with focus`).toBe(token.ring);
     }
-    // The setup buttons beside them are BUTTONS, so the button corner (css-tokens.md → Corners). They
-    // were pills, and before that wore the dialog corner (--radius-xl); css-scale-parity reads chip
-    // NAMES, not this, so the computed corner is asserted here.
-    expect(await page.locator('#genSetLoadBtn').evaluate(el => {
-        const probe = document.createElement('i'); probe.style.borderRadius = 'var(--radius-button)'; document.body.append(probe);
-        const corner = getComputedStyle(probe).borderTopLeftRadius; probe.remove();
-        return getComputedStyle(el).borderTopLeftRadius === corner;
-    }), 'a set button wears the button corner').toBe(true);
+    // The setup buttons beside them are BUTTONS, so a rounded square's corner, never a pill's. They were pills, and
+    // before that wore the dialog corner (--radius-xl); css-scale-parity reads chip NAMES, not this, so the computed
+    // corner is asserted here. In Satin they are the row's small quiet acts (SATIN_DESIGN_LANGUAGE.md §6.11), which
+    // wear the tile's 10px corner (§4.2), as Operations' Reset and Clear do (§6.9); the 12px button corner is the
+    // full-size acts'.
+    expect(await page.locator('#genSetLoadBtn').evaluate(el => getComputedStyle(el).borderTopLeftRadius),
+        'a set button wears the small quiet act\'s corner').toBe('10px');
     await sheetAction(page, 'importDesignBtn');
     await expect(page.locator('#linksImportText')).toBeFocused();   // the dialog opens on the paste box
     await page.locator('#linksImportText').blur();
@@ -2531,6 +2551,8 @@ test('links grid: from 769px the grid stays inside its card, and at 1.3x text no
     // taken before the three totals columns existed. Since, "Days worked" and its "over 26 working
     // lines" note held the last column at 96px: the table ran into the card's gutter from 769 to
     // 782px, and at 1.3x text up to 61px past the card's edge, cut off with no scroll to reach it.
+    // Satin's 3px gaps between the tiles did it again across the whole band (the column is 720px from 768 to
+    // 1023px): 714px in a 688px wrapper, until the day cells' floor came down there (link-designer.css).
     test.skip(isTouchProject(info), 'a tablet-width window');
     await openMixedDesign(page, { width: 769, height: 900 });
     const fit = () => page.evaluate(() => {
@@ -2803,15 +2825,31 @@ test('links grid: the paint bar stays in reach over the lower lines, with the da
     await expect(gridCell(page, 20, 'sun')).toHaveText('SP');
 });
 
-test('links grid: at a desktop size the times read at 12px, and a phone keeps its 10px', async ({ page }, info) => {
-    // 10px times in 94–114px cells were the smallest text on the page at 1366.
+test('links grid: with a mouse the times read a step up, at the hint size, and a touch screen keeps the dense size', async ({ page }, info) => {
+    // 10px times in 94–114px cells were the smallest text on the page at 1366. In Satin the times are tokens, not
+    // pixels: the hint step (--type-small) from 1024px with a mouse, the badge step (--type-badge) everywhere else —
+    // the dense size, which Satin's 11px floor raised from 10 (SATIN_DESIGN_LANGUAGE.md §5) — and beside the rail
+    // (1200px and up) both steps rise with the computer's type (shared.css).
     await openMixedDesign(page);
-    const sizes = await page.evaluate(() => ({
-        cell: getComputedStyle(/** @type {Element} */ (document.querySelector('#linksGridBodyRows .shift-cell-btn'))).fontSize,
-        chip: getComputedStyle(/** @type {Element} */ (document.querySelector('#brushBar .brush-chip'))).fontSize,
-    }));
-    const want = isTouchProject(info) ? '10px' : '12px';
-    expect(sizes).toEqual({ cell: want, chip: want });
+    const read = () => page.evaluate(() => {
+        const token = (/** @type {string} */ name) => {
+            const i = document.createElement('i'); i.style.fontSize = `var(${name})`; document.body.append(i);
+            const px = getComputedStyle(i).fontSize; i.remove(); return px;
+        };
+        return {
+            cell: getComputedStyle(/** @type {Element} */ (document.querySelector('#linksGridBodyRows .shift-cell-btn'))).fontSize,
+            chip: getComputedStyle(/** @type {Element} */ (document.querySelector('#brushBar .brush-chip'))).fontSize,
+            small: token('--type-small'), badge: token('--type-badge'),
+        };
+    });
+    const at1366 = await read();
+    const want = isTouchProject(info) ? at1366.badge : at1366.small;
+    expect({ cell: at1366.cell, chip: at1366.chip }, 'at 1366').toEqual({ cell: want, chip: want });
+    if (!isTouchProject(info)) expect(parseFloat(want), 'with a mouse, a step above the dense size').toBeGreaterThan(parseFloat(at1366.badge));
+    // A phone: the dense size, at Satin's floor.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const phone = await read();
+    expect({ cell: phone.cell, chip: phone.chip }, 'at 390').toEqual({ cell: '11px', chip: '11px' });
 });
 
 test('links checks: the two fatigue caveats hold to the 72-character reading measure on a desktop', async ({ page }, info) => {
@@ -2851,7 +2889,9 @@ test('links: small desktop polish — an armed chip keeps its colour under the p
 test('links generator: a slot time wears the app\'s closed face, and a disabled "Use setup" reads as disabled', async ({ page }, info) => {
     // Safari drew its own grey face over all fifteen slot selects (they set a fill and nothing else),
     // and a disabled "Use setup" kept its navy, 600-weight lead at 40% — stronger than the ENABLED
-    // "+ Save as new…" beside it.
+    // "+ Save as new…" beside it. In Satin the row's buttons are small quiet acts — navy words on a breath of navy,
+    // no edge — and a disabled one drops to the light grey ink on a fainter breath, in the same type: quieter than
+    // its enabled neighbour, never the navy lead.
     await openMixedDesign(page);
     await page.evaluate(() => { document.getElementById('generatorBody')?.classList.add('open'); });
     const face = await page.locator('.gen-slot-time').first().evaluate(el => {
@@ -2867,10 +2907,19 @@ test('links generator: a slot time wears the app\'s closed face, and a disabled 
     await expect(load).toBeDisabled();
     const look = await page.evaluate(() => {
         const s = (/** @type {string} */ id) => getComputedStyle(/** @type {Element} */ (document.getElementById(id)));
-        return { load: { border: s('genSetLoadBtn').borderTopColor, colour: s('genSetLoadBtn').color, weight: s('genSetLoadBtn').fontWeight },
-            saveAs: { border: s('genSetSaveAsBtn').borderTopColor, colour: s('genSetSaveAsBtn').color, weight: s('genSetSaveAsBtn').fontWeight } };
+        const token = (/** @type {string} */ name) => {
+            const i = document.createElement('i'); i.style.color = `var(${name})`; document.body.append(i);
+            const c = getComputedStyle(i).color; i.remove(); return c;
+        };
+        const read = (/** @type {string} */ id) => ({ edge: s(id).borderTopWidth, colour: s(id).color, fill: s(id).backgroundColor,
+            weight: s(id).fontWeight, size: s(id).fontSize });
+        return { load: read('genSetLoadBtn'), saveAs: read('genSetSaveAsBtn'), navy: token('--primary-blue'), grey: token('--text-light') };
     });
-    expect(look.load, 'disabled, it wears the neutral edge and type of the row\'s other buttons').toEqual(look.saveAs);
+    expect(look.saveAs.colour, 'the premise: the enabled button beside it has navy words').toBe(look.navy);
+    expect(look.load.colour, 'disabled, its words are the light grey, not the navy lead').toBe(look.grey);
+    expect(look.load.fill, 'on a fainter fill than its enabled neighbour').not.toBe(look.saveAs.fill);
+    expect({ edge: look.load.edge, weight: look.load.weight, size: look.load.size },
+        'in the same edge and type as the row\'s other buttons').toEqual({ edge: look.saveAs.edge, weight: look.saveAs.weight, size: look.saveAs.size });
 });
 
 test('links: the roster seed samples the whole MAIN cycle and nothing else', async ({ page }) => {
@@ -4970,7 +5019,10 @@ test('links: Delete while the design\'s own save is in flight says it is still s
 // EVERY QUESTION THAT DISCARDS UNSAVED WORK OPENS ON ITS SAFE ANSWER (24-hour check, Nov 2026). The header logo asked
 // its own "Leave anyway?" under a plain "Leave", which took the focus, so one stray Enter threw a design's edits away;
 // Create new, Switch and Import did the same. The logo now asks the shared leave question, and the three are `danger`.
-test('links: the questions that discard unsaved work open on Cancel, and the logo asks the shared leave question', async ({ page }) => {
+test('links: the questions that discard unsaved work open on Cancel, and the way back to the Calendar asks the shared leave question', async ({ page }) => {
+    // The way back is the header's logo below 1200px. From 1200px Satin's rail stands where the header was (its head
+    // opens About, as the drawer's does: design/satin/shared/desk.css → THE RAIL), so there the way back is the rail's
+    // Calendar. Both are walked: the rail at the 1280px this opens at, the logo once the window is narrowed.
     await openWindowDesign(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Silva' }]);
     await page.locator('#winMonSatEnd').fill('14:20');
     await page.locator('#winMonSatEnd').dispatchEvent('change');
@@ -4990,8 +5042,18 @@ test('links: the questions that discard unsaved work open on Cancel, and the log
     await opensOnCancel('Create new');
     await sheetAction(page, 'importDesignBtn');
     await opensOnCancel('Import');
+    const leaveQuestion = page.getByRole('alertdialog', { name: 'Leave without saving?' });
+    await expect(page.locator('body'), 'the premise: at 1280px the rail stands').toHaveClass(/\bsp-rail\b/);
+    await expect(page.locator('#appIcon'), 'and the header\'s logo is not drawn').toBeHidden();
+    await page.locator('#navPanel .nav-panel-pill--calendar').click();
+    await expect(leaveQuestion).toContainText('Your unsaved changes on this page will be lost.');
+    await opensOnCancel('Leave without saving');
+    await expect(page).toHaveURL(/link-designer\.html/);
+    await expect(page.locator('#winMonSatEnd'), 'Keep editing keeps the work').toHaveValue('14:20');
+    await page.setViewportSize({ width: 1100, height: 1000 });
+    await expect(page.locator('body')).not.toHaveClass(/\bsp-rail\b/);
     await page.locator('#appIcon').click();
-    await expect(page.getByRole('alertdialog', { name: 'Leave without saving?' })).toContainText('Your unsaved changes on this page will be lost.');
+    await expect(leaveQuestion).toContainText('Your unsaved changes on this page will be lost.');
     await opensOnCancel('Leave without saving');
     await expect(page).toHaveURL(/link-designer\.html/);
     await expect(page.locator('#winMonSatEnd'), 'Keep editing keeps the work').toHaveValue('14:20');
@@ -6174,10 +6236,18 @@ test('paused: a designer arriving at the Link Designer is told it is paused, and
     await expect(card).toContainText('nothing has been deleted');
     await expect(page.locator('#linksGridCard'), 'the workspace is replaced, not drawn beneath the note').toHaveCount(0);
     await expect(page.locator('#loginOverlay')).toBeHidden();
-    await expect(page.locator('#navMenuBtn'), 'the drawer stays, so a visitor can leave').toBeVisible();
+    // The drawer stays, so a visitor can leave: behind ☰ below 1200px; from 1200px Satin's rail IS the drawer, standing
+    // beside the page with no ☰ to press (design/satin/shared/desk.css → THE RAIL). Each project walks one of the two.
+    if (await page.locator('body.sp-rail').count()) {
+        await expect(page.locator('#navPanel'), 'the rail stands, so a visitor can leave').toBeVisible();
+        await expect(page.locator('#navMenuBtn'), 'with no ☰ to press beside it').toBeHidden();
+    } else {
+        await expect(page.locator('#navMenuBtn'), 'the drawer stays, so a visitor can leave').toBeVisible();
+        await page.locator('#navMenuBtn').click();
+    }
+    await expect(page.locator('#navPanel .nav-panel-pill--calendar'), 'its way back to the Calendar').toBeVisible();
     await expect(card.locator('a[href="./"]')).toBeVisible();
     // The drawer's logo opens About, as on every page (it did nothing here).
-    await page.locator('#navMenuBtn').click();
     await page.locator('#navPanelBrand').click();
     await expect(page.locator('#iconLightbox.open')).toBeVisible();
     expect(errors).toEqual([]);
