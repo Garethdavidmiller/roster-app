@@ -242,6 +242,9 @@ git is `KNOWN_LIMITATIONS.md` → "Real payslip figures stay in git HISTORY".
 - **Before changing pay maths (tax, NI, thresholds, variable pay), run `npm run test:payslip-local`**,
   which FAILS without the fixture, so its green means the real comparison ran. `_varPayForPeriod`
   regressions: `paycalc-hpp.test.mjs`.
+- **2026/27 is filled slip by slip** in `test-fixtures/payslip-actuals-2627.local.js` (gitignored too),
+  checked by `paycalc-payslips-2627.test.mjs`: each row carries its slip's own Year to Date pair, so one
+  slip is a complete check and gaps are fine. Absent is a loud skip in both lanes. Its header names each figure.
 - **That green covers a year that has ended.** The current year is locked by
   `paycalc-current-year.test.mjs`, built on the freeze (to Apr 2031); its header says why its
   uprated literals are a change-detector, not a truth-oracle.
