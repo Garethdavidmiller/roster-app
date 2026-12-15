@@ -481,12 +481,13 @@ test('paycalc: a banner\'s "view … card" link is a thumb-sized target, and tak
     expect(m.tickKeepsItsEdge, 'the opt-in above keeps its own bottom edge').toBe(true);
 });
 
-test('paycalc: the rate badges print in their own colours, RDW included', async ({ page }) => {
+test('paycalc: the rate badges print in the ink they have on screen, every kind', async ({ page }) => {
     // Every fill prints here (the print block's `*` keeps them), so the seven badges need no print
     // rules of their own — except RDW: the calendar's shift badge shares the name, and shared.css's
     // print rule for it would paint Pay's pale chip solid navy-teal with white words. Satin's paper (only, since 2.8;
     // the end of paycalc-fields.css) prints each badge white under a hairline, so what is held is that none goes
-    // solid or loses its ink, and RDW keeps the ink it has on screen.
+    // solid or loses its ink, and EVERY badge keeps the ink it has on screen: until v29.35 a worked Sunday printed
+    // today's blue and Boxing Day its gold while the screen drew both in Rest Day Working's raspberry.
     await seedSession(page);
     await page.addInitScript(() => localStorage.setItem('myb_pc_ns_migrated', '1'));
     await page.goto('/paycalc.html');
@@ -501,8 +502,9 @@ test('paycalc: the rate badges print in their own colours, RDW included', async 
     await page.emulateMedia({ media: null });
     expect(paper.length, 'premise: every badge is read on paper').toBe(screen.length);
     for (const badge of paper) expect(badge, 'white paper, words in a colour of their own').toMatch(/: rgb\(255, 255, 255\) \/ (?!rgb\(255, 255, 255\))/);
-    const ink = (/** @type {string[]} */ list) => list.filter(s => s.includes('badge-rdw')).map(s => s.split(' / ')[1]);
-    expect(ink(paper), 'RDW prints in its own ink').toEqual(ink(screen));
+    const ink = (/** @type {string[]} */ list) => list.map(s => `${s.split(':')[0]}: ${s.split(' / ')[1]}`);
+    expect(ink(paper), 'each badge prints in the ink it has on screen').toEqual(ink(screen));
+    expect(screen.some(s => s.includes('badge-sun')), 'the premise: a worked Sunday\'s badge, the one that differed').toBe(true);
 });
 
 // The sheet's header names the payslip as the page does — "Paid 20 November 2026" — never "20 Nov 26"
