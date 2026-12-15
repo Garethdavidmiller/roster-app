@@ -1198,6 +1198,13 @@ body:not(.auth-ready) #trainsMain { display: none; }
     body.satintrains .tr-next-live { margin-top: 12px; padding-top: 12px; box-shadow: 0 -1px 0 var(--border-light); }
     body.satintrains .tr-next-live > .card-explainer { margin: 0 0 8px; }
     body.satintrains .tr-next-live-btn { gap: 8px; }
+    /* Find a train, from the page head: under the head's line on a phone, where beside it would squeeze the line to three;
+       at the head's right from 600px, where there is room. */
+    body.satintrains .sp-page-head > .tr-head-find { grid-column: 2; justify-self: start; width: auto; margin-top: 8px; min-height: 44px; padding: 0 16px; gap: 6px; font-size: var(--type-label); white-space: nowrap; }
+    @media (min-width: 600px) {
+        body.satintrains .sp-page-head { grid-template-columns: 48px minmax(0, 1fr) auto; }
+        body.satintrains .sp-page-head > .tr-head-find { grid-column: 3; grid-row: 1 / span 2; align-self: center; margin-top: 0; }
+    }
     body.satintrains .tr-picks .tr-pick { padding: 8px 10px; font-size: var(--type-small); }
     body.satintrains .tr-pick-lines { margin-inline-start: 6px; }
     /* A mouse gets hover: the thing's own colour a shade deeper, never a new one (SATIN_DESIGN_LANGUAGE.md). Satin's
