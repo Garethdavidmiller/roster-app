@@ -249,8 +249,8 @@ describe('the list itself', () => {
 // ── THE MINIMUM A MEMBER IS TOLD IS THE MINIMUM THE SAVE ENFORCES (sign-in audit E4, 13 Nov 2026) ─────────────────
 // `validateNewPassword` refuses anything shorter than MIN_PASSWORD_LENGTH (auth-identity.js), and the forced overlay
 // words its hint from the constant. Three places a member reads the figure are HTML and prose instead — the Password
-// card's label, its `?` panel (settings-tips.js's CARD_TIPS, which tips-content.test.mjs evaluates with no scope, so it
-// cannot interpolate the constant) and the staff guide — so a change to the constant left them stating the old rule.
+// card's label, its `?` panel (settings-tips.js's CARD_TIPS, a written figure so this test can read it from the text)
+// and the staff guide — so a change to the constant left them stating the old rule.
 describe('the password minimum the page states', () => {
     const SOURCES = ['settings.html', 'settings-tips.js', 'staff-guide.html'];
     /** Every "at least N characters" in a file, tags between the words ignored. @param {string} file */

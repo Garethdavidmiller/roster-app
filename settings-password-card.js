@@ -52,9 +52,8 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
     const confEl  = /** @type {HTMLInputElement|null} */ (document.getElementById('pwConfirm'));
     const saveBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('pwSaveBtn'));
     const feedback = document.getElementById('pwFeedback');
-    const chip    = document.getElementById('passwordStatusChip');
     const nudge   = document.getElementById('passwordNudge');
-    // Same rule as the work-email card above — a missing form must not silence the summary.
+    // Same rule as the Work Email card's (settings-app.js) — a missing form must not silence the summary.
     if (!curEl || !newEl || !confEl || !saveBtn || !feedback) { reportSetting('password', 'error', 'Couldn’t check'); return; }
     cardHandles['password'] = initCardCollapse('passwordToggleHeader', 'passwordBody', 'passwordChevron');
 
@@ -149,10 +148,8 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
         const paint = (/** @type {boolean} */ migrated) => {
             // Every path into `paint(true)` is real evidence: the server says migrated, or a password write
             // on THIS device just succeeded (`optimisticMigrated` — the card's own save, and the forced
-            // overlay's `myb:password-set`). Nothing paints migrated on a guess. Through `setStatus`: the
-            // chip leads with a tick, which a screen reader would otherwise announce as a word
-            // (status-text.js).
-            if (chip) setStatus(chip, migrated ? '✓ Password set' : 'Using surname');
+            // overlay's `myb:password-set`). Nothing paints migrated on a guess. The chip is written once, by
+            // `reportSetting` below, with its colour.
             if (nudge) {
                 nudge.hidden = migrated;
                 // "Still" was wrong after an admin reset, when the surname is the password AGAIN (settings review).
@@ -228,7 +225,7 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
      *
      * The fields are deliberately left FILLED: if the write did land, what they typed is now their password,
      * and clearing it would destroy the only copy on screen.
-     * @param {Promise<{status:string, value?:any}>} settled
+     * @param {Promise<{status:string, value?:any, error?:any}>} settled
      */
     const onIndeterminate = (settled) => {
         _pwIndeterminate = true;
@@ -240,7 +237,9 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
             setSaving(false);
             saveBtn.disabled = false; saveBtn.textContent = 'Set password';
             if (late.status === 'ok') onWriteConfirmed(late.value);   // it landed after all
-            else setFeedback('Your password wasn’t updated — try again.', 'err');
+            // The real reason, from the ladder the click's own failure reads (auth-identity.js). Only the change itself can
+            // come back late, so the current password was accepted: never "Current password incorrect".
+            else setFeedback(passwordChangeFailure(late.error?.code ?? '', true).message, 'err');
         });
     };
 

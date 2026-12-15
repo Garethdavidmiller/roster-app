@@ -100,6 +100,8 @@ export function initDeviceCard(/** @type {(state: import('./settings-status.js')
         const p = deferred;
         deferred = null;             // single-use: a spent prompt cannot be shown again
         row.hidden = true;
-        try { p.prompt(); } catch { /* the browser withdrew it — nothing to recover */ }
+        // Withdrawn either way it can be: a throw, or — Chromium's prompt() returns a promise — a rejection, which
+        // uncaught would reach the error log as an app fault. Nothing to recover in either.
+        try { Promise.resolve(p.prompt()).catch(() => {}); } catch { /* the browser withdrew it */ }
     });
 }

@@ -1626,7 +1626,11 @@ test('every focusable field wears the field ring when focused @a11y', async ({ p
                 // outline (links-selector.css → `.sp-choice > .control-group--stacked:has(.fieldpick:focus-visible)`).
                 // And a picker drawn as a HEADING, not a field — Pay's payslip between its arrows (Satin only since 2.8,
                 // paycalc-fields.css → `#periodSelectTrigger:focus-visible`) — wears the focus outline on itself.
-                const row = el.id === 'periodSelectTrigger' ? el : el.closest('.sp-choice > .control-group--stacked');
+                // Settings' work email from 381px is ONE field, the row with its "@chilternrailways.co.uk" (settings.css →
+                // "THE JOINED FIELD IS FOCUSED AS ONE"), so the row wears the outline, and the ring beside it.
+                const joined = matchMedia('(min-width: 381px)').matches && el.closest('.contact-email-row');
+                const row = el.id === 'periodSelectTrigger' ? el : joined || el.closest('.sp-choice > .control-group--stacked');
+                if (joined && !getComputedStyle(joined).boxShadow.includes(ring)) bad.push(`${name}: no --focus-ring on its joined row`);
                 const rs = row && getComputedStyle(row);
                 if (rs ? rs.outlineStyle === 'none' || parseFloat(rs.outlineWidth) === 0 : !getComputedStyle(el).boxShadow.includes(ring)) {
                     bad.push(`${name}: no ${row ? 'outline on its row' : '--focus-ring'}`);

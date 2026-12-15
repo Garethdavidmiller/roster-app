@@ -178,7 +178,7 @@ test('huddle: a notification tapped with the drawer open, then the viewer closed
 test('huddle: opened from another page\'s drawer, Back returns to that page past no drawer entry', async ({ page }) => {
     await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true, huddleEmpty: true }; });
     await seedMemberSession(page, 'G. Miller');
-    // Any page but the Calendar. Admin draws Satin since v29.37 (plan 2.9), whose menu on a computer is a rail that never
+    // Any page but the Calendar. Admin draws Satin since v29.39 (plan 2.9), whose menu on a computer is a rail that never
     // opens and pushes no entry: a computer's window is narrowed so the drawer, and the entry this is about, are there.
     await drawerAsDialog(page);
     await page.goto('/admin.html');

@@ -60,7 +60,7 @@ test('calendar: a drawer guide link navigates same-tab (no new tab / Custom Tab)
 // v18.84: a guide opened from a SUB-page must send you back to that page, not to the calendar. The
 // guides' ← is hardcoded (guide/railcard/fip → './'), which was invisible while guides opened in a
 // new tab but stranded you once v18.81 made them navigate in the same tab. On a computer Admin's menu is Satin's RAIL,
-// which pushes no history entry: its guide links went without `?from=` and came back to the Calendar (v29.37, fixed
+// which pushes no history entry: its guide links went without `?from=` and came back to the Calendar (v29.39, fixed
 // in nav-panel.js), so the desktop project drives the rail and the phone project the drawer.
 test('admin: a drawer guide link comes back to Admin, not the calendar', async ({ page }) => {
     await seedSession(page);
@@ -298,7 +298,7 @@ test('nav drawer: every pill label starts on the same x, including the current p
      * where it is. Raising it to swallow the reading would have spent the guard's remaining teeth
      * on a problem that was never in the app.
      *
-     * IN SATIN (Admin draws it since v29.37, plan 2.9) the emoji sits on a tile and the words in a span beside it, and
+     * IN SATIN (Admin draws it since v29.39, plan 2.9) the emoji sits on a tile and the words in a span beside it, and
      * "You are here" is the current pill's ::before, put AFTER the name by `order` — so the label is found inside the
      * pill rather than as its first child. Measured: every label 52px in, both projects. Without that `order` the
      * current pill's label measured 139px in (127 on a phone), so the guard keeps its teeth.

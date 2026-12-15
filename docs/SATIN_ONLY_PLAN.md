@@ -21,7 +21,7 @@ stack of cards).
 
 ---
 
-## Where it stands (15 December 2026, at v29.37: steps 2.0–2.9 done)
+## Where it stands (15 December 2026, at v29.39: steps 2.0–2.9 done)
 
 Every card page draws itself in Satin (Settings, the Links Selector, New CEA Link, Trains, Operations, the Link Designer,
 the guides, Pay, Admin): their own rules, no dress of their own, no flag check. **Still legacy, and dressed by Satin: the
@@ -183,7 +183,7 @@ unchanged on purpose (owner): they may need time. Ask again once it has settled;
 
 **Done (13–15 December 2026): 2.1 Settings (v29.18), the dry run (step 4), 2.2 Links Selector (v29.19), 2.3 New CEA Link
 (v29.20), 2.4 Trains (v29.21), 2.5 Operations (v29.22), 2.6 Link Designer (v29.23), 2.7 the guides (v29.24), 2.8 Pay
-Calculator (v29.34), 2.9 Admin (v29.37).** Learned:
+Calculator (v29.34), 2.9 Admin (v29.39).** Learned:
 - Rules keep their `body.satin<page>` prefix until step 10; the page keeps `data-satin-wait` and joins `MOVED` in
   satin-dress-cards.js.
 - What the dress built becomes markup only where nothing at run time decides it (the Selector's arrows still move into

@@ -3,13 +3,11 @@
  * settings-tips.js — CARD_TIPS for settings.html's `?` panels.
  *
  * Data, no DOM, in the shape `tips-lightbox.js` renders and `tips-content.test.mjs` pins; `settings-app.js`
- * only hands it to `initTipsLightbox`. Static content at module scope, so it exists before anything in the
- * coordinator's init() runs (a `const` half-way down init() was still in its temporal dead zone while the
- * cards wired).
+ * only hands it to `initTipsLightbox` (through `cardTipsFor`, for an Other Staff login's Work Email line).
  *
- * The Password panel states the new password's minimum in words, and `settings-status.test.mjs` → "the
- * password minimum the page states" reads THIS file for it: the strings are evaluated with no scope by
- * `tips-content.test.mjs`, so the figure cannot be interpolated from MIN_PASSWORD_LENGTH.
+ * The Password panel states the new password's minimum as a written figure, not from MIN_PASSWORD_LENGTH:
+ * `settings-status.test.mjs` → "the password minimum the page states" reads the figure from THIS file's text,
+ * beside the page's and the staff guide's, and fails when any of them differs from the constant.
  */
 
 /** Tips content keyed by the `data-card` attribute on each `.btn-card-tips` button. */
