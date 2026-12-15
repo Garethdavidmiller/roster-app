@@ -131,9 +131,9 @@
     /* ONE WIDTH DOWN THE BASE-ROSTER COLUMN (css-tokens.md → "A card has ONE left edge"). Satin's badge is a step
        larger on a computer (--type-small) and padded 8px a side, so today's 110px left a time 114px wide on a phone and
        129px on a computer, and Rest 110px: a ragged left edge. A time measures 16px + 8.16em in Inter 600 with
-       tabular figures (113.9px at 12px, 129.1px at 14px; every emoji the same), so the column is that plus a little,
-       from the badge's own size token. The header and the rows read the same variable, so they keep one template. */
-    body.satinadmin .week-grid-header, body.satinadmin .day-row, body.satinadmin .day-row .col-base .shift-badge { --wg-base-col: calc(var(--type-small) * 8.25 + 16px); }
+       tabular figures (113.9px at 12px, 129.1px at 14px here; CI's fonts drew one 1px wider), so the column is that and
+       some room, from the badge's own size token. The header and the rows read the same variable: one template. */
+    body.satinadmin .week-grid-header, body.satinadmin .day-row, body.satinadmin .day-row .col-base .shift-badge { --wg-base-col: calc(var(--type-small) * 8.5 + 16px); }
     body.satinadmin .sp-sub .fieldpick { background-size: 0.62em auto; padding-right: 14px; }
     body.satinadmin #adminBadge .badge-glyph { box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold); }
     @media (max-width: 359px) {
