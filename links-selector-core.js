@@ -19,8 +19,11 @@
  *
  * ── THE DAYS IT DOES NOT DRAW ──────────────────────────────────────────────────────────────────
  *
- * Before `STARTS` every day is BLANK (owner, 27 Nov 2026: "Blank days"): today's link still runs then, and drawing it
- * would put a real roster beside a proposed one. No leave, absence or changed shift on any day (owner: "Leave out").
+ * Before `STARTS` the proposal has no day (owner, 27 Nov 2026: "Blank days"): today's link still runs then, so `dayOn`
+ * is blank, and nothing before the start is counted. The month shows the reader's OWN roster on those days, quietly
+ * inside a dashed edge (v28.49, links-selector-render.js), so the run-up to the change is their own weeks, never a
+ * proposal's; a reader with no roster line sees the date alone. No leave, absence or changed shift on any day (owner:
+ * "Leave out").
  * Christmas follows the Calendar's rule (christmas-leave.js): on 25 and 26 December a working day shows as
  * never-counted annual leave, anything else as rest.
  *
@@ -93,7 +96,10 @@ export function lineOn(startLine, date) {
 export function dayOn(proposal, startLine, date) {
     const line = lineOn(startLine, date);
     if (line === null) return { blank: true };
-    const pattern = proposal.patterns[String(line)]?.[DAYS[date.getDay()]] ?? 'RD';
+    // Never a guessed rest day: every line and day of every proposal is held by links-selector-core.test.mjs, so a
+    // missing cell is a broken proposal, said loudly, not drawn as a day off.
+    const pattern = proposal.patterns[String(line)]?.[DAYS[date.getDay()]];
+    if (pattern === undefined) throw new Error(`[selector] no value for week ${line}, ${DAYS[date.getDay()]}`);
     if (isChristmasRD(date)) {
         // The Calendar's own rule, asked of the proposal's value (christmas-leave.js → isChristmasDueByPattern): never on a
         // Sunday, never on a spare day.
@@ -104,7 +110,7 @@ export function dayOn(proposal, startLine, date) {
 }
 
 /**
- * The reader's OWN roster on `date`, as it is today — for "Compare with mine" (owner, 28 Nov 2026: "Do 5 … clear
+ * The reader's OWN roster on `date`, as it is today — for With mine (owner, 28 Nov 2026: "Do 5 … clear
  * labelling"). The base roster only, by the Calendar's two rules: `getBaseShift` (pattern, start date, scheduled moves,
  * 25/26 December at rest) and Christmas leave on top (`isChristmasLeaveDay`). Nothing RECORDED — that lives in
  * Firestore behind a claim, and this page reads none of it (owner: "Leave out"); nor which week of a proposal the
@@ -127,7 +133,7 @@ export const proposalsAtoZ = () => aToZ(PROPOSALS);
  *
  * The vote settles which proposal becomes the new link (newlink-config.js → CHOSEN, `chosenProposal`). From then the
  * question a colleague brings here is "what will MY months be", so the page draws the chosen design and nothing else:
- * no proposal to pick, no Compare all, and an address or a device naming another opens the chosen one and says so. The
+ * no proposal to pick, no Compare, and an address or a device naming another opens the chosen one and says so. The
  * other two stay on the New CEA Link page, as the record. Every rule below takes `chosen` — the proposal, or null while
  * nothing is chosen — so the two states are one function each, tested side by side.
  * @param {{ id: string }|null} [chosen]
@@ -289,12 +295,26 @@ export function countedDates(year, firstMonth, lastMonth = firstMonth) {
 const isRest = (day) => !day.blank && (day.shift === 'RD' || day.shift === 'OFF');
 
 /**
+ * The Calendar's class for a day's kind ('early-shift', 'rest-day' …), by the Calendar's own rule
+ * (calendar-renderer.js): a member's fixed early or late (`permanentShift`) wins over a worked day's time, as it does on
+ * their Calendar. A proposal has no member, so its days are classed by their times alone.
+ * @param {string} shift @param {Partial<TeamMember>|null} [member]
+ * @returns {string}
+ */
+export function dayKind(shift, member = null) {
+    const cls = getShiftClass(shift);
+    const timed = cls === 'early-shift' || cls === 'late-shift' || cls === 'night-shift';
+    return timed && (member?.permanentShift === 'early' || member?.permanentShift === 'late') ? `${member.permanentShift}-shift` : cls;
+}
+
+/**
  * Count what `dayAt` gives on `dates` (see "WHAT A MONTH ADDS UP TO", above).
  * @param {(date: Date) => SelectorDay} dayAt a proposal from a week (`dayOn`), or a roster (`rosterDayOn`)
  * @param {ReadonlyArray<Date>} dates
+ * @param {Partial<TeamMember>|null} [member] the roster's row, so a fixed early or late counts as it is drawn (`dayKind`)
  * @returns {DayTotals}
  */
-export function dayTotals(dayAt, dates) {
+export function dayTotals(dayAt, dates, member = null) {
     /** @type {DayTotals} */
     const t = { early: 0, late: 0, night: 0, spare: 0, rest: 0, weekendsOff: 0, sunday: 0, christmasLeave: 0 };
     for (const date of dates) {
@@ -303,7 +323,7 @@ export function dayTotals(dayAt, dates) {
         if (date.getDay() === 6 && isRest(day)
             && isRest(dayAt(new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1)))) t.weekendsOff++;
         if (day.christmasLeave) { t.christmasLeave++; continue; }
-        const kind = getShiftClass(day.shift);
+        const kind = dayKind(day.shift, member);
         if (kind === 'rest-day') t.rest++;
         else if (kind === 'spare-day') t.spare++;
         else if (date.getDay() === 0 && isWorkedShift(day.shift)) t.sunday++;
@@ -382,11 +402,12 @@ export function openingMonth(today = new Date()) {
  * unshowable month is not in `ignored`: the proposal and week shown are still the ones sent.
  *
  * ONCE ONE IS CHOSEN (`chosen`) it is the only proposal there is: an address naming any other — a link shared before the
- * vote — is `ignored`, the chosen one is shown, and Compare all, which no longer exists, opens the month.
+ * vote — is `ignored`, the chosen one is shown, and Compare, which no longer exists, opens the month and is `ignored`
+ * as 'view', so the page says why the side-by-side it was sent is not there.
  * @param {string} search the page's `location.search`
  * @param {{ proposal?: unknown, line?: unknown }|null} stored what this device kept
  * @param {{ id: string, code: string }|null} [chosen] the chosen proposal, or null while nothing is chosen
- * @returns {{ proposalId: string, line: number, ignored: Array<'proposal'|'line'>, view: 'month'|'year'|'compare'|'mine',
+ * @returns {{ proposalId: string, line: number, ignored: Array<'proposal'|'line'|'view'>, view: 'month'|'year'|'compare'|'mine',
  *   month: { year: number, month: number }|null }}
  */
 export function initialChoice(search, stored, chosen = null) {
@@ -399,7 +420,7 @@ export function initialChoice(search, stored, chosen = null) {
     };
     const code = pick(params.get('proposal')) ?? pick(stored?.proposal) ?? chosen?.code ?? proposalsAtoZ()[0].code;
     const line = num(params.get('line')) ?? num(stored?.line) ?? 1;
-    /** @type {Array<'proposal'|'line'>} */
+    /** @type {Array<'proposal'|'line'|'view'>} */
     const ignored = [];
     if (params.has('proposal') && pick(params.get('proposal')) === null) ignored.push('proposal');
     if (params.has('line') && num(params.get('line')) === null) ignored.push('line');
@@ -407,27 +428,34 @@ export function initialChoice(search, stored, chosen = null) {
     // asks for one — a shared link, or a reload of one — and this device never remembers it.
     const asked = params.get(VIEW_PARAM);
     const view = (asked === COMPARE_VIEW && !chosen) || asked === MINE_VIEW || asked === YEAR_VIEW ? asked : MONTH_VIEW;
+    if (asked !== null && asked !== MONTH_VIEW && view === MONTH_VIEW) ignored.push('view');
     return { proposalId: /** @type {import('./link-designer-proposals.js').Proposal} */ (PROPOSALS.find(p => p.code === code)).id, line, ignored, view,
         month: parseMonthParam(params.get(MONTH_PARAM)) };
 }
 
 /**
  * What the page says when the address named something it could not show, or ''. It says what IS shown instead, so a
- * colleague following a link knows they are not looking at what was sent.
- * Once one is chosen (`decided`), a link naming another was most likely sent before the vote: it says the one shown is
- * the new link, never "isn't on the shortlist", which would be untrue of the two that were.
- * @param {ReadonlyArray<'proposal'|'line'>} ignored from `initialChoice`
+ * colleague following a link knows they are not looking at what was sent. "The address", never "the link": on this page
+ * the link is the roster (review, 15 Dec 2026: one sentence used "link" for the address and the roster both).
+ * Once one is chosen (`decided`), an address naming another was most likely sent before the vote: it says the one shown
+ * is the new link, never "isn't on the shortlist", which would be untrue of the two that were.
+ * A VIEW it cannot show (Compare once one is chosen; With mine for a reader with no roster line, which the page adds)
+ * opens the month, and says so after whatever else it says.
+ * @param {ReadonlyArray<'proposal'|'line'|'view'>} ignored from `initialChoice`, with 'view' added by the page
  * @param {string} proposalName the proposal shown
  * @param {number} line the line shown
  * @param {boolean} [decided] one proposal has been chosen
  */
 export function ignoredWords(ignored, proposalName, line, decided = false) {
-    const proposal = ignored.includes('proposal'), badLine = ignored.includes('line');
-    if (decided && proposal) return `The link you opened names another proposal. ${proposalName} was chosen as the new link, so this shows it${badLine ? `, from week ${line}` : ''}.`;
-    if (proposal && badLine) return `The link you opened names a proposal and a week that aren’t here, so this shows ${proposalName} from week ${line}.`;
-    if (proposal) return `The link you opened names a proposal that isn’t on the shortlist, so this shows ${proposalName}.`;
-    if (badLine) return `The link you opened names a week that isn’t one of the ${ROTATING_LINES}, so this shows week ${line}.`;
-    return '';
+    const proposal = ignored.includes('proposal'), badLine = ignored.includes('line'), view = ignored.includes('view');
+    const first = decided && proposal ? `The address you opened names another proposal. ${proposalName} was chosen as the new link, so this shows it${badLine ? `, from week ${line}` : ''}.`
+        : proposal && badLine ? `The address you opened names a proposal and a week that aren’t here, so this shows ${proposalName} from week ${line}.`
+        : proposal ? `The address you opened names a proposal that isn’t on the shortlist, so this shows ${proposalName}.`
+        : badLine ? `The address you opened names a week that isn’t one of the ${ROTATING_LINES}, so this shows week ${line}.`
+        : '';
+    if (!view) return first;
+    return first ? `${first} It shows the month, not the view the address asked for.`
+        : 'The address you opened asks for a view that isn’t here for you, so this shows the month.';
 }
 
 /**
@@ -449,12 +477,12 @@ export function refusalWords({ otherStaff, inAudience, decided = false }) {
         why: `It shows ${rota} for colleagues on a normal CEA contract, and yours keeps its own link.`,
         newlink: false };
     return { title: 'The Links Selector isn’t open to you yet',
-        why: 'It is being tried out before it opens. In the meantime, you can compare the proposals on the New CEA Link page.',
+        why: `It is being tried out before it opens. In the meantime, you can ${decided ? 'read about the new link' : 'compare the proposals'} on the New CEA Link page.`,
         newlink: true };
 }
 
-/** The address's word for the view, and its values: `?view=year` is the Year, `?view=compare` is Compare all, `?view=mine`
- *  is Compare with mine, and no `view` is the month. */
+/** The address's word for the view, and its values: `?view=year` is the Year, `?view=compare` is Compare, `?view=mine`
+ *  is With mine, and no `view` is the month. */
 export const VIEW_PARAM = 'view';
 export const MONTH_VIEW = 'month';
 export const YEAR_VIEW = 'year';

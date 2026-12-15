@@ -1,0 +1,114 @@
+// @lane unit
+/**
+ * links-selector-render.test.mjs — the Links Selector's drawing (links-selector-render.js), on a real parsed page
+ * (fake-dom.mjs): what a month, the side-by-side table and the Year put on screen for a proposal, and what each says
+ * aloud. The rules under them are links-selector-core.test.mjs's; the browser's own layout is e2e/links-selector.spec.js.
+ * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/links-selector-render.test.mjs
+ */
+import { test, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { domFrom, installDom } from './fake-dom.mjs';
+
+// The Firebase client pulls the SDK from gstatic, which cannot load in Node; nothing drawn here reads or signs in. Every
+// name it and the session module export is stood in for, so an importer of any of them links.
+const exported = (/** @type {string} */ file) => {
+    const src = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+    const declared = [...src.matchAll(/^export (?:async )?(?:function\*? ?|const |let |class )(\w+)/gm)].map(m => m[1]);
+    const listed = [...src.matchAll(/^export \{([^}]*)\}/gm)].flatMap(m => m[1].replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
+        .split(',').map(x => x.trim().split(/\s+as\s+/).pop() ?? '').filter(x => /^\w+$/.test(x)));
+    return [...new Set([...declared, ...listed])];
+};
+for (const file of ['firebase-client.js', 'session.js']) {
+    mock.module(`../${file}`, { namedExports: Object.fromEntries(exported(file).map(n => [n, /Ready$/.test(n) ? Promise.resolve() : () => null])) });
+}
+
+const { document, window } = domFrom('');
+installDom(document, window);
+const { buildSelectorMonth, buildSelectorTable, buildSelectorYear } = await import('../links-selector-render.js');
+const { dayOn, rosterDayOn, isCoverLine } = await import('../links-selector-core.js');
+const { PROPOSALS, proposalDisplayName } = await import('../link-designer-proposals.js');
+const { teamMembers } = await import('../roster-data.js');
+
+const v6 = /** @type {any} */ (PROPOSALS.find(p => p.code === 'MB-26-V6'));
+/** A member whose January 2027 has a roster before the 17th: the page draws it, quietly, on those days. */
+const member = /** @type {any} */ (teamMembers.find(m => !m.hidden && !m.managerOnly && !m.otherStaff && m.rosterType === 'main'));
+
+test('a month before the link starts: no proposal day, the reader\'s own day said and shown quietly, and a stop for the keys', () => {
+    const month = buildSelectorMonth(v6, 'Balanced V6', 7, 2027, 0, { today: new Date(2026, 10, 27), mine: member });
+    const before = [...month.querySelectorAll('.calendar-day.selector-blank')];
+    assert.equal(before.length, 16, '1 to 16 January');
+    for (const cell of before) {
+        const d = Number(cell.getAttribute('data-blank-day'));
+        assert.equal(cell.getAttribute('role'), 'img');
+        assert.equal(cell.getAttribute('tabindex'), '-1', 'a stop for the arrow keys, not a Tab stop');
+        assert.equal(cell.getAttribute('data-detail-day'), null, 'opens no day panel');
+        const shift = rosterDayOn(member, new Date(2027, 0, d)).shift;
+        assert.match(/** @type {string} */ (cell.getAttribute('aria-label')), /before the new link starts · your roster today: /, `${d} January`);
+        // drawn quietly: its times, or the Calendar's own short word for a day with none
+        const shown = /** @type {Element} */ (cell.querySelector('.selector-was-time')).textContent;
+        if (/^\d\d:\d\d-\d\d:\d\d$/.test(shift)) assert.equal(shown, shift.replace('-', ''), `${d} January: its times`);
+        else assert.ok(shown && !/\d/.test(shown), `${d} January: a word, not a time`);
+    }
+    // a reader with no roster line: the date alone
+    const bare = buildSelectorMonth(v6, 'Balanced V6', 7, 2027, 0, { today: new Date(2026, 10, 27) });
+    assert.equal(bare.querySelectorAll('.selector-was-time').length, 0);
+});
+
+test('a month after the start: every day the proposal\'s own, with its week and words for the day panel', () => {
+    const month = buildSelectorMonth(v6, 'Balanced V6', 3, 2027, 1, { today: new Date(2026, 10, 27) });
+    const days = [...month.querySelectorAll('.calendar-day[role="button"]')];
+    assert.equal(days.length, 28);
+    days.forEach((cell, i) => {
+        const want = /** @type {any} */ (dayOn(v6, 3, new Date(2027, 1, i + 1)));
+        assert.equal(cell.getAttribute('data-detail-shift-value'), want.shift, `${i + 1} February`);
+        assert.equal(cell.getAttribute('data-detail-week'), `Week ${want.line}`);
+        assert.equal(cell.getAttribute('data-detail-who'), 'Balanced V6');
+    });
+    assert.equal(month.getAttribute('data-selector-month'), '2027-02', 'the address\'s spelling of the month');
+    assert.match(/** @type {string} */ (month.querySelector('.sel-totals-head')?.textContent), /^February in total · starting on Week 3$/);
+});
+
+test('every word put on the page is escaped: a proposal named with markup draws as text', () => {
+    const named = '<img src=x onerror=1>';
+    const table = buildSelectorTable([{ name: named, kind: 'proposal', chosen: true, dayAt: (d) => dayOn(v6, 2, d), isCover: (n) => isCoverLine(v6, n) }],
+        2, 2027, 1, { today: new Date(2026, 10, 27), caption: named, weeksOf: named });
+    assert.equal(table.querySelectorAll('img').length, 0);
+    assert.ok((table.querySelector('thead .cmp-col')?.textContent ?? '').includes(named));
+    assert.ok((table.querySelector('caption')?.textContent ?? '').startsWith(named));
+});
+
+test('With mine\'s heading names whose weeks they are; Compare\'s, the plain "Weeks"', () => {
+    const cols = /** @type {any[]} */ ([{ name: 'Your roster today', kind: 'mine', member, dayAt: (/** @type {Date} */ d) => rosterDayOn(member, d) },
+        { name: 'Balanced V6', kind: 'proposal', chosen: true, dayAt: (/** @type {Date} */ d) => dayOn(v6, 2, d) }]);
+    const mine = buildSelectorTable(cols, 2, 2027, 1, { today: new Date(2026, 10, 27), caption: 'x', weeksOf: proposalDisplayName(v6) });
+    assert.match(/** @type {string} */ (mine.querySelector('.week-info-text')?.textContent), /^Balanced V6 weeks \d/);
+    const compare = buildSelectorTable(cols.slice(1), 2, 2027, 1, { today: new Date(2026, 10, 27), caption: 'x' });
+    assert.match(/** @type {string} */ (compare.querySelector('.week-info-text')?.textContent), /^Weeks \d/);
+    // a row per day, and the "before" row folded into one in January
+    assert.equal(mine.querySelectorAll('tbody:not(.cmp-totals) tr:not(.cmp-week)').length, 28);
+    const jan = buildSelectorTable(cols, 2, 2027, 0, { today: new Date(2026, 10, 27), caption: 'x' });
+    assert.equal(jan.querySelectorAll('tr.cmp-before').length, 1);
+});
+
+test('a member\'s fixed early or late is drawn, said and counted as on their Calendar', () => {
+    const fixed = { ...member, permanentShift: 'early' };
+    const late = (/** @type {Date} */ d) => ({ blank: false, shift: '14:00-22:00', line: 0, christmasLeave: false });
+    const table = buildSelectorTable([{ name: 'Your roster today', kind: 'mine', member: fixed, dayAt: late }], 2, 2027, 1,
+        { today: new Date(2026, 10, 27), caption: 'x' });
+    const mon = /** @type {Element} */ (table.querySelectorAll('tbody:not(.cmp-totals) tr:not(.cmp-week)')[0].querySelector('td'));
+    assert.ok(mon.classList.contains('tv-early'), 'drawn as an early');
+    const earlies = table.querySelector('tr.cmp-total--early td');
+    assert.ok(earlies && Number(earlies.textContent) > 0, 'counted as earlies');
+});
+
+test('the Year: seven days a row, today marked, a cover week\'s spare day says so, and the days before the start blank', () => {
+    const year = buildSelectorYear(v6, 1, 2027, { today: new Date(2027, 2, 10), firstMonth: 0, lastMonth: 11 });
+    for (const row of year.querySelectorAll('.yr-grid tbody tr')) assert.equal(row.children.length, 7);
+    assert.equal(year.querySelectorAll('.yr-day.yr-today').length, 1);
+    assert.equal(year.querySelectorAll('.yr-day.yr-blank').length, 16);
+    const spare = year.querySelector('.yr-day.tv-spare');
+    assert.ok(spare, 'premise: week 1 is a cover week');
+    assert.match(/** @type {string} */ (spare.getAttribute('aria-label')), /: Spare, a cover week$/);
+    assert.equal(year.querySelectorAll('.yr-open').length, 12, 'each month\'s name opens it');
+});

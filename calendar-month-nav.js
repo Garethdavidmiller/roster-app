@@ -53,16 +53,20 @@ export function adminDateFor(year, month, today) {
 // month where navigation is valid.
 export function updateNavButtonState() {
     const { atStart, atEnd } = monthAtBoundary(getDisplayYear(), getDisplayMonth());
-    const prevBtn = document.getElementById('prevMonth');
-    const nextBtn = document.getElementById('nextMonth');
-    if (prevBtn) {
-        prevBtn.setAttribute('aria-disabled', atStart ? 'true' : 'false');
-        prevBtn.style.opacity = atStart ? '0.4' : '';
-    }
-    if (nextBtn) {
-        nextBtn.setAttribute('aria-disabled', atEnd ? 'true' : 'false');
-        nextBtn.style.opacity = atEnd ? '0.4' : '';
-    }
+    paintEndButton(document.getElementById('prevMonth'), atStart);
+    paintEndButton(document.getElementById('nextMonth'), atEnd);
+}
+
+/**
+ * A month button at the end of the range: `aria-disabled` and faded, never `disabled`, which would drop its focus and
+ * leave the keyboard on <body>; the page's own handler refuses the press. The Calendar's and the Links Selector's
+ * arrows both wear it (links-selector-app.js), so the two pages' ends cannot look or speak differently.
+ * @param {HTMLElement|null} btn @param {boolean} atEnd
+ */
+export function paintEndButton(btn, atEnd) {
+    if (!btn) return;
+    btn.setAttribute('aria-disabled', atEnd ? 'true' : 'false');
+    btn.style.opacity = atEnd ? '0.4' : '';
 }
 
 // Briefly pulses the today cell - only called when navigating TO today

@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import { STARTS, FIRST_MONTH, LAST_MONTH, startDate, lineOn, dayOn, proposalsAtoZ, isCoverLine, lineOptions,
     monthLines, inRange, openingMonth, initialChoice, choiceQuery, MONTH_PARAM, monthParam, parseMonthParam, shiftTypesInMonth, hasBlankDays, ignoredWords, refusalWords,
     compareRows, shiftTypesInMonthAll, VIEW_PARAM, COMPARE_VIEW, MINE_VIEW, MONTH_VIEW, YEAR_VIEW, rosterDayOn, shiftTypesInYear,
-    countedDates, dayTotals, totalsWords, totalsRows } from '../links-selector-core.js';
+    countedDates, dayTotals, totalsWords, totalsRows, dayKind } from '../links-selector-core.js';
 import { readFileSync } from 'node:fs';
 import { STARTS as NEWLINK_STARTS } from '../newlink-config.js';
 import { PROPOSALS, proposalDisplayName } from '../link-designer-proposals.js';
@@ -27,10 +27,17 @@ test('the start is a Sunday, in the month the New CEA Link page says the link st
     assert.deepEqual({ ...FIRST_MONTH }, { year: startDate().getFullYear(), month: startDate().getMonth() });
 });
 
-test('before the start every day is blank — never today\'s roster', () => {
+test('before the start a proposal has no day — never a proposal\'s shift before the link begins', () => {
     assert.equal(lineOn(7, day(2027, 1, 16)), null);
     assert.equal(lineOn(7, day(2026, 12, 25)), null);
     for (const p of PROPOSALS) assert.deepEqual(dayOn(p, 7, day(2027, 1, 16)), { blank: true });
+});
+
+test('a proposal missing a day is said loudly, never drawn as a guessed rest day', () => {
+    const p = PROPOSALS[0];
+    const holed = { patterns: { ...p.patterns, '7': { ...p.patterns['7'] } } };
+    delete holed.patterns['7'][DAYS[day(2027, 1, 17).getDay()]];
+    assert.throws(() => dayOn(holed, 7, day(2027, 1, 17)), /no value for week 7/);
 });
 
 test('the start week is the line chosen; each Sunday moves down one; after the last line, line 1', () => {
@@ -58,6 +65,8 @@ test('a clock change cannot move a day onto the wrong line', () => {
     assert.equal(lineOn(1, day(2027, 4, 3)), 11, 'and the week after the change stays one line to its Saturday');
     assert.equal(lineOn(1, day(2027, 4, 4)), 12);
     // 17 January to 31 October is 41 weeks: line (41 mod 26) + 1, and the Saturday before is one line earlier.
+    // These dates only bite where the clocks change: a day count by milliseconds passes in UTC and fails in London or
+    // Los Angeles, so it is CI's Los Angeles lane (and any machine on British time) that holds this test's teeth.
     assert.equal(lineOn(1, day(2027, 10, 31)), (41 % 26) + 1);
     assert.equal(lineOn(1, day(2027, 10, 30)), (40 % 26) + 1);
 });
@@ -166,6 +175,14 @@ test('a shared link that named nothing here says so, and what is shown instead',
     assert.match(ignoredWords(['proposal'], 'Balanced V6', 4), /names a proposal that isn’t on the shortlist, so this shows Balanced V6\.$/);
     assert.match(ignoredWords(['line'], 'Level Crossing', 1), new RegExp(`names a week that isn’t one of the ${ROTATING_LINES}, so this shows week 1\\.$`));
     assert.match(ignoredWords(['proposal', 'line'], 'Balanced V6', 1), /a proposal and a week that aren’t here, so this shows Balanced V6 from week 1\.$/);
+    // "the address", never "the link": on this page a link is the roster
+    for (const ig of [['proposal'], ['line'], ['view'], ['proposal', 'line', 'view']]) {
+        assert.match(ignoredWords(/** @type {any} */ (ig), 'Balanced V6', 1), /^The address you opened /, ig.join('+'));
+        assert.match(ignoredWords(/** @type {any} */ (ig), 'Balanced V6', 1, true), /^The address you opened /, `${ig.join('+')}, decided`);
+    }
+    // a view it cannot show opens the month, and says so — alone, or after whatever else it says
+    assert.equal(ignoredWords(['view'], 'Balanced V6', 1), 'The address you opened asks for a view that isn’t here for you, so this shows the month.');
+    assert.match(ignoredWords(['line', 'view'], 'Balanced V6', 1), /so this shows week 1\. It shows the month, not the view the address asked for\.$/);
 });
 
 test('the refusal card tells each reader what is true for them — never "not yet" to somebody it will never admit', () => {
@@ -180,6 +197,10 @@ test('only the reader waiting for the beta is sent to New CEA Link — the one p
     const waiting = refusalWords({ otherStaff: false, inAudience: true });
     assert.equal(waiting.newlink, true);
     assert.match(waiting.why, /compare the proposals on the New CEA Link page\.$/);
+    // once one is chosen there is nothing left to compare: the invitation is to read about the new link
+    const waitingDecided = refusalWords({ otherStaff: false, inAudience: true, decided: true });
+    assert.match(waitingDecided.why, /read about the new link on the New CEA Link page\.$/);
+    assert.doesNotMatch(waitingDecided.why, /compare|proposals/);
     assert.equal(refusalWords({ otherStaff: false, inAudience: false }).newlink, false, 'outside the audience: New CEA Link refuses them too');
     assert.equal(refusalWords({ otherStaff: true, inAudience: false }).newlink, false, 'an Other Staff login has no roster line');
     assert.equal(refusalWords({ otherStaff: true, inAudience: true }).newlink, false);
@@ -191,6 +212,12 @@ test('the refusal card states no count of proposals — the shortlist is PROPOSA
         const { title, why } = refusalWords(who);
         assert.doesNotMatch(`${title} ${why}`, NUMBER);
     }
+});
+
+test('the ? panel types no count of proposals — rule 2 of links-selector-tips.js, as the refusal card\'s', () => {
+    const tips = readFileSync(new URL('../links-selector-tips.js', import.meta.url), 'utf8');
+    const NUMBER = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:other\s+)?proposals?\b/i;
+    assert.doesNotMatch(tips, NUMBER);
 });
 
 // THE COPIED SENTENCES. The day panel says three things in another page's words, so a colleague reading both pages meets
@@ -229,21 +256,23 @@ test('New CEA Link and the Links Selector send each other the proposal in the ot
     assert.ok(app.includes(`const NEWLINK_WEEKS = './newlink.html?${word}=';`), 'the Links Selector sends New CEA Link its own word');
 });
 
-test('the way to New CEA Link is a button at the top, in the note strip, naming the page it opens in that page\'s own colour', () => {
+test('the way to New CEA Link is a row at the top, in the note, naming the page it opens with that page\'s own tile', () => {
     // Owner, 28 Nov 2026: the bar under the key was "badly positioned and worded" — "Add it as a button at the top". It lives
-    // in the strip above the month (so the month and its key are never between a colleague and it), says what is there
-    // rather than how it is laid out (Compare now owns "side by side"), and wears New CEA Link's teal as the drawer does.
+    // in the note above the month (so the month and its key are never between a colleague and it), says what is there
+    // rather than how it is laid out (Compare now owns "side by side"), and carries New CEA Link's own tile, as the drawer does.
     const html = readFileSync(new URL('../links-selector.html', import.meta.url), 'utf8');
     const box = html.slice(html.indexOf('id="selectorNoteBox"'), html.indexOf('</div>\n    </div>', html.indexOf('id="selectorNoteBox"')));
-    assert.match(box, /id="selectorOnward"/, 'inside the note strip');
+    assert.match(box, /id="selectorOnward"/, 'inside the note');
     assert.ok(html.indexOf('id="selectorOnward"') < html.indexOf('id="calendarDisplay"'), 'above the month');
     assert.match(box, />Read about each proposal</);
+    assert.match(box, /class="selector-onward-icon sp-ptile" aria-hidden="true" data-page="newlink"/, 'New CEA Link\'s own tile');
+    assert.match(box, /<span class="selector-onward-meta">New CEA Link<\/span>/, 'the page it opens, by name');
     assert.doesNotMatch(html, /See the proposals side by side/, 'not the words Compare all now owns');
+    // The row sits on the note's light ground, so its ring is the light surfaces' navy (css-tokens.md → focus indicators),
+    // and the page's name is the row's second line, under its words.
     const css = readFileSync(new URL('../links-selector.css', import.meta.url), 'utf8');
-    const meta = css.slice(css.indexOf('.selector-onward-meta {'), css.indexOf('}', css.indexOf('.selector-onward-meta {')));
-    assert.match(meta, /background: var\(--al-light\)/);
-    assert.match(meta, /color: var\(--al-deep\)/);
-    assert.match(css, /\.selector-onward:focus-visible \{ outline: var\(--focus-outline-gold\)/, 'a gold ring on the navy strip');
+    assert.match(css, /body\.satinsel \.selector-onward:focus-visible \{ outline: var\(--focus-outline\);/);
+    assert.match(css, /body\.satinsel \.selector-onward-meta \{ grid-column: 2; grid-row: 2;/);
 });
 
 // ── ⚖️ COMPARE (owner, 28 Nov 2026: "Do 2, not as the default view") ─────────────────────────────────────────────────
@@ -256,6 +285,8 @@ test('Neither side-by-side view is where the page opens by itself: only an addre
     assert.equal(initialChoice(`?${VIEW_PARAM}=${MINE_VIEW}`, null).view, MINE_VIEW);
     assert.equal(initialChoice(`?${VIEW_PARAM}=${YEAR_VIEW}`, null).view, YEAR_VIEW);
     assert.equal(initialChoice(`?${VIEW_PARAM}=something`, null).view, MONTH_VIEW, 'any other view is the month');
+    assert.deepEqual(initialChoice(`?${VIEW_PARAM}=something`, null).ignored, ['view'], '…and the page says so');
+    assert.deepEqual(initialChoice(`?${VIEW_PARAM}=${MONTH_VIEW}`, null).ignored, [], 'the month asked for is the month shown');
     // The address round-trips, and the month's address names no view at all.
     const p = proposalsAtoZ()[0];
     assert.equal(choiceQuery(p, 4), `?proposal=${encodeURIComponent(p.code)}&line=4`);
@@ -279,7 +310,8 @@ test('the month\'s address word: written as YYYY-MM, read back to the same month
 });
 
 test('a month the page cannot show, or a spelling it does not write, is no month — never an error, never a guess', () => {
-    for (const bad of [null, undefined, '', '2026-12', '2029-01', '2027-00', '2027-13', '2027-2', '27-02', '2027-02-01',
+    // '2028-00' as well as '2027-00': month 0 of a year inside the range is not December of the year before.
+    for (const bad of [null, undefined, '', '2026-12', '2029-01', '2027-00', '2028-00', '2027-13', '2027-2', '27-02', '2027-02-01',
         '2027/02', 'February', '202702', ' 2027-02', '2027-02 ', '２０２７-02']) {
         assert.equal(parseMonthParam(/** @type {any} */ (bad)), null, String(bad));
     }
@@ -433,6 +465,33 @@ test('a full weekend off is a Saturday and the Sunday after it, both rest; count
     assert.equal(dayTotals(fromMap({ '2027-02-13': 'SPARE' }), countedDates(2027, 1)).weekendsOff, 3);
 });
 
+test('a cover week\'s spare Sunday counts as a spare day, never as a Sunday shift', () => {
+    // Sun 7 Feb 2027 spare: it is a day of the cover week, not overtime worked.
+    const t = dayTotals(fromMap({ '2027-02-07': 'SPARE' }), countedDates(2027, 1));
+    assert.equal(t.spare, 1);
+    assert.equal(t.sunday, 0);
+});
+
+test('a roster\'s OFF day is a rest day, and a Saturday and Sunday OFF a weekend off, as the grid draws them', () => {
+    // February 2027: Sat 13 and Sun 14 OFF, every other day an early — one weekend off, two rest days.
+    const off = fromMap({ '2027-02-13': 'OFF', '2027-02-14': 'OFF' });
+    const t = dayTotals(d => { const x = off(d); return { ...x, shift: x.shift === 'RD' ? '06:20-14:20' : x.shift }; }, countedDates(2027, 1));
+    assert.equal(t.rest, 2);
+    assert.equal(t.weekendsOff, 1);
+});
+
+test('a member\'s fixed early or late wins over a worked day\'s time, as on their Calendar; a proposal is read by its times', () => {
+    assert.equal(dayKind('14:00-22:00'), 'late-shift');
+    assert.equal(dayKind('14:00-22:00', { permanentShift: 'early' }), 'early-shift');
+    assert.equal(dayKind('06:20-14:20', { permanentShift: 'late' }), 'late-shift');
+    // never a day that is not a timed shift
+    for (const shift of ['RD', 'OFF', 'SPARE', 'AL', 'RDW']) assert.equal(dayKind(shift, { permanentShift: 'late' }), dayKind(shift), shift);
+    // and the totals count what the column draws
+    const t = dayTotals(() => ({ blank: false, shift: '14:00-22:00', line: 0, christmasLeave: false }), [day(2027, 2, 8)], { permanentShift: 'early' });
+    assert.equal(t.early, 1);
+    assert.equal(t.late, 0);
+});
+
 test('a blank day is never counted, and Christmas leave is its own count', () => {
     const p = PROPOSALS[0];
     const blank = dayTotals(d => dayOn(p, 1, d), [day(2027, 1, 10)]);
@@ -476,14 +535,17 @@ test('once one is chosen it is the only proposal, and a link or device naming an
             assert.deepEqual(initialChoice('', { proposal: o.code, line: 9 }, won), { proposalId: won.id, line: 9, ignored: [], view: 'month', month: null });
         }
         assert.deepEqual(initialChoice(`?proposal=${won.code}&line=3`, null, won).ignored, [], `${name}: its own link is kept as sent`);
-        // Compare all is gone: an address asking for it opens the month; Year and With my roster stay
+        // Compare is gone: an address asking for it opens the month, and says why; Year and With mine stay
         assert.equal(initialChoice(`?${VIEW_PARAM}=${COMPARE_VIEW}`, null, won).view, MONTH_VIEW);
+        assert.deepEqual(initialChoice(`?${VIEW_PARAM}=${COMPARE_VIEW}`, null, won).ignored, ['view']);
         assert.equal(initialChoice(`?${VIEW_PARAM}=${YEAR_VIEW}`, null, won).view, YEAR_VIEW);
         assert.equal(initialChoice(`?${VIEW_PARAM}=${MINE_VIEW}`, null, won).view, MINE_VIEW);
         // and the words: the one shown is the new link, never "isn't on the shortlist" of one that was
-        assert.equal(ignoredWords(['proposal'], name, 7, true), `The link you opened names another proposal. ${name} was chosen as the new link, so this shows it.`);
-        assert.equal(ignoredWords(['proposal', 'line'], name, 1, true), `The link you opened names another proposal. ${name} was chosen as the new link, so this shows it, from week 1.`);
+        assert.equal(ignoredWords(['proposal'], name, 7, true), `The address you opened names another proposal. ${name} was chosen as the new link, so this shows it.`);
+        assert.equal(ignoredWords(['proposal', 'line'], name, 1, true), `The address you opened names another proposal. ${name} was chosen as the new link, so this shows it, from week 1.`);
         assert.doesNotMatch(ignoredWords(['proposal'], name, 7, true), /shortlist/);
+        // a bad week alone, once decided, is said as it always was: the proposal shown is the one that was sent
+        assert.equal(ignoredWords(['line'], name, 3, true), `The address you opened names a week that isn’t one of the ${ROTATING_LINES}, so this shows week 3.`);
     }
     // nothing chosen: as it always was — Compare all opens, and another proposal is a real choice
     assert.equal(initialChoice(`?${VIEW_PARAM}=${COMPARE_VIEW}`, null, null).view, COMPARE_VIEW);

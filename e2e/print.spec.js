@@ -1496,7 +1496,7 @@ test('satin paper: the Links Selector\'s masthead — the Year view\'s line has 
 });
 
 // ── THE LINKS SELECTOR'S COMPARISONS START ON THE FIRST SHEET (an outside review, 11 Dec 2026) ─────────────────────
-// Compare all and With my roster printed a blank first sheet in Satin, and in today's design a first sheet holding only
+// Compare and With mine printed a blank first sheet in Satin, and in today's design a first sheet holding only
 // the heading: the Calendar's print rules keep its month whole on one sheet, and a comparison is taller than one, so the
 // browser moved it whole to the second (links-selector.css → A COMPARISON FLOWS FROM SHEET TO SHEET). February 2027 is
 // the month the review found printing the key alone on a third sheet. The sheets are READ, with the PDF.js the project
@@ -1514,15 +1514,16 @@ async function sheetWords(pdf) {
     }
     return sheets;
 }
-for (const satin of [true, false]) for (const [view, title] of /** @type {const} */ ([['Compare', 'Every proposal side by side'], ['Mine', 'Your roster today beside']])) {
-    test(`the Links Selector's ${view === 'Compare' ? 'Compare all' : 'With my roster'} prints from the first sheet, February 2027, ${satin ? 'Satin' : 'today\'s design'} @print`, async ({ page, browserName }) => {
+// ONE RUN EACH: the page has one design since the move to Satin only (v29.19) — the fixture serves it Satin whatever the
+// old switch says (fixtures.js → SATIN_ONLY_PAGES) — so a second run "in today's design" printed the same page again.
+for (const [view, title] of /** @type {const} */ ([['Compare', 'Every proposal side by side'], ['Mine', 'Your roster today beside']])) {
+    test(`the Links Selector's ${view === 'Compare' ? 'Compare' : 'With mine'} prints from the first sheet, February 2027 @print`, async ({ page, browserName }) => {
         test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
         // A FIXED TODAY (an outside review, 12 Dec 2026): the page opens on the current month and the loop below only steps
         // FORWARD, so from March 2027 it could never reach February. December 2026 is when the review was made.
         await page.clock.setFixedTime(new Date('2026-12-12T09:00:00Z'));
         await page.setViewportSize({ width: 1280, height: 900 });
         await seedSession(page, 'G. Miller');
-        await page.addInitScript(v => localStorage.setItem('myb_satin_calendar', v), satin ? '1' : '0');
         await page.goto('/links-selector.html');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
         // The review's choice: Balanced V6, starting in week 5 — set as the page reads it, on its own selects.

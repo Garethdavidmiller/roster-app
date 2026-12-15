@@ -240,6 +240,9 @@ const BASE_OUTLINE_DECORATIONS = {
     'body.satinadmin .type-pill-btn:disabled': 'the new design on trial (shared-satin.css): a type Admin cannot record here, its dashed edge a decoration — a disabled button is never a Tab stop',
     'body.satinday .ddc-badge': 'the admin\'s Satin test (index-satin.css): the day sheet\'s shift pill, a <span> as above, its outline taken off (outline: 0)',
     'body.satinday .ddm-chip': 'the admin\'s Satin test (index-satin.css): the day sheet\'s marker chip, a <span> as above, its outline taken off (outline: 0)',
+    'body.satinsel .cmp-table thead th.cmp-chosen': 'Compare\'s column head for the proposal you chose, in a forced-colours theme (links-selector.css): a <th>, never a Tab stop; the outline is how High Contrast tells it from the others',
+    'body.satinsel .cmp-table thead th.cmp-mine': 'With mine\'s column head for your own roster, in a forced-colours theme (links-selector.css): a <th>, never a Tab stop; dashed, so it differs from the proposal\'s',
+    'body.satinsel .yr-day.yr-today': 'today\'s square in the Year view, in a forced-colours theme (links-selector.css): a <td>, never a Tab stop (the month\'s name above it is the link)',
     'body.satinnewlink .pdf-viewer-page': 'the PDF viewer\'s page (newlink.css): a <div role="group"> holding a canvas (pdf-viewer.js), no tabindex, never a Tab stop; its hairline the sunken ground\'s edge round a navy title slide',
 };
 

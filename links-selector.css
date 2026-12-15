@@ -1,12 +1,15 @@
 /*
  * links-selector.css — the Links Selector's own rules (links-selector.html), on top of shared.css and index.css.
  *
- * The page is the Calendar's: index.css draws its header, controls, grid, cells, key and day panel, so a proposal's day
- * looks exactly like a day on the Calendar. These are the only things the Calendar has no rule for.
+ * The month is the Calendar's: index.css (with index-satin.css) draws its grid, cells, key and day panel, so a proposal's
+ * day looks exactly like a day on the Calendar. This file holds the rest, in three parts: the layout the Calendar has no
+ * rule for (the views, the counts, what prints on which sheet); the page's own Satin dress, screen then paper; and the
+ * marks a forced-colours theme would otherwise lose. Since the move to Satin only (v29.19) there is one design: a rule
+ * here that a later Satin rule entirely restates is dead, and goes.
  */
 
-/* The page's colour (shared.css → "Page identity"): its drawer pill's sky blue, worn by the header and About badges and by
-   a picker's chosen row. */
+/* The page's colour (shared.css → "Page identity"): its drawer pill's sky blue, worn by the About badge and by a picker's
+   chosen row. */
 :root {
     --page-accent:      var(--blue-sky);
     --page-accent-ink:  white;
@@ -14,59 +17,18 @@
 }
 
 
-/* The sub-pages' header sits in the Calendar's column, with the Calendar's gap below it. */
-.container > .app-header { margin-bottom: 8px; }
 /* Below 1024px the column is every sub-page's (shared.css, --tablet-max-width), so ☰ and the badge stand
    where they stand on every other page; from 1024px it is the Calendar's own, wider. */
 @media (max-width: 1023.98px) { .container { max-width: var(--tablet-max-width); } }
 @media (min-width: 1024px) { .container > .app-header { max-width: none; } }
 
-/* WHAT THIS IS, between the controls and the month, in the band the Calendar puts there (index.css → .top-prompt: the
-   raised on-navy surface, light words on the navy canvas) — so it reads as the Calendar's own strip, not a new kind of box.
-   Left-aligned: it runs to three or four lines on a phone, and centred text past two works against the reader (the notice
-   rule, /new-notice). Shown at every width, where the Calendar's prompts are phone-only: this one is not an offer. */
-.selector-note {
-    margin: 0 0 16px;
-    padding: 10px 14px;
-    border-radius: var(--radius-lg);
-    background: var(--on-navy-raised);
-    border: 1px solid var(--on-navy-hairline);
-    color: var(--on-navy-muted);
-    font-size: var(--type-small);
-    line-height: 1.45;
-}
-.selector-note strong { color: white; }
-/* A SHARED LINK THAT NAMED NOTHING HERE says so in the same strip, told apart from the note above it — it is about the
-   link the colleague followed, not about the page — by the link's own 🔗 and a gold edge, the app's "look at this"
-   colour on navy. Gold as an EDGE only: as text on the raised navy it would be the one gold sentence on the page. */
-.selector-link-note {
-    display: flex;
-    gap: 8px;
-    border-color: color-mix(in oklch, var(--accent-gold) 55%, transparent);
-}
-.selector-link-note[hidden] { display: none; }
+/* A SHARED LINK THAT NAMED NOTHING HERE says so under the note, told apart from it — it is about the address the colleague
+   followed, not about the page — by the link's own 🔗 (its box is the Satin rule below). */
 .selector-link-note::before { content: "🔗" / ""; flex-shrink: 0; }
 
-/* The note and its ? share the strip: the ? sits at the words' top right (shared.css draws it). The body is sized by
-   its words, not grown to the strip: grown, it held the ? at the far edge of a desktop, ~600px from a 72ch note
-   (5 Dec 2026). Narrower than the words, it still shrinks to the room left beside the ?. */
-#selectorNoteBox { display: flex; align-items: flex-start; gap: 10px; }
-.selector-note-text { margin: 0; max-width: 72ch; }   /* the reading measure: one 170-character line on a desktop */
-
-/* A day before the new link starts: the date alone, inert, so no lift and no hand — inside a
-   DASHED edge on the day's own white, the way a day not yet in force is drawn. On the faint fill of the filler days
-   (another month's dates) the first fortnight of January read as more filler. */
-.calendar-day.selector-blank {
-    border-style: dashed;
-    border-color: var(--border-mid);
-    cursor: default;
-}
-.calendar-day.selector-blank .day-number { color: var(--text-light); }
-@media (hover: hover) and (pointer: fine) {
-    .calendar-day.selector-blank:hover { transform: none; box-shadow: none; }
-}
-/* …and its swatch in the key, beside the Calendar's own (index.css → .legend-color). */
-.legend-color.selector-blank-key { background: white; border-style: dashed; border-color: var(--border-mid); }
+/* A day before the new link starts: inert, so no hand — inside a DASHED edge, the way a day not yet in force is drawn
+   (its look, and the reader's own day drawn quietly inside it, are the Satin rules below). */
+.calendar-day.selector-blank { cursor: default; }
 
 /* The day panel's last line: the same reminder as the note above the month, for a panel that covers it. On the panel's
    dark glass, in the week line's own white (index.css → .day-detail-week: 4.5:1 over a light page under the glass). */
@@ -78,84 +40,26 @@
     color: var(--on-navy-muted);   /* 0.70: above the 0.65 that measures 4.5:1 over a light page under the glass (index.css → .day-detail-week) */
 }
 
-/* THE WAY TO NEW CEA LINK, AT THE TOP, in the note strip (owner, 28 Nov 2026: under the key it was "badly positioned and
-   worded"): a compact white button on the navy strip — the strip's one action — with the page it opens named in that page's
-   own teal pill (New CEA Link's drawer colour), as New CEA Link names this page in its sky blue. */
-.selector-note-body { flex: 0 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.selector-onward {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    max-width: 100%;
-    padding: 6px 10px;
-    border-radius: var(--radius-button);
-    background: white;
-    box-shadow: var(--shadow-1);
-    color: var(--primary-blue);
-    font-size: var(--type-label);
-    font-weight: 700;
-    text-decoration: none;
-    transition: transform var(--dur-fast) var(--ease-standard);
-}
+/* THE WAY TO NEW CEA LINK, AT THE TOP, the note's last row (owner, 28 Nov 2026: under the key it was "badly positioned and
+   worded"), with the page it opens named under its words (the Satin rules below draw it). It presses as a button does. */
+.selector-onward { text-decoration: none; transition: transform var(--dur-fast) var(--ease-standard); }
 .selector-onward:active { transform: scale(var(--press-scale)); }
-/* Gold: the button sits on the navy strip, so its ring does too (css-tokens.md → focus indicators). */
-.selector-onward:focus-visible { outline: var(--focus-outline-gold); outline-offset: 2px; }
-.selector-onward-icon { flex: 0 0 auto; }
-.selector-onward-name { min-width: 0; }
-/* On a phone it spans the strip, the words taking the room and the pill holding the right edge. */
-@media (max-width: 767px) {
-    .selector-onward { align-self: stretch; }
-    .selector-onward-name { flex: 1; text-wrap: balance; }
-}
-.selector-onward-meta {
-    flex: 0 0 auto;
-    padding: 2px 8px;
-    border-radius: var(--radius-pill);
-    background: var(--al-light);
-    color: var(--al-deep);
-    font-size: var(--type-badge);
-    font-weight: 700;
-    white-space: nowrap;
-}
+.selector-onward-meta { white-space: nowrap; }
 
-/* THE WEEK PICKER HOLDS ITS LONGEST NAME, "Week 26 · cover week": the Calendar's 200px cap on its pickers (index.css)
-   fits a colleague's name and cut this to "cover we…". It still gives way on a narrow phone, as the name picker does. */
-.controls .fieldpick.selector-week-pick { max-width: 260px; }
-
-/* ONCE ONE IS CHOSEN its name stands where the proposal picker was (links-selector-app.js): words, not a field, since
-   there is nothing left to choose — a box drawn like the picker would look pressable and do nothing. At the picker's
-   height, so the row between ← Prev and Next → does not move when the page changes over (6 Dec 2026). */
-.selector-chosen {
-    min-height: 44px;
-    padding: 0 12px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-}
-.selector-chosen-kicker {
-    color: var(--al-text);
-    font-size: var(--type-badge);
-    font-weight: 700;
-    line-height: 1.3;
-}
+/* ONCE ONE IS CHOSEN the row says "The new link" where the picker's label was, and the name stands where the picker was
+   (links-selector-app.js): words, not a field, since there is nothing left to choose — a box drawn like the picker would
+   look pressable and do nothing. Right-aligned at the week's size, so the two rows of choices read alike; no chevron,
+   since it opens nothing. At the row's height, so the choices do not move when the page changes over (6 Dec 2026). */
+.selector-chosen { min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: flex-end; }
 .selector-chosen-name {
     margin: 0;
     color: var(--text-dark);
-    font-size: var(--type-medium);
+    font-size: var(--type-body);
     font-weight: 700;
-    line-height: 1.25;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    text-align: right;
     text-wrap: balance;
-}
-
-/* THE CONTROLS ARE A CONTAINER, so a narrow card is asked of the card in em (css-tokens.md → "Larger text: ask the box"),
-   not of the screen. Today's views and arrows that it closed up went with the move to Satin only (v29.19): the views are
-   in the bar, the arrows beside the month. */
-#selectorControls { container: selector-controls / inline-size; }
-/* ON A WIDE SCREEN THE CONTROLS WRAP (index.css → "Controls: one compact row"). */
-@media (min-width: 1024px) {
-    .controls { flex-wrap: wrap; row-gap: 8px; }
 }
 
 /* ── ⚖️ COMPARE: every proposal side by side (links-selector-render.js → buildSelectorTable) ──────────────────────
@@ -164,12 +68,6 @@
    undone here, and a time drops under its emoji rather than break at its dash. */
 .cmp-table { min-width: 0; table-layout: fixed; }
 .cmp-table thead th { white-space: normal; text-wrap: balance; line-height: 1.25; vertical-align: middle; }
-/* The proposal chosen in the picker — the one 📅 Month goes back to — wears the page's colour (css-tokens.md: whatever
-   you have chosen wears the page's colour). */
-.cmp-table thead th.cmp-chosen { background: var(--page-accent); color: var(--page-accent-ink); }
-/* YOUR ROSTER TODAY (Compare with mine) in the Calendar's gold, the colour of your own roster everywhere in the app, so the
-   one column that is not a proposal never reads as one. */
-.cmp-table thead th.cmp-mine { background: var(--accent-gold); color: var(--primary-blue); }
 .cmp-table th.tv-name-col { width: 64px; min-width: 0; max-width: none; }
 .cmp-table .tv-cell { white-space: normal; line-height: 1.3; padding: 6px 3px; }
 .cmp-time { white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -192,7 +90,6 @@
     font-weight: 700;
     text-align: left;
 }
-.cmp-table .cmp-blank { background: var(--bg-faint); color: var(--text-light); }
 /* ONE ROW HEIGHT on a phone, where a time drops under its emoji: a row of rest days or spares would otherwise be half the
    height of the row above it, and the table would read as ragged. Wider, every cell is one line and needs no floor. */
 @media (max-width: 599px) {
@@ -205,8 +102,6 @@
 }
 /* Compare draws no pay markers (they do not differ between proposals), so its key does not name them. */
 body.selector-compare-active .selector-pay-key { display: none; }
-/* Today, where it falls: the Calendar's gold, as an edge on its date. */
-.cmp-table tbody th.cmp-today { box-shadow: inset 3px 0 0 var(--accent-gold); color: var(--primary-blue); }
 
 /* ── 📆 YEAR: the proposal's whole year, a small month at a time (links-selector-render.js → buildSelectorYear) ─────
    Every day a small square in Team Week View's fill for its kind (index.css → .tv-*), its date on it, so the year reads
@@ -222,39 +117,24 @@ body.selector-compare-active .selector-pay-key { display: none; }
     color: var(--primary-blue); font: inherit; font-weight: 700; cursor: pointer;
     text-decoration: underline; text-decoration-color: var(--border-mid); text-underline-offset: 3px;
 }
-.yr-open:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-@media (hover: hover) and (pointer: fine) { .yr-open:hover { text-decoration-color: var(--primary-blue); } }
 .yr-grid { width: 100%; border-collapse: separate; border-spacing: 2px; table-layout: fixed; }
 .yr-grid th { font-size: var(--type-micro); font-weight: 700; color: var(--text-mid); padding: 0 0 2px; }
 .yr-day {
     height: 22px; padding: 0; text-align: center; border-radius: 4px;
     font-size: var(--type-micro); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-dark);
 }
-/* Each kind edged in its own colour, as the month's cells are (index.css → .calendar-day.early-shift and its kin), so a
-   pale early and a rest day never read alike on a phone. */
-.yr-day.tv-rest  { background: var(--rest-day-bg); color: var(--text-light); box-shadow: inset 0 0 0 1px var(--border-mid); }
-.yr-day.tv-early { box-shadow: inset 0 0 0 1.5px var(--early-cell-border); }
-.yr-day.tv-late  { box-shadow: inset 0 0 0 1.5px var(--blue-sky); }
-.yr-day.tv-night { box-shadow: inset 0 0 0 1.5px var(--night-cell-border); }
-.yr-day.tv-spare { box-shadow: inset 0 0 0 1.5px var(--purple); }
-.yr-day.tv-al    { box-shadow: inset 0 0 0 1.5px var(--al); }
 /* Before the link starts: a date inside a DASHED edge and no fill, as the month draws it (.calendar-day.selector-blank)
    and the key's swatch shows it; bare, it read as a day with nothing set (5 Dec 2026). A border, since a dash cannot be
    an inset shadow; the table's border-spacing gives it room. */
 .yr-day.yr-blank { background: none; color: var(--text-light); font-weight: 400; border: 1px dashed var(--border-mid); }
-/* Today: the Calendar's gold, as a ring drawn inside the square (never an outline, which is the keyboard's). */
-.yr-day.yr-today { box-shadow: inset 0 0 0 2px var(--accent-gold); }
 /* The Year draws no holiday or pay markers, so its key does not name them. */
 body.selector-year-active .selector-marker-key { display: none; }
 
 /* ── WHAT A MONTH ADDS UP TO (links-selector-core.js → dayTotals; owner, 28 Nov 2026) ───────────────────────────────
-   Under the month and under the year: a row of counts, each a small pill edged in its kind's colour, the edges the cells
-   above wear (index.css → .calendar-day.early-shift and its kin), so "8 earlies" reads as the orange days. A weekend is not
-   a kind of day: it wears the plain edge. */
-.sel-totals { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-light); text-align: center; }
+   Under the month and under the year: one line saying what is counted, then the counts, each tinted in its kind's colour
+   so "8 earlies" reads as the orange days (the Satin rules below lay them out three to a row). A weekend is not a kind of
+   day: it wears the plain ground. */
 .sel-totals-head { margin: 0 0 8px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; text-wrap: balance; }
-.sel-totals-head strong { color: var(--primary-blue); }
-/* Centred, as the month's heading above it and the key below it are: one short line and a row of pills, never prose. */
 .sel-totals-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .sel-total {
     display: inline-flex; align-items: center; gap: 5px;
@@ -262,15 +142,8 @@ body.selector-year-active .selector-marker-key { display: none; }
     background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-mid);
     color: var(--text-dark); font-size: var(--type-small); font-weight: 600; font-variant-numeric: tabular-nums;
 }
-.sel-total--early  { box-shadow: inset 0 0 0 1.5px var(--early-cell-border); }
-.sel-total--late   { box-shadow: inset 0 0 0 1.5px var(--blue-sky); }
-.sel-total--night  { box-shadow: inset 0 0 0 1.5px var(--night-cell-border); }
-.sel-total--spare  { box-shadow: inset 0 0 0 1.5px var(--purple); }
-.sel-total--christmasLeave { box-shadow: inset 0 0 0 1.5px var(--al); }
 /* …and under the days side by side, a row per count and a number per column (links-selector-core.js → totalsRows), so a
-   count reads across like a day: "Earlies 7 9 0". Headed like a week; the number large, as it is the whole cell. */
-.cmp-table .cmp-totals .cmp-week th { border-top: 2px solid var(--border-mid); }
-/* On a phone the name column is 64px: the count's emoji would take a line of its own, and the number's fill already says
+   count reads across like a day: "Earlies 7 9 0". On a phone the name column is 64px: the count's emoji would take a line of its own, and the number's fill already says
    its kind, so the name stands alone. With the room, the column widens so the name and its emoji sit on one line. */
 @media (max-width: 599px) { .cmp-table .cmp-total-ico { display: none; } }
 @media (min-width: 600px) { .cmp-table th.tv-name-col { width: 136px; } }
@@ -278,40 +151,16 @@ body.selector-year-active .selector-marker-key { display: none; }
     white-space: normal; overflow: visible; text-overflow: clip; padding-left: 6px; hyphens: manual;
     color: var(--text-dark); font-size: var(--type-badge); font-weight: 700; line-height: 1.25; text-align: left;
 }
-.cmp-table .cmp-total-n {
-    color: var(--primary-blue); font-size: var(--type-body); font-weight: 700;
-    font-variant-numeric: tabular-nums; text-align: center;
-}
 /* A count of a kind of day sits on that kind's fill (links-selector-render.js → TOTAL_FILL: Team View's .tv-* cell), so a
    row reads as the days it counts; the rest day's faint words are for a "–", not a number. */
 .cmp-table .cmp-total-n.tv-rest { color: var(--primary-blue); }
-
-/* The printed heading: nothing on screen, where the controls already say it. */
-.selector-print-head { display: none; }
 
 @media print {
     /* The sub-pages' header is navy with white words, which print as a logo and a badge on blank paper: the heading below
        takes its place, as the Calendar's printed header does. */
     .container > .app-header { display: none !important; }
-    .selector-print-head {
-        display: block;
-        border: 1px solid var(--primary-blue);
-        border-radius: var(--radius-lg);
-        padding: 8px;
-        margin: 0 0 8px;
-        text-align: center;
-        color: var(--primary-blue);
-        break-after: avoid;
-    }
-    .selector-print-title { margin: 0; font-size: var(--type-medium); font-weight: 700; }
-    .selector-print-choice { margin: 4px 0 0; font-size: var(--type-badge); font-weight: 700; }
-    /* The note is how to use the screen; the heading above already says on paper that it is a proposal. */
-    .selector-note, #selectorNoteBox { display: none; }   /* the box by its id too: its screen rule (above) is an id */
-    .selector-onward { display: none; }   /* a link, which paper cannot follow */
-    .calendar-day.selector-blank { background: none; }
-    /* The counts print as outlined pills, never filled ones. */
-    .sel-total { background: none; }
-    .legend-color.selector-blank-key { background: none; }
+    /* The note is how to use the screen; the printed masthead (satin-common.js) already says on paper what it is. */
+    .selector-note, #selectorNoteBox { display: none; }   /* the box by its id too: its screen rule (below) is an id */
 
     /* A COMPARISON FLOWS FROM SHEET TO SHEET (an outside review, 11 Dec 2026: Compare all and With my roster printed
        a blank first sheet in Satin, and in today's design a first sheet holding only the heading). The Calendar's print
@@ -331,35 +180,24 @@ body.selector-year-active .selector-marker-key { display: none; }
     body.selector-compare-active :is(.cmp-foot, #calendarLegend) { break-before: avoid; break-inside: avoid; }
 }
 
-/* ══ THE NEW DESIGN (Satin) — the Links Selector's own, since its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.2, 13 Dec 2026) ══
- * What was links-selector-satin.css, joined from design/satin/links-selector/ (screen.css and print.css), now this
- * page's own rules, in the same order and so the same cascade: it loaded straight after this file. The `body.satinsel`
- * prefix is kept (as Settings kept `body.satinsettings`): the page's markup carries the class, and the Calendar's month
- * rules it shares (index-satin.css) are scoped the same way until the Calendar moves (step 11). Screen first; then the
- * Selector on Satin's paper, which changes how a sheet looks, never what prints (the rules above still decide that).
+/* ══ THE PAGE'S SATIN DRESS — its own since the move to Satin only (docs/SATIN_ONLY_PLAN.md 2.2, 13 Dec 2026) ══════════
+ * Once a separate sheet joined from design/satin/, now these rules, in the same order and so the same cascade. The
+ * `body.satinsel` prefix is kept (as Settings kept `body.satinsettings`): the page's markup carries the class, and the
+ * Calendar's month rules it shares (index-satin.css) are scoped the same way until the Calendar moves (step 11). Screen
+ * first; then paper, which changes how a sheet looks, never what prints (the print rules above decide that).
  */
 @media screen {
-    /* ── was design/satin/links-selector/screen.css (Satin's rules, this page's own since its move) ── */
-    body.satinsel #selectorBadge { --k: var(--blue-sky); padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0; }
-    body.satinsel #selectorBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold); }
-    body.satinsel .container > .app-header { margin: 0; }
-    body.satinsel .container { padding: 0; }
     body.satinsel .sp-sheet { background: var(--surface); border-radius: var(--radius-panel); box-shadow: var(--shadow-3); margin: 0 0 8px; display: flex; flex-direction: column; }
     body.satinsel .sp-sheet > *, body.satinsel .sp-sheet .calendar-container, body.satinsel .sp-sheet .legend { background: none; border-radius: 0; margin: 0; box-shadow: none; }
     body.satinsel .sp-sheet > .legend { border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
-    body.satinsel #selectorNoteBox { position: relative; display: block; padding: 16px 16px 0; border: 0; }
+    body.satinsel #selectorNoteBox { position: relative; display: block; padding: 16px 16px 0; border: 0; line-height: 1.45; }
     body.satinsel .selector-note-body { display: block; padding: 12px 52px 12px 14px; border-radius: 14px; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
     body.satinsel .selector-note-text { max-width: none; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; }
     body.satinsel .selector-note-text strong { display: block; margin-bottom: 2px; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; letter-spacing: -0.01em; }
     body.satinsel #selectorNoteBox .btn-card-tips { position: absolute; top: 24px; right: 24px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
-    body.satinsel #selectorNoteBox .btn-card-tips::before { content: ''; position: absolute; inset: -8px; }
-    body.satinsel #selectorNoteBox .btn-card-tips:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-    body.satinsel .selector-onward { align-items: center; gap: 10px; width: auto; max-width: none; min-height: 48px; margin: 10px -52px -12px -14px; padding: 0 14px; border-radius: 0 0 14px 14px; border-top: 1px solid color-mix(in oklab, var(--primary-blue) 13%, white); background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
-    body.satinsel .selector-onward::after { content: '›'; color: var(--primary-blue); font-size: 20px; font-weight: 600; line-height: 1; margin-left: 2px; }
-    body.satinsel .selector-onward .sp-ptile { width: 32px; height: 32px; font-size: var(--type-medium); border-radius: 10px; }
-    body.satinsel .selector-onward { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 10px; padding-block: 7px; align-content: center; }
-    body.satinsel .selector-onward .sp-ptile { grid-row: 1 / span 2; }
-    body.satinsel .selector-onward::after { grid-row: 1 / span 2; grid-column: 3; }
+    body.satinsel .selector-onward { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center; align-content: center; gap: 10px; width: auto; max-width: none; min-height: 48px; margin: 10px -52px -12px -14px; padding: 7px 14px; border-radius: 0 0 14px 14px; border-top: 1px solid color-mix(in oklab, var(--primary-blue) 13%, white); background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
+    body.satinsel .selector-onward::after { content: '›'; grid-row: 1 / span 2; grid-column: 3; color: var(--primary-blue); font-size: 20px; font-weight: 600; line-height: 1; margin-left: 2px; }
+    body.satinsel .selector-onward .sp-ptile { grid-row: 1 / span 2; width: 32px; height: 32px; font-size: var(--type-medium); border-radius: 10px; }
     body.satinsel .selector-onward-name { grid-column: 2; min-width: 0; line-height: 1.25; }
     body.satinsel .selector-onward-meta { grid-column: 2; grid-row: 2; justify-self: start; padding: 0; background: none; border-radius: 0; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.3; }
     body.satinsel .selector-onward:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
@@ -373,16 +211,12 @@ body.selector-year-active .selector-marker-key { display: none; }
     body.satinsel #selectorControls .fieldpick .fieldpick-sizer { display: none; }
     body.satinsel #selectorControls .fieldpick .fieldpick-face { text-align: right; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; max-width: 100%; }
     body.satinsel #selectorControls .fieldpick .fieldpick-face::after { content: ''; display: inline-block; width: 0.72em; height: 0.72em; margin-left: 7px; vertical-align: 0; background: var(--caret-chevron) no-repeat center / contain; }
-    body.satinsel #selectorControls .fieldpick-native { max-width: 100%; }
     body.satinsel #selectorControls .fieldpick::before { content: ''; position: absolute; inset: 0; }
     body.satinsel #selectorControls .fieldpick:focus-visible { outline: none; }
     body.satinsel .sp-choice > .control-group--stacked:has(.fieldpick:focus-visible) { outline: var(--focus-outline); outline-offset: -2px; border-radius: 14px; }
     body.satinsel .calendar-container { padding-top: 12px; }
     body.satinsel .calendar-header { grid-template-columns: 36px 1fr 36px; margin: 0 0 10px; }
-    body.satinsel .calendar-header > .sp-title { display: flex; flex-direction: column; align-items: center; min-width: 0; }
     body.satinsel .calendar-header button#prevMonth, body.satinsel .calendar-header button#nextMonth { position: relative; width: 36px; height: 36px; min-width: 0; padding: 0; font-size: 20px; box-shadow: none; }
-    body.satinsel .month-year { position: relative; }
-    body.satinsel .week-info { margin-top: 1px; }
     body.satinsel .yr-title { font-size: 20px; letter-spacing: -0.02em; line-height: 1.15; color: var(--primary-blue); }
     body.satinsel .calendar-day.selector-blank { background: transparent; border: 1px dashed var(--border-mid); }
     body.satinsel .calendar-day.selector-blank .day-number { color: var(--text-light); }
@@ -397,10 +231,12 @@ body.selector-year-active .selector-marker-key { display: none; }
     body.satinsel .calendar-day.selector-was[data-kind="other"] { border-color: color-mix(in oklab, var(--other) 62%, white); }
     body.satinsel .calendar-day.selector-was .selector-was-time { display: block; margin-top: 18px; color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
     body.satinsel .sel-totals { margin: 14px -12px 0; padding: 12px 16px 0; border-top: 1px solid var(--border-light); text-align: left; }
-    body.satinsel .sel-totals-head { margin: 0 0 10px; color: var(--text-mid); font-size: var(--type-small); text-wrap: pretty; }
-    body.satinsel .sel-totals-head strong { color: var(--text-dark); font-weight: 700; letter-spacing: -0.01em; }
+    /* …its hairline bleeding to the sheet's edges through the month's own padding, which narrows under 360px (index-satin.css). */
+    @media (max-width: 359px) { body.satinsel .sel-totals { margin-inline: -8px; } }
+    body.satinsel .sel-totals-head { margin: 0 0 8px; color: var(--text-mid); font-size: var(--type-small); text-wrap: pretty; }
+    body.satinsel .sel-totals-head strong { display: inline; color: var(--text-dark); font-size: var(--type-label); font-weight: 700; letter-spacing: -0.01em; }
     body.satinsel .sel-totals-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; justify-content: stretch; }
-    body.satinsel .sel-total { --k: var(--border-mid); --ink: var(--text-dark); display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 6px; border-radius: 10px; background: color-mix(in oklab, var(--k) 12%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); font-size: var(--type-small); line-height: 1.25; }
+    body.satinsel .sel-total { --k: var(--border-mid); --ink: var(--text-dark); display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 6px; padding: 7px 9px 8px; border-radius: 10px; background: color-mix(in oklab, var(--k) 12%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); font-size: var(--type-small); line-height: 1.25; }
     body.satinsel .sel-total--early { --k: var(--orange); --ink: var(--orange-text); }
     body.satinsel .sel-total--late { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
     body.satinsel .sel-total--night { --k: var(--night); --ink: var(--night); }
@@ -412,13 +248,11 @@ body.selector-year-active .selector-marker-key { display: none; }
     body.satinsel .sel-total > .sp-split { display: contents; }
     body.satinsel .sel-total .sp-n { grid-row: 1; grid-column: 2; color: var(--ink); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
     body.satinsel .sel-total .sp-l { grid-row: 2; grid-column: 1 / -1; color: var(--text-mid); font-weight: 600; }
-    body.satinsel .sp-sheet > .legend { border-top: 1px solid var(--border-light); padding: 10px 14px 12px; }
     body.satinsel .yr-months { gap: 16px 14px; }
     body.satinsel .yr-name { margin: 0 0 2px; }
-    body.satinsel .yr-open { position: relative; padding: 0; margin: 0; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; }
+    body.satinsel .yr-open { position: relative; z-index: 1; padding: 0; margin: 0; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; }
     body.satinsel .yr-open::after { content: '›'; color: var(--text-light); font-size: 17px; line-height: 1; }
     body.satinsel .yr-open::before { content: ''; position: absolute; inset: -8px -10px; }
-    body.satinsel .yr-grid { border-spacing: 2px; }
     body.satinsel .yr-grid th { color: var(--text-light); font-size: var(--type-badge); font-weight: 600; }
     body.satinsel .yr-day { --k: var(--border-mid); height: 21px; border-radius: 7px; color: var(--text-dark); font-size: var(--type-badge); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     body.satinsel .yr-day.tv-early { --k: var(--orange); }
@@ -429,10 +263,8 @@ body.selector-year-active .selector-marker-key { display: none; }
     body.satinsel .yr-day.tv-rest { background: transparent; color: var(--text-light); box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinsel .yr-day.yr-blank { background: transparent; border: 1px dashed var(--border-mid); box-shadow: none; color: var(--text-light); }
     body.satinsel .yr-day.yr-today { box-shadow: 0 0 0 2px var(--accent-gold); }
-    body.satinsel .cmp-table { border-spacing: 2px; }
-    body.satinsel .cmp-table thead th { padding: 6px 4px; border-radius: 7px; background: none; color: var(--text-mid); font-size: var(--type-badge); font-weight: 700; line-height: 1.2; }
+    body.satinsel .cmp-table thead th { padding: 6px 4px; border-radius: 7px; background: none; color: var(--text-mid); font-size: var(--type-badge); font-weight: 700; line-height: 1.2; white-space: normal; text-wrap: balance; }
     body.satinsel .cmp-table thead th.tv-name-col { padding-left: 4px; color: var(--text-light); }
-    body.satinsel .cmp-table thead th { white-space: normal; text-wrap: balance; }
     body.satinsel .cmp-table .cmp-time { display: block; container-type: inline-size; }
     @container (max-width: 6.6em) {
         body.satinsel .cmp-table .cmp-time .sp-dash { display: none; }
@@ -450,9 +282,6 @@ body.selector-year-active .selector-marker-key { display: none; }
     body.satinsel .cmp-table .tv-cell:empty { background: none; box-shadow: none; }
     body.satinsel .cmp-table .cmp-blank { background: transparent; box-shadow: none; border: 1px dashed var(--border-mid); color: var(--text-light); font-weight: 600; }
     body.satinsel .cmp-table .cmp-total-n { font-size: var(--type-body); }
-    body.satinsel .cmp-table .cmp-total-n:not([class*="tv-"]) { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satinsel .cmp-table tbody th.cmp-total-name { color: var(--text-dark); }
-    body.satinsel .cmp-foot { color: var(--text-mid); font-size: var(--type-small); }
     body.satinsel .selector-compare .calendar-header { margin-bottom: 4px; }
     body.satinsel .selector-day-note { color: var(--text-mid); font-size: var(--type-small); margin-top: 2px; }
     body.satinsel .sp-selbar { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 2px; }
@@ -460,10 +289,8 @@ body.selector-year-active .selector-marker-key { display: none; }
     body.satinsel .sp-selbar button { position: relative; color: var(--on-navy-muted); }
     body.satinsel .sp-selbar button.sp-start { --k: var(--border-mid); color: white; margin-right: 4px; }
     body.satinsel .sp-selbar button.sp-start::after { content: ''; position: absolute; right: -4px; top: 12px; bottom: 12px; width: 1px; background: var(--on-navy-hairline); }
-    body.satinsel .sp-selbar .selector-view-btn[aria-pressed="true"] { background: var(--on-navy-raised); color: white; }
-    body.satinsel .sp-selbar .selector-view-btn[aria-pressed="true"] { font-weight: 700; }
+    body.satinsel .sp-selbar .selector-view-btn[aria-pressed="true"] { background: var(--on-navy-raised); color: white; font-weight: 700; }
     body.satinsel .sp-selbar .selector-view-btn[aria-pressed="true"] .btn-ico { background: color-mix(in oklab, var(--k) 48%, var(--primary-blue)); box-shadow: inset 0 0 0 1px color-mix(in oklab, white 55%, var(--k)); }
-    body.satinsel .sp-selbar button:focus-visible { outline: var(--focus-outline-light); outline-offset: -2px; }
     body.satinsel .sp-selviews { display: contents; }
     @media (min-width: 1024px) {
         body.satinsel nav.sp-selbar.sp-selbar--inpage { position: static; inset: auto; transform: none; width: auto; max-width: none; height: auto; min-height: 0; align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0 16px 10px; padding: 0; background: none; box-shadow: none; border-radius: 0; grid-template-columns: none; }
@@ -473,34 +300,29 @@ body.selector-year-active .selector-marker-key { display: none; }
         body.satinsel .sp-selbar--inpage .sp-selviews { display: inline-grid; grid-auto-flow: column; gap: 2px; padding: 3px; flex: none; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border-radius: var(--radius-button); }
         body.satinsel .sp-selbar--inpage .selector-view-btn { display: inline-flex; flex-direction: row; align-items: center; justify-content: center; height: 34px; min-height: 0; min-width: 0; margin: 0; padding: 0 16px; border: 0; border-radius: 10px; background: transparent; box-shadow: none; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
         body.satinsel .sp-selbar--inpage .selector-view-btn::before { content: ''; position: absolute; inset: -5px 0; }
-        body.satinsel .sp-selbar--inpage .selector-view-btn[hidden] { display: none; }
+        body.satinsel .sp-selbar--inpage .selector-view-btn[hidden] { display: none; }   /* `hidden` still hides (page-visibility-parity) */
         body.satinsel .sp-selbar--inpage .selector-view-btn .btn-ico { display: none; }
         body.satinsel .sp-selbar--inpage .selector-view-btn[aria-pressed="true"] { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1); }
         body.satinsel .sp-selbar--inpage button:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     }
     body.satinsel .selector-year .calendar-header { margin-bottom: 14px; }
-    body.satinsel .yr-open { z-index: 1; }
-    body.satinsel .sel-totals-head strong { display: inline; font-size: var(--type-label); }
-    body.satinsel .sel-totals-head { margin-bottom: 8px; }
-    body.satinsel .sel-total { padding: 7px 9px 8px; }
     body.satinsel .sel-total .sp-n { font-size: var(--type-large); }
     body.satinsel .sel-total .sp-l { margin-top: 1px; line-height: 1.2; }
-    body.satinsel.satinmast .sp-w2 { margin-left: 0; }
     body.satinsel .week-info { font-size: var(--type-label); }
-    /* ── `hidden` still hides ── */
+    /* `hidden` still hides, beside the display rule above that a reader of this file might copy without its :not([hidden])
+       (page-visibility-parity.test.mjs holds every such companion). */
     body.satinsel .selector-link-note[hidden] { display: none; }
 }
 
-/* The Links Selector on paper (was design/satin/links-selector/print.css): its totals, the Year view and the two tables. Once joined into
- * links-selector-satin.css; after index-satin.css, whose month and Team week paper (design/satin/index/print.css) the Selector
- * already wears.
+/* The Links Selector on paper: its totals, the reader's own days before the start, the Year view and the two tables, on
+ * top of index-satin.css, whose month and Team week paper (design/satin/index/print.css) the Selector already wears.
  *
  * SATIN ON PAPER, THE REST OF IT (owner, 11 Dec 2026: "design the rest of the printouts in highly designed, highly polished
  * cohesive satin design"). The month printed in Satin from the first approval; what still printed in today's dress was the
  * screen's ringed count pills, the grey week bands and filled totals of the two tables, and the Year view's heavy tiles.
  * Each now takes a recipe the paper already has — the key's swatch and word, Team week's section rule, the month's tile —
  * so a Selector sheet laid beside a roster reads as the same paper. Every rule is `@media print` and scoped to
- * `body.satinsel`; it changes how a sheet looks, never what prints (links-selector.css still decides that).
+ * `body.satinsel`; it changes how a sheet looks, never what prints (the print rules at the top of this file decide that).
  */
 @media print {
     /* ══ THE TOTALS — the key's recipe: a kind's emoji, its count in its ink, its word; no pill, no ring ══════════════ */
@@ -522,7 +344,6 @@ body.selector-year-active .selector-marker-key { display: none; }
     }
     body.satinsel .sel-total .sel-total-ico { font-size: 8.5pt; }
     body.satinsel .sel-total .sp-n { font-size: 11pt; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
-    body.satinsel .sel-total .sp-l { color: var(--pr-ink); }
     body.satinsel .sel-total--early { --ink: var(--orange-text); }
     body.satinsel .sel-total--late  { --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
     body.satinsel .sel-total--spare { --ink: var(--purple); }
@@ -530,8 +351,14 @@ body.selector-year-active .selector-marker-key { display: none; }
     body.satinsel .sel-total--rest,
     body.satinsel .sel-total--weekendsOff { --ink: var(--pr-navy); }
 
+    /* ══ BEFORE THE LINK STARTS — the reader's own day, as quiet on paper as on screen: a small grey line under the date,
+       never as loud as the proposal's own times (the key's dashed swatch says what these days are) ════════════════════ */
+    body.satinsel .calendar-day.selector-was .selector-was-time {
+        display: block; margin-top: 2px; color: var(--pr-quiet); font-size: 7.5pt; font-weight: 600; line-height: 1.2;
+        font-variant-numeric: tabular-nums;
+    }
+
     /* ══ THE YEAR — twelve small months, each day the month's tile in miniature ═══════════════════════════════════ */
-    body.satinsel .selector-year { border: 0 !important; background: white !important; padding: 0 !important; }
     body.satinsel .yr-name { margin: 0 0 3px !important; padding: 0 0 2px !important; border-bottom: 1pt solid var(--pr-navy) !important; }
     body.satinsel .yr-name .yr-open {
         padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important;
@@ -549,25 +376,28 @@ body.selector-year-active .selector-marker-key { display: none; }
     body.satinsel .yr-day.tv-late  { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
     body.satinsel .yr-day.tv-night { --k: var(--night);    --ink: var(--night); }
     body.satinsel .yr-day.tv-spare { --k: var(--purple);   --ink: var(--purple); }
+    body.satinsel .yr-day.tv-al    { --k: var(--al);       --ink: var(--al-text); }   /* Christmas leave, teal as its key */
     body.satinsel .yr-day.tv-rest  { background: white !important; border-color: var(--border-mid) !important; color: var(--pr-quiet) !important; font-weight: 600 !important; }
     body.satinsel .yr-day.yr-blank { background: white !important; border: 1px dashed var(--pr-hair) !important; color: oklch(70% 0 0) !important; font-weight: 600 !important; }
-    body.satinsel .yr-day.today { border: 1.5pt solid var(--pr-gold) !important; }
+    /* Today, as the printed key promises: the month's printed today (index-satin.css → .calendar-day.today), in small. */
+    body.satinsel .yr-day.yr-today { border: 1.5pt solid var(--pr-gold) !important; }
 
-    /* ══ COMPARE ALL AND WITH MY ROSTER — Team week's table, with its weeks as ruled sections ══════════════════════ */
+    /* ══ COMPARE AND WITH MINE — Team week's table, with its weeks as ruled sections ══════════════════════ */
     body.satinsel .cmp-wrap { border: 0 !important; box-shadow: none !important; background: white !important; }
     body.satinsel .cmp-table tr.cmp-week > th {
         background: white !important; box-shadow: none !important;
         padding: 9px 2px 2px !important; border: 0 !important; border-bottom: 1pt solid var(--pr-navy) !important;
         color: var(--pr-navy) !important; font-size: 8.5pt !important; font-weight: 700 !important; text-align: left !important;
     }
-    body.satinsel .cmp-table th.cmp-day { font-variant-numeric: tabular-nums; }
-    body.satinsel .cmp-table .cmp-wd { color: var(--pr-quiet); font-weight: 600; }
     body.satinsel .cmp-table .cmp-dn { color: var(--pr-navy); font-weight: 700; }
     body.satinsel .cmp-table tr.cmp-before > * {
         background: white !important; box-shadow: none !important; color: var(--pr-quiet) !important;
         font-weight: 600 !important; border-bottom: 0.5pt solid var(--pr-hair) !important;
     }
     body.satinsel .cmp-table td.cmp-blank { border: 1px dashed var(--pr-hair) !important; border-radius: 3px; }
+    /* Today's date, as the printed key promises: Team week's paper takes every shadow off its name column, the screen's
+       gold edge included, so on paper the edge is a border. */
+    body.satinsel .cmp-table tbody th.cmp-today { border-left: 1.5pt solid var(--pr-gold) !important; }
     /* The totals: a figure in its kind's ink on the paper, beside the kind's name — a tile is a day, and a total is not. */
     body.satinsel .cmp-table tr.cmp-total-row > td.cmp-total-n {
         background: white !important; box-shadow: none !important;
@@ -576,4 +406,17 @@ body.selector-year-active .selector-marker-key { display: none; }
     body.satinsel .cmp-table tr.cmp-total-row > td.cmp-total-n.tv-rest { color: var(--pr-navy) !important; }
     body.satinsel .cmp-table tr.cmp-total-row > th.cmp-total-name { font-weight: 600 !important; color: var(--pr-ink) !important; }
     body.satinsel .cmp-foot { margin: 6px 0 0 !important; font-size: 8.5pt !important; line-height: 1.4; color: var(--pr-quiet) !important; }
+}
+
+/* ══ IN A FORCED-COLOURS THEME (Windows High Contrast) ══════════════════════════════════════════════════════════════
+ * The theme paints every fill as Canvas and drops every shadow, so the marks drawn as one or the other are restated here
+ * in system colours (a `var()` here would defeat it: css-tokens.md → checkboxes). Kept to what a reader would otherwise
+ * lose: which column is the proposal you chose and which is your own roster, and where today is. A Year day's kind stays
+ * in its label, read out, and in the month it opens; the reader's own day before the link starts is written in words. */
+@media (forced-colors: active) {
+    body.satinsel .cmp-table thead th.cmp-chosen { outline: 2px solid CanvasText; outline-offset: -2px; }
+    body.satinsel .cmp-table thead th.cmp-mine { outline: 2px dashed CanvasText; outline-offset: -2px; }
+    body.satinsel .cmp-table tbody th.cmp-today { border-left: 3px solid CanvasText; }
+    body.satinsel .yr-day.yr-today { outline: 2px solid CanvasText; outline-offset: -2px; }
+    body.satinsel #selectorLegendToday .legend-color { border: 2px solid CanvasText; }
 }
