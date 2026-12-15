@@ -25,19 +25,21 @@
 }
 .pay-emoji { font-size: 17px; flex-shrink: 0; margin-top: 1px; line-height: 1; }
 .pay-name  { font-size: 11.5px; font-weight: 700; color: var(--navy); display: block; }
-/* EACH RATE WEARS ITS ROW'S BADGE FROM THE PAY PAGE (v25.82): paycalc.css `.rate-badge` and its
-   `.badge-*` colours — a pale fill, the colour as an edge, and darker words. It was one red word for
-   every rate, so a reader could not match a row here to the row on the page by sight. The guides
-   load none of the app's tokens, so each badge's three colours are restated as the values the Pay
-   page resolves to, and e2e/guides.spec.js compares them with the real badges. Fill and edge print
-   (print-color-adjust); with no modifier the pill falls back to the page's own card colours. */
+/* EACH RATE WEARS ITS ROW'S BADGE FROM THE PAY PAGE (v25.82; Satin's since v29.35): paycalc-fields.css
+   `body.satinpay .rate-badge` and its `.badge-*` colours — the kind's colour as a 10% tint, a 1px inset ring of it at
+   40%, and its darker words, on a 7px corner. A worked Sunday and Boxing Day wear Rest Day Working's raspberry there,
+   as the Pay page has drawn them since its move to Satin only (2.8); the guide said blue and gold until v29.35. It was
+   one red word for every rate before v25.82, so a reader could not match a row here to the row on the page by sight.
+   The guides load none of the app's tokens, so each badge's three colours are restated as the values the Pay page
+   resolves to, and e2e/guides.spec.js compares them with the real badges. The ring is a shadow, so it takes no room
+   and prints (print-color-adjust); with no modifier the badge falls back to the page's own card colours. */
 .pay-rate {
     display: inline-block;
     margin-left: 3px;
     padding: 0 6px;
-    border: 1.5px solid var(--rate-edge, var(--border));
-    border-radius: 99px;
+    border-radius: 7px;
     background: var(--rate-fill, var(--card));
+    box-shadow: inset 0 0 0 1px var(--rate-edge, var(--border));
     color: var(--rate-ink, var(--navy));
     font-size: 10px;
     font-weight: 700;
@@ -45,13 +47,13 @@
     white-space: nowrap;
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
 }
-.pay-rate--sat  { --rate-fill: #ffedda; --rate-ink: #8f3000; --rate-edge: #ff9800; }   /* .badge-sat  */
-.pay-rate--sun  { --rate-fill: #dfeaf8; --rate-ink: #1565c0; --rate-edge: #1565c0; }   /* .badge-sun  */
-.pay-rate--bh   { --rate-fill: #dbe9e6; --rate-ink: #006154; --rate-edge: #007b6e; }   /* .badge-bh   */
-.pay-rate--ot   { --rate-fill: #ede7f6; --rate-ink: #505eb4; --rate-edge: #505eb4; }   /* .badge-ot   */
-.pay-rate--rdw  { --rate-fill: #fadadf; --rate-ink: #880e4f; --rate-edge: #c2185b; }   /* .badge-rdw  */
-.pay-rate--box  { --rate-fill: #fef6e2; --rate-ink: #bd4700; --rate-edge: #f5c800; }   /* .badge-box  */
-.pay-rate--peer { --rate-fill: #e6efe6; --rate-ink: #15731f; --rate-edge: #15731f; }   /* .badge-peer */
+.pay-rate--sat  { --rate-fill: #fff5ec; --rate-ink: #8f3000; --rate-edge: #ffd8b1; }   /* .badge-sat: Saturday's orange */
+.pay-rate--sun  { --rate-fill: #fceaed; --rate-ink: #880e4f; --rate-edge: #f0acba; }   /* .badge-sun: RDW's raspberry */
+.pay-rate--bh   { --rate-fill: #e8f1f0; --rate-ink: #006154; --rate-edge: #a5c9c2; }   /* .badge-bh: leave's teal */
+.pay-rate--ot   { --rate-fill: #eceff8; --rate-ink: #384394; --rate-edge: #b4bee3; }   /* .badge-ot: overtime's indigo */
+.pay-rate--rdw  { --rate-fill: #fceaed; --rate-ink: #880e4f; --rate-edge: #f0acba; }   /* .badge-rdw: raspberry */
+.pay-rate--box  { --rate-fill: #fceaed; --rate-ink: #880e4f; --rate-edge: #f0acba; }   /* .badge-box: RDW's raspberry */
+.pay-rate--peer { --rate-fill: #eaefe7; --rate-ink: #265800; --rate-edge: #acc0a3; }   /* .badge-peer: Other days' green */
 .pay-desc  { font-size: 10.5px; color: var(--mid); display: block; line-height: 1.4; margin-top: 1px; }
 .pay-slip  { font-size: 10px; color: var(--light); display: block; margin-top: 2px; }
 .pay-slip code { font-size: 10px; }

@@ -1108,13 +1108,13 @@ test('a focused sign-in field, and the picker\'s search box, wear the field ring
 // front door hid its way to the staff PIN (retired 23 Nov 2026) the same way. On a wide, short window the card drops its
 // logo and tightens (shared.css → "A SHORT DESKTOP WINDOW"). Measured on screen, unscrolled, at both
 // ends of that range — and a tall window keeps the logo, so the rule cannot quietly widen.
-test('on a short laptop window the sign-in button is on screen, on the Calendar\'s front door too', async ({ page }, info) => {
+test('on a short laptop window the sign-in button is on screen, on the Calendar\'s front door too', async ({ page }) => {
     for (const [width, height] of [[1366, 650], [1280, 600]]) {
         await page.setViewportSize({ width, height });
-        // Pay's door is Satin's since 2.8 (SATIN_ONLY_PLAN.md): held at a laptop's window, a mouse's. On a touch screen
-        // that size Satin's thumb-sized fields put "Sign in →" a few pixels under the fold (15 Dec 2026, left to the
-        // shared layer's step 10, which makes Satin's door every page's).
-        for (const url of isTouchProject(info) ? ['/admin.html'] : ['/admin.html', '/paycalc.html']) {
+        // Pay's door is Satin's since 2.8 (SATIN_ONLY_PLAN.md), and the longest: on a touch screen at 1280×600 its
+        // phone-sized gaps put "Sign in →" 4px under the fold until v29.35 tightened them on a short, wide window
+        // (design/satin/shared/overlays.css → "A SHORT, WIDE WINDOW"). Held on both pointers again.
+        for (const url of ['/admin.html', '/paycalc.html']) {
             await page.goto(url);
             await page.locator('#loginOverlay.visible').waitFor();
             await expect(page.locator('#loginSubmit'), `${url} at ${width}×${height}: "Sign in →" is under the fold`).toBeInViewport({ ratio: 1 });

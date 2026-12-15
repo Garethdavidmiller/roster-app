@@ -574,6 +574,16 @@ body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card
 body:is(.satinpage, .satinadmin) .role-card-back { margin-top: 12px; }
 body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-help { color: var(--text-mid); font-size: var(--type-small); text-align: left; margin-top: 6px; }
 body:is(.satinpage, .satinadmin) .role-card > .login-help { margin-top: 12px; }
+/* A SHORT, WIDE WINDOW — a laptop's, 600–650px tall (shared-login.css → "A SHORT DESKTOP WINDOW", the same query). The
+   card's gaps above "Sign in →" are a phone's; Pay's door, the longest, put the button 4px under the fold on a touch
+   screen at 1280×600 (15 Dec 2026, found at Pay's move to Satin only). 14→10 under the head, 16→12 before the first
+   field, 12→8 between fields: 16px back, the words and their order unchanged. e2e/auth.spec.js → "on a short laptop
+   window…" holds every page, on both pointers. */
+@media (min-width: 1024px) and (max-height: 820px) {
+  body:is(.satinpage, .satinadmin) :is(#pwForceContent > .login-subtitle, .role-card-why, :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-about) { margin-top: 10px; }
+  body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-form > .login-field:first-of-type, body:is(.satinpage, .satinadmin) #pwForceContent .login-field:first-of-type { margin-top: 12px; }
+  body:is(.satinpage, .satinadmin) :is(#loginCard, #pwForceContent, .cal-lock-card, .role-card) .login-field { margin-bottom: 8px; }
+}
 
 /* ════ THE DAILY HUDDLE: a page of its own, so the whole screen is the sheet. Its head is every pop-up's (the
    document's tile, "Daily Huddle", the day it is for as the quiet line, the ✕ circle), a hairline under it; the plan
