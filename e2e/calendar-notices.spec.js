@@ -11,6 +11,7 @@ import { test, expect, chooseNewLink } from './fixtures.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
 import { collectFatalErrors, seedSession, seedMember, seedCalendarMember, seedMemberSession, isTouchProject, clearNoticeFlags, waitForOverlayAtRest, asMirror } from './helpers.js';
 import { CALENDAR_NOTICE_FLAGS } from './notice-flags.js';
+import { openMenu } from './admin-helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
 // The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
@@ -1028,9 +1029,9 @@ async function seedArchive(page) {
         localStorage.setItem('myb_app_notices', JSON.stringify(recs.map(r => ({ ...r, archivedAt: at }))));
     }, ARCHIVED);
 }
-/** Open the drawer, then App Notices, on this page. */
+/** Open the menu, then App Notices, on this page. */
 async function openAppNotices(page) {
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);   // on a computer a Satin page's menu (Admin's) is the rail, always open
     await page.locator('.nav-panel-link--notices').first().click();
     await expect(page.locator('#navNoticesLightbox')).toHaveClass(/\bopen\b/);
 }
@@ -1066,7 +1067,7 @@ test('Read in full: from another page it leads to the Calendar, which opens the 
     const errors = collectFatalErrors(page);
     await page.clock.setFixedTime(GREAT_CENTRAL_DAY);
     await seedArchive(page);
-    await page.goto('/admin.html');   // Admin, not Settings: Settings wears Satin only since v29.18 (plan 2.1), and the shared drawer keeps today's look until step 10.
+    await page.goto('/admin.html');   // any page but the Calendar
     await openAppNotices(page);
     await page.locator('#navNoticesList .notices-item-more').first().click();
     await expect(page.locator('#greatCentralNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
@@ -1080,7 +1081,7 @@ test('Read in full: not offered where storage will not keep a write, since the C
     // button would close App Notices and open nothing (4 Dec 2026). The list itself still reads.
     await page.clock.setFixedTime(GREAT_CENTRAL_DAY);
     await seedArchive(page);
-    await page.goto('/admin.html');   // Admin, not Settings: Settings wears Satin only since v29.18 (plan 2.1), and the shared drawer keeps today's look until step 10.
+    await page.goto('/admin.html');   // any page but the Calendar
     await page.evaluate(() => {
         Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); };
     });

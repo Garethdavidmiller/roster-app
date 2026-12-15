@@ -896,7 +896,8 @@ test.describe('new link', () => {
             const errors = collectFatalErrors(page);
             await seedSession(page, member);
             await page.goto('/admin.html');
-            await page.locator('#navMenuBtn').click();
+            // Admin is Satin too since 2.9: a computer wears its menu as a rail beside the page, with no ☰.
+            if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
             const pill = page.locator('.nav-panel-pill--newlink');
             await expect(pill).toBeVisible();
             await pill.click();
@@ -1001,7 +1002,7 @@ test.describe('new link', () => {
     test('the admin reaches it from the drawer', async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.goto('/admin.html');
-        await page.locator('#navMenuBtn').click();
+        if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();   // Admin's rail on a computer
         const pill = page.locator('.nav-panel-pill--newlink');
         await expect(pill).toBeVisible();
         await pill.click();
@@ -1014,7 +1015,7 @@ test.describe('new link', () => {
     test('S. Silva reaches it from the drawer too, and sees what colleagues do, with no preview banner', async ({ page }) => {
         await seedSession(page, 'S. Silva');
         await page.goto('/admin.html');
-        await page.locator('#navMenuBtn').click();
+        if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();   // Admin's rail on a computer
         const pill = page.locator('.nav-panel-pill--newlink');
         await expect(pill).toBeVisible();
         await pill.click();

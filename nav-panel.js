@@ -366,15 +366,14 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
                 if (openId) recordOpen(openId, _usageId);
             };
             const plainGuideClick = e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+            // `from`: the guide's ← comes back HERE (guide-back.js) — only this page's filename, which the guide allowlists.
+            const dest = new URL(/** @type {HTMLAnchorElement} */ (guideLink).href);
+            dest.searchParams.set('from', _currentPageFile());
             if (plainGuideClick && _historyPushed) {
                 e.preventDefault();
                 // KEEP the drawer's claim on its entry until the navigation fires, or a Back in the ~120ms runs
                 // an UNRELATED overlay's close; Back cancels the navigation instead, which is what Back means.
                 _closePanelVisualOnly();   // already unlocks body scroll — do not unlock again here
-                // Tell the guide where we came FROM so its ← returns here (guide-back.js). Only ever the
-                // current page's own filename, and the guide checks it against an allowlist.
-                const dest = new URL(/** @type {HTMLAnchorElement} */ (guideLink).href);
-                dest.searchParams.set('from', _currentPageFile());
                 let _navTimer = 0;
                 const _cancelNav = () => {
                     clearTimeout(_navTimer);
@@ -389,10 +388,11 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
                 window.addEventListener('popstate', _cancelNav);
                 return;
             }
-            // Modifier click (a new tab) or no pushed entry: the default path, counted at once. This page stays,
-            // so the drawer closes properly and pops its entry, or a dead entry swallows the next Back.
+            // Counted at once. A new tab: this page stays, so the drawer closes properly and pops its entry, or a dead
+            // entry swallows the next Back. A plain click with no pushed entry (the rail) goes now, carrying `from`.
             _countGuideOpen();
-            if (plainGuideClick) closePanelForNavigation(); else if (_panelOpen) closePanel();
+            if (plainGuideClick) { e.preventDefault(); closePanelForNavigation(); location.assign(dest.href); }
+            else if (_panelOpen) closePanel();
             return;
         }
         // Same-tab page navigation (pills, Settings, real info links). The drawer's pushed entry has THIS

@@ -7,7 +7,7 @@
  * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
  * calendar-access.spec.js.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, asStaffSee } from './fixtures.js';
 import { seedSession, seedCalendarMember, seedMemberSession, isTouchProject } from './helpers.js';
 import { sheetFiles } from '../scripts/app-pages.mjs';
 
@@ -439,11 +439,24 @@ test('desktop: 📍 says "Today" beside it, and the Team view help is not all ta
 // up, not only a desktop. 768 is the boundary the Calendar's own ≤768px block shares, the
 // width where source order decides; 800 is a tablet in portrait. Below 768 the two headers still
 // differ, and a phone on its side keeps the Calendar's compact header: neither is in this contract.
+// BOTH IN SATIN, WHAT STAFF SEE (Admin's move to Satin only, 2.9): no card page draws today's header any more, so the
+// Calendar is asked for Satin too. From the rail's width (1366) neither page draws a header: the rail stands in for both.
 for (const [width, height] of [[768, 1024], [800, 1280], [1366, 768]]) {
     test(`from 768px the Calendar's header is every other page's header, metric for metric — ${width}px`, async ({ page }, info) => {
         test.skip(width > 1023 && isTouchProject(info), 'a desktop window');
         await page.setViewportSize({ width, height });
         await seedMemberSession(page, 'G. Miller');
+        await asStaffSee(page);
+        if (width >= 1024) {
+            const railInstead = async () => ({ rail: await page.locator('body.sp-rail').count(),
+                header: await page.locator('.header:visible, .app-header:visible').count() });
+            await page.goto('/');
+            await expect(page.locator('.calendar-day').first()).toBeVisible();
+            await expect.poll(railInstead, { message: 'the Calendar: the rail, no header' }).toEqual({ rail: 1, header: 0 });
+            await page.goto('/admin.html');
+            await expect.poll(railInstead, { message: 'Admin: the rail, no header' }).toEqual({ rail: 1, header: 0 });
+            return;
+        }
         const measure = () => page.evaluate(() => {
             const header = /** @type {Element} */ (document.querySelector('.header, .app-header'));
             const logo = /** @type {Element} */ (header.querySelector('img'));
@@ -462,7 +475,7 @@ for (const [width, height] of [[768, 1024], [800, 1280], [1366, 768]]) {
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
         const calendar = await measure();
-        // Admin, not Settings: Settings wears Satin only since v29.18 (plan 2.1), and the shared header keeps today's look until step 10 — the Calendar's with it (step 11).
+        // Admin: Satin only since 2.9, like every card page, and its header the sub-pages' (`satinmast`).
         await page.goto('/admin.html');
         await expect(page.locator('.app-header h1')).toBeVisible();
         expect(calendar, `the Calendar's header against Admin's at ${width}px`).toEqual(await measure());

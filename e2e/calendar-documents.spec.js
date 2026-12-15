@@ -10,6 +10,7 @@
 import { test, expect, isoDaysAgo, withKnownNewsletter, withServerNewsletter } from './fixtures.js';
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
 import { seedMember, seedCalendarMember, seedMemberSession, isTouchProject, clickInView, trackEndpointUse, endpointUse } from './helpers.js';
+import { openMenu, drawerAsDialog } from './admin-helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
 // The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
@@ -177,7 +178,9 @@ test('huddle: a notification tapped with the drawer open, then the viewer closed
 test('huddle: opened from another page\'s drawer, Back returns to that page past no drawer entry', async ({ page }) => {
     await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true, huddleEmpty: true }; });
     await seedMemberSession(page, 'G. Miller');
-    // Admin, not Settings: Settings wears Satin only since v29.18 (plan 2.1), and the shared drawer keeps today's look until step 10.
+    // Any page but the Calendar. Admin draws Satin since v29.37 (plan 2.9), whose menu on a computer is a rail that never
+    // opens and pushes no entry: a computer's window is narrowed so the drawer, and the entry this is about, are there.
+    await drawerAsDialog(page);
     await page.goto('/admin.html');
     await expect(page.locator('#navMenuBtn[data-nav-panel-init]')).toBeAttached({ timeout: 15_000 });
     await page.evaluate(() => history.replaceState({ ...(history.state ?? {}), e2eBase: true }, ''));
@@ -326,6 +329,7 @@ test('drawer Circular on Admin: when no tab comes back, staged edits are asked a
     });
     await page.route('**/getDocumentUrl', route => route.fulfill({ contentType: 'application/json', body: signedFor('circulars/2026-09-25-a.pdf') }));
     await seedMemberSession(page, 'G. Miller');
+    await drawerAsDialog(page);   // the drawer left OPEN under the question: a computer's rail is not one (admin-helpers.js)
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
     const row = page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="shift"]:not([disabled])') }).first();
@@ -414,7 +418,7 @@ test('newsletter: a device that has never asked offers no issue, and keeps the o
     await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; });
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/admin.html');   // a page that does not ask
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);   // on a computer Satin's menu is the rail, always open
     await expect(page.locator('#navPanel .nav-panel-link--circular')).toBeVisible();
     await expect(page.locator('#navPanel a.nav-panel-link[href="./#huddle"]')).toBeVisible();
     await expectLatestDocs(page, false);
@@ -433,7 +437,7 @@ for (const [label, issue, shown] of /** @type {[string, string, boolean][]} */ (
         await page.goto('/admin.html');
         // Drawn that way before it is ever opened, too: the row's own `hidden`, not only the open's refresh.
         await expect(newsletterRow(page).locator('xpath=..'), 'the row as first drawn').toHaveJSProperty('hidden', !shown);
-        await page.locator('#navMenuBtn').click();
+        await openMenu(page);   // on a computer Satin's menu is the rail, always open
         await expectLatestDocs(page, shown);
     });
 }
@@ -457,7 +461,7 @@ for (const [label, issue, shown] of /** @type {[string, string, boolean][]} */ (
         await expectLatestDocs(page, shown);
         // …and a page that does not ask reads what the Calendar kept.
         await page.goto('/admin.html');
-        await page.locator('#navMenuBtn').click();
+        await openMenu(page);   // on a computer Satin's menu is the rail, always open
         await expectLatestDocs(page, shown);
     });
 }
@@ -471,7 +475,7 @@ test('documents: the ☰ menu dates each latest document, and leaves out a date 
     await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; });
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/admin.html');   // a page that does not ask
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);   // on a computer Satin's menu is the rail, always open
     await expect(page.locator('#navPanel a.nav-panel-link[href="./#huddle"] .nav-doc-date')).toHaveText('for Sat 28 Nov');
     await expect(newsletterRow(page).locator('.nav-doc-date')).toHaveText('Mon 2 Nov');
     await expect(page.locator('#navPanel .nav-panel-link--circular .nav-doc-date'), 'never heard: no date').toBeHidden();
@@ -502,6 +506,7 @@ test('newsletter: an issue that turns six weeks old with the page open leaves th
     await withKnownNewsletter(page, '2026-10-04');   // 41 days before 14 Nov
     await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; });
     await seedMemberSession(page, 'G. Miller');
+    await drawerAsDialog(page);   // an OPEN of the drawer: a computer's rail never opens (nav-rail.js)
     await page.goto('/admin.html');
     await page.locator('#navMenuBtn').click();
     await expect(newsletterRow(page)).toBeVisible();
@@ -776,7 +781,7 @@ test('drawer Huddle on Admin: a PDF Huddle opens in a new tab without asking abo
     await row.locator('.day-start').fill('06:00');
     await row.locator('.day-end').fill('14:00');
     await page.evaluate((u) => { /** @type {any} */ (window).__E2E.docs = [{ id: '2026-09-25', date: '2026-09-25', storageUrl: u, fileType: 'pdf', storagePath: 'huddles/2026-09-25.pdf' }]; }, HUDDLE_PDF);
-    await page.locator('#navMenuBtn').click();
+    await openMenu(page);   // on a computer Satin's menu is the rail, always open
     await page.locator('#navPanel .nav-panel-link--huddle').click();
     await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__opened), { timeout: 10_000 }).toEqual([HUDDLE_PDF]);
     await expect(page.getByText('Your unsaved changes on this page will be lost.', { exact: true })).toHaveCount(0);
