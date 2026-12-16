@@ -2,7 +2,7 @@
 /**
  * nav-guide-fold.js — The drawer's Reference section: its fold (`#navGuidesToggle`) and the cross-guide search
  * box, whose module loads on the box's FIRST FOCUS only — `import('./nav-guide-search.js')`, never a static
- * import, so the ~90KB index is in no page's boot (guide-index-parity.test.mjs, contract 7).
+ * import, so the ~100KB index is in no page's boot (guide-index-parity.test.mjs, contract 7).
  *
  * `aria-expanded` is the fold's ONLY state: the arrow and the count chip are CSS-keyed to it, and a second
  * `.open` class once left the arrow stuck (nav-panel.js's header has the measurements). Which list shows while
@@ -32,7 +32,7 @@ export function wireGuideFold() {
         if (searchZone) searchZone.hidden = isOpen;
     });
 
-    // Cross-guide search loads on FIRST FOCUS only — the module and its ~90KB index are not part
+    // Cross-guide search loads on FIRST FOCUS only — the module and its ~100KB index are not part
     // of any page's boot. If the import fails (it is SW-precached, so this is rare), the box says
     // so rather than sitting silently dead.
     const gsInput = /** @type {HTMLInputElement|null} */ (document.getElementById('navGuideSearchInput'));

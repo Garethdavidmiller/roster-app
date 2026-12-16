@@ -740,55 +740,79 @@ for (const { file } of GUIDE_PAGES) {
 // never showed — it was the page's own colour), the Railcard and FIP guides' rule with a gold bar under it, and the
 // Rangers guide's grey words with no gold at all. The look is now one rule in guide-shell.css; it is read off each
 // rendered page here, because a page rule that outranks the shell's would bring a fourth back without a word.
-// AND THE HAIRLINE HAS TO SHOW. The document guides' rule was declared, solid and 1px for months while drawn in the
-// colour of the ground under it, so every check of the rule passed and nobody saw one. Its contrast with that ground
-// is measured here — the ground being whatever the heading actually sits on, found by walking up to the first
-// ancestor with a fill. The floor is "visible at all", not an accessibility figure: the hairline is decoration (the
-// navy words carry the heading), so WCAG's 3:1 for graphics does not apply; the shell's --rule clears 1.2:1 on the
-// darker document-guide ground, and the invisible one measured 1.00.
+// AND THE RULE HAS TO SHOW. The document guides' hairline was declared, solid and 1px for months while drawn in the
+// colour of the ground under it, so every check of it passed and nobody saw one. Its contrast with that ground is
+// measured here — the ground being whatever the heading actually sits on, found by walking up to the first ancestor
+// with a fill. The floor is "visible at all", not an accessibility figure: the rule is decoration (the navy words
+// carry the heading), so WCAG's 3:1 for graphics does not apply; the invisible one measured 1.00.
+// WHAT IS DRAWN, NOT WHAT IS DECLARED (guides check, 16 Dec 2026). Since Satin (v29.24) the screen hides the dash and
+// the hairline after the words (`display: none` on both) and draws a hairline ABOVE every heading after the first
+// instead; paper keeps the dash, now navy, and the hairline after. This test read the hidden pseudo-elements' border
+// colours — which `getComputedStyle` still returns for a box that is not drawn — and passed "the gold dash before the
+// words" on a screen that drew no dash. So it reads `display` first: on screen the top rule, on paper the dash.
 test('guides: every guide draws its section headings the same way', async ({ page }) => {
     /** @type {Record<string, unknown>[]} */
     const seen = [];
-    for (const { file } of GUIDE_PAGES) {
-        await page.goto(`/${file}`);
-        await page.waitForFunction(() => document.fonts.status === 'loaded');
-        seen.push(await page.evaluate(f => {
-            const h = /** @type {HTMLElement} */ ([...document.querySelectorAll('h2')].find(el => !el.closest('.guide-header')));
-            const s = getComputedStyle(h), before = getComputedStyle(h, '::before'), after = getComputedStyle(h, '::after');
-            const probe = document.createElement('span');
-            probe.style.cssText = 'color: var(--navy); border-top: 1px solid var(--gold)';
-            document.body.append(probe);
-            const p = getComputedStyle(probe), navy = p.color, gold = p.borderTopColor;
-            probe.remove();
-            /** @param {string} c */
-            const rgba = c => (c.match(/[\d.]+/g) ?? []).map(Number);
-            /** @param {string} c */
-            const luminance = c => {
-                const lin = rgba(c).slice(0, 3).map(v => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
-                return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
-            };
-            let groundEl = /** @type {HTMLElement | null} */ (h);
-            while (groundEl && (rgba(getComputedStyle(groundEl).backgroundColor)[3] ?? 1) === 0) groundEl = groundEl.parentElement;
-            const ground = groundEl ? getComputedStyle(groundEl).backgroundColor : 'rgb(255, 255, 255)';
-            const [hi, lo] = [luminance(after.borderTopColor), luminance(ground)].sort((a, b) => b - a);
-            return {
-                file: f, size: s.fontSize, weight: s.fontWeight, tracking: s.letterSpacing, caps: s.textTransform, layout: s.display,
-                navyWords: s.color === navy, goldDash: before.borderTopColor === gold, dash: before.borderTopWidth,
-                rule: after.borderTopWidth, ruleStyle: after.borderTopStyle, ruleColour: after.borderTopColor,
-                // Not compared across guides: the travel guides' ground is a shade lighter than the document guides'.
-                ruleContrast: (hi + 0.05) / (lo + 0.05), ground,
-            };
-        }, file));
+    for (const media of /** @type {const} */ (['screen', 'print'])) {
+        await page.emulateMedia({ media });
+        for (const { file } of GUIDE_PAGES) {
+            await page.goto(`/${file}`);
+            await page.waitForFunction(() => document.fonts.status === 'loaded');
+            seen.push(await page.evaluate(([f, m]) => {
+                // A heading that is not the first in its parent, outside the navy banner: the one that carries a top rule.
+                const h = /** @type {HTMLElement} */ ([...document.querySelectorAll('h2')]
+                    .find(el => !el.closest('.guide-header') && el.previousElementSibling));
+                const s = getComputedStyle(h), before = getComputedStyle(h, '::before'), after = getComputedStyle(h, '::after');
+                const probe = document.createElement('span');
+                probe.style.cssText = 'color: var(--navy)';
+                document.body.append(probe);
+                const navy = getComputedStyle(probe).color;
+                probe.remove();
+                /** @param {string} c */
+                const rgba = c => (c.match(/[\d.]+/g) ?? []).map(Number);
+                /** @param {string} c */
+                const luminance = c => {
+                    const lin = rgba(c).slice(0, 3).map(v => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
+                    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+                };
+                let groundEl = /** @type {HTMLElement | null} */ (h);
+                while (groundEl && (rgba(getComputedStyle(groundEl).backgroundColor)[3] ?? 1) === 0) groundEl = groundEl.parentElement;
+                const ground = groundEl ? getComputedStyle(groundEl).backgroundColor : 'rgb(255, 255, 255)';
+                // The rule that is DRAWN: on screen the heading's own top border, on paper the hairline after its words.
+                const ruleBox = m === 'screen' ? s : after;
+                const [hi, lo] = [luminance(ruleBox.borderTopColor), luminance(ground)].sort((a, b) => b - a);
+                return {
+                    media: m, file: f, size: s.fontSize, weight: s.fontWeight, tracking: s.letterSpacing, caps: s.textTransform,
+                    navyWords: s.color === navy,
+                    dash: before.display === 'none' ? 'none' : `${before.borderTopWidth} ${before.borderTopStyle} ${before.borderTopColor === navy ? 'navy' : before.borderTopColor}`,
+                    hairlineAfter: after.display === 'none' ? 'none' : `${after.borderTopWidth} ${after.borderTopStyle}`,
+                    topRule: `${s.borderTopWidth} ${s.borderTopStyle}`,
+                    // Not compared across guides: the guides' grounds differ by a shade.
+                    ruleContrast: (hi + 0.05) / (lo + 0.05), ruleColour: ruleBox.borderTopColor, ground,
+                };
+            }, [file, media]));
+        }
     }
+    await page.emulateMedia({ media: 'screen' });
     for (const look of seen) {
-        expect(look.navyWords, `${look.file}: the heading's words are navy`).toBe(true);
-        expect(look.goldDash, `${look.file}: the gold dash before the words`).toBe(true);
-        expect(look.ruleStyle, `${look.file}: a hairline after them`).toBe('solid');
-        expect(look.ruleContrast, `${look.file}: the hairline ${look.ruleColour} shows on the ground it sits on (${look.ground})`)
+        const where = `${look.file} (${look.media})`;
+        expect(look.navyWords, `${where}: the heading's words are navy`).toBe(true);
+        if (look.media === 'screen') {
+            expect([look.dash, look.hairlineAfter], `${where}: no dash and no hairline after the words on screen`).toEqual(['none', 'none']);
+            expect(look.topRule, `${where}: a hairline above the heading`).toBe('1px solid');
+        } else {
+            expect(look.dash, `${where}: the navy dash before the words on paper`).toBe('3px solid navy');
+            expect(look.hairlineAfter, `${where}: a hairline after them on paper`).toBe('1px solid');
+        }
+        expect(look.ruleContrast, `${where}: the rule ${look.ruleColour} shows on the ground it sits on (${look.ground})`)
             .toBeGreaterThan(1.1);
-        const { file, ruleContrast: _c, ground: _g, ...rest } = look;
-        const { file: first, ruleContrast: _c0, ground: _g0, ...want } = seen[0];
-        expect(rest, `${file} draws its headings as ${first} does`).toEqual(want);
+        const { file, ruleContrast: _c, ground: _g, ruleColour: _r, ...rest } = look;
+        const { file: first, ruleContrast: _c0, ground: _g0, ruleColour: _r0, ...want } = /** @type {Record<string, unknown>} */ (
+            seen.find(x => x.media === look.media));
+        // The paper SIZE is each page's own (the document guides print at 10px, the card guides at 11px), so only the
+        // drawing is compared on paper.
+        if (look.media === 'print') { delete rest.size; delete want.size; delete rest.tracking; delete want.tracking; }
+        expect(rest, `${file} draws its headings as ${first} does (${look.media})`).toEqual(want);
     }
 });
 
@@ -814,6 +838,26 @@ test('guides: the Rangers guide draws its cards and its Chiltern note as the Rai
     expect(railcard.card.shadow, 'premise: the Railcard card is lifted by a shadow').not.toBe('none');
     expect(rangers.card, 'a Rangers card is a Railcard card').toEqual(railcard.card);
     expect(rangers.note, 'a Rangers Chiltern note is a Railcard Chiltern note').toEqual(railcard.note);
+});
+
+// A WHOLE-CARD CONFLICT IS MARKED ON THE CARD, NOT ONLY IN ITS PILL (guides audit, 16 Dec 2026). Satin's card tint painted
+// over `.rr-card--conflict`'s red wash, so the Thames 7-Day card carried its conflict only in the pill. The tint keeps
+// the time rule (amber, as any card with a morning bar), and the conflict is a separate cue: a 2px ring of its own,
+// an outline so that Windows High Contrast keeps it.
+test('rangers: a whole-card conflict keeps its time tint and adds a ring of its own', async ({ page }) => {
+    await page.goto('/rangers-guide.html');
+    /** @param {string} sel */
+    const read = (sel) => page.locator(sel).evaluate(e => {
+        const s = getComputedStyle(e);
+        return { cls: e.className, fill: s.backgroundColor, ring: `${s.outlineStyle} ${s.outlineWidth} ${s.outlineOffset}` };
+    });
+    const plain = await read('#rr-heart');
+    const conflict = await read('#rr-thames');
+    expect(plain.cls, 'premise: the Heart of England card is an ordinary amber card').toMatch(/\brr-amber\b(?![\s\S]*rr-card--)/);
+    expect(conflict.cls, 'premise: the Thames 7-Day card is the amber card with a whole-card conflict').toMatch(/\brr-amber\b[\s\S]*\brr-card--conflict\b/);
+    expect(conflict.fill, 'the conflict card keeps the time rule\'s tint').toBe(plain.fill);
+    expect(conflict.ring, 'the conflict card draws a ring the ordinary card does not').not.toBe(plain.ring);
+    expect(conflict.ring, 'the ring is a solid 2px line, inside the card\'s edge').toBe('solid 2px -2px');
 });
 
 // THE FIP GUIDE'S CONTROLS ARE THE APP'S (v25.84). Its country finder was a white box on a 1px hairline; the app's
@@ -857,6 +901,34 @@ test('fip: the finder is the app\'s field, the chips under it are the bar\'s, an
 
     await expect(page.locator('.two-up .card .icon'), 'no tile behind the emoji').toHaveCount(0);
     await expect(page.locator('.two-up .card h3 > span[aria-hidden="true"]:first-child'), 'the emoji leads its title').toHaveCount(2);
+});
+
+// THE ADMIN GUIDE BANNER'S TITLE CAN BE READ (guides check, 16 Dec 2026). Satin's section-heading rule outranked the banner's
+// own and drew "Marylebone Roster — Admin Guide" navy on the navy gradient, 1:1, on every screen from v29.24. Nothing caught
+// it: axe leaves text on a gradient as "incomplete", and the banner's tests read only where it sits. So the title's colour
+// is measured here against BOTH ends of the gradient behind it, at a phone's width and a desktop's.
+test('guides: the Admin Guide banner\'s title reads on its navy banner', async ({ page }) => {
+    for (const width of [390, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('/staff-guide.html');
+        const m = await page.locator('#sg-marylebone-roster-admin-guide').evaluate(h => {
+            const ctx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+            /** @param {string} c */
+            const rgb = (c) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+            /** @param {number[]} v */
+            const lum = (v) => { const [r, g, b] = v.map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+            const banner = /** @type {HTMLElement} */ (h.closest('.guide-header'));
+            const stops = getComputedStyle(banner).backgroundImage.match(/(?:rgba?|oklab|oklch|color)\([^)]*\)/g) ?? [];
+            const ink = lum(rgb(getComputedStyle(h).color));
+            const ratios = stops.map(c => { const [hi, lo] = [ink, lum(rgb(c))].sort((a, b) => b - a); return (hi + 0.05) / (lo + 0.05); });
+            return { stops: stops.length, ratios, size: parseFloat(getComputedStyle(h).fontSize) };
+        });
+        expect(m.stops, `premise at ${width}px: the banner is a gradient of two colours`).toBeGreaterThanOrEqual(2);
+        for (const r of m.ratios) {
+            expect(r, `at ${width}px the banner's title is ${r.toFixed(2)}:1 on its gradient`).toBeGreaterThanOrEqual(4.5);
+        }
+        expect(m.size, `at ${width}px the banner's title keeps its own size, not a section heading's`).toBe(width < 641 ? 15 : 17);
+    }
 });
 
 // A HEADING INSIDE A BANNER LANDS WITH ITS BANNER. The Staff Guide's "Admin Guide" divider is a navy banner with
@@ -1185,7 +1257,8 @@ test('guides: every phone number a guide shows is a link that dials it', async (
             const dial = 'tel:' + (digits.startsWith('+') ? digits : `+44${digits.slice(1)}`);
             expect(href, `${url}: "${shown}" is shown as a number you cannot tap, or that dials another`).toBe(dial);
         }
-        if (url === '/fip-guide.html') expect(found.length, 'the sweep no longer finds the FIP guide\'s seven numbers').toBe(7);
+        // Eight since 16 Dec 2026: Ffestiniog Travel's 01766 515630, from Rail Staff Travel's own list of agents.
+        if (url === '/fip-guide.html') expect(found.length, 'the sweep no longer finds the FIP guide\'s eight numbers').toBe(8);
     }
 });
 
@@ -1225,6 +1298,74 @@ test('fip: a "popular" shortcut opens its country, clearing an active filter fir
     await expect(page.locator('#country-fr')).toBeVisible();
     await expect(page.locator('#country-fr')).toHaveAttribute('open', '');
     await expect(page.locator('#countrySearch')).toHaveValue('');
+});
+
+// Guides audit, 16 Dec 2026: a link's click cleared the filter before its jump, but Back/Forward (a `hashchange`)
+// only opened the card — so Back to a country the finder had since hidden landed nowhere.
+test('fip: Back to a country the finder has hidden clears the search, opens it and shows it', async ({ page }) => {
+    await page.goto('/fip-guide.html#country-fr');
+    await expect(page.locator('#country-fr')).toHaveAttribute('open', '');
+    await page.locator('.country-jump a[href="#country-be"]').click();
+    await expect(page).toHaveURL(/#country-be$/);
+    await page.locator('#countrySearch').fill('portugal');
+    await expect(page.locator('#country-fr')).toBeHidden();
+    await page.goBack();
+    await expect(page).toHaveURL(/#country-fr$/);
+    await expect(page.locator('#country-fr')).toBeVisible();
+    await expect(page.locator('#country-fr')).toHaveAttribute('open', '');
+    await expect(page.locator('#countrySearch')).toHaveValue('');
+    await expect(page.locator('#country-fr summary')).toBeInViewport();
+});
+
+// Guides audit, 16 Dec 2026: every card ends "✓ Checked <Mon> <Year> against Rail Staff Travel", and the finder read
+// it, so "checked", "rail", "staff" and the month each matched every card — "Showing all of all" for a word that is
+// on the page only as evidence about the cards.
+test('fip: the finder does not read a card\'s own "checked" line', async ({ page }) => {
+    await page.goto('/fip-guide.html');
+    const search = page.locator('#countrySearch');
+    await search.fill('checked');
+    await expect(page.locator('#countryNoMatch'), 'no card SAYS "checked" — only its evidence line does').toBeVisible();
+    const total = await page.locator('[id^="country-"]').count();
+    await search.fill('rail staff travel');
+    const shown = await page.locator('[id^="country-"]:visible').count();
+    expect(shown, '"rail staff travel" finds the cards that mention it, not every card').toBeLessThan(total);
+    expect(shown, 'premise: some cards do name Rail Staff Travel').toBeGreaterThan(0);
+});
+
+// Guides audit, 16 Dec 2026: "FIP Card 75%" measured 4.49:1. fip-guide.css named the shell's status colours on :root,
+// where they froze at the pre-Satin values, while Satin re-pointed the tag fills on body — old ink, new ground. Every
+// tag kind is read against its own fill, resolved by the browser (Satin's fills are color-mix()es).
+test('fip: every kind of tag clears AA against its own fill', async ({ page }) => {
+    await page.goto('/fip-guide.html');
+    const worst = await page.evaluate(() => {
+        const ctx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+        /** @param {string} css */
+        const rgb = css => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = '#000'; ctx.fillStyle = css; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+        /** @param {number[]} c */
+        const lum = c => { const [r, g, b] = c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+        return ['tag-yes', 'tag-no', 'tag-warn', 'tag-note'].map(kind => {
+            const tag = /** @type {HTMLElement} */ (document.querySelector(`.tag.${kind}`));
+            const s = getComputedStyle(tag);
+            const [a, b] = [lum(rgb(s.color)), lum(rgb(s.backgroundColor))];
+            return { kind, ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
+        }).sort((x, y) => x.ratio - y.ratio)[0];
+    });
+    expect(worst.ratio, `.${worst.kind}: its words on its own fill`).toBeGreaterThanOrEqual(4.5);
+});
+
+// Guides audit, 16 Dec 2026: the call and booking buttons declared a transition and had no hover, so under a mouse
+// nothing changed; and a country row's hover was #f7f9fc on white, about 1.05:1.
+test('fip: the call and booking buttons, and a country row, answer a mouse', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a hover is a fine pointer\'s');
+    await page.goto('/fip-guide.html');
+    for (const sel of ['#sec-apply ~ a.btn-primary', '#sec-apply ~ a.btn-secondary', '#country-de > summary']) {
+        const el = page.locator(sel).first();
+        await el.scrollIntoViewIfNeeded();
+        await page.mouse.move(0, 0);
+        const before = await el.evaluate(e => getComputedStyle(e).backgroundColor);
+        await el.hover();
+        await expect.poll(() => el.evaluate(e => getComputedStyle(e).backgroundColor), `${sel}: a mouse over it changes nothing`).not.toBe(before);
+    }
 });
 
 // ── FIP: the booking-reach table (v20.31–32) ───────────────────────────────────────────────────
@@ -1335,8 +1476,10 @@ test('guides: from 800px the section chips start where the content column\'s tex
 // the ← at x=16 over text starting at x=596 at 1920 — on all five guides, so the two controls read as
 // the browser's rather than the page's. From 800px the navy band stays full-bleed and its contents
 // take the column's edges, as the chips do; a phone keeps its 16px gutter. The amber source banner
-// between them (railcard, rangers) sat 16px left of both, and takes the same edges.
-test('guides: from 800px the header\'s ← and ⤓ PDF sit on the content column\'s edges', async ({ page }) => {
+// between them (railcard, rangers) sat 16px left of both, and takes the same edges — since Satin as a sunken
+// BOX, which ran to the window's edges while its words kept the column (guides check, 16 Dec 2026): the box now
+// stops at the column's edges, as the door and the cards do, and its words sit inside it.
+test('guides: from 800px the header\'s ‹ and the door\'s ⤓ sit on the content column\'s edges', async ({ page }) => {
     for (const { file, column } of GUIDE_PAGES) {
         const guide = file.replace(/\.html$/, '');
         for (const width of [1920, 1366, 800]) {
@@ -1358,16 +1501,23 @@ test('guides: from 800px the header\'s ← and ⤓ PDF sit on the content column
                     const b = el.getBoundingClientRect();
                     return [b.left, b.right];
                 });
+                const box = document.querySelector('.source-banner')?.getBoundingClientRect();
                 return { textLeft: r.left + parseFloat(cs.paddingLeft), textRight: r.right - parseFloat(cs.paddingRight),
-                         back: back.left, pdf: pdf.right, tile: tile.left, bandLeft: band.left, bandRight: band.right, banner };
+                         back: back.left, pdf: pdf.right, tile: tile.left, bandLeft: band.left, bandRight: band.right, banner,
+                         box: box ? [box.left, box.right] : null };
             }, column);
             expect(Math.abs(m.back - m.textLeft), `${guide} at ${width}px: ← at ${m.back}, the text at ${m.textLeft}`).toBeLessThanOrEqual(1);
             expect(Math.abs(m.pdf - m.textRight), `${guide} at ${width}px: ⤓ PDF ends at ${m.pdf}, the text at ${m.textRight}`).toBeLessThanOrEqual(1);
             expect(Math.abs(m.tile - m.textLeft), `${guide} at ${width}px: the door's tile at ${m.tile}, the text at ${m.textLeft}`).toBeLessThanOrEqual(1);
             expect([m.bandLeft, m.bandRight], `${guide} at ${width}px: the navy band stays full-bleed`).toEqual([0, width]);
+            if (m.box) {
+                expect(Math.abs(m.box[0] - m.textLeft) + Math.abs(m.box[1] - m.textRight),
+                    `${guide} at ${width}px: the source banner's box spans ${m.box}, the column ${m.textLeft}–${m.textRight}`).toBeLessThanOrEqual(2);
+            }
             for (const [i, line] of m.banner.entries()) {
-                expect(Math.abs(line[0] - m.textLeft) + Math.abs(line[1] - m.textRight),
-                    `${guide} at ${width}px: the source banner's line ${i + 1} spans ${line}, the text ${m.textLeft}–${m.textRight}`).toBeLessThanOrEqual(2);
+                const [l, r] = /** @type {number[]} */ (m.box);
+                expect(line[0] > l && line[1] < r && line[1] - line[0] > (r - l) * 0.9,
+                    `${guide} at ${width}px: the source banner's line ${i + 1} spans ${line}, inside its box ${l}–${r}`).toBe(true);
             }
         }
     }
@@ -1495,6 +1645,42 @@ test('railcard: the banner keeps its full stop, CHECK wears no card, and the far
     expect(fare.wordsAt, 'the fare tag\'s words line up with the note under them').toBe(fare.noteAt);
 });
 
+// THE RAILCARD KEEPS EVERY WORD UNDER THE LARGEST TEXT (guides audit, 16 Dec 2026). At Android's 2× on a 360px phone
+// the gotchas' tag column (100px, never wrapping) left the words narrower than their longest word, and `.gotchas
+// { overflow: hidden }` CUT them — "aged 5–15", "Oyster ca…", "contactle…" — where "nothing runs past a phone's edge"
+// cannot look, because it counts text inside a clipping box as that box's business. So this reads every run of text
+// against the card that clips it. The evidence pill ran 10px past the phone too (`nowrap`), and "With annual season
+// ticket" and two long compounds 27px past a 320px one. Measured before the fix: 360 × 2 scrolled 17px and cut nine
+// runs; 320 × 2 scrolled 57px and cut twenty-nine.
+test('railcard: under the largest text no word is cut or runs past a phone @layout', async ({ page }) => {
+    for (const [width, k] of [[360, 2], [320, 2], [390, 2]]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/railcard-guide.html');
+        await page.evaluate(() => document.fonts.ready);
+        await scaleText(page, k);
+        const m = await page.evaluate(() => {
+            const vw = document.documentElement.clientWidth;
+            /** @type {string[]} */
+            const cut = [];
+            for (const box of document.querySelectorAll('.gotcha, .rc, .photo-table, .rc-layers')) {
+                const r = box.getBoundingClientRect();
+                const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+                for (let n = w.nextNode(); n; n = w.nextNode()) {
+                    const range = document.createRange();
+                    range.selectNodeContents(n);
+                    if ([...range.getClientRects()].some(x => x.width > 0 && (x.right > r.right + 0.5 || x.right > vw + 0.5))) {
+                        cut.push(`${box.className} «${(n.textContent ?? '').trim().slice(0, 30)}»`);
+                    }
+                }
+            }
+            return { cut, scroll: document.documentElement.scrollWidth - vw, gotchas: document.querySelectorAll('.gotcha').length };
+        });
+        expect(m.gotchas, 'premise: the gotchas are where this test reads them').toBeGreaterThan(5);
+        expect(m.cut, `${width}px at ${k}× text: words cut by their card or past the screen`).toEqual([]);
+        expect(m.scroll, `${width}px at ${k}× text: the page scrolls sideways`).toBeLessThanOrEqual(0);
+    }
+});
+
 // The Railcard quick check on a desktop (owner, Nov 2026: LARGER TEXT, not a narrower card). Its
 // note keeps the 64ch measure above, and at 12.5px that stopped about 200px short of a ~700px card —
 // each card measured ~30% empty on its right here, ~20% on CI's slightly wider render. One factor
@@ -1591,12 +1777,14 @@ test('rangers: on a desktop the quick answer\'s type steps up to fill its box, a
 // each under its emoji on a pale tile tinted in the button's colour, and the guide still drew the old coloured blocks.
 // So three things are read off the REAL Calendar and compared within a whisker (the guides keep their own palette,
 // which mirrors the app's by eye: guide-colour-parity.test.mjs): the bar behind the button (its first ancestor with a
-// fill), the word's ink over that bar, and the emoji's tile — its fill, and its corner as a share of its height, since
-// the drawn tile is deliberately smaller than the real one.
+// fill), the word's ink over that bar, and the emoji's tile — its fill, its inset ring (guides check, 16 Dec 2026: a
+// tile drawn with Team's ring on Pay's fill passed without it), and its corner as a share of its height, since the
+// drawn tile is deliberately smaller than the real one.
 test('staff guide: each button it describes is drawn as the real one on the Calendar\'s bar', async ({ page }) => {
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await expect(page.locator('.sp-bar #todayBtn'), 'premise: the Calendar is drawn as staff see it, its buttons in the bar').toBeVisible();
     const ids = { today: '#todayBtn', team: '#teamViewBtn', al: '#alBtn', admin: '#adminBtn', pay: '#payBtn' };
     /** A colour as it shows over `under` (both CSS colours), as 0–255 RGB. @param {string} css @param {string} under */
     const rgb = (css, under = 'white') => page.evaluate(([c, u]) => {
@@ -1616,25 +1804,66 @@ test('staff guide: each button it describes is drawn as the real one on the Cale
             return { bar: bar ? getComputedStyle(bar).backgroundColor : 'white',
                 ink: getComputedStyle(el.querySelector('.today-word') ?? el).color,
                 tile: getComputedStyle(tile).backgroundColor,
+                // The inset ring is the box-shadow's colour, its first token.
+                edge: (getComputedStyle(tile).boxShadow.match(/^(?:oklab|oklch|rgba?|color)\([^)]*\)/) ?? ['transparent'])[0],
                 corner: Math.min(parseFloat(getComputedStyle(tile).borderTopLeftRadius), h / 2) / h };
         }), tileSel);
-    /** @param {{ bar: string, ink: string, tile: string, corner: number }} cs */
-    const solid = async (cs) => ({ bar: await rgb(cs.bar), ink: await rgb(cs.ink, cs.bar), tile: await rgb(cs.tile), corner: cs.corner });
-    /** @type {Record<string, { bar: number[], ink: number[], tile: number[], corner: number }>} */
+    /** @param {{ bar: string, ink: string, tile: string, edge: string, corner: number }} cs */
+    const solid = async (cs) => ({ bar: await rgb(cs.bar), ink: await rgb(cs.ink, cs.bar), tile: await rgb(cs.tile), edge: await rgb(cs.edge, cs.tile), corner: cs.corner });
+    /** @type {Record<string, { bar: number[], ink: number[], tile: number[], edge: number[], corner: number }>} */
     const real = {};
     for (const [k, sel] of Object.entries(ids)) real[k] = await solid(await read(page.locator(sel), '.btn-ico, span[aria-hidden="true"]'));
     await page.goto('/staff-guide.html');
     for (const k of Object.keys(ids)) {
         const label = await solid(await read(page.locator(`.feature-label--${k}`), '.feature-ico'));
-        for (const part of /** @type {const} */ (['bar', 'ink', 'tile'])) {
+        for (const part of /** @type {const} */ (['bar', 'ink', 'tile', 'edge'])) {
             const off = Math.max(...label[part].map((v, i) => Math.abs(v - real[k][part][i])));
-            // The tiles are pale tints, 16% of each colour, so two buttons' tiles sit closer together than the whisker:
-            // a tile is held to the guide's mirror of the exact colour (a teal AL tile drawn blue was inside 24).
-            expect(off, `${k}: the guide's ${part} ${label[part]} — the real button's ${real[k][part]}`).toBeLessThanOrEqual(part === 'tile' ? 4 : 24);
+            // The tiles and their rings are pale tints (16% and 46% of each colour), so two buttons' tiles sit closer
+            // together than the whisker: each is held to the guide's mirror of the exact colour (a teal AL tile drawn
+            // blue was inside 24).
+            expect(off, `${k}: the guide's ${part} ${label[part]} — the real button's ${real[k][part]}`).toBeLessThanOrEqual(part === 'tile' || part === 'edge' ? 4 : 24);
         }
         expect(Math.abs(label.corner - real[k].corner),
             `${k}: the guide's tile corner is ${label.corner.toFixed(2)} of its height, the real tile's ${real[k].corner.toFixed(2)}`).toBeLessThanOrEqual(0.1);
     }
+});
+
+/** A line of the Staff Guide, by its data- anchor, as text (entities and tags gone). @param {string} attr */
+function staffGuideLine(attr) {
+    const html = readFileSync(new URL('../staff-guide.html', import.meta.url), 'utf8');
+    const m = html.match(new RegExp(`<(\\w+)[^>]*\\b${attr}\\b[^>]*>([\\s\\S]*?)</\\1>`));
+    expect(m, `premise: the Staff Guide carries [${attr}]`).toBeTruthy();
+    return /** @type {RegExpMatchArray} */ (m)[2].replace(/<[^>]+>/g, '').replace(/&rsquo;/g, '’').replace(/&mdash;/g, '—').replace(/\s+/g, ' ');
+}
+
+// THE MENU'S REFERENCE LINE NAMES WHAT REFERENCE HOLDS (guides audit, 16 Dec 2026). guide-app-parity.test.mjs holds
+// the Pages and Latest lines to the menu; the Reference line was held to nothing, and it lost the 📖 Glossary the day the
+// menu gained it (v26.89). The menu's own markup is the source: its search box, its guides (NAV_GUIDES, named as a
+// group), and the rows it adds after them, each by its emoji and title, in the menu's order.
+test('staff guide: the menu\'s Reference line names everything Reference holds, in its order', async () => {
+    const markup = readFileSync(new URL('../nav-panel-markup.js', import.meta.url), 'utf8');
+    const extras = [...markup.matchAll(/<li><button type="button" class="nav-panel-link [^"]*"><span aria-hidden="true">([^<]+)<\/span><span class="nav-link-text"><span class="nav-link-title">([^<]+)</g)]
+        .map(m => `${m[1]} ${m[2]}`);
+    expect(extras, 'premise: the menu adds the Glossary and App Notices after the guides').toEqual(['📖 Glossary', '📣 App Notices']);
+    expect(markup, 'premise: Reference has its search box').toContain('id="navGuideSearchInput"');
+    const line = staffGuideLine('data-menu-reference');
+    const order = ['search box', 'every guide', ...extras].map(w => ({ w, at: line.indexOf(w) }));
+    expect(order.filter(o => o.at < 0).map(o => o.w), `the Reference line "${line}" leaves out`).toEqual([]);
+    expect(order.map(o => o.at), `the Reference line names them out of the menu's order: "${line}"`).toEqual(order.map(o => o.at).sort((a, b) => a - b));
+});
+
+// "TAP A DAY" NAMES EVERY BUTTON THE DAY PANEL CAN SHOW (guides audit, 16 Dec 2026). Step 4 listed Pay estimate and
+// Leave dates; 👥 Who's on with me shipped at v27.21 and never reached the guide. The panel's actions are one row in
+// index.html (#dayDetailActions), so each one's label is read from there.
+test('staff guide: "Tap a day" names every button the day panel can show', async () => {
+    const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8').replace(/<!--[\s\S]*?-->/g, ' ');
+    const row = index.match(/<div class="day-detail-actions" id="dayDetailActions">([\s\S]*?)<\/div>/)?.[1] ?? '';
+    // A label's words, not its emoji: a tile or icon the reader is not read (`aria-hidden`) is dropped first.
+    const labels = [...row.matchAll(/<(a|button)\b[^>]*>([\s\S]*?)<\/\1>/g)]
+        .map(m => m[2].replace(/<span\b[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/span>/g, '').replace(/<[^>]+>/g, '').trim());
+    expect(labels.length, `premise: the panel's actions are read (${labels.join(', ')})`).toBeGreaterThanOrEqual(3);
+    const step = staffGuideLine('data-day-actions');
+    expect(labels.filter(l => !step.includes(l)), `"Tap a day" step 4 ("${step}") leaves out`).toEqual([]);
 });
 
 // THE PAY GUIDE'S RATES WEAR THE PAY PAGE'S BADGES (v25.82). Every rate in the guide was the same red
@@ -1753,9 +1982,12 @@ test('staff guide: enlarged text does not widen the column past a phone @layout'
 // 320px at 1.3× — and FIP's "Amsterdam/Rotterdam/Antwerp", one 292px word in a 260px box. What scrolls sideways on
 // purpose (the chip bar, FIP's fare table) holds its own overflow, so text inside one is its business; the page's own
 // wrappers never count as holding it, or a clip on <body> would hide exactly what this looks for. Every <details> is open.
+// AND ANDROID'S LARGEST TEXT, 2×, ON A 360PX PHONE (owner's call on the guides check, 16 Dec 2026): it ran four guides 17–27px
+// sideways and cut words out of the Railcard's gotchas. A small scroll at 320px under 2× is accepted (a 22px tag and a 20px
+// address cannot both fit), so 320px is held to 1.5×.
 for (const { file } of GUIDE_PAGES) {
     test(`${file}: enlarged text runs nothing past a phone's edge, not a box and not a word @layout`, async ({ page }) => {
-        for (const [width, k] of [[375, 1.5], [360, 1.5], [320, 1.5], [320, 1.3]]) {
+        for (const [width, k] of [[375, 1.5], [360, 1.5], [360, 2], [320, 1.5], [320, 1.3]]) {
             await page.setViewportSize({ width, height: 800 });
             await page.goto(`/${file}`);
             await page.evaluate(() => document.fonts.ready);
@@ -1801,9 +2033,10 @@ for (const { file } of GUIDE_PAGES) {
 // badge is one line at every width — including the key's, which sit in flex rows that shrink their items when short of
 // room, so they must not shrink (`.key-item .pill`). Under large text on a narrow phone the long ones wrap: never with a
 // line starting on the "·", never with a month parted from its year (the `&nbsp;`s in the markup), and as a rounded
-// rectangle, not a bubble — the 1em corner, where 999px rounds a two-line badge's ends into half-circles.
+// rectangle, not a bubble — the 1em corner, where 999px rounds a two-line badge's ends into half-circles. The Marylebone
+// and Chiltern badges too, since they lost `nowrap` (guides audit, 16 Dec 2026): never a glyph alone on a line.
 test('rangers: a status badge keeps to one line at the ordinary size, and wraps cleanly under large text', async ({ page }) => {
-    const read = () => page.evaluate(() => [...document.querySelectorAll('.pill')].map(p => {
+    const read = () => page.evaluate(() => [...document.querySelectorAll('.pill, .myb-status, .ch-status')].map(p => {
         const s = getComputedStyle(p);
         const lh = parseFloat(s.lineHeight);
         /** @type {string[]} */
@@ -1842,6 +2075,7 @@ test('rangers: a status badge keeps to one line at the ordinary size, and wraps 
     expect(wrapped.length, 'premise: at 1.5× on a 320px phone the long badges wrap').toBeGreaterThan(5);
     for (const p of wrapped) {
         expect(p.lines.filter(l => l.startsWith('·')), `"${p.text}": a line that starts on the "·"`).toEqual([]);
+        expect(p.lines.filter(l => /^[✓⊘⚠]$/.test(l) || /[✓⊘⚠]$/.test(l)), `"${p.text}": a glyph parted from its word`).toEqual([]);
         expect(p.lines.filter(l => /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$/.test(l)),
             `"${p.text}": a month parted from its year`).toEqual([]);
         expect(p.bubble, `"${p.text}" wraps to ${p.lines.length} lines with fully round ends — a bubble`).toBe(false);
@@ -1862,6 +2096,42 @@ test('guides: the ‹ answers a mouse with one hover on every guide, never a pag
         await expect.poll(() => back.evaluate(el => getComputedStyle(el).backgroundColor), { message: `${guide}: the ‹ on hover` }).toBe('rgba(255, 255, 255, 0.16)');
         expect(rest, `${guide}: premise: the circle deepens from its resting fill`).not.toBe('rgba(255, 255, 255, 0.16)');
         expect(await back.evaluate(el => getComputedStyle(el).color), `${guide}: its words stay white`).toBe('rgb(255, 255, 255)');
+    }
+});
+
+// THE CHIPS AND THE ⤓ ANSWER A MOUSE TOO (guides check, 16 Dec 2026). Both had hovers in guide-shell.css that Satin's rules
+// outranked from v29.24, so under a mouse an unchosen chip and the ⤓ changed nothing at all; "every hover waits for a mouse"
+// (below) checked only that each hover was GATED, never that one still showed. Read off the rendered control: an unchosen
+// chip takes a navy tint and edge, the ⤓ deepens, and the chosen chip is not repainted by a hover.
+test('guides: an unchosen section chip and the ⤓ answer a mouse on every guide, and the chosen chip keeps its look', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a hover is a fine pointer\'s');
+    // One column, at the top of the page: there the bar's spy lights the first chip and keeps it lit while nothing scrolls.
+    await page.setViewportSize({ width: 390, height: 900 });
+    /** @param {import('@playwright/test').Locator} loc */
+    const look = (loc) => loc.evaluate(el => { const s = getComputedStyle(el); return `${s.backgroundColor} | ${s.boxShadow} | ${s.color}`; });
+    const settled = () => page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+    for (const guide of GUIDE_PAGES.map(p => p.file.replace(/\.html$/, ''))) {
+        await page.goto(`/${guide}.html`);
+        await page.mouse.move(0, 0);
+        const chosen = page.locator('.chip-bar .chip[aria-current]');
+        await expect(chosen, `${guide}: premise: the first chip is lit at the top of the page`).toHaveCount(1);
+        const chip = page.locator('.chip-bar .chip:not([aria-current])').first();
+        const pdf = page.locator('.sp-gdoor .btn-pdf');
+        for (const [name, loc] of /** @type {Array<[string, import('@playwright/test').Locator]>} */ ([['an unchosen chip', chip], ['the ⤓', pdf]])) {
+            await settled();
+            const rest = await look(loc);
+            await loc.hover();
+            await expect.poll(() => look(loc), { message: `${guide}: ${name} changes nothing under a mouse (${rest})` }).not.toBe(rest);
+            await page.mouse.move(0, 0);
+            await expect.poll(() => look(loc), { message: `${guide}: ${name} goes back when the mouse leaves` }).toBe(rest);
+        }
+        // A hover never repaints a chosen control (css-tokens.md → "Hover never repaints a chosen control").
+        await settled();
+        const before = await look(chosen);
+        await chosen.hover();
+        await settled();
+        await expect(chosen, `${guide}: premise: still the chosen chip`).toHaveCount(1);
+        expect(await look(chosen), `${guide}: the chosen chip repainted under a mouse`).toBe(before);
     }
 });
 
@@ -1976,7 +2246,8 @@ test('guides: the footer back link follows ?from= as the header arrow does', asy
 // again. Where the page before is the one the arrow names, both back links now step back to it instead. Where
 // that is not certain — no page before, or a reader who has moved within the guide since — they follow the link.
 /** The DRAWER's history dance, as a phone meets it: a computer's window is narrowed under Satin's rail, beside which the
- *  menu is never opened, so it pushes no entry to replace (and adds no `?from=`: SATIN_ONLY_PLAN.md 2.9's report).
+ *  menu is never opened, so it pushes no entry to replace — a rail click navigates at once, `?from=` and all
+ *  (nav-panel.js, "a plain click with no pushed entry (the rail) goes now, carrying `from`").
  *  @param {import('@playwright/test').Page} page */
 async function drawerNotRail(page) {
     const size = page.viewportSize();
@@ -2001,6 +2272,27 @@ test('guides: the back links step back to the page that opened the guide, not fo
         await page.goBack().catch(() => null);
         expect(page.url(), `${control}: Back from Admin went to the guide again`).not.toMatch(/railcard-guide/);
     }
+});
+
+// …AND FROM A PAGE'S OWN LINK TO ITS GUIDE (guides check, 16 Dec 2026). The Pay Calculator links its guide from its footer
+// and its About panel, with no `?from=`, and the guide's authored ‹ is the Pay Calculator itself. guide-back.js stepped
+// back only when `from` named the page, so here the ‹ pushed a second Pay over the guide and the phone's Back from it
+// landed on the guide again. The link is followed as a link is — a navigation that pushes the guide and leaves Pay as
+// the referrer.
+test('guides: a guide opened by its page\'s own link steps back to that page, with no ?from=', async ({ page }) => {
+    await seedSession(page);
+    await page.goto('/paycalc.html');
+    const onPay = await page.evaluate(() => history.length);
+    await page.evaluate(() => { location.href = './paycalc-guide.html'; });
+    await page.waitForURL(/\/paycalc-guide\.html$/, { timeout: 4000 });
+    await expect(page.locator('.page-header .btn-back')).toHaveAttribute('href', './paycalc.html');
+    const onGuide = await page.evaluate(() => history.length);
+    expect(onGuide, 'premise: the link pushed the guide on top of Pay').toBe(onPay + 1);
+    await page.locator('.page-header .btn-back').click();
+    await page.waitForURL(/\/paycalc\.html/, { timeout: 4000 });
+    expect(await page.evaluate(() => history.length), 'no second Pay was pushed on top of the guide').toBe(onGuide);
+    await page.goForward();
+    await page.waitForURL(/\/paycalc-guide\.html$/, { timeout: 4000 });
 });
 
 test('guides: with no page before, another page before, or after a move within the guide, the back links follow their link', async ({ page }) => {
@@ -2170,14 +2462,23 @@ test('guides: each side of the page takes its own safe-area inset', async ({ pag
         // The door is centred over the column on a wide screen, so there it is held to clearing each inset.
         expect(parseFloat(door?.[0] ?? '0'), `${guide}: the door's left`).toBeGreaterThanOrEqual(16);
         expect(parseFloat(door?.[1] ?? '0'), `${guide}: the door's right, past the 44px cut-out`).toBeGreaterThanOrEqual(44);
-        if (banner) expect(banner, `${guide}: the source banner`).toEqual(['16px', '44px']);
+        // The source banner's box takes the column's edges from 800px (guides check, 16 Dec 2026), so it is held as the door is.
+        if (banner) {
+            expect(parseFloat(banner[0]), `${guide}: the source banner's left`).toBeGreaterThanOrEqual(16);
+            expect(parseFloat(banner[1]), `${guide}: the source banner's right, past the 44px cut-out`).toBeGreaterThanOrEqual(44);
+        }
     }
-    // …and on a phone held on its side, where the cut-out is: the door's own sides, exactly.
+    // …and on a phone held on its side, where the cut-out is: the door's and the source banner's own sides, exactly.
     await page.setViewportSize({ width: 740, height: 360 });
     for (const { file } of GUIDE_PAGES) {
         await page.goto(`/${file}`);
         const door = await page.locator('.sp-gdoor').evaluate(el => [getComputedStyle(el).paddingLeft, getComputedStyle(el).paddingRight]);
         expect(door, `${file} on a phone on its side: the door`).toEqual(['16px', '44px']);
+        const banner = page.locator('.source-banner');
+        if (await banner.count()) {
+            expect(await banner.evaluate(el => [getComputedStyle(el).marginLeft, getComputedStyle(el).marginRight]),
+                `${file} on a phone on its side: the source banner`).toEqual(['16px', '44px']);
+        }
     }
 });
 
@@ -2473,7 +2774,7 @@ test('guides: every guide starts its first line the same space below the header 
 // or for either country, found both cards with no flag at all. And the flag's advice was the Railcard and
 // Rangers guides' ("check the retail system"), which a FIP traveller cannot follow: the page says to ask
 // Rail Staff Travel. A Rangers conflict keeps its own words.
-test('guide search: the FIP guide\'s Vilnius–Riga conflict is flagged on its cards, with that guide\'s advice', async ({ page }) => {
+test('guide search: the FIP guide\'s Vilnius–Riga conflict is flagged on its cards, with that guide\'s advice, and the count is whole', async ({ page }) => {
     // The drawer is the same on every page; Trains admits any named member, so an invented one serves.
     await seedMemberSession(page, 'A. Person');
     await page.goto('/trains.html');
@@ -2486,11 +2787,27 @@ test('guide search: the FIP guide\'s Vilnius–Riga conflict is flagged on its c
         await input.fill(q);
         const row = page.locator(`#navGuideSearchResults a[href*="fip-guide.html#${id}"]`);
         await expect(row, `"${q}" finds the card`).toBeVisible();
-        await expect(row.locator('.nav-gs-flag--conflict'), `"${q}" flags it`).toHaveText('⚠ Source conflict — ask Rail Staff Travel');
+        // ONE RULE, NOT THE COUNTRY (rangers audit O3, 16 Dec 2026): the conflict is the one train's, on a card whose other
+        // lines are settled, so the flag says so — and keeps this guide's advice.
+        await expect(row.locator('.nav-gs-flag--conflict'), `"${q}" flags it`).toHaveText('⚠ One rule in conflict — ask Rail Staff Travel');
     }
+    // A card-level conflict is the whole product's: the Thames Rover 7 Day's own Chiltern answer.
     await input.fill('thames rover');
     await expect(page.locator('#navGuideSearchResults a[href*="rangers-guide.html#rr-thames"] .nav-gs-flag--conflict'))
         .toHaveText('⚠ Source conflict — check the retail system');
+    // …and a claim-level one is one rule's: the Shakespeare Explorer is valid at Marylebone; its break of journey is disputed.
+    await input.fill('shakespeare');
+    await expect(page.locator('#navGuideSearchResults a[href*="rangers-guide.html#rr-shakespeare"] .nav-gs-flag--conflict'))
+        .toHaveText('⚠ One rule in conflict — see the card');
+
+    // THE COUNT IS THE WHOLE COUNT (guides check, 16 Dec 2026). Eight rows are drawn; the line said "8 matches" for any
+    // query with more, and the live region read that out as the whole answer.
+    await input.fill('ticket');
+    await expect(page.locator('#navGuideSearchResults li')).toHaveCount(8);
+    const said = await page.locator('#navGuideSearchStatus').textContent();
+    const m = /^8 of (\d+) matches$/.exec(said ?? '');
+    expect(m, `"ticket" says "${said}"`).not.toBeNull();
+    expect(Number(m?.[1]), 'premise: "ticket" matches more than eight units').toBeGreaterThan(8);
 });
 
 // A RESULT SAYS ONE EMOJI, ITS GUIDE'S (28 Nov 2026). Each row leads with the guide's emoji, so a heading's own

@@ -861,8 +861,10 @@ test('every app page can be returned to from a guide', () => {
     /**
      * The guides navigate in the SAME TAB (v18.81), so their visible ← is the only way back in an
      * installed iOS PWA — there is no browser chrome. `nav-panel.js` appends `?from=<this page>`
-     * and `guide-back.js` retargets the arrow, but only for pages in its ALLOWLIST, and that list
-     * is hand-kept.
+     * and `guide-back.js` retargets the arrow, but only for pages in its ALLOWLIST. That list was
+     * hand-kept when this guard was written; `npm run generate:copies` writes it now (from
+     * scripts/app-pages.mjs and the drawer's page names — scripts/generate-copies.mjs), and this
+     * still holds the written list to the pages, both ways.
      *
      * `overtime.html` was missing from it from the day the page shipped (found in the v22.47
      * external review). It had the drawer like every other page, so it sent `?from=overtime.html`
@@ -871,8 +873,9 @@ test('every app page can be returned to from a guide', () => {
      * that is what stops a crafted value becoming the back arrow, and it is also what made a
      * legitimate omission invisible.
      *
-     * The allowlist cannot be derived at run time without giving up that protection, so it is
-     * pinned from out here instead, against the filesystem — the one list that cannot fall behind.
+     * The allowlist cannot be derived at RUN time without giving up that protection, so it is a
+     * fixed list in the file — written by the generator, and pinned from out here against the
+     * page list, the one list that cannot fall behind.
      */
     const back = read('./guide-back.js');
     const listed = new Set([...back.matchAll(/^\s*'([a-z-]+\.html)':\s*\{/gm)].map(m => m[1]));
@@ -937,6 +940,13 @@ test('every guide has a chip bar, driven by the one shared script, whose chips a
         const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
         const dead = targets.filter(id => !main.includes(`id="${id}"`));
         assert.deepEqual(dead, [], `${file}: these chips lead to no id inside <main>, so tapping them does nothing`);
+        // …IN THE PAGE'S OWN ORDER (guides check, 16 Dec 2026). guide-chips.js walks the chips as the sections' order —
+        // the scrollspy stops at the first section below the line, and `chipFor` at the first heading after a link's
+        // target — so a chip moved in the bar but not in the page would quietly light the wrong section.
+        const at = targets.map(id => main.indexOf(`id="${id}"`));
+        const outOfOrder = targets.filter((id, i) => i > 0 && at[i] < at[i - 1]);
+        assert.deepEqual(outOfOrder, [], `${file}: these chips come before a chip whose section is later in the page — `
+            + 'the bar must follow the page\'s order');
 
         // THE HEADER'S TWO CONTROLS ARE SCRIPTS TOO (Nov 2026). Removing either tag from a guide left
         // every non-browser suite green: without guide-back.js the ← ignores `?from=` and drops a reader

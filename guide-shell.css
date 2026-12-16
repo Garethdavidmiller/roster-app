@@ -47,7 +47,7 @@
     --navy-dark: #00152a;   /* = --primary-blue-dark */
     --navy-mid:  #0a2d52;   /* mid-navy tint, used by guide + paycalc-guide */
     --gold:      #f5c800;   /* = --accent-gold       */
-    --white:     #fff;      /* the chip fill — the shell draws .chip, so the shell must own it */
+    --white:     #fff;      /* white, for the page sheets' cards and the print notice's words — the shell owns it as the guides load no app tokens */
     --scroll-thumb: #cfd4dc; /* the thin scrollbar thumb (v23.50) — the guides load no app tokens */
     --placeholder:  #5f6672; /* placeholder text (v23.51) — the job --text-light does in the app. Measured on the FIELD, not on white:
                                 5.20:1 on the FIP finder's #f0f3f7 fill and 5.78:1 on white (floor 4.5:1). #6b7280 measured 4.83:1 on
@@ -127,10 +127,12 @@ button, input, select, textarea { font-family: inherit; }
    of the Railcard one. Every <h2> in a guide is a section heading — scripts/guide-index-lib.mjs refuses
    one without an id, because the chips and the search land on them — so the element is the selector,
    and a page sets only its margins (guide-doc.css takes the lot back off its banner title).
-   Navy words; before them the gold dash, the guides' accent, like the chosen chip and the rule under the
-   header; after them a hairline to the edge, kept to at least 24px so a heading long enough to wrap
-   still has one. The dash and the hairline are BORDERS, not fills, so paper keeps them without
-   "Background graphics", which the browser leaves off. */
+   THIS IS NOW THE PAPER HEADING. On screen Satin (the end of this sheet) hides the dash and the hairline and
+   draws a hairline ABOVE each heading after the first instead; on paper the dash and the hairline below
+   are drawn, the dash recoloured navy (the paper block at the end). Navy words; before them the dash; after
+   them a hairline to the edge, kept to at least 24px so a heading long enough to wrap still has one. The
+   dash and the hairline are BORDERS, not fills, so paper keeps them without "Background graphics", which
+   the browser leaves off. */
 h2 {
     display: flex;
     align-items: center;
@@ -173,7 +175,11 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
 :where(a:focus-visible) { outline: 2px solid var(--navy); outline-offset: 2px; border-radius: 2px; }
 
 /* ── Full-bleed sticky page header ──────────────────────────────────────────
-   Back arrow (left) · title + subtitle · ⤓ PDF button (right). */
+   On screen (Satin, the end of this sheet): the ‹ circle, then the app's masthead (`.sp-gbrand`, its icon and
+   name). The guide's own title, its question and the ⤓ button are in the door below it (`.sp-gdoor`), which
+   scrolls away with the page. On paper the Railcard, Rangers and FIP guides print this header as their title
+   banner, from the copy of the title block each keeps in it (`.sp-gprint`, hidden on screen); the Staff and
+   Pay Calculator guides mark it `no-print` and print their own `.guide-header` instead. */
 .page-header {
     background: var(--navy);
     color: white;
@@ -184,73 +190,48 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
     position: sticky;
     top: 0;
     z-index: 10;
-    /* Gold brand rule (v18.79) — echoes the app's navy-and-gold identity so the guides read as
-       part of the same family. Prints too (the header doubles as the railcard/rangers/fip print banner). */
+    /* The rule under the header is PAPER's (v18.79): Satin draws none on screen (`border-bottom: 0`), and the
+       paper block at the end recolours this one navy under the printed title banner. */
     border-bottom: 3px solid var(--gold);
 }
+/* The printed title banner's words: the `.sp-gprint` copy of the title block, which shows only on paper. */
 .page-header h1   { font-size: 17px; font-weight: 700; }
 /* text-wrap: balance (v18.82) — a wrapping subtitle splits evenly instead of stranding a short
    orphan ("… Chiltern staff / · July 2026") on its own line. No effect when it fits one line. */
 .page-header .sub { font-size: 12px; opacity: 0.65; margin-top: 2px; text-wrap: balance; }
-/* A small phone's sticky header keeps its title: the subtitle took a quarter of an iPhone SE's screen, pinned. */
-@media screen and (max-width: 400px) and (max-height: 700px) { .page-header .sub { display: none; } }
 
+/* The ‹ and the ⤓: what they DO, here; what they look like, in Satin's block at the end (the ‹ a 40px circle on the
+   navy header, the ⤓ a 36px circle in the light door), with each one's hover and the ⤓'s focus ring. The white
+   header-button recipe these rules once drew (a 22px ←, a "⤓ PDF" button with a white edge, a gold hover on the
+   ←) was outranked by Satin on every guide from v29.24 and is gone (guides check, 16 Dec 2026). */
 .btn-back {
-    color: white;
     text-decoration: none;
-    font-size: 22px;
-    line-height: 1;
-    padding: 2px 6px 2px 0;
-    flex-shrink: 0;
-    min-width: 44px;
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
     touch-action: manipulation;
 }
 .btn-back:active { opacity: 0.7; }
-/* One hover for the ← on every guide (desktop audit, Nov 2026). It had none on four of them, and on
-   the Railcard guide that page's own `a:hover` (amber, for links in the text) reached it — amber on
-   navy, ~3.3:1. Gold, the header's own accent, at 10:1 on the navy; (0,2,0) outranks any page's
-   `a:hover`, so no guide's link colour can reach the arrow again. */
-.btn-back { transition: color 0.15s; }
-@media (hover: hover) and (pointer: fine) {
-    .btn-back:hover { color: var(--gold); }
-}
+/* The ‹ sits on the navy header, so its ring is white (css-tokens.md → `--focus-outline-light`). No corner of its own:
+   a 4px one here, at (0,2,0), squared Satin's round ‹ the moment it took focus (guides check, 16 Dec 2026); the ring
+   follows the circle. */
 .btn-back:focus-visible {
     outline: 2px solid rgba(255, 255, 255, 0.85);
     outline-offset: 2px;
-    border-radius: 4px;
 }
 
 .btn-pdf {
     flex-shrink: 0;
-    background: rgba(255, 255, 255, 0.12);
-    color: white;
-    border: 1px solid rgba(255, 255, 255, 0.32);
-    border-radius: 6px;
     font-family: inherit;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 6px 10px;
     cursor: pointer;
-    margin-left: auto;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
 }
-@media (hover: hover) and (pointer: fine) {
-    .btn-pdf:hover { background: rgba(255, 255, 255, 0.22); }
-}
 .btn-pdf:active { opacity: 0.8; }
-.btn-pdf:focus-visible {
-    outline: 2px solid rgba(255, 255, 255, 0.85);
-    outline-offset: 2px;
-}
 
 /* ── "Printing isn’t available here" (v24.61, iOS 27 audit A1) ────────────────────────────────
-   Shown by guide-print.js under the header when ⤓ PDF is tapped in a home-screen app on iOS 27,
-   where window.print() silently does nothing. An inline status line rather than a dialog because
-   the guides load no overlay machinery; the button is the one tap that fixes it. */
+   Shown by guide-print.js under the door's ⤓ (under the header on a page with no door) when ⤓ is tapped
+   in a home-screen app on iOS 27, where window.print() silently does nothing. An inline status line
+   rather than a dialog because the guides load no overlay machinery; the button is the one tap that
+   fixes it. Not straight under the header: Satin's navy corners hang 24px below it and drew over the
+   strip's first line (guides check, 16 Dec 2026). */
 .print-unavailable {
     margin: 0;
     padding: 12px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
@@ -285,8 +266,9 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
    red: nothing on the page is WRONG, and a red banner would teach staff to disregard the page rather
    than to check it. It was three copies of one recipe; each page keeps only its print treatment.
    Each side takes its own safe-area inset. 728 = the 760px column less its 16px sides, so the words
-   start where the header's ←, the chips and the text do. Its paragraphs keep the reset's zero
-   block margins — never `margin: 0`, which would undo the centring. */
+   start where the chips and the text do. Its paragraphs keep the reset's zero block margins — never
+   `margin: 0`, which would undo the centring. On screen Satin draws it as a sunken box, which from
+   800px stops at the column's edges as the door and the cards do (the end of this sheet). */
 .source-banner {
     background: var(--amber-bg);
     border-bottom: 2px solid var(--amber);
@@ -333,24 +315,22 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
 /* ── Anchor landing under the sticky header ─────────────────────────────────
    A search hit or an in-page link lands on an id; without a scroll margin the heading sits UNDER
    the sticky header. Every guide measures its sticky stack in JS once the fonts are in — the header
-   plus the chip bar (121–138px at 375px; guide-chips.js) — and re-lands a deep link
-   that is still landing. This is only the value a deep link lands with before that measurement
-   arrives, or with no script, when the chip bar is not sticky (below) and the stack is the header
-   alone: the document guides' header at the DEFAULT TEXT SIZE — 78px from 360px, 123px at 320px
-   where the subtitle wraps — plus a 12px gap. Larger text wraps the title too (115–136px at
-   360–375px, 150px at 1.3×), which no width query can see, so only the measurement follows it
-   (whole-app review, Nov 2026). :where() keeps this at zero specificity, so any page rule or the JS
-   inline value wins. */
+   plus the chip bar (guide-chips.js) — and re-lands a deep link that is still landing. This is only
+   the value a deep link lands with before that measurement arrives, or with no script, when the chip
+   bar is not sticky (below) and the stack is the header alone. The figures were set for the header
+   before Satin (78–123px tall by width, more under larger text). Satin's is a 56px bar with no title
+   in it, and its navy corners hang 24px lower, so both are now generous, and are kept so: larger text
+   wraps the masthead's name, which no width query can see, and only the measurement follows it
+   (whole-app review, Nov 2026; guides check, 16 Dec 2026). :where() keeps this at zero specificity,
+   so any page rule or the JS inline value wins. */
 :where([id]) { scroll-margin-top: 90px; }
 @media (max-width: 359px) { :where([id]) { scroll-margin-top: 136px; } }
 
 /* ── Section chip-bar (shared v17.72) ────────────────────────────────────────
-   Sticky quick-nav on all five guides (the two document guides since v25.80; guide-doc.css
-   repaints its ground). Unified here from the two byte-identical per-page copies; the fip
-   variant is the canonical one, so railcard now also gets the `.chip[aria-current]`
-   active-chip highlight it previously lacked. Every token it reads is this file's own; the
-   document guides override --border with their own grey, and guide-doc.css repaints the bar
-   on their ground. Border-radius stays a 99px literal — guides don't import the app token system. */
+   Sticky quick-nav on all five guides (the two document guides since v25.80). Here: its place, its
+   stickiness and its wrapping, which hold on every guide. Its look — the bar's ground and hairline, the
+   chips' sunken fill, edge and corner, the chosen chip — is Satin's, at the end of this sheet. The bar is
+   hidden on paper. */
 .chip-bar {
     position: sticky;
     top: 54px;   /* refined by the page's JS to the measured header height */
@@ -387,11 +367,11 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
         padding-left:  max(12px, env(safe-area-inset-left),  calc((100% - 760px) / 2 + 16px));
         padding-right: max(12px, env(safe-area-inset-right), calc((100% - 760px) / 2 + 16px));
     }
-    /* …and so does the header above it (desktop audit, Nov 2026): the ← and ⤓ PDF sat at the window's
-       edges — the ← at x=16 over text starting at x=596 at 1920 — so the two controls read as the
-       browser's rather than the page's. The navy band stays full-bleed; only its contents move in, to
-       the same column edge as the chips and the text. Phones are untouched (`max()` keeps 16px). The
-       two document guides' `.page` (guide-doc.css) is the same 760/16 column. */
+    /* …and so does the header above it (desktop audit, Nov 2026): the ‹ sat at the window's edge — at
+       x=16 over text starting at x=596 at 1920 — so it read as the browser's rather than the page's.
+       The navy band stays full-bleed; only its contents move in, to the same column edge as the chips
+       and the text. Phones are untouched (`max()` keeps 16px). The two document guides' `.page`
+       (guide-doc.css) is the same 760/16 column. */
     .page-header {
         padding-left:  max(16px, env(safe-area-inset-left),  calc((100% - 760px) / 2 + 16px));
         padding-right: max(16px, env(safe-area-inset-right), calc((100% - 760px) / 2 + 16px));
@@ -422,43 +402,27 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
 @media (min-width: 641px) and (min-height: 600px) and (pointer: coarse), (min-width: 1024px) and (pointer: coarse) {
     .chip-bar { row-gap: 15px; }
 }
+/* What a chip DOES on every guide; what it LOOKS like — the sunken fill, the hairline edge, the 12px corner, the chosen
+   chip, the press and the hover — is Satin's, at the end of this sheet. The gold chosen chip, its gold press and its
+   navy-edged hover that stood here were outranked by Satin on every guide from v29.24, and took the hover with them
+   (guides check, 16 Dec 2026: a mouse got no change at all over an unchosen chip). */
 .chip {
     flex-shrink: 0;
-    background: var(--white);
-    border: 1px solid var(--border);
-    border-radius: 99px;
     font-family: inherit;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--navy);
-    padding: 5px 11px;
     cursor: pointer;
     white-space: nowrap;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
     /* `color` eases WITH the fill (css-tokens.md → "A colour may not transition independently of the ground
        behind it"): a chosen chip once turned navy with white words, and with only the fill eased the words
-       were white on a still-white chip for part of the 150ms. Gold keeps navy words (v25.83), so the words no
-       longer change — the rule stays for whichever colour comes next. */
+       were white on a still-white chip for part of the 150ms. */
     transition: background 0.15s, color 0.15s, border-color 0.15s, box-shadow 0.15s;
 }
-/* Desktop affordance (v18.79) — the chips previously only reacted on :active, so a mouse gave
-   no feedback at all. Colour-fade only, no transform (nothing for reduced-motion to opt out of). */
-@media (hover: hover) and (pointer: fine) {
-    .chip:hover { border-color: var(--navy); box-shadow: 0 1px 4px rgba(0, 30, 60, 0.12); }
-}
-/* The press is the colour the chip is about to become, so one tap shows one colour, not navy then gold. */
-.chip:active { background: var(--gold); color: var(--navy); border-color: var(--gold); }
 .chip:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
-/* THE CHOSEN SECTION IS GOLD, WITH NAVY WORDS, ON EVERY GUIDE (owner, 12 Nov 2026 — v25.83). It was navy,
-   which in the app means a button that DOES something (css-tokens.md → "Whatever you have chosen wears the
-   page's colour"). The app colours a choice by its page, but three of the five guides belong to no page, so
-   the guides take their own accent instead: the gold of the rule under every header and the dash before
-   every section title. One colour for one family; navy on gold reads at about 11:1. Set by the page's script
-   (guide-chips.js) on a tap, a link or the scroll; e2e/guides.spec.js reads it off all five. */
-.chip[aria-current] { background: var(--gold); color: var(--navy); border-color: var(--gold); }
-/* …AND UNDER WINDOWS HIGH CONTRAST, A RING (bug and regression check, 13 Nov 2026). A forced-colours theme
-   repaints every fill as Canvas, so the gold went and the chosen chip painted exactly like the ones beside it.
+/* THE CHOSEN SECTION IS MARKED BY `aria-current`, set by guide-chips.js on a tap, a link or the scroll; Satin draws it
+   (a breath of navy with a navy ring and navy words) and e2e/guides.spec.js reads it off all five.
+   …AND UNDER WINDOWS HIGH CONTRAST, A RING (bug and regression check, 13 Nov 2026). A forced-colours theme
+   repaints every fill as Canvas, so the tint went and the chosen chip painted exactly like the ones beside it.
    The app's rule for this is in shared.css (A CHOSEN CONTROL IN A FORCED-COLOURS THEME), and the guides load
    none of shared.css, so the shell states the same two lines for the one chosen control a guide has: a 2px
    Highlight outline inside the chip, and, focused, a 6px double one — the chosen ring inside, a focus ring
@@ -470,13 +434,14 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
 }
 
 /* ── Touch targets without a taller chrome (v24.30 polish pass) ─────────────────────────────────
-   Measured: the ⤓ PDF button is 54×29 and every section chip 27px tall — under the 44px touch
-   target, on the two controls a reader uses most. Making them TALLER would grow the sticky stack,
-   which the guide rules already call an accepted cost on a small phone, so the hit area grows
-   instead of the drawn box: an invisible pseudo-element extends each control vertically. The PDF
-   button has the header's full 78px to extend into (29 + 2×8 = 45). A chip may only use the
-   chip-bar's own padding — the bar scrolls horizontally, so it clips anything past its box — which
-   gives 27 + 7 + 8 = 42. Coarse pointers only; a mouse needs none of it and hover is unaffected. */
+   Under the 44px touch target, on the two controls a reader uses most: the ⤓ is a 36px circle in the
+   door and every section chip 34px tall (Satin, the end of this sheet). Making them TALLER would grow
+   the door and the sticky stack, which the guide rules already call an accepted cost on a small phone,
+   so the hit area grows instead of the drawn box: an invisible pseudo-element extends each control
+   vertically. The ⤓ gets 36 + 2×8 = 52 by 44 (its `::before` adds 4px all round for a mouse too). A
+   chip may only use the chip-bar's own padding — the bar scrolls horizontally, so it clips anything
+   past its box — which gives 34 + 7 + 8 = 49. Coarse pointers only; a mouse needs none of it and
+   hover is unaffected. (The figures were 54×29 and 27px before Satin, v24.30.) */
 @media (pointer: coarse) {
     .btn-pdf, .chip { position: relative; }
     .btn-pdf::after { content: ""; position: absolute; inset: -8px -4px; }
@@ -484,8 +449,8 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
 }
 
 /* ── Print ──────────────────────────────────────────────────────────────────
-   railcard/rangers/fip print the sticky header itself as the page's title banner;
-   print-color-adjust keeps the navy from rendering white-on-white. The staff and
+   railcard/rangers/fip print the sticky header itself as the page's title banner (its `.sp-gprint`
+   copy of the title block); print-color-adjust keeps any fill it is given. The staff and
    pay-calculator guides mark .page-header .no-print and print their own in-document
    banner, so these rules are inert there. Hiding the buttons + chip-bar is safe everywhere. */
 /* Satin's door (`.sp-gdoor`, each guide's markup: the guide's tile, title and question) is screen furniture: printed, it
@@ -536,102 +501,121 @@ input, textarea, select { caret-color: var(--navy); }
    never a size, a margin or a padding: the Staff & Admin Guide prints on exactly two sheets (e2e/print.spec.js). */
 @media screen {
     /* ── the guides' screen (design/satin/guide/screen.css until v29.24) ── */
-    @media screen {
-        body.satinguide { --sg-surface: oklch(98% 0.004 250deg); --sg-sunken: oklch(96.3% 0.006 250deg); --sg-hair: oklch(93.1% 0 0); --sg-rest-edge: oklch(84.5% 0 0); --sg-orange: oklch(77.0% 0.1741 64.1deg); --sg-orange-text: oklch(44.0% 0.1741 64.1deg); --sg-green: oklch(48.5% 0.145 144.2deg); --sg-green-text: oklch(42.5% 0.1159 144.3deg); --sg-red: oklch(56.8% 0.2002 26.4deg); --sg-mid: oklch(45.0% 0 0); --sg-ink: oklch(32.1% 0 0); --sg-light: oklch(50.0% 0 0); --sg-shadow-1: 0 1px 2px rgba(0,22,48,0.08), 0 2px 8px rgba(0,22,48,0.10); --bg: var(--sg-surface); --rule: var(--sg-hair); --border: var(--sg-hair); --text: var(--sg-ink); --mid: var(--sg-mid); --light: var(--sg-light); --amber: var(--sg-orange-text); --amber-bg: color-mix(in oklab, var(--sg-orange) 10%, white); --amber-bdr: color-mix(in oklab, var(--sg-orange) 40%, white); --green: var(--sg-green-text); --green-bg: color-mix(in oklab, var(--sg-green) 9%, white); --green-bdr: color-mix(in oklab, var(--sg-green) 34%, white); --red: color-mix(in oklch, var(--sg-red) 82%, black); --red-bg: color-mix(in oklch, var(--sg-red) 10%, white); --red-bdr: color-mix(in oklab, var(--sg-red) 40%, white); --info-bg: color-mix(in oklab, var(--navy) 5%, white); --navy-bg: color-mix(in oklab, var(--navy) 5%, white); --tip-bg: color-mix(in oklab, var(--navy) 5%, white); --tip-border: color-mix(in oklab, var(--navy) 18%, white); --tip-strong: var(--navy); --yellow-bdr: color-mix(in oklab, var(--sg-orange) 40%, white); --blue-bdr: color-mix(in oklab, var(--navy) 18%, white); --warn-text: var(--sg-orange-text); --shadow-card: none; background: var(--sg-surface); }
-        body.satinguide .page-header { border-bottom: 0; gap: 12px; }
-        body.satinguide .page-header::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 24px; pointer-events: none; background: radial-gradient(circle at 100% 100%, transparent 23.5px, var(--navy) 24px) left top / 24px 24px no-repeat, radial-gradient(circle at 0 100%, transparent 23.5px, var(--navy) 24px) right top / 24px 24px no-repeat; }
-        body.satinguide .page-header { min-height: 56px; }
-        body.satinguide .sp-gbrand { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
-        body.satinguide .sp-gbrand img { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12); }
-        body.satinguide .sp-gname { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
-        body.satinguide .sp-gname .sp-w2 { color: rgba(255, 255, 255, 0.7); font-weight: 600; }
-        body.satinguide .btn-back { flex: none; width: 40px; height: 40px; min-width: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.09); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); color: white; font-size: 24px; line-height: 1; position: relative; }
-        body.satinguide .btn-back::before { content: ''; position: absolute; inset: -2px; }
-        /* A MOUSE GETS ONE HOVER (found at the move, 2.7): the circle's white words outranked the shell's gold `.btn-back:hover`,
-           so a mouse got none at all. The circle deepens, as the card pages' menu button does (--on-navy-raised-strong). */
-        @media (hover: hover) and (pointer: fine) { body.satinguide .btn-back:hover { background: rgba(255, 255, 255, 0.16); color: white; } }
-        body.satinguide .btn-back { min-height: 0; }
-        body.satinguide .page-header { padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: 8px; }
-        @media (max-width: 340px) {
-            body.satinguide .sp-gname { font-size: 16px; }
-        }
-        /* Each side clears its own safe-area inset (found at the move, 2.7), as the shell's header and column do: a phone held on
-           its side with a cut-out on one edge ran the door's tile and the sources tile under it. */
-        body.satinguide .sp-gdoor { display: grid; grid-template-columns: 40px minmax(0, 1fr) 36px; column-gap: 12px; align-items: center; padding: 14px max(16px, env(safe-area-inset-right)) 6px max(16px, env(safe-area-inset-left)); background: var(--sg-surface); }
-        body.satinguide .sp-gtile { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; background: color-mix(in oklab, var(--navy) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 22%, white); }
-        body.satinguide .sp-gdoor h1 { color: var(--navy); font-size: 18px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; margin: 0; text-wrap: balance; }
-        body.satinguide .sp-gq { color: var(--sg-mid); font-size: 13px; font-weight: 600; line-height: 1.4; margin: 2px 0 0; }
-        body.satinguide .sp-gdoor .btn-pdf { width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; position: relative; background: color-mix(in oklab, var(--navy) 7%, white); color: var(--navy); font-size: 17px; font-weight: 700; box-shadow: none; }
-        body.satinguide .sp-gdoor .btn-pdf::before { content: ''; position: absolute; inset: -4px; }
-        body.satinguide .source-banner { margin: 14px max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); padding: 12px 14px; border: 0; border-radius: 14px; background: var(--sg-sunken); box-shadow: inset 0 0 0 1px var(--sg-hair); }
-        body.satinguide .source-banner p { font-size: 13px; line-height: 1.4; }
-        body.satinguide .draft-title { color: var(--sg-orange-text); font-size: 14px; letter-spacing: 0; }
-        body.satinguide .chip-bar { background: var(--sg-surface); border-bottom: 1px solid var(--sg-hair); padding-top: 12px; padding-bottom: 10px; gap: 6px; }
-        body.satinguide .chip { min-height: 34px; min-width: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--sg-sunken); box-shadow: inset 0 0 0 1px var(--sg-hair); color: var(--sg-mid); font-size: 13px; font-weight: 600; }
-        body.satinguide .chip[aria-current], body.satinguide .chip:active { background: color-mix(in oklab, var(--navy) 9%, white); box-shadow: inset 0 0 0 1.5px var(--navy); color: var(--navy); }
-        body.satinguide .chip[aria-current] { font-weight: 700; }
-        body.satinguide h2 { font-size: 18px; letter-spacing: -0.02em; line-height: 1.25; color: var(--navy); }
-        body.satinguide h2::before { display: none; }
-        body.satinguide h2::after { display: none; }
-        body.satinguide main h2:not(:first-child), body.satinguide .page h2:not(:first-child) { padding-top: 18px; border-top: 1px solid var(--sg-hair); }
-        /* A sub-heading is the app's card title, 14px (found at the move, 2.7: Satin's card pages set theirs at 14px on the owner's
-           word, 9 Dec 2026, and the guides alone had 15px). */
-        body.satinguide h3 { font-size: var(--type-body); }
-        body.satinguide { --sg-grey: oklch(70% 0 0); }
-        body.satinguide .card { background: white; border-radius: 14px; border: 0; box-shadow: inset 0 0 0 1px var(--sg-hair); }
-        body.satinguide .rc, body.satinguide .qc-group, body.satinguide .rr-card, body.satinguide .rr-no-item { --t: var(--sg-grey); border: 0; border-radius: 14px; background: color-mix(in oklab, var(--t) 6%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 30%, white); }
-        body.satinguide .rc > :last-child, body.satinguide .qc-group > :last-child, body.satinguide .rr-card > :last-child, body.satinguide .rr-no-item > :last-child, body.satinguide .photo-note > :last-child { margin-bottom: 0; }
-        body.satinguide .rc { padding: 12px 13px; }
-        body.satinguide .rc, body.satinguide .qc-none, body.satinguide .rr-green { --t: var(--sg-green); }
-        body.satinguide .rc.amber, body.satinguide .qc-min, body.satinguide .rr-amber { --t: var(--sg-orange); }
-        body.satinguide .rc.red, body.satinguide .qc-fixed, body.satinguide .rr-no-item { --t: var(--sg-red); }
-        body.satinguide .rc.rc-navy, body.satinguide .qc-fare { --t: var(--navy); }
-        body.satinguide .gotcha--wide { background: white; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
-        body.satinguide .box, body.satinguide .weekend-note, body.satinguide .rc-chiltern, body.satinguide .quick, body.satinguide .rr-chiltern, body.satinguide .gotcha:has(> .gotcha-title), body.satinguide .info, body.satinguide .rc-correction, body.satinguide .rc-unsourced, body.satinguide .fip-unresolved { --t: var(--navy); border: 0; border-radius: 10px; background: color-mix(in oklab, var(--t) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 26%, white); }
-        body.satinguide .box-yellow, body.satinguide .rc-chiltern, body.satinguide .rr-chiltern, body.satinguide .gotcha:has(> .gotcha-title), body.satinguide .info.tip { --t: var(--sg-orange); background: color-mix(in oklab, var(--t) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 40%, white); }
-        body.satinguide .box-red, body.satinguide .rr-chiltern.rr-unresolved, body.satinguide .rc-correction, body.satinguide .fip-unresolved { --t: var(--sg-red); background: color-mix(in oklch, var(--t) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 36%, white); }
-        body.satinguide .weekend-note { --t: var(--sg-green); background: color-mix(in oklab, var(--t) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 34%, white); }
-        body.satinguide .rc-unsourced { --t: var(--sg-grey); }
-        body.satinguide .box-yellow strong:first-child, body.satinguide .box-yellow .gotcha-title, body.satinguide .amber strong:first-child, body.satinguide .amber .gotcha-title { color: var(--sg-orange-text); }
-        body.satinguide .tag, body.satinguide .tl-tag { border-radius: 7px; font-weight: 700; }
-        body.satinguide .tl-tag { font-size: 11px; }
-        body.satinguide .rc-cost { font-size: var(--type-small); font-weight: 700; line-height: 18px; padding: 0 7px; }
-        /* A 1em corner, not 999px, and a line height that grows with the words, not 16px (found at the move, 2.7): one line is the
-           same 18px pill, a badge wrapped under large text a rounded rectangle and not a bubble, as rangers-guide.css argues. */
-        body.satinguide .pill { border-radius: 1em; font-size: var(--type-small); font-weight: 700; line-height: 1.3334; padding: 0 7px; }
+    body.satinguide { --sg-surface: oklch(98% 0.004 250deg); --sg-sunken: oklch(96.3% 0.006 250deg); --sg-hair: oklch(93.1% 0 0); --sg-rest-edge: oklch(84.5% 0 0); --sg-orange: oklch(77.0% 0.1741 64.1deg); --sg-orange-text: oklch(44.0% 0.1741 64.1deg); --sg-green: oklch(48.5% 0.145 144.2deg); --sg-green-text: oklch(42.5% 0.1159 144.3deg); --sg-red: oklch(56.8% 0.2002 26.4deg); --sg-mid: oklch(45.0% 0 0); --sg-ink: oklch(32.1% 0 0); --sg-light: oklch(50.0% 0 0); --sg-shadow-1: 0 1px 2px rgba(0,22,48,0.08), 0 2px 8px rgba(0,22,48,0.10); --bg: var(--sg-surface); --rule: var(--sg-hair); --border: var(--sg-hair); --text: var(--sg-ink); --mid: var(--sg-mid); --light: var(--sg-light); --amber: var(--sg-orange-text); --amber-bg: color-mix(in oklab, var(--sg-orange) 10%, white); --amber-bdr: color-mix(in oklab, var(--sg-orange) 40%, white); --green: var(--sg-green-text); --green-bg: color-mix(in oklab, var(--sg-green) 9%, white); --green-bdr: color-mix(in oklab, var(--sg-green) 34%, white); --red: color-mix(in oklch, var(--sg-red) 82%, black); --red-bg: color-mix(in oklch, var(--sg-red) 10%, white); --red-bdr: color-mix(in oklab, var(--sg-red) 40%, white); --info-bg: color-mix(in oklab, var(--navy) 5%, white); --navy-bg: color-mix(in oklab, var(--navy) 5%, white); --tip-bg: color-mix(in oklab, var(--navy) 5%, white); --tip-border: color-mix(in oklab, var(--navy) 18%, white); --tip-strong: var(--navy); --yellow-bdr: color-mix(in oklab, var(--sg-orange) 40%, white); --blue-bdr: color-mix(in oklab, var(--navy) 18%, white); --warn-text: var(--sg-orange-text); --shadow-card: none; background: var(--sg-surface); }
+    body.satinguide .page-header { border-bottom: 0; gap: 12px; }
+    body.satinguide .page-header::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 24px; pointer-events: none; background: radial-gradient(circle at 100% 100%, transparent 23.5px, var(--navy) 24px) left top / 24px 24px no-repeat, radial-gradient(circle at 0 100%, transparent 23.5px, var(--navy) 24px) right top / 24px 24px no-repeat; }
+    body.satinguide .page-header { min-height: 56px; }
+    body.satinguide .sp-gbrand { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+    body.satinguide .sp-gbrand img { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12); }
+    body.satinguide .sp-gname { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    body.satinguide .sp-gname .sp-w2 { color: rgba(255, 255, 255, 0.7); font-weight: 600; }
+    body.satinguide .btn-back { flex: none; width: 40px; height: 40px; min-width: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.09); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); color: white; font-size: 24px; line-height: 1; position: relative; }
+    body.satinguide .btn-back::before { content: ''; position: absolute; inset: -2px; }
+    /* A MOUSE GETS ONE HOVER (found at the move, 2.7): the circle's white words outranked the shell's gold `.btn-back:hover`,
+       so a mouse got none at all. The circle deepens, as the card pages' menu button does (--on-navy-raised-strong). */
+    @media (hover: hover) and (pointer: fine) { body.satinguide .btn-back:hover { background: rgba(255, 255, 255, 0.16); color: white; } }
+    body.satinguide .btn-back { min-height: 0; }
+    body.satinguide .page-header { padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: 8px; }
+    @media (max-width: 340px) {
+        body.satinguide .sp-gname { font-size: 16px; }
     }
+    /* Each side clears its own safe-area inset (found at the move, 2.7), as the shell's header and column do: a phone held on
+       its side with a cut-out on one edge ran the door's tile and the sources tile under it. */
+    body.satinguide .sp-gdoor { display: grid; grid-template-columns: 40px minmax(0, 1fr) 36px; column-gap: 12px; align-items: center; padding: 14px max(16px, env(safe-area-inset-right)) 6px max(16px, env(safe-area-inset-left)); background: var(--sg-surface); }
+    body.satinguide .sp-gtile { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; background: color-mix(in oklab, var(--navy) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 22%, white); }
+    body.satinguide .sp-gdoor h1 { color: var(--navy); font-size: 18px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; margin: 0; text-wrap: balance; }
+    body.satinguide .sp-gq { color: var(--sg-mid); font-size: 13px; font-weight: 600; line-height: 1.4; margin: 2px 0 0; }
+    body.satinguide .sp-gdoor .btn-pdf { width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; position: relative; background: color-mix(in oklab, var(--navy) 7%, white); color: var(--navy); font-size: 17px; font-weight: 700; box-shadow: none; }
+    body.satinguide .sp-gdoor .btn-pdf::before { content: ''; position: absolute; inset: -4px; }
+    body.satinguide .source-banner { margin: 14px max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); padding: 12px 14px; border: 0; border-radius: 14px; background: var(--sg-sunken); box-shadow: inset 0 0 0 1px var(--sg-hair); }
+    body.satinguide .source-banner p { font-size: 13px; line-height: 1.4; }
+    body.satinguide .draft-title { color: var(--sg-orange-text); font-size: 14px; letter-spacing: 0; }
+    body.satinguide .chip-bar { background: var(--sg-surface); border-bottom: 1px solid var(--sg-hair); padding-top: 12px; padding-bottom: 10px; gap: 6px; }
+    body.satinguide .chip { min-height: 34px; min-width: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--sg-sunken); box-shadow: inset 0 0 0 1px var(--sg-hair); color: var(--sg-mid); font-size: 13px; font-weight: 600; }
+    body.satinguide .chip[aria-current], body.satinguide .chip:active { background: color-mix(in oklab, var(--navy) 9%, white); box-shadow: inset 0 0 0 1.5px var(--navy); color: var(--navy); }
+    body.satinguide .chip[aria-current] { font-weight: 700; }
+    /* A MOUSE GETS A HOVER ON THE CHIPS AND THE ⤓ (guides check, 16 Dec 2026). The shell's `.chip:hover` and `.btn-pdf:hover` lost
+       to the rules above at Satin's weight, so neither control answered a mouse at all: the recipe of the FIP guide's finder
+       chips (below) and of its Print button. Never on the chosen chip, which keeps its own look (css-tokens.md → "Hover never
+       repaints a chosen control"). */
+    @media (hover: hover) and (pointer: fine) {
+        body.satinguide .chip:not([aria-current]):not(:active):hover { background: color-mix(in oklab, var(--navy) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 30%, white); color: var(--navy); }
+        body.satinguide .sp-gdoor .btn-pdf:hover { background: color-mix(in oklab, var(--navy) 12%, white); }
+    }
+    body.satinguide h2 { font-size: 18px; letter-spacing: -0.02em; line-height: 1.25; color: var(--navy); }
+    /* …but not the Staff Guide's second banner title, an h2 inside the navy `.guide-header`: the rule above outranks
+       guide-doc.css's `.guide-header h2`, and drew "Marylebone Roster — Admin Guide" navy on its navy gradient, 1:1, on every
+       screen from v29.24 (guides check, 16 Dec 2026). Its own size and white words, restated at Satin's weight; paper is the
+       print block's. */
+    body.satinguide .guide-header h2 { font-size: 17px; letter-spacing: -0.2px; line-height: 1.2; color: white; }
+    @media (max-width: 640px) { body.satinguide .guide-header h2 { font-size: 15px; } }
+    body.satinguide h2::before { display: none; }
+    body.satinguide h2::after { display: none; }
+    body.satinguide main h2:not(:first-child), body.satinguide .page h2:not(:first-child) { padding-top: 18px; border-top: 1px solid var(--sg-hair); }
+    /* A sub-heading is the app's card title, 14px (found at the move, 2.7: Satin's card pages set theirs at 14px on the owner's
+       word, 9 Dec 2026, and the guides alone had 15px). */
+    body.satinguide h3 { font-size: var(--type-body); }
+    body.satinguide { --sg-grey: oklch(70% 0 0); }
+    body.satinguide .card { background: white; border-radius: 14px; border: 0; box-shadow: inset 0 0 0 1px var(--sg-hair); }
+    body.satinguide .rc, body.satinguide .qc-group, body.satinguide .rr-card, body.satinguide .rr-no-item { --t: var(--sg-grey); border: 0; border-radius: 14px; background: color-mix(in oklab, var(--t) 6%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 30%, white); }
+    body.satinguide .rc > :last-child, body.satinguide .qc-group > :last-child, body.satinguide .rr-card > :last-child, body.satinguide .rr-no-item > :last-child, body.satinguide .photo-note > :last-child { margin-bottom: 0; }
+    body.satinguide .rc { padding: 12px 13px; }
+    body.satinguide .rc, body.satinguide .qc-none, body.satinguide .rr-green { --t: var(--sg-green); }
+    body.satinguide .rc.amber, body.satinguide .qc-min, body.satinguide .rr-amber { --t: var(--sg-orange); }
+    body.satinguide .rc.red, body.satinguide .qc-fixed, body.satinguide .rr-no-item { --t: var(--sg-red); }
+    body.satinguide .rc.rc-navy, body.satinguide .qc-fare { --t: var(--navy); }
+    body.satinguide .gotcha--wide { background: white; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
+    body.satinguide .box, body.satinguide .weekend-note, body.satinguide .rc-chiltern, body.satinguide .quick, body.satinguide .rr-chiltern, body.satinguide .gotcha:has(> .gotcha-title), body.satinguide .info, body.satinguide .rc-correction, body.satinguide .rc-unsourced, body.satinguide .fip-unresolved { --t: var(--navy); border: 0; border-radius: 10px; background: color-mix(in oklab, var(--t) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 26%, white); }
+    body.satinguide .box-yellow, body.satinguide .rc-chiltern, body.satinguide .rr-chiltern, body.satinguide .gotcha:has(> .gotcha-title), body.satinguide .info.tip { --t: var(--sg-orange); background: color-mix(in oklab, var(--t) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 40%, white); }
+    body.satinguide .box-red, body.satinguide .rr-chiltern.rr-unresolved, body.satinguide .rc-correction, body.satinguide .fip-unresolved { --t: var(--sg-red); background: color-mix(in oklch, var(--t) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 36%, white); }
+    body.satinguide .weekend-note { --t: var(--sg-green); background: color-mix(in oklab, var(--t) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 34%, white); }
+    body.satinguide .rc-unsourced { --t: var(--sg-grey); }
+    /* A yellow box's lead-in takes the box's orange. Not the Railcard guide's `.amber` cards (guides check, 16 Dec 2026): there
+       `.amber strong:first-child` turned some 30 emphasised words the morning-rule amber, the navy Off-Peak chip and the navy
+       "Official" layer's key phrase among them, which is the three-layer split blurred. `.box-yellow .gotcha-title` and
+       `.amber .gotcha-title` matched nothing on any guide. */
+    body.satinguide .box-yellow strong:first-child { color: var(--sg-orange-text); }
+    body.satinguide .tag, body.satinguide .tl-tag { border-radius: 7px; font-weight: 700; }
+    body.satinguide .tl-tag { font-size: 11px; }
+    body.satinguide .rc-cost { font-size: var(--type-small); font-weight: 700; line-height: 18px; padding: 0 7px; }
+    /* A 1em corner, not 999px, and a line height that grows with the words, not 16px (found at the move, 2.7): one line is the
+       same 18px pill, a badge wrapped under large text a rounded rectangle and not a bubble, as rangers-guide.css argues. */
+    body.satinguide .pill { border-radius: 1em; font-size: var(--type-small); font-weight: 700; line-height: 1.3334; padding: 0 7px; }
     body.satinguide .sp-gdoor .btn-pdf:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
-    @media screen {
-        body.satinguide .feature-card, body.satinguide .install-card, body.satinguide .nav-tip, body.satinguide .photo-note, body.satinguide .photo-table, body.satinguide .split-half, body.satinguide .rc-layers { border: 0; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
-        body.satinguide .badge-item, body.satinguide .marker { border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
-        body.satinguide .myb-panel { border: 0; border-radius: 14px; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 13%, white); }
-        body.satinguide .pill-local, body.satinguide .pill-checked { border: 0; }
-        body.satinguide .pill-checked { color: var(--green); }
-        body.satinguide code { border: 0; border-radius: 6px; background: var(--sg-sunken); }
-        body.satinguide .admins-only { border: 0; background: color-mix(in oklab, var(--navy) 8%, white); color: var(--navy); }
-        body.satinguide .sb { --k: var(--sg-rest-edge); --ink: oklch(24.8% 0 0); border: 0; border-radius: 7px; padding: 2px 8px; letter-spacing: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); }
-        body.satinguide .sb-early { --k: oklch(77.0% 0.1741 64.1deg); --ink: oklch(44.0% 0.1741 64.1deg); }
-        body.satinguide .sb-late { --k: oklch(51.3% 0.1603 255.7deg); --ink: color-mix(in oklab, oklch(51.3% 0.1603 255.7deg) 78%, var(--navy)); }
-        body.satinguide .sb-night { --k: oklch(22.8% 0.0384 282.9deg); --ink: oklch(22.8% 0.0384 282.9deg); }
-        body.satinguide .sb-spare { --k: oklch(45.3% 0.1988 313.0deg); --ink: oklch(45.3% 0.1988 313.0deg); }
-        body.satinguide .sb-rdw { --k: oklch(53.1% 0.2015 5.6deg); --ink: oklch(41.5% 0.1605 355.7deg); }
-        body.satinguide .sb-al { --k: oklch(52.0% 0.098 182.5deg); --ink: oklch(43.0% 0.1010 182.5deg); }
-        body.satinguide .sb-absent { --k: oklch(49.3% 0 0); --ink: oklch(24.8% 0 0); }
-        body.satinguide .sb-other { --k: oklch(46.0% 0.1150 136.0deg); --ink: oklch(41.0% 0.1250 136.0deg); }
-        body.satinguide .sb-rest { background: white; box-shadow: inset 0 0 0 1px var(--sg-rest-edge); color: var(--sg-mid); }
-        body.satinguide .cf-popular a, body.satinguide .country-jump a { border: 0; border-radius: 12px; background: var(--sg-sunken); box-shadow: inset 0 0 0 1px var(--sg-hair); }
-        body.satinguide .btn-print-country { min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; box-shadow: none; background: color-mix(in oklab, var(--navy) 7%, white); color: var(--navy); font-weight: 600; }
-        body.satinguide .cf-nomatch { border: 0; border-radius: 10px; background: color-mix(in oklab, var(--navy) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 13%, white); }
-        body.satinguide .pay-item { border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
-        @media (hover: hover) and (pointer: fine) {
-            body.satinguide .cf-popular a:hover, body.satinguide .country-jump a:hover { background: color-mix(in oklab, var(--navy) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 30%, white); }
-            body.satinguide .btn-print-country:hover { background: color-mix(in oklab, var(--navy) 12%, white); }
-        }
+    body.satinguide .feature-card, body.satinguide .install-card, body.satinguide .nav-tip, body.satinguide .photo-note, body.satinguide .photo-table, body.satinguide .split-half, body.satinguide .rc-layers { border: 0; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
+    body.satinguide .badge-item, body.satinguide .marker { border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
+    body.satinguide .myb-panel { border: 0; border-radius: 14px; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 13%, white); }
+    body.satinguide .pill-local, body.satinguide .pill-checked { border: 0; }
+    body.satinguide .pill-checked { color: var(--green); }
+    /* `overflow-wrap: anywhere`: an address in a code chip (`garethdavidmiller.github.io`, `@chilternrailways.co.uk`) is one
+       unbreakable word, which ran past a 360px phone under Android's largest text (guides check, 16 Dec 2026). */
+    body.satinguide code { border: 0; border-radius: 6px; background: var(--sg-sunken); overflow-wrap: anywhere; }
+    body.satinguide .admins-only { border: 0; background: color-mix(in oklab, var(--navy) 8%, white); color: var(--navy); }
+    body.satinguide .sb { --k: var(--sg-rest-edge); --ink: oklch(24.8% 0 0); border: 0; border-radius: 7px; padding: 2px 8px; letter-spacing: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); }
+    body.satinguide .sb-early { --k: oklch(77.0% 0.1741 64.1deg); --ink: oklch(44.0% 0.1741 64.1deg); }
+    body.satinguide .sb-late { --k: oklch(51.3% 0.1603 255.7deg); --ink: color-mix(in oklab, oklch(51.3% 0.1603 255.7deg) 78%, var(--navy)); }
+    body.satinguide .sb-night { --k: oklch(22.8% 0.0384 282.9deg); --ink: oklch(22.8% 0.0384 282.9deg); }
+    body.satinguide .sb-spare { --k: oklch(45.3% 0.1988 313.0deg); --ink: oklch(45.3% 0.1988 313.0deg); }
+    body.satinguide .sb-rdw { --k: oklch(53.1% 0.2015 5.6deg); --ink: oklch(41.5% 0.1605 355.7deg); }
+    body.satinguide .sb-al { --k: oklch(52.0% 0.098 182.5deg); --ink: oklch(43.0% 0.1010 182.5deg); }
+    body.satinguide .sb-absent { --k: oklch(49.3% 0 0); --ink: oklch(24.8% 0 0); }
+    body.satinguide .sb-other { --k: oklch(46.0% 0.1150 136.0deg); --ink: oklch(41.0% 0.1250 136.0deg); }
+    body.satinguide .sb-rest { background: white; box-shadow: inset 0 0 0 1px var(--sg-rest-edge); color: var(--sg-mid); }
+    body.satinguide .cf-popular a, body.satinguide .country-jump a { border: 0; border-radius: 12px; background: var(--sg-sunken); box-shadow: inset 0 0 0 1px var(--sg-hair); }
+    body.satinguide .btn-print-country { min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; box-shadow: none; background: color-mix(in oklab, var(--navy) 7%, white); color: var(--navy); font-weight: 600; }
+    body.satinguide .cf-nomatch { border: 0; border-radius: 10px; background: color-mix(in oklab, var(--navy) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 13%, white); }
+    body.satinguide .pay-item { border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
+    @media (hover: hover) and (pointer: fine) {
+        body.satinguide .cf-popular a:hover, body.satinguide .country-jump a:hover { background: color-mix(in oklab, var(--navy) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 30%, white); }
+        body.satinguide .btn-print-country:hover { background: color-mix(in oklab, var(--navy) 12%, white); }
     }
     /* From 800px, where the header's ‹ takes the column's edge (found at the move, 2.7: from 900px only, so at 800–899px the
        door's tile and ⤓ sat 20px outside the column the header and the chips keep). */
     @media screen and (min-width: 800px) {
         body.satinguide .sp-gdoor { padding-left: max(16px, env(safe-area-inset-left), calc((100% - 728px) / 2)); padding-right: max(16px, env(safe-area-inset-right), calc((100% - 728px) / 2)); }
+        /* …and the source banner's sunken box with them (guides check, 16 Dec 2026): its words kept the column, but the box ran
+           from 16px to the window's far edge, where the door, the chips and the cards all stop at the column's. */
+        body.satinguide .source-banner { margin-left: max(16px, env(safe-area-inset-left), calc((100% - 728px) / 2)); margin-right: max(16px, env(safe-area-inset-right), calc((100% - 728px) / 2)); }
     }
     body.satinguide .rc-lbl, body.satinguide .rc-layer-lbl, body.satinguide .gotcha-tag, body.satinguide .admins-only, body.satinguide .sb, body.satinguide thead th { font-size: 11px; }
     body.satinguide strong, body.satinguide b { font-weight: 700; }
@@ -687,4 +671,25 @@ input, textarea, select { caret-color: var(--navy); }
         border-color: color-mix(in oklab, var(--navy) 16%, white) !important; border-left-color: var(--navy) !important;
     }
     body.satinguide .info.tip strong { color: var(--navy) !important; }
+}
+
+/* ══ UNDER WINDOWS HIGH CONTRAST, EVERY SATIN EDGE IS A REAL ONE (guides check, 16 Dec 2026) ═══════════════════════
+   Satin draws every edge on these pages as an inset `box-shadow` over `border: 0`, and a forced-colours theme removes
+   every box-shadow and repaints every fill as Canvas. So under it the chips were bare words, the ‹, the ⤓ and the FIP
+   guide's chips and Print buttons had no outline, and every card, box, pill and tag lost its edge, the cards running
+   into each other (measured on all five, with every one of those borderless). The app pages have the same answer in
+   shared-cards.css, which no guide loads: a thin border in the theme's own colours — ButtonText round a control,
+   CanvasText round a card, a box or a badge. System colours only, never a var(): a brand colour here is the failure
+   this exists to prevent (native-surface-parity.test.mjs contract 14). Inside border-box sizing, so nothing moves.
+   The chosen chip keeps its Highlight ring above, inside this edge. e2e/forced-colors.spec.js reads the pixels. */
+@media (forced-colors: active) {
+    body.satinguide :is(.chip, .sp-gdoor .btn-pdf, .btn-back, .cf-popular a, .country-jump a, .btn-print-country) {
+        border: 1px solid ButtonText;
+    }
+    body.satinguide :is(.card, .rc, .qc-group, .rr-card, .rr-no-item, .gotcha--wide, .box, .weekend-note, .rc-chiltern,
+        .quick, .rr-chiltern, .gotcha:has(> .gotcha-title), .info, .rc-correction, .rc-unsourced, .fip-unresolved,
+        .feature-card, .install-card, .nav-tip, .photo-note, .photo-table, .split-half, .rc-layers, .badge-item, .marker,
+        .myb-panel, .cf-nomatch, .pay-item, .source-banner, .pill, .tag, .tl-tag, .sb, .admins-only) {
+        border: 1px solid CanvasText;
+    }
 }

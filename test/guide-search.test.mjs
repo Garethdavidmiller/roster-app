@@ -166,3 +166,28 @@ test('a result title leaves out its heading\'s leading emoji — the row leads w
         assert.ok(hit && !startsWithEmoji.test(hit.title) && hit.title.trim() === hit.title, `"${u.t}" → "${hit?.title}"`);
     }
 });
+
+// ONE RULE IN CONFLICT IS NOT A PRODUCT IN CONFLICT (rangers audit O3, 16 Dec 2026). The index says which states a unit
+// declares only through a claim-level marker (`c`); the result carries it verbatim beside the evidence, which it changes
+// in nothing — rule 1 still holds.
+test('a claim-level state passes through as `claim`, and the evidence is untouched by it', () => {
+    const idx = [UNIT({ page: 'rangers-guide.html', id: 'rr-shakespeare', t: 'Shakespeare Explorer', tt: 'shakespeare explorer',
+        e: ['conflict'], c: ['conflict'] }), UNIT({ id: 'rc-gold', t: 'Gold', tt: 'gold', e: ['conflict'] })];
+    const [r] = searchGuideIndex(idx, 'shakespeare');
+    assert.deepEqual(r.evidence, ['conflict']);
+    assert.deepEqual(r.claim, ['conflict']);
+    assert.deepEqual(searchGuideIndex(idx, 'gold')[0].claim, [], 'a unit with no `c` (an older index, a card marker) has none');
+    r.claim.push('tampered');
+    assert.deepEqual(idx[0].c, ['conflict'], 'a result cannot reach back into the index');
+});
+
+// THE COUNT IS THE WHOLE COUNT (guides check, 16 Dec 2026). The drawer draws eight rows, and said "8 matches" for any query
+// with more — read out through the live region as the whole answer.
+test('the drawer\'s count says how many of how many when the rows are capped', async () => {
+    const { searchStatusText } = await import('../nav-guide-search.js');
+    assert.equal(searchStatusText(0, 0), 'No matches in the guides — try a different word');
+    assert.equal(searchStatusText(1, 1), '1 match');
+    assert.equal(searchStatusText(3, 3), '3 matches');
+    assert.equal(searchStatusText(8, 23), '8 of 23 matches');
+    assert.equal(searchStatusText(8, 8), '8 matches');
+});

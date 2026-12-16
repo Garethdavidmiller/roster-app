@@ -937,6 +937,7 @@ roster-app/
 │   ├── guide-app-parity.test.mjs ← the Staff & Admin Guide against the app's own lists
 │   ├── guide-colour-parity.test.mjs ← the guide palettes' contract with the app
 │   ├── guide-door-parity.test.mjs ← each guide's door (its tile, title and question) is the menu's own row, and its masthead the app's
+│   ├── guide-back.test.mjs ← a guide's ‹ steps back to the page it came from, by the drawer's `?from=` or a page's own link, and otherwise links where it says
 │   ├── module-parse.test.mjs   ← every root JS module parses as an ES module (`node --check` misses ES-module syntax errors)
 ├── e2e/                    ← the Playwright smoke suite (`npm run test:e2e`): every page in headless Chromium with the Firebase SDK stubbed. NOT part of `npm test`; CSP header violations need `npm run test:csp`
 │   ├── calendar-day-detail.spec.js ← the Calendar's day-detail panel: what a day is, what it changed from, its personal actions, one Back out
@@ -1305,7 +1306,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `nav-destinations.js` — `NAV_PAGES` · `pageName` · `NAV_INFORMATION` · `NAV_GUIDES` · `SECTION_MODS` · `PILL_GATES` · `visiblePills`
 - `nav-drawer-lightboxes.js` — `FOCUS_DELAY_MS` · `createDrawerLightboxes`
 - `nav-guide-fold.js` — `wireGuideFold`
-- `nav-guide-search.js` — `initGuideSearch`
+- `nav-guide-search.js` — `searchStatusText` · `initGuideSearch`
 - `nav-latest-doc.js` — `createLatestDocOpener`
 - `nav-panel-markup.js` — `injectNavPanel`
 - `nav-panel.js` — `resetNavPanel` · `initNavPanel`

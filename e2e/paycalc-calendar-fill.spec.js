@@ -531,6 +531,61 @@ test('paycalc: the calendar rows fit a 360px phone when the hours differ, longes
     }
 });
 
+// The owner's phone (16 Dec 2026): "Bank Holiday Rostered 8h 30m 1 day" ran its "1 day" UNDER the ✓. The → or ✓ is
+// out of the flow at the row's right, and Satin's padding had dropped the room kept for it, so a row whose words
+// just fit one line painted its last word beneath the glyph. Nothing above saw it: a word under the glyph is inside
+// the row (no overflow) and the glyph itself stays in place. So every line of the row's text is measured against
+// the glyph, across the phone widths where a long label just fits, with the rows unfilled (→) and matched (✓).
+test('paycalc: no word in a calendar row runs under its → or ✓, at any phone width', async ({ page }, info) => {
+    test.skip(!isTouchProject(info), 'a phone');
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.clock.setFixedTime(new Date('2026-09-02T09:00:00Z'));
+    await seedSession(page);
+    await seedMember(page);
+    await page.addInitScript(() => {
+        localStorage.setItem('myb_pc_ns_migrated', '1');
+        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
+        w.__E2E.docs = [{ id: 'b1', memberName: 'G. Miller', date: '2026-08-31', type: 'rdw', value: '06:00-14:30', source: 'manual' }];
+    });
+    await page.goto('/paycalc.html?payday=2026-09-18');
+    await expect(page.locator('.roster-row[data-cat="bhOt"]')).toBeVisible({ timeout: 10000 });
+    const clashes = () => page.locator('.roster-row').evaluateAll(els => els.flatMap(row => {
+        const glyph = /** @type {Element} */ (row.querySelector('.roster-cat-arrow, .roster-cat-match')).getBoundingClientRect();
+        const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+        const hits = [];
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            const host = /** @type {Element} */ (n.parentElement);
+            if (!n.textContent?.trim() || host.closest('.roster-cat-arrow, .roster-cat-match, .visually-hidden')) continue;
+            const range = document.createRange();
+            range.selectNodeContents(n);
+            for (const r of range.getClientRects()) {
+                const sameLine = r.bottom > glyph.top + 1 && r.top < glyph.bottom - 1;
+                if (sameLine && r.right > glyph.left - 2) hits.push(`${row.getAttribute('data-cat')} "${n.textContent.trim()}" ends ${Math.round(r.right - glyph.left + 2)}px into the glyph's space`);
+            }
+        }
+        return hits;
+    }));
+    const sweep = async (/** @type {string} */ state) => {
+        for (let width = 340; width <= 440; width += 4) {
+            await page.setViewportSize({ width, height: 800 });
+            expect(await clashes(), `${state} rows at ${width}px`).toEqual([]);
+        }
+    };
+    // Empty boxes first: a row with nothing typed is the plain row with the →, and the page may have shown it filled.
+    for (const cat of await page.locator('.roster-row').evaluateAll(els => els.map(e => e.getAttribute('data-cat')))) {
+        await page.locator(`#${cat}H`).fill('');
+        await page.locator(`#${cat}M`).fill('');
+    }
+    await expect(page.locator('.roster-row--matched, .roster-row--differs'), 'the premise: every row is unfilled').toHaveCount(0);
+    await expect(page.locator('.roster-row > .roster-cat-arrow').first()).toBeVisible();
+    await sweep('unfilled (→)');
+    for (const cat of await page.locator('.roster-row').evaluateAll(els => els.map(e => e.getAttribute('data-cat')))) {
+        await page.locator(`.roster-row[data-cat="${cat}"]`).click();
+    }
+    await expect(page.locator('.roster-row--matched')).toHaveCount(await page.locator('.roster-row').count());
+    await sweep('matched (✓)');
+});
+
 // PAY7 — `.roster-row:hover` (0,2,0) outranked the "matches"/"differs" tints (0,1,0), so pointing at a
 // row that carried a verdict turned it the plain grey of a row with none.
 test('paycalc: pointing at a calendar row keeps its "matches" tint', async ({ page }, info) => {

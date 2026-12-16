@@ -9,7 +9,7 @@
 //
 // ONE DELEGATED LISTENER, on the document, in the bubble phase. The FIP guide's per-country buttons
 // are created at runtime and prepare the page in their own handlers (fip-guide.js) — bound on the
-// button itself, so they run first — and then this prints. The header button's capture-phase
+// button itself, so they run first — and then this prints. The ⤓ button's capture-phase
 // prepare in fip-guide.js runs before this for the same reason. Nothing here prepares anything;
 // it only decides between printing and explaining.
 import { printOrExplain, openInSafari, PRINT_UNAVAILABLE_TEXT, OPEN_IN_SAFARI_LABEL } from './print-guard.js';
@@ -23,7 +23,15 @@ try { emojiOnWindows(); } catch (err) { console.error('[guide] emoji:', err); }
 
 const NOTICE_ID = 'printUnavailable';
 
-/** Say why the button did nothing, once, under the header, with the one tap that fixes it. */
+/**
+ * Say why the button did nothing, once, with the one tap that fixes it — under the door that holds the ⤓ (under the
+ * header on a page with no door).
+ *
+ * TWO THINGS SO A SCREEN READER HEARS IT (guides check, 16 Dec 2026). A live region inserted with its words already in
+ * it is often not announced, and focus then moves to the button, which read only "Open in Safari, button". So the
+ * button is DESCRIBED by the words (`aria-describedby`), which a reader announces on focus whatever the region did.
+ * And not straight under the header: Satin's navy corners hang 24px below it, over the strip's first line.
+ */
 function explain() {
     // A page that PREPARED for this print undoes it now (whole-app review, Oct 2026): the FIP guide
     // opens every country card before deciding, and with no print coming neither `afterprint` nor a
@@ -36,15 +44,17 @@ function explain() {
         notice.className = 'print-unavailable';
         notice.setAttribute('role', 'status');
         const text = document.createElement('span');
+        text.id = `${NOTICE_ID}Text`;
         text.textContent = PRINT_UNAVAILABLE_TEXT + ' ';
         const open = document.createElement('button');
         open.type = 'button';
         open.className = 'print-unavailable-open';
         open.textContent = OPEN_IN_SAFARI_LABEL;
+        open.setAttribute('aria-describedby', text.id);
         open.addEventListener('click', () => openInSafari());
         notice.append(text, open);
-        const header = document.querySelector('.page-header');
-        if (header?.parentNode) header.parentNode.insertBefore(notice, header.nextSibling);
+        const after = document.querySelector('.sp-gdoor') || document.querySelector('.page-header');
+        if (after?.parentNode) after.parentNode.insertBefore(notice, after.nextSibling);
         else document.body.prepend(notice);
     }
     notice.scrollIntoView?.({ block: 'nearest' });

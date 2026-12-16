@@ -16,14 +16,24 @@
  *
  *  - AN EXAMPLE IS NOT AN ANSWER. An element marked `data-gs-example` is dropped before anything
  *    is extracted, so its words never become a unit's tokens. It exists for one shape and the shape
- *    is self-inflicted: the Staff Guide's own "Search the guides" tip names two things to try, and
- *    naming them put those phrases into the index. Every hit for `boxing day` scored the same (a
+ *    is self-inflicted: the Staff Guide's own "Search the guides" tip names a thing to try (it named
+ *    two when this was written), and naming them put those phrases into the index. Every hit for `boxing day` scored the same (a
  *    body match is worth 1), ties break on index order, and the Staff Guide is indexed first — so
  *    the top result for the query the guide TELLS you to type was the paragraph telling you to type
  *    it, ahead of the Boxing Day pay rows in the Pay Calculator Guide. Same principle as the key
  *    legend below ("a definition is not a claim"), one level up: this drops the text outright
  *    rather than only from the evidence scan, because a definition can still be an answer and an
- *    example of a search never is.
+ *    example of a search never is. The drop runs from the example's opening tag to the FIRST closing
+ *    tag of its name, so an example that NESTS its own tag (a <div> inside a <div data-gs-example>)
+ *    would end at the inner close and leak the rest of its words back in; extract() throws on one
+ *    rather than guessing (guides check, 16 Dec 2026), as contract 5c refuses a nested legend <div>.
+ *
+ *  - A CARD ENDS AT THE NEXT THING WITH AN ID. A card with no closing tag of its own (the Railcard and
+ *    Rangers cards, FIP's "no operator" cards) runs to the next card or heading — and, since 16 Dec
+ *    2026, to the next element carrying an id that is not a card. The Rangers guide's "Anything else —
+ *    check, don't refuse" note (#rr-reported) follows the last near-miss card, and was read as that
+ *    card's text: a search for the page's most important safety rule opened the Freedom of Severn &
+ *    Solent, a product that is not valid on Chiltern. An element with an id is a place of its own.
  *
  *  - PROVISIONAL MARKERS ARE READ, NEVER INFERRED. The draft and conflict lists below are
  *    guide-sources.test.mjs's own per-class marker lists (its `PROVISIONAL`), copied because
@@ -36,6 +46,15 @@
  *    evidence is the set of distinct states whose markers appear in its OWN slice — and a
  *    section's evidence excludes markers that live inside its child cards, because a section is
  *    not provisional merely for containing one provisional card.
+ *
+ *  - A CLAIM-LEVEL MARKER IS SAID TO BE ONE. Some markers sit on a CARD (the Thames card's
+ *    `rr-card--conflict`: the product itself is in doubt) and some on one CLAIM inside a card that is
+ *    otherwise settled (`rr-unresolved`, `fip-unresolved`: one rule the source gives two answers to).
+ *    A unit's `c` lists the states it declares ONLY through claim-level markers, so the drawer can say
+ *    "one rule in conflict" rather than marking the whole Shakespeare Explorer as a source conflict —
+ *    which is the opposite of the pages' own rule that one unresolved condition must not make a
+ *    product's basic validity read as doubtful (guide-pages.md → "Evidence is per CLAIM, not per
+ *    card"). `e` is unchanged by it: the evidence still passes through whole (guide-search.js rule 1).
  */
 
 import { tokeniseText } from '../guide-search.js';
@@ -47,6 +66,12 @@ export const PROVISIONAL_MARKERS = {
     conflict:    ['rr-card--conflict', 'rr-unresolved', 'fip-unresolved'],
     unconfirmed: ['myb-status--unconfirmed'],
 };
+
+/**
+ * The provisional markers that sit on ONE CLAIM inside a card rather than on the card (header). Every one
+ * is also in PROVISIONAL_MARKERS; guide-index-parity.test.mjs holds both.
+ */
+export const CLAIM_MARKERS = ['rr-unresolved', 'fip-unresolved'];
 
 /**
  * Per-page card rules: which elements are fine-grained answer units of their own.
@@ -139,6 +164,20 @@ function evidenceOf(slice) {
 }
 
 /**
+ * The states in `evidenceOf(slice)` that the slice declares ONLY through claim-level markers (header).
+ * @param {string} slice @returns {string[]}
+ */
+function claimOnlyOf(slice) {
+    const scanned = slice.replace(/<div class="key"[\s\S]*?<\/div>/g, ' ');
+    return Object.entries(PROVISIONAL_MARKERS)
+        .filter(([, classes]) => {
+            const found = classes.filter(c => scanned.includes(c));
+            return found.length > 0 && found.every(c => CLAIM_MARKERS.includes(c));
+        })
+        .map(([state]) => state);
+}
+
+/**
  * Extract index units from one guide page.
  * @param {string} html
  * @param {string} page  basename, e.g. "railcard-guide.html"
@@ -151,7 +190,13 @@ export function extractGuideUnits(html, page) {
     // contain it.
     const src = html
         .replace(/<!--[\s\S]*?-->/g, ' ')
-        .replace(/<(\w+)[^>]*\bdata-gs-example\b[^>]*>[\s\S]*?<\/\1>/g, ' ');
+        .replace(/<(\w+)[^>]*\bdata-gs-example\b[^>]*>([\s\S]*?)<\/\1>/g, (_m, tag, inner) => {
+            if (new RegExp(`<${tag}\\b`, 'i').test(inner)) {
+                throw new Error(`${page}: a data-gs-example <${tag}> holds a <${tag}> of its own — the drop would end at the inner `
+                    + 'close and index the rest of the example (see the header)');
+            }
+            return ' ';
+        });
 
     if (/<h2(?![^>]*\bid=)[^>]*>/.test(src)) {
         throw new Error(`${page}: an <h2> without an id — sections must be deep-linkable`);
@@ -173,8 +218,11 @@ export function extractGuideUnits(html, page) {
     /** @type {{id: string, start: number, end: number}[]} */
     const cards = [];
     const rules = CARD_RULES[/** @type {keyof typeof CARD_RULES} */ (page)] || [];
-    // Every card start on the page, whichever rule found it: an open-ended card runs to the next one.
+    // Every card start on the page, whichever rule found it: an open-ended card runs to the next one…
     const allStarts = rules.flatMap(r => cardOpenings(src, r).map(o => o.index)).sort((a, b) => a - b);
+    // …or to the next element with an id that is not a card (header: "A card ends at the next thing with an id").
+    const idStarts = [...src.matchAll(/<\w+\b[^>]*\sid="[^"]+"[^>]*>/g)].map(m => m.index ?? 0)
+        .filter(i => !allStarts.includes(i));
     for (const rule of rules) {
         for (const o of cardOpenings(src, rule)) {
             const start = o.index;
@@ -185,7 +233,8 @@ export function extractGuideUnits(html, page) {
             } else {
                 const nextCard = allStarts.find(s => s > start) ?? src.length;
                 const nextHead = heads.find(h => (h.index ?? 0) > start);
-                end = Math.min(nextCard, nextHead ? (nextHead.index ?? src.length) : src.length);
+                const nextId = idStarts.find(s => s > start) ?? src.length;
+                end = Math.min(nextCard, nextId, nextHead ? (nextHead.index ?? src.length) : src.length);
             }
             cards.push({ id: o.id, start, end });
         }
@@ -215,7 +264,7 @@ export function extractGuideUnits(html, page) {
             page, id: sec.id, t: sec.title,
             tt: titleTokens.join(' '),
             k: bodyTokens.filter(t => !titleTokens.includes(t)).join(' '),
-            e: evidenceOf(evidenceSlice), p: null,
+            e: evidenceOf(evidenceSlice), c: claimOnlyOf(evidenceSlice), p: null,
         });
     }
 
@@ -228,7 +277,7 @@ export function extractGuideUnits(html, page) {
             page, id: c.id, t: title,
             tt: titleTokens.join(' '),
             k: tokeniseText(textOf(slice)).filter(t => !titleTokens.includes(t)).join(' '),
-            e: evidenceOf(slice), p: parentOf(c.start),
+            e: evidenceOf(slice), c: claimOnlyOf(slice), p: parentOf(c.start),
         });
     }
 
