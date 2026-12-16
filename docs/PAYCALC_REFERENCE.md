@@ -144,7 +144,7 @@ runs.
 - **The prior-year confirm input is GATED:** `#priorHppActualInput` is disabled until the January
   payslip carrying the premium can be in hand (`payslipMayBeInHand`), with an "Unlocks when your
   January ⟨year⟩ payslip arrives" hint — EXCEPT when anything is stored, which always keeps it enabled
-  (a wrong figure must never be locked in). Its placeholder is an example figure ("e.g. 1,843.01"),
+  (a wrong figure must never be locked in). Its placeholder is an example figure ("e.g. 1,500.00"),
   never the zero-like "0.00".
 
 ## Not in the pension scheme — a TIMELINE, not a flag
@@ -350,7 +350,7 @@ one without confirmation. This is how each works.
   MEMBER-LEVEL, so selecting it prices a deduction into *every* payslip that has hours — including
   earlier tax years. That makes "I turned the loan on this month and it changed my past payslips" the
   expected behaviour rather than a bug. The escape hatches are the one-way cutover above, and the
-  **per-period `slSkip`** ("Student loan was not deducted this period", under Hours → Unusual
+  **per-period `slSkip`** ("Student loan was not deducted on this payslip", under Hours → Unusual
   deductions or corrections), which is the truth-bearing field and is honoured by `calculate()` AND
   `computeYearSoFar`.
 
@@ -501,8 +501,8 @@ privacy note is FIRST-VISIT ONLY; the same line leads the `.disclaimer` note at 
 every visit) and `.pc-side` (col 3), so the take-home is level with whatever heads the work column ·
 `.guide-footer-link` row 2 · `.disclaimer` row 3 · the refusal card alone in row 1 across all three
 columns, when everything else is hidden. **Never give a note a grid row of its own again**: an
-empty row still takes its row-gap, and an unplaced one is auto-placed into a single column. `e2e/paycalc-layout.spec.js` pins both halves — "a
-hidden setup banner or privacy note leaves no gap behind it" and "the grade note spans the work
+empty row still takes its row-gap, and an unplaced one is auto-placed into a single column. `e2e/paycalc-layout.spec.js` pins "a
+hidden setup banner or privacy note leaves no gap behind it", and `e2e/paycalc-grades.spec.js` "the grade note spans the work
 columns". `align-self:start` on the work cards and the
 sidebar, so an expanding accordion never stretches its neighbour. The occasional cards stack in the
 col-3 sidebar — never 2-up in the work columns, which re-creates voids whenever a tall expanded card
@@ -529,7 +529,7 @@ the tab is hidden; the module's header numbers the rules, `paycalc-clear-confirm
 
 **`CONDITIONAL_ROWS`** (`paycalc-periods.js`, beside `updateBhRows(p)`, which iterates it) — a
 data-driven array: condition → row IDs → field IDs. It holds the bank holiday rows alone: the Boxing
-Day row is shown and hidden BY HAND in `onPeriodChange` (`paycalc-app.js`, beside the Boxing Day
+Day row is shown and hidden BY HAND in `paintPayslipHeader` (`paycalc-payslip-header.js`, beside the Boxing Day
 banner it toggles too). A new conditional row can be one entry here, unless it carries something else
 to toggle, as Boxing Day does.
 
@@ -609,7 +609,7 @@ cut-off the picker offers it too, because payslips are issued before payday).
   `updateYtdNote` (`paycalc-ytd-card.js`) from `ytdAnchorStatus`, whose doc comment says when each is empty and why — "in
   use" is what `computeTax` DID, never what the boxes hold. The source select's placeholder is the
   short "— choose a payslip —"; the two £ inputs carry example-figure placeholders ("e.g.
-  21,758.94"), never the zero-like "0.00".
+  18,000.00", "e.g. 2,500.00"), never the zero-like "0.00".
 - **The January-HPP pointer is PERIOD-GATED:** `#ytdJanHppHint` ("This is the January payslip your
   Holiday Pay Premium lands on — enter the confirmed figure…") is unhidden by `calculate()` ONLY while
   the viewed payslip is the January one that carries HPP (the same `_hppTy` match that gates the HPP

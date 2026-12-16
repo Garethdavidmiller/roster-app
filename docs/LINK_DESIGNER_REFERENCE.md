@@ -35,6 +35,6 @@ Access control · Deletion — a permanent bin · The page (the orientation pane
 work asks first, phone use) · Design and save model (Firestore model, the masthead, Compare mode, Paint
 mode, The staffed operating window, the coverage heat map, The sticky summary bar, Empty and failed states)
 · Design checks (The first half, Hard limits vs advisory factors, Fatigue factors — ORR good practice, p3,
-Hours a week, the triage block) · The generator (Minimum rest, Saved staffing setups, Line order — the
-objectives, the run-cap switch, Generator layout) · Line numbering — the full rotation · Concurrency and load
+Hours a week) · The generator (Minimum rest, Saved staffing setups, Line order — the
+objectives, Generator layout) · Line numbering — the full rotation · Concurrency and load
 safety · Print · Sticky headers.

@@ -6,8 +6,8 @@ Generates `trains-data.js` (repository root), which the Trains page (`trains.htm
 
 | Input | What | Where from |
 |---|---|---|
-| `met.pdf` | Today's timetable, Marylebone – Aylesbury via Amersham (table 1) | Chiltern Railways' public timetable PDF, valid until 12 December 2026 |
-| `main.pdf` | Today's timetable, the main line — Oxford, Birmingham, Aylesbury via High Wycombe (table 2) | Chiltern Railways' public timetable PDF, valid until 12 December 2026 |
+| `met.pdf` | The previous timetable, Marylebone – Aylesbury via Amersham (table 1) | Chiltern Railways' public timetable PDF, valid until 12 December 2026 |
+| `main.pdf` | The previous timetable, the main line — Oxford, Birmingham, Aylesbury via High Wycombe (table 2) | Chiltern Railways' public timetable PDF, valid until 12 December 2026 |
 | `met-dec26.pdf` | December's table 1 | Chiltern Railways' public timetable PDF, valid 13 December 2026 – 15 May 2027 |
 | `main-dec26.pdf` | December's table 2 | Chiltern Railways' public timetable PDF, valid 13 December 2026 – 15 May 2027 |
 | `sx.xlsx` / `so.xlsx` / `su.xlsx` | FALLBACK ONLY — the roster office's December 2026 Marylebone simplifiers | the roster office |
@@ -121,5 +121,5 @@ do not carry it.
 `DEC_VALID_UNTIL` is the last day of the new books ("until Saturday 15 May 2027"); after it the page
 says both timetables have ended. `LEAF_FALL` is Chiltern's autumn timetable — its end date, how many
 minutes early London-bound trains run, and on which stations (all from its timetable page) — because
-today's Amersham-line book carries it and the new one does not; the page says so on those cards.
+the previous Amersham-line book carried it and December's does not; the page says so on those cards.
 Every date the page shows is derived from these (`dateWords`), so moving them moves every sentence.

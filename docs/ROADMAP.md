@@ -109,8 +109,8 @@ admin's beta, then open to the same audience since v27.28 (`CONFIG.LINKS_SELECTO
 **What remains is decisions, not code:**
 
 - **The Links Selector's start day**, set with the link's (`STARTS`, provisionally 17 January 2027). The selector and
-  New CEA Link lead to each other since v27.30, and a two-week Calendar notice (28 Nov – 11 Dec 2026) says what it is
-  and links to it; **no permanent way to it from the Calendar's own screen** (owner, 28 Nov 2026).
+  New CEA Link lead to each other since v27.30, and a two-week Calendar notice (28 Nov – 11 Dec 2026) said what it is
+  (App Notices keeps it); **no permanent way to it from the Calendar's own screen** (owner, 28 Nov 2026).
 - **The choice — made: Balanced V6** (7 Dec 2026; `CHOSEN` in `newlink-config.js`). What it switched is
   `DECISIONS.md` → The vote's result. **Still to do: put it on the roster** — the start day, who starts on
   which week, then the 26-week rotation in `roster-cycle-data.js` and each normal-contract CEA's
@@ -231,9 +231,6 @@ page after a release took over a second to be usable (`LATENCY.md` → THE NOVEM
 ### Two owner questions from November 2026 (OWNER DECISIONS, recorded in DECISIONS.md)
 **Status:** Blocked on an owner decision (the second; the first settled 29 Nov 2026) · **Owner:** Gareth · **Review:** none set
 
-- ~~**A Dispatcher's day in lieu for a Boxing Day that is also a bank holiday**~~ — settled 29 Nov 2026:
-  the app no longer counts a Dispatcher's bank holidays, so it follows the Boxing Day rule as every
-  grade's does. DECISIONS.md → "A Dispatcher's allowance is the clerks' sheet's figure".
 - **When the Railcard guide's boxes may drop their history lines.** DECISIONS.md → "Pay's
   first-visit Settings, and the Railcard's corrections".
 
@@ -255,7 +252,7 @@ month ahead, because "must be done by March" reliably becomes "started in March"
 
 ### Trains page — what comes after the preview
 **Status:** Idea (each part) · **Owner:** Gareth · **Trigger:** each part names its own, below ·
-**Blocker:** the open questions at the end · **Review:** before 13 Dec 2026, and again in January
+**Blocker:** the open questions at the end · **Review:** January 2027
 
 `trains.html` is every member's (owner, 20 Oct 2026; DECISIONS.md), an Other Staff login's included:
 station-first, with ranked changes in a colleague's words, a card per station, the basic hour
@@ -264,8 +261,8 @@ included. The ideas below were proposed with the preview (7 Oct 2026) and delibe
 yet; those since built are in git. They are
 recorded so the page grows toward a plan rather than by accretion.
 
-**A. Before 13 December — teaching the change.** Ready to pick up, in whatever order the owner
-chooses (the trigger, the page opening to staff, was met on 20 Oct 2026).
+**A. Teaching the change — its window (to 13 December 2026) has passed;** the owner to say whether
+any of it is still wanted.
 - **What to say to customers** — one ready line per change, in the app's calm voice.
 - **A change of the week** through App Notices, easy to paste into the Daily Huddle — one a week
   until the launch.
@@ -332,7 +329,7 @@ chooses (the trigger, the page opening to staff, was met on 20 Oct 2026).
 ## NEXT — likely, but a trigger is required
 
 ### Address migration campaign
-**Status:** Planned, sequenced after the password work · **Owner:** Gareth · **Trigger:** password migration substantially complete
+**Status:** Blocked on an owner decision (turning Pages off) — the campaign itself is overtaken: the app stops opening at the mirror on 18 Dec 2026 (`mirror-gate.js`, owner, 16 Dec 2026) · **Owner:** Gareth
 
 Staff do not generally know the app has two addresses (`myb-roster.web.app` and the
 `garethdavidmiller.github.io/roster-app/` mirror), so moving them across needs a real campaign, not a
@@ -587,7 +584,7 @@ sunken) maps cleanly onto dark.
 
 **If it is ever built, a toggle is essential.** Do **not** ship it as a silent `prefers-color-scheme`
 switch: ship it behind an explicit on/off (ideally on/off/auto) control in Settings, defaulting to
-today's light theme, so nobody is surprised by a changed app. Today `shared.css` forces
+today's light theme, so nobody is surprised by a changed app. Today `shared-base.css` forces
 `color-scheme: only light`; that opt-out is what a dark theme would replace, gated behind the toggle.
 
 **Effort/risk when scoped:** medium effort (every surface/text token needs a dark counterpart, AA
@@ -731,7 +728,7 @@ both would need the governance gate answered before that changed.
 | App Speed card — the **Usable** milestone | The first figure that describes what a member actually waits for. The two older milestones cannot: "First appears" is the splash painting, and "Code loaded" fires while the Calendar can still be blank. Watch this one, not those | Operations → App Speed |
 | App Speed card, calendar tail | Load time on staff phones — an input to the build-step question, deliberately not a trigger (`DECISIONS.md` → "No build step"); `LATENCY.md` → Phase 3 holds the reading that would justify acting | This file → Build tooling |
 | App Speed card — **Own roster** (`rosterSnapshot`) | Whether a returning member's open now SHOWS a roster well inside a second. The own-roster copy (`CALENDAR_DATA.md` 17) is the identity round trip's answer, and this milestone measures it directly; the decision record is `DECISIONS.md` → "The own-roster copy" | Operations → App Speed |
-| Per-address counters | The signal for the migration campaign — read the mirror going down | Operations → Usage |
+| Per-address counters | How far the move had got before the mirror closed (18 Dec 2026) | Operations → Usage |
 
 ---
 

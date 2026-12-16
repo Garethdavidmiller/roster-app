@@ -652,8 +652,8 @@ sign-in is kept. `neverSignedIn` is the actionable figure.
 
 ### Which address staff are on
 
-While the app is served from both `myb-roster.web.app` and the GitHub Pages mirror, the Usage card's
-**Which address staff are on** section is the only record of how far the move has got: member-devices
+Until 17 Dec 2026 (from the 18th the mirror opens the app on no device), the Usage card's
+**Which address staff are on** section was the only record of how far the move has got: member-devices
 per address over the last 30 days, each on its latest active day, with the share that opened the
 **installed app** nested in each bar and stated beneath it ("9 of 24 on GitHub Pages" is the figure a
 retirement decision needs).
@@ -1199,7 +1199,7 @@ previous design is kept for good at the tag `legacy-design-final`.
 it is live: its times change only when somebody regenerates that file. Every signed-in member can open
 it, an Other Staff login included.
 
-- **What it holds:** today's books, valid until Saturday 12 December 2026, and December's, valid 13
+- **What it holds:** the previous books, valid until Saturday 12 December 2026, and December's (running), valid 13
   December 2026 to Saturday 15 May 2027 — Chiltern's public timetables, every stop included. The generator
   still accepts the roster office's simplifier as a fallback for a side whose books are not out (no stops).
 - **When to regenerate:** whenever Chiltern issues new books — a correction, or the May 2027 timetable
@@ -1212,9 +1212,9 @@ it, an Other Staff login included.
   above its fold, then drops the note by itself.
 - **Never commit the inputs.** The PDFs and simplifier spreadsheets stay out (the tooling's `.gitignore`
   refuses them); the spreadsheets hold platforms, lengths and diagrams that are not passenger facts.
-- **It turns over by itself on 13 December**: the first column reads "Until 12 Dec", a typed time is
+- **It turned over by itself on 13 December 2026**: the first column reads "Until 12 Dec", a typed time is
   looked up in the running timetable, and a new end reads "Now goes on to …"; after `DEC_VALID_UNTIL`
-  (15 May 2027) the page says both have ended. Check it live that morning (MAINTENANCE_CALENDAR).
+  (15 May 2027) the page says both have ended.
   **From the change it opens as the timetable** (owner, 13 Dec 2026): **Next out** first — the next six trains
   from the running timetable, labelled as timetabled, with a button to Realtime Trains' live departures for
   Marylebone (`trains-next-card.js`) — then Find a train, and the Stations tab, with the comparison folded.
@@ -1230,7 +1230,7 @@ it, an Other Staff login included.
 - **Coming back is timed at the station** the passenger boards at, with the Marylebone time as small
   print.
 - **Leaf fall.** Until 10 January Chiltern runs London-bound Amersham-line trains up to 3 minutes early;
-  today's book carries that and December's does not, so those cards say so. `LEAF_FALL` in `build.py` —
+  the previous book carried that and December's does not, so those cards say so. `LEAF_FALL` in `build.py` —
   read it off Chiltern's timetable page each autumn.
 - **What the books print that a list of stops cannot** (pick-up-only and set-down-only stops, early
   arrivals, buses, weekday variants): the tooling README → "What each step knows".
@@ -1271,7 +1271,7 @@ decision recorded beside its line.
 **When a design is chosen, name it in `CHOSEN`** — 'Balanced V6', 'Level Crossing' or 'Middle Ground',
 spelt as the page shows it (owner, 10 Nov 2026). `PHASE` follows it to 'decided': the status card says
 which design and when the link starts, and the page stops asking for views. A name off the shortlist is
-refused by `newlink-config.test.mjs`. **If nothing is chosen by `STARTS`, the page stops asking anyway**
+refused by `newlink-config.test.mjs`. **Chosen: 'Balanced V6'** (the vote, 8 Dec 2026; v28.43). **If nothing is chosen by `STARTS`, the page stops asking anyway**
 and says only that the contact will confirm the outcome; it never names a design by itself.
 
 **Who is in charge is part of the wording.** The contact leads the change (`CONTACT_ROLE`, owner, 4 Nov

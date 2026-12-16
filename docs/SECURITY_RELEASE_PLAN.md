@@ -181,8 +181,8 @@ C-number: if ever committed to, it is C5's successor.
 - **The blocker: a passkey is bound to ONE domain, and the app is served from two.** The RP ID must
   be a registrable suffix of the origin; `web.app` and `github.io` are both public suffixes, so
   `myb-roster.web.app` and `garethdavidmiller.github.io` share no parent and a passkey made on one can
-  never work on the other. Passkeys make the Pages mirror a decision: retire it first, or accept that
-  passkeys reach only members on `web.app`. `analytics/origins` (Operations → Usage) measures it.
+  never work on the other. Decided: the app stops opening at the mirror on 18 Dec 2026 (`mirror-gate.js`,
+  owner, 16 Dec 2026), so from then only `myb-roster.web.app` serves it.
 - **The options**: **A** — Firebase Auth native passkeys: understood not to be generally available;
   **check current docs for ten minutes before anything else**. **B** — WebAuthn + custom token: the
   real thing, about the size of the PIN project. **C** — a passkey only to skip the password at the
@@ -280,8 +280,8 @@ question, below.
 
 ### E3 — named Calendar, soft posture
 **Not what exists today, and worth saying so**: since the PIN was retired only a named sign-in opens
-the Calendar — the gate decides it (`decideAccess`), and `PAGE_POLICIES.calendar` still does not set
-`requireNamed`. That reached E3's front door by removing the shared code, without E3's soft posture
+the Calendar — the gate decides it (`decideAccess`), and `PAGE_POLICIES.calendar` still sets
+`requireNamed: false`. That reached E3's front door by removing the shared code, without E3's soft posture
 or its measurement. As designed: set `PAGE_POLICIES.calendar` to `{ requireNamed: true }` (one line),
 wire the shared login overlay, start **soft** and **measure** (below) before hardening — which would
 need a Calendar flag of its own. Client UX only: no rules change in the same window. **Starting E3
@@ -369,7 +369,7 @@ only conclude "proceed".
 | Is a sign-in wall on the home screen acceptable? Is grace mode an acceptable answer to offline? | E3, E4 | If grace mode is not, the alternative is longer sessions, not accepting the lockout |
 | Member selector vs identity; the Calendar's analytics identity guarantee | E3 | UX, not security |
 | Is the app **official Chiltern infrastructure**? | App Check priority; header-capable hosting; Track E | If yes, App Check and Firebase-Hosting-only rise, and Track E may become a requirement |
-| **Retire the GitHub Pages mirror?** | asserting "behind authentication" — and **passkeys outright** | A second public front door that serves no headers; it does not weaken the rules (one project), but a passkey made on one origin can never work on the other |
+| ~~**Retire the GitHub Pages mirror?**~~ **Decided** (owner, 16 Dec 2026): the app closes there on 18 Dec 2026 | asserting "behind authentication" — and **passkeys outright** | A second public front door that serves no headers; it does not weaken the rules (one project), but a passkey made on one origin can never work on the other |
 | Confirm the work-email domain before email recovery relies on it | C2 | Set to `chilternrailways.co.uk` — `CONFIG.WORK_EMAIL_DOMAIN` + `isChilternWorkEmail()`, enforced client-side and in `firestore.rules` |
 | Email relay — Power Automate or Firebase Trigger Email | C2 | Power Automate already exists (the Huddle ingest) |
 | Code expiry and retry policy | C2 | A 10-minute expiry and a 3-attempt lockout is the documented default |

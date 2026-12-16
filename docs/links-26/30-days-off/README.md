@@ -6,8 +6,8 @@ buys 28 or 29 days, and needs 14 or 15 days' leave for four weeks off.
 
 They were put in a folder of their own on 4 November 2026 (owner: "Put all of the links that give 30 days off for 14
 days AL into a subfolder within links 26"). They are still part of the pack: the summary sheet, the shortlist sheet's
-comparisons and the league count them like every other proposal. **Since 8 November 2026 three of them are the
-shortlist**, Balanced V6, Level Crossing and Middle Ground (owner: "Put Level Crossing, Middle Ground and Balanced V6 as the
+comparisons and the league count them like every other proposal. **Since 8 November 2026 three of them were the
+shortlist** (Balanced V6 won the vote on 8 December 2026), Balanced V6, Level Crossing and Middle Ground (owner: "Put Level Crossing, Middle Ground and Balanced V6 as the
 shortlist for now"), drawn again for a new design target, no two closing weeks side by side (`../HISTORY.md` → "The
 shortlist redrawn for closing weeks apart"). The other five are not on it. Common Ground, in this folder until it was
 discarded on 9 November 2026 (below), was on it from 5 November 2026, as the example of the links that keep today's leave
@@ -186,7 +186,7 @@ It is not on the shortlist, which the owner left as it was until seeing it ("For
 Balanced v10").
 
 **Presentations.** The three shortlisted have a colleague deck and a managers' deck each, in `../presentations/`, drawn on
-8 November 2026 from Common Ground's (`../tooling/shortlist-decks.py`); the zip carries them, and the New link page in the app
+8 November 2026 from Common Ground's (`../tooling/shortlist-decks.py`); the zip carries them, and the New CEA Link page in the app
 offers the colleague decks. Common Ground's, made on 5 November 2026 at the owner's request, were in the zip until 8 November
 2026, when it left the shortlist, and stayed in `../presentations/`, unchanged, as the source of the three; since Common
 Ground was discarded on 9 November 2026 its two PowerPoints are in `../tooling/deck-template/`, still the source, and its

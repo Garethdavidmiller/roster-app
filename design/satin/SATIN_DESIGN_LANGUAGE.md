@@ -2,9 +2,8 @@
 
 *Written 6 December 2026, revised 10 December 2026 (§0, the builder's map: styles, components, worked examples, the definition of done — after the coverage review), and 9 December 2026 (one head, one section title and one helper on every card page — §4.2,
 §5, §6.2, §7.3; the launch — §6.8; no paper with nothing on it — §7.3, §10; Operations — §6.9), from the Satin prototypes in `experiments/livery/` and every decision the owner made on
-them. Satin is a **prototype**: nothing here ships until the owner decides it does, and the app's live rules
-(`CLAUDE.md`, `.claude/rules/css-tokens.md`) still bind the live app. Where Satin departs from a live rule, this file
-says so.*
+them. Satin is the app's only design (`docs/SATIN_ONLY_PLAN.md`): where `.claude/rules/css-tokens.md` describes a base
+recipe Satin overrides, this file wins.*
 
 **What this file is for.** Satin is now about thirty screens and states. They read as one design because a small
 number of rules were applied the same way every time, and because they were **measured**, not judged by eye. This
@@ -106,7 +105,7 @@ a field. A surface you recolour takes its ring with it (§6).
 
 ### 0.2 Which component do I reuse?
 
-Links are relative to this file. "Today" is the live design; Satin dresses the same element.
+Links are relative to this file. "Today" below means the retired legacy design, measured before each page's move.
 
 | Component | Purpose | Use exactly | A good working example |
 |---|---|---|---|
@@ -135,7 +134,7 @@ Links are relative to this file. "Today" is the live design; Satin dresses the s
 | A note or banner | something to know | `.note-box` (+ `--gold`, `--amber`, `--error`) (`shared-cards.css`) | [`settings.html`](../../settings.html) → `#passwordNudge` |
 | A message after an edit, and the toast | "Saved", a failure | **`createFeedback`** ([`admin-feedback.js`](../../admin-feedback.js)) and `#saveToast` — **Admin only today**; elsewhere a `role="status"` line under the act | Admin's Change a Shift |
 | A one-time notice | tell staff once | the `/new-notice` skill's template, opened by **`openNoticeIfClear`** | [`calendar-notices.js`](../../calendar-notices.js) |
-| The page head, menu, About | every page | `startSatinPage` / `dressPageHead` ([`satin-dress-cards.js`](../../satin-dress-cards.js)); `initNavPanel` ([`nav-panel.js`](../../nav-panel.js)); `initAboutLightbox` ([`about-lightbox.js`](../../about-lightbox.js)) | any card page |
+| The page head, menu, About | every page | the page's own `.sp-page-head` markup; `startSatinPage` ([`satin-dress-cards.js`](../../satin-dress-cards.js)); `initNavPanel` ([`nav-panel.js`](../../nav-panel.js)); `initAboutLightbox` ([`about-lightbox.js`](../../about-lightbox.js)) | any card page |
 
 **Legacy and one-off implementations — present, working, but don't copy them:**
 
@@ -646,7 +645,7 @@ and Pay's "Show days" list reads at a list's 12px (11 Dec 2026; "nothing under 1
 breaking the first early, so Trains' line filled 58% of the width and left a white band on the right (owner, 9 Dec 2026).
 `pretty` was next, but Safari's moves more than one word down (CI's iPhone run: Pay's line filled 73%); plain wrapping
 fills each line in every engine, and a no-break space between the last two words keeps a last word from standing
-alone (`dressPageHead`). Titles may still balance: they are one or two words.
+alone (a `&nbsp;` in the page's markup). Titles may still balance: they are one or two words.
 
 ---
 
@@ -815,11 +814,10 @@ so the release that ships Satin's viewers adds it (the Huddle as "Wednesday 10 F
 
 ### 6.2 A card page is Admin's recipe
 
-Settings (`design/satin/settings/screen.css`) is the second card page in Satin, and it is not given a recipe of its own: it
-loads Admin's file under the same body class, so the masthead, the one sheet, the sections divided by hairlines, the
+Settings was the second card page in Satin, and it is not given a recipe of its own: every card page takes the shared
+recipe at the end of `shared-cards.css`, so the masthead, the one sheet, the sections divided by hairlines, the
 folded headers (14px title, the quiet line, the datum as a pill on it, the ? and the open/close as quiet circles), the
-fields and the acts are the same rules, not copies. A build makes those rules every card page's (Pay and Operations
-next). What a page adds is only what it alone has — for Settings: its ⚙️ tile in its head; the answer at the top
+fields and the acts are the same rules, not copies. What a page adds is only what it alone has — for Settings: its ⚙️ tile in its head; the answer at the top
 as a tile in its meaning's tint (orange to finish, green all set) with each thing to finish a 44px row and its ›; the
 three groups as quiet labels on the sheet; its chips in Satin's colours; the install steps numbered in 7px chips.
 
@@ -832,7 +830,7 @@ waits while the sign-in door is open or the page turns somebody away, whose own 
 
 **Every card page opens the same way** (owner, 9 Dec 2026: "We need Satin to be coherent and consistent across pages").
 The head's tile **40px**, its name **18px**, its line wrapping full, its last two words together (§5); every section's title **14px / 700**; every
-heading inside a section **13px**; the ? and open/close **28px helper keys**. One rule in Admin's file serves all five pages,
+heading inside a section **13px**; the ? and open/close **28px helper keys**. One rule in `shared-cards.css` serves all five pages,
 and one test measures all five together, so no page can drift from the others.
 
 **The name in one place** (owner, 9 Dec 2026: "The other headings sit in different positions compared to the
@@ -846,8 +844,7 @@ Settings' open sections 26–47px taller. Three causes, three fixes: the header'
 title row, the hint's line 1.3 — the helper keys and the status tiles overhang the title row rather than set its height); the
 **datum beside its title**, as today's has it, wherever every title on the page still fits on one line
 (`chipsBesideTitles`) — at the head of the hint's line it pushed a one-line hint onto two; and Settings' opening lines
-and field notes at today's sizes (§5). Every section is now within 5% and 10px of today's, held by a test that lays
-each page out both ways.
+and field notes at today's sizes (§5). Every section was within 5% and 10px of today's when measured (9 Dec 2026).
 
 **Settings' insides** (owner, 11 Dec 2026, approving the prototypes). **Notifications names each
 kind as a chip** — 📋 Huddle, 📰 Circular, 💷 Pay day and the rest, 28px pills drawn from the kind's `data-kind` and
@@ -855,8 +852,7 @@ kind as a chip** — 📋 Huddle, 📰 Circular, 💷 Pay day and the rest, 28px
 **Password holds its fields in one tile**: the three boxes, their notes and Show passwords on a sunken tile, the Save and
 Cancel outside it, as every form's acts are. The work email's address and its `@chilternrailways.co.uk` are **one
 field** from 381px up (one edge, one fill), and the line that explains it is a note tile. On a phone the chips make
-Notifications 80px taller than today's, which the height test allows and no more; the password tile fits today's height (`TALLER_BY_DECISION`,
-`e2e/satin-pages.spec.js`).
+Notifications 80px taller than today's (measured, by decision); the password tile fits today's height.
 
 **The second pass** (owner, 11 Dec 2026: "highly designed highly polished cohesive"), each from a screenshot: a password's
 help line stands **6px under its own field and 16px over the next one's name** (it stood 20 and 12, so it read as the
@@ -901,7 +897,7 @@ one line. "Your roster today" keeps its gold ring: gold is now, and your roster 
 
 **On a computer the bar is a row in the page** (owner, 10 Dec 2026: "Do it", approving the prototype). From 1024px the
 same five controls move out of the floating bar into the sheet, straight under the proposal and week pickers and above
-the grid (`placeSelectorBar`, satin-dress-cards.js; back again if the window narrows). Laid over the grid, the bar covered the
+the grid (`placeSelectorBar`, links-selector-app.js; back again if the window narrows). Laid over the grid, the bar covered the
 week beneath it; in the page, the duties have the screen to themselves (346px of a 1366 × 768 screen against 310px).
 **"🚩 17 Jan" is the quiet act**, on its own at the left: it jumps, it is not a view. **The four views are the segmented
 track** at the right — Team's grades, Admin's leave years: a sunken track, the chosen one raised white — one group a
@@ -1056,7 +1052,7 @@ the page's own since v29.22) are only what Operations draws.
 Measured: every state clear of dead space (§7.3), every control reaching 44 (a stack of answers stands 40 with 4
 between, so one reach ends where the next begins), nothing off the lists but the masthead glyph every page shares,
 axe clean, every section within the height rule of today's. Held by `e2e/satin-pages.spec.js` → "Operations wears it"
-and "Operations' sign-in names the page…", and Operations joins "opens the same way", "as tall as today's", "one look"
+and "Operations' sign-in names the page…", and Operations joins "opens the same way", "one look"
 and "no paper with nothing on it".
 
 ### 6.10 A bar that stays put — one recipe, photographed stuck
@@ -1111,8 +1107,7 @@ its only empty band is the stuck bar's own slot, which the bar is drawn over at 
 (Owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype — inventory, before-and-after PDFs and
 the family sheet were the approval pack; `experiments/print/capture.spec.mjs` draws them again.) Satin changes how a
 printout LOOKS, never WHAT prints: each page's own print stylesheet still decides what is hidden, where it breaks and the
-paper. Every rule is `@media print` under a Satin body class, so a device on today's design prints today's sheet, pixel for
-pixel (all eighteen documents compared). The masthead every printout opens with, and the note Admin, Settings and
+paper. Every rule is `@media print` under a Satin body class (all eighteen documents compared before the move). The masthead every printout opens with, and the note Admin, Settings and
 Operations print, end `shared-cards.css` (Satin's block, since 2.10; their sources were `design/satin/shared/print-masthead.css`
 and `print-notice.css`); the Calendar's paper (the month and Team week, the Links Selector's month with them) is the end of
 `index-loading.css` since 2.11; every other page's paper is the end of its own sheet (the Pay Calculator's
@@ -1137,7 +1132,7 @@ since v29.19, New CEA Link's `newlink.css` since v29.20, Trains' `trains.css` si
 
 Held by `e2e/print.spec.js` → "satin paper" (six tests, each mutation-checked): the masthead and the header it replaces,
 a six-week month on one sheet, Team week one landscape sheet, the ledger's order and two sheets, Trains' controls, the
-Staff Guide's two sheets, and no masthead on today's design; since v28.93 also the Selector's masthead words and each
+Staff Guide's two sheets; since v28.93 also the Selector's masthead words and each
 note on one sheet, under the masthead, with Ctrl+P answered by the note's words.
 
 ### 6.8 The launch — the splash and the loading skeleton
@@ -1147,8 +1142,7 @@ note on one sheet, under the masthead, with Ctrl+P answered by the note's words.
 corner, a home-screen icon's proportion; the masthead's 1px edge and drop), the app's name in its two weights at 20px
 (the place white, the tool `--on-navy-muted`), and a 72px hairline of progress — white on the frame's hairline track,
 never gold, because gold is now (§3.4). The group sits a little above the middle. It is up from the first frame, before
-any module runs, so `satin-early.js` — a classic, synchronous script that gives `satinWanted()`'s answer — marks
-`<html>` with `satin-early` for it. Off, or on a computer, the splash is today's.
+any module runs: since 2.11 the Calendar's own markup and rules draw it.
 
 **The skeleton is the sheet about to arrive**, measured off the real month at 375 and 320px: one paper sheet under the
 masthead, its 24px corners; the month's two arrow circles and its heading, the name row under it, the seven day
@@ -1181,7 +1175,7 @@ page's app module — after that page's whole script and Firebase, 13–16 secon
 preloads it held the first paint back to 16 seconds instead of 6, for everybody (`test/satin-early.test.mjs` holds the
 order). Two rules follow for anything Satin dresses: **never take out a control the page has not yet found by id** (the
 Links Selector's month arrows waited for its first month; since v29.19 they wait, hidden, in its markup — `.sp-arrow-park`), and **a page head follows a line the page sets later**
-(`dressPageHead`).
+(each page's `.sp-page-head` markup).
 
 **Nothing moves once the page is shown** (the speed audit, 10 Dec 2026). The audit measured every page as it loads and
 found three ways a Satin page jumped under the reader's thumb. Each now has a rule:
@@ -1256,7 +1250,7 @@ sees no movement.
 | Day sheet | 295 | 282 |
 | Leave sheet | 497 | 385 |
 | Who's on with me | 598 | 530 |
-| A folded section, every card page | 55–91 | 61–93 since 9 Dec 2026 (86–105 before) — within 5% and 10px of today's, every section, `e2e/satin-pages.spec.js` → "as tall as today's" |
+| A folded section, every card page | 55–91 | 61–93 since 9 Dec 2026 (86–105 before) — within 5% and 10px of today's, every section (measured 9 Dec 2026) |
 | "Recorded … dates" row | 36 | 44 — *reason: a thumb's height* |
 | The month (page) | 826 | 812 |
 
@@ -1300,7 +1294,7 @@ above, as today's.
 - **A line of parts that must not wrap half-way is MEASURED, not guessed** — a threshold in em cannot know how long a
   name is. The month's name line runs the sheet's full width under the month (it had only the 255px between the
   arrows, and a long name took the weeks onto a line of their own with the "·" left hanging — the owner, 9 Dec 2026);
-  `stackNameLines` (`satin-common.js`) compares the parts' widths with the line's on every draw and resize, and only
+  `stackNameLines` (`calendar-month-head.js`) compares the parts' widths with the line's on every draw and resize, and only
   where they cannot fit (a 320px phone, the longest name) the weeks stand under the name, centred, without the "·".
 - **Columns of names grow in `em`**, not px, and hold a name on ONE line — except Team's, which is today's 88px with
   12px names, a longer name ending in "…" (the one exception to "nothing ends in …", the owner's decision, 9 Dec
@@ -1432,8 +1426,8 @@ measured a RELATION — a box against the line above it, its words against its o
 another's. So the aesthetic audit photographs every page and state, catalogues every repeated element (solid and quiet
 acts, links, circles, fields, pills, notes) by its exact look, and lays each kind side by side: a near-duplicate is a
 second row in the table, not a judgement. `e2e/satin-pages.spec.js` → "one look" holds what it found on every page —
-no tinted box sitting on a line, every pill the one pill, every ? the same glyph — and "as tall as today's" holds every
-section's height against today's. **Anything that relates two things is measured both ways before it is called done.**
+no tinted box sitting on a line, every pill the one pill, every ? the same glyph ("as tall as today's" held every
+section's height against today's until 2.9). **Anything that relates two things is measured both ways before it is called done.**
 
 **Paper with nothing on it — every state, measured** (owner, 9 Dec 2026: "We need to be more careful with unnecessary
 white padding in the app"). The census compares a page's parts with each other; it did not see space that ADDS UP —
@@ -1468,8 +1462,8 @@ future occasion notice joins the exception the same way — its own modifier cla
 counts the share of its pixels in colour (chroma at least 40, the navy frame excluded), by hue. Run it on today's and
 Satin's of the same state; Satin's is at least today's wherever today's colour meant something.
 
-**Every page on three iPhones** (the iPhone audit, 10 Dec 2026). `e2e/iphone-audit.spec.js` opens all 14 pages in both
-designs at an iPhone SE's, an iPhone 15's and an iPhone 15 Pro Max's width (the Calendar, Team View, Pay and Admin on
+**Every page on three iPhones** (the iPhone audit, 10 Dec 2026). `e2e/iphone-audit.spec.js` opens all 14 pages
+at an iPhone SE's, an iPhone 15's and an iPhone 15 Pro Max's width (the Calendar, Team View, Pay and Admin on
 their side as well), as the person each is for, and opens the drawer and each page's sheet. It fails on a sideways
 scroll, words cut off with no ellipsis, a tap target under 24px, a field under 16px (Safari zooms on it), and a sheet
 or its close off the screen. It measures what the finger hits: a tick box's label, and a card's whole header for its ▾.
@@ -1497,7 +1491,7 @@ SATIN_CHECK=1 SATIN_STYLE=1 LIVERY_CHROMIUM=/opt/pw-browsers/chromium \
   experiments/livery/admin.spec.mjs -g "admin satin" --reporter=line
 ```
 
-**The accessibility audit** is `a11y.spec.mjs`: the real app with the switch on, 37 states at 375px — axe at
+**The accessibility audit** is `a11y.spec.mjs`: the real app, 37 states at 375px — axe at
 WCAG 2.2 AA, the text axe cannot decide measured from the pixels, what a screen reader announces, chosen states (said
 and seen), targets, a Tab walk (ring contrast, hidden focus, the pop-up trap), reduce motion and 2x text. A survey:
 it fails nothing, so read its output after any change to a surface's colour.
@@ -1505,8 +1499,8 @@ it fails nothing, so read its output after any change to a surface's colour.
 Specs that compare today's and Satin's: `satinpage` (the month), `calstates` (the Calendar's other states),
 `teamsatin`, `daysatin`, `alsatin`, `onwith`, `navpanel`, `overlays` and `viewers` (the pop-ups and the document
 viewers), `admin` (rest, editing, sections), `adminstates` (sixteen pickers and states), `settingssatin`,
-`selectorsatin` (the Links Selector), `newlinksatin` (New CEA Link), `trainssatin` (Trains), `paysatin` (Pay), `opssatin` (Operations: 21 states, each with its dead space) and `guidessatin` (the guides and the glossary).
-The real app wearing Satin, behind the switch, is held by `e2e/satin-calendar.spec.js` and `e2e/satin-pages.spec.js`,
+`selectorsatin` (the Links Selector), `newlinksatin` (New CEA Link), `trainssatin` (Trains), `paysatin` (Pay) and `opssatin` (Operations: 21 states, each with its dead space).
+The real app is held by `e2e/satin-calendar.spec.js` and `e2e/satin-pages.spec.js`,
 which run in CI in Chromium and in iPhone WebKit. Screenshots go to
 `out/` — **gitignored, because they show colleagues' names**.
 
@@ -1573,4 +1567,4 @@ So nobody assumes it is:
   where the emoji set (§8) is the part a Linux browser cannot show.
 - **Checked by machine only:** iPhone Safari's engine runs the real-app Satin tests on every branch in CI, but nobody
   has looked at Satin on a real iPhone; VoiceOver and TalkBack are unchecked.
-- **Real people doing real tasks** — the recommended next step before any of this ships.
+- **Real people doing real tasks** — the recommended next check.

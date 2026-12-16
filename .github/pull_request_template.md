@@ -14,12 +14,12 @@
 
 ### Firestore / Storage
 - [ ] New collection documented in `docs/DATA_MODEL.md` (fields, access rules, auto-prune if applicable)
-- [ ] A new or changed field: the writer's keys checked against the rule's `hasOnly()` (`npm run test:rules`; by hand for every collection but `overrides`), and the rules that accept it shipped in a push BEFORE the client that writes it (CLAUDE.md → Workflows)
+- [ ] A new or changed field: the writer's keys checked against the rule's `hasOnly()` (`npm run test:rules` / `firebase-client.test.mjs`; by hand only where CLAUDE.md → Change impact says so), and the rules that accept it shipped in a push BEFORE the client that writes it (CLAUDE.md → Workflows)
 - [ ] Security rules added/updated in `firestore.rules` and `storage.rules`
 - [ ] Helper functions for new collection exported from `firebase-client.js`, and `npm run generate:file-index` run so `FILE_INDEX.md` lists them
 
 ### Service worker
-- [ ] New JS modules added to `MANAGED_FILES` and to a precache list (`CORE_ASSETS` or `SUPPLEMENTARY_ASSETS`) in `service-worker.js`, and to the `modulepreload` list of every page that carries one and imports them (`sw-asset-check.test.mjs` names a missing one)
+- [ ] New JS modules: `npm run generate:copies` run — it writes the worker's `APP_FILES` and every page's modulepreloads (`generated-copies.test.mjs` fails if not)
 - [ ] Runtime version updated with `npm run bump <version>` (2 runtime locations); `sw-asset-check.test.mjs` parity passes
 
 ### Error handling

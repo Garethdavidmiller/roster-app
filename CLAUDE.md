@@ -57,7 +57,7 @@ change — KNOWN_LIMITATIONS.md task #1.
 **Verify the LIVE URLs in a fresh browser / private window (no cache, no SW):**
 
 - [ ] `https://myb-roster.web.app` — loads *past* the splash to the calendar
-- [ ] `https://garethdavidmiller.github.io/roster-app/` — loads (not `404`; **note the `/roster-app/` path**)
+- [ ] `https://garethdavidmiller.github.io/roster-app/` — answers, not `404` (**note the `/roster-app/` path**): `moved.html` on a computer, and on every device from 18 Dec 2026
 - [ ] A sub-page deep-link works (`/admin.html`, `/paycalc.html`) — not just the root
 - [ ] DevTools → Console on each shows **no red errors** (CSP / failed module / `404` / `api-key-not-valid` / referrer-blocked)
 
@@ -94,8 +94,6 @@ behind the rules".
 - **Do not stack a branch on an unmerged one** — `main` squash-merges. **Once your own PR has
   squash-merged, restart its branch from `main`**; where a force push is refused, `git checkout -B
   <branch> origin/main && git merge -s ours origin/<branch>` makes the restart a fast-forward.
-- **One Playwright run at a time, and do not switch branches under one** — they share a dev server
-  and `test-results/`.
 
 **2 runtime bump locations**, both written by `npm run bump` (`scripts/bump-version.mjs`) and checked by
 `sw-asset-check.test.mjs`: `export const APP_VERSION` in `roster-data.js` (the **primary source**) and
@@ -239,7 +237,7 @@ access, or names a person:
   no-op edit, and always puts the file back.
 - **A harness that discards is a harness that cannot see.** A mock that answers `set: () => {}` can
   assert nothing about a payload; record what it is given.
-- **Access context is a dimension.** Safe-for-a-member is not safe-for-every-unlock-mode.
+- **Access context is a dimension.** Safe-for-a-member is not safe for every access context (Other Staff, on behalf).
 
 **Run the tests** — every lane, what it needs, proves and gets wrong, and the traps (visual baselines,
 WebKit's install, a `RELAYED` `test:live`, the absent payslip fixture, Functions on Node 24): **README.md
@@ -277,7 +275,7 @@ These bind more than one area. A decision that binds only one area is in that ar
 | No framework (vanilla JS) | No build step. Do not introduce React, Vue, or any UI framework. A **few** vetted, self-contained libraries are allowed — Firebase, Mammoth (DOCX→HTML for the Huddle), DOMPurify and PDF.js (`pdf-viewer.js` — owner, 10 Nov 2026); on the server, `pdfjs-dist`. Adding another runtime library is a discuss-first decision. |
 | No bundler | Dependencies load without a build step: **vendored** where offline-first or CSP demands it (DOMPurify `purify.es.mjs`, PDF.js `pdfjs/<version>/` — a new version is a new folder — and the Inter font), otherwise **from a pinned CDN** with SRI where practical (Firebase from gstatic, Mammoth from jsdelivr). |
 | **When a build step earns its keep (threshold, not yet crossed)** | The no-build trade is paid for in hand-maintained work a bundler does for free. **Revisit — do not auto-adopt — when (a) you want real TypeScript types, or (b) a bug is traced to drift in a hand-maintained list.** The cost list and the measured input that is NOT a trigger: **DECISIONS.md → "No build step"**. |
-| **Self-hosted Inter is the app's ONLY typeface** | `fonts/inter-latin.woff2`, served from origin (CSP `font-src 'self'`, offline-first). `--font-sans` in `:root` (`shared.css`, and `guide-shell.css`). Do not re-add a Google Fonts `<link>`; a second face was tried and reverted (owner decision). `css-tokens.md` → "Self-hosted Inter typeface". |
+| **Self-hosted Inter is the app's ONLY text typeface** | `fonts/inter-latin.woff2`, served from origin (CSP `font-src 'self'`, offline-first). `--font-sans` in `:root` (`shared.css`, and `guide-shell.css`). Do not re-add a Google Fonts `<link>`; a second face was tried and reverted (owner decision). `css-tokens.md` → "Self-hosted Inter typeface". Emoji on Windows are a self-hosted Noto set (`windows-emoji.js`). |
 | **No native `<select>` POPUP** | The OS draws a select's list, so the app's design stops at its edge. **Every dropdown a reader READS goes through `enhanceSelect` / `initSelectSheets` (`select-sheet.js`)**; the `<select>` stays as the value holder. The rules an enhancement breaks without touching the call site, and every native-by-decision exclusion, are numbered contracts in **`select-sheet-parity.test.mjs`**. |
 | **The OS draws nothing the app can draw** | Checkboxes and radios (ONE recipe in `shared-base.css` — recolour through `--check-fill`/`--check-border`, never a size or an `accent-color`), resize grips, scrollbars, `::selection`, `::placeholder`, `caret-color`, autofill and the password field's OS buttons are app-drawn. **`title` tooltips were REMOVED, not rebuilt** (hover-only is wrong on a phone). Safari's strong-password button is LEFT. `native-surface-parity.test.mjs`; `css-tokens.md`; DECISIONS.md → Tooltips. |
 | Pointer Events API for swipe | Touch, mouse and trackpad in one handler (the Calendar's month swipe, the Admin week swipe, the range picker). Do not revert to Touch Events. |
@@ -291,7 +289,7 @@ These bind more than one area. A decision that binds only one area is in that ar
 | `lsGet` / `lsSet` / `lsDel` / `lsKeys` from `ls.js` | iOS Safari private mode throws `SecurityError` on any `localStorage` access. **Never call `localStorage` directly** in `calendar-app.js`, `admin-app.js`, or `paycalc-app.js` — always use these wrappers. `lsKeys()` is for code that must enumerate storage. |
 | Per-member paycalc localStorage namespacing | On a shared device two staff must not read each other's pay data: **never a paycalc key without `pcPrefix()`/`SK`** — `.claude/rules/paycalc.md` invariant 3. |
 | Text clock boxes — `clock-input.js` | Three digits whose first is 3–9 take a leading `'0'` while typing (`"630"` → `"06:30"`); any other three wait for the box to be left. **What is left of a time is never re-read as a new one** (`"22:3"` stays). A screen shapes with `shapeClockBoxInPlace` and reads with `readClockBox`, never `settleClockBox` itself. The rules and their incidents: the module header. |
-| **Calendar access: a named session only** | The staff PIN is RETIRED (owner, 23 Nov 2026): the Calendar and Trains open only to a person signed in by name, and somebody with no roster gets an **Other Staff** login. **Anonymous grants nothing** — ask for a CLAIM, never a session. The invariants: `CALENDAR_DATA.md` 3/4/11/12/17 and `AUTH_AND_SESSIONS.md` 8/9/17/19; the releases: DECISIONS.md → "The staff PIN retired". |
+| **Calendar access: a named session only** | The staff PIN is RETIRED (owner, 23 Nov 2026): the Calendar and Trains open only to a person signed in by name, and somebody with no roster gets an **Other Staff** login. **Anonymous grants nothing** — ask for a CLAIM, never a session. The invariants: `CALENDAR_DATA.md` 3/4/11/17 and `AUTH_AND_SESSIONS.md` 9/17/19; the releases: DECISIONS.md → "The staff PIN retired". |
 | `cors: ADMIN_FUNCTION_ORIGINS` on every endpoint the browser calls | The explicit origin allowlist in `functions/index.js` — defence-in-depth on top of each endpoint's own check. Add any new hosting domain to it with the API key allowlist (Project identity). `ingestHuddle` keeps `cors: false` (server-to-server). |
 | Canonical lightbox lifecycle | Every `.lb-overlay` lightbox is built with **`createLightbox` in `overlay.js`** — never a hand-written lifecycle (focus, scroll lock, Android Back, Escape, the Tab trap, the `transitionend` fallback). Close controls are `<button class="lb-close">`. **A one-time notice opens through `openNoticeIfClear(lightbox)`**, and **a link out of a lightbox goes through `followLinkOutOf(lightbox, click)`**. The three exceptions: `createLightbox`'s JSDoc. `.claude/rules/nav-drawer.md`. |
 | Page chrome — the header and the drawer | Every app page has the burger `#navMenuBtn` and the shared drawer (`initNavPanel`, its pill gates from `navGatesFor`). Sign-out lives only in the drawer footer; a sub-page's header logo goes back to the calendar (`wireHeaderLogo`), and the Calendar's opens About. `.claude/rules/nav-drawer.md`. |
@@ -305,8 +303,7 @@ These bind more than one area. A decision that binds only one area is in that ar
 **Invoke `/new-notice` to add, re-post or retire a notice** — the skill holds the template, the rules,
 the lessons and **the current-notices table**. A notice is for signed-in members only, opens through
 `openNoticeIfClear`, and goes INERT the moment `isNoticeExpired` fires. **Monthly cleanup:** on the 1st,
-remove every notice where `(today − Posted) > 180 days` — the HTML block, the JS IIFE and its table row —
-and bump the version.
+remove every notice 180 days past Posted by the skill's checklist, and bump the version.
 
 ---
 

@@ -5,7 +5,7 @@ the switch in Settings went at 2.0, 13 December 2026). Owner, 10 December 2026: 
 **"it is really important that legacy design is preserved in history, in case people really hate the new design and
 demand for legacy to be brought back. This is very unlikely."** Not version-stamped; not a runtime asset.*
 
-**In one paragraph.** Satin is drawn over legacy today, so removing legacy is safe only once three things are true:
+**In one paragraph.** Satin was drawn over legacy, so removing legacy is safe only once three things are true:
 staff have lived with Satin long enough to say what is wrong with it (Part 0); legacy has been preserved in a form
 somebody can actually bring back, *proved* by bringing back one page (Part 1); and it is taken out one page at a time,
 each release small enough that a fault has one place to look (Part 2). Then, after a settling window in which every
@@ -21,7 +21,7 @@ stack of cards).
 
 ---
 
-## Where it stands (16 December 2026, at v29.47: Part 2 done)
+## Where it stands (16 December 2026: Part 2 done at v29.47; Part 3's first step taken)
 
 Every page draws itself in Satin: the card pages (2.1–2.9), the layer they share (2.10: `shared-cards.css`'s own rules)
 and the Calendar (2.11: the end of `index-loading.css`, its markup and render code). No page has a dress, a flag check
@@ -29,7 +29,7 @@ or legacy's look. **What runs at run time is the shared machinery Part 3 removes
 
 | Piece | Size | What it is |
 |---|---|---|
-| Satin's runtime, 5 modules (`satin-*.js`) | ~810 lines | The flag, the early start (card pages only), the card pages' starter, and what every page shares at run time (`satin-common.js`, started by `satin-dress-cards.js`: its `MOVED` table lists every page, the Calendar too; its `PAGES` table is empty) |
+| Satin's runtime, 5 modules (`satin-*.js`) | ~750 lines | The flag, the early start (card pages only), the card pages' starter, and what every page shares at run time (`satin-common.js`, started by `satin-dress-cards.js`: its `MOVED` table lists every page, the Calendar too; its `PAGES` table is empty) |
 | Satin's styles | none | Every page's are its own sheet's; the join and its last sources (`design/satin/index/`) went at 2.11 |
 | Modules that ask the flag | 1 | `satin-boot.js` (the Windows emoji moved to `windows-emoji.js`, Part 3's first step) |
 | Legacy marked `SATIN-MOVE` | none | The last two went with the Calendar (2.11) |
@@ -40,7 +40,7 @@ and its rules, `design/satin/<page>/`, both gone with the page in Part 2. **What
 was marked `SATIN-MOVE` and listed by page in `test/satin-move-marks.test.mjs`; each page's PR deleted its own. The
 machinery (`satin-flag`, `-early`, `-boot`, `-common`, `-dress-cards`) goes in Part 3. **The `body.satin*` classes keep their misleading names**
 (`satinadmin` is every card page's but the Selector's, `satinpage` the Calendar's and the Selector's): renaming them
-touches ~2,800 source selectors to tidy names that go with each page anyway. Each module's `BODY` lists a page's.
+touches ~4,300 selectors to tidy names that go with each page anyway. Each page's `<body>` lists its own.
 
 **What of legacy stays:** the season's two cards (Christmas and the New Year keep their own look; owner,
 9 December 2026); and every page's print rules for WHAT prints and where pages break. Satin's paper (owner decision 8)
@@ -61,8 +61,8 @@ slows Satin nor is drawn first, for a few weeks until Satin settles?*
 **The plan meets that aim:** legacy is kept whole, and working, at the tag (Part 1); it leaves what phones load one
 page at a time (Part 2); and each page's way back stays one revert for weeks (the settling window, below).
 
-**What legacy costs Satin today.** Every page still downloads legacy's stylesheets and draws legacy's markup, and only
-then is dressed. Staff do not see legacy first: a card page waits behind Satin's loading sheet until the dress has run
+**What legacy cost Satin (until each page's Part 2 PR).** Every page downloaded legacy's stylesheets and drew legacy's markup, and only
+then was dressed. Staff do not see legacy first: a card page waits behind Satin's loading sheet until the dress has run
 (`satin-early.js`, `satin-wait`). But they see Satin later than they would if the page drew it directly, and the watcher
 re-dresses after every change the page makes. A page loses that cost on the day its Part 2 PR ships.
 
@@ -83,7 +83,7 @@ The way back gets dearer as Satin moves on, so the plan keeps it short for the w
 
 | When | The way back | What it takes |
 |---|---|---|
-| A page's move has a fault | Revert that page's PR: the page goes back to Satin drawn over legacy, as today | One PR through CI: under an hour, until Part 3 |
+| A page's move has a fault | Revert that page's PR: the page goes back to Satin drawn over legacy | One PR through CI: under an hour, until Part 3 |
 | Staff want legacy back | Revert 2.0 as well, and the shared layer's PR (step 10) if it has gone: the switch returns, and every page not moved (or moved back) can wear legacy again | One PR undoing several: a few hours, until Part 3 |
 | After Part 3 | Restore from the tag, page by page | A day or more: every fix made to Satin since the tag is redone or let go |
 
