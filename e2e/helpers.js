@@ -589,6 +589,50 @@ export async function clickDialogConfirm(page, selector = '.dialog-btn-confirm')
     return true;
 }
 
+// ── One served analytics-client.js, however many stubs patch it (16 Dec 2026) ─────────────────────
+//
+// Usage, App Speed and the Error Log all read through analytics-client.js, and each card's stub used to
+// route that file on its own. Playwright hands a request to the LAST route registered, and that route's
+// `route.fetch()` goes to the network, NOT to the route before it — so a test that stubbed two cards
+// silently served one, and the other card was drawn empty (an audit of the Operations page measured 0 App
+// Speed rows under both stubs, 15 with the perf stub alone). Every assertion about the empty card then
+// passed about nothing: pages.spec.js's "every control is in Inter" and two Satin checks among them.
+//
+// So the file is routed ONCE per page, and every stub adds its patch to that page's list. Each patch has a
+// KEY, so calling a stub again replaces its own patch rather than adding a second; at a shared anchor the
+// patch added LAST runs FIRST (it lands nearest the anchor), the same "the latest wins" Playwright's own
+// routes have. Every anchor is still LOUD when missing: a silent no-op would draw the empty card.
+/** @type {WeakMap<import('@playwright/test').Page, Map<string, { anchor: string, inject: string }>>} */
+const _analyticsPatches = new WeakMap();
+
+/**
+ * Add (or replace, by `key`) one patch to the analytics-client.js this page is served: `inject` is put right
+ * after `anchor`. The route is registered on the first call for a page; later calls only add to its list.
+ * @param {import('@playwright/test').Page} page
+ * @param {string} key  whose patch this is — calling again with the same key replaces it
+ * @param {string} anchor  text in the served file, e.g. '    async function getPerfStats() {'
+ * @param {string} inject  source put straight after the anchor
+ */
+export async function patchAnalyticsClient(page, key, anchor, inject) {
+    let patches = _analyticsPatches.get(page);
+    const routed = !!patches;
+    if (!patches) { patches = new Map(); _analyticsPatches.set(page, patches); }
+    patches.delete(key);                  // a stub called again moves to the end: it is now the latest
+    patches.set(key, { anchor, inject });
+    if (routed) return;
+    const list = patches;
+    await page.route('**/analytics-client.js', async route => {
+        const res = await route.fetch();
+        let src = await res.text();
+        for (const [k, p] of list) {
+            if (!src.includes(p.anchor)) throw new Error(`analytics-client.js fixture anchor no longer matches (${k}) — "${p.anchor}". `
+                + 'Update it, or the card silently renders empty.');
+            src = src.replace(p.anchor, p.anchor + p.inject);
+        }
+        await route.fulfill({ response: res, body: src, contentType: 'text/javascript' });
+    });
+}
+
 // ── App Speed fixture ───────────────────────────────────────────────────────────────────────────
 //
 // Shared for the same reason `openRosterReview` is: the surface only exists once real analytics have
@@ -646,13 +690,8 @@ export function perfSamples() {
  *  @param {import('@playwright/test').Page} page
  *  @param {{ thisMonth?: Record<string, number>, lastMonth?: Record<string, number> }} [months] */
 export function stubPerfReads(page, { thisMonth = perfSamples(), lastMonth = thisMonth } = {}) {
-    return page.route('**/analytics-client.js', async route => {
-        const res = await route.fetch();
-        const src = await res.text();
-        const anchor = '    async function getPerfStats() {';
-        if (!src.includes(anchor)) throw new Error(`visual: perf fixture anchor no longer matches — "${anchor}". `
-            + 'Update it, or this baseline silently degrades to the empty state.');
-        const fixture = `
+    // Through the one shared route, so it composes with `stubUsageReads` (above: "One served analytics-client.js").
+    return patchAnalyticsClient(page, 'perf', '    async function getPerfStats() {', `
     {
         const _w = (month, _s) => ({ month,
             login: summarisePerf(_s, { metric: 'loginTotal' }),
@@ -661,9 +700,7 @@ export function stubPerfReads(page, { thisMonth = perfSamples(), lastMonth = thi
             ready: summarisePerf(_s, { metric: 'ready' }),
             samples: _s });
         return { thisMonth: _w('2026-08', ${JSON.stringify(thisMonth)}), lastMonth: _w('2026-07', ${JSON.stringify(lastMonth)}) };
-    }`;
-        await route.fulfill({ response: res, body: src.replace(anchor, anchor + fixture), contentType: 'text/javascript' });
-    });
+    }`);
 }
 
 /** The Usage card's data as `getUsageStats` returns it — a populated month with an address picture. */
@@ -698,7 +735,9 @@ export async function stubUsageReads(page, { usage = usageStats(), signIn = { la
             + 'Update it, or the card silently renders empty.');
         await route.fulfill({ response: res, body: src.replace(anchor, anchor + inject), contentType: 'text/javascript' });
     });
-    await patch('analytics-client.js', '    async function getUsageStats() {', ` return ${JSON.stringify(usage)};`);
+    // analytics-client.js through the one shared route, so it composes with `stubPerfReads`; firebase-client.js
+    // is this stub's alone.
+    await patchAnalyticsClient(page, 'usage', '    async function getUsageStats() {', ` return ${JSON.stringify(usage)};`);
     await patch('firebase-client.js', 'export async function getSignInStats() {', holdSignIn
         ? ` return new Promise(r => { window.__landSignIn = () => r(${JSON.stringify(signIn)}); });`
         : ` return ${JSON.stringify(signIn)};`);
