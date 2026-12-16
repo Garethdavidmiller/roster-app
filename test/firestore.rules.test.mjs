@@ -29,6 +29,8 @@ import { buildAnalyticsClient } from '../analytics-client.js';
 import { APP_VERSION } from '../roster-data.js';
 import { monthKey, dayKey, originLabel } from '../usage-stats.js';
 import { targetSetPayload, MAX_SET_NAME, MAX_SET_SLOTS, SPARE_WEEKS_CAP } from '../link-designer-target-sets.js';
+import { createDesignStore } from '../link-designer-design-store.js';
+import { docPayload } from '../link-designer-design-doc.js';
 import { buildDocumentClient } from '../documents-client.js';
 import { resolveUploadCommit } from '../upload-commit.js';
 import { isDocxUpload, uploadMimeType, legacyDocPath, versionedDocPath } from '../storage-utils.js';
@@ -1057,11 +1059,49 @@ describe('linkDesigns — designer-write enforcement (H2)', () => {
     test('a LIVE design still writes with neither field (they are optional, not required)', async () => {
         await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', uid()), DESIGN()));
     });
-    test('a designer CAN restore (a write carrying neither field is the restored shape)', async () => {
+    // A DESIGN LEAVES THE BIN ONLY THROUGH A RESTORE (16 Dec 2026). This test used to accept a FULL
+    // write carrying neither bin field over a binned design — the shape no client restores with, and
+    // exactly the shape of a save queued offline while a colleague binned the design, which undid the
+    // delete on sync. The store's restore is the merge below; the full set is its refused twin.
+    test('a designer CAN restore through the store\'s merge, and a full write over a binned design is refused', async () => {
+        const id = uid();
+        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
+            { ...DESIGN(), revision: 3, deletedAt: serverTimestamp(), deletedBy: 'S. Silva' }));
+        // What a queued save sends: new content, at a clock-sized revision (`queuedRevision`).
+        await assertFails(setDoc(doc(designerDb(), 'linkDesigns', id),
+            { ...DESIGN(), patterns: { 1: { sun: 'SPARE' } }, revision: Date.now() }));
+        // Either half alone is refused too.
+        await assertFails(setDoc(doc(designerDb(), 'linkDesigns', id), { ...DESIGN(), revision: Date.now() }));
+        await assertFails(setDoc(doc(designerDb(), 'linkDesigns', id), { ...DESIGN(), patterns: { 1: { sun: 'SPARE' } }, revision: 4 }));
+        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
+            { deletedAt: deleteField(), deletedBy: deleteField(), revision: 4, updatedAt: serverTimestamp(), updatedBy: 'S. Silva' },
+            { merge: true }));
+        // NOTE what the rules CANNOT see: a full write leaving the grid and name exactly as binned, at the next
+        // revision and stamped now, produces the very document a restore does, so it is accepted as one. No client
+        // sends it — a queued save's revision is clock-sized, and an online save asks inside its transaction.
+    });
+    test('a restore must move the revision by exactly one, and carry nothing else', async () => {
+        // A queued save stamps a clock-sized revision (`queuedRevision`), so even an unchanged grid
+        // re-sent over a binned design cannot pass as a restore; nor can a restore that edits the grid.
+        const id = uid();
+        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
+            { ...DESIGN(), revision: 3, deletedAt: serverTimestamp(), deletedBy: 'S. Silva' }));
+        const unbin = (/** @type {Record<string, any>} */ extra) => setDoc(doc(designerDb(), 'linkDesigns', id),
+            { deletedAt: deleteField(), deletedBy: deleteField(), updatedAt: serverTimestamp(), updatedBy: 'S. Silva', ...extra },
+            { merge: true });
+        await assertFails(unbin({ revision: Date.now() }));
+        await assertFails(unbin({ revision: 3 }));
+        await assertFails(unbin({ revision: 4, patterns: { 1: { sun: 'RD' } } }));
+        await assertFails(unbin({ revision: 4, name: 'Renamed' }));
+        await assertSucceeds(unbin({ revision: 4 }));
+    });
+    test('a design with NO revision restores to revision 1, as nextRevision answers', async () => {
         const id = uid();
         await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
             { ...DESIGN(), deletedAt: serverTimestamp(), deletedBy: 'S. Silva' }));
-        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), DESIGN()));
+        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
+            { deletedAt: deleteField(), deletedBy: deleteField(), revision: 1, updatedAt: serverTimestamp(), updatedBy: 'S. Silva' },
+            { merge: true }));
     });
     test('a designer CANNOT write a non-timestamp deletedAt', async () => {
         await assertFails(setDoc(doc(designerDb(), 'linkDesigns', uid()),
@@ -1099,12 +1139,13 @@ describe('linkDesigns — designer-write enforcement (H2)', () => {
     });
 
     test('a designer CAN rename via merge:true (merge keeps patterns, so hasOnly still holds)', async () => {
-        // renameDesign writes only {name, updatedAt, updatedBy} with merge:true — request.resource.data
-        // is the full post-merge doc (existing patterns preserved), so the 4-field hasOnly passes.
+        // The store's rename on a FRESH baseline writes { name, revision, updatedAt, updatedBy } with
+        // merge:true (link-designer-design-store.js `rename`; the stale one is below) — request.resource.data
+        // is the full post-merge doc (existing patterns preserved), so hasOnly passes.
         const id = uid();
-        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), DESIGN()));
+        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), { ...DESIGN(), revision: 1 }));
         await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-            { name: 'Renamed', updatedAt: serverTimestamp(), updatedBy: 'S. Silva' }, { merge: true }));
+            { name: 'Renamed', revision: 2, updatedAt: serverTimestamp(), updatedBy: 'S. Silva' }, { merge: true }));
     });
 
     // "SAVED BY" AND "DELETED BY" ARE THE WRITER'S, AT THE SERVER'S TIME (22 Nov 2026). The store's
@@ -1170,12 +1211,14 @@ describe('linkDesigns — designer-write enforcement (H2)', () => {
             });
             await assertFails(setDoc(doc(M(), 'linkDesigns', id), { updatedAt: kept, updatedBy: 'Q. Example' }, { merge: true }));
         });
-        test('a restore stamps the restorer now and clears the deleter', async () => {
+        test('a colleague\'s full write over a binned design is refused — it would undo the delete', async () => {
+            // This test used to ACCEPT the write below as "a restore": a different designer replacing a
+            // binned design with new content, which is exactly what a save queued offline does on sync.
             const id = uid();
             await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-                { ...DESIGN(), deletedAt: serverTimestamp(), deletedBy: 'S. Silva' }));
-            await assertSucceeds(setDoc(doc(M(), 'linkDesigns', id),
-                { name: 'Line 1', patterns: {}, updatedAt: serverTimestamp(), updatedBy: 'M. Robson', revision: 2 }));
+                { ...DESIGN(), revision: 1, deletedAt: serverTimestamp(), deletedBy: 'S. Silva' }));
+            await assertFails(setDoc(doc(M(), 'linkDesigns', id),
+                { name: 'Line 1', patterns: { 1: { sun: 'SPARE' } }, updatedAt: serverTimestamp(), updatedBy: 'M. Robson', revision: 2 }));
         });
         test('the restore the store writes — a merge clearing the deleter with deleteField() — is accepted, and only stamped now', async () => {
             // link-designer-design-store.js's restore is THIS write, not the full set above: a merge, so the
@@ -2322,6 +2365,123 @@ describe('linkTargetSets — saved generator target sets, per-creator write (v21
         // An overwrite passes the existing `createdBy` through, as link-designer-generator-targets.js does.
         await assertSucceeds(setDoc(doc(db, 'linkTargetSets', id),
             targetSetPayload({ ...table, spareLines: 0 }, 'S. Silva', 'S. Silva', serverTimestamp())));
+    });
+
+    // THE SAVE STAMP IS THE WRITER'S, AT THE SERVER'S TIME (16 Dec 2026), as a design's is.
+    // `writeIfUnchanged` (link-designer-target-sets-store.js) decides "unchanged" from `updatedAt`, so a
+    // stamp a client could choose would blind the creator's and the admin's version checks to each other.
+    describe('the save stamp', () => {
+        const past = () => Timestamp.fromMillis(Date.UTC(2026, 0, 1));
+        test('a backdated updatedAt is refused, on a create and an overwrite', async () => {
+            const db = designerAs('S. Silva', 'silva');
+            await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Silva'), updatedAt: past() }));
+            const id = uid();
+            await seedSet(id, 'S. Silva');
+            await assertFails(setDoc(doc(db, 'linkTargetSets', id), { ...SET('S. Silva'), updatedAt: past() }));
+            await assertSucceeds(setDoc(doc(db, 'linkTargetSets', id), SET('S. Silva')));   // the control
+        });
+        test('an updatedBy naming somebody else is refused', async () => {
+            const db = designerAs('S. Silva', 'silva');
+            await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), SET('S. Silva', 'G. Miller')));
+            const id = uid();
+            await seedSet(id, 'S. Silva');
+            await assertFails(setDoc(doc(db, 'linkTargetSets', id), SET('S. Silva', 'G. Miller')));
+        });
+        test('the admin may stamp an overwrite without a bound name — never another time', async () => {
+            // adminDb() carries `admin` and no memberName (a break-glass token): the client writes `currentUser ?? ''`.
+            const id = uid();
+            await seedSet(id, 'S. Silva');
+            await assertSucceeds(setDoc(doc(adminDb(), 'linkTargetSets', id), SET('S. Silva', '')));
+            await assertFails(setDoc(doc(adminDb(), 'linkTargetSets', id), { ...SET('S. Silva', ''), updatedAt: past() }));
+        });
+    });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// linkDesigns — THE STORE'S REAL WRITES (16 Dec 2026)
+// ─────────────────────────────────────────────────────────────────────────────
+//
+// Every linkDesigns case above writes a hand-made payload, and two of them endorsed a shape no client
+// sends while the shape a QUEUED save sends went unrefused — a save queued offline while a colleague
+// binned the design undid the delete on sync. So these drive link-designer-design-store.js itself against
+// the emulator, through `docPayload`, each path ending in the write it really makes. "Offline" is the
+// store's own reading: a transaction refused as `unavailable` because this device still holds unsent
+// writes (`ownWritesSent` answering false), which sends the save down its queued path with nothing
+// cached to consult — the case where the server is the only thing left to say no.
+describe('linkDesigns — the design store\'s real writes', () => {
+    const ME = 'M. Robson';
+    const meDb = () => designerDb(ME, 'uid_robson');
+    /** A design as `by` would save it — written by `by`'s own session, so its stamp is accepted. @param {string} by */
+    const DESIGN_FOR = (by) => ({ name: 'Line 1', patterns: {}, updatedAt: serverTimestamp(), updatedBy: by });
+    /** @param {any} db @param {{ unsent?: boolean }} [o] */
+    function storeFor(db, { unsent = false } = {}) {
+        return createDesignStore({
+            db, doc, getDoc, setDoc, getDocs, runTransaction, serverTimestamp, deleteField,
+            designsCol: collection(db, 'linkDesigns'),
+            withClaimRetry: (/** @type {() => any} */ fn) => fn(),
+            isOnline: () => !unsent,
+            getDocFromCache: async () => { throw new Error('nothing cached'); },
+            ownWritesSent: async () => !unsent,
+        });
+    }
+    const payload = (/** @type {string} */ name, /** @type {any} */ patterns = { 1: { sun: 'RD', mon: '06:20-14:20' } }) =>
+        () => docPayload({ name, patterns, window: null }, { updatedBy: ME, updatedAt: serverTimestamp() });
+    /** The server's copy, read past the rules. @param {string} id */
+    async function serverCopy(id) {
+        let data = null;
+        await testEnv.withSecurityRulesDisabled(async ctx => { data = (await getDoc(doc(ctx.firestore(), 'linkDesigns', id))).data() ?? null; });
+        return /** @type {any} */ (data);
+    }
+
+    test('create, save, fresh rename, soft delete, restore and purge are each accepted as the store writes them', async () => {
+        const store = storeFor(meDb());
+        const made = await store.create(payload('Option A')());
+        assert.equal(made.queued, undefined, 'the create reached the server');
+        const saved = await store.save({ id: made.id, buildPayload: payload('Option A', { 1: { sun: 'SPARE' } }),
+            baseline: null, baselineUnknown: false, currentUser: ME, loadedRevision: 1 });
+        assert.equal(saved.status, 'saved');
+        const renamed = await store.rename({ id: made.id, name: 'Option B', by: ME, preBaseline: null, preRevision: 2 });
+        assert.equal(renamed.baselineFresh, true);
+        assert.equal((await store.softDelete(made.id, ME)).status, 'deleted');
+        const restored = await store.restore(made.id, ME);
+        assert.equal(restored.status, 'ok');
+        assert.equal((await serverCopy(made.id)).deletedAt, undefined, 'the restore took it out of the bin');
+        assert.equal((await store.softDelete(made.id, ME)).status, 'deleted');
+        assert.equal(await store.purge(made.id), 'removed');
+        assert.equal(await serverCopy(made.id), null);
+    });
+
+    test('a rename on a STALE baseline writes only { name, revision }, and is accepted', async () => {
+        const id = uid();
+        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), { ...DESIGN_FOR('S. Silva'), revision: 5 }));
+        const r = await storeFor(meDb()).rename({ id, name: 'Renamed', by: ME, preBaseline: null, preRevision: 4 });
+        assert.equal(r.baselineFresh, false);
+        const after = await serverCopy(id);
+        assert.equal(after.name, 'Renamed');
+        assert.equal(after.updatedBy, 'S. Silva', 'the colleague\'s content is not signed as ours');
+    });
+
+    test('A SAVE QUEUED WHILE A COLLEAGUE BINNED THE DESIGN IS REFUSED, and the store says it failed', async () => {
+        const id = uid();
+        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
+            { ...DESIGN_FOR('S. Silva'), revision: 2, deletedAt: serverTimestamp(), deletedBy: 'S. Silva' }));
+        const res = await storeFor(meDb(), { unsent: true }).save({ id, buildPayload: payload('Option A', { 1: { sun: 'SPARE' } }),
+            baseline: null, baselineUnknown: false, currentUser: ME, loadedRevision: 2 });
+        assert.equal(res.status, 'queued', 'offline, the store queues it');
+        assert.equal(await res.settled, 'failed', 'the server refused it — rule 6 keeps the work and says not saved');
+        const after = await serverCopy(id);
+        assert.equal(after.deletedBy, 'S. Silva', 'the colleague\'s delete stands');
+        assert.deepEqual(after.patterns, {}, 'and the binned content is untouched');
+    });
+
+    test('…and the same queued save over a LIVE design still lands (the twin)', async () => {
+        const id = uid();
+        await assertSucceeds(setDoc(doc(meDb(), 'linkDesigns', id), { ...DESIGN_FOR(ME), revision: 2 }));
+        const res = await storeFor(meDb(), { unsent: true }).save({ id, buildPayload: payload('Option A', { 1: { sun: 'SPARE' } }),
+            baseline: null, baselineUnknown: false, currentUser: ME, loadedRevision: 2 });
+        assert.equal(res.status, 'queued');
+        assert.equal(await res.settled, 'acked');
+        assert.equal((await serverCopy(id)).patterns['1'].sun, 'SPARE');
     });
 });
 

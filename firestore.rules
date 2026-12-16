@@ -122,7 +122,8 @@ service cloud.firestore {
     }
 
     // ── A LINK DESIGN'S "SAVED BY" AND "DELETED BY" ARE THE WRITER'S, AT THE SERVER'S TIME ────────
-    // (22 Nov 2026.) The pairs were shape-checked only, so a designer's client could save under a
+    // (22 Nov 2026; `linkStampIsWriters` stamps a saved staffing setup too since 16 Dec 2026, in
+    // linkTargetSets.) The pairs were shape-checked only, so a designer's client could save under a
     // colleague's name — which the store's fallback conflict check TRUSTS (`updatedBy` decides
     // whether a save is "ours") — or backdate `updatedAt`, which the old-length move and "Keep only
     // the shortlist" read as "saved before …" and bin. A pair is accepted when the writer stamped
@@ -156,6 +157,27 @@ service cloud.firestore {
         || (resource != null
             && d.get('deletedBy', null) == resource.data.get('deletedBy', null)
             && d.get('deletedAt', null) == resource.data.get('deletedAt', null));
+    }
+    // ── A DESIGN LEAVES THE BIN ONLY THROUGH A RESTORE (16 Dec 2026) ──────────────────────────────
+    // The first branch above accepts any write that carries neither bin field, and a SAVE carries
+    // neither (`docPayload` has no `deletedAt`). So a save queued on a device that was offline while a
+    // colleague binned the design replaced the binned document on sync, and the colleague's delete was
+    // undone with nobody told — the store checks the bin INSIDE its transaction, but a queued write has
+    // no transaction. Taking `deletedAt` away is therefore allowed only as the store's restore writes
+    // it (link-designer-design-store.js `restore`): a merge that touches the bin pair, the revision and
+    // the save stamp and nothing else, moves the revision by exactly one from the one it replaces (a
+    // queued save stamps a clock-sized revision, `queuedRevision`), and is stamped by its writer now.
+    // A refused queued save reaches the page as `settled: 'failed'`, which says "not saved" and keeps
+    // the work (store rule 6). Every other write is untouched by this: a create has no `resource`, and
+    // a live design has no `deletedAt` to lose.
+    function linkUnbinOk() {
+      let d = request.resource.data;
+      return resource == null
+        || !('deletedAt' in resource.data)
+        || ('deletedAt' in d)
+        || (d.diff(resource.data).affectedKeys().hasOnly(['deletedAt', 'deletedBy', 'revision', 'updatedAt', 'updatedBy'])
+            && d.get('revision', 0) == resource.data.get('revision', 0) + 1
+            && linkStampIsWriters(d.updatedBy, d.updatedAt));
     }
 
     // ── A DOCUMENT'S STORED LINK MOVES ONLY WITH ITS FILE (13 Nov 2026) ─────────────────────────
@@ -550,12 +572,14 @@ service cloud.firestore {
       // type-checked as a map — its nested {"1".."N":{sun..sat}} shape isn't practical to
       // validate in rules, and the 1 MB document limit already bounds its size. The rename
       // path's merge:true write still satisfies hasOnly because request.resource.data reflects
-      // the full post-merge document (existing patterns + the new name/updatedAt/updatedBy).
+      // the full post-merge document (existing patterns + the new name and revision, and the
+      // save stamp only on a fresh baseline — link-designer-design-store.js `rename`).
       // `deletedAt`/`deletedBy` are the v19.41 SOFT DELETE: present = in the bin, absent = live.
       // Both are OPTIONAL — a live document must not be forced to carry them (every existing
       // design predates the field, and hasOnly is about the ceiling, not the floor). When present
       // they are type-checked like everything else. A restore clears them with deleteField(), so
-      // the resulting document has neither key and passes this rule unchanged.
+      // the resulting document has neither key, and only a restore may take them away
+      // (`linkUnbinOk`, top of the file).
       // NOTE the rules cannot express "only a designer may empty the bin" any more finely than
       // this: delete is already gated on isLinksWriter(), which is the same set of people who can
       // soft-delete. Nothing expires from the bin: a binned design stays until a designer deletes it
@@ -598,7 +622,7 @@ service cloud.firestore {
           (request.resource.data.revision is int && request.resource.data.revision >= 1)) &&
         (!('deletedBy' in request.resource.data) ||
           (request.resource.data.deletedBy is string && request.resource.data.deletedBy.size() <= 100)) &&
-        linkSaveStampOk() && linkBinStampOk();
+        linkSaveStampOk() && linkBinStampOk() && linkUnbinOk();
     }
 
     match /linkTargetSets/{document=**} {
@@ -630,7 +654,13 @@ service cloud.firestore {
           request.resource.data.createdBy.size() <= 100 &&
           request.resource.data.updatedBy is string &&
           request.resource.data.updatedBy.size() <= 100 &&
-          request.resource.data.updatedAt is timestamp;
+          request.resource.data.updatedAt is timestamp &&
+          // THE SAVE STAMP IS THE WRITER'S, AT THE SERVER'S TIME (16 Dec 2026), as linkDesigns' is
+          // (`linkStampIsWriters`, top of the file): `writeIfUnchanged`'s version check
+          // (link-designer-target-sets-store.js) compares `updatedAt`, so a client free to write a
+          // stale one would blind the creator's and the admin's checks to each other. Every client
+          // writer already complies (`serverTimestamp()` and the session's own name).
+          linkStampIsWriters(request.resource.data.updatedBy, request.resource.data.updatedAt);
       }
       // CREATE pins `createdBy` to the writer's own bound name (`memberName()`) — ownership cannot be forged at
       // birth. The admin is held to the same pin: an admin-created set is owned by the admin's own
