@@ -1248,3 +1248,11 @@ Running Set up accounts promptly for a new starter is still good practice, but n
   `auth-policy.js` → `newlinkAudience` is the gate, because `newlink-boundary.test.mjs` keeps the page's
   modules out of every roster page. `newlink-config.test.mjs` holds them equal, so setting `AUDIENCE` to
   the 26 means changing the role with it (OPERATIONS_REFERENCE.md → "The new link page").
+
+---
+
+## Closed after 1 Dec 2026
+
+- **Closed at Satin's 2.11 (15 Dec 2026): the browser tests ran the previous design unless a test asked for Satin** (`e2e/fixtures.js` →
+  `window.__E2E_LEGACY_DESIGN`), so a fault needing Satin could pass unseen (v28.83's start-up error on the way to
+  "We've moved", caught only by `npm run test:live`). Every page now answers the seam with Satin.

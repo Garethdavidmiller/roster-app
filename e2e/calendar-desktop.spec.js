@@ -467,8 +467,10 @@ for (const [width, height] of [[768, 1024], [800, 1280], [1366, 768]]) {
         await page.setViewportSize({ width, height });
         await seedMemberSession(page, 'G. Miller');
         if (width >= 1024) {
+            // "No header" is no header DRAWN: beside the rail it stays in the tree, clipped to a pixel, as the page's banner and
+            // its <h1> (screen-reader pass, 16 Dec 2026), so a header wider than a pixel is the one this asks about.
             const railInstead = async () => ({ rail: await page.locator('body.sp-rail').count(),
-                header: await page.locator('.header:visible, .app-header:visible').count() });
+                header: await page.evaluate(() => [...document.querySelectorAll('.header, .app-header')].filter(h => h.getBoundingClientRect().width > 1).length) });
             await page.goto('/');
             await expect(page.locator('.calendar-day').first()).toBeVisible();
             await expect.poll(railInstead, { message: 'the Calendar: the rail, no header' }).toEqual({ rail: 1, header: 0 });

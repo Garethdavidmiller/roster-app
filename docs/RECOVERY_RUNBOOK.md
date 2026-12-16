@@ -45,7 +45,7 @@ of a single record — *not* a full database restore. Reach for a full restore l
 | Live site (mirror) | `https://garethdavidmiller.github.io/roster-app/` (GitHub Pages, published by `deploy-mirror.yml` after each passing Hosting run) |
 | Deploy mechanism | GitHub Actions via Workload Identity Federation → `github-deploy@myb-roster.iam.gserviceaccount.com`. Workflows: `deploy-functions.yml`, `deploy-hosting.yml`, `deploy-rules.yml`, and `deploy-mirror.yml` (the Pages mirror, since its source was switched to GitHub Actions on 10 November 2026) |
 | Source of truth for a rollback | this git repo — `main` is what deploys |
-| **IAM prerequisite for `getDocumentUrl`** (first needed by the retired staff PIN's `unlockCalendarViewer`, deleted in its server release — KEEP it) | The Cloud Run runtime service account — currently `532910998075-compute@developer.gserviceaccount.com` — must hold **`roles/iam.serviceAccountTokenCreator` on itself**, and `iamcredentials.googleapis.com` must be enabled. Under Application Default Credentials the Admin SDK cannot sign locally (`getSignedUrl`, and the PIN exchange's `createCustomToken`); it calls the IAM Credentials API. **Gen-2 does not grant this by default and nothing in the repo can enforce it** — its absence caused the 10 Aug 2026 outage, in which every correct PIN returned 500 while every wrong one returned a healthy 401. Re-apply it if the runtime service account changes, if the function is given its own service account, or if the project is rebuilt (the command is §5b below). |
+| **IAM prerequisite for `getDocumentUrl`** (first needed by the retired staff PIN's `unlockCalendarViewer`, deleted in its server release — KEEP it) | The Cloud Run runtime service account — currently `532910998075-compute@developer.gserviceaccount.com` — must hold **`roles/iam.serviceAccountTokenCreator` on itself**, and `iamcredentials.googleapis.com` must be enabled. Under Application Default Credentials the Admin SDK cannot sign locally (`getSignedUrl`); it calls the IAM Credentials API. **Gen-2 does not grant this by default and nothing in the repo can enforce it** — its absence caused the 10 Aug 2026 outage, in which every correct PIN returned 500 while every wrong one returned a healthy 401. Re-apply it if the runtime service account changes, if the function is given its own service account, or if the project is rebuilt (the command is §5b below). |
 
 You need the **Firebase CLI** (`npm i -g firebase-tools`, then `firebase login`) and the
 **gcloud CLI** (`gcloud auth login`, `gcloud config set project myb-roster`) on your own
@@ -367,9 +367,9 @@ private window** (no cache, no SW): does `https://myb-roster.web.app` load *past
 to the calendar, with no red console errors?
 
 1. **Revert the commit** and let `deploy-hosting.yml` redeploy — **the only route that reaches BOTH
-   origins.** About half the staff open the GitHub Pages mirror (owner, 27 Nov 2026), which `deploy-mirror.yml` publishes after
-   each passing Hosting run. A Console rollback runs neither, so the mirror keeps serving the broken
-   release.
+   origins.** `deploy-mirror.yml` publishes the Pages mirror after each passing Hosting run; a Console
+   rollback runs neither. (From 18 Dec 2026 the mirror opens the app on no device — `mirror-gate.js`
+   sends every one to `moved.html` — so only `web.app` matters for staff.)
 2. **Hosting rollback (fastest, `myb-roster.web.app` ONLY):** **Console → Hosting → release history →
    Rollback** to the previous release — a stopgap while the revert deploys, never the whole fix.
    (There is **no `firebase hosting:rollback` CLI command** — the Console button is the rollback
@@ -379,6 +379,9 @@ to the calendar, with no red console errors?
    especially if the change touched `firebase.json` (CSP/headers) or the Firebase SDK version.
 
 ### H. GitHub-mirror failover — the live site is broken by Hosting infra, not app code
+
+> **Usable only until 17 Dec 2026.** From the 18th `mirror-gate.js` sends every device at the mirror
+> to `moved.html`, so it is no failover: wait for Hosting, or roll back (playbook G).
 
 The mirror at `https://garethdavidmiller.github.io/roster-app/` is served by **GitHub Pages**,
 completely independent of Firebase Hosting's infrastructure. Since 10 November 2026 it publishes
@@ -578,7 +581,7 @@ after step 1 means the condition was mistyped; re-run step 1 with the line exact
 | Members denied everywhere after a claims change | Set up accounts (read its ❌ Failed and 🔁 Reset lines + audit), then wait ≤1h or bump `CLAIM_EPOCH` — not a rules rollback | Operations |
 | The admin lost the admin claim | Playbook J — the console cannot set a claim; another admin's Set up accounts, or a one-off Admin SDK script | local + Operations |
 | Broken live site | Revert the commit (reaches both origins); Console → Hosting → Rollback fixes `web.app` only | git + Firebase Console |
-| Hosting infra down | Point staff at the `/roster-app/` GitHub mirror | — |
+| Hosting infra down | Until 17 Dec 2026, the `/roster-app/` GitHub mirror (playbook H); from the 18th, wait — status pages | — |
 | Everything failing at once | Check status pages; wait; don't redeploy | status.firebase.google.com |
 | Auth silently failing | Check API-key referrer allowlist | GCP → Credentials |
 | Genuine data loss | PITR snapshot export → read → re-enter by hand | gcloud |

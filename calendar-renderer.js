@@ -130,7 +130,11 @@ export function createCalendarHeader(/** @type {any} */ firstWeekNum, /** @type 
     const line = named
         ? `<div class="sp-sub"><span class="sp-slot" data-slot="name"></span><span class="sp-dot" aria-hidden="true">·</span>${weeks}</div>`
         : weeks;
+    // THE MONTH IS THE PAGE'S SECOND HEADING, for a screen reader only (screen-reader pass, owner, 16 Dec 2026): someone who
+    // moves by headings jumps from "Marylebone Roster" straight to the month. Its visible name stays the month-jump button,
+    // which a heading cannot also be, so the heading is drawn nowhere (.visually-hidden) and changes no layout.
     return '<span class="sp-slot" data-slot="prev"></span><div class="sp-title">'
+        + `<h2 class="visually-hidden">${MONTH_NAMES[month]} ${year}</h2>`
         + `<div class="month-year" role="button" tabindex="0" aria-label="Jump to month — currently ${MONTH_NAMES[month]} ${year}">${MONTH_NAMES[month]} ${year}</div>`
         + `${line}</div><span class="sp-slot" data-slot="next"></span>`;
 }

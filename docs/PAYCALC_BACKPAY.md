@@ -82,7 +82,7 @@ below are in the comments of `prefillBackPay`, `restoreBpState` and `calcBackPay
   re-inline the arithmetic. The empty state renders in the **notice** element; an inverted Old/New pair
   shows `#bpOrderWarn` instead of silently blanking; the paid-in notice is past-tense for a payday gone.
 - **Tax-year chip:** the back-pay, HPP AND Year to Date card headers each carry a `.card-year-chip`
-  (`#bpYearChip` / `#hppYearChip` / `#ytdYearChip`), set in `onPeriodChange` from the viewed period's
+  (`#bpYearChip` / `#hppYearChip` / `#ytdYearChip`), set by `paintPayslipHeader` (`paycalc-payslip-header.js`) from the viewed period's
   tax year, in the COMPACT form ("26/27"); the tax-year TABS keep the full "2026/27". **The longest
   title ("🏖️ Holiday Pay Premium (HPP)") fits one line at 375px with 2px to spare** — measure at 375px
   before widening the chip, the header gap or the title (`shared-cards.css`, beside `.card-header h2`;
@@ -94,7 +94,7 @@ below are in the comments of `prefillBackPay`, `restoreBpState` and `calcBackPay
    `#bpRatesLine`** ("🔒 On record — hourly rate £A → £B · London Allowance £C → £D per period"). The
    boxes (`#bpRateField`/`#bpLondonField`) stay in the DOM hidden — they remain `calcBackPay`'s value
    store — and SHOW whenever any figure is NOT on record, so hand-completion still works.
-2. The hero basis then reads "N periods backdated at the rates on record" — the rates are never stated
+2. The hero basis then reads "N payslips backdated at the rates on record" — the rates are never stated
    twice.
 3. **The notice does not restate the paid-in payslip** whenever `bpP` is set (the story strip and hero
    eyebrow already name it, date-first + P-number) — only the taxed-in-full fact (+ the missing-hours
@@ -114,10 +114,10 @@ unit-tested in `paycalc-periods.test.mjs`; its doc comment lists the states), so
 stale. In compute mode the figure is always "roughly £X" — an hours-derived estimate. **Do not re-add
 a static explainer above the story**: the controls below are the mechanics, not the message.
 
-**Back-pay estimate is AUTOMATIC, inclusion is OPT-IN (owner decision).** At init the coordinator calls
+**Back-pay estimate is AUTOMATIC, inclusion is OPT-IN (owner decision).** At init and on every period change `syncBackPayForViewedYear()` calls
 `restoreBpState()`: **true** (a same-year saved blob exists — even all-blank, which is a deliberate
 clear that must stick) → recompute the saved figures; **false** → `refreshBackPayCard()` computes
-the DEFAULT estimate with the card closed. **The lump only JOINS take-home when the member ticks "Add
+the DEFAULT estimate with the card closed; **'unread'** → the page's unread state. **The lump only JOINS take-home when the member ticks "Add
 this lump sum to this payslip's take-home estimate" (`#bpIncludeTick`, in the paid-in wrap) — OFF by
 default (owner, Jul 2026).** The tick is persisted in the bp blob (`inc`) and returned by
 `calcBackPay` as `bpIncluded`; `takeHomeInputs` (`paycalc-calc.js`) gates the gross addition
@@ -157,7 +157,7 @@ which also holds `calculate()` to handing the banners those same two sums.
 its doc comment says why and when it returns the settled rate) returns `AWARD_RATES[grade][ty].pre` for
 a period whose `payday < from`, mirroring `getLondonAllowanceForPeriod`. `updateRateForPeriod(ty, p)` loads this period-aware rate into the
 **read-only** `hourlyRate` field, labelled "· pre-rise rate", "· post-rise rate" (a pre-award period
-whose earlier rate is not on record) or "· current rate", with a plain-language `#rateStepNote`
+whose earlier rate is not on record, or a past year's rate after its rise), "· current rate" or "· no rate", with a plain-language `#rateStepNote`
 explaining the step; `calculate()` asks `periodRate` for the same figure, unrounded, so a
 pre-24-Oct-2025 CEA period computes at £20.06 and matches the real payslip.
 - **The hourly rate is FIXED BY GRADE and never user-editable or stored** (owner: "those should be

@@ -966,7 +966,13 @@ label.field-eyebrow { display: block; }
         body.sp-rail .nav-panel { top: 16px; bottom: 16px; left: 16px; width: var(--rail-w, 288px); transform: none; visibility: visible; transition: none; border-radius: var(--radius-panel); box-shadow: var(--shadow-3); z-index: calc(var(--z-drawer) - 1000); }
         body.sp-rail .nav-panel-footer { border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
         body.sp-rail .nav-panel-overlay, body.sp-rail .nav-panel-close { display: none; }
-        body.sp-rail:has(> #navPanel) .app-header, body.sp-rail:has(> #navPanel) .container > .header { display: none; }
+        /* BESIDE THE RAIL THE HEADER IS NOT DRAWN, BUT IT IS STILL THE PAGE'S BANNER AND <h1> (screen-reader pass, 16 Dec 2026).
+           It was display: none, which took the page's only top-level heading out with it: on a computer every app page began
+           at an h2, and the Calendar had no heading at all. Kept in the tree, clipped to nothing as .visually-hidden is, it reads
+           "Marylebone Roster" first, as on a phone. Its controls are removed outright (☰, the logo's way back, the page badge):
+           a clipped control would still take a Tab press, with nothing to see (e2e/screen-reader.spec.js). */
+        body.sp-rail:has(> #navPanel) .app-header, body.sp-rail:has(> #navPanel) .container > .header { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+        body.sp-rail:has(> #navPanel) .app-header :is(button, a, img, .badge-page), body.sp-rail:has(> #navPanel) .container > .header :is(button, a, img, .header-left, .header-right, [tabindex]) { display: none; }
         body.sp-rail:has(> #navPanel).satinadmin { padding-top: 16px; }
         body.sp-rail:has(> #navPanel).satinpage { padding-top: 16px; }
         body.satinpay.sp-rail:has(> #navPanel) #stickyTotal { left: calc(50% + (var(--rail-w) + 16px) / 2); width: min(var(--content-max-width), calc(100vw - var(--rail-w) - 64px)); }

@@ -25,8 +25,8 @@ keeping if an unrun check looks different from a passed one.
 
 ## Before you start
 
-- [ ] Do it on the **live site**, in a **fresh private tab**, at both origins —
-      `https://myb-roster.web.app` and `https://garethdavidmiller.github.io/roster-app/`.
+- [ ] Do it on the **live site**, in a **fresh private tab**, at `https://myb-roster.web.app`
+      (the old github.io address shows only "We've moved" from 18 Dec 2026).
       CLAUDE.md's "Deployment health check" says why: an installed PWA launches from its own cache
       **even when the live site is completely broken**, so "my phone works" is never evidence.
 - [ ] Confirm the deployed version matches `main` (About panel → Version). Checking last week's

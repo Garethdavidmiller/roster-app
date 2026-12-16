@@ -106,7 +106,7 @@ const CAPS = {
     'docs/links-bilingual/README.md':          4_000,
     'docs/links-bilingual/RULES.md':           6_000,
     'docs/LINK_DESIGNER_REFERENCE.md':              4_000,   // 1 Dec 2026: a stub while the Link Designer is paused; the reference is docs/archive/
-    'docs/MAINTENANCE_CALENDAR.md':          24_000,
+    'docs/MAINTENANCE_CALENDAR.md':          22_000,
     'docs/OPERATIONS_REFERENCE.md':         101_000,   // 30 Nov 2026: the leave sheet's newer-record, carried-answer and stale-Undo rules
     'docs/OTHER_DAYS.md':                    11_000,
     'docs/OWNER_GUIDE.md':                    8_000,

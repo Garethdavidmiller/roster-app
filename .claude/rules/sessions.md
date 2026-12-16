@@ -57,21 +57,10 @@ ahead cannot make a reset look older than the session it should end.
 
 ## Per-member write isolation (STRICT)
 
-`overrides` create/update/delete require the member's own bound name (`memberName()`,
-AUTH_AND_SESSIONS 19), OR an `admin`/`manager` claim (both write on behalf). The rule is **STRICT**:
-the old permissive `!('name' in token)` escape (a token with no `name` claim let through) is gone
-and must not come back (AUTH_AND_SESSIONS 4). A stale token self-heals through `writeWithClaimRetry`
-(invariant 5).
-
-**Three claim tiers**, all set by `setupRosterAuth` from the server-owned `roster-members.json`:
-`{ admin: true, name, member }` for `ADMIN_NAMES`, `{ manager: true, name, member }` for
-`MANAGER_NAMES`, `{ name, member }` for everyone else (admin outranks manager; `linksDesigner` on top).
-The `manager` tier is load-bearing: managers edit staff AL/sick/shifts on behalf daily — without the
-`manager` bypass the isolation rule silently locks them out. Master-admin collections
-(huddles/circulars/newsletters/roster/auth) stay `admin`-only — do NOT grant managers `admin: true`.
-**Deploy prerequisite:** a manager must be provisioned (Operations → Set up accounts, which sets the
-`manager` claim) AND token-refreshed before the isolation rule is relied upon — a stale manager token
-has `name` but not `manager`.
+`overrides` create/update/delete take the member's own bound name or an `admin`/`manager` claim writing
+on behalf; the `!('name' in token)` escape never comes back (AUTH_AND_SESSIONS 4, 19). The three claim
+tiers, why `manager` is load-bearing (never grant managers `admin: true`) and the deploy prerequisite
+(Set up accounts, then a token refresh): AUTH_AND_SESSIONS 3 and → "The claim tiers".
 
 ## `normaliseSurname()` in `auth-identity.js`
 

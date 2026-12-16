@@ -587,8 +587,12 @@ function runSelector(member, tips) {
     function aimOnward() {
         const onward = /** @type {HTMLAnchorElement|null} */ (document.getElementById('selectorOnward'));
         if (onward) onward.href = `${NEWLINK_WEEKS}${encodeURIComponent(proposal.code)}`;
+        // The proposal it opens on is read in a visually-hidden span after the words. A screen reader reads a gap before that
+        // span, so it starts with a word, never a comma or a colon: ", starting with" was read "proposal , starting with"
+        // (screen-reader pass, 16 Dec 2026). The visible words stay first and in order in the name, as axe's
+        // label-content-name-mismatch asks.
         const from = document.getElementById('selectorOnwardFrom');
-        if (from) from.textContent = WINNER ? `: ${proposalDisplayName(proposal)}` : `, starting with ${proposalDisplayName(proposal)}`;
+        if (from) from.textContent = WINNER ? `— ${proposalDisplayName(proposal)}` : `starting with ${proposalDisplayName(proposal)}`;
     }
 
     // ── the four views: Month | Year | Compare | With mine ─────────────────────────────────────────

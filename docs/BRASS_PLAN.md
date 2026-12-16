@@ -115,7 +115,7 @@ every period's result and breakdown line simply agrees with the payslip.**
 
 - **Not a per-period form field** (the pension field's pattern). BRASS is a standing instruction —
   under a sacrifice arrangement it can only change in an annual window — so a per-period field
-  would be fifty-two chances to mistype a number that changes once a year, and a new row of UI
+  would be thirteen chances a year to mistype a number that changes once a year, and a new row of UI
   noise for the majority who pay nothing. The pension field is per-period because its DEFAULT
   moves per era (PENSION_STEPS), which does not apply to BRASS. Opting out is not per-period
   either: it is a member-level dated timeline (`SK.pensionTimeline`, `paycalc-pension.js`) — the

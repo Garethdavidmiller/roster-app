@@ -46,7 +46,7 @@ scan had missed was in a state no test drove, and each was closed by driving tha
 ### 1. `nested-interactive` (SERIOUS) — ✅ FIXED
 
 A collapsible card's whole header was the toggle while holding a real `?` button. **The rule:**
-`initCardCollapse` (overlay.js) makes the **chevron/arrow** the focusable toggle (`role="button"` +
+`initCardCollapse` (card-collapse.js) makes the **chevron/arrow** the focusable toggle (`role="button"` +
 `aria-expanded`/`aria-controls` + an `aria-label` from the card heading) and leaves the header
 **non-interactive**, with a mouse-only click convenience that ignores clicks on any nested control.
 The no-chevron case falls back to the header as the toggle.
@@ -115,8 +115,8 @@ Speed and Usage month toggle, whose focus ring the pill's `overflow: hidden` cli
 
 ### Leave panel "Remaining" label — `color-contrast` (SERIOUS), phone layout — ✅ FIXED
 
-White at 0.6 on the glass measured 4.14:1 for its 10px text; `.al-lb-lbl` takes `--on-navy-muted`
-(0.70): 5.0:1. Found by the scan of the Calendar's glass panels, which is why that scan exists.
+White at 0.6 on the glass measured 4.14:1 for its 10px text; `.al-lb-lbl` took `--on-navy-muted`
+(0.70): 5.0:1 — Satin now draws it in `--text-mid` on paper (`index-loading.css`). Found by the scan of the Calendar's glass panels, which is why that scan exists.
 
 ## The surface the gate could not reach — the roster review table
 

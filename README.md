@@ -51,7 +51,7 @@ What each project covers: `typecheck-scope.test.mjs`; the `{any}` left in each f
 
 The repository is public and holds no credentials. Deploys authenticate through Workload Identity
 Federation rather than a stored key; the Firebase API key is referrer-restricted; the retired
-staff PIN's secret was destroyed on 26 November 2026 (`archive/OPERATIONS_REFERENCE.md` → "The staff PIN
+staff PIN's secret was destroyed on 26 November 2026 (`docs/archive/OPERATIONS_REFERENCE.md` → "The staff PIN
 (retired)"). Keeping its digits out of the repository — and
 out of the record of its retirement — is a rule, not a guard.
 

@@ -35,7 +35,7 @@ date, and — critically — whether it is a **National** rule, a **Local** inte
 
 ## ⚠ Verbatim-clause caveat (railcards + FIP)
 
-The July 2026 source review reached the official railcard subdomains and the RDG/RST FIP pages via
+Rows still `Reviewed` 2026-07 rest on this. The July 2026 source review reached the official railcard subdomains and the RDG/RST FIP pages via
 **indexed/summarised T&C content**, not a live full-page fetch (those hosts blocked automated
 fetch). The *substance* below is corroborated across multiple official sources and is safe for
 deciding what a section should say — but before any **National** row is treated as counter-final,
@@ -51,7 +51,7 @@ belongs.
 | `Tip` | Practical guidance — how staff apply the rule day-to-day. |
 | `Fact` | A fixed figure or datum (fare, rate, threshold, phone number). |
 | `Contact` | A booking/enquiry contact point (agency phone, booking site) whose accuracy matters but which is neither a rule nor a fixed figure. |
-| `Draft` | **Recorded, source identified, NOT yet verified against it.** Introduced v20.05 for the Rangers & Rovers guide, whose content was assembled from public summaries because the official pages are unreachable from the build environment. A `Draft` row is a promise to check, not a certification — and the page it certifies must SAY so where staff can see it (enforced below). Reviewed/Next mark when it was *recorded* and when it must be *verified*, not a completed review. |
+| `Draft` | **Recorded, source identified, NOT yet verified against it.** Introduced v20.05 for the Rangers & Rovers guide, whose content was assembled from public summaries because the official pages were then unreachable from the build environment. A `Draft` row is a promise to check, not a certification — and the page it certifies must SAY so where staff can see it (enforced below). Reviewed/Next mark when it was *recorded* and when it must be *verified*, not a completed review. |
 | `Conflict` | **The authoritative source HAS been checked, and it will not give a safe answer.** Either it contradicts itself, or it contradicts another currently-published authoritative source. Introduced v20.10. This is materially different from `Draft` and must not be collapsed into it: `Draft` means *we have not looked*, `Conflict` means *we looked and the source is the problem*. A `Conflict` claim must stay visibly provisional in the guide (enforced below, same as `Draft`) and **must never be used to refuse travel** without a second check. Do not resolve a conflict by picking the reading that seems more likely — record both, and say what to do meanwhile. Reviewed/Next mark when the conflict was FOUND and when to re-check whether the publisher has fixed it. |
 
 ## Register
@@ -213,7 +213,7 @@ belongs.
   shows its own "Checked" date to make that freshness visible.
 - **THE RANGERS & ROVERS GUIDE IS NOW PER-PRODUCT, NOT PAGE-WIDE DRAFT** (v20.10, owner). It shipped
   at v20.05 entirely `Draft`: its content had been triangulated across public summaries because the
-  National Rail pages are unreachable from the build environment (network egress policy), so nothing
+  National Rail pages were then unreachable from the build environment (network egress policy), so nothing
   in it had been read at its source. The **owner has now checked the products below directly against
   the live National Rail pages (Aug 2026)**, which is what a page-wide banner could never distinguish:
   eight well-sourced products and two contradictory ones were being presented as equally uncertain,

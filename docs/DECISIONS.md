@@ -91,8 +91,8 @@ only, or make them look lighter rather than hiding anything.
   block in one release. Write-only telemetry is not kept. The connection class is still part of every
   sample's key (`perfSampleKey`); dropping it is the cheapest cure if the record nears full.
 - **The Trains page is every member's** (owner, 20 Oct 2026) · **Trigger:** the page showing anything that is
-  somebody's own. Narrowing it is one line in `auth-policy.js` and one flag in `nav-panel.js`, moved
-  together (`page-contract-parity.test.mjs`).
+  somebody's own. Narrowing it is one line in `auth-policy.js` and one gate on its entry in `nav-destinations.js`,
+  moved together (`nav-gates.test.mjs`).
 - **The documents keep their stored permanent link as a FALLBACK** (owner, 7 Oct 2026) · **Trigger:** a
   leaked document link, or `getDocumentUrl` failures making the fallback the usual path. The 15-minute
   signed link is what a member normally opens; EXC-007 stays open. Operations → Document links rotates
@@ -272,8 +272,8 @@ the Undo takes back only what still carries it (`al-leave-log.js`). A log from b
 
 Each line was judged by what a member would stop knowing if it went; four Pay lines moved, none deleted, two
 kept. The Railcard boxes open with the rule and their history follows on its own line — not hidden. Held by
-`paycalc-copy-parity.test.mjs`, `e2e/paycalc-entries.spec.js` and `guide-sources.test.mjs`. **Open (owner):**
-when the Railcard boxes' history lines may go.
+`paycalc-copy-parity.test.mjs`, `e2e/paycalc-entries.spec.js` and `guide-sources.test.mjs`. When the Railcard boxes'
+history lines may go is open in ROADMAP.md.
 
 ## The January carry-back covers January 2026 too (15 Nov 2026)
 
@@ -309,7 +309,7 @@ is never silent**: a failed or unanswered read draws the code's figure and SAYS 
 passes, and a figure a failed refresh leaves is the sheet's as LAST CHECKED (`allowanceFiguresState`,
 `admin-override-store.js`).
 
-## The timetable notice goes up now, after the other notices, and first in its final week (owner, 16 Nov 2026)
+## The timetable notice ran after the other notices, and first in its final week (owner, 16 Nov 2026)
 
 `timetable-soon-2026`, 16 Nov to 12 Dec 2026: after the running notices where each is due, first from 6 Dec
 (`calendar-notices.test.mjs` block 8).

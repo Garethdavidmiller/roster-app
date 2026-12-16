@@ -185,5 +185,5 @@ per photo, so the pop-out never downloads a second copy.
 - **Credited in the app:** the notice's caption, "Marylebone Road, 2011 · Lewis Clarke, CC BY-SA 2.0", links the
   author's name to the source and the licence name to the licence.
 
-A new version of a photo goes under a NEW file name: the service worker keeps an unprecached image by its address,
-so new bytes under an old name could be served the old picture from an older cache.
+A new version of a photo goes under a NEW file name, listed in `IMAGE_ASSETS` (`service-worker.js`): the worker serves a
+photo cache-first and falls back to an older release's copy by its address, so new bytes under an old name could show the old picture.

@@ -350,7 +350,9 @@ export function enhanceSelect(select, opts = {}) {
         // several are rebuilt, so a width taken at enhancement time would be the width of a list
         // that no longer exists.
         sizer.textContent = widestOptionLabel(select, opts.placeholder);
-        btn.setAttribute('aria-label', `${title}. ${own ? own.spoken : label}`);
+        // A title that is a question ("Whose roster are you reading?") already ends its sentence: a ". " after it was read
+        // as "?." (screen-reader pass, 16 Dec 2026). One without its own stop still takes the full stop that separates it.
+        btn.setAttribute('aria-label', `${title}${/[.?!:]$/.test(title) ? ' ' : '. '}${own ? own.spoken : label}`);
         btn.disabled = select.disabled || select.options.length === 0;
         // The trigger stands in for the select, so it is present exactly when the select is.
         btn.hidden = select.hidden;
