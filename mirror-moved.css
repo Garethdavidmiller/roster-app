@@ -1,11 +1,12 @@
-/* mirror-moved.css — the page a computer sees at the GitHub Pages mirror (mirror-gate.js), in the new design (Satin).
+/* mirror-moved.css — the page the GitHub Pages mirror shows instead of the app (mirror-gate.js): to a computer, and from
+   18 December 2026 to every device there, phones and the installed app included; in the new design (Satin).
    Loaded after shared.css, whose tokens and self-hosted Inter it uses; nothing of the app's own CSS is loaded, because
    the gate stopped the page before any of it.
 
    The design is the launch's (SATIN_DESIGN_LANGUAGE.md §6.8), arrived at: the navy ground the splash stands on, and a
    white sheet on it — a pop-up's corner and shadow (§6.1), at a reading width. One thing to do, so ONE navy act,
    full width; the address it goes to is set apart above it as a pill a person can read aloud or type. Updating the
-   bookmark is a real sequence, so it is numbered (§9 — structure is information). The Pay figures, when this browser
+   bookmark, or setting the app up on a phone, is a real sequence, so it is numbered (§9 — structure is information). The Pay figures, when this browser
    has any, are the one thing to do FIRST, so they sit in the warning's tile between the address and the act, with their own quiet
    act. No gold: gold means now (§3.4), and nothing on this page is now. */
 
@@ -50,7 +51,8 @@ body.mirror-moved-page {
   content: counter(mm); grid-row: span 2; align-self: start; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
   background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-label); font-weight: 700;
 }
-.mm-step-title { color: var(--text-dark); font-size: var(--type-body); font-weight: 600; line-height: 28px; }
+/* A title that wraps reads as ONE title: a 1.3 line, with the first line's middle level with the number's (28px). */
+.mm-step-title { color: var(--text-dark); font-size: var(--type-body); font-weight: 600; line-height: 1.3; padding-top: 5px; }
 .mm-step-hint { color: var(--text-mid); font-size: var(--type-small); line-height: 1.45; }
 
 .mm-pay {
@@ -65,8 +67,6 @@ body.mirror-moved-page {
   box-shadow: inset 0 0 0 1px var(--border-light);
 }
 .mm-pay-go:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-
-.mm-foot { margin: 20px 0 0; color: var(--text-light); font-size: var(--type-small); text-align: center; }
 
 @media (prefers-reduced-motion: no-preference) {
   .mm-card { animation: mm-rise 320ms cubic-bezier(.2, .8, .2, 1) both; }

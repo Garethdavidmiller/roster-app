@@ -1253,13 +1253,13 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(v.length, report(v)).toBe(0);
     });
 
-    test('the Pages copy closing notice open on the mirror (calendar) — the General badge, its dialog named by its own title (9 Dec 2026)', async ({ page }) => {
+    test('the Pages copy closing notice open on the mirror (calendar) — the General badge, its dialog named by its own title (16 Dec 2026)', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-12-16T09:00:00Z'));
         await asMirror(page);
         await seedSession(page, 'G. Miller');
         await seedMemberSession(page, 'G. Miller');
         await seedMember(page);
-        await clearNoticeFlags(page, ['myb_notice_mirror_closing_2026_done']);
+        await clearNoticeFlags(page, ['myb_notice_mirror_closes_17dec_2026_done']);
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
         await expect(page.locator('#moveNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });

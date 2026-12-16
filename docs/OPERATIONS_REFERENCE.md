@@ -736,16 +736,19 @@ it, and most staff ran a refused release for about three hours. Since 10 Novembe
 published by `deploy-mirror.yml`, only after a passing Hosting run. Still open: `main` requires no checks
 before a merge (`ARCHITECTURE.md` → EXC-008; step 1 below).
 
-**Closing.** Staff still on the mirror are told it closes in January 2027 (`calendar-notices.js` → the mirror notice,
-v28.58, shown only there), with a link to the main address and the steps to move their pay data. Until it closes,
-everything on this page still holds.
+**Closing — 17 December 2026 (owner, 16 Dec 2026: "close 17 Dec").** The mirror is usable through the whole of
+Thursday 17 December; from local midnight starting Friday 18 December EVERY device there — phones, tablets and the
+installed app, not only computers — is sent to `moved.html` (`mirror-gate.js` → `CLOSES`). On the 16th and 17th the
+Calendar's closing notice opens on every load there ("closes tomorrow", then "closes today"), with a link to the main
+address and the steps to move their pay data. Until it closes, everything on this page still holds; after it, the
+mirror's deploy still runs and serves `moved.html` and the Pay Calculator's one way through.
 
 **A computer cannot open the app there (v28.81, owner, 11 Dec 2026).** Every page and guide loads `mirror-gate.js`
 first in its head; at the mirror, in a browser (not the installed app) with a fine pointer, it replaces the page with
 `moved.html` — “We’ve moved”, in the new design, with a button to the SAME page at `myb-roster.web.app` and three steps
 to update a bookmark. It replaced the gold “this is the app’s older address, which will close” line a computer saw
-there since v27.03 (`mirror-move.js`, deleted). **A phone or tablet keeps the app**, installed or not; their move is
-the notice above. **The one way through:** a browser holding Pay Calculator figures at the mirror is told so on
+there since v27.03 (`mirror-move.js`, deleted). **A phone or tablet kept the app**, installed or not, until the closing above;
+from 18 December they are sent there too, and shown a phone's steps instead of the bookmark's. **The one way through:** a browser holding Pay Calculator figures at the mirror is told so on
 `moved.html` and offered `paycalc.html?keep=pay` there, to save a backup (💾 Move Your Pay Data) — storage belongs to
 an address, so those figures would otherwise be stranded. At the main address `moved.html` sends anyone straight back
 to the page they asked for. The rules: `mirror-gate.js`'s header; tested by `mirror-gate.test.mjs` and

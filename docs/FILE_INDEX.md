@@ -57,7 +57,7 @@ stale export line. A task that needs a file nobody would guess gets a line in th
 | The Calendar's menu — built for the saved session, and rebuilt in place for whoever signs in | `calendar-drawer.js` |
 | The notification prompt strip and silent renewal on the Calendar (never on the GitHub Pages mirror) | `calendar-notif-prompt.js` |
 | The install strip on the Calendar, and the route the install notice asks of it | `install-prompt.js` |
-| A COMPUTER at the Pages mirror sent to “We’ve moved” instead of the app — the gate, the page, its look / the main address | `mirror-gate.js` · `moved.html` · `mirror-moved.css` / `mirror-move-words.js` — tested by `mirror-gate.test.mjs` and `e2e/mirror-gate.spec.js` |
+| The Pages mirror sending a computer, and from 18 Dec 2026 every device, to “We’ve moved” instead of the app — the gate, the page, its look / the main address, the closing moment and the closing notice's words | `mirror-gate.js` · `moved.html` · `mirror-moved.css` / `mirror-move-words.js` — tested by `mirror-gate.test.mjs` and `e2e/mirror-gate.spec.js` |
 | Daily Huddle viewer — the `#huddle` hash, the subscription, the two render paths, the per-table scroll boxes (wrapTables) | `calendar-huddle-viewer.js` |
 | Which Huddle cells are physically in column 1 (`firstColumnMask`), for the sticky job column | `huddle-table-grid.js` |
 | Circular/Newsletter in-app viewer (#circular/#newsletter notification deep link) | `calendar-doc-viewer.js` |
@@ -224,7 +224,7 @@ roster-app/
 ├── guide-index.js          ← GENERATED cross-guide search index — do NOT hand-edit; `npm run generate:guide-index` with any guide-content change. Pinned by guide-index-parity.test.mjs
 ├── nav-guide-search.js     ← the drawer's guide search box, lazy-loaded with the index on first focus
 ├── install-prompt.js ← the one-off "add to home screen" strip on the Calendar, plus `installRoute`; never shown with the notification prompt. Its header. See also install-route.test.mjs.
-├── mirror-move-words.js ← the main address (`MAIN_ADDRESS`), all that is left of the retired mirror line; no imports. Held equal to mirror-gate.js's copy by mirror-gate.test.mjs
+├── mirror-move-words.js ← the main address (`MAIN_ADDRESS`) and when the mirror closes (`MIRROR_CLOSES`, 18 Dec 2026), each held equal to mirror-gate.js's copy by mirror-gate.test.mjs; the Calendar's closing notice's day words (`mirrorClosingWords`); no imports
 ├── mirror-gate.js ← CLASSIC (non-module) script: on a COMPUTER at the GitHub Pages mirror the app does not open; the page is replaced by `moved.html`, a page in the new design (Satin) saying the app has moved, linking to the same page at…
 ├── calendar-notif-prompt.js ← the Calendar's one-off notification prompt and the silent subscription renewal; never for a leftover staff-PIN viewer. Its header. Tested by calendar-notif-prompt.test.mjs
 ├── calendar-doc-access.js ← whether this Calendar may read the DOCUMENTS (Huddle, Circular, Newsletter): the gate their viewers and drawer links consult, read from `calendar-access-state.js`. Its header. Tested by calendar-doc-access.test.mjs
@@ -1300,7 +1300,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `login-overlay.js` — `runNamedSignIn` · `isAboutLinkAllowed` · `resetRequestFailureLine` · `signInDeps` · `dismissLoginOverlay` · `initLoginOverlay`
 - `ls.js` — `lsGet` · `lsSet` · `lsDel` · `lsSetVerified` · `lsMove` · `lsDelVerified` · `lsGetChecked` · `lsSetBothVerified` · `lsAvailable` · `lsKeys` · `lsKeysChecked` · `requestPersistentStorage`
 - `mirror-gate.js` — none
-- `mirror-move-words.js` — `MAIN_ADDRESS`
+- `mirror-move-words.js` — `MAIN_ADDRESS` · `MIRROR_CLOSES` · `mirrorClosingWords`
 - `nav-bell.js` — `wireNavBell`
 - `nav-destinations.js` — `NAV_PAGES` · `pageName` · `NAV_INFORMATION` · `NAV_GUIDES` · `SECTION_MODS` · `PILL_GATES` · `visiblePills`
 - `nav-drawer-lightboxes.js` — `FOCUS_DELAY_MS` · `createDrawerLightboxes`

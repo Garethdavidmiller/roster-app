@@ -30,6 +30,7 @@ import { installRoute, onPagesMirror, promptInstall, yieldToInstallNotice, relea
 import { canOpenNewlink, canOpenSelector } from './auth-policy.js';   // the New link and Links Selector notices' audiences — each drawer pill's own question
 import { TIMETABLE_SOON_RECORD, TIMETABLE_COUNTDOWN_RECORD, TIMETABLE_LAUNCH_RECORD, timetableCountdownWords, timetableLaunchWords,
     postedWords, localDayKey } from './timetable-notice-words.js';   // the timetable notices' words, pure
+import { mirrorClosingWords } from './mirror-move-words.js';   // the Pages copy's closing notice: the day's words, pure
 
 /**
  * Open a notice once access is decided AND this device is in its audience — checked here, the first moment
@@ -146,12 +147,13 @@ const moveRecord = (pay) => ({
 });
 
 /**
- * The re-post's record (owner, 9 Dec 2026): the first's words, after the closing month — a date, so still true when read.
+ * The closing notice's record (owner, 16 Dec 2026): the first's words after the closing DATE — a date, not a tense, so
+ * true whenever read. The 9 December re-post's id ("closes in January 2027"): a copy filed under either date is corrected.
  * @param {boolean} pay  does the Pay Calculator price this member (`payCalcIsTheirs`)
  */
 const mirrorClosingRecord = (pay) => ({
-    ...moveRecord(pay), id: 'mirror-closing-2026', date: '9 Dec 2026', title: 'The app’s old address closes in January 2027',
-    body: 'The copy of Marylebone Roster at garethdavidmiller.github.io closes in January 2027. ' + moveRecord(pay).body,
+    ...moveRecord(pay), id: 'mirror-closing-2026', date: '16 Dec 2026', title: 'The app’s old address closes on 17 December 2026',
+    body: 'The copy of Marylebone Roster at garethdavidmiller.github.io closes on 17 December 2026. ' + moveRecord(pay).body,
 });
 
 /**
@@ -495,7 +497,8 @@ function _reviseMoveRecordForReader() {
         // `'named'` asked directly, not through `noticeAudienceAllows`: this opens nothing, so it is no audience
         // policy (that rule has one call, the gate's) — only "is there a member whose words these are".
         if (getAccessType() !== 'named' || !getSession()?.name) return;
-        for (const record of [moveRecord, mirrorClosingRecord]) reviseArchivedNotice(record(payCalcIsTheirs()));
+        const pay = payCalcIsTheirs();   // the closing record under BOTH its dates: `reviseArchivedNotice` matches id AND date
+        for (const r of [moveRecord(pay), mirrorClosingRecord(pay), { ...mirrorClosingRecord(pay), date: '9 Dec 2026' }]) reviseArchivedNotice(r);
     }).catch(err => console.warn('[Notices] Move record revision failed:', err));
 }
 
@@ -648,39 +651,41 @@ export function initCalendarNotices({ after } = {}) {
         _openWhenAudienceAllows(lb, 'members');
     }());
 
-    // ── The GitHub Pages copy closes in January (owner, 9 Dec 2026: "restarted second in the queue behind the timetable
-    // notice … warning them that it will close in January") ── The 26 November "move to the main address" notice RE-POSTED
-    // on a NEW key, so those who closed it see it again; its words add the closing month. ONLY ON THE MIRROR
-    // (`onPagesMirror`, asked at open time; a main-address device left unflagged), every kind of device there, members.
-    // SECOND: wired straight after the timetable notices, waiting for nobody. A ONE-OFF to the end of 31 January 2027.
-    // Pay words only for a member the Pay page prices, chosen as it opens. Archived on OPEN (its link leaves the address).
+    // ── The Pages copy closes at the end of Thursday 17 December (owner, 16 Dec 2026: "close 17 Dec") ── REPLACES the
+    // January notice (its markup, record id and place; a NEW key). ONLY ON THE MIRROR (`onPagesMirror`, at open time),
+    // every device there, members; first of those due, waiting for nobody. NO "SEEN" FLAG — "The app notice must appear
+    // every calendar open today for those affected" (owner): no answer writes anything; '1' only at its end, and from the
+    // seeders. The day's words (`mirrorClosingWords`) and pay words (`payCalcIsTheirs`) as it opens; archived on OPEN.
     (function () {
-        const DONE_KEY = 'myb_notice_mirror_closing_2026_done';
-        const STARTS   = new Date(2026, 11, 9);    // local midnight, Wednesday 9 December — its posting day
-        const LAST_DAY = '31 Jan 2027';            // offered through the whole of the Sunday
+        const DONE_KEY = 'myb_notice_mirror_closes_17dec_2026_done';   // '1' once its days are over — never by an answer
+        const STARTS   = new Date(2026, 11, 16);   // local midnight, Wednesday 16 December — its posting day
+        const LAST_DAY = '17 Dec 2026';            // offered through the whole of the Thursday; the mirror closes after it
 
         const overlay = document.getElementById('moveNoticeLb');
         if (!overlay) return;
-        if (lsGet(DONE_KEY)) return;
+        if (lsGet(DONE_KEY) === '1') return;
         if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
         if (Date.now() < STARTS.getTime()) return;
-
-        const markDone = () => lsSet(DONE_KEY, '1');
+        const stayUnseen = () => {};   // an answer marks nothing: it comes back on the next load (above)
 
         const lb = createLightbox({
             overlay,
             content:  /** @type {HTMLElement} */ (document.getElementById('moveNoticeContent')),
             closeBtn: /** @type {HTMLElement} */ (document.getElementById('moveNoticeClose')),
             onOpen() {
+                const { title, closes, after } = mirrorClosingWords(Date.now());   // the title names the dialog
+                for (const [id, text] of [['moveNoticeTitle', title], ['moveNoticeWhen', closes], ['moveNoticeAfter', after]]) {
+                    const el = document.getElementById(id); if (el) el.textContent = text;
+                }
                 const pay = payCalcIsTheirs();
                 const line = document.getElementById('moveNoticePay');
                 if (line) line.hidden = !pay;
                 archiveNotice(mirrorClosingRecord(pay));
             },
-            onClose() { markDone(); },
+            onClose() { stayUnseen(); },
         });
 
-        _wireNoticeLink('moveNoticeGo', lb, markDone);
+        _wireNoticeLink('moveNoticeGo', lb, stayUnseen);
 
         _openWhenAudienceAllows(lb, 'members', () => onPagesMirror());
     }());
