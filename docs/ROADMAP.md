@@ -261,17 +261,6 @@ included. The ideas below were proposed with the preview (7 Oct 2026) and delibe
 yet; those since built are in git. They are
 recorded so the page grows toward a plan rather than by accretion.
 
-**A. Teaching the change — its window (to 13 December 2026) has passed;** the owner to say whether
-any of it is still wanted.
-- **What to say to customers** — one ready line per change, in the app's calm voice.
-- **A change of the week** through App Notices, easy to paste into the Daily Huddle — one a week
-  until the launch.
-- **A short self-check** — five questions with the answer shown at once ("From 13 December, what is
-  the last Saturday train to Birmingham?"). Nothing recorded, so it is practice, not a test.
-- **A printable A4 sheet** from the same data, for the mess room and the ticket office.
-- **Longer and shorter trains** — where a train loses coaches is where crowding complaints come
-  from. Needs train lengths, which are not published to passengers: see the open questions.
-
 **B. On and after 13 December — the at-a-glance page.** **Trigger:** the timetable starts.
 - **Next out — BUILT 13 Dec 2026 (v29.13), option A.** The first card: the next six departures from the timetable
   running today with a countdown, the full destination, the line's tag and every stop on a tap; labelled as
