@@ -1365,7 +1365,7 @@ query. Three widths, each answering one fault the desktop report (9 Dec 2026) ph
   - **What follows the page lines up with the page, not the window.** Beside the rail, Pay's total bar takes the
     sheet's width and centre; anything fixed to the window's foot must do the same.
 - **Windows draws the app's emoji in Noto Color Emoji** (`shared-cards.css` (Satin's block; the source was `design/satin/shared/emoji.css` to 2.10), `html.sp-win`, `emojiOnWindows` in
-  satin-flag.js): Segoe UI Emoji's flat outlines looked nothing like a phone's. Cut to the ~200 emoji the app uses, ten
+  windows-emoji.js): Segoe UI Emoji's flat outlines looked nothing like a phone's. Cut to the ~200 emoji the app uses, ten
   files; OFL, its licence beside the files. The rules, each one a decision (owner, 10 Dec 2026):
   - **Asked of the PLATFORM, never the width.** `isWindows` reads `userAgentData.platform`, else the user-agent string.
     A Mac, an iPhone, a Samsung or a Chromebook keeps its own maker's set at every width; a narrow Windows window

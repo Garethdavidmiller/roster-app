@@ -341,7 +341,8 @@ roster-app/
 ├── settings-password-card.js ← the Settings Password card: migration status and the change-password form; `passwordSaving()` holds the reload and sign-out. Driven by e2e/settings.spec.js
 ├── settings-install-card.js ← the Settings Install card, and the hold on the browser's install offer from page start. Driven by e2e/settings.spec.js
 ├── settings-boot.js        ← two-line bootstrap for settings.html (CSP blocks inline module scripts)
-├── satin-flag.js           ← whether a page wears Satin ("the new design"): yes on every device since 2.0, no only where the browser suite asks (`legacyForTests`, `satinWanted`); Windows emoji. Tested by satin-flag.test.mjs
+├── satin-flag.js           ← whether a page wears Satin ("the new design"): yes on every device since 2.0, no only where the browser suite asks (`legacyForTests`, `satinWanted`). Goes in Part 3. Tested by satin-flag.test.mjs
+├── windows-emoji.js        ← the app's own emoji (Noto) on a Windows computer: `html.sp-win`, and the whole set fetched for offline. Every page (satin-common.js) and every guide (guide-print.js). Tested by windows-emoji.test.mjs
 ├── satin-common.js         ← what every Satin page shares at run time: the menu, the pop-ups, the sign-in cards, the sub-pages' masthead, Satin's paper masthead, and the watcher that keeps them dressed. Driven by e2e/satin-calendar.spec.js and e2e/satin-pages.spec.js
 ├── satin-dress-cards.js    ← Satin at run time on every app page (the Calendar's coordinator imports it statically since 2.11; each card page's, and satin-boot.js, on a Satin device): what every page shares, started by the page's key. Driven by e2e/satin-pages.spec.js
 ├── satin-early.js          ← CLASSIC (non-module) script, FIRST in the head of every card page (not the Calendar's since 2.11, nor the guides'): puts `satin-early` on <html> before the first paint on a device that will wear Satin, and adds the page's starter, satin-boot.js. It must give satin-flag.js's answer: tested by satin-early.test.mjs
@@ -737,6 +738,7 @@ roster-app/
 │   ├── splash-watchdog.test.mjs ← the splash watchdog's recovery condition, from its real source
 │   ├── satin-day-kind.test.mjs ← the day sheet's tint is the tapped cell's kind (calendar-day-sheet.js → daySheetKind)
 │   ├── satin-early.test.mjs ← satin-early.js run against a fake page, held to satin-flag.js's answer on every device
+│   ├── windows-emoji.test.mjs ← only Windows takes the app's emoji, the whole set is warmed for offline, and nothing of Satin's machinery is asked
 │   ├── satin-badge-kinds.test.mjs ← every Satin family that dresses shift badges by kind dresses every kind shared-header.css defines
 │   ├── satin-dress-cards.test.mjs ← one Satin dress module per card page: every one on disk imported, shaped as the dispatcher reads it, and its page name one list with satin-boot.js and the app modules
 │   ├── warm-connections.test.mjs ← the sign-in form re-opens its connections to Google while the member types
@@ -1421,7 +1423,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `satin-common.js` — `RAIL_MIN_WIDTH` · `railWhenWide` · `el` · `hide` · `watch` · `PAGE_DRAWN_EVENT` · `dressSubMasthead` · `chipsIntoHints` · `chipsBesideTitles` · `chipsBesideTitlesOnResize` · `dressShared` · `printedStamp` · `printDocument` · `refreshPrintMast` · `startPrintMast` · `dressPageHead` · `satinTipWords`
 - `satin-dress-cards.js` — `startSatinPage`
 - `satin-early.js` — none
-- `satin-flag.js` — `legacyForTests` · `satinWanted` · `startWhenParsed` · `isWindows` · `emojiOnWindows` · `NOTO_EMOJI_SUBSETS` · `notoEmojiUrls` · `warmEmojiFont`
+- `satin-flag.js` — `legacyForTests` · `satinWanted` · `startWhenParsed`
 - `select-sheet.js` — `readGroups` · `triggerLabel` · `widestOptionLabel` · `shouldOfferSearch` · `searchLabelFor` · `optionMatches` · `filterGroups` · `enhanceSelect` · `openOptionSheet` · `initSelectSheets`
 - `service-worker.js` — none
 - `session.js` — `terminalAuthEvent` · `AUTH_KEY` · `SESSION_MS` · `SESSION_VER` · `sessionReady` · `resolveSession` · `getFirebaseIdentity` · `firebaseSessionIsNamed` · `signedInAs` · `getFirebaseAuthError` · `AUTH_RESTORE_TIMEOUT_MS` · `restoreFirstAuthUser` · `primeAuth` · `ensureFirebaseSession` · `isTransientAuthError` · `ensureNamedSession` · `refreshClaimsIfStale` · `getSession` · `saveSession` · `clearSession` · `reconcileExpiredIdentity` · `renewWhenServerVouches` · `renewInstalledSession` · `releasePushForEndingHold` · `ACCESS_DECISION_BUDGET_MS`
@@ -1471,6 +1473,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `usage-reporter.js` — `recordUsage` · `recordOpen`
 - `usage-stats.js` — `ROLLING_WINDOW_DAYS` · `DAILY_RETENTION_DAYS` · `monthKey` · `prevMonthKey` · `dayKey` · `shouldCountMonth` · `rollingMove` · `recentDayKeys` · `sumDailyWindow` · `orderPageCounts` · `staleDailyKeys` · `originLabel` · `originKey` · `parseOriginKey` · `summariseOrigins` · `staleOriginKeys`
 - `warm-connections.js` — `SIGN_IN_HOSTS` · `WARM_EVERY_MS` · `warmSignInConnections` · `_resetWarmForTests`
+- `windows-emoji.js` — `isWindows` · `emojiOnWindows` · `NOTO_EMOJI_SUBSETS` · `notoEmojiUrls` · `warmEmojiFont`
 - `write-gate.js` — `SIGNED_OUT_CODE` · `signedOutLine` · `UNCONFIRMED_CODE` · `UNCONFIRMED_LINE` · `hasUnconfirmedWrite` · `_resetUnconfirmedWrites` · `trackBackgroundWrite` · `backgroundWritesInFlight` · `runGatedWrite` · `isUnknownOutcome` · `unconfirmedWriteLine`
 - `functions/account-lifecycle.js` — `passwordWriteRefused` · `unwrittenResetAnswer` · `elevatedClaimsLost` · `ELEVATED_CLAIMS` · `disabledLeaverUids` · `sweepAgainstPreview`
 - `functions/account-reads.js` — `buildAccountReadEndpoints` · `listAllUsers`

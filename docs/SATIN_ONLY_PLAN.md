@@ -31,7 +31,7 @@ or legacy's look. **What runs at run time is the shared machinery Part 3 removes
 |---|---|---|
 | Satin's runtime, 5 modules (`satin-*.js`) | ~810 lines | The flag, the early start (card pages only), the card pages' starter, and what every page shares at run time (`satin-common.js`, started by `satin-dress-cards.js`: its `MOVED` table lists every page, the Calendar too; its `PAGES` table is empty) |
 | Satin's styles | none | Every page's are its own sheet's; the join and its last sources (`design/satin/index/`) went at 2.11 |
-| Modules that ask the flag | 1 | `satin-boot.js`; `satin-common.js` and `guide-print.js` borrow only `emojiOnWindows` (see Part 3) |
+| Modules that ask the flag | 1 | `satin-boot.js` (the Windows emoji moved to `windows-emoji.js`, Part 3's first step) |
 | Legacy marked `SATIN-MOVE` | none | The last two went with the Calendar (2.11) |
 | Screenshot baselines | 51 (`e2e/visual-baselines/`) | Satin's render; the Calendar's are refreshed from CI's render with its move |
 
@@ -232,8 +232,8 @@ Calculator (v29.34), 2.9 Admin (v29.39), 2.10 the shared layer (v29.43), 2.11 th
 Once every page draws itself, **and the settling window has run** (three weeks after the Calendar's move, no open
 complaint about a moved page):
 
-- **First move `emojiOnWindows` out of `satin-flag.js`** (to a shared module of its own): the guides' print module
-  (`guide-print.js`) imports it, and nothing else of the flag, since 2.7. Deleting the flag first breaks every guide.
+- ~~**First move `emojiOnWindows` out of `satin-flag.js`**~~ **Done early, 16 December 2026**: `windows-emoji.js`. It deletes nothing, so
+  every page can still be put back by one revert.
 - Delete what is left of the machinery: `satin-flag.js`, `satin-early.js`, `satin-boot.js`, `satin-common.js` and
   `satin-dress-cards.js`, whose run-time parts every page still starts (the rail, Satin's paper masthead, the shared
   marks: the Calendar imports it in `calendar-app.js`) move into the pages first; the `body.satin*` classes; the test seam.
