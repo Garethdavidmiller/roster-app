@@ -671,6 +671,24 @@ describe('back/forward cache', () => {
         assert.deepEqual(log, ['reload']);
         assert.equal(ask(), false, 'a page restored for somebody else reloads unasked too');
     });
+
+    test('an update reload the page has asked about is not asked again by "Leave site?" — and still keeps the draft (Link Designer, 16 Dec 2026)', async () => {
+        // "Update available → Reload" promised the unsaved work is kept; the browser then asked its own
+        // "Changes you made may not be saved", contradicting it. Not a leave: the draft is what the promise keeps.
+        const fresh = await import('../page-session.js?update-reload');
+        listeners = {}; docListeners = {}; log = [];
+        const slot = { keep: () => log.push('keep'), forget: () => log.push('forget') };
+        fresh.warnOnUnload(() => true);
+        fresh.keepDraftWhenHidden(() => true, slot);
+        const ask = () => { const e = { prevented: false, returnValue: undefined, preventDefault() { this.prevented = true; } }; fire('beforeunload', e); return e.prevented; };
+        assert.equal(ask(), true, 'the premise: unsaved work is asked about');
+        /** @type {string[]} */ const reloads = [];
+        fresh.reloadKeepingDraft(() => reloads.push('reload'));
+        assert.deepEqual(reloads, ['reload'], 'the reload it is handed runs');
+        assert.equal(ask(), false, 'one question, not two');
+        fire('pagehide');
+        assert.deepEqual(log, ['keep'], 'the draft the question promised is kept');
+    });
 });
 
 // ── LEAVING BY A LINK THE APP DRAWS (iPhone audit, Nov 2026) ─────────────────────────────────────

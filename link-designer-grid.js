@@ -22,7 +22,9 @@
  *    (select-sheet-parity.test.mjs recognises the detached select).
  * 4. **The empty card has FOUR states, and only the last two may offer to make a design** — the words and rule are
  *    `emptyStateFor` (link-designer-design-load.js).
- * 5. **The hint never describes a grid that is not on screen**.
+ * 5. **The hint never describes a grid that is not on screen** — not in the empty states, not in compare mode (the grid
+ *    is hidden and the bar with it), and not while the page loads: the STATIC hint in link-designer.html is the empty
+ *    wording, as the empty card is written as the loading state.
  * 6. **A design holding MORE lines than the rotation is said, never trimmed**: the grid and every panel read the
  *    rotation's lines; the rest are stored and saved with it.
  * 7. **A cover week's totals are the contracted week, muted** (a convention, not a reading), its days a dash — unknown,
@@ -31,9 +33,15 @@
  *    DAYS average is the footer's own, over the WORKING lines (invariant 7), so both divisors are printed.
  * 8. **No night time is offered** (`shiftOptionsHtml`): CEAs work no nights, and `normaliseCustomShift` refuses one
  *    typed.
+ * 9. **A pick lands only on the design its sheet was opened over** (`openCellEdit`): the working copy can be replaced
+ *    while the sheet or its Custom… question is up (a delete landing, a made design opening, a colleague's version
+ *    followed), and a pick written into whatever is open THEN paints a line of a design nobody chose. It is refused,
+ *    and said (`CHANGED_UNDER_SHEET`). Identity is the test: a paint mutates `patterns` in place, and every
+ *    replacement (`ws.open`, `ws.follow`, `ws.edit`) makes a new object.
  *
  * The pure parts — `shiftOptionsHtml`, `totalCellsHtml`, `coverFootHtml` — are tested by link-designer-grid.test.mjs;
- * the grid itself by e2e/link-designer.spec.js.
+ * the grid itself by e2e/link-designer.spec.js, and rules 1, 5, 6 and 9 through its listeners by
+ * link-designer-grid-wiring.test.mjs.
  */
 
 import { escapeHtml } from './roster-data.js';
@@ -44,6 +52,16 @@ import { createGridInput, trackPaintBarHeight } from './link-designer-grid-input
 import { DAY_LABELS, shiftLabel, cellAriaName, emptyPattern, isUnfilledPattern, editCellHtml, coverCellsHtml } from './link-designer-grid-cells.js';
 
 const TOTAL_POS = ROTATING_LINES;   // the one declaration is link-designer-design.js's: every line rotates
+
+/** What a pick says when the design changed under its sheet (header rule 9). */
+export const CHANGED_UNDER_SHEET = 'The open design changed while you were choosing a shift — nothing was changed. Choose the cell again.';
+
+/** The grid card's hint in each state (header rule 5). */
+export const GRID_HINTS = Object.freeze({
+    design:  'Choose any shift cell to change it. Use the Paint bar to fill cells quickly. Save when done.',
+    compare: 'Comparing two designs — cells that differ are outlined. To edit, choose ··· More, then Stop comparing.',
+    none:    `A link is ${TOTAL_POS} lines — everyone works line 1 one week, line 2 the next, all the way round.`,
+});
 
 /**
  * The options of any shift list: the cell sheet's (`includeRdSpare`) or the generator's time selects. CEAs work
@@ -90,7 +108,13 @@ export function totalCellsHtml(t) {
     if (t.assumed) {   // a timed Sunday overtime turn is real hours on top, and the footer counts it
         const h = hmFromHours(t.exSundayMinutes / 60), all = hmFromHours(t.allMinutes / 60);
         const why = 'Cover week — counted as the contracted week; it carries no stored times';
-        return cell(h, ' tot-assumed', why) + cell(all, ' tot-assumed', all === h ? why : 'Cover week — the contracted week, plus its Sunday overtime')
+        // An unreadable SUNDAY time (the only unreadable a cover week can hold: Monday to Saturday are spare) makes the
+        // with-Sunday figure a floor, as the footer's "(partial)" says — flagged on that cell alone.
+        const sunFloor = t.unreadable ?? 0;
+        const allWhy = sunFloor
+            ? 'Cover week — the contracted week, plus its Sunday overtime; its Sunday time could not be read, so this total is a floor'
+            : all === h ? why : 'Cover week — the contracted week, plus its Sunday overtime';
+        return cell(h, ' tot-assumed', why) + cell(all, sunFloor ? ' tot-uncertain' : ' tot-assumed', allWhy)
             + cell('—', ' tot-assumed', 'A cover week does not record which days it works');
     }
     // A floor — an unreadable duty, or a lone spare day with no times (lineTotals) — is orange and ends in "+".
@@ -119,9 +143,10 @@ export function coverFootHtml(cov, totals, patterns) {
     // footer's own, over the WORKING lines (invariant 7), so both divisors are printed.
     const wh  = weeklyHours(patterns, TOTAL_POS);
     // "(partial)" says what `hoursFigure` says on the checks row and strip, on its own line under the figure (beside
-    // it, it widened the last columns past the card at 769px). Not a "+" floor — a line with no readable time is LEFT
-    // OUT, so the average can be high as well as low. The days average says it too when a counted line's days are a
-    // floor (`daysPartial`): plain, "3" stood where the lines worked 4.
+    // it, it widened the last columns past the card at 769px). It is a floor: an unreadable duty adds nothing and the
+    // divisor is the whole rotation, so the figure can only be low — said as "(partial)", `hoursFigure`'s word. The
+    // days average says it too when a counted line's days are a floor (`daysPartial`): plain, "3" stood where the
+    // lines worked 4.
     const avg = (/** @type {number|null} */ v, /** @type {string} */ text, /** @type {string} */ note, partial = false) =>
         `<td class="tot-cell tot-avg">` +
         (v === null ? `<span class="tot-avg-num">—</span>`
@@ -152,18 +177,18 @@ export function coverFootHtml(cov, totals, patterns) {
  * @param {() => void} deps.renderDesignChecks
  * @param {() => void} deps.renderSummary
  * @param {() => void} deps.openGenerator  opens the Build a link card, chevron and ARIA included
+ * @param {(msg: string) => void} deps.say  the design action's status line — a refused pick says why there (rule 9)
  * @returns {{ render: () => void }}
  */
 export function createDesignGrid(deps) {
     const { getDesign, markEdited, describeEmpty, isComparing, brushBar, askCustomShift, customPrompt, shiftOptions,
-        renderCoverageCard, renderDesignChecks, renderSummary, openGenerator } = deps;
+        renderCoverageCard, renderDesignChecks, renderSummary, openGenerator, say } = deps;
 
-    /** The grid card's hint, which must not describe a grid that is not on screen. @param {boolean} hasDesign */
-    function _setGridHint(hasDesign) {
+    /** The grid card's hint, which must not describe a grid that is not on screen (rule 5).
+     *  @param {keyof typeof GRID_HINTS} state */
+    function _setGridHint(state) {
         const el = document.getElementById('linksGridHint');
-        if (el) el.textContent = hasDesign
-            ? 'Choose any shift cell to change it. Use the Paint bar to fill cells quickly. Save when done.'
-            : `A link is ${TOTAL_POS} lines — everyone works line 1 one week, line 2 the next, all the way round.`;
+        if (el) el.textContent = GRID_HINTS[state];
     }
 
     /**
@@ -176,13 +201,18 @@ export function createDesignGrid(deps) {
         const el = document.getElementById('linksOverLengthNotice');
         if (!el) return;
         const design = getDesign();
-        const held = Object.keys(/** @type {Record<string, any>} */ (design?.patterns || {})).length;
-        if (!design || held <= TOTAL_POS) { el.hidden = true; el.textContent = ''; return; }
+        // The SURPLUS lines, not the count of keys: a design missing some early lines and holding a later one would
+        // count under the rotation and hide the notice while its surplus stayed stored.
+        const surplus = Object.keys(/** @type {Record<string, any>} */ (design?.patterns || {}))
+            .map(Number).filter(n => Number.isInteger(n) && n > TOTAL_POS);
+        if (!design || !surplus.length) { el.hidden = true; el.textContent = ''; return; }
+        const last = Math.max(...surplus);
+        const lines = last === TOTAL_POS + 1 ? `Line ${last} is` : `Lines ${TOTAL_POS + 1}–${last} are`;
         el.hidden = false;
-        el.textContent = `This design holds ${held} lines and the rotation is now ${TOTAL_POS}. `
-            + `Lines ${TOTAL_POS + 1}–${held} are not shown and are not counted in Coverage or Design `
-            + `checks, but they are still stored and are saved with the design. It was built for the `
-            + `${held}-line link; build the new one fresh rather than editing this.`;
+        el.textContent = `This design holds lines up to ${last} and the rotation is now ${TOTAL_POS}. `
+            + `${lines} not shown and not counted in Coverage or Design `
+            + `checks, but still stored and saved with the design. It was built for the `
+            + `${last}-line link; build the new one fresh rather than editing this.`;
     }
 
     function renderGrid() {
@@ -205,13 +235,13 @@ export function createDesignGrid(deps) {
             const retry      = document.getElementById('linksEmptyRetry');
             if (emptyTitle) emptyTitle.textContent = empty.title;
             if (emptyMsg) emptyMsg.innerHTML = empty.msg;
-            if (emptyActs) emptyActs.style.display = offers ? '' : 'none';
-            if (retry) retry.style.display = empty.retry ? '' : 'none';
-            _setGridHint(false);
+            if (emptyActs) emptyActs.hidden = !offers;
+            if (retry) retry.hidden = !empty.retry;
+            _setGridHint('none');
             _renderOverLengthNotice();   // `design` is null here, so this hides it
-            if (wrapper)    wrapper.style.display    = 'none';
-            if (emptyState) emptyState.style.display = '';
-            if (saveRow)    saveRow.style.display    = 'none';
+            if (wrapper)    wrapper.hidden    = true;
+            if (emptyState) emptyState.hidden = false;
+            if (saveRow)    saveRow.hidden    = true;
             if (tbody)      tbody.innerHTML          = '';
             if (tfoot)      tfoot.innerHTML          = '';
             document.body.classList.remove('link-designer-compare-on');
@@ -222,14 +252,14 @@ export function createDesignGrid(deps) {
             return;
         }
 
-        if (emptyState) emptyState.style.display = 'none';
-        if (saveRow)    saveRow.style.display    = '';
+        if (emptyState) emptyState.hidden = true;
+        if (saveRow)    saveRow.hidden    = false;
         const emptyStatus = document.getElementById('linksEmptyStatus'); if (emptyStatus) emptyStatus.textContent = '';   // done with
-        _setGridHint(true);
-
         // In compare mode the grid is hidden on SCREEN only (body class): print always outputs the open design.
-        if (wrapper) wrapper.style.display = '';
-        document.body.classList.toggle('link-designer-compare-on', isComparing());
+        const comparing = isComparing();
+        _setGridHint(comparing ? 'compare' : 'design');
+        if (wrapper) wrapper.hidden = false;
+        document.body.classList.toggle('link-designer-compare-on', comparing);
 
         const totals = lineTotals(design.patterns, TOTAL_POS);
         const rows = [];
@@ -261,9 +291,11 @@ export function createDesignGrid(deps) {
         const design = getDesign();
         if (!design) return;
         const pats = /** @type {Record<string, any>} */ (design.patterns);
+        // The value it already SHOWS is not a change, or a stray tap arms every unsaved-work question (rule 1). Asked
+        // before a missing row is made: a blank design's lines are missing and drawn as RD, so an RD paint there added
+        // a whole row — content changed, nothing marked — and a save landing meanwhile left the copy dirty.
+        if ((pats[pos]?.[day] ?? 'RD') === shift) return;
         if (!pats[pos]) pats[pos] = emptyPattern();
-        // The value it already holds is not a change, or a stray tap arms every unsaved-work question.
-        if (pats[pos][day] === shift) return;
         pats[pos][day] = shift;
         markEdited();
 
@@ -306,6 +338,12 @@ export function createDesignGrid(deps) {
     function openCellEdit(btn) {
         const design = getDesign();
         if (!design) return;
+        // Still the design this sheet was opened over (rule 9)? A paint keeps the object; a replacement does not.
+        const stillOpen = () => {
+            if (getDesign() === design) return true;
+            say(CHANGED_UNDER_SHEET);
+            return false;
+        };
         const pos      = btn.dataset.pos;
         const day      = btn.dataset.day;
         const dayLabel = DAY_LABELS[DAYS.indexOf(day)];
@@ -321,10 +359,12 @@ export function createDesignGrid(deps) {
             current,
             createLightbox,
             onPick: async value => {
+                if (!stillOpen()) return;
                 let newVal = value;
                 if (newVal === '__custom__') {
                     const typed = await askCustomShift(customPrompt, current.includes('-') ? current : '');
                     if (!typed) return;   // cancelled or refused: the cell was never taken apart
+                    if (!stillOpen()) return;   // …and the question can be up long enough for it to change too
                     newVal = typed;
                 }
                 // `applyShift` alone decides whether this is a change.

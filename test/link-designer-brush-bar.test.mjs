@@ -71,3 +71,44 @@ describe('the signature (rule 3)', () => {
         assert.notEqual(brushSig(brushTimes(p, null)), before);
     });
 });
+
+// ── THE BAR, THROUGH ITS OWN LISTENERS ──────────────────────────────────────────────────────────
+// A fake `#brushBar` whose chips are made from the markup the bar writes, so a test presses what the bar drew.
+describe('a Custom… time ARMS, never toggles (rule 6)', () => {
+    /** Wire a bar over one design; `typed` is what the Custom… question answers. @param {string|null} typed */
+    async function wireBar(typed) {
+        const { createBrushBar } = await import('../link-designer-brush-bar.js');
+        /** @type {any[]} */ let chips = [];
+        const mkChip = (/** @type {string} */ shift) => {
+            /** @type {Function[]} */ const clicks = [];
+            return { dataset: { shift }, classList: { toggle() {}, remove() {} }, setAttribute() {}, focus() {},
+                addEventListener: (/** @type {string} */ t, /** @type {Function} */ f) => { if (t === 'click') clicks.push(f); },
+                click: () => Promise.all(clicks.map(f => f())) };
+        };
+        const bar = { style: {},
+            set innerHTML(/** @type {string} */ h) { chips = [...h.matchAll(/data-shift="([^"]*)"/g)].map(m => mkChip(m[1])); },
+            querySelectorAll: () => chips, querySelector: () => null };
+        /** @type {any} */ (globalThis).document = { getElementById: (/** @type {string} */ id) => (id === 'brushBar' ? bar : null) };
+        /** @type {any} */ (globalThis).CSS ??= { escape: (/** @type {string} */ s) => s };
+        const b = createBrushBar({ getDesign: () => ({ patterns: { 1: { mon: '06:20-14:20' } } }), isComparing: () => false,
+            askCustomShift: async () => typed, customPrompt: '' });
+        b.render();
+        const chip = (/** @type {string} */ s) => chips.find(c => c.dataset.shift === s);
+        return { b, chip };
+    }
+
+    test('typing the time already armed keeps it armed', async () => {
+        const { b, chip } = await wireBar('06:20-14:20');
+        await chip('06:20-14:20').click();
+        assert.equal(b.armed(), '06:20-14:20');
+        await chip('__custom__').click();
+        assert.equal(b.armed(), '06:20-14:20', 'the designer asked for this time and ended with no brush');
+    });
+
+    test('a chip press still toggles', async () => {
+        const { b, chip } = await wireBar(null);
+        await chip('06:20-14:20').click();
+        await chip('06:20-14:20').click();
+        assert.equal(b.armed(), null);
+    });
+});

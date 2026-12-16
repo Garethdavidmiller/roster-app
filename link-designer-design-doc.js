@@ -3,7 +3,7 @@
  * link-designer-design-doc.js — the SHAPE of a link design, in memory and in Firestore, and every conversion
  * between the two. One home, because hand-assembled design objects fail silently: a field left out is a
  * design that quietly loses something (the bin once dropped `window`, and the next save wrote the app default
- * over the design's moved boundary; the `combined-28` migration had the same gap — `LEGACY_DOC_ID`).
+ * over the design's moved boundary; the retired `combined-28` migration had the same gap).
  *
  * THE THREE RULES:
  * 1. **Every shape carries `window`** — what the heat map measures gaps against.
@@ -19,12 +19,38 @@ import { normalisePatterns, ROTATING_LINES } from './link-designer-design.js';
 import { normaliseWindow } from './link-designer-window.js';
 
 /**
- * The pre-multi-design singleton, migrated to a named design on first load and thereafter ignored. Its migration once
- * skipped `normalisePatterns` — both into memory and into the new document, persisting unpadded times permanently — and
- * wrote no `window`; this is the one document guaranteed to be legacy. It runs once, for one document, on a visit
- * nobody is watching, which is how it went unseen.
+ * WHEN, in ms, from any of the shapes a time arrives in here — a Firestore Timestamp, a Date (`savedAt`, this device's
+ * record of a save) or epoch ms — or null when there is none to read. A `serverTimestamp()` write reads back **null on
+ * the writing device** until the server resolves it: a normal state, not corruption. THE ONE READER of a design's
+ * times (16 Dec 2026): the bin's age, the picker's order, the shortlist's "older" and the old-length move each had
+ * their own, and a time one of them could read and another could not sorted and labelled the same design differently.
+ * @param {number|Date|{ toMillis?: () => number, toDate?: () => Date }|null|undefined} v  anything else reads as null
+ * @returns {number|null}
  */
-export const LEGACY_DOC_ID = 'combined-28';
+export function timeMs(v) {
+    if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+    if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : v.getTime();
+    // A Firestore Timestamp has both; a test double or a stub often only one.
+    const ms = typeof v?.toMillis === 'function' ? v.toMillis()
+        : typeof v?.toDate === 'function' ? v.toDate()?.getTime?.() : null;
+    return typeof ms === 'number' && Number.isFinite(ms) ? ms : null;
+}
+
+/**
+ * The words for WHEN a save happened, in the app's one reading: TODAY is a time; older gains the day and month; another
+ * year gains the year too (a December 2026 proposal may be read next spring). The save row (`lastSavedLabel`) and the
+ * masthead pill (`statusCopy`, link-designer-design-header.js) both build on it, so the two cannot drift apart.
+ * @param {Date} when @param {Date} now
+ * @returns {{ today: boolean, time: string, date: string }}  `date` is given for today too: a picker row, with no room
+ *   for a time, shows a date whatever the day
+ */
+export function saveWhenWords(when, now) {
+    const today = when.getFullYear() === now.getFullYear()
+        && when.getMonth() === now.getMonth()
+        && when.getDate() === now.getDate();
+    const date = when.getFullYear() === now.getFullYear() ? formatDayMonth(when) : formatDayMonthYear(when);
+    return { today, time: formatClock(when), date };
+}
 
 /** A design row read from Firestore, normalised for use in memory.
  * @typedef {{id: string, name: string, patterns: Record<string, any>, window: any,
@@ -59,8 +85,8 @@ export const PREVIOUS_LINK_LENGTH = 24;
  * @param {number} [lines=ROTATING_LINES]
  */
 export function isPre26Design(entry, lines = ROTATING_LINES) {
-    const ms = entry?.updatedAt?.toMillis?.();
-    if (typeof ms !== 'number' || !Number.isFinite(ms) || ms >= LINK_26_FROM) return false;
+    const ms = timeMs(entry?.updatedAt);
+    if (ms === null || ms >= LINK_26_FROM) return false;
     const drawn = (/** @type {number} */ pos) => {
         const row = entry?.patterns?.[String(pos)];
         return !!row && Object.values(row).some(v => v && v !== 'RD');
@@ -133,12 +159,16 @@ export function binEntryFromDoc(id, data) {
  * `firestore.rules` allows exactly `['name','patterns','updatedAt','updatedBy']` plus the optional deleted pair,
  * `window`, and the store's `revision` — nothing else may be added without the rules moving first, or every save
  * permission-denies.
+ *
+ * NO FALLBACK NAME (16 Dec 2026): it was `'Design 1'`, unreachable today, and exactly the silent naming
+ * link-designer-design-naming.js refuses on principle — a second "Design 1" the duplicate check never saw. A nameless
+ * payload is written nameless, and the rules refuse it (`name.size() >= 1`), which the page reports as a failed save.
  * @param {{name?: string, patterns?: Record<string, any>, window?: any}} design
  * @param {{updatedBy: string, updatedAt: any}} meta
  */
 export function docPayload(design, { updatedBy, updatedAt }) {
     return {
-        name:      design?.name || 'Design 1',
+        name:      design?.name ?? '',
         patterns:  design?.patterns || {},
         window:    normaliseWindow(design?.window),
         updatedAt,
@@ -180,13 +210,14 @@ export function binEntryFrom(entry, deletedBy) {
 }
 
 /**
- * Move a binned entry back to the live list. The window must come with it, or the next save writes the app default over
- * the boundary the design was built to.
+ * The live-list entry for a design a WRITE just made live — a create, a copy, a first save, an import or a restore
+ * (named `restoredEntryFrom` until 16 Dec 2026, after the one of the five it was written for). The window must come
+ * with it, or the next save writes the app default over the boundary the design was built to.
  * @param {BinEntry|{id: string, name?: string, patterns?: Record<string, any>, window?: any, revision?: number|null}} entry
  * @param {{updatedAt: any, updatedBy: string, revision?: number|null}} meta
  * @returns {DesignEntry}
  */
-export function restoredEntryFrom(entry, { updatedAt, updatedBy, revision = null }) {
+export function liveEntryFrom(entry, { updatedAt, updatedBy, revision = null }) {
     return {
         id:        entry.id,
         name:      entry.name ?? '',
@@ -194,7 +225,7 @@ export function restoredEntryFrom(entry, { updatedAt, updatedBy, revision = null
         window:    normaliseWindow(entry.window),
         updatedAt: updatedAt ?? null,
         updatedBy,
-        // A restore is a WRITE, so the caller passes the revision it committed. Defaulting to null
+        // Every caller is a WRITE, so it passes the revision it committed. Defaulting to null
         // rather than carrying the bin entry's old one is deliberate: the design has just been
         // written, and claiming the pre-deletion revision would be a baseline for a version that no
         // longer exists (v22.18).
@@ -229,9 +260,8 @@ export function recordSave(entry, written, by, updatedAt, revision, savedAt = ne
 }
 
 /**
- * "Last saved by …" for the sticky save row. A time alone made a three-day-old save read as today; TODAY is a
- * time, older gains day and month, another year gains the year (a December 2026 proposal may be read next
- * spring).
+ * "Last saved by …" for the sticky save row. A time alone made a three-day-old save read as today; the date words are
+ * `saveWhenWords`, which the masthead pill shares.
  * @param {string|null|undefined} updatedBy
  * @param {Date|null|undefined} when   the save time, or null if unknown
  * @param {Date} [now]                 injected so the today/not-today boundary is testable
@@ -240,11 +270,6 @@ export function recordSave(entry, written, by, updatedAt, revision, savedAt = ne
 export function lastSavedLabel(updatedBy, when, now = new Date()) {
     if (!updatedBy) return '';
     if (!when || Number.isNaN(when.getTime())) return `Last saved by ${updatedBy}`;
-    const sameDay = when.getFullYear() === now.getFullYear()
-        && when.getMonth() === now.getMonth()
-        && when.getDate() === now.getDate();
-    const time = formatClock(when);
-    if (sameDay) return `Last saved by ${updatedBy} at ${time}`;
-    const date = when.getFullYear() === now.getFullYear() ? formatDayMonth(when) : formatDayMonthYear(when);
-    return `Last saved by ${updatedBy} · ${date} at ${time}`;
+    const { today, time, date } = saveWhenWords(when, now);
+    return today ? `Last saved by ${updatedBy} at ${time}` : `Last saved by ${updatedBy} · ${date} at ${time}`;
 }

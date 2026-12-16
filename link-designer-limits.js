@@ -48,6 +48,10 @@
 import { ROTATING_LINES, worstCaseWorkedRun, DAYS, SPARE_WORKED_DAYS, isCoverWeek } from './link-designer-design.js';
 import { toSequence } from './link-designer-fatigue.js';
 
+/** Is this day of the sequence worked — anything but rest or OFF? The ONE reading here (the grid's inverse is
+ *  `isUnfilledPattern`, link-designer-grid-cells.js). @param {{ shift?: string|null }} x */
+const worked = (x) => !!x.shift && x.shift !== 'RD' && x.shift !== 'OFF';
+
 /**
  * The maximum consecutive days a person may work: **Chiltern's roster limit**, in company policy (owner, Aug 2026),
  * historically from the post-Clapham Hidden standard — read the header's attribution rules before changing this or its
@@ -164,7 +168,7 @@ export function assessHardLimits(patterns, lines = ROTATING_LINES) {
     // line with RD, so an empty design produces a full-length sequence of rest days and a longest
     // run of 0 — which would read as a comfortable pass. That is rule 2 above, and it is the one
     // failure mode that would matter most.
-    const anyWorked = seq.some(x => x.shift && x.shift !== 'RD' && x.shift !== 'OFF');
+    const anyWorked = seq.some(worked);
     const hasSpare = seq.some(x => x.shift === 'SPARE');
 
     /** @type {HardLimitCheck[]} */
@@ -189,7 +193,7 @@ export function assessHardLimits(patterns, lines = ROTATING_LINES) {
     // limit" cannot be said about lines nobody has drawn. The run so far is still stated.
     const unfilled = new Set();
     for (const x of seq) unfilled.add(x.line);
-    for (const x of seq) if (x.shift && x.shift !== 'RD' && x.shift !== 'OFF') unfilled.delete(x.line);
+    for (const x of seq) if (worked(x)) unfilled.delete(x.line);
     if (!breach && unfilled.size > 0) {
         checks.push({
             id: 'consecutive-days',

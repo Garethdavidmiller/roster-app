@@ -14,6 +14,9 @@ import assert from 'node:assert/strict';
 import {
     QUEUED_SAVE, REFUSED_SAVE, stillMakingLine, madeNotOpenedLine, proposalInPlaceLine, oldLengthBinLine,
     overwriteQuestion, deletedElsewhereQuestion, keepBothQuestion,
+    UPDATE_RELOAD_QUESTION, saveCopyQuestion, deleteQuestion, underWayLine, stillSavingLine, notDeletedLine,
+    editedWhileDeletedLine, stillOnScreenLine, NOT_SAVED_STILL_HERE, savedButLaterLine, notSavedMovedOnLine,
+    queuedRefusedNotOpenLine, nameFirstSavePrompt,
 } from '../link-designer-action-words.js';
 import { PREVIOUS_LINK_LENGTH } from '../link-designer-design-doc.js';
 
@@ -86,12 +89,75 @@ describe('the status lines', () => {
     test('the old-length bin: what moved, else what could not, else nothing', () => {
         assert.deepEqual(oldLengthBinLine(1, 0), { kind: 'ok',
             msg: `1 design drawn for the ${PREVIOUS_LINK_LENGTH}-line link is in Recently deleted — restore from there if you still need it.` });
-        assert.deepEqual(oldLengthBinLine(3, 1), { kind: 'ok',
-            msg: `3 designs drawn for the ${PREVIOUS_LINK_LENGTH}-line link are in Recently deleted — restore from there if you still need them.` });
+        // BOTH, when both are true (owner's call, 16 Dec 2026): the failed one reappeared in the list without a word.
+        assert.deepEqual(oldLengthBinLine(3, 1), { kind: 'err',
+            msg: `3 designs drawn for the ${PREVIOUS_LINK_LENGTH}-line link are in Recently deleted — restore from there if you still need them. 1 could not be moved, so it is still in your list.` });
+        assert.deepEqual(oldLengthBinLine(1, 2), { kind: 'err',
+            msg: `1 design drawn for the ${PREVIOUS_LINK_LENGTH}-line link is in Recently deleted — restore from there if you still need it. 2 could not be moved, so they are still in your list.` });
         assert.deepEqual(oldLengthBinLine(0, 1), { kind: 'err',
             msg: `A design drawn for the ${PREVIOUS_LINK_LENGTH}-line link could not be moved to Recently deleted, so it is still in your list.` });
         assert.deepEqual(oldLengthBinLine(0, 2), { kind: 'err',
             msg: `2 designs drawn for the ${PREVIOUS_LINK_LENGTH}-line link could not be moved to Recently deleted, so they are still in your list.` });
         assert.deepEqual(oldLengthBinLine(0, 0), { kind: 'ok', msg: '' });
+    });
+});
+
+// Moved out of link-designer-app.js on 16 Dec 2026 (the shell audit), word for word, so a unit test pins them: the e2e
+// suite pinned some, and four had no assertion anywhere.
+describe('the coordinator\'s other dialogs and lines', () => {
+    test('the update question promises the work is kept, and so must never be followed by "Leave site?"', () => {
+        assert.equal(UPDATE_RELOAD_QUESTION.title, 'Update available');
+        assert.match(UPDATE_RELOAD_QUESTION.message, /unsaved changes are kept in this browser/);
+        assert.equal(UPDATE_RELOAD_QUESTION.confirmLabel, 'Reload');
+    });
+
+    test('Save a copy as… says the work goes INTO the copy — never "changes will be lost"', () => {
+        const q = saveCopyQuestion('Option A');
+        assert.equal(q.message, 'Your unsaved changes will go into the copy, and “Option A” will go back to its last save. Save the copy anyway?');
+        assert.doesNotMatch(q.message, /lost/);
+        assert.match(saveCopyQuestion('').message, /“this design” will go back/);
+        assert.equal(q.danger, undefined, 'it discards nothing, so it is not a danger question');
+    });
+
+    test('Delete: with unsaved work it saves first; without, it names the bin and no countdown', () => {
+        const dirty = deleteQuestion('Option A', true), clean = deleteQuestion('Option A', false);
+        assert.equal(dirty.confirmLabel, 'Save, then delete');
+        assert.match(dirty.message, /^“Option A” has unsaved changes\.\n\n/);
+        assert.equal(clean.confirmLabel, 'Delete');
+        assert.equal(clean.message, 'Delete “Option A”?\n\nIt moves to Recently deleted, where it stays until someone restores it or removes it for good.');
+        for (const q of [dirty, clean]) {
+            assert.equal(q.danger, true);
+            assert.doesNotMatch(q.message, /\bdays?\b|expire|until \d/, 'the bin is permanent: a countdown is a promise');
+        }
+    });
+
+    test('the lines under way, and the refusals that say what is still on screen', () => {
+        assert.equal(underWayLine('create', 'A'), 'Creating “A”…');
+        assert.equal(underWayLine('copy', 'A'), 'Saving a copy as “A”…');
+        assert.equal(underWayLine('delete', 'A'), 'Deleting “A”…');
+        assert.equal(stillSavingLine('A', 'delete'), '“A” is still saving — delete it once its save has finished.');
+        assert.equal(stillSavingLine('A', 'open'), '“A” is still saving — open it again once its save has finished.');
+        assert.equal(notDeletedLine('A'), 'Couldn’t save “A”, so nothing was deleted.');
+        assert.equal(editedWhileDeletedLine('Deleted “A”.'), 'Deleted “A”. What you changed while it was being deleted is still here, not saved — Save keeps it as a new design.');
+        assert.equal(stillOnScreenLine('“A” was deleted.'), '“A” was deleted. What is on screen is still here — Save a copy as… keeps it.');
+        assert.equal(NOT_SAVED_STILL_HERE, 'Not saved — your changes are still here. Save asks again, and can keep them as a new design.');
+    });
+
+    test('a save that landed under later edits says so — and a queued one never with a tick', () => {
+        assert.equal(savedButLaterLine(false), '✓ Saved — your later changes are not saved yet');
+        assert.equal(savedButLaterLine(true), 'Saved in this browser — your later changes are not saved yet');
+        assert.doesNotMatch(savedButLaterLine(true), /✓/);
+    });
+
+    test('a save refused after the page moved on, or queued and refused while another design is open', () => {
+        assert.equal(notSavedMovedOnLine('A', 'conflict'), '“A” was not saved — it changed elsewhere while saving. Open it to check.');
+        assert.equal(notSavedMovedOnLine('A', 'deleted-elsewhere'), '“A” was not saved — it was deleted elsewhere while saving.');
+        assert.equal(queuedRefusedNotOpenLine('A'), '“A” was not saved — the server refused the save made in this browser. Open it to save it again.');
+        assert.match(queuedRefusedNotOpenLine(undefined), /^A design was not saved/);
+    });
+
+    test('a first save asks for the name with the default it is given', () => {
+        const p = nameFirstSavePrompt('Option N');
+        assert.deepEqual([p.title, p.defaultValue, p.confirmLabel], ['Name this design', 'Option N', 'Save']);
     });
 });

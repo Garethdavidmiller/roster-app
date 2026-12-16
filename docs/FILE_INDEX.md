@@ -627,10 +627,10 @@ roster-app/
 │   ├── admin-bulk-bar.test.mjs ← the bar over a fake grid: arming a type, the count and Apply's reason, a press staging only what it may
 │   ├── overflow-hint.test.mjs  ← the overflow rule, the re-measure after a resize, and the no-ResizeObserver path
 │   ├── link-designer-design-doc.test.mjs ← the design-shape invariants, across every producer
-│   ├── link-designer-design-load.test.mjs ← the two design readers in sequence, the legacy migration and which design opens
+│   ├── link-designer-design-load.test.mjs ← the two design readers in sequence, the legacy grid read past, and which design opens
 │   ├── link-designer-compare-analysis.test.mjs ← compare analysis on two real proposal sheets
 │   ├── link-designer-grid-input.test.mjs ← the grid's keyboard rule and a mouse stroke's bookkeeping
-│   ├── link-designer-grid.test.mjs / link-designer-brush-bar.test.mjs / link-designer-build-button.test.mjs / link-designer-window-editor.test.mjs ← the grid's shift list, totals and footer; the paint bar's times; the Build press's box reading; the window editor through its listeners
+│   ├── link-designer-grid.test.mjs / link-designer-brush-bar.test.mjs / link-designer-build-button.test.mjs / link-designer-window-editor.test.mjs / link-designer-grid-wiring.test.mjs ← the grid's shift list, totals and footer; the paint bar's times and its Custom… arming; the Build press's box reading; the window editor through its listeners; the grid's sheet and the Build press when the design is replaced under them
 │   ├── operations-accounts.test.mjs ← Account status as the card runs it — an answer kept for a row the filter hid, what is out drawn as out — and the reset-request queue
 │   ├── operations-attention.test.mjs ← the strip's pure decision, against claiming too little or too much
 │   ├── operations-doc-links.test.mjs ← what Document links says and sends
@@ -1244,48 +1244,48 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `last-error.js` — `noteLastError` · `lastErrorLine` · `_resetLastErrorForTest`
 - `leave-year.js` — `LEAVE_YEAR_CHOICE` · `LEAVE_YEAR_FROM` · `leaveYearChoiceEnabled` · `isValidLeaveYear` · `carriedFrom` · `leaveYearOf` · `nextLeaveYear` · `canChooseLeaveYear` · `offeredJanuaries` · `carryLine`
 - `legacy-redirect.js` — none
-- `link-designer-action-words.js` — `QUEUED_SAVE` · `REFUSED_SAVE` · `LOAD_FAILED_NO_MAKE` · `stillMakingLine` · `madeNotOpenedLine` · `proposalInPlaceLine` · `oldLengthBinLine` · `overwriteQuestion` · `deletedElsewhereQuestion` · `keepBothQuestion`
+- `link-designer-action-words.js` — `QUEUED_SAVE` · `REFUSED_SAVE` · `LOAD_FAILED_NO_MAKE` · `stillMakingLine` · `madeNotOpenedLine` · `proposalInPlaceLine` · `oldLengthBinLine` · `overwriteQuestion` · `deletedElsewhereQuestion` · `keepBothQuestion` · `UPDATE_RELOAD_QUESTION` · `saveCopyQuestion` · `deleteQuestion` · `underWayLine` · `stillSavingLine` · `notDeletedLine` · `editedWhileDeletedLine` · `stillOnScreenLine` · `NOT_SAVED_STILL_HERE` · `savedButLaterLine` · `notSavedMovedOnLine` · `queuedRefusedNotOpenLine` · `nameFirstSavePrompt`
 - `link-designer-adjacency.js` — `OBJECTIVES` · `GENTLE_THRESHOLD_MINUTES` · `DEFAULT_BLOCK_TARGET` · `lineStartProfile` · `weekStep` · `breakLength` · `boundaryRest` · `blockRuns` · `blockExcess` · `spareSpread` · `longestRunFor` · `runExcess` · `scoreOrder` · `cost` · `reorderLines` · `applyOrder`
 - `link-designer-analyse.js` — `readAgainstService` · `analyse`
 - `link-designer-analysis.js` — `initLinksAnalysis`
 - `link-designer-app.js` — `init`
 - `link-designer-boot.js` — none
 - `link-designer-brush-bar.js` — `brushTimes` · `brushSig` · `createBrushBar`
-- `link-designer-build-button.js` — `STILL_LOADING` · `boxFigure` · `initBuildButton`
+- `link-designer-build-button.js` — `STILL_LOADING` · `CHANGED_UNDER_QUESTION` · `BUILD_THREW` · `boxFigure` · `initBuildButton`
 - `link-designer-build-press.js` — `overCapacityLine` · `refusalLine` · `buildConfirm` · `withSurplusLines` · `createBuildCounter` · `builtStatusLine`
 - `link-designer-compare-analysis.js` — `compareDesigns`
 - `link-designer-compare.js` — `COMPARE_ACTIVE_FALLBACK` · `compareChipsHtml` · `initLinksCompare`
 - `link-designer-concurrency.js` — `conflictOf` · `baselineAfterWrite` · `baselineAfterCommit` · `baselineFromEntry` · `nextRevision` · `canAdvanceBaseline` · `listRowSig` · `mergeListAnswer`
 - `link-designer-default-targets.js` — `DEFAULT_COVER_WEEKS` · `OPENING_TURNS` · `CLOSING_TURNS` · `EVENING_TURNS_FROM_22` · `SATURDAY_CLOSING_TURNS` · `SATURDAY_TURNS` · `SUNDAY_TURNS` · `TARGET_DAYS_PER_WEEK` · `DEFAULT_SHIFT_TIMES` · `sameTargetTable` · `isSupersededMemory` · `buildDefaultTargets`
-- `link-designer-deletion.js` — `tsMillis` · `isDeleted` · `deletedLabel` · `sortByDeleted` · `deleteOutcomeLine` · `renameRefusedLine`
+- `link-designer-deletion.js` — `isDeleted` · `deletedLabel` · `sortByDeleted` · `deleteOutcomeLine` · `renameRefusedLine`
 - `link-designer-demand.js` — `DEC_2026_SOURCE` · `DEC_2026_MOVEMENTS` · `DEC_2026_DEMAND` · `demandAt` · `peakCars` · `demandBucket` · `peakHours` · `DAY_CLASSES` · `movementsOutside` · `dutySpans` · `summariseDemand` · `describeHours` · `describeMovements`
-- `link-designer-design-doc.js` — `LEGACY_DOC_ID` · `LINK_26_FROM` · `PREVIOUS_LINK_LENGTH` · `isPre26Design` · `deepCopyPatterns` · `designFromDoc` · `binEntryFromDoc` · `docPayload` · `workingCopy` · `binEntryFrom` · `restoredEntryFrom` · `recordSave` · `lastSavedLabel`
+- `link-designer-design-doc.js` — `timeMs` · `saveWhenWords` · `LINK_26_FROM` · `PREVIOUS_LINK_LENGTH` · `isPre26Design` · `deepCopyPatterns` · `designFromDoc` · `binEntryFromDoc` · `docPayload` · `workingCopy` · `binEntryFrom` · `liveEntryFrom` · `recordSave` · `lastSavedLabel`
 - `link-designer-design-header.js` — `toDate` · `lastSaveTime` · `groupDesigns` · `saveButtonLabel` · `statusCopy` · `whoCopy` · `proposeNewDesignName` · `createDesignHeader`
 - `link-designer-design-library.js` — `createDesignLibrary`
-- `link-designer-design-load.js` — `splitDesignDocs` · `binOldOnLoad` · `binOldOnRefresh` · `readCannotAnswer` · `migratesLegacy` · `byDesignName` · `designToOpen` · `emptyStateFor`
+- `link-designer-design-load.js` — `splitDesignDocs` · `binOldOnLoad` · `binOldOnRefresh` · `readCannotAnswer` · `byDesignName` · `designToOpen` · `emptyStateFor`
 - `link-designer-design-naming.js` — `MAX_DESIGN_NAME` · `nameKey` · `nameConflict` · `checkName` · `checkDesignName` · `proposeCopyName`
 - `link-designer-design-store.js` — `isOfflineFailure` · `createDesignStore`
 - `link-designer-design.js` — `DAYS` · `DAY_SHORT` · `DAY_LONG` · `ROTATING_LINES` · `MIN_REST_MINUTES` · `SPARE_WORKED_DAYS` · `isCoverWeek` · `spareDrawsOnFour` · `DEFAULT_MAX_RUN` · `WEEKENDS_OFF_AIM_PCT` · `worstCaseWorkedRun` · `runLengthsWhere` · `isRest` · `workedRunLengths` · `classifyShift` · `normaliseCustomShift` · `canonicaliseShift` · `normalisePatterns` · `startMinutes` · `endMinutes` · `endMinutesAbs` · `dutyMinutes` · `CONTRACTED_HOURS_PER_WEEK` · `hmFromHours` · `hoursFigure` · `weeklyHours` · `lineTotals` · `calcCoverage` · `dayClass` · `DAY_CLASS_NAME` · `calcHourlyCoverage` · `restBetween` · `runDesignChecks`
 - `link-designer-fatigue.js` — `isRest` · `isWorked` · `dutyMinutes` · `isEarlyStart` · `isVeryEarlyStart` · `coversNightWindow` · `toSequence` · `longestRunBetween48hBreaks` · `longestWorkedRun` · `longestRunOf` · `earlyBlocksWithShortRecovery` · `maxHoursInAny7Days` · `COVER_DUTY_MINUTES` · `COVER_DUTY_WORDS` · `worstHoursInAny7Days` · `startTimeJumps` · `rotationDirection` · `assessFatigue`
-- `link-designer-generate.js` — `generatePatterns` · `WAVE_SPAN_MINUTES` · `targetExSundayMinutes` · `groupIntoWaves` · `repairShortRest` · `generateLink`
+- `link-designer-generate.js` — `generatePatterns` · `WAVE_SPAN_MINUTES` · `targetExSundayMinutes` · `slotExSundayMinutes` · `groupIntoWaves` · `repairShortRest` · `generateLink`
 - `link-designer-generator-targets.js` — `CUSTOM_SHIFT_PROMPT` · `customShiftRefusal` · `createTargetPanel`
 - `link-designer-grid-cells.js` — `DAY_LABELS` · `shiftLabel` · `cellName` · `emptyPattern` · `isUnfilledPattern` · `cellAriaName` · `editCellHtml` · `compareCellHtml` · `coverCellsHtml`
 - `link-designer-grid-input.js` — `cellAfterKey` · `createGridInput` · `trackPaintBarHeight`
-- `link-designer-grid.js` — `shiftOptionsHtml` · `totalCellsHtml` · `coverFootHtml` · `createDesignGrid`
+- `link-designer-grid.js` — `CHANGED_UNDER_SHEET` · `GRID_HINTS` · `shiftOptionsHtml` · `totalCellsHtml` · `coverFootHtml` · `createDesignGrid`
 - `link-designer-import.js` — `parseCell` · `parseGrid` · `parseDesignImport` · `summariseImport`
 - `link-designer-limits.js` — `MAX_CONSECUTIVE_WORKED_DAYS` · `POLICY_SOURCE_CONFIRMED` · `LIMIT_CLAIM` · `CONTRACTED_DAYS_CEILING` · `contractedDaysPerYear` · `contractedDaysFromCounts` · `assessHardLimits`
-- `link-designer-orientation.js` — `initLinksAbout` · `initLinksWelcome`
+- `link-designer-orientation.js` — `LINKS_APP_LABEL` · `initLinksAbout` · `initLinksWelcome`
 - `link-designer-paused.js` — `PAUSED` · `renderPaused`
 - `link-designer-print-masthead.js` — `printMastheadHtml`
 - `link-designer-print.js` — `createPrintPrep`
 - `link-designer-proposals.js` — `PROPOSAL_PREFIX` · `PROPOSALS` · `proposalDisplayName` · `proposalsAtoZ` · `PROPOSAL_NAMES` · `isProposalId` · `proposalById` · `proposalCopyName`
 - `link-designer-queued-saves.js` — `createQueuedSaves` · `refusedMakeLine` · `stillUnsaved`
-- `link-designer-save-row.js` — `saveRowStatus` · `emptyStateStatus` · `paintLastSaved`
+- `link-designer-save-row.js` — `saveRowStatus` · `saveRowSays` · `emptyStateStatus` · `paintLastSaved`
 - `link-designer-seed.js` — `rosterSeedLines` · `buildRosterTargets`
 - `link-designer-shortlist.js` — `OLDER_BEFORE` · `LISTED_IN_DIALOG` · `isOlderDesign` · `olderDesigns` · `canKeepOnlyShortlist` · `keepOnlyShortlistMessage` · `keptOnlyShortlistLine`
 - `link-designer-target-hours.js` — `assessTargetHours` · `targetHoursLines` · `targetProvenanceNote`
 - `link-designer-target-sets-store.js` — `createTargetSetStore`
-- `link-designer-target-sets.js` — `MAX_SET_NAME` · `MAX_SET_SLOTS` · `SPARE_WEEKS_CAP` · `targetSetProblem` · `targetSetFromDoc` · `targetSetPayload` · `canOverwriteTargetSet` · `describeSetState` · `sortTargetSets` · `describeSetList`
+- `link-designer-target-sets.js` — `MAX_SET_NAME` · `MAX_SET_SLOTS` · `SPARE_WEEKS_CAP` · `targetSetProblem` · `isSetupShiftTime` · `targetSetFromDoc` · `targetSetPayload` · `canOverwriteTargetSet` · `describeSetState` · `sortTargetSets` · `describeSetList`
 - `link-designer-tips.js` — `DEFAULT_TABLE_FIGURES` · `CARD_TIPS`
 - `link-designer-today.js` — `shiftOptionLists` · `currentLinkBaseline`
 - `link-designer-window-editor.js` — `createWindowEditor`
@@ -1352,7 +1352,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `override-utils.js` — `nextLeaveYear` · `isRestShift` · `OTHER_FLAVOURS` · `OTHER_RDW_DEFAULT_MINS` · `isOtherValue` · `parseOtherValue` · `composeOtherValue` · `resolveOtherPay` · `LEGACY_OVERRIDE_TYPES` · `CONTRACTED_WORK_TYPES` · `VOLUNTARY_WORK_TYPES` · `isContractedWorkOverride` · `contractEvidence` · `isOverrideDisplaySuppressed` · `isChristmasOrBoxingDay` · `mergeBookedPeriods` · `tsToMillis` · `isBeforeMemberStart` · `toOverrideRecord` · `collectOverrideRecords` · `buildOverrideWrite` · `buildOverrideCacheRecord` · `nextReplacedType` · `shouldReplaceOverride` · `winnersByDate` · `withOutrankedManualCopies` · `reconcileRangeIntoCache` · `computePeriodDeleteIds` · `resolveEffectiveShift` · `hoursSlotTime` · `SUNDAY_FORBIDDEN_TYPES` · `isForbiddenOnSunday` · `manualCellValue` · `sundaySafeValue` · `chunkByWrites`
 - `own-password.js` — `buildPasswordClient` · `SAVE_TIMEOUT_MS` · `withTimeout` · `settleOrTimeout` · `runPasswordSave`
 - `own-writes.js` — `OWN_WRITES_WAIT_MS` · `ownWritesSent` · `recordsClearOfOwnWrites` · `ownWritesSentFor` · `watchOwnWritesWaits`
-- `page-session.js` — `LEAVE_QUESTION` · `DISCARD_QUESTION` · `warnOnUnload` · `askBeforeLeavingByDrawer` · `leaveAfterAsking` · `LEAVE_ANSWERED` · `keepDraftWhenHidden` · `onReturnToPage` · `askBeforeSignOut` · `signOutAndLeave` · `reloadIfRestoredForSomeoneElse` · `rebaseRestoreGuard` · `lateReloadAllowed` · `LATE_IDENTITY_NOTICE` · `LATE_RELOAD_GAP_MS` · `SIGNED_OUT_NOTICE` · `NO_CONNECTION_NOTICE` · `guardNamedSession`
+- `page-session.js` — `LEAVE_QUESTION` · `DISCARD_QUESTION` · `warnOnUnload` · `askBeforeLeavingByDrawer` · `leaveAfterAsking` · `reloadKeepingDraft` · `LEAVE_ANSWERED` · `keepDraftWhenHidden` · `onReturnToPage` · `askBeforeSignOut` · `signOutAndLeave` · `reloadIfRestoredForSomeoneElse` · `rebaseRestoreGuard` · `lateReloadAllowed` · `LATE_IDENTITY_NOTICE` · `LATE_RELOAD_GAP_MS` · `SIGNED_OUT_NOTICE` · `NO_CONNECTION_NOTICE` · `guardNamedSession`
 - `page-start.js` — `startPage`
 - `password-force.js` — `shouldForcePasswordSet` · `passwordStepMayBeDue` · `initPasswordForce`
 - `pay-audience.js` — `pricedGradeOn` · `heldPricedGrade` · `payCalculatorPrices` · `sentPayReminder`

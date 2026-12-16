@@ -104,7 +104,7 @@ const ANY_CEILINGS = {
     'link-designer-compare.js':           3,
     'link-designer-concurrency.js':       2,
     'link-designer-default-targets.js':   1,
-    'link-designer-deletion.js':          4,
+    'link-designer-deletion.js':          3,
     'link-designer-demand.js':            4,
     'link-designer-design-doc.js':        2,
     'link-designer-design-header.js':     5,

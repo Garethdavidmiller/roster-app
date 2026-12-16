@@ -13,9 +13,9 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    splitDesignDocs, binOldOnLoad, binOldOnRefresh, readCannotAnswer, migratesLegacy, byDesignName, designToOpen, emptyStateFor,
+    splitDesignDocs, binOldOnLoad, binOldOnRefresh, readCannotAnswer, byDesignName, designToOpen, emptyStateFor,
 } from '../link-designer-design-load.js';
-import { LEGACY_DOC_ID, LINK_26_FROM, PREVIOUS_LINK_LENGTH } from '../link-designer-design-doc.js';
+import { LINK_26_FROM, PREVIOUS_LINK_LENGTH } from '../link-designer-design-doc.js';
 import { ROTATING_LINES } from '../link-designer-design.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -32,7 +32,8 @@ const LIVE   = { id: 'live', data: { name: 'Live one', patterns: lines(ROTATING_
 const BINNED = { id: 'gone', data: { name: 'Binned one', patterns: lines(ROTATING_LINES), deletedAt: ts(AFTER), deletedBy: 'Designer B' } };
 /** Drawn for the old link length and last saved before the release: `isPre26Design`. */
 const OLD    = { id: 'old',  data: { name: 'Old length', patterns: lines(PREVIOUS_LINK_LENGTH), updatedAt: ts(BEFORE), updatedBy: 'Designer B' } };
-const LEGACY = { id: LEGACY_DOC_ID, data: { patterns: lines(PREVIOUS_LINK_LENGTH), updatedBy: 'Designer B' } };
+/** The pre-multi-design singleton, still in Firestore: unnamed, so read past (its migration was retired, 16 Dec 2026). */
+const LEGACY = { id: 'combined-28', data: { patterns: lines(PREVIOUS_LINK_LENGTH), updatedBy: 'Designer B' } };
 
 const ids = (/** @type {Array<{id: string}>} */ xs) => xs.map(x => x.id);
 const any = () => true;
@@ -45,7 +46,6 @@ describe('splitDesignDocs — one rule for both readers', () => {
         assert.ok(s.named[0].window, 'every shape carries its window');
         assert.deepEqual(s.binned.map((/** @type {any} */ b) => [b.id, b.deletedBy]), [['gone', 'Designer B']]);
         assert.ok(s.binned[0].patterns['1'], 'a binned design keeps its patterns, so a restore is a merge');
-        assert.equal(s.legacyData, null);
         assert.deepEqual(s.toBin, []);
     });
 
@@ -69,16 +69,13 @@ describe('splitDesignDocs — one rule for both readers', () => {
         assert.deepEqual(s.toBin, []);
     });
 
-    test('the legacy grid is held aside and never listed; a nameless document is neither', () => {
+    test('a nameless document — the legacy grid among them — is never listed, binned or migrated', () => {
         const s = splitDesignDocs([
             LEGACY,
             { id: 'nameless', data: { patterns: lines(1) } },
             { id: 'blank-name', data: { name: '   ', patterns: lines(1) } },
         ], { binOld: any, currentUser: ME });
-        assert.equal(s.legacyData, LEGACY.data);
-        assert.deepEqual([s.named, s.binned, s.toBin], [[], [], []]);
-        const empty = splitDesignDocs([{ id: LEGACY_DOC_ID, data: {} }], { binOld: any, currentUser: ME });
-        assert.equal(empty.legacyData, null, 'a legacy document with no grid has nothing to migrate');
+        assert.deepEqual(s, { named: [], binned: [], toBin: [] }, 'no `legacyData`: nothing is held aside to migrate');
     });
 });
 
@@ -119,24 +116,16 @@ describe('which old-length designs a read may show in the bin', () => {
     });
 });
 
-describe('whether a read can answer, and the legacy migration', () => {
+describe('whether a read can answer', () => {
     test('a cached answer with no live design cannot tell "none" from "never read", so the load fails', () => {
         assert.equal(readCannotAnswer(true, { named: [] }), true);
         assert.equal(readCannotAnswer(true, { named: [LIVE] }), false, 'a cached answer that holds designs is shown — stale, but real');
         assert.equal(readCannotAnswer(false, { named: [] }), false, 'the server\'s word that there are none is an answer');
     });
 
-    test('the legacy grid migrates only into a collection that has never held a design, live or binned', () => {
-        assert.equal(migratesLegacy({ named: [], binned: [], legacyData: LEGACY.data }), true);
-        assert.equal(migratesLegacy({ named: [LIVE], binned: [], legacyData: LEGACY.data }), false);
-        assert.equal(migratesLegacy({ named: [], binned: [BINNED], legacyData: LEGACY.data }), false);
-        assert.equal(migratesLegacy({ named: [], binned: [], legacyData: null }), false);
-    });
-
-    test('…so binning every old-length design does not bring "Design 1" back (Oct 2026)', () => {
+    test('binning every old-length design leaves the legacy grid unlisted — "Design 1" never comes back (Oct 2026)', () => {
         const s = splitDesignDocs([LEGACY, OLD], { binOld: binOldOnLoad(false, new Set()), currentUser: ME });
-        assert.deepEqual(s.named, [], 'no live design is left');
-        assert.equal(migratesLegacy(s), false, 'and the collection has still held one');
+        assert.deepEqual(s.named, [], 'no live design is left, and nothing stands in for one');
     });
 });
 
@@ -189,7 +178,8 @@ describe('the empty grid card: what it says, and which states may offer to make 
     test('old-length designs moved this load: says where they went, counted, and offers', () => {
         const one = read({ binnedOnLoad: 1, binSize: 3 });
         assert.equal(one.state, 'binned');
-        assert.equal(one.title, `Your ${PREVIOUS_LINK_LENGTH}-line designs are in Recently deleted`);
+        // "The", not "Your": the move binned every designer's old-length designs (16 Dec 2026).
+        assert.equal(one.title, `The ${PREVIOUS_LINK_LENGTH}-line designs are in Recently deleted`);
         assert.match(one.msg, new RegExp(`now ${ROTATING_LINES} lines, so the design drawn for ${PREVIOUS_LINK_LENGTH} moved there`));
         assert.match(read({ binnedOnLoad: 2, binSize: 2 }).msg, /so the 2 designs drawn for/);
         assert.equal(one.offers, true);
@@ -232,7 +222,7 @@ describe('the coordinator keeps no second copy', () => {
         /** The coordinator's lines that match — named, so a failure points at them. @param {RegExp} re */
         const lines = (re) => src.split('\n').filter(l => re.test(l)).map(l => l.trim());
         assert.deepEqual(lines(/localeCompare\(/), [], 'sort designs with byDesignName (link-designer-design-load.js)');
-        assert.deepEqual(lines(/\bisDeleted\(|\bLEGACY_DOC_ID\b/), [], 'split a read with splitDesignDocs (link-designer-design-load.js)');
+        assert.deepEqual(lines(/\bisDeleted\(/), [], 'split a read with splitDesignDocs (link-designer-design-load.js)');
     });
 
     // The failed card offers nothing (above), and that was the only thing shut: ··· → New blank design, Import and
@@ -283,7 +273,7 @@ describe('the coordinator keeps no second copy', () => {
     // "Delete while the design's own save is in flight" drives it in the page.
     test('Delete during the design\'s own save says it is still saving — asked before any dialog', () => {
         assert.match(body('_deleteDesign'),
-            /^\s*async function _deleteDesign\(id, d\) \{\s*if \(savingKeys\.has\(id\)\) \{ _designActionStatus\(`“\$\{d\.name\}” is still saving — delete it once its save has finished\.`, ''\); return; \}/,
+            /^\s*async function _deleteDesign\(id, d\) \{\s*(?:\/\/[^\n]*\n\s*)*if \(savingKeys\.has\(id\)\) \{ _designActionStatus\(stillSavingLine\(d\.name, 'delete'\), ''\); return; \}/,
             '_deleteDesign must refuse first while its design is saving, before the "Save, then delete" dialog');
     });
 });

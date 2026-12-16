@@ -62,7 +62,7 @@ describe('the press refuses while the designs\' last read FAILED (rule 1)', () =
         initBuildButton({
             targets: { getTable: () => { reached.table++; return { slots: [], spareLines: 0 }; }, totals: () => ({}) },
             isLoading: () => loading, loadFailed: () => failed,
-            getDesign: () => null, getProposalId: () => null, isDirty: () => false,
+            getDesign: () => null, getProposalId: () => null, isDirty: () => false, getActivation: () => 0,
             actionStatus: () => {}, applyBuilt: () => { reached.built++; },
         });
         return { press: () => els.genApplyBtn._click(), err: () => els.genError.textContent, reached };

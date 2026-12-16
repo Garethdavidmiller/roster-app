@@ -198,10 +198,10 @@ updatedAt, updatedBy }`, plus `deletedAt`/`deletedBy` while binned, with auto-id
   `deletedAt`/`deletedBy`, and every key must be in the rules' `hasOnly` list.** An extra key does not
   warn: every save permission-denies on every device until the rules catch up, and hosting and rules
   ship from one push through separate workflows with no ordering guarantee — so rules go first.
-- **The legacy singleton `linkDesigns/combined-28`** (`LEGACY_DOC_ID`, no `name`) migrates to a named
-  design only in a collection that has never held a design, live OR binned. It is never deleted, so
-  that gate is all that keeps the migration one-time: never write to it, and never loosen the gate to
-  "no live design", which re-migrates it every time the bin holds everything.
+- **The legacy singleton `linkDesigns/combined-28`** (no `name`) is still in the collection and is read
+  past like any nameless document. Its one-time migration into "Design 1" is RETIRED (16 Dec 2026): it
+  needed a collection that had never held a design, untrue since Sep 2026, and it carried a bug of its
+  own. Never write to it, and do not add a migration back.
 
 **Every doc ↔ object conversion is `link-designer-design-doc.js`**, because a field left out at one site is not
 an error — it is a design that quietly loses something. Its three rules:
@@ -1055,23 +1055,23 @@ Measured at 390px and 1280px, not eyeballed. The reasoning for each rule is besi
   keep the button under the finger. Both pinned by an e2e. From the press until the line-order search
   has run, both lines read "Building the link…" and the button is held, so the finished
   line ("Link built …"), never the mirror's visibility, is what says a design exists.
-- **The objective labels:** the label text is ONE `<span>` (a flex item), so it wraps as a block, and a
-  numeric clause has its own line. **Grid is wrong here**: every child becomes an item, and the number
-  box drops into the checkbox's column. **A number and the words that qualify it are one unbreakable
+- **The objective labels:** the label text is ONE `<span>`, so it wraps as a block in the row's second
+  track, and a numeric clause has its own line under it. **Never let the words be grid items of their own**:
+  every child becomes an item, and the number box once dropped into the checkbox's column. **A number and the words that qualify it are one unbreakable
   group** (`.gen-obj-numctl`, `inline-flex`), or at 360px — the design target, with 16px/40px the floor
   for the box — the unit wraps away and reads as a separate statement.
-- **The objectives are OPTION ROWS** (`.gen-obj`), mirroring paycalc's `.bp-mode-opt`/`.hpp-mode-opt`: a
-  bordered row with a navy border, a brighter fill and a lift via `:has(input:checked)`, the shared
-  app-drawn checkbox (never sized or tinted locally — `css-tokens.md`), and the focus ring on the ROW,
-  because the row is what you are choosing. The same 2px border in both states, so toggling causes no
-  reflow; `.gen-obj + .gen-obj` spaces them with a sibling margin, because a `<legend>` in a flex
-  container lays out unpredictably. **Do not re-create a page-local variant**; change it with
-  paycalc's.
-- **ON is the BRIGHTER row — check that against the SUBSTRATE.** This fieldset is `--surface-sunken`, so a
-  checked row is white and an unchecked one a step below it. The other way round, copied from paycalc
-  (whose options sit on a `--surface` card), the default — every switch on — read as five empty boxes,
-  and switching an option on made it dimmer, inverting the three-surface cue. `.gen-obj-num` takes no
-  `background-color: white` override, or the field cannot brighten on focus.
+- **The objectives are OPTION ROWS** (`.gen-obj`), the shared app-drawn checkbox (never sized or tinted locally —
+  `css-tokens.md`) and the focus ring on the ROW, because the row is what you are choosing. **Do not re-create a
+  page-local variant**; change it with paycalc's. **Satin draws them open** (owner, 16 Dec 2026, accepting what
+  Satin had drawn since 2.6): rows under hairlines in a white tile, the same in both states, and **the TICK is the
+  state** — this replaced "ON is the BRIGHTER row against the sunken fieldset" (a white, navy-bordered, lifted row
+  when on), which fought Satin's open list. A mouse over a row reaches its box: the box's own hover when off, its
+  fill a shade deeper when on. `.gen-obj-num` takes no `background-color: white` override, or the field cannot
+  brighten on focus.
+- **A row is TWO parts** (16 Dec 2026): the row's `<label>` holds the box, the title and the hint, and the
+  number row (`.gen-obj-num`) sits beside the label, outside it, on the label's second track (a subgrid). A label
+  may hold one control: wrapped round the number box too it was invalid HTML, and a tap on "weeks" or "days"
+  switched the objective.
 - **Pixel coverage, and its two blind spots.** `link-designer-generator.png` and `link-designer-objectives-narrow.png`
   are the baselines, but a near-white fill change falls under the visual threshold, and the visual project
   is fine-pointer only, so the coarse box never appears in one. So the checked-row treatment is asserted

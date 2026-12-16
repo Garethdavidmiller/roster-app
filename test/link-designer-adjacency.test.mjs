@@ -497,7 +497,20 @@ describe('reorderLines', () => {
 });
 
 describe('OBJECTIVES', () => {
-    test('every objective the cost function reads has a labelled switch', () => {
+    test('every objective has its checkbox on the card, and the Build press reads it', () => {
+        // The switches are static markup, so nothing else ties a key here to a box a designer can
+        // tick: a key with no `#obj<Key>` is a term nobody can turn off, and one the press does not
+        // read is a box that does nothing (generator audit, 16 Dec 2026, when the dead labels went).
+        const html = readFileSync(new URL('link-designer.html', REPO_ROOT_URL), 'utf8');
+        const press = readFileSync(new URL('link-designer-build-button.js', REPO_ROOT_URL), 'utf8');
+        for (const o of OBJECTIVES) {
+            const id = `obj${o.key[0].toUpperCase()}${o.key.slice(1)}`;
+            assert.match(html, new RegExp(`<input type="checkbox" id="${id}"`), `${o.key} has no #${id} checkbox`);
+            assert.match(press, new RegExp(`\\b${o.key}: _chk\\('${id}'\\)`), `the press does not read #${id} as ${o.key}`);
+        }
+    });
+
+    test('every objective the cost function reads has a switch', () => {
         // A term in `cost` with no switch would be permanently on and invisible — except the two that
         // are on purpose (the spare spread, and rest across the week boundary), which the
         // objectives note on the generator card states in words because they have no checkbox.
@@ -507,7 +520,6 @@ describe('OBJECTIVES', () => {
             longestRun: 9, runExcess: 8, spareExcess: 0, spareMinGap: 4, spareGaps: [5, 5] };
         for (const o of OBJECTIVES) {
             assert.notEqual(cost(s, { [o.key]: true }), 0, `${o.key} has no effect on the cost`);
-            assert.ok(o.label && o.label.length > 3, `${o.key} needs a human label`);
         }
         // …and the fixture must EXERCISE every term, or a switch wired to a field the scorecard
         // happens not to carry would pass by scoring 0 twice. `maxRun` was added at v20.02 and this
@@ -798,9 +810,10 @@ describe('minimum rest survives the reorder', () => {
         }
         // AND IT IS REACHED BY REORDERING, NOT BY GIVING UP. The filter alone would also pass the
         // assertion above — by handing back the generator's own order, objectives ignored. The rest
-        // term in `cost` is what lets the search find a rested order instead. Measured: one of these
-        // 21 runs comes back as handed (long weekends alone, attempt 0, where the greedy already
-        // agrees with the generator); with the rest term made conditional again, seven do.
+        // term in `cost` is what lets the search find a rested order instead. Measured (re-measured 16 Dec
+        // 2026, when the late waves turned forward): one of these 21 runs comes back as handed (long
+        // weekends alone, attempt 0, where the greedy already agrees with the generator); with the rest
+        // term made conditional again, four do.
         assert.ok(handedBack <= 2, `${handedBack} of 21 runs came back as handed — the search is giving up, not resting`);
     });
 

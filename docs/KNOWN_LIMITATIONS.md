@@ -1039,10 +1039,10 @@ know:
   sticks to a box that never scrolls. **Do not "fix" it with `overflow-y: visible`** — the spec overrides
   exactly that. **Accepted:** the orientation panel says it is best on a desktop or tablet; the real fix (a
   nested scrollbox) is a UX decision (`ROADMAP.md` → Link Designer generator). An e2e pins both widths.
-- **From 768px to 1023px, at Android's largest text (1.6x), the grid cuts off its last totals column.**
-  **Accepted: the owner kept the sticky day header** (10 November 2026; `link-designer.css`, the 768px block).
-  Under Satin the band widened from "to about 830px": the column stays 720px across it and the tiles' 3px gaps
-  cost what collapsed borders did not. At 1x and 1.3x the table fits (v29.33, an e2e pins both).
+- **From 768px to 1023px, at 1.5x text, the grid cuts off about 20px of its last totals column** (measured
+  16 December 2026; the day cells' times bind). **Accepted: the owner kept the sticky day header** (10 November
+  2026; `link-designer.css`, the 768px block). At 1x and 1.3x the table fits (an e2e pins both). From 1024px it
+  fits to 2x: the totals' names wrap when the text is large for the box (a container query in em).
 - **The coverage heat map counts pattern positions, not a named headcount** — every position, designed
   or not, on a scale relative to the week's own peak.
 - **EVERY line rotates and must be filled** — an all-rest line is unfinished, not a vacancy

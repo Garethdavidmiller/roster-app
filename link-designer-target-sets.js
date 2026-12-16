@@ -23,14 +23,17 @@
  *
  * A set is a document three designers can write, feeding the table the generator builds from. A corrupt one becomes a
  * REFUSAL (null — the picker skips it), never a half-set: three rows missing looks like a lighter week, and every
- * downstream panel reports confidently about it. The checks mirror the generator's own refusals (`bad-target` /
- * `bad-time`), so nothing accepted here can wedge the card.
+ * downstream panel reports confidently about it. A count must be one the generator accepts (`bad-target`), and a time
+ * must be a CEA shift as the Custom… box would write it (`isSetupShiftTime`): the generator reads a night or wrapping
+ * time without complaint, and the rules check nothing inside `slots`, so this is where "no night time is offered
+ * anywhere" is kept for a setup (generator audit, 16 Dec 2026). `targetSetProblem` refuses the same times before a
+ * save, so nothing this reader would skip is ever written.
  *
  * Pure — no DOM, no Firebase. The caller injects the timestamp (`serverTimestamp()`), the seam
  * `link-designer-design-doc.js` uses, so this is testable in Node without mocks.
  */
 
-import { ROTATING_LINES } from './link-designer-design.js';
+import { ROTATING_LINES, normaliseCustomShift } from './link-designer-design.js';
 
 /** The longest a set name may be — the bound `firestore.rules` puts on a set's name (a design's is 100). */
 export const MAX_SET_NAME = 60;
@@ -54,11 +57,23 @@ export function targetSetProblem(table) {
     // rotation, the box's `max` — not a number no link of this length can have.
     const cap = Math.min(SPARE_WEEKS_CAP, ROTATING_LINES - 1);
     if (table.spareLines > cap) return `Cover weeks can be at most ${cap} — a staffing setup needs at least one working line.`;
+    const night = table.slots.find(s => !isSetupShiftTime(s?.time));
+    if (night) {
+        const shown = String(night?.time ?? '').trim();
+        return `${shown ? `“${shown}”` : 'A row with no shift time'} can't go in a staffing setup — a shift has to start between 04:00 and 20:59 and finish the same day.`;
+    }
     return null;
 }
 
-/** A shift-time string the generator can read: "HH:MM-HH:MM". Shape only — ranges are its job. */
-const TIME_RE = /^\d{2}:\d{2}-\d{2}:\d{2}$/;
+/**
+ * A time a setup may hold: exactly what `normaliseCustomShift` would write — a CEA shift in canonical form. Not merely
+ * its SHAPE: "22:00-06:00" has the shape and is a night (see the header). Also the reader of a table remembered on
+ * this device (`link-designer-generator-targets.js`).
+ * @param {unknown} time
+ */
+export function isSetupShiftTime(time) {
+    return typeof time === 'string' && normaliseCustomShift(time) === time;
+}
 
 /** A usable headcount: a non-negative integer (the generator refuses anything else as bad-target). */
 const okCount = (/** @type {any} */ n) => Number.isInteger(n) && n >= 0;
@@ -82,7 +97,7 @@ export function targetSetFromDoc(id, data) {
     if (!Number.isInteger(data.spareLines) || data.spareLines < 0) return null;
     const slots = [];
     for (const s of data.slots) {
-        if (!s || typeof s.time !== 'string' || !TIME_RE.test(s.time)) return null;
+        if (!s || !isSetupShiftTime(s.time)) return null;
         if (!okCount(s.weekday) || !okCount(s.sat) || !okCount(s.sun)) return null;
         slots.push({ time: s.time, weekday: s.weekday, sat: s.sat, sun: s.sun });
     }

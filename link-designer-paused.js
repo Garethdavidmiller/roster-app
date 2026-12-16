@@ -15,6 +15,7 @@ import { navGatesFor } from './auth-policy.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { signOutAndLeave } from './page-session.js';
 import { markPageReady } from './perf-reporter.js';
+import { LINKS_APP_LABEL } from './link-designer-orientation.js';
 
 /** The start-up's answer while the Link Designer is switched off for everyone (`CONFIG.LINK_DESIGNER_ENABLED`). A
  *  refusal, signed in or not, told apart from a non-designer's by identity. @type {import('./auth-policy.js').AuthDecision} */
@@ -27,7 +28,11 @@ export const PAUSED = Object.freeze({ decision: 'forbidden', reason: 'The Link D
 export function renderPaused() {
     const member = getSession()?.name ?? null;
     // The drawer's logo opens About here too, as on every page: without it the paused page's logo did nothing.
-    const about = initAboutLightbox({ appLabel: 'Marylebone Roster — Link Designer', getUserName: () => member });
+    const about = initAboutLightbox({ appLabel: LINKS_APP_LABEL, getUserName: () => member });
+    // About's "How the Link Designer works" row explains a workspace nobody can use while it is paused, and nothing here
+    // wires it (link-designer-orientation.js does, on the live page): pressed, it did nothing. So it is not offered.
+    const how = document.getElementById('linksHowBtn');
+    if (how) how.hidden = true;
     initNavPanel({ authReady: sessionReady, currentPage: 'links', memberName: member, ...navGatesFor(member),
         // The footer (sign-out, the bell) is a member's only: signed out, none.
         onLogoClick: () => about?.open(), onSignOut: member ? () => signOutAndLeave({ to: './' }) : null });

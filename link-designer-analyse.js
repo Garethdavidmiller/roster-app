@@ -13,8 +13,8 @@
  *    pre-edit figures. The key is the patterns, the canonical window and the line count, so the same design reads the
  *    same whoever asks first.
  * 2. **Each part is computed when first asked for**, once; a panel that never reads the hours does not pay for them.
- * 3. **The answers are read-only**, from a frozen COPY of the design: a later edit cannot reach a kept answer, and a
- *    consumer editing one would change what the next panel reads.
+ * 3. **The answers are read-only — deep-frozen**, from a frozen COPY of the design: a later edit cannot reach a kept
+ *    answer, and a consumer editing one would change what the next panel reads, so the write throws instead.
  *
  * `readAgainstService` is the one way a design is read against the December 2026 service — its OWN window, minute by
  * minute against who is on duty. Three copies (heat map, strip, compare) are three chances to disagree about the one
@@ -45,6 +45,16 @@ export function readAgainstService(design, lines = ROTATING_LINES) {
     return { hourly, sum };
 }
 
+/** Freeze a computed answer all the way down. Answers are plain data (objects, arrays, numbers, strings).
+ *  @template T @param {T} v @returns {T} */
+function _deepFreeze(v) {
+    if (v && typeof v === 'object' && !Object.isFrozen(v)) {
+        Object.freeze(v);
+        for (const part of Object.values(v)) _deepFreeze(part);
+    }
+    return v;
+}
+
 /** How many readings are kept: the open design and a compared one, with room for the next edit. */
 const KEEP = 4;
 /** @type {Map<string, any>} oldest first */
@@ -65,7 +75,10 @@ export function analyse(design, lines = ROTATING_LINES) {
     if (kept) { _readings.delete(key); _readings.set(key, kept); return kept; }
     const d = Object.freeze({ patterns: JSON.parse(JSON.stringify(design.patterns ?? {})), window: design.window ?? null });
     /** @type {Record<string, any>} */ const done = {};
-    const once = (/** @type {string} */ part, /** @type {() => any} */ read) => (part in done ? done[part] : (done[part] = read()));
+    // DEEP-frozen (rule 3): freezing only the outer reading let a consumer empty `fatigue.results` and every later
+    // panel read the emptied, cached answer (generator audit, 16 Dec 2026). A write now throws where it is made.
+    const once = (/** @type {string} */ part, /** @type {() => any} */ read) =>
+        (part in done ? done[part] : (done[part] = _deepFreeze(read())));
     const reading = Object.freeze({
         get checks() { return once('checks', () => runDesignChecks(d.patterns, lines)); },
         get fatigue() { return once('fatigue', () => assessFatigue(d.patterns, lines, { window: d.window })); },

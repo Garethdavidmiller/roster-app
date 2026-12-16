@@ -1104,7 +1104,8 @@ test('links: renaming a design a colleague deleted says so, and files it as THEI
     await serverAlready(page, 'binned');
     await renameOpenDesignTo(page, 'Renamed');
     const status = page.locator('#linksSaveStatus');
-    await expect(status).toHaveText(`“${open}” was not renamed — S. Silva deleted it while it was open here. It is in Recently deleted.`);
+    // Open, it says how to keep the work too, as the same discovery through a list refresh does (shell audit B5).
+    await expect(status).toHaveText(`“${open}” was not renamed — S. Silva deleted it while it was open here. It is in Recently deleted. What is on screen is still here — Save a copy as… keeps it.`);
     await expect(designOptions(page), 'out of the live list').toHaveCount(1);
     await sheetAction(page, 'designBinBtn');
     await expect(page.locator('#designBinList .bin-row')).toHaveCount(1);
@@ -1117,7 +1118,7 @@ test('links: renaming a design removed for good says so, with nothing in the bin
     const open = String(await activeDesignName(page).textContent());
     await serverAlready(page, 'gone');
     await renameOpenDesignTo(page, 'Renamed');
-    await expect(page.locator('#linksSaveStatus')).toHaveText(`“${open}” was not renamed — it was removed for good while it was open here.`);
+    await expect(page.locator('#linksSaveStatus')).toHaveText(`“${open}” was not renamed — it was removed for good while it was open here. What is on screen is still here — Save a copy as… keeps it.`);
     await expect(designOptions(page)).toHaveCount(1);
     await openDesignSheet(page);
     await expect(page.locator('#designBinBtn'), 'no bin row for a design that is gone').toBeHidden();
@@ -1440,6 +1441,17 @@ test('links: saving a design deleted by someone else offers a fork, and does not
     expect(writes.filter(w => w.data && w.data.patterns),
         'declining must not write the patterns back over a deleted design').toHaveLength(0);
     await expect(page.locator('#linksSaveStatus')).toContainText('Not saved');
+    // …IN THE ERROR'S INK (link audit, 16 Dec 2026): Satin's grey for the line out-ranked the page's `.err` red, so a
+    // refused save read as an ordinary note, and the suite was green. The token is resolved on the page, not copied.
+    const ink = await page.evaluate(() => {
+        const probe = document.createElement('span');
+        probe.style.color = 'var(--error-text)';
+        document.body.append(probe);
+        const want = getComputedStyle(probe).color;
+        probe.remove();
+        return { want, got: getComputedStyle(/** @type {Element} */ (document.getElementById('linksSaveStatus'))).color };
+    });
+    expect(ink.got, '"Not saved — …" wears the error ink').toBe(ink.want);
 });
 
 
@@ -3305,11 +3317,13 @@ test('links: when EVERY design was a 24-line one, the empty page says where they
         w.__E2E.docs = [{ id: 'a', name: 'Option A', patterns: p, updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' },
                         { id: 'b', name: 'Option B', patterns: p, updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' },
                         // The pre-v12 singleton is still in Firestore (nothing ever deleted it). With every
-                        // design binned it used to be re-migrated as "Design 1" on every open (Oct 2026).
+                        // design binned it used to be re-migrated as "Design 1" on every open (Oct 2026); its
+                        // migration is retired now (16 Dec 2026), and it must stay unlisted and unwritten.
                         { id: 'combined-28', patterns: p, updatedAt: 1_700_000_000_000, updatedBy: 'G. Miller' }];
     });
     await page.goto('/link-designer.html');
-    await expect(page.locator('#linksEmptyState .link-designer-empty-title')).toHaveText('Your 24-line designs are in Recently deleted');
+    // "The", not "Your": the move binned EVERY designer's old-length designs (link audit, 16 Dec 2026).
+    await expect(page.locator('#linksEmptyState .link-designer-empty-title')).toHaveText('The 24-line designs are in Recently deleted');
     await expect(page.locator('#linksEmptyMsg')).toContainText('the 2 designs drawn for 24 moved there. Restore one from Recently deleted');
     // No month (links-app-12): the new link starts in January 2027, and the day is not set yet.
     await expect(page.locator('#linksEmptyMsg')).toContainText(`The link is now ${ROTATING_LINES} lines, so`);
@@ -3345,6 +3359,9 @@ test('links: until the designs have loaded, nothing offers to make one the load 
     await expect(page.locator('#linksEmptyRetry')).toBeHidden();
     await expect(page.locator('#designMoreBtn'), 'New, Import and the rest wait for the list').toBeDisabled();
     await expect(page.locator('#designPickerBtn')).toBeDisabled();
+    // No count is stated before the list has answered: "0 saved" would be a claim (drawing B8, 16 Dec 2026).
+    await expect(page.locator('#designCount'), 'no "0 saved" while loading').toBeHidden();
+    await expect(page.locator('#designPickerBtn')).not.toHaveAttribute('aria-label', /saved/);
     // Build the link, reached by opening its card by hand, says to wait — and opens no dialog.
     await page.locator('#generatorToggleHeader').click();
     await page.locator('#genApplyBtn').click();
@@ -3356,6 +3373,7 @@ test('links: until the designs have loaded, nothing offers to make one the load 
     await expect(activeDesignName(page)).toHaveText('Option A');
     await expect(page.locator('#designMoreBtn')).toBeEnabled();
     await expect(page.locator('#designPickerBtn')).toBeEnabled();
+    await expect(page.locator('#designCount'), 'the answered list states its count').toHaveText('1 saved');
     await expect(page.locator('#genError'), 'the "still loading" line goes with the wait').toHaveText('');
     await expect(page.locator('#linksSaveBtnTop'), 'nothing unsaved').toBeDisabled();
     await page.locator('#genApplyBtn').click();
@@ -3364,9 +3382,8 @@ test('links: until the designs have loaded, nothing offers to make one the load 
 
 // An answer served from the OFFLINE CACHE is what this device happened to keep — which can be
 // nothing (links-app-5). With no live design in it the page cannot tell "you have none" from "this
-// device never read them", so it is the failed state, with a way to try again; and the one-time
-// migration of the legacy singleton waits for a server's word that the collection is empty, rather
-// than queueing a second "Design 1" from whatever the cache held.
+// device never read them", so it is the failed state, with a way to try again. The legacy singleton in
+// the answer is read past, cached or not: its one-time migration is retired (16 Dec 2026).
 test('links: an offline answer with no design in it is "couldn\'t load", and Try again reads afresh', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedSession(page, 'G. Miller');
@@ -3384,15 +3401,20 @@ test('links: an offline answer with no design in it is "couldn\'t load", and Try
     await expect(page.locator('#linksEmptyNew'), 'no invitation to make a duplicate').toBeHidden();
     await expect(page.locator('#linksEmptyGenerate')).toBeHidden();
     await expect(page.locator('#linksEmptyRetry')).toBeVisible();
+    // A failed read is not "0 saved" — not in the count, nor in the picker's accessible name (drawing B8).
+    await expect(page.locator('#designCount')).toHaveText('');
+    await expect(page.locator('#designPickerBtn')).not.toHaveAttribute('aria-label', /saved/);
     const added = () => page.evaluate(() => (/** @type {any} */ (window).__E2E?.setWrites || []).filter((/** @type {any} */ w) => w.added).length);
     expect(await added(), 'the legacy grid was migrated from a cached read').toBe(0);
 
-    // The server answers now: Try again reads it, and the one-time migration runs — once.
+    // The server answers now: Try again reads it, and its word that there is no design is an answer — the empty state,
+    // with the legacy grid neither listed nor migrated.
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsFromCache = false; });
     await page.locator('#linksEmptyRetry').click();
-    await expect(activeDesignName(page)).toHaveText('Design 1');
-    await expect(page.locator('#linksEmptyState')).toBeHidden();
-    expect(await added()).toBe(1);
+    await expect(page.locator('#linksEmptyState .link-designer-empty-title')).toHaveText('No designs yet');
+    await expect(page.locator('#linksEmptyRetry')).toBeHidden();
+    await expect(page.locator('#designCount'), 'an ANSWERED empty list does say 0').toHaveText('0 saved');
+    expect(await added(), 'the retired migration wrote a design').toBe(0);
 });
 
 // A REFRESH starts no move to the bin, so it may claim none (whole-app fix, Nov 2026). An offline
@@ -3427,32 +3449,6 @@ test('links: a refresh after an offline load does not show the old-length design
     await expect(designOptions(page).filter({ hasText: 'Old 24' })).toHaveCount(1);
     const binned = await page.evaluate(() => (/** @type {any} */ (window).__E2E?.setWrites || []).filter((/** @type {any} */ w) => w.data?.deletedAt).length);
     expect(binned, 'nothing was moved to the bin').toBe(0);
-});
-
-// The one-time migration of the pre-v12 singleton created its design at revision 1 and kept the list
-// entry without it, so the first save met a revision it did not hold: a false "this design changed"
-// (whole-app review, Oct 2026). Dead in production — every real collection has held a design — but
-// the next empty one would meet it.
-test('links: the design migrated from the legacy singleton saves without a false conflict', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => {
-        localStorage.setItem('myb_links_welcome_seen', '1');
-        const p = /** @type {any} */ ({});
-        for (let i = 1; i <= 26; i++) p[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: 'RD', wed: 'RD', thu: 'RD', fri: 'RD', sat: 'RD' };
-        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
-        w.__E2E.docs = [{ id: 'combined-28', patterns: p, updatedAt: 1_700_000_000_000, updatedBy: 'G. Miller' },
-                        // What the server holds once the migration's create lands: unnamed, so the
-                        // load ignores it, and at revision 1 — the stub's create records, it does not store.
-                        { id: 'e2e-added-1', patterns: p, revision: 1, updatedAt: 1_700_000_000_000, updatedBy: 'G. Miller' }];
-    });
-    await page.goto('/link-designer.html');
-    await expect(activeDesignName(page)).toHaveText('Design 1');
-    await page.locator('#winMonSatStart').fill('06:00');
-    await page.locator('#winMonSatStart').dispatchEvent('change');
-    await page.locator('#linksSaveBtnTop').click();
-    await expect(page.locator('#linksSaveStatus')).toContainText('Saved');
-    await expect(page.locator('.dialog-overlay'), 'no conflict was asked about').toHaveCount(0);
 });
 
 test('links: the rotation length the in-page fixtures assume', () => {
@@ -4218,6 +4214,10 @@ test('links: the print button prints, and a work-in-progress sheet says so', asy
 
     // The button is chrome, not content — it must not appear on the paper, and the grid must still
     // fit the one sheet the whole print layout is built around (718px printable, A4 landscape).
+    // MEASURED AT THE SHEET'S OWN WIDTH, 1047px (A4 landscape less two 1cm margins, at 96 per inch): at the 1280px
+    // window this test used to measure, the masthead wrapped less and the check passed a sheet that printed its last
+    // lines overleaf (link audit, 16 Dec 2026).
+    await page.setViewportSize({ width: 1047, height: 718 });
     await page.emulateMedia({ media: 'print' });
     const printed = await page.evaluate(() => ({
         row: getComputedStyle(/** @type {any} */ (document.getElementById('linksSaveRow'))).display,
@@ -4225,6 +4225,168 @@ test('links: the print button prints, and a work-in-progress sheet says so', asy
     }));
     expect(printed.row).toBe('none');
     expect(printed.gridH, 'the rotation must stay on ONE sheet').toBeLessThanOrEqual(718);
+});
+
+// THE ONE-SHEET PROMISE, AT ITS WORST CASE (link audit, 16 Dec 2026): the longest name a design may have, unsaved
+// changes, and a design saved against a longer rotation. The over-length notice used to print, 52px of it, and a
+// two-line masthead put the last lines on a second sheet. The notice now stays on screen and the masthead says it.
+test('links: the worst-case design still prints on one A4 sheet, and its surplus lines are named on the paper', async ({ page }) => {
+    const { MAX_DESIGN_NAME } = await import('../link-designer-design-naming.js');
+    const name = 'The proposal with the longest name a designer may give one, for the December roster change. '
+        .repeat(3).slice(0, MAX_DESIGN_NAME).trim();
+    await page.setViewportSize({ width: 1047, height: 718 });
+    await seedSession(page, 'G. Miller');
+    await page.addInitScript(([lines, name]) => {
+        localStorage.setItem('myb_links_welcome_seen', '1');
+        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
+        /** @type {any} */ const pat = {};
+        for (let i = 1; i <= lines; i++) {
+            pat[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: '06:20-14:20', wed: 'RD',
+                thu: '15:15-23:55', fri: '15:15-23:55', sat: i % 5 === 0 ? 'SPARE' : 'RD' };
+        }
+        w.__E2E.docs = [{ id: 'd1', name, patterns: pat, updatedAt: 1750000000000, updatedBy: 'S. Silva' }];
+        window.print = () => { window.dispatchEvent(new Event('beforeprint')); };
+    }, /** @type {[number, string]} */ ([ROTATING_LINES + 2, name]));
+    await page.goto('/link-designer.html');
+    await expect(page.locator('#linksGridBodyRows tr')).toHaveCount(ROTATING_LINES);
+    await expect(page.locator('#linksOverLengthNotice'), 'the premise: a design holding surplus lines').toBeVisible();
+    await page.locator('tr[data-pos="1"] .shift-cell-btn').first().click();
+    await page.locator('.picker-sheet .picker-opt[data-value]:not(.is-current):not([data-value="__custom__"])').first().click();
+    await expect(page.locator('#linksSaveBtn'), 'the premise: unsaved changes').toBeEnabled();
+    await page.locator('#linksPrintBtn').click();
+    const mast = page.locator('#printDesignName');
+    await expect(mast).toContainText('includes unsaved changes');
+    await expect(mast).toContainText(`${ROTATING_LINES + 2} lines stored: lines ${ROTATING_LINES + 1}–${ROTATING_LINES + 2} are not shown or counted here`);
+
+    await page.emulateMedia({ media: 'print' });
+    const printed = await page.evaluate(() => ({
+        notice: getComputedStyle(/** @type {Element} */ (document.getElementById('linksOverLengthNotice'))).display,
+        gridH: Math.round(/** @type {any} */ (document.getElementById('linksGridCard')).getBoundingClientRect().height),
+        mastLines: Math.round(/** @type {any} */ (document.querySelector('.print-design-title')).getBoundingClientRect().height),
+    }));
+    expect(printed.notice, 'the over-length notice stays on screen: the masthead says it on paper').toBe('none');
+    expect(printed.mastLines, 'the premise: the name takes more than one line').toBeGreaterThan(30);
+    expect(printed.gridH, 'the rotation, its totals and their key on ONE sheet (718px printable)').toBeLessThanOrEqual(718);
+});
+
+// ── WHAT SATIN OUT-RANKED (link audit, 16 Dec 2026) ─────────────────────────────────────────────────────────────────
+// `satinlinks` is in the markup, so Satin's rules (at (0,2,1) and up) beat most of the page's older ones, and several of
+// those were the page's own fixes: the 44px touch targets, the hovers, one disabled Save face. Each lost silently, with
+// the suite green, because nothing read the painted result. These do.
+
+test('links on a phone: Save, Print and every grid cell reach 44px', async ({ page }, info) => {
+    test.skip(!isTouchProject(info), 'a thumb\'s sizes');
+    await openLinksWithDesign(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const h = await page.evaluate(() => {
+        const px = (/** @type {Element} */ el) => Math.round(el.getBoundingClientRect().height);
+        return {
+            save: px(/** @type {Element} */ (document.getElementById('linksSaveBtn'))),
+            print: px(/** @type {Element} */ (document.getElementById('linksPrintBtn'))),
+            cells: [...new Set([...document.querySelectorAll('#linksGridBodyRows .shift-cell-btn')].map(px))],
+        };
+    });
+    expect(h.save, 'the sticky row\'s Save (it was 40px beside Print\'s 44)').toBeGreaterThanOrEqual(44);
+    expect(h.print).toBeGreaterThanOrEqual(44);
+    expect(h.cells, 'every cell: paint is rapid tapping').toEqual([44]);
+});
+
+test('links: the two disabled Saves wear one face, and ✎ stands right after the chevron', async ({ page }) => {
+    await openLinksWithDesign(page);
+    for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        const m = await page.evaluate(() => {
+            const face = (/** @type {string} */ id) => {
+                const cs = getComputedStyle(/** @type {Element} */ (document.getElementById(id)));
+                return `${cs.backgroundColor} ${cs.color}`;
+            };
+            const r = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect();
+            return { top: face('linksSaveBtnTop'), row: face('linksSaveBtn'), gap: r('#designRenameBtn').left - r('.dm-chev').right,
+                disabled: /** @type {HTMLButtonElement} */ (document.getElementById('linksSaveBtn')).disabled };
+        });
+        expect(m.disabled, 'the premise: nothing to save').toBe(true);
+        expect(m.row, `${width}px: the SAME quiet "nothing to save" state (owner, 26 Sep 2026)`).toBe(m.top);
+        // ✎ renames what the name names: beside it, not ~300px away at the end of the title column (owner, 16 Dec 2026).
+        expect(m.gap, `${width}px: ✎ follows the chevron`).toBeGreaterThanOrEqual(0);
+        expect(m.gap, `${width}px: ✎ follows the chevron`).toBeLessThanOrEqual(32);
+    }
+});
+
+test('links: a mouse gets hover on every control Satin dresses', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'hover is a fine pointer\'s');
+    await seedContractTargets(page);
+    await openLinksWithDesign(page);
+    await page.evaluate(() => { document.getElementById('generatorBody')?.classList.add('open'); });
+    /** What a control paints. @param {import('@playwright/test').Locator} loc */
+    const paint = (loc) => loc.evaluate(el => { const cs = getComputedStyle(el); return `${cs.backgroundColor}|${cs.borderColor}|${cs.color}`; });
+    for (const [name, target, painted] of /** @type {Array<[string, string, string]>} */ ([
+        ['··· More', '#designMoreBtn', '#designMoreBtn'],
+        ['✎', '#designRenameBtn', '#designRenameBtn'],
+        ['Print', '#linksPrintBtn', '#linksPrintBtn'],
+        ['Build the link', '#genApplyBtn', '#genApplyBtn'],
+        ['an objective that is on (its box)', '#objGentle + .gen-obj-text', '#objGentle'],
+        ['a "nothing to report" row', '.check-quiet-summary', '.check-quiet-summary'],
+    ])) {
+        const t = page.locator(target).first(), p = page.locator(painted).first();
+        await t.scrollIntoViewIfNeeded();
+        await page.mouse.move(0, 0);
+        await page.waitForTimeout(250);
+        const before = await paint(p);
+        await t.hover();
+        await expect.poll(() => paint(p), `${name} answers a pointer`).not.toBe(before);
+    }
+});
+
+test('links at larger text: the masthead keeps its status, and the grid keeps "Days worked"', async ({ page }) => {
+    const { scaleText } = await import('./helpers.js');
+    await openLinksWithDesign(page);
+    // A phone at 1.3x: Save and ··· kept their width beside the status, which ended "Saved 15 June…".
+    await page.setViewportSize({ width: 320, height: 700 });
+    await scaleText(page, 1.3);
+    const status = await page.evaluate(() => {
+        const s = /** @type {HTMLElement} */ (document.querySelector('.dm-status-short'));
+        const right = (/** @type {string} */ sel) => /** @type {Element} */ (document.querySelector(sel)).getBoundingClientRect().right;
+        return { text: s.textContent, sw: s.scrollWidth, cw: s.clientWidth, page: document.documentElement.scrollWidth,
+            actions: right('.dm-actions'), mast: right('#designMasthead') };
+    });
+    expect(status.text, 'the premise: a status to cut').toMatch(/^Saved /);
+    expect(status.sw, `"${status.text}" is not cut short`).toBeLessThanOrEqual(status.cw);
+    expect(status.actions, 'and Save and ··· are not pushed past the masthead\'s edge').toBeLessThanOrEqual(status.mast + 1);
+    expect(status.page, 'and the page does not scroll sideways').toBeLessThanOrEqual(320);
+    // An Android tablet on its side at 1.5x: the table ran 84px past its card, "Days worked" cut and unreachable.
+    await page.goto('/link-designer.html');
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(page.locator('#linksGridBodyRows tr').first()).toBeVisible();
+    await scaleText(page, 1.5);
+    const grid = await page.evaluate(() => ({
+        table: Math.round(/** @type {Element} */ (document.getElementById('linksGridTable')).getBoundingClientRect().right),
+        box: Math.round(/** @type {Element} */ (document.getElementById('linksGridWrapper')).getBoundingClientRect().right),
+    }));
+    expect(grid.table, 'the last totals column inside its card').toBeLessThanOrEqual(grid.box + 1);
+});
+
+test('links: the objectives\' number boxes are not part of their switch, and an empty setups picker says its whole sentence', async ({ page }) => {
+    await seedContractTargets(page);
+    await openLinksWithDesign(page);
+    await page.evaluate(() => { document.getElementById('generatorBody')?.classList.add('open'); });
+    // A label may hold one control. Round the number box too, it was invalid HTML, and a tap on "weeks" switched the
+    // objective off.
+    for (const [box, num] of [['objVariety', 'objBlockTarget'], ['objMaxRun', 'objMaxRunTarget'], ['objLongWeekends', 'objLongTarget']]) {
+        expect(await page.locator(`#${num}`).evaluate(el => el.closest('label')), `#${num} sits outside every label`).toBeNull();
+        const words = page.locator(`#${num}`).locator('xpath=..');
+        const b = /** @type {{ x: number, y: number, width: number, height: number }} */ (await words.boundingBox());
+        await page.mouse.click(b.x + b.width - 4, b.y + b.height / 2);   // on its unit, beside the box
+        await expect(page.locator(`#${box}`), `a tap on #${num}'s unit leaves its objective alone`).toBeChecked();
+    }
+    await page.locator('#objGentle + .gen-obj-text .gen-obj-title').click();
+    await expect(page.locator('#objGentle'), 'the title still switches it').not.toBeChecked();
+    // "No staffing setups saved y…" at 1280 (the picker was capped at 240px).
+    const sets = await page.evaluate(() => {
+        const face = /** @type {HTMLElement} */ (document.querySelector('#genSetSelectTrigger .fieldpick-face'));
+        return { label: face.textContent, sw: face.scrollWidth, cw: face.clientWidth };
+    });
+    expect(sets.label, 'the premise: no setups saved').toMatch(/No staffing setups/);
+    expect(sets.sw, `"${sets.label}" fits its picker, uncut`).toBeLessThanOrEqual(sets.cw);
 });
 
 test('links: the variety switch is what keeps you off one shift type for months', async ({ page }) => {
@@ -4472,7 +4634,8 @@ test('links window: a digit deleted from a time and the box left is refused, nev
     await end.press('End');
     await end.press('Backspace');
     await expect(end).toHaveValue('23:5');
-    await page.locator('#winMonSatStart').focus();
+    // Left for ANOTHER row's box: the pair commits when focus leaves it (link-designer-window-editor.js rule 6).
+    await page.locator('#winSunStart').focus();
     await expect(end, 'refused, and the window put back').toHaveValue('23:55');
     // Refused as what it is — an unfinished time — not as a finish before the start, which is what 02:35 would have been.
     await expect(page.locator('#winStatus')).toContainText('“23:5” is not a whole time');
@@ -4483,9 +4646,29 @@ test('links window: a digit deleted from a time and the box left is refused, nev
     await start.press('Home');
     await start.press('Delete');
     await expect(start).toHaveValue('6:20');
-    await end.focus();
+    await page.locator('#winSunStart').focus();
     await expect(start, 'refused, and the window put back').toHaveValue('06:20');
     await expect(page.locator('#winStatus')).toContainText('“6:20” is not a whole time');
+});
+
+// A PAIR IS ONE ANSWER (link-designer-window-editor.js rule 6, 16 Dec 2026). Moving a row past its own other end takes
+// the start first, a backwards pair for a moment: committed per box, the new start was refused and thrown away.
+test('links window: a row moved past its own finish is taken whole when focus leaves the pair', async ({ page }) => {
+    await openWindowDesign(page);
+    const start = page.locator('#winSunStart'), end = page.locator('#winSunEnd');
+    await expect(end, 'premise: the stored Sunday finish').toHaveValue('23:25');
+    await start.fill('');
+    await start.pressSequentially('2330');   // after the stored finish: backwards until the finish moves too
+    await end.focus();                       // into the finish — still in the pair
+    await expect(start, 'refused and put back while the pair was half-moved').toHaveValue('23:30');
+    await expect(page.locator('#winStatus')).toHaveText('');
+    await end.fill('');
+    await end.pressSequentially('2355');
+    await page.locator('#winMonSatStart').focus();   // leaves the pair
+    await expect(start).toHaveValue('23:30');
+    await expect(end).toHaveValue('23:55');
+    await expect(page.locator('#winStatus')).toHaveText('');
+    await expect(page.locator('#linksSaveBtn')).toBeEnabled();
 });
 
 test('links window: a time typed without a colon is shaped into one, so a phone keypad can fill the box', async ({ page }) => {
@@ -5046,11 +5229,17 @@ test('links: the questions that discard unsaved work open on Cancel, and the way
         await dialog.locator('.dialog-btn-cancel').click();
         await expect(dialog).toHaveCount(0);
     };
+    // A move WITHIN the page asks the shared discard question (page-session.js → DISCARD_QUESTION), titled, with the
+    // action's own word on the button (shell audit O2, 16 Dec 2026): untitled, its accessible name was its whole message.
+    const discardQuestion = page.getByRole('alertdialog', { name: 'Discard your unsaved changes?' });
     await switchToDesign(page, 'Other');
+    await expect(discardQuestion).toContainText('They will be lost if you move on now.');
     await opensOnCancel('Switch');
     await sheetAction(page, 'newDesignBtn');
+    await expect(discardQuestion).toBeVisible();
     await opensOnCancel('Create new');
     await sheetAction(page, 'importDesignBtn');
+    await expect(discardQuestion).toBeVisible();
     await opensOnCancel('Import');
     const leaveQuestion = page.getByRole('alertdialog', { name: 'Leave without saving?' });
     await expect(page.locator('body'), 'the premise: at 1280px the rail stands').toHaveClass(/\bsp-rail\b/);
@@ -5097,6 +5286,12 @@ test('links re-review: an offline save says it is in this browser, not "✓ Save
     await expect(status).not.toHaveClass(/\bok\b/);
     // The masthead's pill says it too, rather than "Saved today at …" off this device's clock (links-app-4).
     await expect(page.locator('#designStatusLong')).toHaveText('Saved in this browser');
+    // …and so does the PRINTED sheet, which goes to the assessing manager: "Last saved by <name> · <date>" named a
+    // version the server may never hold (link audit, 16 Dec 2026). `beforeprint` stamps it, as a print from the menu does.
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    await expect(page.locator('#printDesignName')).toContainText('Saved in this browser only — not yet on the server');
+    await expect(page.locator('#printDesignName')).not.toContainText('Last saved by');
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
     await context.setOffline(false);
 });
 
@@ -5203,6 +5398,29 @@ test('links: a delete that lands after an edit keeps the edit, as a new unsaved 
     await expect(activeDesignName(page), 'not the next design, opened over the edit').toHaveText('Untitled design');
     await expect(page.locator('#winMonSatEnd')).toHaveValue('14:20');
     await expect(page.locator('#linksSaveBtn'), 'still unsaved work').toBeEnabled();
+});
+
+// A DELETE QUEUED IN THIS BROWSER IS NOT REPORTED AS DONE (link audit, 16 Dec 2026). Offline, the store queues it and
+// says so (`queued`), but the page dropped the flag and said "is in Recently deleted" while colleagues still saw the
+// design live — the success claim link-designer.md forbids a queued save.
+test('links: a delete made offline says it is in this browser only', async ({ page, context }) => {
+    await page.addInitScript(() => localStorage.setItem('myb_links_active_design', 'd1'));
+    await openWindowDesign(page, [
+        { id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Silva' },
+    ]);
+    await expect(activeDesignName(page)).toHaveText('Morning heavy');
+    await page.evaluate(() => {   // no server, and no cached copy to consult — so the store queues
+        const w = /** @type {any} */ (window);
+        w.__E2E.txErrorCode = 'unavailable';
+        w.__E2E.failGetDoc = true;
+    });
+    await context.setOffline(true);
+    await sheetAction(page, 'designDeleteBtn');
+    await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');
+    const status = page.locator('#linksSaveStatus');
+    await expect(status).toContainText('“Morning heavy” is in Recently deleted in this browser only — colleagues still see it until it uploads');
+    await expect(status).not.toHaveClass(/\bok\b/);
+    await context.setOffline(false);
 });
 
 // …AND ONE THAT LANDS AFTER THE PAGE HAS MOVED ON LEAVES THE PAGE'S COMPARISON ALONE (whole-app check, Nov
@@ -5663,6 +5881,32 @@ test('links: another designer signing in on the same phone is offered nothing', 
     expect(await page.evaluate((k) => localStorage.getItem(k), LINKS_DRAFT), 'G. Miller\'s copy is left for G. Miller').not.toBeNull();
 });
 
+// "UPDATE AVAILABLE → RELOAD" ASKS ONCE (shell audit B2, 16 Dec 2026). With unsaved work the page asks, promising the work
+// is kept; Reload then met the browser's own "Leave site? Changes you made may not be saved", contradicting it. The
+// suite blocks service workers, so the page is handed a stand-in whose `controllerchange` is the release claiming it.
+test('links: Reload on "Update available" with unsaved work asks nothing more, and the work is offered back', async ({ page }) => {
+    await page.addInitScript(() => {
+        const sw = Object.assign(new EventTarget(), {
+            controller: {},   // a page an older worker already controls: a claim is a genuine update
+            getRegistration: () => Promise.resolve({}),
+            register: () => Promise.resolve(Object.assign(new EventTarget(), { waiting: null, installing: null, update: () => Promise.resolve() })),
+        });
+        Object.defineProperty(navigator, 'serviceWorker', { value: sw, configurable: true });
+    });
+    await openWindowDesign(page);
+    await page.locator('#winMonSatEnd').fill('14:20');
+    await page.locator('#winMonSatEnd').blur();   // leaving the pair commits it
+    await expect(page.locator('#linksSaveBtn')).toBeEnabled();
+    /** @type {string[]} */ const browserAsked = [];
+    page.on('dialog', (d) => { browserAsked.push(d.type()); d.dismiss().catch(() => {}); });   // dismissed: "Stay" would stop the reload
+    await page.evaluate(() => navigator.serviceWorker.dispatchEvent(new Event('controllerchange')));
+    const question = page.getByRole('alertdialog', { name: 'Update available' });
+    await expect(question).toContainText('Your unsaved changes are kept in this browser');
+    await Promise.all([page.waitForEvent('load'), question.getByRole('button', { name: 'Reload' }).click()]);
+    expect(browserAsked, 'one question, the page\'s: no "Leave site?" after it').toEqual([]);
+    await expect(page.locator('.dialog-overlay.visible'), 'the promise kept: the work is offered back').toContainText('Restore your unsaved changes');
+});
+
 // ── A SAVE ONLY THIS BROWSER HOLDS IS KEPT UNTIL THE SERVER HAS IT (v26.03) ──────────────────────
 // Offline, a save is queued and the page says "Saved in this browser". In a SECOND tab that queue lives
 // in memory (Firestore's IndexedDB lease is the first tab's), so closing the tab before the signal came
@@ -5747,6 +5991,41 @@ test('links: a design deleted with its save still queued in this browser is not 
     await reloadPastLeaveSite(page);
     await expect(page.locator('#linksGridBodyRows tr')).toHaveCount(ROTATING_LINES);
     await expect(page.locator('.dialog-overlay.visible'), 'nothing is offered back').toHaveCount(0);
+});
+
+// A COPY MADE ONLY IN THIS BROWSER IS KEPT TOO (shell audit B1, 16 Dec 2026). Save a copy as… with unsaved edits moves
+// them INTO the copy and the original goes back to its last save, so the page is clean — and a queued create had no
+// number, so a clean hide forgot everything. In a second tab the queue dies with the page, and the edits with it.
+test('links: a copy queued in this browser with unsaved edits in it is kept until the server has it', async ({ page }) => {
+    await openWindowDesign(page);
+    await page.evaluate(() => {   // no server, and no cached copy to consult — so the store queues
+        const w = /** @type {any} */ (window);
+        w.__E2E.txErrorCode = 'unavailable';
+        w.__E2E.failGetDoc = true;
+    });
+    await pageSignal(page, false);
+    await page.locator('#winMonSatEnd').fill('14:20');
+    await page.locator('#winMonSatEnd').blur();   // leaving the pair commits it
+    await sheetAction(page, 'dupDesignBtn');
+    await expect(page.locator('.dialog-overlay.visible')).toContainText('Your unsaved changes will go into the copy');
+    await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');
+    await page.locator('.dialog-overlay .dialog-input').fill('Offline copy');
+    await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');
+    await expect(page.locator('#linksSaveStatus')).toHaveText('Saved in this browser — it uploads the next time the Link Designer is open here with a connection');
+    await expect(activeDesignName(page)).toHaveText('Offline copy');
+    await expect(page.locator('#linksSaveBtn'), 'clean: the edits are in the copy').toBeDisabled();
+    const kept = await keptDraft(page);
+    expect(kept?.scope?.design, 'the COPY is kept, the moment it is queued').toEqual(expect.stringMatching(/^(?!d1$)./));
+    expect(kept?.data?.window?.monSat?.end, '…with the edits it took').toBe('14:20');
+    await setVisibility(page, 'hidden');   // clean, so a hide used to forget it
+    expect((await keptDraft(page))?.data?.window?.monSat?.end, 'a clean hide keeps a copy the server has not confirmed').toBe('14:20');
+    await reloadPastLeaveSite(page);   // the page goes before the signal comes back, and the queued copy with it
+    const offer = page.locator('.dialog-overlay.visible');
+    await expect(offer).toContainText('Restore your unsaved changes');
+    await offer.getByRole('button', { name: 'Restore' }).click();
+    await expect(page.locator('#designEyebrow'), 'the server never had the copy: back as a NEW design').toHaveText('New design');
+    await expect(page.locator('#winMonSatEnd')).toHaveValue('14:20');
+    await expect(page.locator('#linksSaveBtn')).toBeEnabled();
 });
 
 test('links: a queued save the server confirms says "✓ Saved", and leaves nothing kept', async ({ page }) => {
@@ -5936,6 +6215,41 @@ test('links: a first save the server refuses on sync made nothing — the next S
     await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');
     await expect(status).toHaveText('✓ Saved');
     await expect(page.locator('.dialog-overlay'), 'no "This design was deleted" question').toHaveCount(0);
+});
+
+// …and the generator table tuned for it comes back with it (shell audit B4, 16 Dec 2026). Queued, the first save moved
+// the tuning to the new id; refused, the design was unsaved again with nothing moving it back, so the next Save adopted
+// an empty table and the design reopened on the default.
+test('links: a first save refused on sync keeps its tuned generator table through the next Save', async ({ page }) => {
+    await openWindowDesign(page);
+    await openDesignPicker(page);
+    await proposalOptions(page).first().click();
+    await expect(page.locator('#designEyebrow')).toHaveText('Shortlisted proposal');
+    await page.evaluate(() => { document.getElementById('generatorBody')?.classList.add('open'); });
+    await page.locator('#genSpareLines').fill('2');   // the designer's own tuning
+    await page.locator('#genSpareLines').blur();
+    await page.locator('#winMonSatEnd').fill('23:25');   // an edit, so it is a working copy to save
+    await page.locator('#winMonSatEnd').blur();
+    await pageSignal(page, false);
+    await page.locator('#linksSaveBtn').click();
+    const dialog = page.locator('.dialog-overlay.visible');
+    await dialog.locator('.dialog-input').fill('Tuned edit');
+    await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');
+    const status = page.locator('#linksSaveStatus');
+    await expect(status).toHaveText('Saved in this browser — it uploads the next time the Link Designer is open here with a connection');
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.queuedSetRefusal = 'permission-denied'; });
+    await pageSignal(page, true);
+    await expect(status).toHaveText(/^Not saved — the server refused “Tuned edit”/);
+    await expect(page.locator('#genSpareLines'), 'refused: its table is still the one on screen').toHaveValue('2');
+
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.queuedSetRefusal = undefined; });
+    await page.locator('#linksSaveBtn').click();
+    await dialog.locator('.dialog-input').fill('Tuned edit');
+    await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');
+    await expect(status).toHaveText('✓ Saved');
+    await switchToDesign(page, 'Morning heavy');
+    await switchToDesign(page, 'Tuned edit');
+    await expect(page.locator('#genSpareLines'), 'reopened on its own tuning, never the default').toHaveValue('2');
 });
 
 // …and a FIRST SAVE REFUSED ONLINE named nothing either (whole-app review, 24 Nov 2026). The typed name was put on the
@@ -6260,6 +6574,9 @@ test('paused: a designer arriving at the Link Designer is told it is paused, and
     // The drawer's logo opens About, as on every page (it did nothing here).
     await page.locator('#navPanelBrand').click();
     await expect(page.locator('#iconLightbox.open')).toBeVisible();
+    // …without "How the Link Designer works": it explains a workspace nobody can use, and pressed, it did nothing.
+    await expect(page.locator('#iconLightbox #linksHowBtn'), 'not offered while paused').toBeHidden();
+    await expect(page.locator('#iconLightbox #bugReportLink'), 'About\'s other rows stay').toBeVisible();
     expect(errors).toEqual([]);
 });
 

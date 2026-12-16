@@ -18,10 +18,11 @@
  * 5. **The chips are new elements on every render**, so the armed one is lit again, or the brush stays armed with
  *    nothing lit.
  * 6. **A Custom… time re-renders the bar with it** — usually not on the bar, arming it lit nothing — and focus goes to
- *    its chip, the Custom… button having been replaced.
+ *    its chip, the Custom… button having been replaced. **A Custom… time ARMS, never toggles**: the toggle is a chip
+ *    press's, and a typed time the brush already held put the brush down after the designer asked for it.
  *
- * `brushTimes` is tested by link-designer-brush-bar.test.mjs; the bar by e2e/link-designer.spec.js ("every paint chip
- * is a shift the design actually contains", in both directions).
+ * `brushTimes` and rule 6's arming are tested by link-designer-brush-bar.test.mjs; the bar by e2e/link-designer.spec.js
+ * ("every paint chip is a shift the design actually contains", in both directions).
  */
 
 import { escapeHtml } from './roster-data.js';
@@ -66,11 +67,13 @@ export function createBrushBar({ getDesign, isComparing, askCustomShift, customP
     /** @type {string|null} */ let brush = null;   // the armed paint shift, or null
     /** What the bar shows now — see `renderIfChanged`. */
     let _lastBrushSig = '';
+    /** The chips of THIS bar, the one these functions own — not every `.brush-chip` on the page. */
+    const _chips = () => document.getElementById('brushBar')?.querySelectorAll('.brush-chip') ?? [];
 
     /** @param {any} shift  a chip's `data-shift`, or a typed Custom… time */
     function armBrush(shift) {
         brush = shift;
-        document.querySelectorAll('.brush-chip').forEach(c => {
+        _chips().forEach(c => {
             const on = /** @type {HTMLElement} */ (c).dataset.shift === shift;
             c.classList.toggle('brush-chip--active', on);
             c.setAttribute('aria-pressed', String(on));
@@ -79,7 +82,7 @@ export function createBrushBar({ getDesign, isComparing, askCustomShift, customP
 
     function dearmBrush() {
         brush = null;
-        document.querySelectorAll('.brush-chip').forEach(c => {
+        _chips().forEach(c => {
             c.classList.remove('brush-chip--active');
             c.setAttribute('aria-pressed', 'false');
         });
@@ -89,10 +92,10 @@ export function createBrushBar({ getDesign, isComparing, askCustomShift, customP
         const bar = document.getElementById('brushBar');
         if (!bar) return;
         const design = getDesign();
-        if (!design || isComparing()) { bar.style.display = 'none'; return; }
-        bar.style.display = '';
+        if (!design || isComparing()) { bar.hidden = true; return; }
+        bar.hidden = false;
         const { early: barEarly, late: barLate } = brushTimes(design.patterns, brush);
-        _lastBrushSig = barEarly.join(',') + '|' + barLate.join(',');
+        _lastBrushSig = brushSig({ early: barEarly, late: barLate });
 
         // A chip shows BOTH times, as the cell it paints does: several shifts share a start, and start-only chips were
         // identical pairs painting different shifts (v19.43). Its name is `cellName`'s, what it shows first.
@@ -122,7 +125,7 @@ export function createBrushBar({ getDesign, isComparing, askCustomShift, customP
                     if (!typed) return;
                     shift = typed;
                 }
-                if (brush === shift) dearmBrush();
+                if (!custom && brush === shift) dearmBrush();   // a chip press toggles; a typed time arms (rule 6)
                 else armBrush(shift);
                 // A Custom… time is usually not on the bar, so arming it lit nothing (links-app-6): the bar is drawn again
                 // with it, and focus goes to its chip, the Custom… button having been replaced.

@@ -240,7 +240,7 @@ describe('a SAVE never downgrades its guarantee while online', () => {
         const { api, writes } = makeDb({ initial: { name: 'A', updatedAt: ts(2000), updatedBy: THEM } });
         const res = await createDesignStore(api).save({
             id: ID, buildPayload: () => ({ name: 'mine' }), baseline: 1000, baselineUnknown: false,
-            currentUser: ME, forcing: true, forceAgainstRevision: 2000,
+            currentUser: ME, forcing: true, forceAgainstUpdatedAt: 2000,
         });
         assert.equal(res.status, 'saved');
         assert.equal(writes.length, 1);
@@ -257,7 +257,7 @@ describe('a SAVE never downgrades its guarantee while online', () => {
         const { api, writes } = makeDb({ initial: { name: 'A', updatedAt: ts(3000), updatedBy: 'C. Reen' } });
         const res = await createDesignStore(api).save({
             id: ID, buildPayload: () => ({ name: 'mine' }), baseline: 1000, baselineUnknown: false,
-            currentUser: ME, forcing: true, forceAgainstRevision: 2000,   // they approved replacing R2
+            currentUser: ME, forcing: true, forceAgainstUpdatedAt: 2000,   // they approved replacing R2
         });
         assert.equal(res.status, 'conflict', "R3 is not the version they agreed to replace");
         assert.equal(res.conflict.by, 'C. Reen', 'and the second ask names the RIGHT person');
@@ -274,7 +274,7 @@ describe('a SAVE never downgrades its guarantee while online', () => {
         });
         const res = await createDesignStore(api).save({
             id: ID, buildPayload: () => ({ name: 'mine' }), baseline: 1000, baselineUnknown: false,
-            currentUser: ME, forcing: true, forceAgainstRevision: 2000,
+            currentUser: ME, forcing: true, forceAgainstUpdatedAt: 2000,
         });
         assert.equal(res.status, 'conflict');
         assert.deepEqual(writes.filter(w => w.kind.startsWith('tx')), [], 'nothing was written');
@@ -288,7 +288,7 @@ describe('a SAVE never downgrades its guarantee while online', () => {
         const { api, writes } = makeDb({ initial: null });
         const res = await createDesignStore(api).save({
             id: ID, buildPayload: () => ({ name: 'mine' }), baseline: 1000, baselineUnknown: false,
-            currentUser: ME, forcing: true, forceAgainstRevision: 2000,
+            currentUser: ME, forcing: true, forceAgainstUpdatedAt: 2000,
         });
         assert.equal(res.status, 'deleted-elsewhere');
         assert.equal(res.deletedData, null, 'and it does not invent a deleter');
@@ -310,7 +310,7 @@ describe('a SAVE never downgrades its guarantee while online', () => {
                                                     deletedAt: ts(2500), deletedBy: THEM } });
         const res = await createDesignStore(api).save({
             id: ID, buildPayload: () => ({ name: 'mine' }), baseline: 1000, baselineUnknown: false,
-            currentUser: ME, forcing: true, forceAgainstRevision: 2000,
+            currentUser: ME, forcing: true, forceAgainstUpdatedAt: 2000,
         });
         assert.equal(res.status, 'deleted-elsewhere', 'force must not resurrect a deleted design');
         assert.equal(res.deletedData?.deletedBy, THEM, 'and it must say who deleted it');
@@ -338,7 +338,7 @@ describe('a SAVE never downgrades its guarantee while online', () => {
         api.runTransaction = async (/** @type {any} */ _db, /** @type {Function} */ fn) => { await fn(tx); return fn(tx); };
         const res = await createDesignStore(api).save({
             id: ID, buildPayload: () => ({ name: 'mine' }), baseline: 1000, baselineUnknown: false,
-            currentUser: ME, forcing: true, forceAgainstRevision: 2000,
+            currentUser: ME, forcing: true, forceAgainstUpdatedAt: 2000,
         });
         assert.equal(attempt, 2, 'premise: the body ran twice');
         assert.equal(writes.filter(w => w.kind === 'tx-set').length, 1, 'the second attempt wrote');
@@ -383,6 +383,30 @@ describe('a permanent delete re-checks the row it was pressed on', () => {
     test('an already-gone design is not an error', async () => {
         const { api } = makeDb({ initial: null });
         assert.equal(await createDesignStore(api).purge(ID), 'gone');
+    });
+
+    test('a RETRIED purge decides afresh — a losing attempt\'s "gone" does not survive (16 Dec 2026)', async () => {
+        // The one transaction here that did not reset its verdict per attempt. Harmless while a `gone` attempt writes
+        // nothing and so is never retried, but a retry runner that re-ran it would report "gone" about a design it removed.
+        const { api, writes } = makeDb();
+        let attempt = 0;
+        api.runTransaction = async (/** @type {any} */ _db, /** @type {Function} */ fn) => {
+            /** @type {any[]} */ let pending = [];
+            const tx = {
+                get: async () => (++attempt === 1
+                    ? { exists: () => false, data: () => undefined }
+                    : { exists: () => true, data: () => ({ name: 'A', deletedAt: ts(500), deletedBy: ME }) }),
+                delete: () => pending.push({ kind: 'tx-delete' }),
+            };
+            await fn(tx);
+            pending = [];
+            const r = await fn(tx);
+            writes.push(...pending);
+            return r;
+        };
+        assert.equal(await createDesignStore(api).purge(ID), 'removed');
+        assert.equal(attempt, 2, 'premise: the body ran twice');
+        assert.equal(writes.length, 1, 'the second attempt removed it');
     });
 });
 
@@ -738,7 +762,7 @@ describe('the baseline after a save names what the save COMMITTED', () => {
         const res = await createDesignStore(api).save({
             id: ID, buildPayload: () => ({ name: 'mine' }), baseline: 1000, loadedRevision: 4,
             baselineUnknown: false, currentUser: ME, forcing: true,
-            forceAgainstRev: 6, forceAgainstRevision: null,
+            forceAgainstRev: 6, forceAgainstUpdatedAt: null,
         });
         assert.equal(res.status, 'conflict');
         assert.equal(res.conflict.rev, 7, 'and the fresh conflict names the version it found');
@@ -776,7 +800,7 @@ describe('the baseline after a save names what the save COMMITTED', () => {
         const res = await createDesignStore(api).save({
             id: ID, buildPayload: () => ({ name: 'mine' }), baseline: 1000, loadedRevision: null,
             baselineUnknown: false, currentUser: ME, forcing: true,
-            forceAgainstRev: null, forceAgainstRevision: 2000,
+            forceAgainstRev: null, forceAgainstUpdatedAt: 2000,
         });
         assert.equal(res.status, 'saved');
         assert.equal(current().name, 'mine');
@@ -842,7 +866,7 @@ describe('a design REMOVED FOR GOOD is not recreated by an ordinary save', () =>
         const { api, writes } = offlineSave('knows-deleted');
         const res = await createDesignStore(api).save({ id: ID, buildPayload: () => ({ name: 'mine' }),
             baseline: 1000, loadedRevision: 4, baselineUnknown: false, currentUser: ME,
-            forcing: true, forceAgainstRev: 4, forceAgainstRevision: null });
+            forcing: true, forceAgainstRev: 4, forceAgainstUpdatedAt: null });
         assert.equal(res.status, 'deleted-elsewhere');
         assert.deepEqual(writes, []);
     });
@@ -1148,7 +1172,7 @@ describe('rule 6 — a queued save says how it ENDED', () => {
         const server = deferred();
         api.setDoc = () => server.promise;
         const res = await createDesignStore(api).save({ id: ID, buildPayload: () => ({ name: 'mine' }), baseline: 1000,
-            loadedRevision: 2, baselineUnknown: false, currentUser: ME, forcing: true, forceAgainstRev: 3, forceAgainstRevision: 2000 });
+            loadedRevision: 2, baselineUnknown: false, currentUser: ME, forcing: true, forceAgainstRev: 3, forceAgainstUpdatedAt: 2000 });
         assert.equal(res.status, 'queued');
         assert.equal(await now(res.settled), 'pending');
         server.resolve();
@@ -1299,7 +1323,7 @@ describe('offline: our own queued rename is not a colleague\'s save, and Replace
         // The cache held S. Silva's 6 before we renamed offline, so the dialog named her 6. Back online,
         // the server holds our revision over that 6 — the version agreed to, under our own rename.
         const { store } = await renamedOfflineThenBackOnline({ name: 'A', updatedAt: ts(2000), updatedBy: THEM, revision: 6 });
-        const res = await save(store, { forcing: true, forceAgainstRev: 6, forceAgainstRevision: 2000 });
+        const res = await save(store, { forcing: true, forceAgainstRev: 6, forceAgainstUpdatedAt: 2000 });
         assert.equal(res.status, 'saved', 'the only change since the dialog is our own rename');
     });
 
@@ -1316,7 +1340,7 @@ describe('offline: our own queued rename is not a colleague\'s save, and Replace
         const res = await save(store);
         assert.equal(res.status, 'conflict', 'premise: the cache holds a save we never took in');
         const forced = await save(store, { forcing: true, forceAgainstRev: res.conflict.rev,
-            forceAgainstRevision: res.conflict.at?.toMillis?.() ?? null });
+            forceAgainstUpdatedAt: res.conflict.at?.toMillis?.() ?? null });
         assert.equal(forced.status, 'queued', 'Replace offline failed every time — a transaction needs a server');
         assert.equal(writes.at(-1)?.payload.name, 'mine');
         assert.equal(forced.baseline?.baselineUnknown, true, 'nothing verified the server');
@@ -1328,7 +1352,7 @@ describe('offline: our own queued rename is not a colleague\'s save, and Replace
         const res = await save(store);
         db.setStore({ name: 'A2', updatedAt: ts(3000), updatedBy: 'M. Robson', revision: 7 });
         const forced = await save(store, { forcing: true, forceAgainstRev: res.conflict.rev,
-            forceAgainstRevision: res.conflict.at?.toMillis?.() ?? null });
+            forceAgainstUpdatedAt: res.conflict.at?.toMillis?.() ?? null });
         assert.equal(forced.status, 'conflict');
         assert.equal(forced.conflict?.by, 'M. Robson');
         assert.equal(db.writes.length, 0, 'nothing queued over a version nobody was asked about');

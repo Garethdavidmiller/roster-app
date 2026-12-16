@@ -83,6 +83,15 @@ describe('a line\'s three totals (totalCellsHtml)', () => {
         assert.match(html, /aria-label="Not known\. A cover week does not record which days it works"/);
     });
 
+    test('a cover week whose Sunday time cannot be read flags its with-Sunday total alone, as the footer does', () => {
+        const contracted = CONTRACTED_HOURS_PER_WEEK * 60;
+        const c = cells(totalCellsHtml({ exSundayMinutes: contracted, allMinutes: contracted, days: null, assumed: true, unreadable: 1, unfilled: false }));
+        assert.deepEqual(c.map(x => x.cls.includes('tot-uncertain')), [false, true, false]);
+        assert.ok(c[0].cls.includes('tot-assumed') && c[2].cls.includes('tot-assumed'));
+        assert.match(totalCellsHtml({ exSundayMinutes: contracted, allMinutes: contracted, days: null, assumed: true, unreadable: 1, unfilled: false }),
+            /its Sunday time could not be read, so this total is a floor/);
+    });
+
     test('a floor is flagged, and says why', () => {
         const html = totalCellsHtml({ exSundayMinutes: 600, allMinutes: 600, days: 3, assumed: false, unreadable: 1, loneSpare: 2, unfilled: false });
         assert.ok(cells(html).every(x => x.cls.includes('tot-uncertain')));

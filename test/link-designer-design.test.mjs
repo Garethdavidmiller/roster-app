@@ -1099,6 +1099,15 @@ describe('lineTotals', () => {
         assert.equal(wh.exSunday, CONTRACTED_HOURS_PER_WEEK, 'both count as a full contracted week');
     });
 
+    test('a cover week\'s UNREADABLE Sunday is counted, so its with-Sundays figure is a floor (16 Dec 2026)', () => {
+        // It was hard-coded to 0, so the grid could not mark the cell partial while the hours left the Sunday out.
+        const t = lineTotals({ 1: { ...SPARE_ROW, sun: 'half seven' }, 2: SPARE_ROW }, 2);
+        assert.equal(t.rows[0].assumed, true, 'premise: still a cover week');
+        assert.equal(t.rows[0].unreadable, 1);
+        assert.equal(t.rows[0].allMinutes, CONTRACTED_HOURS_PER_WEEK * 60, 'nothing added for a Sunday it cannot read');
+        assert.equal(t.rows[1].unreadable, 0, 'a cover week with nothing unreadable says nothing');
+    });
+
     test('an UNFILLED line is zero and says so — it is not a cover week', () => {
         const t = lineTotals({ 1: row({}) }, 1);
         assert.equal(t.rows[0].unfilled, true);
