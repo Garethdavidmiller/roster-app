@@ -320,7 +320,7 @@ test('paycalc: the period picker names the period the page is computing', async 
         const [, payday, num] = /** @type {RegExpMatchArray} */ (label.match(/^(?:● )?Paid (\d+ \w+ \d{4}) · (P\d+)$/));
         const [d, month, y] = payday.split(' ');
         expect(face, `${what}: the picker face must name the selected period`).toBe(`Paid ${d} ${month === 'May' ? month : month.slice(0, 3)} ${y}`);
-        expect(said, `${what}: and its spoken name`).toBe(`Which pay period?. ${face}, ${num}`);
+        expect(said, `${what}: and its spoken name`).toBe(`Which pay period? ${face}, ${num}`);
         return label;
     };
 

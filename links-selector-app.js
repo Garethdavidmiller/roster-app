@@ -587,8 +587,11 @@ function runSelector(member, tips) {
     function aimOnward() {
         const onward = /** @type {HTMLAnchorElement|null} */ (document.getElementById('selectorOnward'));
         if (onward) onward.href = `${NEWLINK_WEEKS}${encodeURIComponent(proposal.code)}`;
-        const from = document.getElementById('selectorOnwardFrom');
-        if (from) from.textContent = WINNER ? `: ${proposalDisplayName(proposal)}` : `, starting with ${proposalDisplayName(proposal)}`;
+        // Its spoken name is written whole, here: the proposal it opens on was a visually-hidden span after the words, and
+        // a screen reader read the gap between the two as "proposal , starting with" (screen-reader pass, 16 Dec 2026).
+        const words = document.getElementById('selectorOnwardWords')?.textContent ?? '';
+        const opensOn = WINNER ? `: ${proposalDisplayName(proposal)}` : `, starting with ${proposalDisplayName(proposal)}`;
+        onward?.setAttribute('aria-label', `${words}${opensOn}, New CEA Link`);
     }
 
     // ── the four views: Month | Year | Compare | With mine ─────────────────────────────────────────
